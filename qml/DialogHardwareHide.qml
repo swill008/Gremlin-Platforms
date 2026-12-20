@@ -13,6 +13,7 @@ import Gremlin.Style
 import Gremlin.UI
 
 import "confirm.js" as Confirm
+import Gremlin.Menus
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -42,11 +43,126 @@ ApplicationWindow {
 
     onClosing: {
         _split.saveRatio()
+        Commands.closeWindow(_actions)
     }
+    // Declared actions (13 S119-S125): this window's key is "hidhide". The
+    // model keeps its test-mode refusals for the real PC (13 S123).
+    property string _actions: ""
+    function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    function _device(name) {
+        var n = String(name || "").toLowerCase()
+        for (var i = 0; i < _hh.deviceCount; i++) {
+            var r = _hh.deviceAt(i)
+            if (r && (titleOf(r).toLowerCase() === n || String(r.instanceId).toLowerCase() === n))
+                return r
+        }
+        return null
+    }
+    function _deviceNames() {
+        var out = []
+        for (var i = 0; i < _hh.deviceCount; i++)
+            out.push(titleOf(_hh.deviceAt(i)))
+        return out
+    }
+    function _game(name) {
+        var n = String(name || "").toLowerCase()
+        for (var i = 0; i < _hh.gameCount; i++) {
+            var r = _hh.gameAt(i)
+            if (r && (String(r.name).toLowerCase() === n || String(r.path).toLowerCase() === n))
+                return r
+        }
+        return null
+    }
+    function _gameNames() {
+        var out = []
+        for (var i = 0; i < _hh.gameCount; i++)
+            out.push(_hh.gameAt(i).name || _hh.gameAt(i).path)
+        return out
+    }
+    function _declare() {
+        _actions = Commands.openWindow(_win, "hidhide")
+        var onArg = function(about) { return { name: "on", type: "bool", required: true, about: about } }
+        var needsControl = function() { return _hh.installed && _hh.gremlinControl }
+        var whyControl = function() { return !_hh.installed ? "Install HidHide first." : "Turn on \u201cGremlin-Platforms controls HidHide\u201d first." }
+        Commands.defineActions(_actions, [
+            { id: "hidhide.getDriver", text: "Get HidHide", run: function() { _hh.openDownload() } },
+            { id: "hidhide.testDriver", text: "Test HidHide", run: function() { _hh.openGameControllers() } },
+            { id: "hidhide.control", text: "Gremlin-Platforms controls HidHide", args: [onArg("True to let the program control HidHide.")],
+              enabled: function() { return _hh.installed }, reason: function() { return "Install HidHide first." },
+              checked: function() { return _hh.gremlinControl },
+              run: function(a) { _hh.setGremlinControl(!!a.on); controlSwitch.checked = !!a.on } },
+            { id: "hidhide.cloak", text: "HidHide Enabled", args: [onArg("True to turn HidHide on.")],
+              enabled: needsControl, reason: whyControl,
+              checked: function() { return _hh.cloakOn },
+              run: function(a) {
+                  var ok = _hh.setCloak(!!a.on)
+                  cloakSwitch.checked = ok ? !!a.on : cloakSwitch.shown
+                  return { applied: ok }
+              } },
+            { id: "hidhide.start", text: "Start Automatically", args: [onArg("True to start HidHide with Windows.")],
+              enabled: function() { return _hh.installed }, reason: function() { return "Install HidHide first." },
+              checked: function() { return _hh.startOn },
+              run: function(a) { _hh.setStartOn(!!a.on); startSwitch.checked = !!a.on } },
+            { id: "hidhide.updateTesterPath", text: "Update path",
+              enabled: needsControl, reason: whyControl,
+              run: function() { _hh.updateTesterPath() } },
+            { id: "hidhide.resetDevices", text: "Reset Devices\u2026",
+              enabled: function() { return _hh.resetAvailable },
+              reason: function() { return "No USB game controller is plugged in, so there's nothing to reset." },
+              run: function() { _win.openResetDevices() } },
+            { id: "hidhide.restartTester", text: "Restart Input Tester", run: function() { _hh.restartInputTester() } },
+            { id: "hidhide.gamingOnly", text: "Gaming devices only", args: [onArg("True to list gaming devices only.")],
+              checked: function() { return _hh.gamingOnly },
+              run: function(a) { _hh.setGamingOnly(!!a.on); _gamingOnly.checked = !!a.on } },
+            { id: "hidhide.device.setImage", text: "Add or change a device image",
+              args: [{ name: "row", type: "string", required: true, about: "The device's shown name or instance id.",
+                       choices: function() { return _win._deviceNames() } },
+                     { name: "path", type: "string", required: false, about: "The picture's file URL; without it the file picker opens." }],
+              enabled: function(a) { return !!_win._device(a.row) },
+              reason: function(a) { return "No device called " + a.row + "." },
+              run: function(a) {
+                  var id = _win._device(a.row).instanceId
+                  if (a.path) {
+                      _hh.setDevicePhoto(id, String(a.path))
+                      return
+                  }
+                  _pickPhoto.targetId = id
+                  _pickPhoto.open()
+              } },
+            { id: "hidhide.device.hide", text: "Hide a device",
+              args: [{ name: "row", type: "string", required: true, about: "The device's shown name or instance id.",
+                       choices: function() { return _win._deviceNames() } }, onArg("True to hide the device.")],
+              enabled: function(a) { var d = _win._device(a.row); return !!d && _hh.installed && _hh.gremlinControl && !!d.canHide },
+              reason: function(a) { return !_win._device(a.row) ? "No device called " + a.row + "." : (needsControl() ? "HidHide can't hide this device." : whyControl()) },
+              run: function(a) { _hh.setDeviceHidden(_win._device(a.row).instanceId, !!a.on) } },
+            { id: "hidhide.addProgram", text: "Add Program",
+              args: [{ name: "path", type: "string", required: false, about: "The program's path; without it the file picker opens." }],
+              enabled: function() { return _hh.installed }, reason: function() { return "Install HidHide first." },
+              run: function(a) { if (a.path) _hh.addGame("", String(a.path)); else _pickExe.open() } },
+            { id: "hidhide.addTester", text: "Add Input Tester to the list",
+              enabled: needsControl, reason: whyControl,
+              run: function() { _hh.addInputTesterToList() } },
+            { id: "hidhide.openTester", text: "Input Tester", run: function() { _hh.openInputTester() } },
+            { id: "hidhide.listMode", text: "Allow list or Block list",
+              args: [{ name: "mode", type: "choice", required: true, about: "Allow list or block list.",
+                       choices: function() { return ["allow", "block"] } }],
+              enabled: needsControl, reason: whyControl,
+              run: function(a) { _hh.setInverse(a.mode === "block") } },
+            { id: "hidhide.program.remove", text: "Remove a program", destructive: true, undoable: false,
+              args: [{ name: "row", type: "string", required: true, about: "The program's shown name or path.",
+                       choices: function() { return _win._gameNames() } }],
+              enabled: function(a) { return !!_win._game(a.row) },
+              reason: function(a) { return "No program called " + a.row + "." },
+              run: function(a) { _win.confirmRemoveGame(_win._game(a.row)) } }
+        ])
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
+
 
     // Path checks run on open and every 5 s while the page is shown.
     onVisibleChanged: _hh.setPageOpen(visible)
     Component.onCompleted: {
+        _declare()
         _hh.setPageOpen(visible)
         Qt.callLater(fitFirstOpen)
     }
@@ -188,12 +304,14 @@ ApplicationWindow {
                     RowLayout {
                         spacing: Style.dp(4)
                         Button {
+                            actionId: "hidhide.getDriver"
                             text: "Get HidHide"
-                            onClicked: _hh.openDownload()
+                            onClicked: _win._act("hidhide.getDriver")
                         }
                         Button {
+                            actionId: "hidhide.testDriver"
                             text: "Test HidHide"
-                            onClicked: _hh.openGameControllers()
+                            onClicked: _win._act("hidhide.testDriver")
                         }
                     }
                 }
@@ -216,32 +334,35 @@ ApplicationWindow {
                     spacing: Style.dp(10)
                     Switch {
                         id: controlSwitch
+                        actionId: "hidhide.control"
                         enabled: _hh.installed
                         property bool shown: _hh.gremlinControl
                         onShownChanged: if (!pressed) checked = shown
                         Component.onCompleted: checked = shown
                         text: "Gremlin-Platforms controls HidHide"
-                        onClicked: _hh.setGremlinControl(checked)
+                        onClicked: _win._act("hidhide.control", { on: checked })
                     }
                     Switch {
                         id: cloakSwitch
                         objectName: "hidHideCloakSwitch"
+                        actionId: "hidhide.cloak"
                         enabled: _hh.installed && _hh.gremlinControl
                         property bool shown: _hh.cloakOn
                         onShownChanged: if (!pressed) checked = shown
                         Component.onCompleted: checked = shown
                         text: "HidHide Enabled"
                         // A refused change puts the switch back (shown may not change).
-                        onClicked: if (!_hh.setCloak(checked)) checked = shown
+                        onClicked: _win._act("hidhide.cloak", { on: checked })
                     }
                     Switch {
                         id: startSwitch
+                        actionId: "hidhide.start"
                         enabled: _hh.installed
                         property bool shown: _hh.startOn
                         onShownChanged: if (!pressed) checked = shown
                         Component.onCompleted: checked = shown
                         text: "Start Automatically"
-                        onClicked: _hh.setStartOn(checked)
+                        onClicked: _win._act("hidhide.start", { on: checked })
                     }
                 }
             }
@@ -281,9 +402,10 @@ ApplicationWindow {
                     }
                     Button {
                         objectName: "hidHideUpdateTesterPath"
+                        actionId: "hidhide.updateTesterPath"
                         text: "Update path"
                         enabled: _hh.installed && _hh.gremlinControl
-                        onClicked: _hh.updateTesterPath()
+                        onClicked: _win._act("hidhide.updateTesterPath")
                     }
                 }
 
@@ -322,9 +444,10 @@ ApplicationWindow {
                     DangerButton {
                         id: _resetStaleButton
                         objectName: "hidHideResetDevicesStale"
+                        actionId: "hidhide.resetDevices"
                         text: "Reset Devices…"
                         enabled: _hh.resetAvailable
-                        onClicked: _win.openResetDevices()
+                        onClicked: _win._act("hidhide.resetDevices")
                     }
                     DisabledReason {
                         target: _resetStaleButton
@@ -346,8 +469,9 @@ ApplicationWindow {
                     }
                     Button {
                         objectName: "hidHideRestartTester"
+                        actionId: "hidhide.restartTester"
                         text: "Restart Input Tester"
-                        onClicked: _hh.restartInputTester()
+                        onClicked: _win._act("hidhide.restartTester")
                     }
                 }
             }
@@ -387,11 +511,12 @@ ApplicationWindow {
 
             Switch {
                 id: _gamingOnly
+                actionId: "hidhide.gamingOnly"
                 property bool shown: _hh.gamingOnly
                 onShownChanged: if (!pressed) checked = shown
                 Component.onCompleted: checked = shown
                 text: "Gaming devices only"
-                onClicked: _hh.setGamingOnly(checked)
+                onClicked: _win._act("hidhide.gamingOnly", { on: checked })
             }
 
             SplitView {
@@ -456,10 +581,11 @@ ApplicationWindow {
                         DangerButton {
                             id: _resetDevicesButton
                             objectName: "hidHideResetDevices"
+                            actionId: "hidhide.resetDevices"
                             text: "Reset Devices…"
                             enabled: _hh.resetAvailable
                             implicitHeight: Style.dp(28)
-                            onClicked: _win.openResetDevices()
+                            onClicked: _win._act("hidhide.resetDevices")
                         }
                         DisabledReason {
                             target: _resetDevicesButton
@@ -568,19 +694,18 @@ ApplicationWindow {
                                     }
                                 }
                                 Button {
+                                    actionId: "hidhide.device.setImage"
                                     text: row.photo ? "Change Image" : "Add Image"
-                                    onClicked: {
-                                        _pickPhoto.targetId = row.instanceId
-                                        _pickPhoto.open()
-                                    }
+                                    onClicked: _win._act("hidhide.device.setImage", { row: _win.titleOf(row) })
                                 }
                                 Switch {
                                     id: hideSwitch
+                                    actionId: "hidhide.device.hide"
                                     enabled: _hh.installed && _hh.gremlinControl && row.canHide
                                     property bool shown: !!(row && row.session)
                                     onShownChanged: if (!pressed) checked = shown
                                     Component.onCompleted: checked = shown
-                                    onClicked: _hh.setDeviceHidden(row.instanceId, checked)
+                                    onClicked: _win._act("hidhide.device.hide", { row: _win.titleOf(row), on: checked })
                                 }
                             }
                             Text {
@@ -612,22 +737,25 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         spacing: Style.dp(8)
                         Button {
+                            actionId: "hidhide.addProgram"
                             text: "Add Program"
                             enabled: _hh.installed
-                            onClicked: _pickExe.open()
+                            onClicked: _win._act("hidhide.addProgram")
                         }
                         Button {
                             objectName: "hidHideAddTester"
+                            actionId: "hidhide.addTester"
                             text: "Add Input Tester to the list"
                             visible: _hh.testerPath.length > 0 && !_hh.testerOnList
                                      && _hh.testerPathProblem.length === 0
                             enabled: _hh.installed && _hh.gremlinControl
-                            onClicked: _hh.addInputTesterToList()
+                            onClicked: _win._act("hidhide.addTester")
                         }
                         Button {
                             objectName: "hidHideOpenTester"
+                            actionId: "hidhide.openTester"
                             text: "Input Tester"
-                            onClicked: _hh.openInputTester()
+                            onClicked: _win._act("hidhide.openTester")
                         }
                     }
 
@@ -646,6 +774,7 @@ ApplicationWindow {
                         spacing: Style.dp(16)
                         RadioButton {
                             id: allowList
+                            actionId: "hidhide.listMode"
                             autoExclusive: false
                             checkable: false
                             text: "Allow list"
@@ -653,10 +782,11 @@ ApplicationWindow {
                             property bool shown: !_hh.inverseOn
                             onShownChanged: if (!pressed) checked = shown
                             Component.onCompleted: checked = shown
-                            onClicked: _hh.setInverse(false)
+                            onClicked: _win._act("hidhide.listMode", { mode: "allow" })
                         }
                         RadioButton {
                             id: blockList
+                            actionId: "hidhide.listMode"
                             autoExclusive: false
                             checkable: false
                             text: "Block list"
@@ -664,7 +794,7 @@ ApplicationWindow {
                             property bool shown: _hh.inverseOn
                             onShownChanged: if (!pressed) checked = shown
                             Component.onCompleted: checked = shown
-                            onClicked: _hh.setInverse(true)
+                            onClicked: _win._act("hidhide.listMode", { mode: "block" })
                         }
                     }
 
@@ -724,8 +854,9 @@ ApplicationWindow {
                                 }
                                 DangerButton {
                                     objectName: "hidHideRemoveProgram"
+                                    actionId: "hidhide.program.remove"
                                     text: "Remove"
-                                    onClicked: _win.confirmRemoveGame(row)
+                                    onClicked: _win._act("hidhide.program.remove", { row: row.name || row.path })
                                 }
                             }
                         }

@@ -10,11 +10,50 @@ import Gremlin.Base
 import Gremlin.Profile
 import Gremlin.Style
 import Gremlin.UI
+import QtQuick.Window
+import Gremlin.Menus
 
 // Options › Startup and macros (04 S62-S64, S96, S98): Startup Mode and the
 // Macro Default Delay, in Options' cards and rows. Options scrolls it.
 ColumnLayout {
     id: _root
+
+
+    // Declared actions (13 S119-S125), added under the hosting window's owner
+    // (a window that shows this page gives its owner token as actionOwner).
+    readonly property string _own: Window.window && Window.window.actionOwner
+        ? Window.window.actionOwner + "/profileSettingsGeneral" : ""
+    readonly property var _runs: ({
+        "profileSettings.macroDelayFromOptions": function(a) {
+            if (_root.settingsModel)
+                _root.settingsModel.macroDelayFromOptions = !!a.on
+            _fromOptionsBox.checked = !!a.on
+        }
+    })
+    // A click runs its declared action; with no hosting owner, its own code.
+    function _act(id, args) {
+        if (_own !== "")
+            Commands.runOwn(_own, id, args || {})
+        else
+            _runs[id](args || {})
+    }
+    Component.onCompleted: {
+        if (_own !== "")
+            Commands.defineActions(_own, [
+                { id: "profileSettings.macroDelayFromOptions",
+                  text: "Use the Options default (Options \u203a Actions \u203a Macro)",
+                  args: [{ name: "on", type: "bool", required: true,
+                           about: "True to use the Options default macro delay." }],
+                  enabled: function() { return !_root._locked },
+                  reason: function() { return Style.stopToEdit },
+                  checked: function() { return _fromOptionsBox.checked },
+                  run: _runs["profileSettings.macroDelayFromOptions"] }
+            ])
+    }
+    Component.onDestruction: {
+        if (_own !== "")
+            Commands.removeOwner(_own)
+    }
 
     readonly property ProfileSettingsModel settingsModel:
         ModelFactory.create("ProfileSettingsModel", _root)
@@ -133,14 +172,12 @@ ColumnLayout {
                 CheckBox {
                     id: _fromOptionsBox
                     objectName: "macroDelayFromOptionsBox"
+                    actionId: "profileSettings.macroDelayFromOptions"
                     enabled: !_root._locked
                     property bool shown: _root.settingsModel ? _root.settingsModel.macroDelayFromOptions : true
                     onShownChanged: checked = shown
                     Component.onCompleted: checked = shown
-                    onToggled: {
-                        if (_root.settingsModel)
-                            _root.settingsModel.macroDelayFromOptions = checked
-                    }
+                    onToggled: _root._act("profileSettings.macroDelayFromOptions", { on: checked })
                 }
                 DisabledReason { target: _fromOptionsBox; reason: Style.stopToEdit }
             }

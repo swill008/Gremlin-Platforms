@@ -8,6 +8,8 @@ import QtQuick.Layouts
 import Gremlin.Backend
 import Gremlin.Style
 import "confirm.js" as Confirm
+import QtQuick.Window
+import Gremlin.Menus
 
 // Options › Voice Settings (09 S181-S193): the engine, voice, speed and volume of every
 // Text to Speech action, Test voice, and Download / Remove for voices that need files.
@@ -22,6 +24,48 @@ Item {
     implicitWidth: Style.dp(520)
 
     // The Rust VoiceSettingsModel (Gremlin.Backend); it lives as long as this row.
+
+    // Declared actions (13 S119-S125), added under the hosting window's owner
+    // (a window that shows this page gives its owner token as actionOwner).
+    readonly property string _own: Window.window && Window.window.actionOwner
+        ? Window.window.actionOwner + "/optionVoice" : ""
+    readonly property var _runs: ({
+        "options.voice.test": function(a) { _model.testVoice() },
+        "options.voice.download": function(a) { _model.download() },
+        "options.voice.cancelDownload": function(a) { _model.cancelDownload() },
+        "options.voice.remove": function(a) { _model.remove() }
+    })
+    // A click runs its declared action; with no hosting owner, its own code.
+    function _act(id, args) {
+        if (_own !== "")
+            Commands.runOwn(_own, id, args || {})
+        else
+            _runs[id](args || {})
+    }
+    Component.onCompleted: {
+        if (_own !== "")
+            Commands.defineActions(_own, [
+                { id: "options.voice.test", text: "Test voice",
+                  run: _runs["options.voice.test"] },
+                { id: "options.voice.download", text: "Download voice",
+                  enabled: function() { return _model.downloadVisible && !_model.downloading },
+                  reason: function() { return "There is no voice to download now." },
+                  run: _runs["options.voice.download"] },
+                { id: "options.voice.cancelDownload", text: "Cancel download",
+                  enabled: function() { return _model.downloading },
+                  reason: function() { return "No download is running." },
+                  run: _runs["options.voice.cancelDownload"] },
+                { id: "options.voice.remove", text: "Remove voice",
+                  enabled: function() { return _model.removeVisible },
+                  reason: function() { return "There is no downloaded voice to remove." },
+                  run: _runs["options.voice.remove"] }
+            ])
+    }
+    Component.onDestruction: {
+        if (_own !== "")
+            Commands.removeOwner(_own)
+    }
+
     readonly property VoiceSettingsModel _model: VoiceSettingsModel {}
 
     Timer {
@@ -185,8 +229,9 @@ Item {
             Item { Layout.preferredWidth: Style.dp(80) }
             Button {
                 objectName: "voiceTest"
+                actionId: "options.voice.test"
                 text: _model.testing ? "Stop" : "Test voice"
-                onClicked: _model.testVoice()
+                onClicked: _root._act("options.voice.test")
             }
         }
 
@@ -204,9 +249,10 @@ Item {
                     spacing: Style.dp(8)
                     Button {
                         objectName: "voiceDownload"
+                        actionId: "options.voice.download"
                         visible: _model.downloadVisible && !_model.downloading
                         text: _model.downloadText
-                        onClicked: _model.download()
+                        onClicked: _root._act("options.voice.download")
                     }
                     ProgressBar {
                         objectName: "voiceProgress"
@@ -223,15 +269,17 @@ Item {
                     }
                     Button {
                         objectName: "voiceCancel"
+                        actionId: "options.voice.cancelDownload"
                         visible: _model.downloading
                         text: "Cancel"
-                        onClicked: _model.cancelDownload()
+                        onClicked: _root._act("options.voice.cancelDownload")
                     }
                     Button {
                         objectName: "voiceRemove"
+                        actionId: "options.voice.remove"
                         visible: _model.removeVisible
                         text: "Remove"
-                        onClicked: _model.remove()
+                        onClicked: _root._act("options.voice.remove")
                     }
                 }
                 Label {

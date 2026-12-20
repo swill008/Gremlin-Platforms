@@ -11,6 +11,7 @@ import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
+import Gremlin.Menus
 
 // Tools › Drivers (06 S185): vJoy, ViGEmBus and HidHide with what is
 // installed and what is available, the vJoy device choice, and Apply, which
@@ -123,7 +124,96 @@ ApplicationWindow {
             _note = "Nothing was started."
         }
     }
+
+    // Declared actions (13 S119-S125): this window's key is "drivers". What
+    // touches the real PC (installs, removals, restarts) keeps the model's own
+    // refusals outside test mode (13 S123).
+    property string _actions: ""
+    readonly property string actionOwner: _actions
+    function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    function _driverRow(name) {
+        var n = String(name || "").toLowerCase()
+        var rows = _drv.rows || []
+        for (var i = 0; i < rows.length; i++)
+            if (String(rows[i].key).toLowerCase() === n || String(rows[i].name).toLowerCase() === n)
+                return rows[i]
+        return null
+    }
+    function _vjoyIndex(id) {
+        var devs = _drv.vjoyDevices || []
+        for (var i = 0; i < devs.length; i++)
+            if (String(devs[i].id) === String(id))
+                return i
+        return -1
+    }
+    function _lostRow(id) {
+        var lost = _drv.vjoyLost || []
+        for (var i = 0; i < lost.length; i++)
+            if (String(lost[i].id) === String(id))
+                return lost[i]
+        return null
+    }
+    function _declare() {
+        _actions = Commands.openWindow(_win, "drivers")
+        var idle = function() { return !_drv.busy }
+        var busy = function() { return "A driver step is running." }
+        var vjoyArg = { name: "row", type: "string", required: true, about: "The vJoy device's number, e.g. 1.",
+                        choices: function() { return (_drv.vjoyDevices || []).map((d) => String(d.id)) } }
+        Commands.defineActions(_actions, [
+            { id: "drivers.tick", text: "Tick a driver",
+              args: [{ name: "row", type: "string", required: true, about: "The driver's shown name or key.",
+                       choices: function() { return (_drv.rows || []).filter((r) => r.tickable).map((r) => r.name) } },
+                     { name: "on", type: "bool", required: true, about: "True to install or update it on Apply." }],
+              enabled: function(a) { var r = _win._driverRow(a.row); return !!r && !!r.tickable },
+              reason: function(a) { return _win._driverRow(a.row) ? "This driver has nothing to tick." : "No driver called " + a.row + "." },
+              run: function(a) { _drv.setTicked(_win._driverRow(a.row).key, !!a.on) } },
+            { id: "drivers.vjoy.axis", text: "Tick a vJoy axis",
+              args: [vjoyArg,
+                     { name: "axis", type: "string", required: true, about: "The axis's name.",
+                       choices: function() { return (_drv.vjoyAxes || []).map((x) => x.name) } },
+                     { name: "on", type: "bool", required: true, about: "True to give the vJoy this axis." }],
+              enabled: function(a) { return !_drv.busy && _win._vjoyIndex(a.row) >= 0
+                                          && _drv.vjoyDevices[_win._vjoyIndex(a.row)].locked.indexOf(a.axis) < 0 },
+              reason: function(a) { return _win._vjoyIndex(a.row) < 0 ? "No vJoy numbered " + a.row + "."
+                                         : _drv.busy ? busy() : "The last ticked axis can't be unticked." },
+              run: function(a) { _drv.setAxis(_win._vjoyIndex(a.row), a.axis, !!a.on) } },
+            { id: "drivers.vjoy.remove", text: "Remove a vJoy", args: [vjoyArg],
+              enabled: function(a) { return !_drv.busy && _drv.vjoyDevices.length > 1 && _win._vjoyIndex(a.row) >= 0 },
+              reason: function(a) { return _win._vjoyIndex(a.row) < 0 ? "No vJoy numbered " + a.row + "."
+                                         : _drv.busy ? busy() : "At least one vJoy stays." },
+              run: function(a) { _drv.removeDevice(_win._vjoyIndex(a.row)) } },
+            { id: "drivers.vjoy.add", text: "Add a vJoy",
+              enabled: function() { return !_drv.busy && _drv.addPreview !== "" },
+              reason: function() { return _drv.busy ? busy() : "No more vJoy devices can be added." },
+              run: function() { _drv.addDevice() } },
+            { id: "drivers.vjoy.repair", text: "Repair a lost vJoy",
+              args: [{ name: "row", type: "string", required: true, about: "The lost vJoy's number.",
+                       choices: function() { return (_drv.vjoyLost || []).map((d) => String(d.id)) } }],
+              enabled: function(a) { return !_drv.busy && !!_win._lostRow(a.row) },
+              reason: function(a) { return _win._lostRow(a.row) ? busy() : "No lost vJoy numbered " + a.row + "." },
+              run: function(a) {
+                  _win._note = ""
+                  _win._restartDismissed = false
+                  if (!_drv.repairDevice(_win._lostRow(a.row).id))
+                      _win._note = "Nothing was started."
+              } },
+            { id: "drivers.apply", text: "Apply", enabled: idle, reason: busy,
+              run: function() { _win.startApply() } },
+            { id: "drivers.restartNow", text: "Restart now",
+              enabled: function() { return _drv.restartNeeded && !_win._restartDismissed },
+              reason: function() { return "No restart is needed." },
+              run: function() { _drv.restartNow() } },
+            { id: "drivers.restartLater", text: "Restart later",
+              enabled: function() { return _drv.restartNeeded && !_win._restartDismissed },
+              reason: function() { return "No restart is needed." },
+              run: function() { _win._restartDismissed = true } }
+        ])
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
+    onClosing: Commands.closeWindow(_actions)
+
     Component.onCompleted: {
+        _declare()
         _syncRunActive()
         _drv.reload()
         Qt.callLater(_runFinish)
@@ -359,9 +449,10 @@ ApplicationWindow {
 
                         CheckBox {
                             objectName: "driverTick_" + modelData.key
+                            actionId: "drivers.tick"
                             visible: modelData.tickable
                             checked: modelData.ticked
-                            onToggled: _drv.setTicked(modelData.key, checked)
+                            onToggled: _win._act("drivers.tick", { row: modelData.key, on: checked })
                         }
                         Label {
                             objectName: "driverName_" + modelData.key
@@ -601,6 +692,7 @@ ApplicationWindow {
                                                         height: _buttons.height
                                                         CheckBox {
                                                             objectName: "vjoyAxis_" + _dev.index + "_" + modelData.name
+                                                            actionId: "drivers.vjoy.axis"
                                                             anchors.centerIn: parent
                                                             padding: 0
                                                             spacing: 0
@@ -615,7 +707,7 @@ ApplicationWindow {
                                                             // The last ticked axis can't be unticked (the model's rule).
                                                             enabled: !_drv.busy
                                                                      && _dev.modelData.locked.indexOf(modelData.name) < 0
-                                                            onToggled: _drv.setAxis(_dev.index, modelData.name, checked)
+                                                            onToggled: _win._act("drivers.vjoy.axis", { row: String(_dev.modelData.id), axis: modelData.name, on: checked })
                                                         }
                                                     }
                                                 }
@@ -638,13 +730,14 @@ ApplicationWindow {
                                                 }
                                                 ToolButton {
                                                     objectName: "vjoyRemove_" + _dev.index
+                                                    actionId: "drivers.vjoy.remove"
                                                     width: _win._removeW
                                                     height: _buttons.height
                                                     text: "✕"
                                                     enabled: !_drv.busy && _drv.vjoyDevices.length > 1
                                                     ToolTip.visible: hovered
                                                     ToolTip.text: "Remove vJoy " + _dev.modelData.id
-                                                    onClicked: _drv.removeDevice(_dev.index)
+                                                    onClicked: _win._act("drivers.vjoy.remove", { row: String(_dev.modelData.id) })
                                                 }
                                             }
                                         }
@@ -694,14 +787,10 @@ ApplicationWindow {
                                             }
                                             Button {
                                                 objectName: "vjoyLostRepair_" + _lostRow.index
+                                                actionId: "drivers.vjoy.repair"
                                                 text: "Repair"
                                                 enabled: !_drv.busy
-                                                onClicked: {
-                                                    _win._note = ""
-                                                    _win._restartDismissed = false
-                                                    if (!_drv.repairDevice(_lostRow.modelData.id))
-                                                        _win._note = "Nothing was started."
-                                                }
+                                                onClicked: _win._act("drivers.vjoy.repair", { row: String(_lostRow.modelData.id) })
                                             }
                                         }
                                     }
@@ -743,11 +832,12 @@ ApplicationWindow {
                                     MouseArea {
                                         id: _addMouse
                                         objectName: "vjoyAddMouse"
+                                        property string actionId: "drivers.vjoy.add"
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         enabled: !_drv.busy
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: _drv.addDevice()
+                                        onClicked: _win._act("drivers.vjoy.add")
                                     }
                                 }
                             }
@@ -797,9 +887,10 @@ ApplicationWindow {
 
                 Button {
                     objectName: "driversApply"
+                    actionId: "drivers.apply"
                     text: "Apply"
                     enabled: !_drv.busy
-                    onClicked: _win.startApply()
+                    onClicked: _win._act("drivers.apply")
                 }
                 Label {
                     objectName: "driversProgress"
@@ -851,13 +942,15 @@ ApplicationWindow {
                 }
                 Button {
                     objectName: "driversRestartNow"
+                    actionId: "drivers.restartNow"
                     text: "Restart now"
-                    onClicked: _drv.restartNow()
+                    onClicked: _win._act("drivers.restartNow")
                 }
                 Button {
                     objectName: "driversRestartLater"
+                    actionId: "drivers.restartLater"
                     text: "Restart later"
-                    onClicked: _win._restartDismissed = true
+                    onClicked: _win._act("drivers.restartLater")
                 }
             }
 
