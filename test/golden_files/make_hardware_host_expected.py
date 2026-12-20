@@ -227,7 +227,11 @@ QT_CASES: list[dict[str, Any]] = [
         "ops": [
             op("png_of", {"img": IMAGE_SPECS["a"]}),
             op("png_of", {"img": [4, 3, 2, 1.0]}),
-            op("png_of", {"img": [5, 4, 3, 1.0]}),
+            # One row: the premultiplied pattern's later rows hold exact .5 ties when Qt
+            # un-premultiplies for the PNG (52.5 at (0, 1)), and its float path rounds those
+            # differently per CPU (this PC and CI's runner differed). Row 0 is 0.0127 or
+            # more from any tie. Recorded 2026-12-20 with PySide6 6.11.2's QImage.save("PNG").
+            op("png_of", {"img": [5, 1, 3, 1.0]}),
             op("png_of", {"img": [3, 3, 4, 1.0]}),
             op("qrc_size", p("pic.png")),
             op("qrc_size", p("unreadable.png")),
@@ -258,9 +262,11 @@ QT_CASES: list[dict[str, Any]] = [
             ),
             op(
                 "start_area_export",
-                {"img": [4, 3, 3, 1.0]},
+                # One row, as in pictures_of_the_models: the page's RGB32 conversion
+                # un-premultiplies, and rows 1-2 hold .5 ties that round per CPU.
+                {"img": [4, 1, 3, 1.0]},
                 4,
-                3,
+                1,
                 uri("out/c.png"),
                 "",
                 "[]",
