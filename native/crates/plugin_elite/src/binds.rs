@@ -20,6 +20,8 @@ pub const MAX_COMMANDS: usize = 5_000;
 pub struct Control {
     pub device: String,
     pub device_index: u32,
+    /// True when the file wrote a `DeviceIndex` (twin sticks need it kept as it was).
+    pub has_index: bool,
     pub key: String,
 }
 
@@ -30,10 +32,29 @@ pub struct Slot {
     pub modifiers: Vec<Control>,
 }
 
+/// What a command takes: a button command has `Primary` / `Secondary` elements, an axis command a
+/// `Binding` element. Kept even when nothing is bound (Elite writes `{NoDevice}` rows), so an
+/// unbound axis command is still known as one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    Button,
+    Axis,
+}
+
+impl Shape {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Shape::Button => "button",
+            Shape::Axis => "axis",
+        }
+    }
+}
+
 /// One command of the file. A button command has `primary` / `secondary`, an axis command `binding`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Command {
     pub id: String,
+    pub shape: Shape,
     pub primary: Option<Slot>,
     pub secondary: Option<Slot>,
     pub binding: Option<Slot>,
@@ -73,13 +94,13 @@ fn control_of(node: roxmltree::Node<'_, '_>) -> Option<Control> {
     if device == "{NoDevice}" || key.is_empty() {
         return None;
     }
-    let device_index = node
+    let parsed = node
         .attribute("DeviceIndex")
-        .and_then(|d| d.trim().parse::<u32>().ok())
-        .unwrap_or(0);
+        .and_then(|d| d.trim().parse::<u32>().ok());
     Some(Control {
         device: device.to_string(),
-        device_index,
+        device_index: parsed.unwrap_or(0),
+        has_index: parsed.is_some(),
         key: key.to_string(),
     })
 }
@@ -132,6 +153,11 @@ pub fn parse(text: &str) -> Result<BindsFile, BindsError> {
         };
         commands.push(Command {
             id,
+            shape: if is_button {
+                Shape::Button
+            } else {
+                Shape::Axis
+            },
             primary: child("Primary"),
             secondary: child("Secondary"),
             binding: child("Binding"),

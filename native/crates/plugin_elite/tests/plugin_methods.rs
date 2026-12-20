@@ -450,3 +450,101 @@ fn unknown_commands_fall_back_to_other_with_a_name_from_the_id() {
         "Key Numpad 0"
     );
 }
+
+// ---- gripe list 2 item 1: the Keyboard and Controller columns ----
+
+fn pilot_ship_list() -> (elite_dangerous::dispatch::Plugin, Value) {
+    let (mut p, _, _) = common::pilot("columns_pilot");
+    let list = ship_list(&mut p);
+    (p, list)
+}
+
+// Fails on the old code: a row has no `keyboard` / `controller` cells, only `bound[].text`.
+#[test]
+fn each_slot_goes_in_the_column_of_its_kind_with_the_device_named_once() {
+    let (mut p, _, _) = started("columns", &STANDARD);
+    let list = ship_list(&mut p);
+
+    let yaw = command(&list, "YawLeftButton");
+    assert_eq!(yaw["keyboard"]["possible"], json!(true));
+    assert_eq!(
+        yaw["keyboard"]["items"],
+        json!([{"slot": "secondary", "device": "", "control": "A", "text": "A"}])
+    );
+    assert_eq!(
+        yaw["controller"]["items"],
+        json!([{"slot": "primary", "device": "vJoy 1", "control": "Button 5",
+                "text": "vJoy 1 \u{b7} Button 5"}])
+    );
+
+    // A vJoy button held with a vJoy button: the device is said once.
+    let combo = &command(&list, "HyperSuperCombination")["controller"]["items"][0];
+    assert_eq!(combo["device"], json!("vJoy 1"));
+    assert_eq!(combo["control"], json!("Button 2 + Button 7"));
+    assert_eq!(combo["text"], json!("vJoy 1 \u{b7} Button 2 + Button 7"));
+
+    // A key with a modifier is one keyboard item; the Controller cell is possible but empty.
+    let gear = command(&list, "LandingGearToggle");
+    assert_eq!(
+        gear["keyboard"]["items"][0]["control"],
+        json!("Left Control + L")
+    );
+    assert_eq!(gear["controller"], json!({"possible": true, "items": []}));
+
+    // The mouse goes in the Controller column, with no device to name.
+    let fire = command(&list, "PrimaryFire");
+    assert_eq!(
+        fire["controller"]["items"],
+        json!([{"slot": "primary", "device": "", "control": "Mouse 1", "text": "Mouse 1"}])
+    );
+    assert_eq!(fire["keyboard"]["items"], json!([]));
+
+    // A stick is named as the keybinds name it.
+    let chaff = &command(&list, "FireChaffLauncher")["controller"]["items"][0];
+    assert_eq!(chaff["device"], json!("Thrust Master Warthog Joystick"));
+    assert_eq!(chaff["control"], json!("Button 3"));
+
+    // Nothing bound on a button command: both cells possible, both empty (the window shows dashes).
+    let scoop = command(&list, "ToggleCargoScoop");
+    assert_eq!(scoop["shape"], json!("button"));
+    assert_eq!(scoop["keyboard"], json!({"possible": true, "items": []}));
+    assert_eq!(scoop["controller"], json!({"possible": true, "items": []}));
+}
+
+// Fails on the old code: no `shape`; an unbound axis command parsed as "no slots" and looked like
+// a button command.
+#[test]
+fn an_axis_command_takes_no_key_even_when_nothing_is_bound() {
+    let (_, list) = pilot_ship_list();
+    let bound = command(&list, "PitchAxisRaw");
+    assert_eq!(bound["shape"], json!("axis"));
+    assert_eq!(bound["keyboard"], json!({"possible": false, "items": []}));
+    assert_eq!(bound["controller"]["items"][0]["control"], json!("Axis 2"));
+    let unbound = command(&list, "YawAxisRaw");
+    assert_eq!(unbound["shape"], json!("axis"));
+    assert_eq!(unbound["bound"], json!([]));
+    assert_eq!(unbound["keyboard"], json!({"possible": false, "items": []}));
+    assert_eq!(
+        unbound["controller"],
+        json!({"possible": true, "items": []})
+    );
+    assert_eq!(command(&list, "UseBoostJuice")["shape"], json!("button"));
+}
+
+// Fails on the old code: `areas` has no `unbound`.
+#[test]
+fn areas_count_the_commands_with_nothing_bound() {
+    let (mut p, _, _) = started("areas_unbound", &STANDARD);
+    let reply = call(&mut p, "areas", json!({}));
+    let areas = result(&reply).as_array().unwrap();
+    assert_eq!(
+        areas[1]["unbound"],
+        json!(1),
+        "only Cargo Scoop is empty in Ship"
+    );
+    assert_eq!(areas[0]["unbound"], json!(0));
+    let (mut p, _, _) = common::pilot("areas_unbound_pilot");
+    let reply = call(&mut p, "areas", json!({}));
+    let ship = &result(&reply)[1];
+    assert_eq!(ship["unbound"], json!(2), "Yaw Axis and Engine Boost");
+}

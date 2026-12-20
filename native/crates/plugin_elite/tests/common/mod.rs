@@ -112,3 +112,17 @@ pub fn command<'a>(list: &'a Value, id: &str) -> &'a Value {
     }
     panic!("command {id} not in {list}");
 }
+
+/// A started plugin whose four areas all use the keybinds `Pilot` (fixture `Pilot.4.2.binds`),
+/// with a fake game for `DeviceMappings.xml`. Returns the plugin, the Bindings folder and the
+/// data folder.
+pub fn pilot(test_name: &str) -> (Plugin, PathBuf, PathBuf) {
+    let (mut plugin, bindings, data) = started(test_name, &["Pilot.4.2.binds"]);
+    fs::write(
+        bindings.join("StartPreset.4.start"),
+        "Pilot\r\nPilot\r\nPilot\r\nPilot\r\n",
+    )
+    .unwrap();
+    with_game(&mut plugin, &bindings, &[]);
+    (plugin, bindings, data)
+}

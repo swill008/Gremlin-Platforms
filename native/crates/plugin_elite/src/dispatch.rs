@@ -7,18 +7,21 @@
 //! four lines: General, Ship, SRV, On Foot); any other value = the id of imported keybinds in
 //! the store (S22).
 
-use crate::binds::{self, BindsFile, Command, Slot};
+use crate::binds::{self, BindsFile, Command, Shape, Slot};
 use crate::commands::{self, CommandInfo, AREAS};
 use crate::control_text::{self, ControlText, DeviceId};
 use crate::game_folder::{self, EmptyMachine, Machine};
 use crate::hardware::{self, Swap};
 use crate::import;
+use crate::moves;
 use crate::offer::{self, Need};
 use crate::patch;
 use crate::settings::{self, Ctx, SettingsError, START_PRESET_FILE};
 use crate::store::{self, Entry, Store};
 use crate::vjoy_order::VjoyOrder;
-use crate::{compare, in_use, recommend, INTERFACE_VERSION, PLUGIN_ID};
+use crate::{
+    compare, conflicts, device_check, in_use, recommend, snapshots, INTERFACE_VERSION, PLUGIN_ID,
+};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -30,7 +33,7 @@ pub struct PluginError {
     pub text: String,
 }
 
-fn err(code: &'static str, text: impl Into<String>) -> PluginError {
+pub(crate) fn err(code: &'static str, text: impl Into<String>) -> PluginError {
     PluginError {
         code,
         text: text.into(),
@@ -47,19 +50,19 @@ impl From<SettingsError> for PluginError {
 }
 
 type Res = Result<Value, PluginError>;
-type Cache = HashMap<PathBuf, BindsFile>;
+pub(crate) type Cache = HashMap<PathBuf, BindsFile>;
 /// One area's commands: (place in the file, what the table says, the command as read).
-type AreaCommands<'c> = Vec<(usize, CommandInfo, &'c Command)>;
+pub(crate) type AreaCommands<'c> = Vec<(usize, CommandInfo, &'c Command)>;
 /// The swap in force per device key, and whether it was chosen automatically.
-type Swaps = HashMap<String, (Swap, bool)>;
+pub(crate) type Swaps = HashMap<String, (Swap, bool)>;
 
 /// The loaded plugin: what `start` was given.
 pub struct Plugin {
-    data: Option<PathBuf>,
-    test_mode: bool,
-    test_dir: Option<PathBuf>,
+    pub(crate) data: Option<PathBuf>,
+    pub(crate) test_mode: bool,
+    pub(crate) test_dir: Option<PathBuf>,
     /// What game detection reads (nothing in test mode).
-    machine: Box<dyn Machine>,
+    pub(crate) machine: Box<dyn Machine>,
 }
 
 impl Default for Plugin {
@@ -85,14 +88,14 @@ impl std::fmt::Debug for Plugin {
 
 /// Which keybinds a call reads.
 #[derive(Debug, Clone)]
-enum Set {
+pub(crate) enum Set {
     /// What Elite uses now: the four preset names of `StartPreset.4.start`.
     Game([Option<String>; 4]),
     /// Imported keybinds: one kept file for every area.
     Imported(Entry, PathBuf),
 }
 
-fn text_arg<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
+pub(crate) fn text_arg<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
     args.get(key).and_then(Value::as_str)
 }
 
@@ -105,12 +108,12 @@ fn area_index(id: &str) -> Result<usize, PluginError> {
     })
 }
 
-fn path_text(p: &Path) -> String {
+pub(crate) fn path_text(p: &Path) -> String {
     p.to_string_lossy().to_string()
 }
 
 /// `keybinds` names the keybinds Elite uses now.
-fn is_active_name(id: &str) -> bool {
+pub(crate) fn is_active_name(id: &str) -> bool {
     id.is_empty() || id == "active" || id == "game"
 }
 
@@ -166,6 +169,13 @@ impl Plugin {
             "rebind_plan" => self.rebind_plan(args),
             "make_active_plan" => self.make_active_plan(args),
             "verify" => self.verify(args),
+            "move_plan" => moves::move_plan(self, args),
+            "device_check" => device_check::run(self, args),
+            "tick" | "files_changed" => snapshots::tick(self, args),
+            "snapshots" => snapshots::list(self, args),
+            "restore_plan" => snapshots::restore_plan(self, args),
+            "conflicts" => conflicts::run(self, args),
+            "save_settings" => self.save_settings(args),
             _ => Err(err(
                 "unknown_method",
                 format!("This plugin has no method {method}."),
@@ -208,13 +218,13 @@ impl Plugin {
         Ok(json!({"interface": INTERFACE_VERSION}))
     }
 
-    fn data(&self) -> Result<&Path, PluginError> {
+    pub(crate) fn data(&self) -> Result<&Path, PluginError> {
         self.data
             .as_deref()
             .ok_or_else(|| err("not_started", "The plugin has not been started."))
     }
 
-    fn ctx(&self) -> Result<Ctx<'_>, PluginError> {
+    pub(crate) fn ctx(&self) -> Result<Ctx<'_>, PluginError> {
         Ok(Ctx {
             data: self.data()?,
             test_mode: self.test_mode,
@@ -222,17 +232,17 @@ impl Plugin {
         })
     }
 
-    fn allowed(&self, folder: &Path) -> bool {
+    pub(crate) fn allowed(&self, folder: &Path) -> bool {
         settings::folder_allowed(folder, self.test_mode, self.test_dir.as_deref())
     }
 
     /// Elite's Bindings folder in use (the setting, else the standard folder; never in test mode).
-    fn bindings_folder(&self) -> Option<PathBuf> {
+    pub(crate) fn bindings_folder(&self) -> Option<PathBuf> {
         self.ctx().ok().and_then(|c| settings::bindings_folder(&c))
     }
 
     /// The game's `Products\*\ControlSchemes` folders.
-    fn schemes_dirs(&self) -> Vec<PathBuf> {
+    pub(crate) fn schemes_dirs(&self) -> Vec<PathBuf> {
         self.ctx()
             .map(|c| settings::game_schemes_dirs(&c, &*self.machine))
             .unwrap_or_default()
@@ -249,19 +259,28 @@ impl Plugin {
         Ok(settings::settings_reply(&ctx, &*self.machine))
     }
 
+    /// `save_settings {watch?, lastTab?}`: keeps those two and nothing else is reloaded
+    /// (the settings code is `settings::save_settings`).
+    fn save_settings(&self, args: &Value) -> Res {
+        let ctx = self.ctx()?;
+        let out = settings::save_settings(&ctx, args)?;
+        let reply = json!(out);
+        Ok(if reply.is_null() { json!({}) } else { reply })
+    }
+
     // ---- which keybinds ----
 
-    fn preset_names(&self) -> Result<[Option<String>; 4], PluginError> {
+    pub(crate) fn preset_names(&self) -> Result<[Option<String>; 4], PluginError> {
         let folder = settings::bindings_check(self.bindings_folder().as_deref())?;
         binds::read_start_preset(&folder.join(START_PRESET_FILE)).map_err(|e| err("bad_file", e.0))
     }
 
     /// The keybinds a call names (`keybinds`), the active ones by default.
-    fn set_of(&self, args: &Value) -> Result<Set, PluginError> {
+    pub(crate) fn set_of(&self, args: &Value) -> Result<Set, PluginError> {
         self.set_named(text_arg(args, "keybinds").unwrap_or(""))
     }
 
-    fn set_named(&self, id: &str) -> Result<Set, PluginError> {
+    pub(crate) fn set_named(&self, id: &str) -> Result<Set, PluginError> {
         if is_active_name(id) {
             return Ok(Set::Game(self.preset_names()?));
         }
@@ -270,7 +289,7 @@ impl Plugin {
         Ok(Set::Imported(entry, path))
     }
 
-    fn imported(&self, id: &str) -> Result<Entry, PluginError> {
+    pub(crate) fn imported(&self, id: &str) -> Result<Entry, PluginError> {
         Store::load(self.data()?).get(id).cloned().ok_or_else(|| {
             err(
                 "no_keybinds",
@@ -281,7 +300,7 @@ impl Plugin {
 
     /// The file one area reads: Elite's own through the Bindings folder, then the game's folders
     /// (the highest `<name>.<major>.<minor>.binds` per folder); an imported one for every area.
-    fn area_file(&self, set: &Set, idx: usize) -> Result<PathBuf, PluginError> {
+    pub(crate) fn area_file(&self, set: &Set, idx: usize) -> Result<PathBuf, PluginError> {
         let names = match set {
             Set::Imported(_, path) => return Ok(path.clone()),
             Set::Game(names) => names,
@@ -305,7 +324,11 @@ impl Plugin {
         Err(settings::missing_preset_error(preset, area_name, &ctx, &*self.machine).into())
     }
 
-    fn load<'c>(&self, path: &Path, cache: &'c mut Cache) -> Result<&'c BindsFile, PluginError> {
+    pub(crate) fn load<'c>(
+        &self,
+        path: &Path,
+        cache: &'c mut Cache,
+    ) -> Result<&'c BindsFile, PluginError> {
         if !cache.contains_key(path) {
             let file = binds::read_file(path).map_err(|e| {
                 err(
@@ -322,7 +345,7 @@ impl Plugin {
 
     /// Loads the file of one area (once per path) and returns its shown name and the commands
     /// that belong to the area.
-    fn area_commands<'c>(
+    pub(crate) fn area_commands<'c>(
         &self,
         set: &Set,
         idx: usize,
@@ -351,7 +374,7 @@ impl Plugin {
     }
 
     /// Every command of every area of a set, once.
-    fn all_commands(&self, set: &Set) -> Vec<(CommandInfo, Command)> {
+    pub(crate) fn all_commands(&self, set: &Set) -> Vec<(CommandInfo, Command)> {
         let mut cache = Cache::new();
         let mut out: Vec<(CommandInfo, Command)> = Vec::new();
         for idx in 0..AREAS.len() {
@@ -373,18 +396,26 @@ impl Plugin {
         let mut out = Vec::new();
         for (idx, (id, shown)) in AREAS.iter().enumerate() {
             match self.area_commands(&set, idx, &mut cache) {
-                Ok((file, items)) => out.push(json!({
-                    "id": id, "name": shown, "file": file, "count": items.len(),
-                })),
+                Ok((file, items)) => {
+                    let unbound = items
+                        .iter()
+                        .filter(|(_, _, c)| c.bound_slots().is_empty())
+                        .count();
+                    out.push(json!({
+                        "id": id, "name": shown, "file": file, "count": items.len(),
+                        "unbound": unbound,
+                    }));
+                }
                 Err(e) => out.push(json!({
-                    "id": id, "name": shown, "file": "", "count": 0, "problem": e.text,
+                    "id": id, "name": shown, "file": "", "count": 0, "unbound": 0,
+                    "problem": e.text,
                 })),
             }
         }
         Ok(Value::Array(out))
     }
 
-    fn order(&self) -> Result<VjoyOrder, PluginError> {
+    pub(crate) fn order(&self) -> Result<VjoyOrder, PluginError> {
         Ok(VjoyOrder::load(self.data()?))
     }
 
@@ -436,7 +467,7 @@ impl Plugin {
             let list: Vec<Value> = members
                 .iter()
                 .map(|(_, info, cmd)| {
-                    let mut row = command_json(info, cmd, &order);
+                    let mut row = command_json(info, cmd, &order, swaps.as_ref());
                     let (t, m, from) = match &swaps {
                         Some(s) => theirs_row(cmd, &order, s, args),
                         None => (Value::Null, Value::Null, Value::Null),
@@ -760,7 +791,7 @@ impl Plugin {
         args: &Value,
     ) -> Result<Swaps, PluginError> {
         let mappings = hardware::read_mappings(&self.schemes_dirs());
-        let devices = hardware::their_devices(file, &mappings);
+        let devices = hardware::their_devices(&tagged(&file.commands), &mappings);
         let saved = hardware::load_saved(&Store::load(self.data()?).hardware_path(&entry.id));
         Ok(hardware::effective(
             &devices,
@@ -776,15 +807,39 @@ impl Plugin {
         args: &Value,
     ) -> Result<Vec<Value>, PluginError> {
         let mappings = hardware::read_mappings(&self.schemes_dirs());
-        let devices = hardware::their_devices(file, &mappings);
+        let devices = hardware::their_devices(&tagged(&file.commands), &mappings);
         let swaps = self.swaps_for(entry, file, args)?;
-        Ok(hardware::rows(&devices, &swaps))
+        Ok(hardware::rows(
+            &devices,
+            &swaps,
+            &hardware::mine_of(args),
+            false,
+        ))
+    }
+
+    /// The devices Elite's own keybinds use (every command once, in its area).
+    pub(crate) fn own_devices(&self) -> Result<Vec<hardware::TheirDevice>, PluginError> {
+        let set = self.set_named("")?;
+        let commands: Vec<(String, Command)> = self
+            .all_commands(&set)
+            .into_iter()
+            .map(|(info, cmd)| (info.area, cmd))
+            .collect();
+        let mappings = hardware::read_mappings(&self.schemes_dirs());
+        Ok(hardware::their_devices(&commands, &mappings))
     }
 
     /// `hardware {keybinds, devices?}` ->
-    /// `{devices:[{key, name, vid, pid, commands, kind, swap, auto}]}`.
-    /// `devices` are the user's (the host's `devices()`), for the same-model choice.
+    /// `{devices:[{key, name, kind, vid, pid, commands, perArea, target, default, isDefault}]}`.
+    /// `devices` are the user's (the host's `devices()`). Imported keybinds: the swap in force
+    /// (kept for Make Active). Elite's own keybinds: the user's same device is the default, and
+    /// nothing is kept here (a choice is applied with `move_plan`).
     fn hardware(&self, args: &Value) -> Res {
+        if is_active_name(text_arg(args, "keybinds").unwrap_or("")) {
+            let devices = self.own_devices()?;
+            let rows = hardware::rows(&devices, &HashMap::new(), &hardware::mine_of(args), true);
+            return Ok(json!({"devices": rows}));
+        }
         let (entry, file) = self.imported_file(args)?;
         Ok(json!({"devices": self.hardware_rows(&entry, &file, args)?}))
     }
@@ -795,7 +850,7 @@ impl Plugin {
         let (entry, file) = self.imported_file(args)?;
         let key = text_arg(args, "key").unwrap_or("");
         let mappings = hardware::read_mappings(&self.schemes_dirs());
-        let devices = hardware::their_devices(&file, &mappings);
+        let devices = hardware::their_devices(&tagged(&file.commands), &mappings);
         let Some(dev) = devices.iter().find(|d| d.key == key) else {
             return Err(err(
                 "not_found",
@@ -920,7 +975,7 @@ impl Plugin {
     /// The user's devices as `control_text` needs them, from the `devices` of the call (the
     /// host's `devices()`): sticks with VID, PID and their place among the user's sticks of the
     /// same model; vJoy devices with Elite's DeviceIndex from the vJoy Order.
-    fn device_ids(&self, args: &Value) -> Result<Vec<DeviceId>, PluginError> {
+    pub(crate) fn device_ids(&self, args: &Value) -> Result<Vec<DeviceId>, PluginError> {
         let order = self.order()?;
         let list = args
             .get("devices")
@@ -1168,7 +1223,7 @@ impl Plugin {
 /// the SHA-256 (hex) of the file as the plan read it ("" for a file that must not exist yet);
 /// the host refuses when the file changed since. `newHash` is the SHA-256 of the new bytes, for
 /// the read-back.
-fn file_plan(path: &Path, old: &[u8], new: &[u8], create: bool) -> Value {
+pub(crate) fn file_plan(path: &Path, old: &[u8], new: &[u8], create: bool) -> Value {
     json!({
         "path": path_text(path),
         "bytes_b64": store::to_b64(new),
@@ -1280,12 +1335,40 @@ fn reply_error(id: &Value, e: &PluginError) -> String {
     json!({"id": id, "ok": false, "error": {"code": e.code, "text": e.text}}).to_string()
 }
 
-fn command_json(info: &CommandInfo, cmd: &Command, order: &VjoyOrder) -> Value {
+/// One command row. `keyboard` and `controller` are the two columns: `{possible, items}` with
+/// `items` `[{slot, device, control, text}]` (imported keybinds add `theirs` and `mine`).
+/// `possible` false = blank cell; possible with no items = a dash. Keys go in `keyboard`, the
+/// mouse, vJoy, sticks and pads in `controller`; an axis command takes no key.
+fn command_json(
+    info: &CommandInfo,
+    cmd: &Command,
+    order: &VjoyOrder,
+    swaps: Option<&Swaps>,
+) -> Value {
+    let mut keyboard: Vec<Value> = Vec::new();
+    let mut controller: Vec<Value> = Vec::new();
     let bound: Vec<Value> = cmd
         .bound_slots()
         .iter()
         .map(|(name, slot)| {
             let modifiers: Vec<&str> = slot.modifiers.iter().map(|m| m.key.as_str()).collect();
+            let parts = hardware::slot_parts(slot, order);
+            let mut item = json!({
+                "slot": name,
+                "device": parts.device,
+                "control": parts.control,
+                "text": parts.text(),
+            });
+            if let Some(swaps) = swaps {
+                item["theirs"] = json!(hardware::their_slot_text(slot, order));
+                item["mine"] =
+                    json!(hardware::mine_slot_text(slot, order, swaps).unwrap_or_default());
+            }
+            if parts.controller {
+                controller.push(item);
+            } else {
+                keyboard.push(item);
+            }
             json!({
                 "slot": name,
                 "device": slot.control.device,
@@ -1295,16 +1378,33 @@ fn command_json(info: &CommandInfo, cmd: &Command, order: &VjoyOrder) -> Value {
             })
         })
         .collect();
+    let keyboard_possible = cmd.shape == Shape::Button || !keyboard.is_empty();
+    let mut row = json!({
+        "id": info.id, "name": info.name, "bound": bound,
+        "shape": cmd.shape.as_str(),
+        "keyboard": {"possible": keyboard_possible, "items": keyboard},
+        "controller": {"possible": true, "items": controller},
+    });
     match offer::plan_command(cmd, order) {
-        Ok(plan) => json!({
-            "id": info.id, "name": info.name, "bound": bound,
-            "offer": plan.offer(), "reason": "",
-        }),
-        Err(reason) => json!({
-            "id": info.id, "name": info.name, "bound": bound,
-            "offer": "none", "reason": reason,
-        }),
+        Ok(plan) => {
+            row["offer"] = json!(plan.offer());
+            row["reason"] = json!("");
+        }
+        Err(reason) => {
+            row["offer"] = json!("none");
+            row["reason"] = json!(reason);
+        }
     }
+    row
+}
+
+/// Each command with the id of the area it belongs to (the table's), for the device counts.
+fn tagged(commands: &[Command]) -> Vec<(String, Command)> {
+    let table = commands::table();
+    commands
+        .iter()
+        .map(|c| (table.info(&c.id).area, c.clone()))
+        .collect()
 }
 
 /// The binding request (CONTRACT section 3) for a plan and the control the user pressed, or why not.
