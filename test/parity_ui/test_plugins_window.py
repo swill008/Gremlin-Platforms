@@ -264,12 +264,12 @@ def commands(rig: Rig) -> list[str]:
 
 
 def open_plugin_window(rig: Rig, plugin_id: str, title: str) -> list[Item]:
-    """Pick the plugin in the Plugins window and press Open."""
+    """Pick the plugin in the Plugins window and press Settings (was Open)."""
     pick(rig, plugin_id)
     rig.wait(
         PLUGINS,
         lambda i: (named(i, "libraryButton_open") or {}).get("enabled") is True,
-        "the Open button",
+        "the Settings button",
     )
     rig.ui.press(PLUGINS, "libraryButton_open")
     wait_until(f"the '{title}' window", lambda: title in rig.ui.titles())
@@ -314,6 +314,8 @@ def test_the_plugins_window_lists_the_example_plugin_off(rig: Rig) -> None:
     assert (named(details, "libraryButton_on") or {}).get("text") == "Enable"
     # Off: nothing is loaded and no menu item is made (S3).
     assert (named(details, "libraryButton_open") or {}).get("enabled") is False
+    # G1: the button that opens the plugin's window says Settings, not Open.
+    assert (named(details, "libraryButton_open") or {}).get("text") == "Settings"
     assert "plugin.open.example" not in commands(rig)
     assert rig.state_file().get("example", {}).get("on") is not True
 
@@ -392,20 +394,34 @@ def elite_ready(rig: Rig) -> list[Item]:
     return rig.read(ELITE_WINDOW)
 
 
-def set_elite_folder(rig: Rig) -> None:
-    if has_text(rig.read(ELITE_WINDOW), str(rig.elite)) and any(
-        x.get("text") == "Folder found" for x in rig.read(ELITE_WINDOW)
-    ):
-        return
-    rig.ui.type(ELITE_WINDOW, "eliteFolderField", str(rig.elite))
+def chip_text(rig: Rig) -> str:
+    return str((named(rig.read(ELITE_WINDOW), "eliteFolderChip") or {}).get("text", ""))
+
+
+def use_folder(rig: Rig, folder: Path) -> None:
+    """Types the folder into Elite's Bindings folder field and presses Use This
+    Folder (objectName eliteUseBindingsFolder: the text is now close to
+    "Use This Game Folder", so the button is found by its name)."""
+    rig.ui.type(ELITE_WINDOW, "eliteFolderField", str(folder))
     rig.wait(
         ELITE_WINDOW,
-        lambda i: any(
-            x.get("text") == "Use This Folder" and x.get("enabled") for x in i
-        ),
+        lambda i: (named(i, "eliteUseBindingsFolder") or {}).get("enabled") is True,
         "Use This Folder enabled",
     )
-    rig.ui.press(ELITE_WINDOW, "Use This Folder")
+    rig.ui.press(ELITE_WINDOW, "eliteUseBindingsFolder")
+
+
+def set_elite_folder(rig: Rig) -> None:
+    if chip_text(rig) == "Folder found" and has_text(
+        rig.read(ELITE_WINDOW), str(rig.elite)
+    ):
+        return
+    use_folder(rig, rig.elite)
+    rig.wait(
+        ELITE_WINDOW,
+        lambda i: (named(i, "eliteFolderChip") or {}).get("text") == "Folder found",
+        "the folder found again",
+    )
 
 
 def open_ship_tab(rig: Rig) -> None:
@@ -457,7 +473,9 @@ def pick_command(rig: Rig) -> None:
 def press_control(rig: Rig) -> None:
     rig.ui.press(ELITE_WINDOW, "elitePressControl")
     rig.wait(
-        ELITE_WINDOW, lambda i: has_text(i, "Press a control now…"), "the press prompt"
+        ELITE_WINDOW,
+        lambda i: named(i, "elitePressPopup") is not None,
+        "the press popup",
     )
     press_stick_button(rig, MAPPED_BUTTON)
     rig.wait(
@@ -484,7 +502,8 @@ def map_it(rig: Rig) -> None:
 def test_the_elite_window_lists_commands_from_the_fake_folder(rig: Rig) -> None:
     """S14, S15, S17: with the folder set to the fake one, the areas show how
     many commands each file holds, and the Ship tab lists Landing Gear with
-    what Elite binds it to, offered ("Can map")."""
+    what Elite binds it to. G10: no "Can map" tag any more (a command that can
+    be mapped has no tag; only Mapped and Not offered are shown)."""
     elite_ready(rig)
     set_elite_folder(rig)
     rig.wait(
@@ -501,7 +520,8 @@ def test_the_elite_window_lists_commands_from_the_fake_folder(rig: Rig) -> None:
         lambda i: has_text(i, "Yaw Left") and has_text(i, "vJoy 1 Button 5, A"),
         "Yaw Left with what Elite binds it to",
     )
-    assert has_text(items, "Can map") and has_text(items, "Flight Rotation")
+    assert not has_text(items, "Can map"), texts(items)
+    assert has_text(items, "Flight Rotation")
     assert has_text(items, "Other") and has_text(items, "2 commands")
     # Find opens the group with a match: Landing Gear, on Left Control + L.
     rig.ui.type(ELITE_WINDOW, "eliteFind", "Landing")
@@ -510,7 +530,7 @@ def test_the_elite_window_lists_commands_from_the_fake_folder(rig: Rig) -> None:
         lambda i: has_text(i, COMMAND) and has_text(i, "Left Control + L"),
         "Landing Gear with its key after Find",
     )
-    assert has_text(items, "Can map")
+    assert not has_text(items, "Can map"), texts(items)
     no_load_error(rig, "elite-dangerous")
 
 
@@ -580,6 +600,151 @@ def test_the_link_survives_save_and_reload(rig: Rig) -> None:
         lambda i: has_text(i, "Mapped"),
         "the command shown as Mapped after the reload",
     )
+
+
+# --- gripes G1-G11: what changed in the windows (contract 2026-12-19 gripes) -------------
+
+
+def test_the_details_are_one_box_a_section_with_wrapped_text(rig: Rig) -> None:
+    """G2, S12: the Plugins window's details show one box a section (objectNames
+    pluginCan, pluginReads, pluginWrites, pluginWhere) with the text wrapped
+    inside, never cut with "…". Failed on the old build: the details were a box
+    a line (the Library's card) with no such objectNames, and long lines were
+    elided. G-writes: the Elite plugin's "It can change" section shows (S27)."""
+    elite_ready(rig)
+    pick(rig, "elite-dangerous")
+    items = rig.wait(
+        PLUGINS,
+        lambda i: bool((named(i, "pluginCan") or {}).get("text"))
+        and bool((named(i, "pluginWrites") or {}).get("text")),
+        "the details' sections",
+    )
+    for name in ("pluginCan", "pluginReads", "pluginWrites", "pluginWhere"):
+        item = named(items, name)
+        assert item is not None, (name, texts(items))
+        text = str(item.get("text", ""))
+        assert text, name
+        assert "\u2026" not in text and "..." not in text, (name, text)
+    assert "Bindings" in str(named(items, "pluginWrites")["text"])
+    assert has_text(items, "It can change")
+
+
+def test_the_plugins_list_right_click_menu(rig: Rig) -> None:
+    """G8: right-click on a plugin in the Plugins window opens a menu with
+    Settings, Disable (Enable when off), Open Plugin's Folder and Remove….
+    Failed on the old build: the list had no menu (objectName pluginMenu)."""
+    open_plugins(rig)
+    wtools.click(rig.ui, PLUGINS, "pluginRow_elite-dangerous", button="right")
+    items = rig.wait(
+        PLUGINS,
+        lambda i: bool(wtools.popup_texts(i)),
+        "the plugin's right-click menu",
+    )
+    shown = wtools.popup_texts(items)
+    for want in ("Settings", "Open Plugin's Folder", "Remove\u2026"):
+        assert want in shown, shown
+    assert "Disable" in shown or "Enable" in shown, shown
+    wtools.key(rig.ui, PLUGINS, "Escape")
+    rig.wait(
+        PLUGINS,
+        lambda i: not wtools.popup_texts(i),
+        "the menu closed",
+    )
+
+
+def test_the_folder_chip_and_list_follow_what_the_read_found(rig: Rig) -> None:
+    """G5, G6: a folder with no StartPreset.4.start shows the amber "Folder not
+    found" chip (eliteFolderChip), the list says "Bindings Not Found" and the
+    area counts are cleared; the good folder gives "Folder found" again. Failed
+    on the old build: the chip said "Folder found" whenever a path was typed, and
+    the old list and counts stayed after a failed read."""
+    elite_ready(rig)
+    set_elite_folder(rig)
+    rig.wait(ELITE_WINDOW, lambda i: has_text(i, "Ship 12"), "the counts")
+    empty = rig.base / "elite" / "NoStartPreset"
+    empty.mkdir(parents=True, exist_ok=True)
+    rig.ui.type(ELITE_WINDOW, "eliteFind", "")
+    try:
+        use_folder(rig, empty)
+        items = rig.wait(
+            ELITE_WINDOW,
+            lambda i: (named(i, "eliteFolderChip") or {}).get("text")
+            == "Folder not found",
+            "the Folder not found chip",
+        )
+        items = rig.wait(
+            ELITE_WINDOW,
+            lambda i: has_text(i, "Bindings Not Found"),
+            "Bindings Not Found in the list",
+        )
+        assert not has_text(items, "Ship 12"), texts(items)
+        assert not has_text(items, "On Foot 1"), texts(items)
+        assert not has_text(items, "Yaw Left"), texts(items)
+    finally:
+        use_folder(rig, rig.elite)
+    after = rig.wait(
+        ELITE_WINDOW,
+        lambda i: (named(i, "eliteFolderChip") or {}).get("text") == "Folder found"
+        and has_text(i, "Ship 12"),
+        "Folder found and the counts back",
+    )
+    assert not has_text(after, "Bindings Not Found"), texts(after)
+
+
+def test_the_elite_window_names_both_folders(rig: Rig) -> None:
+    """G3, G4: the Elite window has Elite's Bindings folder (eliteFolderField)
+    and a Game folder row (eliteGameFolderField, eliteUseGameFolder). Failed on
+    the old build: it had one field called "Elite folder"."""
+    elite_ready(rig)
+    items = rig.read(ELITE_WINDOW)
+    assert named(items, "eliteGameFolderField") is not None, texts(items)
+    assert named(items, "eliteUseGameFolder") is not None, texts(items)
+    assert named(items, "eliteUseBindingsFolder") is not None, texts(items)
+    assert has_text(items, "Elite's Bindings folder"), texts(items)
+    assert has_text(items, "Game folder"), texts(items)
+    assert not has_text(items, "Elite folder"), texts(items)
+
+
+def test_press_to_bind_control_opens_a_popup_that_esc_closes(rig: Rig) -> None:
+    """G9, G8: the press button says "Press to Bind Control"; pressing it opens
+    the popup (elitePressPopup) with "Press a control…" and "Esc to cancel";
+    Esc closes only the popup and the window stays open. Failed on the old
+    build: the button said "Press a control now…" and Esc had no popup to close."""
+    elite_ready(rig)
+    pick_command(rig)
+    button = named(rig.read(ELITE_WINDOW), "elitePressControl")
+    assert button is not None and button.get("text") == "Press to Bind Control"
+    rig.ui.press(ELITE_WINDOW, "elitePressControl")
+    items = rig.wait(
+        ELITE_WINDOW,
+        lambda i: named(i, "elitePressPopup") is not None
+        and has_text(i, "Esc to cancel"),
+        "the press popup",
+    )
+    assert has_text(items, "Press a control\u2026"), texts(items)
+    assert not has_text(items, "Press a control now\u2026"), texts(items)
+    wtools.key(rig.ui, ELITE_WINDOW, "Escape")
+    rig.wait(
+        ELITE_WINDOW,
+        lambda i: not has_text(i, "Esc to cancel"),
+        "the popup closed by Esc",
+    )
+    assert ELITE_WINDOW in rig.ui.titles()
+    assert named(rig.read(ELITE_WINDOW), "elitePressControl") is not None
+
+
+def test_vjoy_order_rows_have_a_check_button(rig: Rig) -> None:
+    """G11: each vJoy Order row has a button "Check" (eliteCheck_0, ...).
+    Failed on the old build: no such objectName (the row's button had another
+    name and text)."""
+    elite_ready(rig)
+    set_elite_folder(rig)
+    items = rig.wait(
+        ELITE_WINDOW,
+        lambda i: named(i, "eliteCheck_0") is not None,
+        "the first vJoy Order row's Check button",
+    )
+    assert (named(items, "eliteCheck_0") or {}).get("text") == "Check"
 
 
 # --- S7: a call over its limit --------------------------------------------------------
