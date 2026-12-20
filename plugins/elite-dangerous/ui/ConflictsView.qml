@@ -32,6 +32,24 @@ Item {
         return p.a.command + "|" + p.b.command + "|" + p.control
     }
 
+    // The pair named by its two commands' names ("A / B") or by its key, and keep it.
+    function keepBoth(row) {
+        for (var i = 0; i < (pairs || []).length; i++) {
+            var p = pairs[i]
+            if (_key(p) === row || p.a.name + " / " + p.b.name === row) {
+                var k = Object.assign({}, _kept)
+                k[_key(p)] = true
+                _kept = k
+                return true
+            }
+        }
+        return false
+    }
+
+    function pairNames() {
+        return (pairs || []).filter(p => !_kept[_key(p)]).map(p => p.a.name + " / " + p.b.name)
+    }
+
     readonly property var _rows: (pairs || []).filter(p => !_kept[_key(p)])
 
     function _who(side) {
@@ -121,31 +139,34 @@ Item {
                     spacing: Style.dp(10)
                     Button {
                         objectName: "eliteConflictGoA_" + _item.index
+                        actionId: "plugin.eliteDangerous.conflict.goTo"
                         text: qsTr("Go to %1").arg(_item.modelData.a.name)
                         onClicked: _root.goTo(_item.modelData.a.command)
                     }
                     Button {
                         objectName: "eliteConflictGoB_" + _item.index
+                        actionId: "plugin.eliteDangerous.conflict.goTo"
                         text: qsTr("Go to %1").arg(_item.modelData.b.name)
                         onClicked: _root.goTo(_item.modelData.b.command)
                     }
                     Button {
                         objectName: "eliteConflictChangeA_" + _item.index
+                        actionId: "plugin.eliteDangerous.conflict.change"
                         text: qsTr("Change %1").arg(_item.modelData.a.name)
                         onClicked: _root.change(_item.modelData.a.command)
                     }
                     Button {
                         objectName: "eliteConflictChangeB_" + _item.index
+                        actionId: "plugin.eliteDangerous.conflict.change"
                         text: qsTr("Change %1").arg(_item.modelData.b.name)
                         onClicked: _root.change(_item.modelData.b.command)
                     }
                     Button {
                         objectName: "eliteConflictKeep_" + _item.index
+                        actionId: "plugin.eliteDangerous.conflict.keepBoth"
                         text: qsTr("Keep Both")
                         onClicked: {
-                            var k = Object.assign({}, _root._kept)
-                            k[_root._key(_item.modelData)] = true
-                            _root._kept = k
+                            _root.keepBoth(_root._key(_item.modelData))
                         }
                     }
                 }

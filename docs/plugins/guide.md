@@ -189,6 +189,34 @@ Your `qml` file is loaded by Gremlin in a context of its own. It sees one object
 - `FilePicker { mode: "open"; title: qsTr("Import"); nameFilters: ["Keybinds (*.binds)"]; onPicked: (selected) => ... }` is the program's own file dialog. Call `open()`; `picked` gives you the chosen file, and the dialog remembers its folder. Use it instead of asking for a typed path.
 - `FoldingList` shows a long list in folding groups with headings that stay on top, and makes only the rows you can see.
 
+### The window's actions
+
+Every button, menu item, link and check box in your window that does something has an **action**, so the program's control API (`action.list`, `action.run`) and gremlin-ctl can do it without a click. You declare them in your own window code, the same way the program's windows do. The example plugin (`plugins/example/ui/Main.qml`) is the template; copy its pattern.
+
+1. `import Gremlin.Menus` (it gives you `Commands`).
+2. When the window loads, open it and declare the actions; when it closes, take them away:
+
+   ```qml
+   property string _actions: ""
+   Component.onCompleted: {
+       _actions = Commands.openWindow(_root, "plugin." + plugin.pluginId)
+       Commands.defineActions(_actions, _declare())
+   }
+   onClosing: Commands.closeWindow(_actions)
+   Component.onDestruction: Commands.closeWindow(_actions)
+   ```
+3. An action is `{ id, text, args?, enabled?, reason?, destructive?, undoable?, checked?, shortcut?, run }`:
+   - `id` is `plugin.<pluginId>.<verb>[.<object>]`, each part in lower camelCase (so a plugin id with a hyphen, such as `elite-dangerous`, becomes `eliteDangerous`). Ids are public: never reuse one for another job.
+   - `text` is what the control shows. `run(args)` is the function the control's click also calls, so a click and an API call cannot drift.
+   - `enabled(args)` is the same rule that grays the control; `reason(args)` is the sentence that says what is missing ("Press a control first.").
+   - `args` declares arguments (`name`, `type` of `string`, `int`, `number`, `bool` or `choice`, `required`, `about`, `choices`). An action on a row of a list takes `row`: the row's shown name, matched without case.
+   - `destructive: true` for an action that removes or replaces something (Remove Binding, Rebind, Restore), with `undoable` saying whether Undo takes it back. `checked()` is for on/off actions (give `value` as an argument).
+4. Each control names its action with `actionId: "plugin.<pluginId>.<verb>"` and its click calls the action: `onClicked: _root.act("control.press")`, where `function act(id, args) { return Commands.runOwn(_actions, "plugin.<pluginId>." + id, args || ({})) }`.
+5. A control that truly has no action says why: `noAction: "Closes the help popup only."` (at least three words). Value controls (text fields, drop-down lists, number boxes, sliders) stay as they are and need neither.
+6. Give every control an `objectName` so tests and `window.read` can name it.
+
+The program's guard test fails on a plugin button, menu item, link or acting check box with neither an `actionId` nor a `noAction`.
+
 ### The look
 
 Every plugin window follows the same rules, so a user who knows one knows them all:

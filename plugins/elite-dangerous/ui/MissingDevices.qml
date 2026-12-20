@@ -64,6 +64,9 @@ Rectangle {
     border.width: 1
     radius: Style.dp(4)
 
+    function showDetails() { _popup.open() }
+    function hideDetails() { _popup.close() }
+
     RowLayout {
         id: _row
         anchors.fill: parent
@@ -80,8 +83,9 @@ Rectangle {
         }
         Button {
             objectName: "eliteMissingDetails"
+            actionId: "plugin.eliteDangerous.missing.details"
             text: qsTr("Details\u2026")
-            onClicked: _popup.open()
+            onClicked: _root.showDetails()
         }
     }
 
@@ -185,8 +189,9 @@ Rectangle {
                 Item { Layout.fillWidth: true }
                 Button {
                     objectName: "eliteMissingClose"
+                    actionId: "plugin.eliteDangerous.missing.close"
                     text: qsTr("Close")
-                    onClicked: _popup.close()
+                    onClicked: _root.hideDetails()
                 }
             }
         }

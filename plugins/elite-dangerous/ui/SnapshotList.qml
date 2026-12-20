@@ -75,6 +75,7 @@ ColumnLayout {
                         }
                         Button {
                             objectName: "eliteSnapshotRestore_" + _row.index
+                            actionId: "plugin.eliteDangerous.snapshot.restore"
                             text: qsTr("Restore")
                             onClicked: _root.restore(_row.modelData.name)
                         }
