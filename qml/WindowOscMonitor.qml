@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Window
 
 import Gremlin.Device
+import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 
@@ -29,6 +30,17 @@ ApplicationWindow {
 
     property bool _open: true
 
+    // The action list (13 S119): this window's key is "oscMonitor"; the panel
+    // declares its actions under this token.
+    property string _actions: ""
+    Component.onCompleted: _actions = Commands.openWindow(_win, "oscMonitor")
+    Component.onDestruction: {
+        if (_actions.length) {
+            Commands.closeWindow(_actions)
+            _actions = ""
+        }
+    }
+
     // The Add window's model. Made by ModelFactory (PYSIDE-1407); lives as
     // long as this window.
     readonly property OscDeviceManagementModel _devices:
@@ -41,7 +53,13 @@ ApplicationWindow {
         defaultHeight: Style.dp(600)
     }
 
-    onClosing: _open = false
+    onClosing: {
+        _open = false
+        if (_actions.length) {
+            Commands.closeWindow(_actions)
+            _actions = ""
+        }
+    }
     onVisibleChanged: if (visible) _open = true
 
     OscMonitorPanel {

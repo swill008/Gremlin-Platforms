@@ -17,6 +17,11 @@ ColumnLayout {
 
     property var layout: null
     property string namePrefix: "control"
+    // The page's action key ("bindings", "logical", "keyboard", "osc"): the
+    // bar's buttons and ticks are <key>.find.clear, <key>.find.filter and
+    // <key>.find.cantSend (13 S119; the page declares them,
+    // ControlMenu.findActions).
+    property string actionKey: ""
     property string placeholder: ""
     property var typeChoices: [
         { label: "All types", value: "all" },
@@ -68,6 +73,25 @@ ColumnLayout {
                 return box.checked
         }
         return false
+    }
+
+    // The filter tick called `name` set on or off, as a click does.
+    function setChecked(name, on) {
+        for (var i = 0; i < _ticks.count; i++) {
+            var box = _ticks.itemAt(i)
+            if (box && box.name === name) {
+                if (box.checked !== on)
+                    box.click()
+                return true
+            }
+        }
+        return false
+    }
+
+    // The "Binding output not found" tick set on or off, as a click does.
+    function setCantSend(on) {
+        if (_cantSend.checked !== on)
+            _cantSend.click()
     }
 
     function clear() {
@@ -122,6 +146,7 @@ ColumnLayout {
             onActivated: _bar.changed()
         }
         Button {
+            actionId: _bar.actionKey + ".find.clear"
             text: "Clear"
             Layout.alignment: Qt.AlignTop
             onClicked: _bar.clear()
@@ -157,6 +182,7 @@ ColumnLayout {
             id: _ticks
             model: _bar.filters
             delegate: CheckBox {
+                actionId: _bar.actionKey + ".find.filter"
                 required property var modelData
                 readonly property string name: modelData.name
                 text: modelData.label
@@ -170,6 +196,7 @@ ColumnLayout {
         // Only inputs with an action that can't be sent (D-05-CANT-SEND).
         CheckBox {
             id: _cantSend
+            actionId: _bar.actionKey + ".find.cantSend"
             objectName: "cantSendTick"
             visible: _bar.showCantSend
             text: "Binding output not found"
@@ -186,6 +213,8 @@ ColumnLayout {
     // the same rules as the menu items and Ctrl+Z / Ctrl+Y.
     UndoBar {
         objectName: _bar.namePrefix + "UndoBar"
+        undoActionId: _bar.actionKey + ".undo"
+        redoActionId: _bar.actionKey + ".redo"
         visible: _bar.showUndo
         Layout.fillWidth: true
         Layout.leftMargin: Style.dp(8)

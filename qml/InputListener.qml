@@ -11,6 +11,7 @@ import Gremlin.Backend
 import Gremlin.Compact as Compact
 import Gremlin.Style
 import Gremlin.UI
+import "control_menu.js" as ControlMenu
 
 
 Item {
@@ -22,6 +23,29 @@ Item {
     property alias text: _name.text
     property var callback
     signal listenFinished()
+
+    // The action list (13 S119): "<actionKey>.cancel" stops the listening.
+    // Set actionKey where more than one listener sits in a window. The
+    // Record button is its own component (Compact.RecordButton) and not
+    // declared here.
+    property string actionKey: "listener"
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_root.Window.window, actionKey, [
+            { id: actionKey + ".cancel", text: "Cancel", page: actionKey,
+              enabled: function() { return _popup.opened },
+              reason: function() { return "Nothing is listening." },
+              run: function() { _popup.close() } }
+        ])
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onCompleted: _declareActions()
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
 
     implicitWidth: _button.implicitWidth
     implicitHeight: _button.implicitHeight
@@ -141,6 +165,7 @@ Item {
                 }
             }
             Button {
+                actionId: _root.actionKey + ".cancel"
                 objectName: "inputListenerCancel"
                 text: "Cancel"
                 Layout.alignment: Qt.AlignHCenter

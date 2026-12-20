@@ -25,6 +25,14 @@ Item {
 
     implicitHeight: _content.height
 
+    function removeBinding() { _header.removeBinding() }
+    // Moves this binding next to another (the editor.binding.move action).
+    function dropOn(sourceId, where) {
+        if (!sourceId || sourceId === sequenceId || !inputItemModel)
+            return
+        inputItemModel.dropAction(sourceId, sequenceId, where)
+    }
+
     Connections {
         target: signal
 
@@ -46,6 +54,7 @@ Item {
         // | Header
         // +--------------------------------------------------------------------
         InputItemBindingConfigurationHeader {
+            id: _header
             Layout.fillWidth: true
             Layout.leftMargin: Style.dp(5)
             Layout.rightMargin: Style.dp(20)
@@ -93,9 +102,7 @@ Item {
             var source = drop.getDataAsString("application/x-gremlin-sequence")
             if (!source || source === _root.sequenceId || !_root.inputItemModel)
                 return
-            _root.inputItemModel.dropAction(
-                source, _root.sequenceId, placeBefore ? "before" : "after"
-            )
+            _root.dropOn(source, placeBefore ? "before" : "after")
             drop.accept(Qt.MoveAction)
         }
 

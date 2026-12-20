@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Style
+import "control_menu.js" as ControlMenu
 
 // One Feedback row's editor, shown in the OSC page's action pane (09 S153,
 // S155): source, target, address, Min/Max, type, off/on values and where the
@@ -20,6 +21,26 @@ Item {
     readonly property var draft: layout ? layout.feedbackEditor : ({})
     readonly property var choices: draft && draft.choices ? draft.choices : ({})
     readonly property string kind: draft && draft.kind ? String(draft.kind) : ""
+
+    // The action list (13 S119): this part's actions, declared under the
+    // window's token (the window sets `_actions`); gone when it unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_root.Window.window, "osc.feedbackEditor", [
+            { id: "osc.feedbackEditor.enable", text: "Send this feedback", page: "osc",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return !!draft.enabled },
+              run: function(a) { _set("enabled", !!a.on) } }
+        ])
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onCompleted: _declareActions()
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
 
     implicitHeight: _column.implicitHeight
 
@@ -65,6 +86,7 @@ Item {
         }
 
         CheckBox {
+            actionId: "osc.feedbackEditor.enable"
             objectName: "oscFeedbackOn"
             text: "Send this feedback"
             checked: !!_root.draft.enabled

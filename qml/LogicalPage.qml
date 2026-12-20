@@ -84,7 +84,97 @@ Item {
         }
     }
 
-    Component.onCompleted: _layout.setMode(mode)
+    // The action list (13 S119): this page's actions, declared under the
+    // window's token (the window sets `_actions`) as "logical"; gone when the
+    // page unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        var specs = ControlMenu.standardActions(_root, "logical", {
+            layout: _layout, tree: _tree,
+            addAction: function() { _openNewPane(_menuKey, _menuTitle) },
+            openAction: function(key, seq, title) { _openPane(key, seq, title) },
+            setName: function(key, name) { _layout.setRowLabel(key, name, _layout.hidesSystem(key)) }
+        })
+        var rowArg = { name: "row", type: "string", required: true, about: "The row's shown name.",
+                       choices: function() { return _tree.rowTitles(["parent"]) } }
+        var unlocked = function() { return !editorLocked }
+        var why = function() { return "The profile is running; stop it to edit." }
+        var counted = function(what, label) {
+            return { id: "logical.add." + what, text: "Add " + label, page: "logical",
+                     args: [{ name: "count", type: "int", required: false,
+                              about: "How many to add, 1 to 180 (default 1)." }],
+                     enabled: unlocked, reason: why,
+                     run: function(a) { _addCounted(what, a.count === undefined ? 1 : Number(a.count)) } }
+        }
+        specs.push(
+            { id: "logical.row.assignHardware", text: "Assign Hardware", page: "logical",
+              args: [rowArg], enabled: unlocked, reason: why,
+              run: function(a) { ControlMenu.aim(_root, _tree, a.row); _assignHardware() } },
+            { id: "logical.row.delete", text: "Delete", page: "logical",
+              args: [rowArg], destructive: true, undoable: true,
+              enabled: unlocked, reason: why,
+              run: function(a) {
+                  var r = ControlMenu.aim(_root, _tree, a.row)
+                  _askDeleteRows(_picked.length > 0 ? _picked.slice() : [r.key], r.title)
+              } },
+            counted("button", "Buttons"), counted("axis", "Axes"), counted("hat", "Hats"),
+            { id: "logical.writer.invert", text: "Invert", page: "logical",
+              args: [{ name: "writer", type: "string", required: true,
+                       about: "The hardware writer's id, as its row lists it." },
+                     { name: "inverted", type: "bool", required: true, about: "Invert on or off." }],
+              enabled: unlocked, reason: why,
+              run: function(a) { _layout.setInverted(String(a.writer), !!a.inverted) } },
+            { id: "logical.hardware.close", text: "Close", page: "logical",
+              enabled: function() { return _hardware.opened },
+              reason: function() { return "Assign Hardware is not open." },
+              run: function() { _hardware.close() } },
+            { id: "logical.hardware.toggleDevice", text: "Open or fold the device", page: "logical",
+              args: [{ name: "device", type: "string", required: true, about: "The device's name.",
+                       choices: function() { return (_hardware.devices || []).map(function(d) { return d.name }) } }],
+              enabled: function() { return _hardware.opened },
+              reason: function() { return "Assign Hardware is not open." },
+              run: function(a) { _hardware.toggleDevice(String(a.device)) } },
+            { id: "logical.hardware.setDevice", text: "Link all of a device", page: "logical",
+              args: [{ name: "device", type: "string", required: true, about: "The device's name.",
+                       choices: function() { return (_hardware.devices || []).map(function(d) { return d.name }) } },
+                     { name: "on", type: "bool", required: true, about: "Link every control (on) or none (off)." }],
+              enabled: function() { return _hardware.opened && !editorLocked },
+              reason: function() { return _hardware.opened ? why() : "Assign Hardware is not open." },
+              run: function(a) {
+                  var d = (_hardware.devices || []).filter(function(x) { return x.name === a.device })
+                  if (!d.length)
+                      throw new Error("not_found: No device called '" + a.device + "'.")
+                  _setDevice(d[0].controls, !!a.on)
+              } },
+            { id: "logical.hardware.link", text: "Link a control", page: "logical",
+              args: [{ name: "device", type: "string", required: true, about: "The device's name." },
+                     { name: "control", type: "string", required: true, about: "The control's shown label." },
+                     { name: "on", type: "bool", required: true, about: "Linked or not." }],
+              enabled: function() { return _hardware.opened && !editorLocked },
+              reason: function() { return _hardware.opened ? why() : "Assign Hardware is not open." },
+              run: function(a) {
+                  var d = (_hardware.devices || []).filter(function(x) { return x.name === a.device })
+                  var c = d.length ? d[0].controls.filter(function(x) { return x.label === a.control }) : []
+                  if (!c.length)
+                      throw new Error("not_found: No control '" + a.control + "' on '" + a.device + "'.")
+                  _layout.setLinks(_hardwareKey, [c[0].key], !!a.on)
+                  _loadHardware()
+              } }
+        )
+        specs = specs.concat(ControlMenu.findActions("logical", _find))
+        _actionOwner = ControlMenu.declare(_root.Window.window, "logical", specs)
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onCompleted: {
+        _layout.setMode(mode)
+        _declareActions()
+    }
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
 
     onModeChanged: _layout.setMode(mode)
 
@@ -101,6 +191,7 @@ Item {
             ControlFindBar {
                 id: _find
                 layout: _layout
+                actionKey: "logical"
                 namePrefix: "logical"
                 placeholder: "System name, custom name, or group"
                 filters: [
@@ -128,6 +219,7 @@ Item {
                 layout: _layout
                 locked: _root.editorLocked
                 namePrefix: "logical"
+                actionPrefix: "logical"
                 dragMime: "application/x-gremlin-logical"
                 dragLayer: _root
                 emptyText: "No buttons, axes or hats yet. Right-click here to add some."
@@ -305,6 +397,7 @@ Item {
                 onValueModified: _layout.setAxisScale(_writer.writerId, value / 100.0)
             }
             CheckBox {
+                actionId: "logical.writer.invert"
                 property bool ownsPress: true
                 visible: _writer.writerId.length > 0 && _writer.canInvert
                 enabled: !_root.editorLocked
@@ -454,19 +547,23 @@ Item {
 
     function _layoutMenuModel() {
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "logical", pageTitle: "Logical Device", manyNoun: "rows",
+            layout: _layout, kind: "logical", actionKey: "logical", pageTitle: "Logical Device", manyNoun: "rows",
             addAction: function() { _openNewPane(_menuKey, _menuTitle) },
-            quickBeforeHistory: function(st) { return [MenuModel.action("Assign Hardware", _assignHardware)] },
+            quickBeforeHistory: function(st) {
+                return [ControlMenu.actionRow(_root, "logical.row.assignHardware", "Assign Hardware", undefined,
+                                              null, { row: _menuKey })]
+            },
             rowItems: function(st) {
                 // Acts on the selection, like Group as and Move to.
-                return [MenuModel.action(st.many ? "Delete " + st.count + " rows" : "Delete", function() {
-                    _askDeleteRows(_picked.length > 0 ? _picked.slice() : [_menuKey], _menuTitle)
-                }, true, { danger: true })]
+                return [ControlMenu.actionRow(_root, "logical.row.delete",
+                                              st.many ? "Delete " + st.count + " rows" : "Delete", true,
+                                              { danger: true }, { row: _menuKey })]
             },
             extraSections: function(st) {
                 var add = function(label, what) {
-                    return MenuModel.number(label, 1, 1, 180, "", function(n) { _addCounted(what, n) }, !st.locked,
-                                            { step: 1, go: "Add", integer: true })
+                    return MenuModel.number(label, 1, 1, 180, "", function(n) {
+                        Commands.runOwn(_root._actionOwner, "logical.add." + what, { count: n })
+                    }, !st.locked, { step: 1, go: "Add", integer: true, actionId: "logical.add." + what })
                 }
                 return [{ at: "afterGroup", section: MenuModel.section("add", "Add Inputs",
                           [add("Buttons", "button"), add("Axes", "axis"), add("Hats", "hat")]) }]
@@ -485,8 +582,7 @@ Item {
         menuWidth: Style.dp(220)
         build: function() {
             return ControlMenu.actionMenu({ kind: "logical", title: _root._actionTitle,
-                open: function() { _root._openPane(_root._actionParent, _root._actionSeq, _root._actionTitle) },
-                remove: function() { _root.deleteActionAsked(_root._actionParent, _root._actionSeq, _root._actionTitle) } })
+                page: _root, key: "logical", row: _root._actionParent, seq: _root._actionSeq })
         }
     }
 
@@ -582,12 +678,14 @@ Item {
                                     opacity: _search.query.length ? 0.35 : 1
                                     font.pixelSize: Style.dp(14)
                                     MouseArea {
+                                        property string actionId: "logical.hardware.toggleDevice"
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: _hardware.toggleDevice(modelData.name)
                                     }
                                 }
                                 CheckBox {
+                                    actionId: "logical.hardware.setDevice"
                                     checkState: _deviceState(modelData.controls)
                                     tristate: true
                                     onClicked: {
@@ -605,6 +703,7 @@ Item {
                                     font.bold: true
                                     Layout.fillWidth: true
                                     MouseArea {
+                                        property string actionId: "logical.hardware.toggleDevice"
                                         anchors.fill: parent
                                         onClicked: _hardware.toggleDevice(modelData.name)
                                     }
@@ -613,6 +712,7 @@ Item {
                             Repeater {
                                 model: _hardware.deviceOpen(modelData.name) ? modelData.controls : []
                                 delegate: CheckBox {
+                                    actionId: "logical.hardware.link"
                                     required property var modelData
                                     text: modelData.label
                                     checked: modelData.on
@@ -627,7 +727,7 @@ Item {
                     }
                 }
             }
-            Button { text: "Close"; onClicked: _hardware.close() }
+            Button { text: "Close"; actionId: "logical.hardware.close"; onClicked: _hardware.close() }
         }
     }
 

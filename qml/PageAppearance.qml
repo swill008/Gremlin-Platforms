@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import Gremlin.Style
 import Gremlin.UI
 import Gremlin.Backend
+import "control_menu.js" as ControlMenu
 
 // The Appearance part shared by the four list pages (Device Bindings,
 // Logical Device, Keyboard, OSC; to-do 91, PB1 from the Logical Device
@@ -45,6 +46,23 @@ ListAppearancePanel {
 
     function requestCloseDisplay() { requestClose() }
 
+    // The page-bar button: its action (the panel's own are in ListAppearancePanel).
+    property string _pageOwner: ""
+    function _declarePage() {
+        ControlMenu.undeclare(_pageOwner)
+        _pageOwner = ControlMenu.declare(_part.Window.window, actionKey + ".appearanceButton", [
+            { id: actionKey + ".appearance.toggle", text: "Appearance…", page: actionKey,
+              checked: function() { return displayOpen },
+              run: function() { toggleAppearance() } }
+        ])
+    }
+    Connections {
+        target: _part.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _part._declarePage() }
+    }
+    Component.onDestruction: ControlMenu.undeclare(_pageOwner)
+
     // Room the row leaves this panel: its width less each other shown
     // column's least width (Layout.minimumWidth, else its implicit width).
     readonly property real _room: {
@@ -78,6 +96,7 @@ ListAppearancePanel {
             Layout.fillWidth: true
             Item { Layout.fillWidth: true }
             Button {
+                actionId: _part.actionKey + ".appearance.toggle"
                 objectName: _part.buttonName
                 text: _part.displayOpen ? "Hide Appearance" : "Appearance…"
                 onClicked: _part.toggleAppearance()
@@ -95,6 +114,7 @@ ListAppearancePanel {
 
     Component.onCompleted: {
         load()
+        _declarePage()
         displayOpen = _openPlace.displayPanelOpen(pageKey, "page")
         _openReady = true
     }

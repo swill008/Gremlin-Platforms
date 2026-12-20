@@ -9,6 +9,7 @@ import Gremlin.Backend
 import Gremlin.Config
 import Gremlin.Style
 import Gremlin.UI
+import "control_menu.js" as ControlMenu
 
 
 // OSC's Module Setup "Feedback" section (D-09-OSC-FEEDBACK): what Gremlin
@@ -48,7 +49,61 @@ Item {
         _syncAddress.save()
         _rate.save()
     }
-    Component.onDestruction: commit()
+    // The action list (13 S119): this part's actions, declared under the
+    // window's token (the window sets `_actions`); gone when it unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_root.Window.window, "moduleSetup.osc.feedback", [
+            { id: "moduleSetup.osc.feedback.enable", text: "Send feedback to OSC devices", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return !!_model.feedbackEnabled },
+              run: function(a) { _model.setSetting("feedback_enabled", !!a.on) } },
+            { id: "moduleSetup.osc.feedback.resendRun", text: "Run start", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return !!_model.resendRun },
+              run: function(a) { _model.setSetting("resend_run", !!a.on) } },
+            { id: "moduleSetup.osc.feedback.resendMode", text: "Mode change", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return !!_model.resendMode },
+              run: function(a) { _model.setSetting("resend_mode", !!a.on) } },
+            { id: "moduleSetup.osc.feedback.resendProfile", text: "Profile switch", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return !!_model.resendProfile },
+              run: function(a) { _model.setSetting("resend_profile", !!a.on) } },
+            { id: "moduleSetup.osc.feedback.syncEnabled", text: "Send everything again when a message comes to", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return !!_model.syncEnabled },
+              run: function(a) { _model.setSetting("sync_enabled", !!a.on) } },
+            { id: "moduleSetup.osc.feedback.editOnPage", text: "Edit on the OSC page", page: "moduleSetup",
+              run: function() { openOscPage() } },
+            { id: "moduleSetup.osc.feedback.companionVariable", text: "Companion custom variable…", page: "moduleSetup",
+              run: function() { _template.ask("companion_variable") } },
+            { id: "moduleSetup.osc.feedback.templateAdd", text: "Add Row", page: "moduleSetup",
+              args: [{ name: "name", type: "string", required: false, about: "The variable's name (else the box's text)." }],
+              enabled: function() { return _template.opened },
+              reason: function() { return "The Companion custom variable box is not open." },
+              run: function(a) {
+                  if (a.name !== undefined)
+                      _varName.text = String(a.name)
+                  _template.add()
+              } },
+            { id: "moduleSetup.osc.feedback.templateCancel", text: "Cancel", page: "moduleSetup",
+              enabled: function() { return _template.opened },
+              reason: function() { return "The Companion custom variable box is not open." },
+              run: function() { _template.close() } }
+        ])
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onCompleted: _declareActions()
+    Component.onDestruction: {
+        ControlMenu.undeclare(_actionOwner)
+        commit()
+    }
 
     // The Rust OscFeedbackModel (Gremlin.Backend); lives as long as this section.
     readonly property OscFeedbackModel _model: OscFeedbackModel {}
@@ -124,12 +179,14 @@ Item {
                 spacing: Style.dp(8)
                 Item { Layout.fillWidth: true }
                 Button {
+                    actionId: "moduleSetup.osc.feedback.templateAdd"
                     objectName: "oscTemplateAdd"
                     text: "Add Row"
                     highlighted: true
                     onClicked: _template.add()
                 }
                 Button {
+                    actionId: "moduleSetup.osc.feedback.templateCancel"
                     text: "Cancel"
                     onClicked: _template.close()
                 }
@@ -148,6 +205,7 @@ Item {
         }
 
         CheckBox {
+            actionId: "moduleSetup.osc.feedback.enable"
             objectName: "oscFeedbackEnabled"
             text: "Send feedback to OSC devices"
             checked: _model.feedbackEnabled
@@ -158,18 +216,21 @@ Item {
             spacing: Style.dp(8)
             Label { text: "Send everything again at:" }
             CheckBox {
+                actionId: "moduleSetup.osc.feedback.resendRun"
                 objectName: "oscFeedbackResendRun"
                 text: "Run start"
                 checked: _model.resendRun
                 onClicked: _model.setSetting("resend_run", checked)
             }
             CheckBox {
+                actionId: "moduleSetup.osc.feedback.resendMode"
                 objectName: "oscFeedbackResendMode"
                 text: "Mode change"
                 checked: _model.resendMode
                 onClicked: _model.setSetting("resend_mode", checked)
             }
             CheckBox {
+                actionId: "moduleSetup.osc.feedback.resendProfile"
                 objectName: "oscFeedbackResendProfile"
                 text: "Profile switch"
                 checked: _model.resendProfile
@@ -181,6 +242,7 @@ Item {
             spacing: Style.dp(8)
             Layout.fillWidth: true
             CheckBox {
+                actionId: "moduleSetup.osc.feedback.syncEnabled"
                 objectName: "oscFeedbackSyncEnabled"
                 text: "Send everything again when a message comes to"
                 checked: _model.syncEnabled
@@ -260,11 +322,13 @@ Item {
         RowLayout {
             spacing: Style.dp(8)
             Button {
+                actionId: "moduleSetup.osc.feedback.editOnPage"
                 objectName: "oscFeedbackEditOnPage"
                 text: "Edit on the OSC page"
                 onClicked: _root.openOscPage()
             }
             Button {
+                actionId: "moduleSetup.osc.feedback.companionVariable"
                 objectName: "oscAddCompanionVariable"
                 text: "Companion custom variable…"
                 onClicked: _template.ask("companion_variable")

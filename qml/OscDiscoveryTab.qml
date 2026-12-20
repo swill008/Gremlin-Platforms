@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import Gremlin.Backend
 import Gremlin.Config
 import Gremlin.Style
+import "control_menu.js" as ControlMenu
 
 // OSC Module Setup's "Discovery" tab (D-09-OSC-DISCOVERY, D-09-OSC-TABS):
 // Announce this PC, Find OSC devices and the found list with "Add as Target".
@@ -16,6 +17,45 @@ Flickable {
     objectName: "oscDiscoveryTab"
 
     required property OscServerModel server
+
+    // The action list (13 S119): this part's actions, declared under the
+    // window's token (the window sets `_actions`); gone when it unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_root.Window.window, "moduleSetup.osc.discovery", [
+            { id: "moduleSetup.osc.discovery.announce", text: "Announce this PC", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              enabled: function() { return !!server.discoveryAvailable },
+              reason: function() { return "Discovery isn't available on this PC." },
+              checked: function() { return !!server.announce },
+              run: function(a) { server.setValue("announce", !!a.on) } },
+            { id: "moduleSetup.osc.discovery.findDevices", text: "Find OSC devices", page: "moduleSetup",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              enabled: function() { return !!server.discoveryAvailable },
+              reason: function() { return "Discovery isn't available on this PC." },
+              checked: function() { return !!server.findDevices },
+              run: function(a) { server.setValue("find_devices", !!a.on) } },
+            { id: "moduleSetup.osc.discovery.addTarget", text: "Add as Target", page: "moduleSetup",
+              args: [{ name: "device", type: "string", required: true, about: "The found device's name.",
+                       choices: function() { return (server.foundDevices || []).map(function(d) { return d.name }) } }],
+              enabled: function() { return !!server.findDevices },
+              reason: function() { return "Turn on Find OSC devices first." },
+              run: function(a) {
+                  var d = (server.foundDevices || []).filter(function(x) { return x.name === String(a.device) })
+                  if (d.length !== 1)
+                      throw new Error((d.length ? "bad_args" : "not_found") + ": No single device called '" + a.device + "'.")
+                  server.addFoundTarget(d[0].name, d[0].host, d[0].port)
+              } }
+        ])
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onCompleted: _declareActions()
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
 
     clip: true
     contentWidth: width
@@ -45,6 +85,7 @@ Flickable {
         }
 
         CheckBox {
+            actionId: "moduleSetup.osc.discovery.announce"
             objectName: "oscAnnounce"
             enabled: _root.server.discoveryAvailable
             text: "Announce this PC"
@@ -57,6 +98,7 @@ Flickable {
         }
 
         CheckBox {
+            actionId: "moduleSetup.osc.discovery.findDevices"
             objectName: "oscFindDevices"
             enabled: _root.server.discoveryAvailable
             text: "Find OSC devices"
@@ -120,6 +162,7 @@ Flickable {
                             elide: Text.ElideMiddle
                         }
                         Button {
+                            actionId: "moduleSetup.osc.discovery.addTarget"
                             objectName: "oscFoundAdd" + _device.index
                             text: "Add as Target"
                             implicitHeight: Style.dp(28)

@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Style
+import "control_menu.js" as ControlMenu
 
 // Import (09 S162): OSC messages typed or pasted one per line, or read from
 // a file: a .txt fills the box, a TouchOSC layout (.tosc) shows a preview
@@ -59,6 +60,52 @@ Popup {
         border.width: 1
         radius: Style.dp(8)
     }
+
+    // The action list (13 S119): this window's actions, declared under the
+    // window's token (the window sets `_actions`); gone when it unloads.
+    property string _actionOwner: ""
+    readonly property var _hostWindow: _root.parent ? _root.parent.Window.window : null
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_hostWindow, "osc.importDialog", [
+            { id: "osc.import.chooseFile", text: "Choose File…", page: "osc",
+              run: function() { chooseFile() } },
+            { id: "osc.import.tickAll", text: "Tick All", page: "osc",
+              enabled: function() { return previewing },
+              reason: function() { return "No TouchOSC layout is shown." },
+              run: function() { tickAll(true) } },
+            { id: "osc.import.tickNone", text: "Tick None", page: "osc",
+              enabled: function() { return previewing },
+              reason: function() { return "No TouchOSC layout is shown." },
+              run: function() { tickAll(false) } },
+            { id: "osc.import.tick", text: "Tick a control", page: "osc",
+              args: [{ name: "index", type: "int", required: true, about: "The control's number in the layout list." },
+                     { name: "on", type: "bool", required: true, about: "Ticked or not." }],
+              enabled: function() { return previewing },
+              reason: function() { return "No TouchOSC layout is shown." },
+              run: function(a) { setTicked(Number(a.index), !!a.on) } },
+            { id: "osc.import.back", text: "Back to Typed Messages", page: "osc",
+              enabled: function() { return previewing },
+              reason: function() { return "No TouchOSC layout is shown." },
+              run: function() { _backToText() } },
+            { id: "osc.import.ok", text: "OK", page: "osc",
+              enabled: function() { return opened && (!previewing || chosen.length > 0) },
+              reason: function() { return opened ? "Tick at least one control." : "Import is not open." },
+              run: function() { accept() } },
+            { id: "osc.import.cancel", text: "Cancel", page: "osc",
+              enabled: function() { return opened },
+              reason: function() { return "Import is not open." },
+              run: function() { close() } }
+        ])
+    }
+    on_HostWindowChanged: _declareActions()
+    Connections {
+        target: _root._hostWindow
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+    Component.onCompleted: _declareActions()
+    Component.onDestruction: ControlMenu.undeclare(_actionOwner)
 
     function resetFields() {
         _messages.text = ""
@@ -167,6 +214,7 @@ Popup {
             Layout.fillWidth: true
             spacing: Style.dp(8)
             Button {
+                actionId: "osc.import.chooseFile"
                 objectName: "oscImportFile"
                 text: "Choose File…"
                 onClicked: _root.chooseFile()
@@ -229,12 +277,14 @@ Popup {
                 Layout.fillWidth: true
             }
             Button {
+                actionId: "osc.import.tickAll"
                 objectName: "oscToscTickAll"
                 text: "Tick All"
                 implicitHeight: Style.dp(28)
                 onClicked: _root.tickAll(true)
             }
             Button {
+                actionId: "osc.import.tickNone"
                 objectName: "oscToscTickNone"
                 text: "Tick None"
                 implicitHeight: Style.dp(28)
@@ -280,6 +330,7 @@ Popup {
                         anchors.rightMargin: Style.dp(10)
                         spacing: Style.dp(8)
                         CheckBox {
+                            actionId: "osc.import.tick"
                             objectName: "oscToscTick" + _toscRow.index
                             enabled: !_toscRow.modelData.exists
                             checked: (_root._ticked || {})[_toscRow.modelData.index] === true
@@ -339,6 +390,7 @@ Popup {
         RowLayout {
             Layout.fillWidth: true
             Button {
+                actionId: "osc.import.back"
                 objectName: "oscImportBack"
                 visible: _root.previewing
                 text: "Back to Typed Messages"
@@ -346,6 +398,7 @@ Popup {
             }
             Item { Layout.fillWidth: true }
             Button {
+                actionId: "osc.import.ok"
                 objectName: "oscImportOk"
                 text: _root.previewing
                       ? (_root.chosen.length === 1 ? "Add 1 Input" : "Add " + _root.chosen.length + " Inputs")
@@ -355,6 +408,7 @@ Popup {
                 onClicked: _root.accept()
             }
             Button {
+                actionId: "osc.import.cancel"
                 text: "Cancel"
                 onClicked: _root.close()
             }

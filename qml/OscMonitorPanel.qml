@@ -10,6 +10,7 @@ import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
+import "control_menu.js" as ControlMenu
 
 // The OSC Monitor (D-09-OSC-MONITOR): the last 200 OSC messages in and out.
 // Docked at the bottom of the OSC page (folded by default) and the body of
@@ -60,10 +61,70 @@ Rectangle {
     readonly property OscMonitorModel _model: OscMonitorModel {}
     // Set by hand, not with Binding: release() turns active off
     // as the panel goes.
-    Component.onCompleted: _model.active = holdsPort
+    // The action list (13 S119): this part's actions, declared under the
+    // window's token (the window sets `_actions`); gone when it unloads.
+    property string _actionOwner: ""
+    function _declareActions() {
+        ControlMenu.undeclare(_actionOwner)
+        _actionOwner = ControlMenu.declare(_root.Window.window, "oscMonitor", [
+            { id: "oscMonitor.fold", text: "Fold or unfold the Monitor", page: "oscMonitor",
+              enabled: function() { return docked },
+              reason: function() { return "The popped-out Monitor does not fold." },
+              checked: function() { return !folded },
+              run: function() { folded = !folded } },
+            { id: "oscMonitor.pause", text: "Pause", page: "oscMonitor",
+              checked: function() { return !!_model.paused },
+              enabled: function() { return !folded },
+              reason: function() { return "Unfold the Monitor first." },
+              run: function() { _model.paused = !_model.paused } },
+            { id: "oscMonitor.showOutgoing", text: "Show outgoing", page: "oscMonitor",
+              args: [{ name: "on", type: "bool", required: true, about: "On or off." }],
+              checked: function() { return !!_model.showOutgoing },
+              enabled: function() { return !folded },
+              reason: function() { return "Unfold the Monitor first." },
+              run: function(a) { _model.showOutgoing = !!a.on } },
+            { id: "oscMonitor.clear", text: "Clear", page: "oscMonitor",
+              enabled: function() { return !folded },
+              reason: function() { return "Unfold the Monitor first." },
+              run: function() { _model.clear() } },
+            { id: "oscMonitor.popOut", text: "Pop out", page: "oscMonitor",
+              enabled: function() { return docked },
+              reason: function() { return "The Monitor is already in its own window." },
+              run: function() { popOutRequested() } },
+            { id: "oscMonitor.close", text: "Close the Monitor", page: "oscMonitor",
+              enabled: function() { return docked },
+              reason: function() { return "Close the Monitor's window instead." },
+              run: function() { closeRequested() } },
+            { id: "oscMonitor.row.allowSender", text: "Allow this sender", page: "oscMonitor",
+              args: [{ name: "row", type: "int", required: true, about: "The message's number in the list, from 0." },
+                     { name: "host", type: "string", required: true, about: "The blocked sender's host, as the row shows it." }],
+              run: function(a) { allowSender(String(a.host)) } },
+            { id: "oscMonitor.row.addAsInput", text: "Add as Input…", page: "oscMonitor",
+              args: [{ name: "row", type: "int", required: true, about: "The message's number in the list, from 0." }],
+              enabled: function() { return !editorLocked },
+              reason: function() { return "The profile is running; stop it to edit." },
+              run: function(a) {
+                  if (!addAsInput(Number(a.row)))
+                      throw new Error("failed: That message cannot be added as an input.")
+              } }
+        ])
+    }
+    Connections {
+        target: _root.Window.window
+        ignoreUnknownSignals: true
+        function on_ActionsChanged() { _root._declareActions() }
+    }
+
+    Component.onCompleted: {
+        _model.active = holdsPort
+        _declareActions()
+    }
     onHoldsPortChanged: _model.active = holdsPort
 
-    Component.onDestruction: _model.release()
+    Component.onDestruction: {
+        ControlMenu.undeclare(_actionOwner)
+        _model.release()
+    }
 
     // Add as Input…: hands the message's settings to the page's Add window.
     function addAsInput(row) {
@@ -108,13 +169,12 @@ Rectangle {
         build: function() {
             var items = []
             if (_root._menuBlocked)
-                items.push(MenuModel.action(qsTr("Allow this sender"), function() {
-                    _root.allowSender(_root._menuHost)
-                }, _root._menuHost.length > 0))
+                items.push(ControlMenu.actionRow(_root, "oscMonitor.row.allowSender", qsTr("Allow this sender"),
+                                                 _root._menuHost.length > 0, null,
+                                                 { row: _root._menuRow, host: _root._menuHost }))
             if (_root._menuNoInput && !_root.editorLocked)
-                items.push(MenuModel.action(qsTr("Add as Input…"), function() {
-                    _root.addAsInput(_root._menuRow)
-                }))
+                items.push(ControlMenu.actionRow(_root, "oscMonitor.row.addAsInput", qsTr("Add as Input…"),
+                                                 undefined, null, { row: _root._menuRow }))
             return MenuModel.menu("osc-monitor-row", _root._menuHost || qsTr("OSC message"), items)
         }
     }
@@ -183,6 +243,7 @@ Rectangle {
                     }
                 }
                 MouseArea {
+                    property string actionId: "oscMonitor.fold"
                     anchors.fill: parent
                     enabled: _root.docked
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -217,6 +278,7 @@ Rectangle {
             }
 
             Button {
+                actionId: "oscMonitor.pause"
                 objectName: "oscMonitorPause"
                 visible: !_root.folded
                 implicitHeight: Style.dp(28)
@@ -228,6 +290,7 @@ Rectangle {
             }
 
             Switch {
+                actionId: "oscMonitor.showOutgoing"
                 objectName: "oscMonitorOutgoing"
                 visible: !_root.folded
                 text: qsTr("Show outgoing")
@@ -236,6 +299,7 @@ Rectangle {
             }
 
             DangerButton {
+                actionId: "oscMonitor.clear"
                 objectName: "oscMonitorClear"
                 visible: !_root.folded
                 implicitHeight: Style.dp(28)
@@ -244,6 +308,7 @@ Rectangle {
             }
 
             Button {
+                actionId: "oscMonitor.popOut"
                 objectName: "oscMonitorPopOut"
                 visible: _root.docked
                 implicitHeight: Style.dp(28)
@@ -254,6 +319,7 @@ Rectangle {
             }
 
             Button {
+                actionId: "oscMonitor.close"
                 objectName: "oscMonitorClose"
                 visible: _root.docked
                 implicitWidth: Style.dp(28)
@@ -380,6 +446,7 @@ Rectangle {
                         // Right-click: Allow this sender on a blocked row (S160),
                         // Add as Input… on a row with no input.
                         TapHandler {
+                            property string noAction: "Right-click only opens the row menu, whose rows are actions."
                             acceptedButtons: Qt.RightButton
                             onTapped: (point) => _root.openRowMenu(
                                 _row, point.position.x, point.position.y,
@@ -478,6 +545,7 @@ Rectangle {
                                     }
                                     MouseArea {
                                         id: _addArea
+                                        property string actionId: "oscMonitor.row.addAsInput"
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
