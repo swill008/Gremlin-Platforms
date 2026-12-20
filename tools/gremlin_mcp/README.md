@@ -52,3 +52,16 @@ One tool per API call. Each returns the call's result as JSON text.
 | gremlin_window_set | window.set | window, item, value |
 
 Tests: `test/unit/test_gremlin_mcp.py`.
+
+## Batch 1 calls (planned, 2026-12-19)
+
+Control API batch 1 (spec: `claude/program-map/13-control-api.md` S58-S84,
+D-CONTROL-API-1) adds about 60 calls: program exit and version, events and
+waits, `api.batch`, profile and bindings, History, Library, settings, live
+values, plugins and more window tools. Each new call that is not a `test.*`
+call gets one tool here (read-only hint on reads, destructive hint on every
+write and every call that needs `confirm: true`); the guard
+`native/crates/app/tests/control_api_guard.rs` fails when one is missing. A
+call without its own tool is still reachable as `gremlin-ctl call <name>
+[json]`. The table above is filled in when the batch is merged.
+
