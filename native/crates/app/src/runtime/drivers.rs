@@ -13,7 +13,7 @@ use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use gremlin_core::owners::ConfigOwner;
 use gremlin_drivers::abi::XusbReport;
 use gremlin_drivers::dill::{self, Dill};
-use gremlin_drivers::fakes::{FakeJoystickSource, FakeVJoy, FakeXbox};
+use gremlin_drivers::fakes::{FakeJoystickSource, FakeVJoy, FakeXbox, VJoySpec};
 use gremlin_drivers::source::{DillSource, JoystickSource};
 use gremlin_drivers::vigem::{self, ViGEm};
 use gremlin_drivers::vjoy::{self, VJoy};
@@ -154,9 +154,19 @@ pub(crate) struct Drivers {
 impl Drivers {
     /// Test mode: the "Test Stick", vJoy devices `vjoy_ids`, the Xbox bus and the test clock.
     pub(crate) fn fakes(vjoy_ids: &[u32]) -> Drivers {
+        let specs: Vec<VJoySpec> = vjoy_ids
+            .iter()
+            .enumerate()
+            .map(|(position, &id)| VJoySpec::default_at(id, position))
+            .collect();
+        Drivers::fakes_with(&specs)
+    }
+
+    /// Test mode with vJoy devices of their own sizes (13 S114, `GREMLIN_TEST_VJOYS`).
+    pub(crate) fn fakes_with(vjoys: &[VJoySpec]) -> Drivers {
         let clock = VirtualClock::starting_now();
-        let source = Arc::new(FakeJoystickSource::with_vjoy(vjoy_ids));
-        let vjoy = Arc::new(FakeVJoy::new(vjoy_ids));
+        let source = Arc::new(FakeJoystickSource::with_vjoy_specs(vjoys));
+        let vjoy = Arc::new(FakeVJoy::with_specs(vjoys));
         let xbox = Arc::new(FakeXbox::new());
         Drivers {
             clock: Arc::new(clock.clone()),

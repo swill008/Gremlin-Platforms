@@ -29,7 +29,7 @@ use gremlin_drivers::events::{DEVICE_CONNECTED, DEVICE_DISCONNECTED};
 use gremlin_drivers::fakes::vjoy_guid;
 use serde_json::Value as Json;
 
-use crate::test_mode::{device_name, guid_text, VJOY_IDS};
+use crate::test_mode::{device_name, guid_text, vjoy_ids};
 
 /// `device_initialization.TWIN_SETTING`: {id key: twin name}.
 const TWIN_SETTING: (&str, &str, &str) = ("global", "internal", "twin-device-names");
@@ -167,7 +167,7 @@ impl ModuleSources {
         lock(&self.devices)
             .iter()
             .filter(|summary| {
-                VJOY_IDS
+                vjoy_ids()
                     .iter()
                     .find(|&&id| vjoy_guid(id) == summary.device_guid)
                     .is_none_or(|id| as_input.contains(id))
@@ -200,7 +200,7 @@ impl ModuleSources {
         let mut sources = GateSources::default();
         for summary in lock(&self.devices).iter() {
             let guid = guid_text(&summary.device_guid);
-            match VJOY_IDS
+            match vjoy_ids()
                 .iter()
                 .find(|&&id| vjoy_guid(id) == summary.device_guid)
             {
@@ -532,6 +532,7 @@ impl Told {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_mode::VJOY_IDS;
     use gremlin_core::clock::VirtualClock;
     use gremlin_drivers::fakes::{stick_guid, FakeJoystickSource};
     use gremlin_drivers::source::JoystickSource;
