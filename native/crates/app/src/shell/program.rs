@@ -1333,6 +1333,13 @@ impl Program for AppProgram {
             if let Some(notices) = self.notices.as_ref() {
                 parts = parts.with_notices(Arc::clone(notices));
             }
+            // `wait.idle` also waits for the input thread to finish what it holds (13 S62).
+            if let Some(engine) = runtime.engine() {
+                let engine = Arc::clone(engine);
+                parts
+                    .idle_steps
+                    .push(Arc::new(move |limit| engine.settle_input(limit)));
+            }
             // CTL-CALLS
             super::ctl_calls::start(api, parts);
             // `state` and `profile.load` answer from the main window's one profile (13 S20).
