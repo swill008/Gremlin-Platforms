@@ -18,3 +18,25 @@ plugins.list, plugins.enable / plugins.disable, plugins.call, plugins.notices / 
 - Windows: window.popups, window.errors (QML warnings and errors), window.wait.
 - Test mode only: input.inject (a fake heard control for the listener), device.fake_add / device.fake_remove, dialog.answer.
 Safety: all need "Allow control from other programs"; changes keep Undo and never overwrite unsaved work silently; the test-mode commands are refused outside test mode.
+
+## Correction after the analysis (2026-12-19)
+The spec (page 13) already has a test-mode family: test.answer_dialog, test.clipboard, test.fire_timers, test.osc_loopback, test.plug, test.plug_keyboard, test.unplug, test.read_outputs, test.read_tray, test.reset, test.send_input, test.set_driver, test.set_scans, test.set_windows, test.step_clock. So the approved input.inject, device.fake_add/remove, dialog.answer and the test half of outputs.recent are served by test.send_input, test.plug/unplug, test.answer_dialog and test.read_outputs (extended where needed), not new names.
+
+## Analysis: further gaps (gaps-map1.md, gaps-map2.md, gaps-tests.md), for the user's pick
+Tier 1 (the analysis's top items across all three):
+- Bindings write side: bindings.add / set / remove / move, actions.types (what action kinds exist and their fields).
+- Live inputs: inputs.read (a device's current axis, button, hat values).
+- Waiting and state: wait.idle, a `wait: true` flag on commands, test.snapshot / test.restore (state between tests), test.clock.set / advance (wall clock in test mode).
+- Direct reads instead of files: settings.get, settings.flush, profile.get, library.get, modules.get.
+- Menus and errors: menu.read, errors.list, log.since, window.close_all, window.find, window.scroll, element screenshots (window.screenshot with `item`), animations off in test mode.
+- Run: run.status, run.pause / resume; outputs.held, outputs.release_all.
+Tier 2:
+- Trace and performance: trace.read / set, trace.controls, perf.response, threads.list, program.ping.
+- Modules and claims: claims.list, module.get / set, calibration.get / set / save, hidhide.state, devices.info / rescan.
+- Screen Saver Mode: ssm.status, ssm.test (test mode).
+- Device packs and Library: device.export, device.import (preview, then import), library.save / copy / swap.
+- Logical Device and Xbox: logical.read, xbox.pads / read.
+- Profile parts: profile.settings, scripts.list / set, modes.add / rename / remove.
+- Support: support.bundle (log, settings, versions zipped for a bug report), options.changed.
+- Help: help.get / search, updates.status, whatsnew.
+Safety stays as above; anything that touches the real PC (HidHide changes, device resets, displays off, driver install, Xbox pads, deletes) is test-mode-only or needs a confirm flag; no updates.install.
