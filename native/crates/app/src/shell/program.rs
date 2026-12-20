@@ -1376,6 +1376,15 @@ impl Program for AppProgram {
                         &self.version,
                         self.user_folder.clone(),
                         self.user_profile.clone(),
+                // Control API batch 2: devices, claims, calibration, HidHide state, Screen
+                // Saver Mode.
+                super::device_calls::register(
+                    api,
+                    super::device_calls::Parts::program(
+                        Arc::clone(engine),
+                        runtime.devices().cloned(),
+                        self.folders.as_ref().map(|f| f.modules_dir()),
+                        Arc::clone(&config) as _,
                         self.test_mode(),
                     ),
                 );

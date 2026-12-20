@@ -68,6 +68,17 @@ fn api_over(
     wrap: impl FnOnce(Arc<dyn ConfigOwner>) -> Arc<dyn ConfigOwner>,
     devices: Option<Arc<dyn DeviceSource>>,
 ) -> (Arc<ControlApi>, Arc<Config>) {
+    api_in_mode(dir, backend, wrap, devices, true)
+}
+
+/// [`api_over`] in test mode or in the normal program (`test_mode` false).
+fn api_in_mode(
+    dir: &Path,
+    backend: usize,
+    wrap: impl FnOnce(Arc<dyn ConfigOwner>) -> Arc<dyn ConfigOwner>,
+    devices: Option<Arc<dyn DeviceSource>>,
+    test_mode: bool,
+) -> (Arc<ControlApi>, Arc<Config>) {
     let config = Arc::new(Config::open(
         dir.join("configuration.json"),
         Arc::new(SystemClock) as Arc<dyn Clock>,
@@ -125,7 +136,7 @@ fn api_over(
             history: None,
             logs_dir: Some(dir.to_path_buf()),
             backend,
-            test_mode: true,
+            test_mode,
             options: Some(window),
             devices,
             program: None,
@@ -945,4 +956,46 @@ fn wait_idle_the_wait_flag_and_the_batch() {
     assert_eq!(got["result"]["failed_at"], 0, "{got}");
     assert_eq!(got["result"]["results"][1]["ok"], true);
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// 6a (control API batch 2): outside test mode `option.set` refuses HidHide's saved setup and
+/// "HidHide on start" (the program applies them to the real driver) and `command.run` refuses
+/// the command that turns the displays off; test mode and the HidHide window's own places are
+/// not refused. On the old code both calls went on (option.set to its own answer, command.run
+/// to the window), so `refused` is new.
+#[test]
+fn the_back_doors_to_hidhide_and_the_displays_are_closed_outside_test_mode() {
+    let dir = temp_dir("back-doors");
+    let (api, _config) = api_in_mode(&dir, 0, |config| config, None, false);
+    for key in [
+        "display/hidhide/cloak",
+        "display/hidhide/list-mode",
+        "display/hidhide/hidden-devices",
+        "display/hidhide/games",
+        "display/hidhide/managed",
+        "global/general/hidhide-on-start",
+    ] {
+        let answer = api.dispatch("option.set", Some(&json!({"key": key, "value": "on"})));
+        assert_eq!(answer["code"], json!("refused"), "{key}: {answer}");
+    }
+    // A place the window keeps for itself, and any other setting, are not this rule's.
+    let place = api.dispatch(
+        "option.set",
+        Some(&json!({"key": "display/hidhide/window-width", "value": 3})),
+    );
+    assert_ne!(place["code"], json!("refused"), "{place}");
+    for id in [
+        "tray.displays_off",
+        "ssm.turnDisplaysOffNow",
+        "Turn displays off now",
+    ] {
+        let answer = api.dispatch("command.run", Some(&json!({"id": id})));
+        assert_eq!(answer["code"], json!("refused"), "{id}: {answer}");
+    }
+    let other = api.dispatch("command.run", Some(&json!({"id": "file.load"})));
+    assert_ne!(other["code"], json!("refused"), "{other}");
+    let (test_api, _config) = api_in_mode(&dir, 0, |config| config, None, true);
+    let in_test = test_api.dispatch("command.run", Some(&json!({"id": "tray.displays_off"})));
+    assert_ne!(in_test["code"], json!("refused"), "{in_test}");
+    let _ = std::fs::remove_dir_all(&dir);
 }
