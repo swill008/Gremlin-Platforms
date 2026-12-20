@@ -919,6 +919,27 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         .places(places.clone()),
     );
     store.set_install_root(parts.install_root.clone());
+    // The control API's `undo scope: library` takes the Library's newest step back through
+    // the same owner as the window's Undo (control API batch 1).
+    {
+        use gremlin_ui::backends::device_library::LibraryOwners;
+        let owners = Arc::clone(&library_owners);
+        let library_host = Arc::clone(&host);
+        crate::shell::data_calls::set_program_library(crate::shell::data_calls::LibraryUndo {
+            undo: Arc::new(move || {
+                let done = owners.undo_last();
+                if done.ok {
+                    Ok(())
+                } else {
+                    Err(done.error)
+                }
+            }),
+            texts: Arc::new(move || {
+                let steps = library_host.steps();
+                (steps.undo_text(), steps.redo_text())
+            }),
+        });
+    }
     let pack_owners = Arc::new(
         AppPackOwners::new(
             Arc::clone(&store),

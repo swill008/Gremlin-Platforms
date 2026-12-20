@@ -722,6 +722,8 @@ pub(crate) fn install_program(
     follow_osc(&profile, notices.as_ref());
     // The program's facts name devices by the one rule for this profile (02 S151).
     engine.set_open_profile(&profile);
+    // The control API's profile and binding calls edit this profile (control API batch 1).
+    crate::shell::data_calls::set_program_profile(&profile);
     install(Parts {
         runtime,
         config,
