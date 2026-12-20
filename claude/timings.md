@@ -2970,3 +2970,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-20 | Window suite + behaviour tests on fx/merge, then behaviour alone | full window run | 10-15 min | 8 min 14 s + 42 s | 07:47-07:57 |
 | 2026-12-20 | Lead: diagnostics complaint study (vJoy Viewer, Output View, Change Mode, Auto Mapping Tool vJoy 1), audit README and plan | review / read-only study | 5-10 min | ~5 min | 07:51-07:56 |
 | 2026-12-20 | Lead: complaint follow-ups (his exports read, pill code check, 7 mock-ups on his screenshots, questions 1-8c recorded, to-do 211-212) | review / read-only study + mock-ups | no timing data for mock-ups; rough guess 10 min | ~80 min of conversation, lead work a few min per step | 07:56-09:17 |
+| 2026-12-20 | SCRIPTS: 2 stale test_scripts.py tests (fail on the 2026-12-19 build too; 06 S10/S12) rewritten; fx/scripts 5db7e67d1 | agent fix (Sonnet, Python tests) | 3-8 min | 1 min | 10:21-10:22 |
+| 2026-12-20 | LOADWATCH: pytest stall watch skips control calls waiting in pipe_wire; fx/loadwatch bd30d0232 | agent fix (Sonnet, Python tests) | 3-8 min | 1 min | 10:21-10:22 |
+| 2026-12-20 | Behaviour suite on plugins/base after both fixes (214 passed, 7 skipped) | test run | ~1 min | 42 s | 10:23-10:24 |
+| 2026-12-20 | VSPEC: vJoy Viewer batch spec (03, 02, 04, 07, 08, 01; S153-S159, S101-S102, S165, S140) | agent docs (Sonnet) | 3-8 min | 3 min | 10:24-10:27 |
+| 2026-12-20 | Lead: picture 20 (Save Diagnostics) drawn on the real dialog, checked, sent | mock-up on real picture | no timing data; guess 5 min | ~5 min | 10:34-10:39 |

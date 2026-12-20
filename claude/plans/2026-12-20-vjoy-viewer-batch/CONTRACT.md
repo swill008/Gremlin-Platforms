@@ -89,3 +89,24 @@ pictures, no maps).
 Each agent: tests that fail on the old code (say why in the report), Rust tests next
 to the code, a window test under `test/parity_ui/` for each QML change. End-to-end on
 a copy of the person's exports in a test home: after the batch build (lead).
+
+## Added 2026-12-20 10:40 (spec 6694c2815 + picture 20)
+
+| Agent | Owns |
+|---|---|
+| OUTPUTVIEW (also) | Button style removal (03 S160): `qml/OutputModuleView.qml`, `native/crates/ui/src/module_window.rs` (the `buttonStyle` default), `native/crates/core/src/device_pack.rs` and `device_pack/describe.rs` (the "Button style" entry) |
+| DIAGCOLLECT (replaces DIAG) | `native/crates/os_win/src/diagnostics.rs` (+ folder), `native/crates/app/src/diag_source.rs`: the parts (01 S132, S212) |
+| DIAGDIALOG | `qml/DialogSaveDiagnostics.qml`, `native/crates/ui/src/diagnostics_window.rs` (+ folder), `native/crates/ui/src/diagnostics_model.rs`: the dialog of picture 20 and the trace countdown (S213) |
+
+**Diagnostics parts (DIAGCOLLECT makes, DIAGDIALOG shows):** one list, declared once,
+in `diagnostics.rs`: `pub struct DiagPart { id: &'static str, label: &'static str, ticked: bool }`
+with ids `logs`, `settings`, `devices`, `modules`, `exports`, `history`, `vjoy_report`,
+`screenshots`, `profile` (labels as picture 20; `screenshots` and `profile` unticked).
+`part_sizes(&Source) -> Vec<(id, bytes)>` (screenshots an estimate) and
+`write_zip(&Source, ticked: &[&str], path) -> Result<PathBuf, String>`. Module files at
+`modules/<device folder>/module.json`; exports through the existing Device Pack export
+code (read only, no new export format); window screenshots through the program's own
+window screenshot code, on the main thread; `<user>` replacement for every path.
+A guard test fails when a part is added without a label. The dialog's trace tick turns
+tracing on for the Trace tab's ticked devices (or all), counts down N minutes, then
+saves; Close during the countdown stops it and leaves tracing as it was.
