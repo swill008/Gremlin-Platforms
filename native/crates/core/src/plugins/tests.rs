@@ -1006,3 +1006,28 @@ fn a_library_speaks_requests_and_replies() {
     assert_eq!(reply, Reply::ok(7, json!({"x": 1})));
     lib.shutdown();
 }
+
+/// 15 S27: the manifest's `writes` list (folders the host's file writer may change). Fails on
+/// the old code: `Manifest` had no `writes`.
+#[test]
+fn writes_lists_whole_folders_only() {
+    let mut m = manifest_json("x");
+    m["writes"] = json!([
+        "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings",
+        "E:\\Games\\Binds"
+    ]);
+    let ok = parse(m).unwrap();
+    assert_eq!(ok.writes.len(), 2);
+    assert!(parse(manifest_json("x")).unwrap().writes.is_empty());
+    for bad in [
+        "relative\\folder",
+        "%LOCALAPPDATA%\\..\\Elsewhere",
+        "C:\\Games\\*.binds",
+        "%%\\x",
+        "\\\\server\\share",
+    ] {
+        let mut m = manifest_json("x");
+        m["writes"] = json!([bad]);
+        assert!(parse(m).is_err(), "{bad} should be refused");
+    }
+}

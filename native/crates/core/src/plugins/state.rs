@@ -264,6 +264,7 @@ fn stub(folder: &Path) -> Manifest {
         description: String::new(),
         can: Vec::new(),
         reads: Vec::new(),
+        writes: Vec::new(),
         dll: String::new(),
         qml: String::new(),
         timeout_ms: manifest::DEFAULT_TIMEOUT_MS,

@@ -58,6 +58,11 @@ pub const AREAS: [(&str, &str); 5] = [
 pub const CLEARED_KIND: &str = "cleared";
 pub const GROUP_KIND: &str = "group";
 pub const RESTORE_KIND: &str = "restore";
+/// Files outside Gremlin's folders a plugin changed through the host (15 S27): the entry's
+/// sides are `{"files": [{"path", "exists", "sha256", "keptFile"?}]}`.
+pub const PLUGIN_FILE_KIND: &str = "plugin-file";
+/// The area name a plugin file entry shows.
+pub const PLUGIN_FILE_AREA: &str = "Plugins";
 pub const KEEP_DAYS: i64 = 90;
 pub const MAX_MEGABYTES: i64 = 20;
 /// Whole-profile copies kept per profile (the newest saves).
@@ -196,6 +201,16 @@ pub trait HistoryHost: Send + Sync {
     fn library_text(&self, side: Option<&Entry>) -> String;
     /// `device_library.restore_history(entry, side)`.
     fn restore_library(&self, entry: &Entry, side: Option<&Entry>) -> (bool, String);
+    /// Puts back the files a plugin changed (kind `plugin-file`, 15 S27) as `which`
+    /// ("before" or "after") has them; `kept` holds their copies.
+    fn restore_plugin_files(
+        &self,
+        _entry: &Entry,
+        _which: &str,
+        _kept: &dyn KeptFiles,
+    ) -> (bool, String) {
+        (false, "These files can't be restored here.".into())
+    }
     /// `_restore_input`: puts the input back into the open profile.
     fn restore_input(&self, entry: &Entry, side: Option<&Entry>) -> (bool, String);
     /// `_restore_module`: the module file with its pictures (`kept` is History's
@@ -1854,6 +1869,9 @@ impl History {
         if self.is_library(entry) {
             return LIBRARY_AREA.into();
         }
+        if str_of(entry, "kind") == PLUGIN_FILE_KIND {
+            return PLUGIN_FILE_AREA.into();
+        }
         area_name_of(&py_or_empty(entry.get("area")))
     }
 
@@ -1919,6 +1937,15 @@ impl History {
             can = (false, false);
             note =
                 "To put this back, use Restore on the profile's save above it in the list.".into();
+        } else if kind == PLUGIN_FILE_KIND {
+            texts = (plugin_files_text(before), plugin_files_text(after));
+            can = (
+                plugin_files_restorable(before),
+                plugin_files_restorable(after),
+            );
+            note = "Restoring writes the files right away. A copy of what it replaces is kept \
+in the plugin's backups folder first."
+                .into();
         } else if area == "profile" {
             let size: Vec<usize> = [before, after]
                 .iter()
@@ -2055,6 +2082,12 @@ save above it in the list."
         }
         if !can {
             return format!("There's no version from {which} this change to restore.");
+        }
+        if kind == PLUGIN_FILE_KIND {
+            return format!(
+                "Puts the files this change touched back as they were {which} it and writes \
+them right away. A copy of what they hold now is kept first."
+            );
         }
         let when = format!("as it was {which} this change");
         if kind == GROUP_KIND {
@@ -2231,6 +2264,9 @@ profile until you delete it.",
         }
         if area == "profile" && kind == "input" {
             return self.host.restore_input(entry, side_of(side));
+        }
+        if kind == PLUGIN_FILE_KIND {
+            return self.host.restore_plugin_files(entry, which, self);
         }
         if area == "profile" {
             return self.restore_profile(entry, side, which);
@@ -2848,13 +2884,65 @@ pub fn matches(host: &dyn HistoryHost, entry: &Entry, wanted: &Entry) -> bool {
     true
 }
 
+/// The files of a plugin file entry's side, one per line: the file's name, then its folder;
+/// "Not there." for a file that did not exist on that side.
+fn plugin_files_text(side: Option<&Value>) -> String {
+    let files = side_of(side)
+        .and_then(|s| s.get("files"))
+        .and_then(Value::as_array);
+    let Some(files) = files.filter(|f| !f.is_empty()) else {
+        return "No files.".into();
+    };
+    files
+        .iter()
+        .map(|f| {
+            let path = Path::new(f.get("path").and_then(Value::as_str).unwrap_or(""));
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let folder = path
+                .parent()
+                .map(|p| p.display().to_string())
+                .unwrap_or_default();
+            let exists = f.get("exists").and_then(Value::as_bool).unwrap_or(false);
+            if exists {
+                format!("{name}\n{folder}")
+            } else {
+                format!("{name}\n{folder}\nNot there.")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
+/// Every file of the side can be put back: it was not there (removed again) or a copy of
+/// it is kept.
+fn plugin_files_restorable(side: Option<&Value>) -> bool {
+    let files = side_of(side)
+        .and_then(|s| s.get("files"))
+        .and_then(Value::as_array);
+    files.is_some_and(|files| {
+        !files.is_empty()
+            && files.iter().all(|f| {
+                !f.get("exists").and_then(Value::as_bool).unwrap_or(false)
+                    || f.get("keptFile")
+                        .and_then(Value::as_str)
+                        .is_some_and(|k| !k.is_empty())
+            })
+    })
+}
+
 /// `_thing`: what an entry changed, for folding repeated changes into one
 /// row; "" never folds.
 pub fn thing(entry: &Entry) -> String {
     let kind = str_of(entry, "kind");
     let area = py_or_empty(entry.get("area"));
     let subject = obj(entry.get("subject")).cloned().unwrap_or_default();
-    if matches!(kind, GROUP_KIND | CLEARED_KIND | RESTORE_KIND) {
+    if matches!(
+        kind,
+        GROUP_KIND | CLEARED_KIND | RESTORE_KIND | PLUGIN_FILE_KIND
+    ) {
         return String::new();
     }
     if area == "profile" && kind == "input" {
@@ -2966,6 +3054,16 @@ mod tests {
         }
         fn library_text(&self, _side: Option<&Entry>) -> String {
             "library".into()
+        }
+        fn restore_plugin_files(
+            &self,
+            _e: &Entry,
+            which: &str,
+            kept: &dyn KeptFiles,
+        ) -> (bool, String) {
+            let had = kept.kept_file("missing.binds").is_some();
+            lock(&self.calls).push(format!("plugin-file:{which}:{had}"));
+            (true, "Restored Custom.4.2.binds.".into())
         }
         fn restore_library(&self, _e: &Entry, _s: Option<&Entry>) -> (bool, String) {
             lock(&self.calls).push("library".into());
@@ -3496,6 +3594,58 @@ mod tests {
         assert_eq!(*lock(&host.calls), vec!["input".to_string()]);
         let r = h.restore("nope", "after", false);
         assert_eq!(r.message, "That change isn't in History anymore.");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// 15 S27: a plugin file entry reads as its files, can be put back both ways when its
+    /// copies are kept, never folds, and its Restore goes to the host's plugin file restore.
+    /// Fails on the old code: kind `plugin-file` fell through to the module file branch
+    /// ("There's no file to restore.").
+    #[test]
+    fn a_plugin_file_entry_restores_through_the_host() {
+        let (h, host, dir, _) = setup(FakeHost::default());
+        let before = json!({"files": [
+            {"path": "E:\\B\\Custom.4.2.binds", "exists": true, "sha256": "aa", "keptFile": "k1.binds"},
+            {"path": "E:\\B\\New.4.2.binds", "exists": false, "sha256": ""}
+        ]});
+        let after = json!({"files": [
+            {"path": "E:\\B\\Custom.4.2.binds", "exists": true, "sha256": "bb", "keptFile": "k2.binds"},
+            {"path": "E:\\B\\New.4.2.binds", "exists": true, "sha256": "cc", "keptFile": "k3.binds"}
+        ]});
+        let id = h.record(
+            "settings",
+            "Rebind Landing Gear in Elite",
+            json!({"plugin": "elite-dangerous", "backup": "E:\\backups\\x"}),
+            before,
+            after,
+            PLUGIN_FILE_KIND,
+        );
+        h.flush();
+        let entry = h.entry(&id).expect("recorded");
+        let d = h.describe(&entry);
+        assert!(d.can_restore_before && d.can_restore_after);
+        assert_eq!(d.area, PLUGIN_FILE_AREA);
+        assert!(d.before.contains("Custom.4.2.binds") && d.before.contains("Not there."));
+        assert_eq!(thing(&entry), "");
+        let r = h.restore(&id, "before", false);
+        assert!(r.ok, "{r:?}");
+        assert_eq!(r.message, "Restored Custom.4.2.binds.");
+        assert_eq!(
+            *lock(&host.calls),
+            vec!["plugin-file:before:false".to_string()]
+        );
+        // A side whose existing file has no kept copy can't be put back.
+        let id = h.record(
+            "settings",
+            "Rebind",
+            json!({}),
+            json!({"files": [{"path": "E:\\B\\A.binds", "exists": true, "sha256": "aa"}]}),
+            json!({"files": []}),
+            PLUGIN_FILE_KIND,
+        );
+        h.flush();
+        let d = h.describe(&h.entry(&id).expect("recorded"));
+        assert!(!d.can_restore_before && !d.can_restore_after);
         let _ = std::fs::remove_dir_all(dir);
     }
 
