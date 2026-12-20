@@ -2,7 +2,7 @@
 //! Small text and file helpers.
 
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::Path;
 
 /// "LandingGearToggle" -> "Landing Gear Toggle"; "Numpad_0" -> "Numpad 0"; "SRVTurret" -> "SRV Turret".
@@ -47,9 +47,29 @@ pub fn read_text_limited(path: &Path, max_bytes: u64) -> Result<String, String> 
     Ok(text.trim_start_matches('\u{feff}').to_string())
 }
 
-/// Writes a file in one piece: a temporary file beside it, then a rename.
+/// Writes a text file in one piece; see [`write_atomic_bytes`].
 pub fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
-    let tmp = path.with_extension("tmp");
-    fs::write(&tmp, text).map_err(|e| e.to_string())?;
-    fs::rename(&tmp, path).map_err(|e| e.to_string())
+    write_atomic_bytes(path, text.as_bytes())
+}
+
+/// Writes a file in one piece: a temporary file beside it (`<name>.tmp`), flushed to the disk,
+/// then a rename over the file. When any step fails the temporary file is removed and the file
+/// is as it was.
+pub fn write_atomic_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let mut tmp_name = path.file_name().unwrap_or_default().to_os_string();
+    tmp_name.push(".tmp");
+    let tmp = path.with_file_name(tmp_name);
+    write_then_rename(&tmp, path, bytes).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        e.to_string()
+    })
+}
+
+fn write_then_rename(tmp: &Path, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    {
+        let mut file = fs::File::create(tmp)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+    }
+    fs::rename(tmp, path)
 }

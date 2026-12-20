@@ -6,17 +6,27 @@
 //! `StartPreset.4.start` and of the active `.binds` files in the Bindings folder with the last one
 //! seen. Three outcomes for a file that differs:
 //! - its new hash is one the plugin planned ([`note_plan`]): written by Gremlin ("ours"), no
-//!   snapshot, only `changed: true` so the window reads again;
+//!   snapshot, only `changed: true` so the window reads again; that planned hash is then
+//!   forgotten, so the same bytes written later by someone else count as an outside change;
 //! - otherwise it changed outside Gremlin (Elite saving in the game, an update, an editor): the
 //!   previous state, kept as a copy of the last file seen, is saved as a dated snapshot, and the
 //!   reply carries a notice;
 //! - a file seen for the first time is only remembered (the very first call of all also keeps a
 //!   "first seen" snapshot, so there is always something to restore).
 //!
-//! Folders in the plugin's data folder: `watch.json` (fingerprints, planned hashes),
-//! `snapshots/_last/<file>` (the last copy of each watched file) and `snapshots/<stamp>/` (the
-//! snapshots, newest 30 kept). A stamp `yyyy-mm-dd_hh-mm-ss` (UTC) is the modified time of the
-//! changed file, so the plugin needs no clock; a second snapshot with the same stamp gets `-2`.
+//! A change not planned by Gremlin counts only when the file reads whole (a `.binds` file parses,
+//! `StartPreset.4.start` names a preset) and has the same hash on two calls in a row (Q11): a
+//! file Elite is half-way through writing is never taken as the new state or kept as "before".
+//!
+//! Folders in the plugin's data folder: `watch.json` (fingerprints, planned hashes, changes
+//! waiting for their second call, the next creation number), `snapshots/_last/<file>` (the last
+//! copy of each watched file) and `snapshots/<stamp>/` (the snapshots). Each snapshot's
+//! `snapshot.json` has its creation number `n` (the order, newest first) and `firstOf`, the files
+//! it holds the first copy of. Those first copies (the user's original keybinds) are never pruned;
+//! of the rest the newest are kept, [`KEEP`] snapshots in all. A stamp `yyyy-mm-dd_hh-mm-ss` (UTC)
+//! is the modified time of the changed file, so the plugin needs no clock; a second snapshot
+//! with the same stamp gets `-2`. Every file is written to a temporary file and renamed, and a
+//! snapshot folder is made under a temporary name and renamed when complete.
 //!
 //! Elite writes `StartPreset.4.start` by emptying it first: an empty read is ignored and the
 //! previous fingerprint kept. A file that cannot be read in this call counts as unchanged.
@@ -25,7 +35,7 @@ use crate::binds::{self, MAX_FILE_BYTES};
 use crate::dispatch::{Plugin, PluginError};
 use crate::settings::{self, START_PRESET_FILE};
 use crate::store::{civil_from_days, read_bytes_limited, sha256_hex, text_of, to_b64};
-use crate::util::{read_text_limited, write_atomic};
+use crate::util::{read_text_limited, write_atomic, write_atomic_bytes};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::fs;
@@ -35,8 +45,10 @@ const STATE_FILE: &str = "watch.json";
 const SNAP_DIR: &str = "snapshots";
 const LAST_DIR: &str = "_last";
 const META_FILE: &str = "snapshot.json";
-/// Snapshots kept.
+/// Snapshots kept (more only when there are more files whose first copy is kept).
 pub const KEEP: usize = 30;
+/// The start of a snapshot folder's name while it is being made.
+const NEW_PREFIX: &str = "_new-";
 /// Planned hashes kept.
 const MAX_PLANNED: usize = 200;
 
@@ -58,6 +70,12 @@ struct State {
     files: HashMap<String, (String, u64)>,
     /// Hashes of files the plugin planned (new and replaced state), oldest first.
     planned: Vec<String>,
+    /// File name -> hash of a change seen once and waiting for a second call with the same hash.
+    pending: HashMap<String, String>,
+    /// Files whose first copy is in a snapshot already.
+    firsts: Vec<String>,
+    /// The creation number of the next snapshot.
+    next_n: u64,
 }
 
 fn load_state(data: &Path) -> State {
@@ -77,12 +95,28 @@ fn load_state(data: &Path) -> State {
             }
         }
     }
-    if let Some(list) = root.get("planned").and_then(Value::as_array) {
-        st.planned = list
-            .iter()
+    let texts = |key: &str| -> Vec<String> {
+        root.get(key)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
             .filter_map(|v| v.as_str().map(str::to_string))
-            .collect();
+            .collect()
+    };
+    st.planned = texts("planned");
+    st.firsts = texts("firsts");
+    if let Some(map) = root.get("pending").and_then(Value::as_object) {
+        for (name, v) in map {
+            if let Some(hash) = v.as_str() {
+                st.pending.insert(name.clone(), hash.to_string());
+            }
+        }
     }
+    st.next_n = root
+        .get("nextN")
+        .and_then(Value::as_u64)
+        .unwrap_or(1)
+        .max(1);
     st
 }
 
@@ -95,6 +129,9 @@ fn save_state(data: &Path, st: &State) -> Result<(), String> {
         "seeded": st.seeded,
         "files": files,
         "planned": st.planned,
+        "pending": st.pending,
+        "firsts": st.firsts,
+        "nextN": st.next_n,
     }))
     .map_err(|e| e.to_string())?;
     write_atomic(&data.join(STATE_FILE), &text)
@@ -102,8 +139,9 @@ fn save_state(data: &Path, st: &State) -> Result<(), String> {
 
 /// Remembers the hashes of a file plan (`{files:[{newHash, expectHash, ...}]}`) the plugin is
 /// handing to the host, so that a file with one of them is "ours" when it shows up changed: the
-/// new bytes, and the old ones (an Undo or a History restore writes those back). A plan that is
-/// never applied adds hashes that never appear; harmless.
+/// new bytes, and the old ones (an Undo or a History restore writes those back). A hash is
+/// forgotten once it is seen; a plan that is never applied adds hashes that never appear, and
+/// the oldest go after [`MAX_PLANNED`].
 pub fn note_plan(data: &Path, plan: &Value) {
     let mut st = load_state(data);
     for f in plan
@@ -200,6 +238,18 @@ fn seen(name: String, path: PathBuf, bytes: Vec<u8>) -> Seen {
     }
 }
 
+/// The file reads whole: `StartPreset.4.start` names a preset, a `.binds` file parses.
+fn reads_whole(s: &Seen) -> bool {
+    let Ok(text) = text_of(&s.bytes) else {
+        return false;
+    };
+    if s.name == START_PRESET_FILE {
+        binds::parse_start_preset(text).iter().any(Option::is_some)
+    } else {
+        binds::parse(text).is_ok()
+    }
+}
+
 /// `StartPreset.4.start` and the active `.binds` files that are in the Bindings folder. None when
 /// StartPreset can't be read or is empty (Elite is rewriting it): nothing is compared then.
 fn read_current(folder: &Path) -> Option<Vec<Seen>> {
@@ -231,56 +281,107 @@ fn read_current(folder: &Path) -> Option<Vec<Seen>> {
     Some(out)
 }
 
-/// A new snapshot folder with this stamp (`-2`, `-3`, ... when the stamp is taken).
-fn new_snapshot_dir(root: &Path, stamp: &str) -> Option<(String, PathBuf)> {
-    for n in 1..100 {
-        let name = if n == 1 {
-            stamp.to_string()
-        } else {
-            format!("{stamp}-{n}")
-        };
-        let dir = root.join(&name);
-        if !dir.exists() {
-            return fs::create_dir_all(&dir).ok().map(|()| (name, dir));
-        }
-    }
-    None
+/// A free snapshot folder name with this stamp (`-2`, `-3`, ... when the stamp is taken).
+fn free_snapshot_name(root: &Path, stamp: &str) -> Option<String> {
+    (1..100)
+        .map(|n| {
+            if n == 1 {
+                stamp.to_string()
+            } else {
+                format!("{stamp}-{n}")
+            }
+        })
+        .find(|name| !root.join(name).exists())
 }
 
-/// Writes one snapshot folder: the files and `snapshot.json`. Returns the folder name.
+/// Writes one snapshot folder: the files and `snapshot.json`, in a folder with a temporary name
+/// that is renamed when it is complete. Files whose first copy this is are recorded in
+/// `firstOf` and in `st.firsts`; the creation number comes from `st.next_n`. Returns the name.
 fn write_snapshot(
     root: &Path,
+    st: &mut State,
     stamp: &str,
     reason: &str,
     files: &[(String, Vec<u8>)],
 ) -> Result<String, String> {
-    let (name, dir) = new_snapshot_dir(root, stamp)
+    let name = free_snapshot_name(root, stamp)
         .ok_or_else(|| "the snapshot folder could not be made".to_string())?;
-    let mut list: Vec<Value> = Vec::new();
-    for (file, bytes) in files {
-        fs::write(dir.join(file), bytes).map_err(|e| e.to_string())?;
-        list.push(json!({"name": file, "hash": sha256_hex(bytes), "size": bytes.len()}));
+    let tmp = root.join(format!("{NEW_PREFIX}{name}"));
+    let _ = fs::remove_dir_all(&tmp);
+    let first_of: Vec<String> = files
+        .iter()
+        .map(|(file, _)| file.clone())
+        .filter(|file| !st.firsts.contains(file))
+        .collect();
+    let meta = json!({
+        "when": iso_of(&name), "reason": reason, "n": st.next_n, "firstOf": first_of,
+    });
+    let made = fill_snapshot_dir(&tmp, meta, files)
+        .and_then(|()| fs::rename(&tmp, root.join(&name)).map_err(|e| e.to_string()));
+    if let Err(e) = made {
+        let _ = fs::remove_dir_all(&tmp);
+        return Err(e);
     }
-    let meta = json!({"when": iso_of(&name), "reason": reason, "files": list});
-    let text = serde_json::to_string_pretty(&meta).map_err(|e| e.to_string())?;
-    fs::write(dir.join(META_FILE), text).map_err(|e| e.to_string())?;
+    st.next_n += 1;
+    st.firsts.extend(first_of);
     Ok(name)
 }
 
-/// Keeps the newest [`KEEP`] snapshot folders; other folders (`_last`) are never touched.
+/// Writes the files and `snapshot.json` (`meta` with the file list added) into `dir`.
+fn fill_snapshot_dir(
+    dir: &Path,
+    mut meta: Value,
+    files: &[(String, Vec<u8>)],
+) -> Result<(), String> {
+    fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let mut list: Vec<Value> = Vec::new();
+    for (file, bytes) in files {
+        write_atomic_bytes(&dir.join(file), bytes)?;
+        list.push(json!({"name": file, "hash": sha256_hex(bytes), "size": bytes.len()}));
+    }
+    meta["files"] = Value::Array(list);
+    let text = serde_json::to_string_pretty(&meta).map_err(|e| e.to_string())?;
+    write_atomic(&dir.join(META_FILE), &text)
+}
+
+/// The snapshot folders with their `snapshot.json`, newest first (by creation number, then name).
+fn snapshot_dirs(root: &Path) -> Vec<(String, Value)> {
+    let mut out: Vec<(String, Value)> = fs::read_dir(root)
+        .map(|rd| {
+            rd.flatten()
+                .filter(|e| e.path().is_dir())
+                .filter_map(|e| e.file_name().into_string().ok())
+                .filter(|n| is_stamp(n))
+                .filter_map(|n| read_meta(&root.join(&n)).map(|m| (n, m)))
+                .collect()
+        })
+        .unwrap_or_default();
+    let n_of = |m: &Value| m.get("n").and_then(Value::as_u64).unwrap_or(0);
+    out.sort_by(|(a, ma), (b, mb)| n_of(mb).cmp(&n_of(ma)).then_with(|| b.cmp(a)));
+    out
+}
+
+/// A snapshot that holds the first copy of a file (never pruned).
+fn holds_a_first(meta: &Value) -> bool {
+    meta.get("firstOf")
+        .and_then(Value::as_array)
+        .is_some_and(|a| !a.is_empty())
+}
+
+/// Keeps every snapshot that holds a file's first copy and the newest of the rest, [`KEEP`] in
+/// all; removes folders left half-made. Other folders (`_last`) are never touched.
 fn prune(root: &Path) {
-    let Ok(read) = fs::read_dir(root) else {
-        return;
-    };
-    let mut names: Vec<String> = read
-        .flatten()
-        .filter(|e| e.path().is_dir())
-        .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|n| is_stamp(n))
-        .collect();
-    names.sort();
-    let extra = names.len().saturating_sub(KEEP);
-    for name in names.iter().take(extra) {
+    if let Ok(read) = fs::read_dir(root) {
+        for e in read.flatten() {
+            if e.file_name().to_string_lossy().starts_with(NEW_PREFIX) {
+                let _ = fs::remove_dir_all(e.path());
+            }
+        }
+    }
+    let all = snapshot_dirs(root);
+    let firsts = all.iter().filter(|(_, m)| holds_a_first(m)).count();
+    let room = KEEP.saturating_sub(firsts);
+    for (name, _) in all.iter().filter(|(_, m)| !holds_a_first(m)).skip(room) {
         let _ = fs::remove_dir_all(root.join(name));
     }
 }
@@ -323,14 +424,34 @@ pub fn check(data: &Path, folder: &Path) -> Value {
     let mut ours = false;
     let mut new_files = false;
     let mut outside: Vec<Outside> = Vec::new();
+    // The files whose state now is taken as seen (the others wait for a whole, steady read).
+    let mut taken: Vec<&Seen> = Vec::new();
     for s in &current {
-        let known = st.files.get(&s.name).map(|(h, _)| h.as_str());
-        if known == Some(s.hash.as_str()) {
+        let known = st.files.get(&s.name).map(|(h, _)| h.clone());
+        if known.as_deref() == Some(s.hash.as_str()) {
+            st.pending.remove(&s.name);
+            taken.push(s);
             continue;
         }
-        if st.planned.contains(&s.hash) {
+        if let Some(i) = st.planned.iter().position(|p| *p == s.hash) {
+            st.planned.remove(i); // seen once: the same bytes later are not ours
+            st.pending.remove(&s.name);
             ours = true;
-        } else if known.is_none() {
+            taken.push(s);
+            continue;
+        }
+        // Not ours: only a whole file, with the same hash as on the last call (Q11).
+        if !reads_whole(s) {
+            st.pending.remove(&s.name);
+            continue;
+        }
+        if !first && st.pending.get(&s.name) != Some(&s.hash) {
+            st.pending.insert(s.name.clone(), s.hash.clone());
+            continue;
+        }
+        st.pending.remove(&s.name);
+        taken.push(s);
+        if known.is_none() {
             new_files = !first; // a file seen for the first time is only remembered
         } else {
             outside.push(Outside {
@@ -344,16 +465,18 @@ pub fn check(data: &Path, folder: &Path) -> Value {
     let mut notices: Vec<Value> = Vec::new();
     let mut snapshot: Option<String> = None;
     if first {
-        let files: Vec<(String, Vec<u8>)> = current
+        let files: Vec<(String, Vec<u8>)> = taken
             .iter()
             .map(|s| (s.name.clone(), s.bytes.clone()))
             .collect();
-        let stamp = current
+        let stamp = taken
             .iter()
             .map(|s| stamp_of(&s.path))
             .max()
             .unwrap_or_default();
-        snapshot = write_snapshot(&root, &stamp, "first seen", &files).ok();
+        if !files.is_empty() {
+            snapshot = write_snapshot(&root, &mut st, &stamp, "first seen", &files).ok();
+        }
     } else if !outside.is_empty() {
         let files: Vec<(String, Vec<u8>)> = outside
             .iter()
@@ -371,7 +494,7 @@ pub fn check(data: &Path, folder: &Path) -> Value {
                 .map(|o| o.stamp.clone())
                 .max()
                 .unwrap_or_default();
-            match write_snapshot(&root, &stamp, "changed outside Gremlin", &files) {
+            match write_snapshot(&root, &mut st, &stamp, "changed outside Gremlin", &files) {
                 Ok(name) => {
                     text.push_str(" The earlier state was kept as a snapshot.");
                     snapshot = Some(name);
@@ -386,10 +509,10 @@ pub fn check(data: &Path, folder: &Path) -> Value {
     }
 
     // Remember what is there now, and keep a copy of every file for the next change.
-    for s in &current {
+    for s in taken {
         let known = st.files.get(&s.name).map(|(h, _)| h.as_str());
         if known != Some(s.hash.as_str()) || !last.join(&s.name).is_file() {
-            let _ = fs::write(last.join(&s.name), &s.bytes);
+            let _ = write_atomic_bytes(&last.join(&s.name), &s.bytes);
         }
         st.files
             .insert(s.name.clone(), (s.hash.clone(), s.bytes.len() as u64));
@@ -413,28 +536,14 @@ pub fn check(data: &Path, folder: &Path) -> Value {
 }
 
 /// `snapshots {}` -> `{items:[{name, when, whenText, reason, files:[{name, size, sameAsCurrent}]}]}`,
-/// newest first. `when` is ISO time in UTC; `sameAsCurrent` is true when the file in the Bindings
+/// newest first (by creation number). `when` is ISO time in UTC; `sameAsCurrent` is true when the file in the Bindings
 /// folder already equals the snapshot's copy.
 pub fn list(plugin: &mut Plugin, _args: &Value) -> Result<Value, PluginError> {
     let ctx = plugin.ctx()?;
     let folder = settings::bindings_folder(&ctx);
     let root = ctx.data.join(SNAP_DIR);
-    let mut names: Vec<String> = fs::read_dir(&root)
-        .map(|rd| {
-            rd.flatten()
-                .filter(|e| e.path().is_dir())
-                .filter_map(|e| e.file_name().into_string().ok())
-                .filter(|n| is_stamp(n))
-                .collect()
-        })
-        .unwrap_or_default();
-    names.sort();
-    names.reverse();
     let mut items: Vec<Value> = Vec::new();
-    for name in names {
-        let Some(meta) = read_meta(&root.join(&name)) else {
-            continue;
-        };
+    for (name, meta) in snapshot_dirs(&root) {
         let files: Vec<Value> = meta_files(&meta)
             .into_iter()
             .map(|(file, hash, size)| {

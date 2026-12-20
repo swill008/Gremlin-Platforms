@@ -8,7 +8,8 @@ use elite_dangerous::binds;
 use elite_dangerous::control_text::{from_heard, ControlText, DeviceId, Part};
 use elite_dangerous::keys::{self, KeyLookup};
 use elite_dangerous::patch::{
-    set_preset_name, set_slot, start_preset_lines, verify, verify_change, Expect, PatchError, Slot,
+    name_ok, set_preset_name, set_slot, set_slots, start_preset_lines, verify, verify_change,
+    verify_changes, Change, Expect, PatchError, Slot,
 };
 use serde_json::json;
 use std::fs;
@@ -645,4 +646,104 @@ fn a_heard_control_written_reads_back_through_the_plugins_reader() {
     assert_eq!(slot.control.key, "Joy_9");
     assert_eq!(slot.modifiers.len(), 1);
     assert_eq!(slot.modifiers[0].key, "Key_LeftShift");
+}
+
+// M15/Q7. Fails on the old code: there is no `set_slots` (each slot was changed by re-reading the
+// whole file, about seven reads per slot). Many slots at once give the same bytes as one by one.
+#[test]
+fn many_slots_against_one_read_give_the_same_bytes_as_one_by_one() {
+    let raw = custom("many_slots");
+    let mut with_mod = text("vJoy", Some(1), "Joy_12");
+    with_mod.modifiers = vec![part("Keyboard", None, "Key_LeftShift")];
+    let changes = vec![
+        Change {
+            command: "YawLeftButton".into(),
+            slot: Slot::Primary,
+            text: text("Keyboard", None, "Key_Q"),
+        },
+        Change {
+            command: "YawLeftButton".into(),
+            slot: Slot::Secondary,
+            text: ControlText::none(),
+        },
+        Change {
+            command: "LandingGearToggle".into(),
+            slot: Slot::Primary,
+            text: text("vJoy", Some(0), "Joy_2"),
+        },
+        Change {
+            command: "UseBoostJuice".into(),
+            slot: Slot::Primary,
+            text: with_mod,
+        },
+        Change {
+            command: "YawAxisRaw".into(),
+            slot: Slot::Binding,
+            text: text("vJoy", Some(1), "Joy_YAxis"),
+        },
+        Change {
+            command: "FireChaffLauncher".into(),
+            slot: Slot::Primary,
+            text: text("044FB10A", None, "Joy_3"),
+        },
+    ];
+    let mut one_by_one = raw.clone();
+    for c in &changes {
+        one_by_one = set_slot(&one_by_one, &c.command, c.slot, &c.text).unwrap();
+    }
+    let at_once = set_slots(&raw, &changes).unwrap();
+    assert_eq!(s(&at_once), s(&one_by_one));
+    let expects: Vec<Expect> = changes
+        .iter()
+        .map(|c| expect(&c.command, c.slot, &c.text))
+        .collect();
+    assert!(verify_changes(&raw, &at_once, &expects));
+    // A change outside the named slots is caught.
+    let tampered = replaced(&at_once, "Key=\"Key_Mute\"", "Key=\"Key_M\"");
+    assert!(!verify_changes(&raw, &tampered, &expects));
+    // The same slot twice is refused.
+    let twice = vec![changes[0].clone(), changes[0].clone()];
+    assert!(matches!(
+        set_slots(&raw, &twice),
+        Err(PatchError::UnknownShape(_))
+    ));
+}
+
+// Low. Fails on the old code: `* ? |`, Windows' device names and a trailing dot were taken as
+// preset names, so Make Active planned a file Windows can't make (or makes as a device).
+#[test]
+fn preset_names_refuse_what_windows_cant_take_as_a_file_name() {
+    for bad in [
+        "a*b",
+        "a?b",
+        "a|b",
+        "a<b",
+        "a>b",
+        "CON",
+        "con",
+        "Nul",
+        "PRN",
+        "AUX",
+        "COM1",
+        "com9",
+        "LPT1",
+        "lpt9",
+        "CON.layout",
+        "COM1 .x",
+        "Mining.",
+        "Mining ",
+    ] {
+        assert!(!name_ok(bad), "refused: {bad:?}");
+    }
+    for good in [
+        "Mining Layout",
+        "Console",
+        "COM10",
+        "LPT",
+        "Com 1",
+        "Nullsec",
+        "v2.1",
+    ] {
+        assert!(name_ok(good), "taken: {good:?}");
+    }
 }

@@ -363,3 +363,76 @@ fn the_keyboard_and_unknown_devices_and_imported_keybinds_are_refused() {
     );
     assert_eq!(reply["error"]["code"], json!("bad_request"));
 }
+
+// Q12. Fails on the old code: a slot whose control can't be named on the new device was emptied
+// (listed as cleared) and the file was planned with it empty; the check had no `notMoved`.
+#[test]
+fn a_slot_that_cant_be_moved_stays_and_is_listed_under_not_moved() {
+    let (mut p, _, _) = pilot("hm_not_moved");
+    // A stick whose vendor and product ids aren't known: Elite has no name for its controls.
+    let mystery = json!({"guid": "G-X", "name": "Mystery Stick"});
+    let mut devices = mine();
+    devices.as_array_mut().unwrap().push(mystery.clone());
+    let moved = plan(&mut p, json!([{"from": WART, "to": mystery}]), devices);
+    assert_eq!(
+        moved["files"],
+        json!([]),
+        "every slot stays as it was: {moved}"
+    );
+    let check = &moved["check"];
+    assert_eq!(check["cleared"], json!([]), "nothing is emptied");
+    let not_moved = check["notMoved"].as_array().unwrap();
+    assert_eq!(not_moved.len(), 8, "every Warthog slot: {not_moved:?}");
+    for m in not_moved {
+        assert!(
+            m["reason"]
+                .as_str()
+                .unwrap()
+                .contains("vendor and product ids"),
+            "{m}"
+        );
+    }
+    assert!(not_moved
+        .iter()
+        .any(|m| m["command"] == json!("LandingGearToggle")));
+    let text = moved["text"].as_str().unwrap();
+    assert!(text.contains("Not moved (8), left as they were:"), "{text}");
+}
+
+// Q13. Fails on the old code: the check had no `clashes` and the text named none.
+#[test]
+fn a_move_onto_a_control_another_command_uses_is_listed_and_still_planned() {
+    let (mut p, bindings, _) = pilot("hm_clash");
+    // Primary Fire already uses the T.16000M's button 3.
+    let path = bindings.join("Pilot.4.2.binds");
+    let text = fs::read_to_string(&path).unwrap();
+    let mouse = "<Primary Device=\"Mouse\" Key=\"Mouse_1\" />";
+    assert!(text.contains(mouse));
+    fs::write(
+        &path,
+        text.replace(mouse, "<Primary Device=\"044FB10A\" Key=\"Joy_3\" />"),
+    )
+    .unwrap();
+    let moved = plan(&mut p, json!([{"from": WART, "to": t16()}]), mine());
+    // Still planned: the clash is listed, not refused.
+    let (_, new) = changed(&moved, &bindings);
+    let chaff = cmd(&parsed(&new), "FireChaffLauncher")
+        .primary
+        .clone()
+        .unwrap();
+    assert_eq!(
+        (chaff.control.device.as_str(), chaff.control.key.as_str()),
+        ("044FB10A", "Joy_3")
+    );
+    let clashes = moved["check"]["clashes"].as_array().unwrap();
+    assert_eq!(clashes.len(), 1, "{clashes:?}");
+    assert_eq!(clashes[0]["command"], json!("FireChaffLauncher"));
+    assert_eq!(clashes[0]["other"], json!("PrimaryFire"));
+    assert_eq!(clashes[0]["control"], json!("Button 3"));
+    assert_eq!(clashes[0]["target"], json!("My T.16000M"));
+    let text = moved["text"].as_str().unwrap();
+    assert!(
+        text.contains("Button 3 on My T.16000M") && text.contains("is also bound to"),
+        "{text}"
+    );
+}

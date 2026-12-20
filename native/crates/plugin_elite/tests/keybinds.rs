@@ -606,7 +606,14 @@ fn make_active_plans_an_added_file_with_its_own_name_then_the_switch() {
         "the plan writes nothing"
     );
 
-    // After the host wrote it, these keybinds are Active.
+    // Before the host wrote it, "made active as" can't be recorded.
+    let reply = call(
+        &mut p,
+        "made_active",
+        json!({"keybinds": id, "name": "Alex Mining"}),
+    );
+    assert_eq!(reply["error"]["code"], json!("not_written"));
+    // After the host wrote it, these keybinds are Active once the window says it was written.
     for f in files {
         fs::write(
             f["path"].as_str().unwrap(),
@@ -614,6 +621,18 @@ fn make_active_plans_an_added_file_with_its_own_name_then_the_switch() {
         )
         .unwrap();
     }
+    let reply = call(&mut p, "keybinds", json!({}));
+    assert_eq!(
+        result(&reply)["active"],
+        json!("game"),
+        "the plan alone records nothing"
+    );
+    let reply = call(
+        &mut p,
+        "made_active",
+        json!({"keybinds": id, "name": "Alex Mining"}),
+    );
+    assert_eq!(result(&reply)["recorded"], json!(true));
     let reply = call(&mut p, "keybinds", json!({}));
     assert_eq!(result(&reply)["active"], json!(id));
     // A second time: the name is taken, so it gets a number.

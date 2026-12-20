@@ -40,6 +40,15 @@ fn tick(p: &mut Plugin) -> Value {
     result(&call(p, "tick", json!({}))).clone()
 }
 
+/// A change outside Gremlin counts on the second call that sees the same file (Q11): the first
+/// call only notes it.
+fn settle(p: &mut Plugin) -> Value {
+    let r = tick(p);
+    assert_eq!(r["changed"], json!(false), "noted, not taken yet: {r}");
+    assert!(r.get("snapshot").is_none(), "{r}");
+    tick(p)
+}
+
 fn items(p: &mut Plugin) -> Vec<Value> {
     result(&call(p, "snapshots", json!({})))["items"]
         .as_array()
@@ -75,7 +84,7 @@ fn a_change_outside_gremlin_keeps_the_earlier_state_and_says_so() {
     let (mut p, bindings, data) = setup("snap_outside");
     tick(&mut p);
     put(&bindings.join(FILE), &binds("elite saved this"), 60);
-    let r = tick(&mut p);
+    let r = settle(&mut p);
     assert_eq!(r["changed"], json!(true), "{r}");
     let name = r["snapshot"].as_str().unwrap().to_string();
     assert_eq!(r["notices"][0]["level"], json!("info"));
@@ -104,6 +113,8 @@ fn files_changed_does_the_same_as_tick() {
     tick(&mut p);
     put(&bindings.join(FILE), &binds("edited"), 60);
     let r = result(&call(&mut p, "files_changed", json!({"paths": []}))).clone();
+    assert_eq!(r["changed"], json!(false), "noted on the first call: {r}");
+    let r = result(&call(&mut p, "files_changed", json!({"paths": []}))).clone();
     assert_eq!(r["changed"], json!(true), "{r}");
     assert!(r["snapshot"].is_string());
 }
@@ -113,7 +124,7 @@ fn what_gremlin_wrote_is_ours_and_gets_no_snapshot() {
     let (mut p, bindings, data) = setup("snap_ours");
     tick(&mut p);
     put(&bindings.join(FILE), &binds("elite saved this"), 60);
-    let r = tick(&mut p);
+    let r = settle(&mut p);
     let outside = r["snapshot"].as_str().unwrap().to_string();
     assert_eq!(items(&mut p).len(), 2);
 
@@ -166,11 +177,30 @@ fn only_the_newest_thirty_snapshots_are_kept() {
     tick(&mut p);
     for i in 1..=32u64 {
         put(&bindings.join(FILE), &binds(&format!("edit {i}")), i * 100);
-        let r = tick(&mut p);
+        let r = settle(&mut p);
         assert_eq!(r["changed"], json!(true), "edit {i}: {r}");
     }
-    assert_eq!(items(&mut p).len(), 30);
+    let list = items(&mut p);
+    assert_eq!(list.len(), 30);
     assert_eq!(stamp_dirs(&data), 30);
+    // Q11. Fails on the old code: the oldest went first, the user's original keybinds with them.
+    let oldest = list.last().unwrap();
+    assert_eq!(oldest["reason"], json!("first seen"), "{list:?}");
+    let original = fs::read_to_string(
+        data.join("snapshots")
+            .join(oldest["name"].as_str().unwrap())
+            .join(FILE),
+    )
+    .unwrap();
+    assert_eq!(original, binds("original"));
+    // The newest 29 of the rest stay: the one kept before edit 32 is first.
+    let newest = fs::read_to_string(
+        data.join("snapshots")
+            .join(list[0]["name"].as_str().unwrap())
+            .join(FILE),
+    )
+    .unwrap();
+    assert_eq!(newest, binds("edit 31"));
     assert!(
         data.join("snapshots").join("_last").is_dir(),
         "the last-seen copies are not snapshots and are never pruned"
@@ -256,5 +286,130 @@ fn save_settings_refuses_odd_values_and_ignores_folders() {
     assert_eq!(
         result(&reply)["bindingsFolder"],
         json!(bindings.to_string_lossy())
+    );
+}
+
+// Q11. Fails on the old code: the first call that saw the half-written file took it as the new
+// state (and kept a snapshot at once), so the next whole save kept the half file as "before".
+#[test]
+fn a_change_counts_only_when_whole_and_the_same_on_two_calls() {
+    let (mut p, bindings, data) = setup("snap_steady");
+    tick(&mut p);
+    // Elite half-way through writing: not XML yet.
+    put(
+        &bindings.join(FILE),
+        "<Root PresetName=\"T\">\n<!-- half",
+        30,
+    );
+    for _ in 0..3 {
+        let r = tick(&mut p);
+        assert_eq!(
+            r["changed"],
+            json!(false),
+            "a half file is never taken: {r}"
+        );
+        assert!(r.get("snapshot").is_none(), "{r}");
+    }
+    // Whole now: noted on the first call, taken on the second.
+    put(&bindings.join(FILE), &binds("elite saved this"), 60);
+    let r = tick(&mut p);
+    assert_eq!(r["changed"], json!(false), "{r}");
+    assert_eq!(items(&mut p).len(), 1);
+    let r = tick(&mut p);
+    assert_eq!(r["changed"], json!(true), "{r}");
+    let name = r["snapshot"].as_str().unwrap().to_string();
+    let kept = fs::read_to_string(data.join("snapshots").join(&name).join(FILE)).unwrap();
+    assert_eq!(
+        kept,
+        binds("original"),
+        "the state before is the whole original"
+    );
+    // A file that changes again before the second call waits for a steady read.
+    put(&bindings.join(FILE), &binds("one"), 90);
+    assert_eq!(tick(&mut p)["changed"], json!(false));
+    put(&bindings.join(FILE), &binds("two"), 95);
+    assert_eq!(tick(&mut p)["changed"], json!(false));
+    assert_eq!(tick(&mut p)["changed"], json!(true));
+}
+
+// Q11. Fails on the old code: snapshots were ordered by name, so "-10" came before "-9" and the
+// newest was not first (and pruning took the wrong ones).
+#[test]
+fn snapshots_are_ordered_by_when_they_were_made_not_by_name() {
+    let (mut p, bindings, _) = setup("snap_order");
+    tick(&mut p);
+    // Twelve saves with the same modified time: names <stamp>, <stamp>-2 ... <stamp>-12.
+    for i in 1..=12u64 {
+        put(&bindings.join(FILE), &binds(&format!("edit {i}")), 60);
+        settle(&mut p);
+    }
+    let list = items(&mut p);
+    assert_eq!(list.len(), 13);
+    let newest = list[0]["name"].as_str().unwrap();
+    assert!(newest.ends_with("-12"), "newest first: {list:?}");
+    assert_eq!(list[12]["reason"], json!("first seen"));
+}
+
+// Low. Fails on the old code: a planned hash stayed "ours" for good, so the same bytes written
+// later by Elite (or an editor) got no snapshot.
+#[test]
+fn a_planned_hash_is_forgotten_once_seen() {
+    let (mut p, bindings, _) = setup("snap_forget");
+    tick(&mut p);
+    put(&bindings.join(FILE), &binds("elite saved this"), 60);
+    let outside = settle(&mut p)["snapshot"].as_str().unwrap().to_string();
+    result(&call(&mut p, "restore_plan", json!({"name": outside})));
+    // The host writes the restore: ours.
+    put(&bindings.join(FILE), &binds("original"), 120);
+    assert!(tick(&mut p).get("snapshot").is_none());
+    // Elite saves something else, then the same bytes as the restore: an outside change now.
+    put(&bindings.join(FILE), &binds("elite again"), 180);
+    assert!(settle(&mut p)["snapshot"].is_string());
+    put(&bindings.join(FILE), &binds("original"), 240);
+    let r = settle(&mut p);
+    assert!(r["snapshot"].is_string(), "not ours any more: {r}");
+}
+
+// Low. Fails on the old code: snapshot folders were written in place, and `write_atomic` left its
+// temporary file behind when the rename failed.
+#[test]
+fn snapshot_folders_are_complete_and_a_failed_write_leaves_no_temporary_file() {
+    let (mut p, _, data) = setup("snap_atomic");
+    tick(&mut p);
+    let names: Vec<String> = fs::read_dir(data.join("snapshots"))
+        .unwrap()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .collect();
+    assert!(
+        names.iter().all(|n| !n.starts_with("_new-")),
+        "no half-made folder: {names:?}"
+    );
+    let meta: Value = serde_json::from_str(
+        &fs::read_to_string(
+            data.join("snapshots")
+                .join(items(&mut p)[0]["name"].as_str().unwrap())
+                .join("snapshot.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(meta["n"], json!(1));
+    assert_eq!(meta["firstOf"].as_array().unwrap().len(), 2, "{meta}");
+
+    // A rename onto a folder fails: the file stays as it was and no .tmp is left.
+    let dir = data.join("atomic");
+    let target = dir.join("target.json");
+    fs::create_dir_all(target.join("inside")).unwrap();
+    assert!(elite_dangerous::util::write_atomic(&target, "text").is_err());
+    let left: Vec<String> = fs::read_dir(&dir)
+        .unwrap()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .collect();
+    assert_eq!(
+        left,
+        vec!["target.json".to_string()],
+        "no temporary file left"
     );
 }

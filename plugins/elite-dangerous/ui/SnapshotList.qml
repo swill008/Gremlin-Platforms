@@ -35,13 +35,15 @@ ColumnLayout {
     }
 
     ScrollView {
+        id: _snapScroll
         visible: _root._shown.length > 0
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(Style.dp(240), _col.implicitHeight)
+        contentWidth: availableWidth
         clip: true
         ColumnLayout {
             id: _col
-            width: parent.width
+            width: _snapScroll.availableWidth
             spacing: Style.dp(4)
             Repeater {
                 model: _root._shown

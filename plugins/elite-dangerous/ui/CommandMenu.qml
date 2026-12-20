@@ -3,7 +3,7 @@
 
 // The right-click menus of the Elite window (15 G8), on the program's shared ContextMenu.
 //
-// A command row (heading: false) lists Bind Control..., Find uses..., Go to Binding and
+// A command row (heading: false) lists Map to Control..., Find uses..., Go to Binding and
 // Remove Binding (only when `mapped`), Copy Name, Copy Key, Rebind in Elite... and Undo.
 // A group heading (heading: true) lists Open All, Close All and Close Other Groups.
 // Choosing a row emits chosen(action), one of: bind, find, goto, remove, copy-name, copy-key,
@@ -42,7 +42,7 @@ ContextMenu {
         }
         var m = _root.mapped
         return MenuModel.menu("eliteCommand", title, [
-            MenuModel.action(qsTr("Bind Control\u2026"), _root._pick("bind")),
+            MenuModel.action(qsTr("Map to Control\u2026"), _root._pick("bind")),
             MenuModel.action(qsTr("Find uses\u2026"), _root._pick("find")),
             m ? MenuModel.action(qsTr("Go to Binding"), _root._pick("goto")) : null,
             m ? MenuModel.action(qsTr("Remove Binding"), _root._pick("remove")) : null,
