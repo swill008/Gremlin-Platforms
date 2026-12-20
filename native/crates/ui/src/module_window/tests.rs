@@ -707,6 +707,10 @@ impl Cards for FakeCards {
             .map(cant_send_of)
             .collect()
     }
+    fn vjoy_uses(&self, _vjoys: &[(i64, String)]) -> Vec<VJoyUse> {
+        // The golden scenarios have no bound-but-unclaimed data: only the 03 S159 tests do.
+        Vec::new()
+    }
 }
 
 fn kind_named(name: &str) -> modules::Kind {
@@ -1288,4 +1292,109 @@ fn the_card_title_keeps_room_for_the_tag_only_in_compact_view() {
         "Layout.rightMargin: (_card.compactView && !_card.connected)\n                        ? _notConnectedTag.width + Style.dp(4) : 0"
     ));
     assert!(!card.contains("Layout.rightMargin: _card.connected ? 0"));
+}
+
+// ---- A vJoy card's own states (03 S159) ------------------------------------------------------
+
+fn vjoy_card(id: i64, is_module: bool) -> Card {
+    Card {
+        direction: "dest".into(),
+        vjoy_id: id,
+        is_module,
+        is_stub: !is_module,
+        ..Card::default()
+    }
+}
+
+/// Fails on the old code: `apply_vjoy_states` and the card's vJoy fields don't exist there.
+#[test]
+fn a_vjoy_with_a_module_and_unclaimed_outputs_reads_unclaimed_with_its_count_and_tip() {
+    let mut rows = vec![vjoy_card(1, true)];
+    let uses = [VJoyUse {
+        vjoy_id: 1,
+        senders: 3,
+        unclaimed: vec![
+            "Button 5 (sent by A)".into(),
+            "Axis 2 (sent by B, C)".into(),
+        ],
+    }];
+    assert_eq!(apply_vjoy_states(&mut rows, &uses), vec![0]);
+    assert_eq!(rows[0].vjoy_state, "unclaimed");
+    assert_eq!(rows[0].vjoy_count, 2);
+    assert_eq!(
+        rows[0].vjoy_tip,
+        "Button 5 (sent by A)\nAxis 2 (sent by B, C)"
+    );
+    // Nothing changed: nothing to tell Qt.
+    assert!(apply_vjoy_states(&mut rows, &uses).is_empty());
+}
+
+/// Fails on the old code (no such state).
+#[test]
+fn a_vjoy_with_no_module_that_bindings_send_to_reads_no_module_not_sent() {
+    let mut rows = vec![vjoy_card(2, false)];
+    let uses = [VJoyUse {
+        vjoy_id: 2,
+        senders: 4,
+        unclaimed: Vec::new(),
+    }];
+    apply_vjoy_states(&mut rows, &uses);
+    assert_eq!(rows[0].vjoy_state, "no-module");
+    assert_eq!(rows[0].vjoy_count, 4);
+}
+
+/// Fails on the old code (no such state).
+#[test]
+fn a_vjoy_with_no_module_and_nothing_sending_reads_none_yet() {
+    let mut rows = vec![vjoy_card(3, false)];
+    apply_vjoy_states(&mut rows, &[]);
+    assert_eq!(rows[0].vjoy_state, "none-yet");
+}
+
+/// Fails on the old code (no such state to be empty).
+#[test]
+fn a_vjoy_that_is_fine_and_every_other_card_read_nothing_extra() {
+    let mut rows = vec![
+        vjoy_card(1, true),
+        Card {
+            direction: "source".into(),
+            ..Card::default()
+        },
+        Card {
+            direction: "dest".into(),
+            tab: "xbox".into(),
+            vjoy_id: 0,
+            ..Card::default()
+        },
+    ];
+    // Claimed everything it is sent: no unclaimed list.
+    let uses = [VJoyUse {
+        vjoy_id: 1,
+        senders: 2,
+        unclaimed: Vec::new(),
+    }];
+    apply_vjoy_states(&mut rows, &uses);
+    assert!(rows.iter().all(|r| r.vjoy_state.is_empty()));
+}
+
+/// Fails on the old code: the card's map has no `vjoyState`.
+#[test]
+fn the_card_map_carries_the_vjoy_state_to_qml() {
+    let home = Home::new();
+    let mut row = vjoy_card(1, true);
+    row.vjoy_state = "unclaimed".into();
+    row.vjoy_count = 2;
+    row.vjoy_tip = "tip".into();
+    let map = home.row_map(&row);
+    assert_eq!(map["vjoyState"], json!("unclaimed"));
+    assert_eq!(map["vjoyCount"], json!(2));
+    assert_eq!(map["vjoyTip"], json!("tip"));
+}
+
+#[test]
+fn the_tip_keeps_ten_lines_then_says_how_many_more() {
+    let lines: Vec<String> = (1..=12).map(|n| format!("Button {n}")).collect();
+    let tip = unclaimed_tip(&lines);
+    assert_eq!(tip.lines().count(), 11);
+    assert!(tip.ends_with("\u{2026} and 2 more"));
 }

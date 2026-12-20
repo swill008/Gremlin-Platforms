@@ -131,6 +131,17 @@ pub trait Cards {
     fn wires(&self) -> Vec<Wire>;
     /// `cant_send_bindings()`.
     fn cant_send_bindings(&self) -> Vec<CantSend>;
+    /// What sends to each given vJoy (id, device id) and which of its used outputs the output
+    /// module doesn't claim (03 S159; the count is `bound_unclaimed`).
+    fn vjoy_uses(&self, vjoys: &[(i64, String)]) -> Vec<VJoyUse>;
+}
+
+/// The vJoy output cards: (vJoy number, device id).
+fn vjoy_cards(rows: &[Card]) -> Vec<(i64, String)> {
+    rows.iter()
+        .filter(|r| r.direction == "dest" && r.vjoy_id != 0)
+        .map(|r| (r.vjoy_id, r.guid.clone()))
+        .collect()
 }
 
 fn user_roles(numbers: &[i32]) -> Vec<i32> {
@@ -222,6 +233,9 @@ impl Home {
         put("damaged", json!(row.damaged));
         put("cantSendCount", json!(row.cant_send_count));
         put("cantSendTip", json!(row.cant_send_tip));
+        put("vjoyState", json!(row.vjoy_state));
+        put("vjoyCount", json!(row.vjoy_count));
+        put("vjoyTip", json!(row.vjoy_tip));
         put("hasPhoto", json!(!row.photo.is_empty()));
         put("hasImage", json!(row.has_image));
         put("connected", json!(row.connected));
@@ -371,6 +385,17 @@ impl Home {
         self.refresh_cant_send(bindings);
     }
 
+    /// The vJoy cards' states again (03 S159), after the profile, the claims or a module file
+    /// changed.
+    pub fn refresh_vjoy_states(&mut self, be: &dyn Cards) {
+        let uses = be.vjoy_uses(&vjoy_cards(&self.rows));
+        let changed = apply_vjoy_states(&mut self.rows, &uses);
+        if !changed.is_empty() {
+            // The cards are read again whole (their maps), as for a can't-send change.
+            self.fx(Effect::CantSendChanged);
+        }
+    }
+
     /// `_refresh_cant_send`.
     pub fn refresh_cant_send(&mut self, bindings: &[CantSend]) {
         let changed = apply_cant_send(&mut self.rows, bindings);
@@ -452,6 +477,9 @@ impl Home {
                 card_status(&self.rows[idx], &|id| be.vjoy_in_use_elsewhere(id));
             self.data_changed(idx, idx, &[2, 6, 8, 9, 10, 11, 12, 13, 15, 21, 24]);
         }
+        // Silent: ClaimsChanged below reads the cards again (03 S159).
+        let uses = be.vjoy_uses(&vjoy_cards(&self.rows));
+        apply_vjoy_states(&mut self.rows, &uses);
         self.fx(Effect::ClaimsChanged);
     }
 
@@ -762,6 +790,8 @@ impl Home {
 
         apply_bound_targets(&mut rows, &be.wires());
         apply_cant_send(&mut rows, &be.cant_send_bindings());
+        let uses = be.vjoy_uses(&vjoy_cards(&rows));
+        apply_vjoy_states(&mut rows, &uses);
 
         self.fx(Effect::BeginReset);
         self.rows = rows;

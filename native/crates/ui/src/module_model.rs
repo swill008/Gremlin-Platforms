@@ -955,7 +955,10 @@ impl qobject::ModuleListModel {
                 self.follow_card_sizes();
             }
             "bindings" => {
-                self.rules(|h, be| h.refresh_targets(&be.wires(), &be.cant_send_bindings()));
+                self.rules(|h, be| {
+                    h.refresh_targets(&be.wires(), &be.cant_send_bindings());
+                    h.refresh_vjoy_states(be.cards());
+                });
             }
             "names" => {
                 self.rules(|h, be| h.follow_names(be.cards()));
@@ -963,7 +966,10 @@ impl qobject::ModuleListModel {
             "files" => self.refresh_inplace(),
             "logical" => self.set_card_photo("logical"),
             "cantsend" => {
-                self.rules(|h, be| h.refresh_cant_send(&be.cant_send_bindings()));
+                self.rules(|h, be| {
+                    h.refresh_cant_send(&be.cant_send_bindings());
+                    h.refresh_vjoy_states(be.cards());
+                });
             }
             // InputModuleRuntime().event: the newest per device, once per loop turn.
             "joy" => {

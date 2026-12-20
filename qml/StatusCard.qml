@@ -74,6 +74,20 @@ Rectangle {
     readonly property bool cantSendShown: cantSendCount > 0
     readonly property string cantSendText: cantSendCount <= 0 ? ""
         : "⚠ " + cantSendCount + (cantSendCount === 1 ? " binding output" : " binding outputs") + " couldn't be found"
+    // A vJoy card's own state (03 S159): "unclaimed" (the output module doesn't claim
+    // outputs bindings send), "no-module" (bindings send and there is no output module),
+    // "none-yet" (no module, nothing sends), or "". Red for the first two.
+    property string vjoyState: ""
+    property int vjoyCount: 0
+    property string vjoyTip: ""
+    readonly property bool vjoyRed: vjoyState === "unclaimed" || vjoyState === "no-module"
+    readonly property string vjoyText: vjoyState === "unclaimed"
+        ? "⚠ " + vjoyCount + (vjoyCount === 1 ? " output" : " outputs") + " used but not claimed"
+        : vjoyState === "no-module" ? "⚠ No output module, not sent"
+        : vjoyState === "none-yet" ? "No output module yet" : ""
+    readonly property string vjoyLinkText: vjoyState === "unclaimed" ? "Claim"
+        : vjoyState === "no-module" ? "Set up" : ""
+    readonly property bool redOutline: cantSendShown || vjoyRed
     // The OSC card's second line (D-09-OSC-CARD-LINE): where the server
     // listens, the last message, or why it isn't open. Made for the OSC card
     // only.
@@ -111,6 +125,10 @@ Rectangle {
     signal openOutputView()
     signal configureModule()
     signal openAutoMappingTool()
+    // The vJoy card's links (03 S159): Claim claims the used outputs, Set up opens Module
+    // Setup for a new output module.
+    signal claimUnclaimed()
+    signal setUpOutput()
     signal openPairing()
     signal openCalibration()
     signal openDeviceInformation()
@@ -150,11 +168,11 @@ Rectangle {
     color: selected ? Style.bgSelected : Style.bgCard
     // Red wins over the picked and focus colours; picked or focused shows
     // as a thicker red outline.
-    border.width: cantSendShown && !dropStacking
+    border.width: redOutline && !dropStacking
         ? (activeFocus || focused || selected ? Style.dp(3) : Style.dp(2))
         : (activeFocus || focused || selected || dropStacking ? Style.dp(2) : Style.dp(1))
     border.color: dropStacking ? Style.ok
-        : cantSendShown ? Style.danger
+        : redOutline ? Style.danger
         : (activeFocus ? Style.accent : (focused || selected ? Style.fg : Style.line))
 
     // Keyboard: Tab and the arrow keys move between cards, Enter opens
@@ -174,6 +192,13 @@ Rectangle {
     // Enter and a double-click open Device Bindings, plugged in or not (03 S88, S150).
     function _openBindings() {
         openDeviceBindings()
+    }
+
+    function _hitVjoyLink(x, y) {
+        if (!_vjoyLink.visible)
+            return false
+        var p = _vjoyLink.mapFromItem(_grab, x, y)
+        return p.x >= 0 && p.y >= 0 && p.x <= _vjoyLink.width && p.y <= _vjoyLink.height
     }
 
     function _focusNextCard(forward) {
@@ -313,6 +338,34 @@ Rectangle {
                     font.pixelSize: Style.dp(11)
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
+                }
+
+                RowLayout {
+                    objectName: "cardVjoyState"
+                    visible: _card.vjoyText.length > 0
+                    Layout.fillWidth: true
+                    spacing: Style.dp(4)
+                    Label {
+                        objectName: "cardVjoyStateText"
+                        text: _card.vjoyText
+                        color: _card.vjoyRed ? Style.danger : Style.fgMuted
+                        font.pixelSize: Style.dp(11)
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                        PointerTip {
+                            text: _card.vjoyTip
+                            show: _card.vjoyTip.length > 0
+                        }
+                    }
+                    Label {
+                        id: _vjoyLink
+                        objectName: "cardVjoyLink"
+                        visible: _card.vjoyLinkText.length > 0
+                        text: "· " + _card.vjoyLinkText
+                        color: Style.accent
+                        font.pixelSize: Style.dp(11)
+                        font.underline: true
+                    }
                 }
 
                 Label {
@@ -465,6 +518,16 @@ Rectangle {
             if (shift) {
                 lastClickAt = 0
                 _card.shiftToggled()
+                return
+            }
+            // The vJoy card's link (Claim / Set up, 03 S159): the card's click area
+            // sits over the body, so the link is found here.
+            if (button === Qt.LeftButton && _card._hitVjoyLink(px, py)) {
+                lastClickAt = 0
+                if (_card.vjoyState === "unclaimed")
+                    _card.claimUnclaimed()
+                else
+                    _card.setUpOutput()
                 return
             }
             _card.cardFocused()
