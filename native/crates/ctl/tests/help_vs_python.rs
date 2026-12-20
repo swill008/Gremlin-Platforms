@@ -47,6 +47,9 @@ fn every_command_help_matches_python() {
         "log",
         "windows",
         "window",
+        "program",
+        "plugins",
+        "wait",
         "call",
         "help",
     ] {
@@ -80,7 +83,7 @@ fn help_json_lists_the_commands() {
     let (code, out, _) = run(&["help", "--json"]);
     assert_eq!(code, EXIT_OK);
     assert!(out.starts_with("[\n  {\n    \"command\": \"state\",\n    \"help\": \"shows the program version, profile, mode, tracing, Health and Screen Saver Mode\"\n  },\n  {\n    \"command\": \"devices\","));
-    assert_eq!(out.matches("\"command\"").count(), 14);
+    assert_eq!(out.matches("\"command\"").count(), 17);
 }
 
 const TOP_USAGE: &str = "usage: gremlin-ctl [-h] [--json] [--timeout TIMEOUT] COMMAND ...\n";
@@ -102,7 +105,7 @@ fn wrong(args: &[&str], usage: &str, message: &str) {
 
 #[test]
 fn usage_errors_match_python() {
-    let choices = "'state', 'devices', 'run', 'profile', 'commands', 'run-command', 'option', 'options', 'trace', 'log', 'windows', 'window', 'call', 'help'";
+    let choices = "'state', 'devices', 'run', 'profile', 'commands', 'run-command', 'option', 'options', 'trace', 'log', 'windows', 'window', 'program', 'plugins', 'wait', 'call', 'help'";
     wrong(
         &["bogus"],
         TOP_USAGE,
@@ -230,4 +233,72 @@ fn json_mode_writes_the_error_as_json_too() {
     let (code, out, _) = run(&["run", "foo", "--json"]);
     assert_eq!(code, EXIT_USAGE);
     assert!(out.starts_with("{\"ok\": false, \"code\": \"bad_args\""));
+}
+
+/// The batch 1 words (control API batch 1): their usage errors. There is no Python twin, so
+/// these texts are the ones the parser prints for the new fixtures.
+#[test]
+fn the_new_words_refuse_a_mistyped_line() {
+    let program = "usage: gremlin-ctl program [-h] {exit,restart,version,paths} [{save,discard}]\n";
+    wrong(
+        &["program"],
+        program,
+        "the following arguments are required: action",
+    );
+    wrong(
+        &["program", "quit"],
+        program,
+        "argument action: invalid choice: 'quit' (choose from 'exit', 'restart', 'version', 'paths')",
+    );
+    wrong(
+        &["program", "exit", "now"],
+        program,
+        "argument how: invalid choice: 'now' (choose from 'save', 'discard')",
+    );
+    wrong(
+        &["program", "version", "save"],
+        program,
+        "program version takes no save or discard",
+    );
+    wrong(
+        &["plugins"],
+        "usage: gremlin-ctl plugins [-h] {list}\n",
+        "the following arguments are required: action",
+    );
+    let wait = "usage: gremlin-ctl wait [-h] {until,idle} [rest ...]\n";
+    wrong(
+        &["wait"],
+        wait,
+        "the following arguments are required: action",
+    );
+    wrong(
+        &["wait", "until"],
+        wait,
+        "wait until takes state, event or window",
+    );
+    wrong(
+        &["wait", "until", "state", "run"],
+        wait,
+        "wait until takes: state FIELD VALUE [SECONDS]",
+    );
+    wrong(
+        &["wait", "until", "window", "Health", "open"],
+        wait,
+        "wait until takes: window TITLE shown|gone [SECONDS]",
+    );
+    wrong(
+        &["wait", "idle", "x"],
+        wait,
+        "SECONDS must be a number from 0.1 to 30: 'x'",
+    );
+    wrong(
+        &["wait", "idle", "31"],
+        wait,
+        "SECONDS must be a number from 0.1 to 30: '31'",
+    );
+    wrong(
+        &["wait", "idle", "1", "2"],
+        wait,
+        "wait idle takes 0-1 argument(s)",
+    );
 }

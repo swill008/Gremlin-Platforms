@@ -1,0 +1,10 @@
+usage: gremlin-ctl program [-h] {exit,restart,version,paths} [{save,discard}]
+
+quits or restarts the program; shows its version or paths
+
+positional arguments:
+  {exit,restart,version,paths}
+  {save,discard}        exit and restart: save or discard unsaved changes
+
+options:
+  -h, --help            show this help message and exit

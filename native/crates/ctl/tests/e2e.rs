@@ -95,6 +95,46 @@ fn api() -> Arc<ControlApi> {
             .arg("value", Arg::new(ArgType::Any).required()),
         Arc::new(|args| Ok(json!({"key": args["key"], "value": args["value"]}))),
     );
+    // The batch 1 calls the command-line words make: each answers the call's name and the
+    // arguments it got, so a test sees exactly what the word sent.
+    let echo = |name: &'static str, spec: CallSpec| {
+        api.register(
+            name,
+            spec,
+            Arc::new(move |args| Ok(json!({"call": name, "args": args}))),
+        );
+    };
+    let flag = || Arg::new(ArgType::Bool);
+    echo(
+        "program.exit",
+        CallSpec::new("program.exit")
+            .arg("save", flag())
+            .arg("discard", flag()),
+    );
+    echo(
+        "program.restart",
+        CallSpec::new("program.restart")
+            .arg("save", flag())
+            .arg("discard", flag()),
+    );
+    echo("program.version", CallSpec::new("program.version"));
+    echo("program.paths", CallSpec::new("program.paths"));
+    echo("plugins.list", CallSpec::new("plugins.list"));
+    echo(
+        "wait.idle",
+        CallSpec::new("wait.idle").arg("timeout_s", Arg::new(ArgType::Float)),
+    );
+    echo(
+        "wait.until",
+        CallSpec::new("wait.until")
+            .arg("what", Arg::new(ArgType::Str).required())
+            .arg("field", Arg::new(ArgType::Str))
+            .arg("equals", Arg::new(ArgType::Any))
+            .arg("kind", Arg::new(ArgType::Str))
+            .arg("title", Arg::new(ArgType::Str))
+            .arg("visible", flag())
+            .arg("timeout_s", Arg::new(ArgType::Float)),
+    );
     api
 }
 
@@ -490,4 +530,86 @@ fn ctrl_c_while_connecting_ends_the_connect_at_once() {
     let _ = std::fs::remove_dir_all(&dir);
     assert!(matches!(result, Err(ClientError::Interrupted)));
     assert!(took < Duration::from_secs(2), "took {took:?}");
+}
+
+/// What a command-line word sent: the call it made and its arguments.
+fn sent(server: &Server, words: &[&str]) -> Value {
+    let mut argv = vec!["--json"];
+    argv.extend_from_slice(words);
+    let (code, out, err) = server.run(&argv);
+    assert_eq!((code, err.as_str()), (EXIT_OK, ""), "{words:?}");
+    serde_json::from_str(&out).unwrap()
+}
+
+/// Fails on the old code: `program`, `plugins` and `wait` were not commands (usage error, exit 2).
+#[test]
+fn the_program_plugins_and_wait_words_make_their_calls() {
+    let server = serve(None, None);
+    for (words, call, args) in [
+        (vec!["program", "exit"], "program.exit", json!({})),
+        (
+            vec!["program", "exit", "save"],
+            "program.exit",
+            json!({"save": true}),
+        ),
+        (
+            vec!["program", "exit", "discard"],
+            "program.exit",
+            json!({"discard": true}),
+        ),
+        (
+            vec!["program", "restart", "save"],
+            "program.restart",
+            json!({"save": true}),
+        ),
+        (vec!["program", "version"], "program.version", json!({})),
+        (vec!["program", "paths"], "program.paths", json!({})),
+        (vec!["plugins", "list"], "plugins.list", json!({})),
+        (vec!["wait", "idle"], "wait.idle", json!({})),
+        (
+            vec!["wait", "idle", "2.5"],
+            "wait.idle",
+            json!({"timeout_s": 2.5}),
+        ),
+        (
+            vec!["wait", "until", "state", "run", "running"],
+            "wait.until",
+            json!({"what": "state", "field": "run", "equals": "running"}),
+        ),
+        (
+            vec!["wait", "until", "state", "paused", "true", "5"],
+            "wait.until",
+            json!({"what": "state", "field": "paused", "equals": true, "timeout_s": 5.0}),
+        ),
+        (
+            vec!["wait", "until", "event", "profile_changed"],
+            "wait.until",
+            json!({"what": "event", "kind": "profile_changed"}),
+        ),
+        (
+            vec!["wait", "until", "window", "Health", "gone", "0.5"],
+            "wait.until",
+            json!({"what": "window", "title": "Health", "visible": false, "timeout_s": 0.5}),
+        ),
+    ] {
+        assert_eq!(
+            sent(&server, &words),
+            json!({"call": call, "args": args}),
+            "{words:?}"
+        );
+    }
+}
+
+/// Every call reaches the program through `call`, whatever its name, with its arguments.
+#[test]
+fn call_reaches_a_batch_1_call_by_name() {
+    let server = serve(None, None);
+    assert_eq!(
+        sent(&server, &["call", "program.exit", "{\"discard\": true}"]),
+        json!({"call": "program.exit", "args": {"discard": true}})
+    );
+    assert_eq!(
+        sent(&server, &["call", "plugins.list"]),
+        json!({"call": "plugins.list", "args": {}})
+    );
 }

@@ -1,0 +1,9 @@
+usage: gremlin-ctl plugins [-h] {list}
+
+lists the plugins
+
+positional arguments:
+  {list}
+
+options:
+  -h, --help  show this help message and exit

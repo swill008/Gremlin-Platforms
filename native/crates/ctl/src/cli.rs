@@ -29,7 +29,7 @@ pub const EXIT_NOT_RUNNING: i32 = 4;
 pub const LOG_LINES_MAX: i64 = 2000;
 
 /// (command, its one-line help), the order of `gremlin-ctl help`.
-pub const COMMANDS: [(&str, &str); 14] = [
+pub const COMMANDS: [(&str, &str); 17] = [
     (
         "state",
         "shows the program version, profile, mode, tracing, Health and Screen Saver Mode",
@@ -47,6 +47,15 @@ pub const COMMANDS: [(&str, &str); 14] = [
     (
         "window",
         "opens, closes, reads or screenshots a window, or acts in it",
+    ),
+    (
+        "program",
+        "quits or restarts the program; shows its version or paths",
+    ),
+    ("plugins", "lists the plugins"),
+    (
+        "wait",
+        "waits until the program is idle or something is true",
     ),
     ("call", "makes any call by name, with args as a JSON object"),
     (
@@ -99,6 +108,20 @@ fn positionals(command: &str) -> &'static [Pos] {
                 false,
             ),
             ("target", &[], true, false),
+            ("rest", &[], false, true),
+        ],
+        "program" => &[
+            (
+                "action",
+                &["exit", "restart", "version", "paths"],
+                true,
+                false,
+            ),
+            ("how", &["save", "discard"], false, false),
+        ],
+        "plugins" => &[("action", &["list"], true, false)],
+        "wait" => &[
+            ("action", &["until", "idle"], true, false),
             ("rest", &[], false, true),
         ],
         "call" => &[("name", &[], true, false), ("args", &[], false, false)],
@@ -456,6 +479,72 @@ fn where_value(text: &str) -> Value {
     Value::String(text.to_string())
 }
 
+/// The seconds a wait may take: 0.1 to 30, as the program's `timeout_s` allows.
+fn wait_seconds(text: &str) -> Result<Value, UsageError> {
+    match gremlin_core::pyfloat::python_float(text) {
+        Some(s) if (0.1..=30.0).contains(&s) => Ok(Value::from(s)),
+        _ => Err(UsageError(format!(
+            "SECONDS must be a number from 0.1 to 30: {}",
+            py_repr(text)
+        ))),
+    }
+}
+
+/// `wait until|idle ...`: the call and its arguments (13 S61).
+fn wait_request(words: &[String]) -> Result<Request, UsageError> {
+    let action = words.first().map_or("", String::as_str);
+    let rest = &words[words.len().min(1)..];
+    let text = |s: &str| Value::String(s.to_string());
+    let mut call_args = Map::new();
+    if action == "idle" {
+        match rest {
+            [] => {}
+            [secs] => {
+                call_args.insert("timeout_s".into(), wait_seconds(secs)?);
+            }
+            _ => return Err(UsageError("wait idle takes 0-1 argument(s)".into())),
+        }
+        return Ok(("wait.idle".into(), call_args));
+    }
+    let what = rest.first().map_or("", String::as_str);
+    let more = &rest[rest.len().min(1)..];
+    // (fewest, most) words after the condition's name, the last one optional SECONDS.
+    let (low, high, shape) = match what {
+        "state" => (2, 3, "state FIELD VALUE [SECONDS]"),
+        "event" => (1, 2, "event KIND [SECONDS]"),
+        "window" => (2, 3, "window TITLE shown|gone [SECONDS]"),
+        _ => {
+            return Err(UsageError("wait until takes state, event or window".into()));
+        }
+    };
+    if more.len() < low || more.len() > high {
+        return Err(UsageError(format!("wait until takes: {shape}")));
+    }
+    call_args.insert("what".into(), text(what));
+    match what {
+        "state" => {
+            call_args.insert("field".into(), text(&more[0]));
+            call_args.insert("equals".into(), parse_value(&more[1]));
+        }
+        "event" => {
+            call_args.insert("kind".into(), text(&more[0]));
+        }
+        _ => {
+            call_args.insert("title".into(), text(&more[0]));
+            let visible = match more[1].as_str() {
+                "shown" => true,
+                "gone" => false,
+                _ => return Err(UsageError(format!("wait until takes: {shape}"))),
+            };
+            call_args.insert("visible".into(), Value::Bool(visible));
+        }
+    }
+    if let Some(secs) = more.get(low) {
+        call_args.insert("timeout_s".into(), wait_seconds(secs)?);
+    }
+    Ok(("wait.until".into(), call_args))
+}
+
 /// `_whole`: a whole number or the usage error naming `what`.
 fn whole(text: &str, what: &str) -> Result<i64, UsageError> {
     gremlin_core::pyfloat::python_int(text)
@@ -636,6 +725,24 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
             }
             (format!("window.{action}"), call_args)
         }
+        "program" => {
+            let action = get(0).unwrap_or("");
+            let mut call_args = Map::new();
+            match (action, get(1)) {
+                ("exit" | "restart", Some(how)) => {
+                    call_args.insert(how.into(), Value::Bool(true));
+                }
+                (_, None) => {}
+                (_, Some(_)) => {
+                    return Err(UsageError(format!(
+                        "program {action} takes no save or discard"
+                    )));
+                }
+            }
+            (format!("program.{action}"), call_args)
+        }
+        "plugins" => (format!("plugins.{}", get(0).unwrap_or("")), Map::new()),
+        "wait" => wait_request(v)?,
         "call" => {
             let name = get(0).unwrap_or("").to_string();
             let Some(raw) = get(1).filter(|a| !a.is_empty()) else {
