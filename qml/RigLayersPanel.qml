@@ -152,7 +152,7 @@ Rectangle {
             return MenuModel.menu("layer", row.name, _panel.planeItems(row).concat([
                 MenuModel.action(dot, function() { _panel.deleteRow(row) },
                                  !!(_panel.ed && _panel.ed.canDeleteLayer(row.id, row.part)),
-                                 { danger: row.part !== "hot" })
+                                 { danger: row.part !== "hot", actionId: "deviceMap.layers.delete" })
             ]), [])
         }
     }

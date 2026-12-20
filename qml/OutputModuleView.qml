@@ -634,8 +634,8 @@ Item {
             { id: "outputView.appearance.reset", text: "Reset Appearance", page: "outputView",
               enabled: panel, reason: panelWhy, run: function() { resetView() } },
             { id: "outputView.appearance.copyFrom", text: "Copy Appearance from…", page: "outputView",
-              args: [ { name: "source", type: "choice", required: false,
-                        about: "The other output module to copy from; left out, the menu opens.",
+              args: [ { name: "source", type: "string", required: false,
+                        about: "The other output module to copy from (its shown name, or its GUID when two share a name); left out, the menu opens.",
                         choices: function() {
                             refreshCopySources()
                             var out = []
@@ -647,13 +647,12 @@ Item {
               run: function(a) {
                   refreshCopySources()
                   if (a && a.source) {
-                      for (var i = 0; i < _copySources.count; ++i) {
-                          var src = _copySources.get(i)
-                          if (String(src.label).toLowerCase() === String(a.source).toLowerCase()) {
-                              _root.copyViewFrom(src.name, src.guid)
-                              return
-                          }
-                      }
+                      var list = []
+                      for (var i = 0; i < _copySources.count; ++i)
+                          list.push(_copySources.get(i))
+                      var src = Commands.matchRow(list, a.source, function(s) { return String(s.label) },
+                                                  function(s) { return String(s.guid || "") })
+                      _root.copyViewFrom(src.name, src.guid)
                       return
                   }
                   _copyMenu.openBelow(_copyButton)
@@ -1404,7 +1403,10 @@ Item {
             var rows = []
             for (var i = 0; i < _copySources.count; ++i) {
                 (function(src) {
-                    rows.push(MenuModel.action(src.label, function() { _root.copyViewFrom(src.name, src.guid) }))
+                    rows.push(MenuModel.action(src.label, function() {
+                        _root.runAction("outputView.appearance.copyFrom",
+                                        { source: String(src.guid || "").length ? String(src.guid) : String(src.label) })
+                    }, true, { actionId: "outputView.appearance.copyFrom" }))
                 })(_copySources.get(i))
             }
             return MenuModel.menu("copy-view", rows.length ? "Replace this view with the settings from" : "No other output module", rows, [])

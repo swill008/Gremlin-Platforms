@@ -289,7 +289,8 @@ ApplicationWindow {
             return MenuModel.menu("plugin", i.name, _win._actions(i).map(a =>
                 MenuModel.action(a.text, function() { _win._do(a.id, i) }, a.enabled,
                     { shownOff: true, danger: a.kind === "danger",
-                      tip: a.enabled ? "" : (a.tip || "") })))
+                      tip: a.enabled ? "" : (a.tip || ""),
+                      actionId: a.actionId || _win._buttonActions[a.id] || "" })))
         }
     }
 

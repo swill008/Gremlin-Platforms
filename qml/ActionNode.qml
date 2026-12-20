@@ -442,9 +442,11 @@ Item {
         var add = function(name) {
             return MenuModel.action(name, function() {
                 ActionKinds.run(_root, "editor.node.add.sibling", {kind: name})
-            })
+            }, true, { actionId: "editor.node.add.sibling" })
         }
-        var quick = names.slice(0, 3).map(function(n) { return MenuModel.action("Add " + n, add(n).run) })
+        var quick = names.slice(0, 3).map(function(n) {
+            return MenuModel.action("Add " + n, add(n).run, true, { actionId: "editor.node.add.sibling" })
+        })
         var groups = { map: [], axis: [], logic: [], other: [] }
         for (var i = 3; i < names.length; i++)
             groups[ActionKinds.kindOf(names[i])].push(add(names[i]))
@@ -457,7 +459,7 @@ Item {
             MenuModel.section("remove", "Remove", [
                 MenuModel.action("Delete", function() {
                     ActionKinds.run(_root, "editor.node.remove")
-                }, canDelete, { danger: true })
+                }, canDelete, { danger: true, actionId: "editor.node.remove" })
             ])
         ])
     }
