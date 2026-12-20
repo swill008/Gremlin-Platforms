@@ -434,10 +434,35 @@ impl Worker {
                 return Some(Reply::error(id, "bad_request", &error));
             }
         };
+        let has_answer = answer.is_some();
         *lock(&self.current) = answer.map(|a| (id, a));
         let began = self.setup.clock.monotonic();
         let result = self.within_limit(&request.method, || library.call(&text));
         let took = self.setup.clock.monotonic().saturating_sub(began);
+        let log_step = |ok: bool, code: &str| {
+            super::call_log::record(super::call_log::Entry {
+                plugin: self.setup.id.clone(),
+                method: request.method.clone(),
+                kind: super::call_log::kind_of(&request.method, has_answer),
+                detail: request
+                    .args
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .filter(|_| request.method == "event")
+                    .unwrap_or_default()
+                    .to_owned(),
+                request_id: id,
+                at_ms: self
+                    .setup
+                    .clock
+                    .now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX)),
+                took_ms: u64::try_from(took.as_millis()).unwrap_or(u64::MAX),
+                ok,
+                code: code.to_owned(),
+            });
+        };
         ::log::debug!(
             target: "system",
             "Plugin {}: {} (request {id}) took {} ms",
@@ -445,7 +470,11 @@ impl Worker {
             request.method,
             took.as_millis()
         );
-        let reply = match result? {
+        let Some(result) = result else {
+            log_step(false, "no_answer");
+            return None;
+        };
+        let reply = match result {
             Ok(text) => Reply::parse(&text, Some(id)).unwrap_or_else(|error| {
                 ::log::warn!(target: "system", "Plugin {}: {error}", self.setup.id);
                 Reply::error(id, "bad_reply", &error)
@@ -455,6 +484,12 @@ impl Worker {
                 Reply::error(id, "failed", &error)
             }
         };
+        let code = reply
+            .outcome
+            .as_ref()
+            .err()
+            .map_or(String::new(), |e| e.code.clone());
+        log_step(reply.is_ok(), &code);
         let taken = lock(&self.current).take();
         if let Some((_, answer)) = taken {
             answer(reply.to_json());
