@@ -129,18 +129,21 @@ Item {
                         color: Style.fgStrong
                     }
                     RadioButton {
+                        noAction: "A value choice read when the page is accepted."
                         objectName: "libraryEdits_new"
                         text: "Save my edits as a new configuration"
                         checked: _page.edits === "new"
                         onClicked: { _page.edits = "new"; _page.dirty = true }
                     }
                     RadioButton {
+                        noAction: "A value choice read when the page is accepted."
                         objectName: "libraryEdits_replace"
                         text: "Replace “" + (_page.edited ? _page.edited.title : "") + "” with my edits"
                         checked: _page.edits === "replace"
                         onClicked: { _page.edits = "replace"; _page.dirty = true }
                     }
                     RadioButton {
+                        noAction: "A value choice read when the page is accepted."
                         objectName: "libraryEdits_drop"
                         text: "Don't save my edits"
                         checked: _page.edits === "drop"

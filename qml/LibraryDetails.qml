@@ -7,6 +7,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -202,6 +203,7 @@ ColumnLayout {
                 }
                 ToolButton {
                     objectName: "libraryRenameButton"
+                    actionId: "library.rename"
                     visible: !_pane.renaming && _pane.single
                     text: "\uF4CB"
                     font.family: Style.iconFont
@@ -210,7 +212,7 @@ ColumnLayout {
                     enabled: !!_pane.lib && !_pane.lib.busy
                     ToolTip.visible: hovered
                     ToolTip.text: "Rename (F2)"
-                    onClicked: _pane.startRename()
+                    onClicked: Window.window.act(actionId)
                 }
             }
 
@@ -312,6 +314,7 @@ ColumnLayout {
                     id: _tab
                     required property var modelData
                     objectName: "libraryTab_" + modelData[0]
+                    property string actionId: "library.tab." + modelData[0]
                     visible: modelData[0] !== "compare" || _pane.canCompare
                     checked: _pane.tab === modelData[0]
                     text: modelData[1]
@@ -344,7 +347,7 @@ ColumnLayout {
                             color: _tab.checked ? Style.accent : Style.fgMuted
                         }
                     }
-                    onClicked: _pane.tab = modelData[0]
+                    onClicked: Window.window.act(actionId)
                 }
             }
         }
@@ -363,7 +366,7 @@ ColumnLayout {
             narrow: _pane.narrow
             onLinkClicked: (what) => {
                 if (what === "compare")
-                    _pane.tab = "compare"
+                    Window.window.act("library.tab.compare")
                 else
                     _pane.chosen(what)
             }

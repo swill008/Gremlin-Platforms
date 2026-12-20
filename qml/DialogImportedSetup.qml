@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Menus
 import Gremlin.Style
 
 // Asks whether a setup imported as a new device is for the stick plugged in now
@@ -59,6 +60,21 @@ Dialog {
     onAccepted: _answer(true)
     onRejected: _answer(false)
 
+    // | The question's actions (13 S118-S127), declared while it is open.
+    property string _actions: ""
+    function act(id) { return Commands.runOwn(_actions, id, ({})) }
+    onOpened: {
+        _actions = Commands.openWindow(_dlg, "importedSetup")
+        Commands.defineActions(_actions, [
+            { id: "importedSetup.apply", text: "Apply", args: [], enabled: function() { return true },
+              reason: function() { return "" }, run: function() { _dlg.accept(); return {} } },
+            { id: "importedSetup.notNow", text: "Not Now", args: [], enabled: function() { return true },
+              reason: function() { return "" }, run: function() { _dlg.reject(); return {} } }
+        ])
+    }
+    onClosed: Commands.closeWindow(_actions)
+    Component.onDestruction: Commands.closeWindow(_actions)
+
     Connections {
         target: _dlg.setups
         function onChanged() {
@@ -101,14 +117,16 @@ Dialog {
 
             Button {
                 objectName: "importedSetupNotNow"
+                actionId: "importedSetup.notNow"
                 text: "Not Now"
-                onClicked: _dlg.reject()
+                onClicked: _dlg.act(actionId)
             }
             Button {
                 objectName: "importedSetupApply"
+                actionId: "importedSetup.apply"
                 text: "Apply"
                 highlighted: true
-                onClicked: _dlg.accept()
+                onClicked: _dlg.act(actionId)
             }
         }
     }

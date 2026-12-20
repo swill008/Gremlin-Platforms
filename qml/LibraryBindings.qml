@@ -213,6 +213,7 @@ ColumnLayout {
                                 font.pixelSize: Style.dp(13)
                                 color: Style.link
                                 MouseArea {
+                                    property string noAction: "Only shows more or fewer lines in this list."
                                     anchors.fill: parent
                                     anchors.margins: -Style.dp(4)
                                     cursorShape: Qt.PointingHandCursor

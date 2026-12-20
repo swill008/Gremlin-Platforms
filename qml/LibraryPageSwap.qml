@@ -134,6 +134,7 @@ Item {
                 Repeater {
                     model: _page.lib ? _page.lib.partList : []
                     delegate: CheckBox {
+                        noAction: "A value choice read when the page is accepted."
                         required property var modelData
                         objectName: "librarySwapPart_" + modelData.key
                         text: modelData.label

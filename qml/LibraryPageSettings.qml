@@ -4,8 +4,10 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
+import Gremlin.Menus
 
 // Device Library Settings (10 S36-S37), as a page of the Library window: how many autosaves
 // are kept per stick, what Copy and Swap tick by default, and the library folder.
@@ -112,6 +114,7 @@ Item {
                 Repeater {
                     model: _page.lib ? _page.lib.partList : []
                     delegate: CheckBox {
+                        noAction: "A value choice read when the page is accepted."
                         required property var modelData
                         objectName: "librarySettingsPart_" + modelData.key
                         text: modelData.label
@@ -136,8 +139,9 @@ Item {
                     text: _page.folder
                 }
                 Button {
+                    actionId: "library.settings.moveFolder"
                     text: "Move…"
-                    onClicked: _folderDlg.open()
+                    onClicked: Commands.runOwn(_page._owner, actionId, {})
                 }
             }
             Label {
@@ -151,7 +155,18 @@ Item {
         }
     }
 
+    // The page's own action (13 S119), taken away when the page unloads.
+    property string _owner: ""
     Component.onCompleted: {
+        var token = Window.window && Window.window._actions ? Window.window._actions : ""
+        if (token.length) {
+            _owner = token + "/settings"
+            Commands.defineActions(_owner, [{
+                id: "library.settings.moveFolder", text: "Move…", args: [],
+                enabled: function() { return true }, reason: function() { return "" },
+                run: function() { _folderDlg.open(); return {} } }])
+        }
         parts = {}
     }
+    Component.onDestruction: if (_owner.length) Commands.removeOwner(_owner)
 }

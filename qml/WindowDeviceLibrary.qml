@@ -66,8 +66,10 @@ ApplicationWindow {
     function hasUnsavedWork() { return pageOpen && page.dirty && !_sent }
 
     onClosing: (close) => {
-        if (!pageOpen || !page.dirty || _sent)
+        if (!pageOpen || !page.dirty || _sent) {
+            Commands.closeWindow(_actions)
             return
+        }
         close.accepted = false
         leaveThen(function() { _lib.close() })
     }
@@ -92,7 +94,174 @@ ApplicationWindow {
         return key.length && _rowOf(key) ? key : ""
     }
 
-    Component.onCompleted: if (lib) lib.refresh()
+    Component.onCompleted: {
+        _declare()
+        if (lib)
+            lib.refresh()
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
+
+    // | The window's actions (13 S118-S127): one list for the menu items, the buttons,
+    // the rows and the control API; a control's click runs its action. Ids: library.<verb>.
+    property string _actions: ""
+    // Runs one of the window's own actions (what a click does).
+    function act(id, args) { return Commands.runOwn(_actions, id, args || ({})) }
+    // The shown name of a device or configuration row (a fold line has none).
+    function _nameOf(r) { return String(r.title || r.label || r.name || "") }
+    function _rowNames() {
+        var names = []
+        var rows = lib ? lib.rows : []
+        for (var i = 0; i < rows.length; i++)
+            if (rows[i].kind !== "fold" && _nameOf(rows[i]).length)
+                names.push(_nameOf(rows[i]))
+        return names
+    }
+    // The row's key for a shown name (no case) or a key; "" none, "?" several.
+    function _keyOfRow(name) {
+        var want = String(name || "").toLowerCase()
+        var found = ""
+        var rows = lib ? lib.rows : []
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i]
+            if (String(r.key).toLowerCase() === want)
+                return String(r.key)
+            if (r.kind === "fold")
+                continue
+            if (_nameOf(r).toLowerCase() === want)
+                found = found.length ? "?" : String(r.key)
+        }
+        return found
+    }
+    // Selects the row an action names (S124); an error answer when it can't.
+    function _useRow(args) {
+        if (!args || args.row === undefined || args.row === "")
+            return null
+        var key = _keyOfRow(args.row)
+        if (key === "")
+            return { error: "No row called '" + args.row + "'.", code: "not_found" }
+        if (key === "?")
+            return { error: "More than one row is called '" + args.row + "'; give its key.", code: "bad_args" }
+        if (picked.length !== 1 || picked[0] !== key)
+            lib.select(key)
+        return null
+    }
+    // An action on the selected row, or on the row it names.
+    function _rowAction(id, text, rule, why, fn, extra) {
+        var spec = {
+            id: id, text: text,
+            args: [{ name: "row", type: "string", required: false,
+                     about: "The row's shown name; without it the selected row is used.",
+                     choices: _rowNames }],
+            enabled: function(a) { return a && a.row ? !busy : rule() },
+            reason: function(a) { return busy ? busyReason : why },
+            run: function(a) {
+                var bad = _useRow(a)
+                if (bad)
+                    return bad
+                fn()
+                return {}
+            }
+        }
+        for (var k in (extra || {}))
+            spec[k] = extra[k]
+        return spec
+    }
+    function _plain(id, text, rule, why, fn, extra) {
+        var spec = { id: id, text: text, args: [], enabled: rule, reason: function() { return busy ? busyReason : why },
+                     run: function() { fn(); return {} } }
+        for (var k in (extra || {}))
+            spec[k] = extra[k]
+        return spec
+    }
+    function _filterAction(id, text, key) {
+        return _plain(id, text, function() { return true }, "", function() { lib.setFilter(key, !(lib.filters[key] === true)) },
+                      { checked: function() { return lib ? lib.filters[key] === true : true } })
+    }
+    function _tabAction(name, text) {
+        return _plain("library.tab." + name, text,
+                      function() { return hasSel && !pageOpen && !several && (name !== "compare" || _details.canCompare) },
+                      name === "compare" ? "Select a device or configuration that can be compared." : sel1,
+                      function() { _details.tab = name }, { checked: function() { return _details.tab === name } })
+    }
+    readonly property string sel1: "Select one device or configuration first."
+    // The action a card link runs (LibraryCard): the Compare tab or one of the buttons.
+    function linkAction(what) { return what === "compare" ? "library.tab.compare" : (_buttonActions[what] || "") }
+    function _declare() {
+        _actions = Commands.openWindow(_lib, "library")
+        var sel = "Select a device or configuration first."
+        var one = "Select one device or configuration first."
+        Commands.defineActions(_actions, [
+            { id: "library.select", text: "Select", args: [{ name: "row", type: "string", required: true,
+                about: "The row's shown name or key.", choices: _rowNames }],
+              enabled: function() { return !busy && !pageOpen }, reason: function() { return busy ? busyReason : "Leave the page first." },
+              run: function(a) {
+                  var key = _keyOfRow(a.row)
+                  if (key === "") return { error: "No row called '" + a.row + "'.", code: "not_found" }
+                  if (key === "?") return { error: "More than one row is called '" + a.row + "'.", code: "bad_args" }
+                  leaveThen(function() { lib.pick(key, "") })
+                  return {}
+              } },
+            { id: "library.toggle", text: "Open or close", args: [{ name: "row", type: "string", required: true,
+                about: "The device's or fold line's shown name or key.", choices: _rowNames }],
+              enabled: function() { return true }, reason: function() { return "" },
+              run: function(a) {
+                  var key = _keyOfRow(a.row)
+                  if (key === "") return { error: "No row called '" + a.row + "'.", code: "not_found" }
+                  if (key === "?") return { error: "More than one row is called '" + a.row + "'.", code: "bad_args" }
+                  lib.toggleOpen(key)
+                  return {}
+              } },
+            _plain("library.import", "Import Device…", function() { return !busy }, "", function() { _importFile.open() }),
+            _rowAction("library.export", "Export…", function() { return canExport }, one, exportNow),
+            _plain("library.openFolder", "Open Library Folder", function() { return !!lib && lib.folderText.length > 0 },
+                   "The Library has no folder yet.", function() { Qt.openUrlExternally(lib.fileUrl(lib.folderText)) }),
+            _plain("library.close", "Close", function() { return true }, "", function() { _lib.close() }),
+            _plain("library.undo", "Undo", function() { return free && undoText.length > 0 }, "Nothing to undo.", undo),
+            _plain("library.redo", "Redo", function() { return free && redoText.length > 0 }, "Nothing to redo.", redo),
+            _rowAction("library.rename", "Rename…", function() { return hasSel && free && !several }, one, startRename),
+            _rowAction("library.resetName", "Reset Name", function() { return hasSel && free && !several && !isSetup && details.renamed === true },
+                       "Select a device that has your own name.", resetName),
+            _rowAction("library.delete", "Delete…", function() { return canDelete }, sel, askDelete,
+                       { destructive: true, undoable: true }),
+            _plain("library.tidy", "Tidy Library…", function() { return !busy }, "", function() { openPage("tidy", null) }),
+            _rowAction("library.save", "Save Configuration to Library…", function() { return canSave }, one, openSave),
+            _rowAction("library.makeActive", "Make Active",
+                       function() { return !busy && isSetup && !isActive && !several && stickHere },
+                       "Select a saved configuration for a connected stick first.", openMakeActive),
+            _rowAction("library.editBindings", "Edit Bindings…", function() { return !busy && !several && stickHere },
+                       "Select a connected device first.", editBindings),
+            _rowAction("library.copy", "Copy to Another Stick…", function() { return canCopy }, one, openCopy),
+            _rowAction("library.swap", "Swap with Another Stick…", function() { return canSwap }, "Select a connected stick first.", openSwap),
+            _rowAction("library.output", "Change vJoy Output…", function() { return canOutput }, one, openOutput),
+            _rowAction("library.clearSetup", "Clear Setup…", function() { return free && hasSel && isDevice }, "Select a device first.",
+                       askClearSetup, { destructive: true, undoable: true }),
+            _filterAction("library.filter.connected", "Connected", "connected"),
+            _filterAction("library.filter.notConnected", "Not connected", "not_connected"),
+            _filterAction("library.filter.deleted", "Deleted", "deleted"),
+            _plain("library.expandAll", "Expand All", function() { return true }, "", function() { lib.setAllOpen(true) }),
+            _plain("library.collapseAll", "Collapse All", function() { return true }, "", function() { lib.setAllOpen(false) }),
+            _plain("library.search", "Search…", function() { return true }, "", function() { _search.focusField() }),
+            _plain("library.settings", "Device Library Settings…", function() { return !busy }, "", function() { openPage("settings", null) }),
+            _plain("library.help", "Help", function() { return true }, "", openGuide),
+            _tabAction("overview", "Overview"), _tabAction("bindings", "Bindings"),
+            _tabAction("map", "Device Map"), _tabAction("compare", "Compare"),
+            _plain("library.map.larger", "Open Larger", function() { return hasSel && !pageOpen }, "Select a device first.",
+                   function() { _details.wantsLarge = !_details.wantsLarge }, { checked: function() { return _details.wantsLarge } }),
+            _plain("library.profiles.tickAll", "Tick All",
+                   function() { return pageOpen && typeof page.profilesTickAll === "function" },
+                   "This page has no list of profiles.", function() { page.profilesTickAll() }),
+            _plain("library.page.accept", "OK", function() { return pageOpen && page.mainEnabled && !busy }, "Nothing to accept.", acceptPage),
+            _plain("library.page.cancel", "Cancel", function() { return pageOpen }, "No page is open.", leavePage)
+        ])
+    }
+    // The detail buttons' ids (LibraryButtons) and the actions they run.
+    readonly property var _buttonActions: ({
+        "save": "library.save", "active": "library.makeActive", "editBindings": "library.editBindings",
+        "copy": "library.copy", "export": "library.export", "swap": "library.swap", "output": "library.output",
+        "clear": "library.clearSetup", "delete": "library.delete", "remove": "library.delete",
+        "main": "library.page.accept", "cancel": "library.page.cancel"
+    })
+    function runButton(id) { act(_buttonActions[id]) }
     onActiveChanged: if (active && lib && !busy) lib.refresh()
 
     // Opens on a device and, for the card menu items, its page (S2).
@@ -911,19 +1080,11 @@ ApplicationWindow {
             ThemedMenu {
                 id: _fileMenu
                 title: "File"
-                ThemedMenuItem { text: "Import Device…"; enabled: !_lib.busy; onTriggered: _importFile.open() }
-                ThemedMenuItem {
-                    text: "Export…"
-                    enabled: _lib.canExport
-                    onTriggered: _lib.exportNow()
-                }
-                ThemedMenuItem {
-                    text: "Open Library Folder"
-                    enabled: _lib.lib && _lib.lib.folderText.length > 0
-                    onTriggered: Qt.openUrlExternally(_lib.lib.fileUrl(_lib.lib.folderText))
-                }
+                ThemedMenuItem { command: "library.import" }
+                ThemedMenuItem { command: "library.export" }
+                ThemedMenuItem { command: "library.openFolder" }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { text: "Close"; onTriggered: _lib.close() }
+                ThemedMenuItem { command: "library.close" }
             }
             ThemedMenu {
                 id: _editMenu
@@ -932,83 +1093,63 @@ ApplicationWindow {
                 ThemedMenuItem {
                     id: _undoItem
                     objectName: "libraryUndoItem"
-                    text: "Undo"
+                    command: "library.undo"
                     hint: "Ctrl+Z"
                     shown: _lib.undoText.length > 0
-                    enabled: _lib.free && _lib.undoText.length > 0
-                    onTriggered: _lib.undo()
                     ToolTip.visible: hovered && _lib.undoTitle.length > 0
                     ToolTip.text: _lib.undoTitle
                 }
                 ThemedMenuItem {
                     id: _redoItem
                     objectName: "libraryRedoItem"
-                    text: "Redo"
+                    command: "library.redo"
                     hint: "Ctrl+Y"
                     shown: _lib.redoText.length > 0
-                    enabled: _lib.free && _lib.redoText.length > 0
-                    onTriggered: _lib.redo()
                     ToolTip.visible: hovered && _lib.redoTitle.length > 0
                     ToolTip.text: _lib.redoTitle
                 }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { text: "Rename…"; hint: "F2"; enabled: _lib.hasSel && _lib.free && !_lib.several; onTriggered: _lib.startRename() }
-                ThemedMenuItem { text: "Delete…"; danger: true; enabled: _lib.canDelete; onTriggered: _lib.askDelete() }
+                ThemedMenuItem { command: "library.rename"; hint: "F2" }
+                ThemedMenuItem { command: "library.delete"; danger: true }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { text: "Tidy Library…"; enabled: !_lib.busy; onTriggered: _lib.openPage("tidy", null) }
+                ThemedMenuItem { command: "library.tidy" }
             }
             ThemedMenu {
                 id: _deviceMenu
                 title: "Device"
-                ThemedMenuItem {
-                    text: "Save Configuration to Library…"
-                    enabled: _lib.canSave
-                    onTriggered: _lib.openSave()
-                }
-                ThemedMenuItem {
-                    text: "Make Active"
-                    enabled: !_lib.busy && _lib.isSetup && !_lib.isActive && !_lib.several && _lib.stickHere
-                    onTriggered: _lib.openMakeActive()
-                }
-                ThemedMenuItem {
-                    text: "Edit Bindings…"
-                    enabled: !_lib.busy && !_lib.several && _lib.stickHere
-                    onTriggered: _lib.editBindings()
-                }
+                ThemedMenuItem { command: "library.save" }
+                ThemedMenuItem { command: "library.makeActive" }
+                ThemedMenuItem { command: "library.editBindings" }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { text: "Copy to Another Stick…"; enabled: _lib.canCopy; onTriggered: _lib.openCopy() }
-                ThemedMenuItem { text: "Swap with Another Stick…"; enabled: _lib.canSwap; onTriggered: _lib.openSwap() }
-                ThemedMenuItem { text: "Change vJoy Output…"; enabled: _lib.canOutput; onTriggered: _lib.openOutput() }
+                ThemedMenuItem { command: "library.copy" }
+                ThemedMenuItem { command: "library.swap" }
+                ThemedMenuItem { command: "library.output" }
             }
             ThemedMenu {
                 id: _viewMenu
                 title: "View"
                 Repeater {
-                    model: [["connected", "Connected"], ["not_connected", "Not connected"],
-                            ["deleted", "Deleted"]]
+                    model: ["connected", "notConnected", "deleted"]
                     delegate: ThemedMenuItem {
-                        required property var modelData
-                        text: modelData[1]
-                        checkable: true
-                        checked: _lib.lib ? _lib.lib.filters[modelData[0]] === true : true
-                        onTriggered: _lib.lib.setFilter(modelData[0], !(_lib.lib.filters[modelData[0]] === true))
+                        required property string modelData
+                        command: "library.filter." + modelData
                     }
                 }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { text: "Expand All"; onTriggered: _lib.lib.setAllOpen(true) }
-                ThemedMenuItem { text: "Collapse All"; onTriggered: _lib.lib.setAllOpen(false) }
+                ThemedMenuItem { command: "library.expandAll" }
+                ThemedMenuItem { command: "library.collapseAll" }
                 ThemedMenuSeparator {}
-                ThemedMenuItem { text: "Search…"; hint: "Ctrl+F"; onTriggered: _search.focusField() }
+                ThemedMenuItem { command: "library.search"; hint: "Ctrl+F" }
             }
             ThemedMenu {
                 id: _settingsMenu
                 title: "Settings"
-                ThemedMenuItem { text: "Device Library Settings…"; enabled: !_lib.busy; onTriggered: _lib.openPage("settings", null) }
+                ThemedMenuItem { command: "library.settings" }
             }
             ThemedMenu {
                 id: _helpMenu
                 title: "Help"
-                ThemedMenuItem { text: "Help"; hint: "F1"; onTriggered: _lib.openGuide() }
+                ThemedMenuItem { command: "library.help"; hint: "F1" }
             }
         }
 
@@ -1082,9 +1223,10 @@ ApplicationWindow {
                                     color: _chip.on ? Style.fgStrong : Style.fgMuted
                                 }
                                 MouseArea {
+                                    property string actionId: "library.filter." + (_chip.modelData[0] === "not_connected" ? "notConnected" : _chip.modelData[0])
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: _chip.toggle()
+                                    onClicked: _lib.act(actionId)
                                 }
                             }
                         }
@@ -1179,18 +1321,24 @@ ApplicationWindow {
 
                                 MouseArea {
                                     id: _rowMouse
+                                    // A plain click is library.select (library.toggle on a fold line); Ctrl and Shift
+                                    // clicks (several rows, S50) stay here, they have no action.
+                                    property string actionId: _row.isFold ? "library.toggle" : "library.select"
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     // S50: Ctrl-click adds or takes away, Shift-click a range.
                                     onClicked: (mouse) => {
                                         var key = _row.modelData.key
                                         if (_row.isFold) {
-                                            _lib.lib.toggleOpen(key)
+                                            _lib.act("library.toggle", { row: String(key) })
                                             return
                                         }
                                         var how = (mouse.modifiers & Qt.ControlModifier) ? "toggle"
                                             : (mouse.modifiers & Qt.ShiftModifier) ? "range" : ""
-                                        _lib.leaveThen(function() { _lib.lib.pick(key, how) })
+                                        if (how === "")
+                                            _lib.act("library.select", { row: String(key) })
+                                        else
+                                            _lib.leaveThen(function() { _lib.lib.pick(key, how) })
                                     }
                                     // S40: a configuration opens Copy; a device opens or closes.
                                     onDoubleClicked: {
@@ -1223,8 +1371,9 @@ ApplicationWindow {
                                         MouseArea {
                                             anchors.fill: parent
                                             anchors.margins: -Style.dp(6)
+                                            property string actionId: "library.toggle"
                                             enabled: _row.modelData.hasChildren === true
-                                            onClicked: _lib.lib.toggleOpen(_row.modelData.key)
+                                            onClicked: _lib.act(actionId, { row: String(_row.modelData.key) })
                                         }
                                     }
                                     // A device's small picture, its icon when it has none (S6).
@@ -1329,6 +1478,7 @@ ApplicationWindow {
                         MouseArea {
                             id: _listMenuArea
                             objectName: "libraryListMenuArea"
+                            property string noAction: "Right-click only opens the row menu, whose items have actions."
                             anchors.fill: _list
                             acceptedButtons: Qt.RightButton
                             onClicked: (mouse) => {
@@ -1367,7 +1517,7 @@ ApplicationWindow {
                     glyph: _lib._glyphOf(_lib._rowOf(_lib.details.deviceKey || ""))
                     buttons: _lib.detailButtons
                     moreButtons: _lib.detailMore
-                    onChosen: (id) => _lib._buttonRuns[id]()
+                    onChosen: (id) => _lib.runButton(id)
                 }
 
                 ColumnLayout {
@@ -1447,7 +1597,7 @@ ApplicationWindow {
                               enabled: _lib.page.mainEnabled && !_lib.busy, tip: _lib.busy ? _lib.busyReason : "" },
                             { id: "cancel", text: "Cancel", kind: "plain" }
                         ]
-                        onChosen: (id) => id === "main" ? _lib.acceptPage() : _lib.leavePage()
+                        onChosen: (id) => _lib.runButton(id)
                     }
                 }
             }
