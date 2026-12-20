@@ -2126,7 +2126,6 @@
       "meterStyle": "vertical",
       "meterWidth": 22,
       "meters": [],
-      "buttonStyle": "tile",
       "buttonSize": "medium",
       "buttonColumns": 12,
       "buttonWidth": 64,
@@ -2183,7 +2182,7 @@
      "history",
      "note_write",
      "<root>/Stick A/module.json",
-     "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [],\n  \"view\": {\n    \"layout\": \"grid\",\n    \"padAX\": 3,\n    \"padAY\": 2,\n    \"padBX\": 4,\n    \"padBY\": 5,\n    \"showPads\": true,\n    \"showHats\": true,\n    \"showMeters\": true,\n    \"meterStyle\": \"vertical\",\n    \"meterWidth\": 22,\n    \"meters\": [\n      1,\n      2\n    ],\n    \"buttonStyle\": \"tile\",\n    \"buttonSize\": \"medium\",\n    \"buttonColumns\": 12,\n    \"buttonWidth\": 64,\n    \"colorLive\": \"\",\n    \"colorMeter\": \"\",\n    \"colorPress\": \"\",\n    \"colorScreen\": \"#00000000\",\n    \"screenImage\": \"\"\n  }\n}\n",
+     "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [],\n  \"view\": {\n    \"layout\": \"grid\",\n    \"padAX\": 3,\n    \"padAY\": 2,\n    \"padBX\": 4,\n    \"padBY\": 5,\n    \"showPads\": true,\n    \"showHats\": true,\n    \"showMeters\": true,\n    \"meterStyle\": \"vertical\",\n    \"meterWidth\": 22,\n    \"meters\": [\n      1,\n      2\n    ],\n    \"buttonSize\": \"medium\",\n    \"buttonColumns\": 12,\n    \"buttonWidth\": 64,\n    \"colorLive\": \"\",\n    \"colorMeter\": \"\",\n    \"colorPress\": \"\",\n    \"colorScreen\": \"#00000000\",\n    \"screenImage\": \"\"\n  }\n}\n",
      "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [],\n  \"view\": {\n    \"layout\": \"x\"\n  }\n}\n"
     ],
     [
@@ -2221,7 +2220,7 @@
      "history",
      "note_write",
      "<root>/vJoy 3/module.json",
-     "{\n  \"view\": {\n    \"layout\": \"list\",\n    \"padAX\": 1,\n    \"padAY\": 2,\n    \"padBX\": 4,\n    \"padBY\": 5,\n    \"showPads\": true,\n    \"showHats\": true,\n    \"showMeters\": true,\n    \"meterStyle\": \"vertical\",\n    \"meterWidth\": 22,\n    \"meters\": [],\n    \"buttonStyle\": \"tile\",\n    \"buttonSize\": \"medium\",\n    \"buttonColumns\": 12,\n    \"buttonWidth\": 64,\n    \"colorLive\": \"\",\n    \"colorMeter\": \"\",\n    \"colorPress\": \"\",\n    \"colorScreen\": \"#00000000\",\n    \"screenImage\": \"\"\n  },\n  \"kind\": \"control.hardware\",\n  \"device\": \"vJoy 3\"\n}\n",
+     "{\n  \"view\": {\n    \"layout\": \"list\",\n    \"padAX\": 1,\n    \"padAY\": 2,\n    \"padBX\": 4,\n    \"padBY\": 5,\n    \"showPads\": true,\n    \"showHats\": true,\n    \"showMeters\": true,\n    \"meterStyle\": \"vertical\",\n    \"meterWidth\": 22,\n    \"meters\": [],\n    \"buttonSize\": \"medium\",\n    \"buttonColumns\": 12,\n    \"buttonWidth\": 64,\n    \"colorLive\": \"\",\n    \"colorMeter\": \"\",\n    \"colorPress\": \"\",\n    \"colorScreen\": \"#00000000\",\n    \"screenImage\": \"\"\n  },\n  \"kind\": \"control.hardware\",\n  \"device\": \"vJoy 3\"\n}\n",
      null
     ],
     [
@@ -2256,8 +2255,8 @@
      "history",
      "note_write",
      "<root>/vJoy 3/module.json",
-     "{\n  \"view\": {\n    \"layout\": \"wide\",\n    \"padAX\": 1,\n    \"padAY\": 2,\n    \"padBX\": 4,\n    \"padBY\": 5,\n    \"showPads\": true,\n    \"showHats\": true,\n    \"showMeters\": true,\n    \"meterStyle\": \"vertical\",\n    \"meterWidth\": 22,\n    \"meters\": [],\n    \"buttonStyle\": \"tile\",\n    \"buttonSize\": \"medium\",\n    \"buttonColumns\": 12,\n    \"buttonWidth\": 64,\n    \"colorLive\": \"#ff0000\",\n    \"colorMeter\": \"\",\n    \"colorPress\": \"\",\n    \"colorScreen\": \"#00000000\",\n    \"screenImage\": \"\"\n  },\n  \"kind\": \"control.hardware\",\n  \"device\": \"vJoy 3\"\n}\n",
-     "{\n  \"view\": {\n    \"layout\": \"list\",\n    \"padAX\": 1,\n    \"padAY\": 2,\n    \"padBX\": 4,\n    \"padBY\": 5,\n    \"showPads\": true,\n    \"showHats\": true,\n    \"showMeters\": true,\n    \"meterStyle\": \"vertical\",\n    \"meterWidth\": 22,\n    \"meters\": [],\n    \"buttonStyle\": \"tile\",\n    \"buttonSize\": \"medium\",\n    \"buttonColumns\": 12,\n    \"buttonWidth\": 64,\n    \"colorLive\": \"\",\n    \"colorMeter\": \"\",\n    \"colorPress\": \"\",\n    \"colorScreen\": \"#00000000\",\n    \"screenImage\": \"\"\n  },\n  \"kind\": \"control.hardware\",\n  \"device\": \"vJoy 3\"\n}\n"
+     "{\n  \"view\": {\n    \"layout\": \"wide\",\n    \"padAX\": 1,\n    \"padAY\": 2,\n    \"padBX\": 4,\n    \"padBY\": 5,\n    \"showPads\": true,\n    \"showHats\": true,\n    \"showMeters\": true,\n    \"meterStyle\": \"vertical\",\n    \"meterWidth\": 22,\n    \"meters\": [],\n    \"buttonSize\": \"medium\",\n    \"buttonColumns\": 12,\n    \"buttonWidth\": 64,\n    \"colorLive\": \"#ff0000\",\n    \"colorMeter\": \"\",\n    \"colorPress\": \"\",\n    \"colorScreen\": \"#00000000\",\n    \"screenImage\": \"\"\n  },\n  \"kind\": \"control.hardware\",\n  \"device\": \"vJoy 3\"\n}\n",
+     "{\n  \"view\": {\n    \"layout\": \"list\",\n    \"padAX\": 1,\n    \"padAY\": 2,\n    \"padBX\": 4,\n    \"padBY\": 5,\n    \"showPads\": true,\n    \"showHats\": true,\n    \"showMeters\": true,\n    \"meterStyle\": \"vertical\",\n    \"meterWidth\": 22,\n    \"meters\": [],\n    \"buttonSize\": \"medium\",\n    \"buttonColumns\": 12,\n    \"buttonWidth\": 64,\n    \"colorLive\": \"\",\n    \"colorMeter\": \"\",\n    \"colorPress\": \"\",\n    \"colorScreen\": \"#00000000\",\n    \"screenImage\": \"\"\n  },\n  \"kind\": \"control.hardware\",\n  \"device\": \"vJoy 3\"\n}\n"
     ],
     [
      "saved"
@@ -2310,7 +2309,7 @@
      "history",
      "note_write",
      "<root>/Stick B/module.json",
-     "{\n  \"view\": {\n    \"layout\": \"pads_meters_grid\",\n    \"padAX\": 1,\n    \"padAY\": 2,\n    \"padBX\": 4,\n    \"padBY\": 5,\n    \"showPads\": true,\n    \"showHats\": true,\n    \"showMeters\": true,\n    \"meterStyle\": \"vertical\",\n    \"meterWidth\": 22,\n    \"meters\": [],\n    \"buttonStyle\": \"tile\",\n    \"buttonSize\": \"medium\",\n    \"buttonColumns\": 12,\n    \"buttonWidth\": 64,\n    \"colorLive\": \"\",\n    \"colorMeter\": \"\",\n    \"colorPress\": \"\",\n    \"colorScreen\": \"#00000000\",\n    \"screenImage\": \"\"\n  },\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick B\"\n}\n",
+     "{\n  \"view\": {\n    \"layout\": \"pads_meters_grid\",\n    \"padAX\": 1,\n    \"padAY\": 2,\n    \"padBX\": 4,\n    \"padBY\": 5,\n    \"showPads\": true,\n    \"showHats\": true,\n    \"showMeters\": true,\n    \"meterStyle\": \"vertical\",\n    \"meterWidth\": 22,\n    \"meters\": [],\n    \"buttonSize\": \"medium\",\n    \"buttonColumns\": 12,\n    \"buttonWidth\": 64,\n    \"colorLive\": \"\",\n    \"colorMeter\": \"\",\n    \"colorPress\": \"\",\n    \"colorScreen\": \"#00000000\",\n    \"screenImage\": \"\"\n  },\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick B\"\n}\n",
      null
     ],
     [
@@ -2346,16 +2345,16 @@
     "modules": "<dir>",
     "modules/Stick A": "<dir>",
     "modules/Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
-    "modules/Stick A/module.json": "{\r\n  \"kind\": \"control.hardware\",\r\n  \"device\": \"Stick A\",\r\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\r\n  \"nodes\": [],\r\n  \"view\": {\r\n    \"layout\": \"grid\",\r\n    \"padAX\": 3,\r\n    \"padAY\": 2,\r\n    \"padBX\": 4,\r\n    \"padBY\": 5,\r\n    \"showPads\": true,\r\n    \"showHats\": true,\r\n    \"showMeters\": true,\r\n    \"meterStyle\": \"vertical\",\r\n    \"meterWidth\": 22,\r\n    \"meters\": [\r\n      1,\r\n      2\r\n    ],\r\n    \"buttonStyle\": \"tile\",\r\n    \"buttonSize\": \"medium\",\r\n    \"buttonColumns\": 12,\r\n    \"buttonWidth\": 64,\r\n    \"colorLive\": \"\",\r\n    \"colorMeter\": \"\",\r\n    \"colorPress\": \"\",\r\n    \"colorScreen\": \"#00000000\",\r\n    \"screenImage\": \"\"\r\n  }\r\n}\r\n",
+    "modules/Stick A/module.json": "{\r\n  \"kind\": \"control.hardware\",\r\n  \"device\": \"Stick A\",\r\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\r\n  \"nodes\": [],\r\n  \"view\": {\r\n    \"layout\": \"grid\",\r\n    \"padAX\": 3,\r\n    \"padAY\": 2,\r\n    \"padBX\": 4,\r\n    \"padBY\": 5,\r\n    \"showPads\": true,\r\n    \"showHats\": true,\r\n    \"showMeters\": true,\r\n    \"meterStyle\": \"vertical\",\r\n    \"meterWidth\": 22,\r\n    \"meters\": [\r\n      1,\r\n      2\r\n    ],\r\n    \"buttonSize\": \"medium\",\r\n    \"buttonColumns\": 12,\r\n    \"buttonWidth\": 64,\r\n    \"colorLive\": \"\",\r\n    \"colorMeter\": \"\",\r\n    \"colorPress\": \"\",\r\n    \"colorScreen\": \"#00000000\",\r\n    \"screenImage\": \"\"\r\n  }\r\n}\r\n",
     "modules/Stick B": "<dir>",
     "modules/Stick B/device.json": "{\n  \"format\": 1,\n  \"id\": \"BBBBBBBB000040008000000000000002\",\n  \"name\": \"Stick B\"\n}\n",
-    "modules/Stick B/module.json": "{\r\n  \"view\": {\r\n    \"layout\": \"pads_meters_grid\",\r\n    \"padAX\": 1,\r\n    \"padAY\": 2,\r\n    \"padBX\": 4,\r\n    \"padBY\": 5,\r\n    \"showPads\": true,\r\n    \"showHats\": true,\r\n    \"showMeters\": true,\r\n    \"meterStyle\": \"vertical\",\r\n    \"meterWidth\": 22,\r\n    \"meters\": [],\r\n    \"buttonStyle\": \"tile\",\r\n    \"buttonSize\": \"medium\",\r\n    \"buttonColumns\": 12,\r\n    \"buttonWidth\": 64,\r\n    \"colorLive\": \"\",\r\n    \"colorMeter\": \"\",\r\n    \"colorPress\": \"\",\r\n    \"colorScreen\": \"#00000000\",\r\n    \"screenImage\": \"\"\r\n  },\r\n  \"kind\": \"control.hardware\",\r\n  \"device\": \"Stick B\"\r\n}\r\n",
+    "modules/Stick B/module.json": "{\r\n  \"view\": {\r\n    \"layout\": \"pads_meters_grid\",\r\n    \"padAX\": 1,\r\n    \"padAY\": 2,\r\n    \"padBX\": 4,\r\n    \"padBY\": 5,\r\n    \"showPads\": true,\r\n    \"showHats\": true,\r\n    \"showMeters\": true,\r\n    \"meterStyle\": \"vertical\",\r\n    \"meterWidth\": 22,\r\n    \"meters\": [],\r\n    \"buttonSize\": \"medium\",\r\n    \"buttonColumns\": 12,\r\n    \"buttonWidth\": 64,\r\n    \"colorLive\": \"\",\r\n    \"colorMeter\": \"\",\r\n    \"colorPress\": \"\",\r\n    \"colorScreen\": \"#00000000\",\r\n    \"screenImage\": \"\"\r\n  },\r\n  \"kind\": \"control.hardware\",\r\n  \"device\": \"Stick B\"\r\n}\r\n",
     "modules/Stick C": "<dir>",
     "modules/Stick C/device.json": "{\n  \"format\": 1,\n  \"id\": \"cccccccc-0000-4000-8000-000000000003\",\n  \"name\": \"Stick C\"\n}\n",
     "modules/Stick C/module.json": "{ no",
     "modules/vJoy 3": "<dir>",
     "modules/vJoy 3/device.json": "{\n  \"format\": 1,\n  \"id\": \"name:vjoy_3\",\n  \"name\": \"vJoy 3\"\n}\n",
-    "modules/vJoy 3/module.json": "{\r\n  \"view\": {\r\n    \"layout\": \"wide\",\r\n    \"padAX\": 1,\r\n    \"padAY\": 2,\r\n    \"padBX\": 4,\r\n    \"padBY\": 5,\r\n    \"showPads\": true,\r\n    \"showHats\": true,\r\n    \"showMeters\": true,\r\n    \"meterStyle\": \"vertical\",\r\n    \"meterWidth\": 22,\r\n    \"meters\": [],\r\n    \"buttonStyle\": \"tile\",\r\n    \"buttonSize\": \"medium\",\r\n    \"buttonColumns\": 12,\r\n    \"buttonWidth\": 64,\r\n    \"colorLive\": \"#ff0000\",\r\n    \"colorMeter\": \"\",\r\n    \"colorPress\": \"\",\r\n    \"colorScreen\": \"#00000000\",\r\n    \"screenImage\": \"\"\r\n  },\r\n  \"kind\": \"control.hardware\",\r\n  \"device\": \"vJoy 3\"\r\n}\r\n"
+    "modules/vJoy 3/module.json": "{\r\n  \"view\": {\r\n    \"layout\": \"wide\",\r\n    \"padAX\": 1,\r\n    \"padAY\": 2,\r\n    \"padBX\": 4,\r\n    \"padBY\": 5,\r\n    \"showPads\": true,\r\n    \"showHats\": true,\r\n    \"showMeters\": true,\r\n    \"meterStyle\": \"vertical\",\r\n    \"meterWidth\": 22,\r\n    \"meters\": [],\r\n    \"buttonSize\": \"medium\",\r\n    \"buttonColumns\": 12,\r\n    \"buttonWidth\": 64,\r\n    \"colorLive\": \"#ff0000\",\r\n    \"colorMeter\": \"\",\r\n    \"colorPress\": \"\",\r\n    \"colorScreen\": \"#00000000\",\r\n    \"screenImage\": \"\"\r\n  },\r\n  \"kind\": \"control.hardware\",\r\n  \"device\": \"vJoy 3\"\r\n}\r\n"
    }
   },
   {
