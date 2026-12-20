@@ -192,7 +192,7 @@ def test_the_window_opens_on_the_last_choices(program: Program, ui: Ui) -> None:
     wtools.wait(
         ui,
         TITLE,
-        lambda i: any(r["text"] == "Input Monitor" and r.get("checked") for r in i),
+        lambda i: any(r["text"] == "Input Monitor" and r.get("selected") for r in i),
         "the Input Monitor tab",
     )
     ui.close(TITLE)
@@ -200,10 +200,10 @@ def test_the_window_opens_on_the_last_choices(program: Program, ui: Ui) -> None:
     again = wtools.wait(
         ui,
         TITLE,
-        lambda i: any(r["text"] == "Input Monitor" and r.get("checked") for r in i),
+        lambda i: any(r["text"] == "Input Monitor" and r.get("selected") for r in i),
         "the window on its last tab",
     )
-    assert [r["text"] for r in again if r["kind"] == "check" and r.get("checked")] == [
+    assert [r["text"] for r in again if r["kind"] == "check" and r.get("selected")] == [
         "Input Monitor"
     ]
     debug = _show_debug(ui)
