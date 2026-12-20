@@ -44,7 +44,16 @@ def records(program: Program) -> list[dict[str, Any]]:
     data folder: the Rust port may store it another way). A setup's `name`
     and a device's `active` setup are filled in from `title` and the setup's
     `active` flag when the call words them so."""
-    devices = list(need(program, "library.list")["devices"])
+    # `library.list` is the Library page's list: it also shows the built-in
+    # outputs (vJoy, OSC, ...) and every plugged-in stick, stored or not.
+    # The library file only ever held stored devices, so a built-in row and
+    # a plugged-in stick without configurations are left out.
+    devices = [
+        d
+        for d in need(program, "library.list")["devices"]
+        if d.get("state") != "builtin"
+        and not (d.get("state") == "connected" and not d.get("setups"))
+    ]
     for dev in devices:
         for setup in dev.get("setups", []):
             setup.setdefault("name", setup.get("title"))

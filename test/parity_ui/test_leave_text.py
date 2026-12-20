@@ -153,3 +153,9 @@ def test_module_setup_click_away_leaves_and_saves(program: Program, ui: Ui) -> N
     assert MODULE in ui.titles()
     # The box's editing finished: the claims changed (an Undo step).
     assert undo_enabled(ui) is True
+    # Close the window as a user would: its Cancel asks, Discard leaves; the
+    # window may not stay open at the end (`window.close_all`).
+    ui.press(MODULE, "Cancel")
+    ui.wait_for(MODULE, item="Discard")
+    ui.press(MODULE, "Discard")
+    ui.wait_for(MODULE, gone=True)
