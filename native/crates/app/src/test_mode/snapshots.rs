@@ -29,9 +29,12 @@ use gremlin_core::sync::lock;
 /// - `run`: stopped before a restore; the engine's own open profile opened again.
 /// - `devices`: the fake sticks plugged (test.plug / test.unplug), the same set again.
 /// - `outputs`: fake outputs at rest and forgotten after a restore (test.reset).
-/// - `windows`: closed before a restore (program side, with the window tools).
-/// - `profile`: the open profile in the program's window (program side, `ProfileHost`).
-/// - `history`, `library`, `plugins`: read their files again (program side).
+/// - `windows`: the tool windows closed before a restore (program side, `shell::snapshot_hooks`).
+/// - `profile`: the open profile's file opened again through the main window (program side,
+///   `shell::snapshot_hooks`; unsaved edits are not kept).
+/// - `history`, `library`, `plugins`: declared, no hook yet (S82 promises their files, which
+///   the copy restores; what they hold in memory may be stale, CTL-B1-SNAPSHOT-SCOPE); a
+///   restore names them in `not_put_back`.
 pub(crate) const OWNERS: [&str; 9] = [
     "settings", "run", "devices", "outputs", "windows", "profile", "history", "library", "plugins",
 ];

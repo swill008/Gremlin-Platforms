@@ -1347,6 +1347,34 @@ impl Program for AppProgram {
             // `state` and `profile.load` answer from the main window's one profile (13 S20).
             if let Some(engine) = runtime.engine() {
                 super::profile_calls::register(api, Arc::clone(engine), backend);
+                // Test mode: `test.snapshot` / `test.restore` also keep the open profile and
+                // close the tool windows (13 S82).
+                if self.test_mode() && backend != 0 {
+                    let program = Arc::<str>::from(self.program_title());
+                    super::snapshot_hooks::add(
+                        engine,
+                        Arc::new(super::profile_calls::BackendObject(backend)),
+                        Arc::new(move || {
+                            gremlin_ui::window_plumbing::tools::call(
+                                &gremlin_ui::window_plumbing::tools::qt::QtSeam,
+                                "window.close_all",
+                                &serde_json::json!({}),
+                                &program,
+                            )
+                            .map(|done| {
+                                done.result["closed"]
+                                    .as_array()
+                                    .map(|t| {
+                                        t.iter()
+                                            .filter_map(|x| x.as_str().map(str::to_owned))
+                                            .collect()
+                                    })
+                                    .unwrap_or_default()
+                            })
+                            .map_err(|e| e.text)
+                        }),
+                    );
+                }
                 // Control API batch 1: the profile's data, the program's information and the
                 // live values.
                 super::data_calls::register(api, Arc::clone(engine), backend);

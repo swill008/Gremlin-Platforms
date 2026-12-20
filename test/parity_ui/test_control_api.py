@@ -457,11 +457,6 @@ def test_clock_set_moves_the_wall_clock_for_saved_dates(program: Program) -> Non
     need(program, "test.clock.set", iso="2031-03-04T05:06:09+00:00")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="S82: the 'profile' snapshot owner has no hook yet (test.restore's "
-    "answer lists it as unhooked); drop this mark when the hook lands",
-)
 def test_snapshot_and_restore_bring_back_the_open_profile(
     program: Program, profile: Path, tmp_path: Path
 ) -> None:

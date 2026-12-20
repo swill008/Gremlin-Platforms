@@ -39,6 +39,8 @@ pub(crate) mod program; // J3: the shell's Program over the real pieces
 #[cfg(feature = "qt")]
 pub(crate) mod qt_app;
 #[cfg(feature = "qt")]
+pub(crate) mod snapshot_hooks; // 13 S82: test.snapshot / test.restore keep the open profile and close the windows
+#[cfg(feature = "qt")]
 pub(crate) mod start_steps; // HYBRID-AUDIT G2-G6: the command line, the start notices, trace and HidHide at start
 #[cfg(feature = "qt")]
 pub(crate) mod window_calls; // J3: the control API's window calls // CTL-CALLS: option, command, trace, log, save and test-rig calls

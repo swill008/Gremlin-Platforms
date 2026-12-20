@@ -202,6 +202,17 @@ pub(super) fn add_engine_hooks(engine: &Arc<Engine>) {
     }
 }
 
+impl Engine {
+    /// Adds a program-side snapshot hook (the main window's owners: `shell::snapshot_hooks`).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the main window's hooks (feature qt)")
+    )]
+    pub(crate) fn add_snapshot_hook(&self, hook: Arc<dyn SnapshotOwner>) -> Result<(), String> {
+        self.snapshots.add_hook(hook)
+    }
+}
+
 fn engine_of(me: &Weak<Engine>) -> Result<Arc<Engine>, String> {
     me.upgrade()
         .ok_or_else(|| "the program is closing".to_owned())
