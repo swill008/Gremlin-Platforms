@@ -127,7 +127,6 @@ pub fn default_view() -> Value {
         "meterStyle": "vertical",
         "meterWidth": 22,
         "meters": [],
-        "buttonStyle": "tile",
         "buttonSize": "medium",
         "buttonColumns": 12,
         "buttonWidth": 64,

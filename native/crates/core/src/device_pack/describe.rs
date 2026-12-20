@@ -33,14 +33,13 @@ pub(crate) fn base_name(kind: &str, number: &str, numbered: bool) -> String {
 }
 
 /// The labels of the view settings (`_VIEW_WORDS`), in Python's order.
-const VIEW_LABELS: [(&str, &str); 17] = [
+const VIEW_LABELS: [(&str, &str); 16] = [
     ("layout", "Layout"),
     ("showPads", "Show pads"),
     ("showHats", "Show hats"),
     ("showMeters", "Show meters"),
     ("meterStyle", "Meter style"),
     ("meterWidth", "Meter width"),
-    ("buttonStyle", "Button style"),
     ("buttonSize", "Button size"),
     ("buttonColumns", "Button columns"),
     ("buttonWidth", "Button width"),

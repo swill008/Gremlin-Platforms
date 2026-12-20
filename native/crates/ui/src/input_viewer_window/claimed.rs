@@ -98,6 +98,19 @@ pub struct ClaimedList {
     mode: String,
     device: Option<DeviceShape>,
     rows: Vec<Row>,
+    /// 03 S158: the outputs a binding sends to that the module doesn't claim (greyed section).
+    not_claimed: Vec<NotClaimed>,
+}
+
+/// One row of the greyed "Bound but not claimed" section.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotClaimed {
+    pub kind: String,
+    pub index: u32,
+    /// "Button 5", "Axis 2", "Hat 1".
+    pub label: String,
+    /// The tooltip: the bindings that send to it.
+    pub tip: String,
 }
 
 impl ClaimedList {
@@ -109,6 +122,43 @@ impl ClaimedList {
             mode: "Default".into(),
             device: None,
             rows: Vec::new(),
+            not_claimed: Vec::new(),
+        }
+    }
+
+    /// Replaces the not-claimed section from the core list (03 S158).
+    pub fn set_not_claimed(&mut self, items: &[gremlin_core::bound_unclaimed::Unclaimed]) {
+        self.not_claimed = items
+            .iter()
+            .map(|u| {
+                let word = match u.kind {
+                    gremlin_core::modules::Kind::Axis => "Axis",
+                    gremlin_core::modules::Kind::Hat => "Hat",
+                    _ => "Button",
+                };
+                NotClaimed {
+                    kind: word.to_lowercase(),
+                    index: u.index,
+                    label: format!("{word} {}", u.index),
+                    tip: format!("Sent by {}", u.sent_by.join(", ")),
+                }
+            })
+            .collect();
+    }
+
+    pub fn not_claimed(&self) -> &[NotClaimed] {
+        &self.not_claimed
+    }
+
+    /// The section's title, "⚠ Bound but not claimed, so not sent (n)"; "" when none.
+    pub fn not_claimed_title(&self) -> String {
+        if self.not_claimed.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "\u{26a0} Bound but not claimed, so not sent ({})",
+                self.not_claimed.len()
+            )
         }
     }
 
@@ -326,5 +376,50 @@ pub fn device_list_changed(
 pub fn refresh_one(st: &Mutex<ClaimedList>, emit: &mut dyn FnMut(Note)) {
     if !lock(st).rows.is_empty() {
         emit(Note::Data);
+    }
+}
+
+#[cfg(test)]
+mod not_claimed_tests {
+    use super::*;
+    use gremlin_core::bound_unclaimed::Unclaimed;
+    use gremlin_core::modules::Kind;
+
+    fn items() -> Vec<Unclaimed> {
+        vec![
+            Unclaimed {
+                kind: Kind::Axis,
+                index: 2,
+                sent_by: vec!["Stick A axis 1 (Default)".into()],
+            },
+            Unclaimed {
+                kind: Kind::Button,
+                index: 5,
+                sent_by: vec!["Stick A button 1 (Default)".into(), "Stick A button 2 (Extra)".into()],
+            },
+        ]
+    }
+
+    /// Fails on the old code: the list had no not-claimed section at all.
+    #[test]
+    fn the_section_has_a_count_title_rows_and_tooltips() {
+        let mut list = ClaimedList::new(1);
+        assert_eq!(list.not_claimed_title(), "");
+        list.set_not_claimed(&items());
+        assert_eq!(list.not_claimed_title(), "\u{26a0} Bound but not claimed, so not sent (2)");
+        assert_eq!(list.not_claimed()[0].label, "Axis 2");
+        assert_eq!(list.not_claimed()[1].label, "Button 5");
+        assert_eq!(
+            list.not_claimed()[1].tip,
+            "Sent by Stick A button 1 (Default), Stick A button 2 (Extra)"
+        );
+    }
+
+    #[test]
+    fn an_empty_list_hides_the_section() {
+        let mut list = ClaimedList::new(1);
+        list.set_not_claimed(&items());
+        list.set_not_claimed(&[]);
+        assert_eq!(list.not_claimed_title(), "");
     }
 }

@@ -22,6 +22,8 @@ Item {
     property string guid: ""
     property string deviceName: ""
     property bool showPanel: false
+    // The shared mode notice (PILL's backend object); the header badge shows it (04 S102).
+    property var modeNotice: null
     signal closePanel()
     readonly property bool runtimeActive: !!(backend && backend.gremlinActive)
     readonly property bool showLive: runtimeActive && !!( _live.driven)
@@ -38,7 +40,6 @@ Item {
     property string meterStyle: "vertical"
     property int meterWidth: 22
     property var meters: []
-    property string buttonStyle: "tile"
     property string buttonSize: "medium"
     property int buttonColumns: 12
     property int buttonWidth: 64
@@ -319,7 +320,6 @@ Item {
             "meterStyle": meterStyle,
             "meterWidth": meterWidth,
             "meters": meters,
-            "buttonStyle": buttonStyle,
             "buttonSize": buttonSize,
             "buttonColumns": buttonColumns,
             "buttonWidth": buttonWidth,
@@ -387,7 +387,6 @@ Item {
         meterStyle = v.meterStyle || "vertical"
         meterWidth = v.meterWidth || 22
         meters = (v.meters === undefined || v.meters === null) ? [] : v.meters
-        buttonStyle = v.buttonStyle || "tile"
         buttonSize = v.buttonSize || "medium"
         buttonColumns = v.buttonColumns || 12
         buttonWidth = v.buttonWidth || 64
@@ -493,7 +492,6 @@ Item {
         meterStyle = "vertical"
         meterWidth = 22
         meters = []
-        buttonStyle = "tile"
         buttonSize = "medium"
         buttonColumns = 12
         buttonWidth = 64
@@ -612,8 +610,26 @@ Item {
         asynchronous: true
     }
 
+    // Header: the mode and its change pill (03 S115, 04 S102).
+    Item {
+        id: _header
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Style.dp(12)
+        height: Style.dp(28)
+        ModeBadge {
+            objectName: "outputModeBadge"
+            notice: _root.modeNotice
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
     RowLayout {
-        anchors.fill: parent
+        anchors.top: _header.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
         anchors.margins: Style.dp(12)
         spacing: Style.dp(16)
 
@@ -754,7 +770,10 @@ Item {
 
                     Flickable {
                         id: _buttons
-                        anchors.fill: parent
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: _notClaimed.visible ? _notClaimed.top : parent.bottom
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
                         // Columns wrap to fit, so nothing sits off to the side.
@@ -789,8 +808,6 @@ Item {
                             color: {
                                 if (!on)
                                     return Style.background
-                                if (_root.buttonStyle === "compact")
-                                    return _root.colorPress
                                 return Qt.rgba(0.133, 0.773, 0.369, 0.45)
                             }
                             border.color: on ? _root.colorPress : Style.lowColor
@@ -800,14 +817,6 @@ Item {
                             Row {
                                 anchors.centerIn: parent
                                 spacing: Style.dp(6)
-                                Rectangle {
-                                    visible: _root.buttonStyle === "led"
-                                    width: Style.dp(10)
-                                    height: Style.dp(10)
-                                    radius: Style.dp(5)
-                                    color: on ? _root.colorPress : Style.lowColor
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
                                 Column {
                                     spacing: 0
                                     Label {
@@ -827,6 +836,73 @@ Item {
                                     }
                                 }
                             }
+                                }
+                            }
+                        }
+                    }
+
+                    // 03 S158: outputs a binding sends to that the module doesn't claim. Greyed,
+                    // read-only except for the one Claim button.
+                    Rectangle {
+                        id: _notClaimed
+                        objectName: "notClaimedSection"
+                        visible: _claimed.notClaimedCount > 0
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: Math.min(parent.height / 2, _ncCol.implicitHeight + Style.dp(16))
+                        color: Style.bgCard
+                        border.color: Style.lowColor
+                        border.width: Style.dp(1)
+                        radius: Style.dp(3)
+                        opacity: 0.85
+
+                        ColumnLayout {
+                            id: _ncCol
+                            anchors.fill: parent
+                            anchors.margins: Style.dp(8)
+                            spacing: Style.dp(6)
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label {
+                                    objectName: "notClaimedTitle"
+                                    text: _claimed.notClaimedTitle
+                                    color: Style.fgMuted
+                                    font.bold: true
+                                    font.pixelSize: Style.dp(12)
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                                Button {
+                                    objectName: "claimNotClaimed"
+                                    text: "Claim"
+                                    enabled: !_root.runtimeActive
+                                    onClicked: _claimed.claimNotClaimed()
+                                    PointerTip { text: "Claim these outputs on the output module so they are sent." }
+                                }
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                spacing: Style.dp(6)
+                                Repeater {
+                                    model: _claimed.notClaimedCount
+                                    delegate: Rectangle {
+                                        required property int index
+                                        width: Style.dp(Math.max(40, _root.buttonWidth))
+                                        height: Style.dp(24)
+                                        color: Style.background
+                                        border.color: Style.lowColor
+                                        border.width: Style.dp(1)
+                                        radius: Style.dp(3)
+                                        Label {
+                                            anchors.centerIn: parent
+                                            text: _claimed.notClaimedLabelAt(index)
+                                            color: Style.fgMuted
+                                            font.pixelSize: Style.dp(10)
+                                        }
+                                        PointerTip { text: _claimed.notClaimedTipAt(index) }
+                                    }
                                 }
                             }
                         }
@@ -1034,15 +1110,6 @@ Item {
                             title: "Buttons"
                             open: openButtons
                             onToggled: (v) => { openButtons = v }
-                            ChoiceMenu {
-                                current: buttonStyle
-                                choices: [
-                                    { "label": "Tile", "value": "tile" },
-                                    { "label": "LED + number", "value": "led" },
-                                    { "label": "Compact", "value": "compact" }
-                                ]
-                                onUserSet: (v) => { buttonStyle = v }
-                            }
                             ChoiceMenu {
                                 current: buttonSize
                                 choices: [

@@ -68,14 +68,13 @@ pub(crate) const MAP_VIEW_KEYS: [&str; 10] = [
     "guidesOn",
 ];
 const PRINT_KEYS: [&str; 2] = ["printArea", "print"];
-const VIEW_WORDS: [&str; 17] = [
+const VIEW_WORDS: [&str; 16] = [
     "layout",
     "showPads",
     "showHats",
     "showMeters",
     "meterStyle",
     "meterWidth",
-    "buttonStyle",
     "buttonSize",
     "buttonColumns",
     "buttonWidth",
