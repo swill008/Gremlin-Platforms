@@ -8,8 +8,8 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 |---|---|
 | OPEN | 14 |
 | PARTLY | 3 |
-| HANDS-ON | 2 |
-| PLANNED | 12 |
+| HANDS-ON | 3 |
+| PLANNED | 11 |
 | PARKED | 10 |
 | Total | 41 |
 
@@ -141,7 +141,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Step 1 built 2026-12-19 on the user's go ("approve as recommended"): the plugin system, the Plugins window and menu, the Elite Dangerous: Commands window, Map to vJoy hat direction and half axis from a button (05 S185, S186), the guide and the example. Spec: claude/program-map/15-plugins.md (S1-S21 built; S22-S27 step 2, not built). Elite command table made from EliteIntel's catalogue 2026-12-19 (PLG-CATALOGUE closed). Plugins are enabled / disabled, not turned on / off (D-PLUGINS-ENABLE-WORD, 2026-12-19). Open: the in-game checks with the user (PLG-INGAME), the user trying it, then merge into rust-port; the other open gaps are in page 15 section 10. Where it stands: claude/plans/handover-2026-12-19-program-plugins.md.
     Kept: the user's idea, 2026-12-19 ("Program plugin support - we can take in other programs keybinds and then map our controls by reading their keybind files. the plugins would be one per application, such as: DCS, Star Citizen and Elite Dangerous."); designed 2026-12-19 ("lets save that a feature we will implement"); to be built only on the user's word ("dont start the actual build until I approve it").
 
-211. PLANNED (checked 2026-12-20) **AUDIT-FIXES** The code audit's fixes on plugins/base (D-AUDIT-FIXES): H1-H4, M1-M19, the low items, the spec drift (13 S7, S10, S59-S65, S68-S73, S83, S88-S113; 15 S3-S41) and the Device Library Overview tab label cut off ("Overvi...", 10 S78). Spec and Help written 2026-12-20 on branch fx/docs; code agents HOST, APICORE, DATA, INFO, TESTWIN, ELITE, QML, CTL and PIPE on branches fx/*; the lead merges them, builds once and adds the test names to the map's sections 11. Plan: claude/plans/2026-12-20-audit-fixes/ (CONTRACT.md, RECOMMENDATIONS.md).
+211. HANDS-ON (checked 2026-12-20) **AUDIT-FIXES** The code audit's fixes on plugins/base (D-AUDIT-FIXES): H1-H4, M1-M19, the low items, the spec drift (13 S7, S10, S59-S65, S68-S73, S83, S88-S113; 15 S3-S41) and the Device Library Overview tab label cut off ("Overvi...", 10 S78). Spec and Help written 2026-12-20 on branch fx/docs; code agents HOST, APICORE, DATA, INFO, TESTWIN, ELITE, QML, CTL and PIPE on branches fx/*; BUILT 2026-12-20 07:50 and merged on fx/merge, then plugins/base: Rust fmt/clippy clean, 64 groups / 5,237 tests pass; Python unit pass; window suite (test/parity_ui) pass. Open: test/behaviour/test_scripts.py 2 failures (a script failing at Run now stops run.start; this batch changed no script or Run-start code, so most likely older, not proven); the H4 load test passes alone but stalled once in the combined run (likely the 10 s stall watch equal to the 10 s window-call limit under load, not proven). Waiting for the user: install and try it. Plan: claude/plans/2026-12-20-audit-fixes/ (CONTRACT.md, RECOMMENDATIONS.md).
     Kept: the user's choice, 2026-12-20 07:05 ("all as recommended and lets add the overview tab being cut of as a fix"); closes when the batch is built, tested and installed.
 
 ## Parked (the user's choice)

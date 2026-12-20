@@ -2966,3 +2966,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-20 | Audit fixes: 10 parallel agents (HOST, APICORE, DATA, ELITE, PIPE Opus; INFO, TESTWIN, QML, CTL, DOCS Sonnet) + BYAPI (Opus) + 8 short follow-ups | agent fix / feature / docs | a batch of parallel agents ~10 min, more for the big ones | 4-17 min each (QML ~70 min with the 150% repro); all done 07:30 | 07:13-07:30 |
 | 2026-12-20 | Lead: merge 11 branches, 6 cross-owner fixes, 4 compile/clippy rounds to clean | lead fixes + build | no row for this mix | ~10 min | 07:22-07:31 |
 | 2026-12-20 | Python unit suite on the merge (under load from the Rust run) | quick tests | ~2 min | 2 min 14 s, 1969 pass, 5 fail (3 stale reference, 1 Help sentence, 1 guard-scanner catch) | 07:32-07:34 |
+| 2026-12-20 | Audit fixes: Rust rerun after 7 fixes (fmt, clippy x2, 64 groups) + API reference refresh | full test run | ~15 min | ~3 min (warm) | 07:43-07:46 |
+| 2026-12-20 | Window suite + behaviour tests on fx/merge, then behaviour alone | full window run | 10-15 min | 8 min 14 s + 42 s | 07:47-07:57 |
