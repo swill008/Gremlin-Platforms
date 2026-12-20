@@ -49,8 +49,8 @@ impl RunEvents for Heard {
     fn on_run_stopped(&self) {
         self.push("stopped".to_owned());
     }
-    fn on_mode_changed(&self, name: &str) {
-        self.push(format!("mode {name}"));
+    fn on_mode_changed(&self, change: &gremlin_core::mode_notice::ModeChange) {
+        self.push(format!("mode {}", change.mode));
     }
     fn run_profile(&self, path: &str) {
         self.push(format!("run_profile {path}"));
@@ -412,7 +412,7 @@ impl RunEvents for ShowsFailure {
         }
     }
     fn on_run_stopped(&self) {}
-    fn on_mode_changed(&self, _name: &str) {}
+    fn on_mode_changed(&self, _change: &gremlin_core::mode_notice::ModeChange) {}
     fn run_profile(&self, _path: &str) {}
     fn on_activity_changed(&self) {}
 }

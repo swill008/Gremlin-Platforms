@@ -27,6 +27,7 @@ use crate::event::{
 use crate::input_monitor::{callback_text, ActionLabel, Callback as MonitorCallback};
 use crate::keys::{KeyLayout, KeyTables};
 use crate::log::panic_text;
+use crate::mode_notice::{self, ModeCause};
 use crate::modules::TraceTap;
 use crate::output::{ButtonHolds, Key, OscRuntime, Outputs, VJoyReader};
 use crate::profile_xml::{parse_py_float, Element, Profile};
@@ -1494,6 +1495,9 @@ pub struct BuildContext<'a> {
     logical: &'a LogicalDevice,
     next_virtual: &'a Cell<u32>,
     place: String,
+    /// The bound input's device name and input word ("EVO R", "Button 5"), for a Change
+    /// Mode's cause (04 S101); None outside a binding.
+    source: Option<(String, String)>,
     depth: Cell<usize>,
     /// The input type the action under construction works as: the binding's behaviour, or
     /// what a container such as Axis Delta sets for its children (05 S164).
@@ -1508,6 +1512,14 @@ pub struct BuildContext<'a> {
 }
 
 impl BuildContext<'_> {
+    /// The device name and input word of the binding being built ("EVO R", "Button 5");
+    /// None for a build hook.
+    pub fn input_names(&self) -> Option<(&str, &str)> {
+        self.source
+            .as_ref()
+            .map(|(device, input)| (device.as_str(), input.as_str()))
+    }
+
     /// The Options default macro delay ([`ActionFactory::set_options_macro_delay`]).
     pub fn options_macro_delay(&self) -> f64 {
         self.factory.options_macro_delay
@@ -1701,6 +1713,26 @@ pub enum Request {
     /// (`load_profile._load_on_main`, 06 S16, S105). The wiring only keeps it for the app
     /// ([`Wiring::take_profile_loads`]); a Stop before then drops it.
     LoadProfile(String),
+    /// What made the next mode request (04 S101): a Change Mode action pushes its input just
+    /// before its mode request. A mode request from a binding with no cause before it is a
+    /// script's ([`ModeCause::Script`]).
+    Cause(ModeCause),
+}
+
+impl Request {
+    /// Asks for a mode change (takes the waiting [`Request::Cause`]).
+    fn is_mode(&self) -> bool {
+        matches!(
+            self,
+            Self::SwitchMode(_)
+                | Self::TemporaryMode(_)
+                | Self::PreviousMode
+                | Self::UnwindMode
+                | Self::ReleaseTemporary(_)
+                | Self::CycleModes(_)
+                | Self::Cycle(_)
+        )
+    }
 }
 
 /// A shared queue of [`Request`]s, cloned into actions at build time.
@@ -2335,7 +2367,10 @@ struct Dispatch {
     /// Per input, the bindings waiting for the ending event, with their mode (06 S38).
     pending: HashMap<InputKey, Vec<(String, usize)>>,
     requests: Requests,
-    mode_changes: Vec<String>,
+    /// The mode changes not yet drained, in order (04 S101).
+    mode_changes: Vec<mode_notice::ModeChange>,
+    /// The cause the next mode request carries ([`Request::Cause`]).
+    pending_cause: Option<ModeCause>,
     run_scope: RunScope,
     /// Logical Device sends under way, one inside another (the loop guard's hops).
     ld_path: LdPath,
@@ -2408,6 +2443,7 @@ impl Wiring {
                 logical: &logical,
                 next_virtual: &next_virtual,
                 place: String::new(),
+                source: None,
                 depth: Cell::new(0),
                 behavior: Cell::new(InputType::Keyboard),
                 bound: &bound,
@@ -2441,6 +2477,10 @@ impl Wiring {
             let identifier = InputId::parse(input_type, &input.input_id)?;
             let device_guid = normalize_guid(&input.device_id);
             let place = describe_input(profile, &device_guid, input_type, identifier, &input.mode);
+            let source = (
+                device_name(profile, &device_guid).to_owned(),
+                mode_notice::input_word(input_type, identifier),
+            );
             let key = InputKey {
                 device_guid: device_guid.clone(),
                 input_type,
@@ -2454,6 +2494,7 @@ impl Wiring {
                     logical: &logical,
                     next_virtual: &next_virtual,
                     place: place.clone(),
+                    source: Some(source.clone()),
                     depth: Cell::new(0),
                     behavior: Cell::new(
                         InputType::from_name(&binding.behavior).unwrap_or(input_type),
@@ -2537,6 +2578,7 @@ impl Wiring {
                 pending: HashMap::new(),
                 requests,
                 mode_changes: Vec::new(),
+                pending_cause: None,
                 run_scope: RunScope::new(),
                 ld_path: Vec::new(),
                 ld_loop_told: HashSet::new(),
@@ -2565,6 +2607,7 @@ impl Wiring {
         d.pending.clear();
         d.reentered.clear();
         d.requests.take();
+        d.pending_cause = None;
         d.profile_loads.clear();
         d.ld_loop_told.clear();
         d.ld_notified = false;
@@ -2572,7 +2615,8 @@ impl Wiring {
         d.run_scope.begin();
         self.outputs.set_running(true);
         if d.modes.start_run(mode) {
-            d.mode_changes.push(mode.to_owned());
+            // Run start: no previous mode and no cause, so no pill (04 S102).
+            d.note_mode_change(String::new(), None);
         }
     }
 
@@ -2590,6 +2634,7 @@ impl Wiring {
             d.run_timer(&mut self.outputs, f, false);
         }
         d.requests.take();
+        d.pending_cause = None;
         d.reentered.clear();
         for cb in &mut d.callbacks {
             if let Some(CallbackKind::Actions(root)) = &mut cb.kind {
@@ -2600,8 +2645,9 @@ impl Wiring {
         self.outputs.set_running(false);
         d.profile_loads.clear();
         d.logical.reset_values();
+        let before = d.modes.current().to_owned();
         if d.modes.end_run() {
-            d.mode_changes.push(d.modes.current().to_owned());
+            d.note_mode_change(before, None);
         }
     }
 
@@ -2708,7 +2754,7 @@ impl Wiring {
         self.dispatch.mode_changes.len()
     }
 
-    pub fn drain_mode_changes(&mut self) -> Vec<String> {
+    pub fn drain_mode_changes(&mut self) -> Vec<mode_notice::ModeChange> {
         std::mem::take(&mut self.dispatch.mode_changes)
     }
 
@@ -2726,8 +2772,17 @@ impl Wiring {
         same_binding(&self.dispatch.lookup, key, old_mode, new_mode)
     }
 
-    /// Applies one request now (as an action's request is after its binding runs).
+    /// Applies one request now (as an action's request is after its binding runs). A mode
+    /// change it makes has no cause unless a [`Request::Cause`] came first.
     pub fn apply(&mut self, request: Request) {
+        self.dispatch.apply(&mut self.outputs, request);
+    }
+
+    /// Applies one mode request with its cause (the Mode box during a Run gives
+    /// [`ModeCause::ModeList`], 04 S102).
+    pub fn apply_with_cause(&mut self, request: Request, cause: ModeCause) {
+        self.dispatch
+            .apply(&mut self.outputs, Request::Cause(cause));
         self.dispatch.apply(&mut self.outputs, request);
     }
 
@@ -2839,8 +2894,17 @@ impl Dispatch {
     }
 
     fn apply(&mut self, outputs: &mut Outputs, request: Request) {
+        let cause = if request.is_mode() {
+            self.pending_cause.take()
+        } else {
+            None
+        };
         let current = self.modes.current().to_owned();
         let changed = match request {
+            Request::Cause(cause) => {
+                self.pending_cause = Some(cause);
+                false
+            }
             Request::SwitchMode(name) => self.modes.switch_to(Mode::new(&name, Some(&current))),
             Request::TemporaryMode(name) => self.modes.temporary(Mode::new(&name, Some(&current))),
             Request::PreviousMode => self.modes.previous(),
@@ -2878,8 +2942,21 @@ impl Dispatch {
         if changed {
             let new = self.modes.current().to_owned();
             self.fire_mode_watchers(&current, &new);
-            self.mode_changes.push(new);
+            self.note_mode_change(current, cause);
         }
+    }
+
+    /// The record of the change just made to the current mode (04 S101). Held while the mode
+    /// the program is in is a temporary one (the top of the mode stack, 04 S102: the
+    /// runtime's stack decides): a Switch made while a Temporary button is down is not held.
+    fn note_mode_change(&mut self, previous: String, cause: Option<ModeCause>) {
+        self.mode_changes.push(mode_notice::ModeChange {
+            mode: self.modes.current().to_owned(),
+            previous,
+            held: self.modes.stack().last().is_some_and(|m| m.is_temporary),
+            cause,
+            at_ms: mode_notice::now_ms(),
+        });
     }
 
     /// `ModeChangeActions.fire`: each watch in turn; one that returns true (or panics,
@@ -2910,8 +2987,14 @@ impl Dispatch {
         });
     }
 
+    /// The requests a binding made, after it ran. A mode request with no [`Request::Cause`]
+    /// before it came from a script (only Change Mode and scripts ask for modes, and Change
+    /// Mode always names its input).
     fn apply_requests(&mut self, outputs: &mut Outputs) {
         for request in self.requests.take() {
+            if request.is_mode() && self.pending_cause.is_none() {
+                self.pending_cause = Some(ModeCause::Script);
+            }
             self.apply(outputs, request);
         }
     }
@@ -3270,12 +3353,17 @@ fn describe_input(
     identifier: InputId,
     mode: &str,
 ) -> String {
-    let device = profile
+    let device = device_name(profile, device_guid);
+    format!("{device} {} {identifier} ({mode})", input_type.name())
+}
+
+/// The profile's name for a device; its GUID when the profile lists none.
+fn device_name<'a>(profile: &'a Profile, device_guid: &'a str) -> &'a str {
+    profile
         .devices
         .iter()
         .find(|d| normalize_guid(&d.device_id) == device_guid)
-        .map_or(device_guid, |d| d.device_name.as_str());
-    format!("{device} {} {identifier} ({mode})", input_type.name())
+        .map_or(device_guid, |d| d.device_name.as_str())
 }
 
 #[cfg(test)]
@@ -3285,6 +3373,11 @@ mod tests {
     use std::cell::RefCell;
 
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
+
+    /// The new modes of drained mode-change records.
+    fn modes_of(changes: Vec<mode_notice::ModeChange>) -> Vec<String> {
+        changes.into_iter().map(|c| c.mode).collect()
+    }
 
     thread_local! {
         static SEEN: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
@@ -3768,7 +3861,10 @@ mod tests {
         assert_eq!(w.current_mode(), "Default");
         w.process_event(button(1, true));
         assert_eq!(seen(), ["parent true Native"]);
-        assert_eq!(w.drain_mode_changes(), ["Default", "Child", "Default"]);
+        assert_eq!(
+            modes_of(w.drain_mode_changes()),
+            ["Default", "Child", "Default"]
+        );
     }
 
     #[test]
@@ -3791,6 +3887,72 @@ mod tests {
         assert_eq!(w.current_mode(), "Child");
         w.process_event(button(2, true));
         assert_eq!(seen(), ["child true Native"]);
+    }
+
+    /// 04 S101: Run start is a record with no previous mode and no cause (no pill); a mode
+    /// request a binding makes without a cause is a script's; the Mode box gives its own
+    /// cause; Stop's own change has none.
+    #[test]
+    fn mode_change_records_carry_previous_mode_and_cause() {
+        let p = profile(
+            &[("button", "Default", "1", "r1", "")],
+            &[
+                root("r1", &["s"]),
+                action("s", "switcher", &[("mode", "Child")]),
+            ],
+            MODES,
+        );
+        let mut w = wiring(&p, "Default");
+        let start = w.drain_mode_changes();
+        assert_eq!(start.len(), 1);
+        assert_eq!(
+            (start[0].mode.as_str(), start[0].previous.as_str()),
+            ("Default", "")
+        );
+        assert_eq!(start[0].cause, None);
+        assert!(mode_notice::pill_text(&start[0]).is_none());
+
+        w.process_event(button(1, true));
+        let script = w.drain_mode_changes();
+        assert_eq!(script.len(), 1);
+        assert_eq!(
+            (script[0].previous.as_str(), script[0].mode.as_str()),
+            ("Default", "Child")
+        );
+        assert_eq!(script[0].cause, Some(ModeCause::Script));
+        assert!(!script[0].held);
+
+        w.apply_with_cause(Request::SwitchMode("Other".into()), ModeCause::ModeList);
+        let list = w.drain_mode_changes();
+        assert_eq!(list[0].cause, Some(ModeCause::ModeList));
+        assert_eq!(
+            mode_notice::pill_text(&list[0]).as_deref(),
+            Some("Child → Other · Mode list")
+        );
+
+        w.apply(Request::TemporaryMode("Child".into()));
+        let held = w.drain_mode_changes();
+        assert!(held[0].held);
+        assert_eq!(held[0].cause, None);
+        w.stop();
+        let stop = w.drain_mode_changes();
+        assert_eq!(
+            (stop[0].previous.as_str(), stop[0].mode.as_str()),
+            ("Child", "Other")
+        );
+        assert!(!stop[0].held);
+        assert_eq!(stop[0].cause, None);
+    }
+
+    /// A cause waits only for the next mode request: one that changes nothing uses it up.
+    #[test]
+    fn a_cause_is_used_by_the_next_mode_request_only() {
+        let mut w = wiring(&two_mode_profile(), "Default");
+        w.drain_mode_changes();
+        w.apply_with_cause(Request::SwitchMode("Default".into()), ModeCause::ModeList);
+        assert!(w.drain_mode_changes().is_empty());
+        w.apply(Request::SwitchMode("Child".into()));
+        assert_eq!(w.drain_mode_changes()[0].cause, None);
     }
 
     #[test]
@@ -4893,7 +5055,7 @@ mod tests {
         w.apply(Request::TemporaryMode("Child".into()));
         assert_eq!(seen(), ["w Default>Child true"]);
         w.stop();
-        assert!(w.drain_mode_changes().contains(&"Default".to_owned()));
+        assert!(modes_of(w.drain_mode_changes()).contains(&"Default".to_owned()));
         w.start("Default");
         w.apply(Request::SwitchMode("Child".into()));
         assert!(seen().is_empty());

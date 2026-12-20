@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use gremlin_core::mode_notice::{ModeCause, ModeChange};
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_xml;
 use gremlin_core::sync::lock;
@@ -30,8 +31,9 @@ pub(crate) trait RunEvents: Send + Sync {
     /// `RunControl.runStopped`: Stop ran (also when no Run was going). Main thread.
     fn on_run_stopped(&self);
     /// `ModeManager.mode_changed(name)`: the running mode, or the toolbar's mode while
-    /// stopped, is now `name`. Main thread.
-    fn on_mode_changed(&self, name: &str);
+    /// stopped, is now `change.mode`; the record carries the previous mode, whether a
+    /// Temporary change holds it and its cause (04 S101). Main thread.
+    fn on_mode_changed(&self, change: &ModeChange);
     /// `EventHandler.is_active`: the Run was paused or resumed (Pause, Resume or Toggle
     /// Pause action); the window's footer and the tray follow it (`activityChanged`, 01 S64).
     /// Main thread.
@@ -257,8 +259,11 @@ impl Engine {
                         return;
                     }
                     // `switch_to(Mode(name, current))`; the wiring refuses a mode the
-                    // running profile does not have.
-                    wiring.apply(Request::SwitchMode(name.to_owned()));
+                    // running profile does not have. The pill names the Mode box (04 S102).
+                    wiring.apply_with_cause(
+                        Request::SwitchMode(name.to_owned()),
+                        ModeCause::ModeList,
+                    );
                     self.after_input(wiring)
                 }
                 None => {
@@ -290,10 +295,17 @@ impl Engine {
             );
             return;
         }
-        state.mode = name.to_owned();
+        let previous = std::mem::replace(&mut state.mode, name.to_owned());
         drop(state);
-        let name = name.to_owned();
-        self.tell(move |events| events.on_mode_changed(&name));
+        // Not running: no cause, so no pill (04 S102).
+        let change = ModeChange {
+            mode: name.to_owned(),
+            previous,
+            held: false,
+            cause: None,
+            at_ms: gremlin_core::mode_notice::now_ms(),
+        };
+        self.tell(move |events| events.on_mode_changed(&change));
     }
 
     fn follow_here(&self, snapshot: &str, path: Option<&Path>) {

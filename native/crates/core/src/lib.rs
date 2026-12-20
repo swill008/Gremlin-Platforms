@@ -54,6 +54,7 @@ pub mod log_file; // J1-F: writer of the program log files (Python FileHandler /
 pub mod logical_device; // J2-W7: the Logical Device rows' owner (LogicalStoreOwner)
 pub mod logical_rows; // J2-W7: the Logical Device rows' rules (LogicalRows)
 pub mod logical_store; // J1-E: Logical Device file owner
+pub mod mode_notice; // 04 S101, S102: the mode-change record and its header and pill words
 pub mod module_file_io;
 pub mod module_folders;
 pub mod module_import; // GAP-IMPORT: Import from, its Undo and Start Fresh (gremlin/modules/store.py)
