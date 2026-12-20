@@ -384,7 +384,8 @@ impl Runtime {
     /// Test mode over the fakes (D-RUST-J-TESTMODE: one program): the Qt shell's test mode
     /// and the headless test mode without Qt.
     pub(crate) fn build_test_mode(inputs: TestInputs, options: &Options) -> Result<Runtime> {
-        let mut drivers = Drivers::fakes(&crate::test_mode::VJOY_IDS);
+        crate::test_mode::check_vjoys_env().map_err(engine_failed)?;
+        let mut drivers = Drivers::fakes_with(crate::test_mode::vjoy_specs());
         // `test.clock.set` moves the program clock's wall time too (13 S58).
         if let Some(fakes) = drivers.fakes.as_mut() {
             fakes.program_clock = Some(Arc::clone(&inputs.clock));

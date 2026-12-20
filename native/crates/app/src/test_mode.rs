@@ -33,7 +33,7 @@ use gremlin_drivers::abi::{DeviceSummary, Guid, JoystickInputData};
 use gremlin_drivers::events::{
     event_queue, DriverEvent, EventQueue, EventReceiver, INPUT_AXIS, INPUT_BUTTON, INPUT_HAT,
 };
-use gremlin_drivers::fakes::HATS;
+use gremlin_drivers::fakes::{VJoySpec, HATS};
 use gremlin_drivers::hat::HatDirection as DriverHat;
 use gremlin_drivers::source::JoystickSource;
 use gremlin_drivers::vjoy_output::AXIS_COUNT;
@@ -65,8 +65,46 @@ use crate::scripts;
 pub const FLAG: &str = "--test-api";
 pub const ENV: &str = "GREMLIN_TEST_API";
 
-/// The vJoy devices test mode provides.
+/// The vJoy devices test mode provides when `GREMLIN_TEST_VJOYS` is not set.
 pub const VJOY_IDS: [u32; 1] = [1];
+/// More vJoy devices for test mode (13 S114, D-13-TEST-VJOYS): `id:axes:buttons:hats`, comma
+/// separated, e.g. `1:8:128:1,2:8:52:1`. Read once, at test-mode start.
+pub const VJOYS_ENV: &str = "GREMLIN_TEST_VJOYS";
+
+/// The devices for `env` (the variable's text): none set gives vJoy 1 as always (13 S114).
+pub fn vjoy_specs_from(env: Option<&str>) -> Result<Vec<VJoySpec>, String> {
+    match env.map(str::trim).filter(|text| !text.is_empty()) {
+        None => Ok(VJOY_IDS
+            .iter()
+            .enumerate()
+            .map(|(position, &id)| VJoySpec::default_at(id, position))
+            .collect()),
+        Some(text) => VJoySpec::parse_list(text).map_err(|why| format!("{VJOYS_ENV}: {why}")),
+    }
+}
+
+/// The test-mode vJoy devices, from the environment once; a bad value is refused at start
+/// ([`check_vjoys_env`]) and reads here as the default.
+pub fn vjoy_specs() -> &'static [VJoySpec] {
+    static SPECS: OnceLock<Vec<VJoySpec>> = OnceLock::new();
+    SPECS.get_or_init(|| {
+        let text = std::env::var(VJOYS_ENV).ok();
+        vjoy_specs_from(text.as_deref())
+            .or_else(|_| vjoy_specs_from(None))
+            .unwrap_or_default()
+    })
+}
+
+/// The ids of [`vjoy_specs`].
+pub fn vjoy_ids() -> &'static [u32] {
+    static IDS: OnceLock<Vec<u32>> = OnceLock::new();
+    IDS.get_or_init(|| vjoy_specs().iter().map(|spec| spec.id).collect())
+}
+
+/// Test mode refuses to start on a bad `GREMLIN_TEST_VJOYS` (13 S114).
+pub fn check_vjoys_env() -> Result<(), String> {
+    vjoy_specs_from(std::env::var(VJOYS_ENV).ok().as_deref()).map(|_| ())
+}
 /// The longest a call waits for the input thread (Python `INPUT_WAIT_S`).
 const INPUT_WAIT: Duration = Duration::from_secs(5);
 /// Python's `SETTLE_LIMIT_S`: how long `send_input` waits for playing macros to reach a wait.
@@ -1521,7 +1559,7 @@ impl Engine {
             if !same(&guid_text(&summary.device_guid)) {
                 return false;
             }
-            VJOY_IDS
+            vjoy_ids()
                 .iter()
                 .any(|&id| gremlin_drivers::fakes::vjoy_guid(id) == summary.device_guid)
                 || self.own_pads.as_ref().is_some_and(|pads| {
@@ -5271,6 +5309,28 @@ pub(crate) mod tests {
         assert_eq!(hello["result"]["program_version"], "1.2.3", "{hello}");
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// `GREMLIN_TEST_VJOYS` (13 S114, D-13-TEST-VJOYS): four vJoys with their own counts; unset
+    /// gives vJoy 1 only. Old code had one fixed vJoy and no such list.
+    #[test]
+    fn test_vjoys_list_gives_four_devices_and_default_is_one() {
+        let default = vjoy_specs_from(None).unwrap();
+        assert_eq!(default.iter().map(|s| s.id).collect::<Vec<_>>(), vec![1]);
+        assert_eq!(vjoy_specs_from(Some("  ")).unwrap(), default);
+        let four = vjoy_specs_from(Some("1:8:128:1,2:8:52:1,3:8:52:1,4:8:52:1")).unwrap();
+        assert_eq!(four.len(), 4);
+        let drivers = Drivers::fakes_with(&four);
+        let fakes = drivers.fakes.as_ref().unwrap();
+        assert_eq!(fakes.vjoy.ids(), vec![1, 2, 3, 4]);
+        assert_eq!(fakes.vjoy.button_count(1), 128);
+        assert_eq!(fakes.vjoy.button_count(3), 52);
+        let list = fakes.source.devices();
+        assert_eq!(list.len(), 5, "the Test Stick and four vJoys");
+        assert_eq!(list[1].button_count, 128);
+        assert_eq!(list[4].button_count, 52);
+        let err = vjoy_specs_from(Some("1:9:8:1")).unwrap_err();
+        assert!(err.starts_with(VJOYS_ENV), "{err}");
     }
 
     /// `test.osc_loopback` (13 S55, D-OSC-TEST-LOOPBACK): off by default; on opens the real OSC

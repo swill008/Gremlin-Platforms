@@ -63,6 +63,17 @@ fn vjoy_buttons(position: usize) -> u32 {
     64u32.saturating_sub(8 * u32::try_from(position).unwrap_or(u32::MAX / 8))
 }
 
+/// The default devices for `vjoy_ids` (sorted, no repeats): `VJoySpec::default_at` by position.
+fn default_specs(vjoy_ids: &[u32]) -> Vec<VJoySpec> {
+    let mut ids = vjoy_ids.to_vec();
+    ids.sort_unstable();
+    ids.dedup();
+    ids.iter()
+        .enumerate()
+        .map(|(position, &id)| VJoySpec::default_at(id, position))
+        .collect()
+}
+
 /// Python `_summary`.
 fn summary(
     name: &str,
@@ -70,6 +81,20 @@ fn summary(
     is_virtual: bool,
     joystick_id: u32,
     buttons: u32,
+) -> DeviceSummary {
+    let axes = if is_virtual { 8 } else { 6 };
+    summary_with(name, guid, is_virtual, joystick_id, buttons, axes, HATS)
+}
+
+/// [`summary`] with the axis and hat counts given (`test mode` vJoy devices, 13 S114).
+fn summary_with(
+    name: &str,
+    guid: Guid,
+    is_virtual: bool,
+    joystick_id: u32,
+    buttons: u32,
+    axes: u32,
+    hats: u32,
 ) -> DeviceSummary {
     let mut text = [0 as c_char; 260];
     for (slot, byte) in text.iter_mut().zip(name.bytes().take(259)) {
@@ -105,9 +130,9 @@ fn summary(
         product_id: if is_virtual { 0xBEAD } else { 0x0001 },
         joystick_id,
         name: text,
-        axis_count: if is_virtual { 8 } else { 6 },
+        axis_count: axes,
         button_count: buttons,
-        hat_count: HATS,
+        hat_count: hats,
         axis_map: layout.map(|(linear_index, axis_index)| AxisMap {
             linear_index,
             axis_index,
@@ -125,6 +150,73 @@ pub fn stick_axis_raw(value: f64) -> i32 {
     };
     // In -32768..=32767 after the clamp.
     raw.round_ties_even() as i32
+}
+
+/// One fake vJoy device (13 S114): its id and how many axes, buttons and hats it has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VJoySpec {
+    pub id: u32,
+    pub axes: u32,
+    pub buttons: u32,
+    pub hats: u32,
+}
+
+impl VJoySpec {
+    /// The default device at 0-based `position`: 8 axes, 64 buttons (8 fewer each next one), 2 hats.
+    pub fn default_at(id: u32, position: usize) -> Self {
+        Self {
+            id,
+            axes: AXIS_COUNT,
+            buttons: vjoy_buttons(position),
+            hats: HATS,
+        }
+    }
+
+    /// `id:axes:buttons:hats` for each device, comma separated (`GREMLIN_TEST_VJOYS`, 13 S114).
+    /// Ids 1-16 and not repeated, axes 0-8, buttons 0-128, hats 0-4.
+    pub fn parse_list(text: &str) -> Result<Vec<Self>, String> {
+        let mut specs: Vec<Self> = Vec::new();
+        for item in text.split(',').map(str::trim).filter(|i| !i.is_empty()) {
+            let parts: Vec<&str> = item.split(':').map(str::trim).collect();
+            let [id, axes, buttons, hats] = parts[..] else {
+                return Err(format!("'{item}' is not id:axes:buttons:hats"));
+            };
+            let number = |t: &str, name: &str| {
+                t.parse::<u32>()
+                    .map_err(|_| format!("'{item}': {name} '{t}' is not a number"))
+            };
+            let spec = Self {
+                id: number(id, "id")?,
+                axes: number(axes, "axes")?,
+                buttons: number(buttons, "buttons")?,
+                hats: number(hats, "hats")?,
+            };
+            spec.check()?;
+            if specs.iter().any(|other| other.id == spec.id) {
+                return Err(format!("vJoy {} is listed twice", spec.id));
+            }
+            specs.push(spec);
+        }
+        if specs.is_empty() {
+            return Err("no vJoy device listed".to_string());
+        }
+        specs.sort_by_key(|spec| spec.id);
+        Ok(specs)
+    }
+
+    /// The ranges `parse_list` keeps to.
+    pub fn check(&self) -> Result<(), String> {
+        if !(1..=16).contains(&self.id) {
+            return Err(format!("vJoy id {} is outside 1-16", self.id));
+        }
+        if self.axes > 8 || self.buttons > 128 || self.hats > 4 {
+            return Err(format!(
+                "vJoy {}: axes 0-8, buttons 0-128 and hats 0-4 are the limits",
+                self.id
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// dill with one "Test Stick" and, when asked, the fake vJoy devices (Python `FakeDill`).
@@ -152,18 +244,26 @@ impl FakeJoystickSource {
 
     /// The stick, then a "vJoy Device" per id in `vjoy_ids` (sorted).
     pub fn with_vjoy(vjoy_ids: &[u32]) -> Self {
-        let mut ids = vjoy_ids.to_vec();
-        ids.sort_unstable();
-        ids.dedup();
+        Self::with_vjoy_specs(&default_specs(vjoy_ids))
+    }
+
+    /// The stick, then a "vJoy Device" for each of `specs` (sorted by id) with its own
+    /// axis, button and hat counts (13 S114).
+    pub fn with_vjoy_specs(specs: &[VJoySpec]) -> Self {
+        let mut specs = specs.to_vec();
+        specs.sort_by_key(|spec| spec.id);
+        specs.dedup_by_key(|spec| spec.id);
         let mut devices = vec![summary(STICK_NAME, stick_guid(), false, 0, 64)];
-        for (position, &vjoy_id) in ids.iter().enumerate() {
+        for (position, spec) in specs.iter().enumerate() {
             let joystick_id = u32::try_from(position).unwrap_or(u32::MAX - 1) + 1;
-            devices.push(summary(
+            devices.push(summary_with(
                 VJOY_NAME,
-                vjoy_guid(vjoy_id),
+                vjoy_guid(spec.id),
                 true,
                 joystick_id,
-                vjoy_buttons(position),
+                spec.buttons,
+                spec.axes,
+                spec.hats,
             ));
         }
         Self {
@@ -293,6 +393,9 @@ struct FakeDevice {
     /// The driver fails: it can't be opened and refuses every write.
     failing: bool,
     buttons: u32,
+    /// Axes and hats the device has (13 S114).
+    axis_count: u32,
+    hat_count: u32,
     /// Axis number to raw value.
     axes: BTreeMap<u32, i32>,
     pressed: BTreeMap<u32, bool>,
@@ -303,9 +406,9 @@ struct FakeDevice {
 impl FakeDevice {
     fn rest(&mut self) {
         let centre = (VJOY_AXIS_MAX + 1) / 2;
-        self.axes = (1..=AXIS_COUNT).map(|n| (n, centre)).collect();
+        self.axes = (1..=self.axis_count).map(|n| (n, centre)).collect();
         self.pressed.clear();
-        self.hats = (1..=HATS).map(|h| (h, -1)).collect();
+        self.hats = (1..=self.hat_count).map(|h| (h, -1)).collect();
     }
 
     fn read(&self) -> VJoyDeviceState {
@@ -341,19 +444,25 @@ pub struct FakeVJoy {
 
 impl FakeVJoy {
     pub fn new(vjoy_ids: &[u32]) -> Self {
-        let mut ids = vjoy_ids.to_vec();
-        ids.sort_unstable();
-        ids.dedup();
-        let devices = ids
+        Self::with_specs(&default_specs(vjoy_ids))
+    }
+
+    /// One device for each of `specs`, with its own axis, button and hat counts (13 S114).
+    pub fn with_specs(specs: &[VJoySpec]) -> Self {
+        let mut specs = specs.to_vec();
+        specs.sort_by_key(|spec| spec.id);
+        specs.dedup_by_key(|spec| spec.id);
+        let devices = specs
             .iter()
-            .enumerate()
-            .map(|(position, &id)| {
+            .map(|spec| {
                 let mut device = FakeDevice {
-                    buttons: vjoy_buttons(position),
+                    buttons: spec.buttons,
+                    axis_count: spec.axes,
+                    hat_count: spec.hats,
                     ..FakeDevice::default()
                 };
                 device.rest();
-                (id, device)
+                (spec.id, device)
             })
             .collect();
         Self {
@@ -826,6 +935,32 @@ mod tests {
         vjoy.reset();
         let state = vjoy.state(1).unwrap();
         assert!(state.owned && state.buttons.is_empty());
+    }
+
+    /// 13 S114: `id:axes:buttons:hats` lists build devices with their own counts; bad ones refuse.
+    #[test]
+    fn vjoy_specs_give_each_device_its_own_counts() {
+        let specs = VJoySpec::parse_list("1:8:128:1, 2:8:52:1,3:6:32:0,4:4:16:4").unwrap();
+        assert_eq!(specs.len(), 4);
+        let source = FakeJoystickSource::with_vjoy_specs(&specs);
+        let list = source.devices();
+        assert_eq!(list.len(), 5, "the stick and four vJoys");
+        assert_eq!(
+            list[1..]
+                .iter()
+                .map(|d| (d.axis_count, d.button_count, d.hat_count))
+                .collect::<Vec<_>>(),
+            vec![(8, 128, 1), (8, 52, 1), (6, 32, 0), (4, 16, 4)]
+        );
+        let vjoy = FakeVJoy::with_specs(&specs);
+        assert_eq!(vjoy.ids(), vec![1, 2, 3, 4]);
+        assert_eq!(vjoy.button_count(2), 52);
+        vjoy.acquire(4).unwrap();
+        assert_eq!(vjoy.state(4).unwrap().axes.len(), 4);
+        assert_eq!(vjoy.state(3).unwrap().hats.len(), 0);
+        for bad in ["", "1:8:128", "0:8:8:1", "17:8:8:1", "1:9:8:1", "1:8:129:1", "1:8:8:5", "1:8:8:1,1:8:8:1", "a:8:8:1"] {
+            assert!(VJoySpec::parse_list(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]
