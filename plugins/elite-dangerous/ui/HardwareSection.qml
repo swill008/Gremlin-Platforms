@@ -8,8 +8,8 @@
 //   HardwareSection { devices: [...]; myDevices: [...]; own: false; picks: ({})
 //                     onSwapChosen: (key, swap) => ...; onResetToDefault: ...; onApply: ... }
 //
-// devices   [{key, name, commands, kind, perArea?, target?, default?, isDefault?, swap?, auto?}]
-//           (plugin `hardware`; `swap` is the imported choice, `target`/`default` the own ones)
+// devices   [{key, name, commands, kind, perArea, target, default, isDefault}]
+//           (plugin `hardware`: `target` is the current choice, `default` what Reset gives)
 // myDevices [{guid, name, vid, pid, plugged}]                                   (bridge `devices`)
 // own       true for your own keybinds: shows Reset to Default and Apply (nothing is written until
 //           Apply); false for imported keybinds: each choice is kept at once for Make Active.
@@ -88,7 +88,7 @@ ColumnLayout {
             return picked
         if (own)
             return line.target || line.default || null
-        return line.swap || line.default || null
+        return line.target || line.default || null
     }
 
     function _indexOf(line) {
