@@ -787,9 +787,273 @@ ApplicationWindow {
 
     property bool _filesUndo: false
 
-    Component.onCompleted: reloadAll()
+    // The window's actions (13 S126, 15 S42): one list the controls and action.run share.
+    // A control's click calls act(id, args), which runs the declared action's own function.
+    property string _actions: ""
+    readonly property string _idp: "plugin.eliteDangerous."
+    function act(id, args) {
+        return Commands.runOwn(_actions, _idp + id, args || ({}))
+    }
+
+    Component.onCompleted: {
+        _actions = Commands.openWindow(_root, "plugin.eliteDangerous")
+        Commands.defineActions(_actions, _declare())
+        reloadAll()
+    }
+    onClosing: Commands.closeWindow(_actions)
+    Component.onDestruction: Commands.closeWindow(_actions)
     // Leaving the window without Apply: the folder fields show the saved values again.
     onVisibleChanged: if (!visible) _revertFolderFields()
+
+    // ---- Actions (13 S119-S126, 15 S42) ------------------------------------------------------
+    // Every acting control names one of these with `actionId`; its click calls act(id, args),
+    // which runs the function here, so a click and an API call cannot drift.
+    function _cmdRows() {
+        var out = []
+        var groups = _lists[area] || []
+        for (var gi = 0; gi < groups.length; gi++)
+            for (var ci = 0; ci < groups[gi].commands.length; ci++)
+                out.push({ cmd: groups[gi].commands[ci], group: groups[gi].name })
+        return out
+    }
+
+    // The command row with this shown name (or id), matched without case; null when none.
+    function _cmdByRow(row) {
+        var key = String(row || "").toLowerCase()
+        var rows = _cmdRows()
+        for (var i = 0; i < rows.length; i++)
+            if (String(rows[i].cmd.name).toLowerCase() === key || rows[i].cmd.id === row)
+                return rows[i]
+        return null
+    }
+
+    function _cmdNames() {
+        return _cmdRows().map(function (r) { return r.cmd.name })
+    }
+
+    function _groupNames() {
+        return (_lists[area] || []).map(function (g) { return g.name })
+    }
+
+    function _tabNames() {
+        return _tabModel.map(function (t) { return t.name })
+    }
+
+    function _rowArg(about, choices) {
+        return [{ name: "row", type: "choice", required: true, about: about, choices: choices }]
+    }
+
+    function _declare() {
+        var P = _idp
+        var noRun = qsTr("The profile is running. Stop it first.")
+        var needCmd = function (a) { return _cmdByRow(a.row) !== null }
+        var cmdWhy = qsTr("No command with that name in this tab.")
+        var cmdArg = _rowArg(qsTr("The command's shown name."), function () { return _cmdNames() })
+        var cmdRow = function (a) { return _cmdByRow(a.row).cmd }
+        return [
+            { id: P + "import.keybinds", text: qsTr("Import Keybinds…"),
+              args: [{ name: "path", type: "string", required: false,
+                       about: qsTr("A keybinds file to import; without it the file picker opens.") }],
+              run: function (a) { if (a.path) importKeybinds(a.path); else _importPick.open() } },
+            { id: P + "make.active", text: qsTr("Make Active"),
+              enabled: function () { return !!_kbItem() && !_kbItem().active && !_filesBusy },
+              reason: function () { return qsTr("These keybinds are already active, or Elite's files are busy.") },
+              run: function () { makeActive() } },
+            { id: P + "undo.files", text: qsTr("Undo in Elite"), undoable: true,
+              enabled: function () { return _filesUndo && !_filesBusy },
+              reason: function () { return qsTr("There is no change to Elite's files to undo.") },
+              run: function () { undoFiles() } },
+            { id: P + "tab.select", text: qsTr("Tab"),
+              args: _rowArg(qsTr("The tab's shown name."), function () { return _tabNames() }),
+              run: function (a) {
+                  var n = _tabNames().map(function (x) { return x.toLowerCase() }).indexOf(String(a.row).toLowerCase())
+                  if (n >= 0) _tabs.currentIndex = n } },
+            { id: P + "compare.onlyDifferences", text: qsTr("Only Differences"),
+              args: [{ name: "value", type: "bool", required: true, about: qsTr("On or off.") }],
+              checked: function () { return _compareOnlyDiff },
+              run: function (a) { _compareOnlyDiff = !!a.value; _loadCompare() } },
+            { id: P + "filter.notBound", text: qsTr("Not bound"),
+              args: [{ name: "value", type: "bool", required: true, about: qsTr("On or off.") }],
+              checked: function () { return _notBound },
+              run: function (a) { _notBound = !!a.value; rebuild() } },
+            { id: P + "groups.openAll", text: qsTr("Open All"), run: function () { setAll(true) } },
+            { id: P + "groups.closeAll", text: qsTr("Close All"), run: function () { setAll(false) } },
+            { id: P + "group.toggle", text: qsTr("Open or close a group"),
+              args: _rowArg(qsTr("The group's shown name."), function () { return _groupNames() }),
+              run: function (a) { toggleGroup(a.row) } },
+            { id: P + "group.closeOthers", text: qsTr("Close Other Groups"),
+              args: _rowArg(qsTr("The group to leave open."), function () { return _groupNames() }),
+              run: function (a) { _doGroupAction("close-others", a.row) } },
+            { id: P + "command.select", text: qsTr("Select Command"), args: cmdArg,
+              enabled: needCmd, reason: function () { return cmdWhy },
+              run: function (a) { var r = _cmdByRow(a.row); pick(JSON.stringify(r.cmd), r.group) } },
+            { id: P + "command.map", text: qsTr("Map to Control…"), args: cmdArg,
+              enabled: needCmd, reason: function () { return cmdWhy },
+              run: function (a) { var r = _cmdByRow(a.row); _menuCmd = r.cmd; _doCmdAction("bind", r.cmd, r.group) } },
+            { id: P + "command.findUses", text: qsTr("Find uses…"), args: cmdArg,
+              enabled: needCmd, reason: function () { return cmdWhy },
+              run: function (a) { var r = _cmdByRow(a.row); _doCmdAction("find", r.cmd, r.group) } },
+            { id: P + "command.goTo", text: qsTr("Go to Binding"), args: cmdArg,
+              enabled: function (a) { return needCmd(a) && !!_linkedIds()[_cmdByRow(a.row).cmd.id] },
+              reason: function () { return qsTr("This command is not mapped yet.") },
+              run: function (a) { var r = _cmdByRow(a.row); _doCmdAction("goto", r.cmd, r.group) } },
+            { id: P + "command.removeBinding", text: qsTr("Remove Binding"), args: cmdArg,
+              destructive: true, undoable: true,
+              enabled: function (a) { return needCmd(a) && !!_linkedIds()[_cmdByRow(a.row).cmd.id] },
+              reason: function () { return qsTr("This command is not mapped yet.") },
+              run: function (a) { var r = _cmdByRow(a.row); _doCmdAction("remove", r.cmd, r.group) } },
+            { id: P + "command.copyName", text: qsTr("Copy Name"), args: cmdArg,
+              enabled: needCmd, reason: function () { return cmdWhy },
+              run: function (a) { var r = _cmdByRow(a.row); _doCmdAction("copy-name", r.cmd, r.group) } },
+            { id: P + "command.copyKey", text: qsTr("Copy Key"), args: cmdArg,
+              enabled: needCmd, reason: function () { return cmdWhy },
+              run: function (a) { var r = _cmdByRow(a.row); _doCmdAction("copy-key", r.cmd, r.group) } },
+            { id: P + "command.rebind", text: qsTr("Rebind in Elite…"), args: cmdArg,
+              destructive: true, undoable: true,
+              enabled: needCmd, reason: function () { return cmdWhy },
+              run: function (a) { var r = _cmdByRow(a.row); _doCmdAction("rebind", r.cmd, r.group) } },
+            { id: P + "press.control", text: qsTr("Press to Bind Control"),
+              enabled: function () { return !plugin.profileRunning },
+              reason: function () { return qsTr("The profile is running. Stop it to press a control.") },
+              run: function () { startPress("map") } },
+            { id: P + "preview.addBeside", text: qsTr("Add beside what it does now"),
+              run: function () { _replace = false; applyPreview() } },
+            { id: P + "preview.replace", text: qsTr("Replace what it does now"),
+              run: function () { _replace = true; applyPreview() } },
+            { id: P + "map", text: qsTr("Map to Control"),
+              enabled: function () {
+                  return !!_request && !!_preview && !_preview.refused && !plugin.profileRunning
+                      && (!_inUse || _inUseOk) },
+              reason: function () {
+                  return plugin.profileRunning ? noRun : !_control ? qsTr("Bind a control first.")
+                      : (_preview && _preview.refused) || qsTr("Pick a command and bind a control first.") },
+              run: function () { map() } },
+            { id: P + "undo", text: qsTr("Undo"), undoable: true,
+              enabled: function () { return plugin.canUndo && !plugin.profileRunning },
+              reason: function () { return plugin.profileRunning ? noRun : qsTr("Nothing to undo yet.") },
+              run: function () { undo() } },
+            { id: P + "inUse.map.useAnyway", text: qsTr("Use Anyway"), run: function () { _inUseOk = true } },
+            { id: P + "inUse.map.changeMine", text: qsTr("Change Mine"), run: function () { changeMine("map") } },
+            { id: P + "inUse.map.changeOther", text: qsTr("Change the other command"),
+              run: function () { changeOther("map") } },
+            { id: P + "inUse.rebind.useAnyway", text: qsTr("Use Anyway"), run: function () { _doRebind() } },
+            { id: P + "inUse.rebind.changeMine", text: qsTr("Change Mine"), run: function () { changeMine("rebind") } },
+            { id: P + "inUse.rebind.changeOther", text: qsTr("Change the other command"),
+              run: function () { changeOther("rebind") } },
+            { id: P + "order.check", text: qsTr("Check"),
+              args: _rowArg(qsTr("The Elite vJoy device, as shown (Elite's vJoy 1)."), function () {
+                  return (_order.devices || []).map(function (d) { return qsTr("Elite's vJoy %1").arg(d.eliteIndex + 1) }) }),
+              enabled: function () { return !plugin.profileRunning },
+              reason: function () { return noRun },
+              run: function (a) {
+                  var d = _order.devices || []
+                  for (var i = 0; i < d.length; i++)
+                      if (qsTr("Elite's vJoy %1").arg(d[i].eliteIndex + 1).toLowerCase() === String(a.row).toLowerCase()) {
+                          _check = null; startPress("order:" + i); return }
+              } },
+            { id: P + "folder.use", text: qsTr("Use This Folder"),
+              args: [{ name: "path", type: "string", required: true, about: qsTr("The bindings folder.") }],
+              run: function (a) { ask("set_settings", { bindingsFolder: a.path }, "set_settings", "folder") } },
+            { id: P + "folder.readAgain", text: qsTr("Read Again"), run: function () { reloadAll() } },
+            { id: P + "folder.open", text: qsTr("Open Folder"),
+              enabled: function () { return _folderOpenPath(false).length > 0 && plugin.pathExists(_folderOpenPath(false)) },
+              reason: function () { return qsTr("The folder does not exist.") },
+              run: function () { _openFolder(_folderOpenPath(false)) } },
+            { id: P + "game.use", text: qsTr("Use This Game Folder"),
+              args: [{ name: "path", type: "string", required: true, about: qsTr("Elite's game folder.") }],
+              run: function (a) { ask("set_settings", { gameFolder: a.path }, "set_settings", "game") } },
+            { id: P + "game.open", text: qsTr("Open Folder"),
+              enabled: function () { return _folderOpenPath(true).length > 0 && plugin.pathExists(_folderOpenPath(true)) },
+              reason: function () { return qsTr("The folder does not exist.") },
+              run: function () { _openFolder(_folderOpenPath(true)) } },
+            { id: P + "watch", text: qsTr("Watch Elite's keybinds in the background"),
+              args: [{ name: "value", type: "bool", required: true, about: qsTr("On or off.") }],
+              checked: function () { return _settings.watch !== false },
+              run: function (a) {
+                  var s = _settings
+                  s.watch = !!a.value
+                  _settings = s
+                  askQuiet("save_settings", { watch: !!a.value }, "saved") } },
+            { id: P + "update", text: qsTr("Update"),
+              args: _rowArg(qsTr("The changed command's shown name."), function () { return _changed.map(function (c) { return c.name }) }),
+              enabled: function () { return !plugin.profileRunning },
+              reason: function () { return noRun },
+              run: function (a) {
+                  for (var i = 0; i < _changed.length; i++)
+                      if (String(_changed[i].name).toLowerCase() === String(a.row).toLowerCase()) { updateOne(_changed[i]); return } } },
+            { id: P + "update.all", text: qsTr("Update All"),
+              enabled: function () { return !plugin.profileRunning && _changed.length > 0 },
+              reason: function () { return plugin.profileRunning ? noRun : qsTr("Nothing changed in Elite.") },
+              run: function () { updateAll() } },
+            { id: P + "snapshot.restore", text: qsTr("Restore"), destructive: true, undoable: true,
+              args: _rowArg(qsTr("The snapshot's shown date, or its name."), function () { return _snapshots.map(function (s) { return s.when }) }),
+              enabled: function () { return !_filesBusy },
+              reason: function () { return qsTr("Elite's files are busy.") },
+              run: function (a) {
+                  for (var i = 0; i < _snapshots.length; i++)
+                      if (_snapshots[i].name === a.row || _snapshots[i].when === a.row) {
+                          ask("restore_plan", { name: _snapshots[i].name }, "snapshotplan"); return } } },
+            { id: P + "move.apply", text: qsTr("Apply"),
+              enabled: function () { return !!_movePlan && (_movePlan.files || []).length > 0 && !_filesBusy },
+              reason: function () { return qsTr("There is no move to apply.") },
+              run: function () { _doMove() } },
+            { id: P + "move.cancel", text: qsTr("Cancel"), run: function () { _movePopup.close() } },
+            { id: P + "findUses.goTo", text: qsTr("Go to Binding"),
+              args: _rowArg(qsTr("The binding as shown: device, input, mode."), function () {
+                  return _findUses.rows.map(function (b) { return _findUses.rowText(b) }) }),
+              enabled: function () { return _findUses.opened },
+              reason: function () { return qsTr("Open Find uses first.") },
+              run: function (a) {
+                  for (var i = 0; i < _findUses.rows.length; i++)
+                      if (_findUses.rowText(_findUses.rows[i]) === a.row) {
+                          plugin.goToBinding(JSON.stringify(_findUses.rows[i])); _findUses.close(); return } } },
+            { id: P + "findUses.close", text: qsTr("Close"), run: function () { _findUses.close() } },
+            { id: P + "missing.details", text: qsTr("Details…"), run: function () { _missingBox.showDetails() } },
+            { id: P + "missing.close", text: qsTr("Close"), run: function () { _missingBox.hideDetails() } },
+            { id: P + "hardware.reset", text: qsTr("Reset to Default"),
+              enabled: function () { return _hardwareBox.offDefault },
+              reason: function () { return qsTr("The hardware is already at its default.") },
+              run: function () { _hwPicks = ({}) } },
+            { id: P + "hardware.apply", text: qsTr("Apply"),
+              enabled: function () { return _hardwareBox.dirty },
+              reason: function () { return qsTr("Change a hardware choice first.") },
+              run: function () { applyHardware() } },
+            { id: P + "conflict.goTo", text: qsTr("Go to"),
+              args: _rowArg(qsTr("A command in a conflict, by shown name."), function () { return _conflictCmdNames() }),
+              run: function (a) { goToCommand(_conflictId(a.row)) } },
+            { id: P + "conflict.change", text: qsTr("Change"),
+              args: _rowArg(qsTr("A command in a conflict, by shown name."), function () { return _conflictCmdNames() }),
+              run: function (a) { changeConflict(_conflictId(a.row)) } },
+            { id: P + "conflict.keepBoth", text: qsTr("Keep Both"),
+              args: _rowArg(qsTr("The pair as shown: first command / second command."), function () { return _conflictsView.pairNames() }),
+              run: function (a) { _conflictsView.keepBoth(a.row) } }
+        ]
+    }
+
+    function _folderOpenPath(game) {
+        return game ? _folderPath(_gameField, _settings.detectedGame)
+                    : _folderPath(_folderField, _settings.bindingsFolder || _settings.standardFolder)
+    }
+
+    function _conflictCmdNames() {
+        var out = []
+        for (var i = 0; i < _conflicts.length; i++) {
+            if (_conflicts[i].a) out.push(_conflicts[i].a.name)
+            if (_conflicts[i].b) out.push(_conflicts[i].b.name)
+        }
+        return out
+    }
+
+    // A conflicting command's id from its shown name (or its id).
+    function _conflictId(row) {
+        var key = String(row).toLowerCase()
+        for (var i = 0; i < _conflicts.length; i++)
+            for (var side = 0; side < 2; side++) {
+                var c = side === 0 ? _conflicts[i].a : _conflicts[i].b
+                if (c && (c.command === row || String(c.name).toLowerCase() === key)) return c.command
+            }
+        return ""
+    }
 
     function _revertFolderFields() {
         _folderField.edited = false
@@ -1104,7 +1368,23 @@ ApplicationWindow {
         _clip.text = ""
     }
 
+    // The context menus' choices run the same actions as the buttons (menu key -> action id).
     function _cmdAction(action, cmd, group) {
+        var ids = { "bind": "command.map", "find": "command.findUses", "goto": "command.goTo",
+                    "remove": "command.removeBinding", "copy-name": "command.copyName",
+                    "copy-key": "command.copyKey", "rebind": "command.rebind", "undo": "undo" }
+        if (action === "undo") act("undo")
+        else if (ids[action] && cmd) act(ids[action], { row: cmd.name })
+    }
+
+    function _groupAction(action, group) {
+        var ids = { "open-all": "groups.openAll", "close-all": "groups.closeAll",
+                    "close-others": "group.closeOthers" }
+        if (action === "close-others") act(ids[action], { row: group })
+        else act(ids[action])
+    }
+
+    function _doCmdAction(action, cmd, group) {
         if (!cmd) return
         if (action === "bind") {
             pick(JSON.stringify(cmd), group)
@@ -1131,7 +1411,7 @@ ApplicationWindow {
         }
     }
 
-    function _groupAction(action, group) {
+    function _doGroupAction(action, group) {
         if (action === "open-all") {
             setAll(true)
         } else if (action === "close-all") {
@@ -1378,20 +1658,23 @@ ApplicationWindow {
                     }
                     Button {
                         objectName: "eliteImportKeybinds"
+                        actionId: "plugin.eliteDangerous.import.keybinds"
                         text: qsTr("Import Keybinds…")
-                        onClicked: _importPick.open()
+                        onClicked: _root.act("import.keybinds")
                     }
                     Button {
                         objectName: "eliteMakeActive"
+                        actionId: "plugin.eliteDangerous.make.active"
                         text: qsTr("Make Active")
                         enabled: !!_root._kbItem() && !_root._kbItem().active && !_root._filesBusy
-                        onClicked: _root.makeActive()
+                        onClicked: _root.act("make.active")
                     }
                     Button {
                         objectName: "eliteUndoFiles"
+                        actionId: "plugin.eliteDangerous.undo.files"
                         text: qsTr("Undo in Elite")
                         enabled: _root._filesUndo && !_root._filesBusy
-                        onClicked: _root.undoFiles()
+                        onClicked: _root.act("undo.files")
                     }
                     // Only when the keybinds on show are not the ones Elite uses.
                     Label {
@@ -1413,6 +1696,7 @@ ApplicationWindow {
                 // One Hardware section for every keybinds (imported: their hardware to yours,
                 // kept for Make Active; your own: Reset to Default and Apply).
                 HardwareSection {
+                    id: _hardwareBox
                     Layout.fillWidth: true
                     own: !_root._imported()
                     devices: _root._hardware.devices || []
@@ -1425,8 +1709,8 @@ ApplicationWindow {
                         else
                             _root.pickHardware(key, swap)
                     }
-                    onResetToDefault: _root._hwPicks = ({})
-                    onApply: _root.applyHardware()
+                    onResetToDefault: _root.act("hardware.reset")
+                    onApply: _root.act("hardware.apply")
                 }
             }
 
@@ -1461,7 +1745,10 @@ ApplicationWindow {
                             delegate: TabButton {
                                 required property var modelData
                                 objectName: modelData.id === "compare" ? "eliteCompareTab"
-                                    : modelData.id === "conflicts" ? "eliteConflictsTab" : ""
+                                    : modelData.id === "conflicts" ? "eliteConflictsTab"
+                                    : "eliteTab_" + modelData.id
+                                actionId: "plugin.eliteDangerous.tab.select"
+                                onClicked: _root.act("tab.select", { row: modelData.name })
                                 text: modelData.id === "compare" ? qsTr("Compare")
                                     : modelData.id === "conflicts"
                                         ? qsTr("Conflicts") + (_root._conflictCount ? "  " + _root._conflictCount : "")
@@ -1490,9 +1777,11 @@ ApplicationWindow {
                             }
                         }
                         CheckBox {
+                            objectName: "eliteOnlyDifferences"
+                            actionId: "plugin.eliteDangerous.compare.onlyDifferences"
                             text: qsTr("Only Differences")
                             checked: _root._compareOnlyDiff
-                            onToggled: { _root._compareOnlyDiff = checked; _root._loadCompare() }
+                            onToggled: _root.act("compare.onlyDifferences", { value: checked })
                         }
                     }
                     CompareView {
@@ -1515,8 +1804,9 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.dp(520)
                         pairs: _root._conflicts
-                        onGoTo: function (commandId) { _root.goToCommand(commandId) }
-                        onChange: function (commandId) { _root.changeConflict(commandId) }
+                        id: _conflictsView
+                        onGoTo: function (commandId) { _root.act("conflict.goTo", { row: commandId }) }
+                        onChange: function (commandId) { _root.act("conflict.change", { row: commandId }) }
                     }
                     RowLayout {
                         visible: _root._commandsTab
@@ -1534,11 +1824,22 @@ ApplicationWindow {
                             objectName: "eliteNotBound"
                             text: qsTr("Not bound") + (_root._unboundCounts[_root.area] !== undefined
                                 ? "  " + _root._unboundCounts[_root.area] : "")
+                            actionId: "plugin.eliteDangerous.filter.notBound"
                             checked: _root._notBound
-                            onToggled: { _root._notBound = checked; _root.rebuild() }
+                            onToggled: _root.act("filter.notBound", { value: checked })
                         }
-                        Button { text: qsTr("Open All"); onClicked: _root.setAll(true) }
-                        Button { text: qsTr("Close All"); onClicked: _root.setAll(false) }
+                        Button {
+                            objectName: "eliteOpenAll"
+                            actionId: "plugin.eliteDangerous.groups.openAll"
+                            text: qsTr("Open All")
+                            onClicked: _root.act("groups.openAll")
+                        }
+                        Button {
+                            objectName: "eliteCloseAll"
+                            actionId: "plugin.eliteDangerous.groups.closeAll"
+                            text: qsTr("Close All")
+                            onClicked: _root.act("groups.closeAll")
+                        }
                     }
                     Rectangle {
                         visible: _root._commandsTab
@@ -1619,6 +1920,8 @@ ApplicationWindow {
                                 }
                                 MouseArea {
                                     anchors.fill: parent
+                                    objectName: "eliteGroupHeader"
+                                    property string actionId: "plugin.eliteDangerous.group.toggle"
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     onClicked: function (mouse) {
                                         if (mouse.button === Qt.RightButton) {
@@ -1627,7 +1930,7 @@ ApplicationWindow {
                                             _groupMenu.heading = true
                                             _groupMenu.openAt(_head, mouse.x, mouse.y)
                                         } else {
-                                            _root.toggleGroup(_head.section)
+                                            _root.act("group.toggle", { row: _head.section })
                                         }
                                     }
                                 }
@@ -1718,9 +2021,11 @@ ApplicationWindow {
                                 }
                                 MouseArea {
                                     anchors.fill: parent
+                                    objectName: "eliteCommandRow"
+                                    property string actionId: "plugin.eliteDangerous.command.select"
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     onClicked: function (mouse) {
-                                        _root.pick(_rowItem.json, _rowItem.group)
+                                        _root.act("command.select", { row: _rowItem.cmd ? _rowItem.cmd.name : "" })
                                         if (mouse.button === Qt.RightButton) {
                                             _root._menuCmd = _rowItem.cmd
                                             _root._menuGroup = _rowItem.group
@@ -1815,9 +2120,10 @@ ApplicationWindow {
                             Button {
                                 id: _pressButton
                                 objectName: "elitePressControl"
+                                actionId: "plugin.eliteDangerous.press.control"
                                 text: qsTr("Press to Bind Control")
                                 enabled: !plugin.profileRunning
-                                onClicked: _root.startPress("map")
+                                onClicked: _root.act("press.control")
                                 ToolTip.visible: hovered && plugin.profileRunning
                                 ToolTip.text: qsTr("The profile is running. Stop it to press a control.")
                             }
@@ -1916,29 +2222,34 @@ ApplicationWindow {
                             commandName: _root._inUse && _root._inUse.used.length ? _root._inUse.used[0].name : ""
                             controlText: _root._inUse && _root._inUse.used.length
                                 ? (_root._inUse.used[0].control || "") : ""
-                            onUseAnyway: _root._inUseOk = true
-                            onChangeMine: _root.changeMine("map")
-                            onChangeOther: _root.changeOther("map")
+                            actionPrefix: "inUse.map"
+                            onUseAnyway: _root.act("inUse.map.useAnyway")
+                            onChangeMine: _root.act("inUse.map.changeMine")
+                            onChangeOther: _root.act("inUse.map.changeOther")
                         }
                         ColumnLayout {
                             visible: !!_root._preview && !!_root._preview.now
                             spacing: 0
                             RadioButton {
+                                objectName: "eliteAddBeside"
+                                actionId: "plugin.eliteDangerous.preview.addBeside"
                                 text: qsTr("Add beside what it does now")
                                 checked: !_root._replace
-                                onClicked: { _root._replace = false; _root.applyPreview() }
+                                onClicked: _root.act("preview.addBeside")
                             }
                             RadioButton {
+                                objectName: "eliteReplace"
+                                actionId: "plugin.eliteDangerous.preview.replace"
                                 text: qsTr("Replace what it does now")
                                 checked: _root._replace
-                                onClicked: { _root._replace = true; _root.applyPreview() }
+                                onClicked: _root.act("preview.replace")
                             }
                         }
 
                         LibraryButtons {
                             Layout.fillWidth: true
                             items: [
-                                { id: "map", text: qsTr("Map to Control"), kind: "main",
+                                { id: "map", text: qsTr("Map to Control"), kind: "main", actionId: "plugin.eliteDangerous.map",
                                   enabled: !!_root._request && !!_root._preview
                                       && !_root._preview.refused && !plugin.profileRunning
                                       && (!_root._inUse || _root._inUseOk),
@@ -1946,11 +2257,11 @@ ApplicationWindow {
                                       ? qsTr("The profile is running. Stop it first.")
                                       : !_root._control ? qsTr("Bind a control first.")
                                       : (_root._preview && _root._preview.refused) || "" },
-                                { id: "undo", text: qsTr("Undo"), kind: "plain",
+                                { id: "undo", text: qsTr("Undo"), kind: "plain", actionId: "plugin.eliteDangerous.undo",
                                   enabled: plugin.canUndo && !plugin.profileRunning,
                                   tip: qsTr("Nothing to undo yet.") }
                             ]
-                            onChosen: id => id === "map" ? _root.map() : _root.undo()
+                            onChosen: id => _root.act(id)
                         }
                     }
 
@@ -1973,9 +2284,10 @@ ApplicationWindow {
                             commandName: _root._inUse && _root._inUse.used.length ? _root._inUse.used[0].name : ""
                             controlText: _root._inUse && _root._inUse.used.length
                                 ? (_root._inUse.used[0].control || "") : ""
-                            onUseAnyway: _root._doRebind()
-                            onChangeMine: _root.changeMine("rebind")
-                            onChangeOther: _root.changeOther("rebind")
+                            actionPrefix: "inUse.rebind"
+                            onUseAnyway: _root.act("inUse.rebind.useAnyway")
+                            onChangeMine: _root.act("inUse.rebind.changeMine")
+                            onChangeOther: _root.act("inUse.rebind.changeOther")
                         }
                     }
                 }
@@ -2027,9 +2339,10 @@ ApplicationWindow {
                             }
                             Button {
                                 objectName: "eliteCheck_" + index
+                                actionId: "plugin.eliteDangerous.order.check"
                                 text: qsTr("Check")
                                 enabled: !plugin.profileRunning
-                                onClicked: { _root._check = null; _root.startPress("order:" + index) }
+                                onClicked: _root.act("order.check", { row: qsTr("Elite's vJoy %1").arg(modelData.eliteIndex + 1) })
                             }
                             HelpMark {
                                 text: qsTr("Move a control that sends to this vJoy device. Gremlin checks it matches the order Elite expects.")
@@ -2090,20 +2403,26 @@ ApplicationWindow {
                     }
                     Button {
                         objectName: "eliteUseBindingsFolder"
+                        actionId: "plugin.eliteDangerous.folder.use"
                         text: qsTr("Use This Folder")
                         enabled: _folderField.text.length > 0
                             && _folderField.text !== _root._settings.bindingsFolder
-                        onClicked: _root.ask("set_settings", { bindingsFolder: _folderField.text },
-                                             "set_settings", "folder")
+                        onClicked: _root.act("folder.use", { path: _folderField.text })
                     }
-                    Button { text: qsTr("Read Again"); onClicked: _root.reloadAll() }
+                    Button {
+                        objectName: "eliteReadAgain"
+                        actionId: "plugin.eliteDangerous.folder.readAgain"
+                        text: qsTr("Read Again")
+                        onClicked: _root.act("folder.readAgain")
+                    }
                     Button {
                         objectName: "eliteOpenBindingsFolder"
+                        actionId: "plugin.eliteDangerous.folder.open"
                         text: qsTr("Open Folder")
                         readonly property string path: _root._folderPath(_folderField,
                             _root._settings.bindingsFolder || _root._settings.standardFolder)
                         enabled: path.length > 0 && plugin.pathExists(path)
-                        onClicked: _root._openFolder(path)
+                        onClicked: _root.act("folder.open")
                     }
                 }
                 RowLayout {
@@ -2111,14 +2430,10 @@ ApplicationWindow {
                     spacing: Style.dp(10)
                     CheckBox {
                         objectName: "eliteWatch"
+                        actionId: "plugin.eliteDangerous.watch"
                         text: qsTr("Watch Elite's keybinds in the background")
                         checked: _root._settings.watch !== false
-                        onToggled: {
-                            var s = _root._settings
-                            s.watch = checked
-                            _root._settings = s
-                            _root.askQuiet("save_settings", { watch: checked }, "saved")
-                        }
+                        onToggled: _root.act("watch", { value: checked })
                     }
                     HelpMark {
                         text: qsTr("When Elite saves its keybinds, Gremlin reads them again, even with this window closed. If a file changes outside Gremlin, a snapshot of the old one is kept first.")
@@ -2146,19 +2461,20 @@ ApplicationWindow {
                     }
                     Button {
                         objectName: "eliteUseGameFolder"
+                        actionId: "plugin.eliteDangerous.game.use"
                         text: qsTr("Use This Game Folder")
                         enabled: _gameField.text.length > 0
                             && _gameField.text !== _root._settings.gameFolder
-                        onClicked: _root.ask("set_settings", { gameFolder: _gameField.text },
-                                             "set_settings", "game")
+                        onClicked: _root.act("game.use", { path: _gameField.text })
                     }
                     Button {
                         objectName: "eliteOpenGameFolder"
+                        actionId: "plugin.eliteDangerous.game.open"
                         text: qsTr("Open Folder")
                         readonly property string path: _root._folderPath(_gameField,
                             _root._settings.detectedGame)
                         enabled: path.length > 0 && plugin.pathExists(path)
-                        onClicked: _root._openFolder(path)
+                        onClicked: _root.act("game.open")
                     }
                 }
                 Label {
@@ -2183,7 +2499,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     items: _root._snapshots
                     enabled: !_root._filesBusy
-                    onRestore: function (name) { _root.ask("restore_plan", { name: name }, "snapshotplan") }
+                    onRestore: function (name) { _root.act("snapshot.restore", { row: name }) }
                 }
             }
 
@@ -2225,17 +2541,21 @@ ApplicationWindow {
                             text: qsTr("Was %1, now %2").arg(modelData.was).arg(modelData.now)
                         }
                         Button {
+                            objectName: "eliteUpdate_" + modelData.name
+                            actionId: "plugin.eliteDangerous.update"
                             text: qsTr("Update")
                             enabled: !plugin.profileRunning
-                            onClicked: _root.updateOne(modelData)
+                            onClicked: _root.act("update", { row: modelData.name })
                         }
                     }
                 }
                 Button {
+                    objectName: "eliteUpdateAll"
+                    actionId: "plugin.eliteDangerous.update.all"
                     visible: _root._changed.length > 1
                     text: qsTr("Update All")
                     enabled: !plugin.profileRunning
-                    onClicked: _root.updateAll()
+                    onClicked: _root.act("update.all")
                 }
             }
         }
@@ -2290,16 +2610,18 @@ ApplicationWindow {
                 spacing: Style.dp(10)
                 Button {
                     objectName: "eliteMoveCancel"
+                    actionId: "plugin.eliteDangerous.move.cancel"
                     text: qsTr("Cancel")
-                    onClicked: _movePopup.close()
+                    onClicked: _root.act("move.cancel")
                 }
                 Button {
                     objectName: "eliteMoveApply"
+                    actionId: "plugin.eliteDangerous.move.apply"
                     text: qsTr("Apply")
                     highlighted: true
                     enabled: !!_root._movePlan && (_root._movePlan.files || []).length > 0
                         && !_root._filesBusy
-                    onClicked: _root._doMove()
+                    onClicked: _root.act("move.apply")
                 }
             }
         }
@@ -2320,6 +2642,10 @@ ApplicationWindow {
         property string commandName: ""
         property var rows: []
         function show(name, list) { commandName = name; rows = list; open() }
+        function rowText(b) {
+            return (b.deviceName || b.device || "") + "  ·  " + (b.input || "")
+                + (b.mode ? "  ·  " + b.mode : "")
+        }
         parent: Overlay.overlay
         anchors.centerIn: parent
         modal: true
@@ -2359,18 +2685,18 @@ ApplicationWindow {
                     }
                     Button {
                         objectName: "eliteFindUsesGo_" + index
+                        actionId: "plugin.eliteDangerous.findUses.goTo"
                         text: qsTr("Go to Binding")
-                        onClicked: {
-                            plugin.goToBinding(JSON.stringify(modelData))
-                            _findUses.close()
-                        }
+                        onClicked: _root.act("findUses.goTo", { row: _findUses.rowText(modelData) })
                     }
                 }
             }
             Button {
                 Layout.alignment: Qt.AlignRight
+                objectName: "eliteFindUsesClose"
+                actionId: "plugin.eliteDangerous.findUses.close"
                 text: qsTr("Close")
-                onClicked: _findUses.close()
+                onClicked: _root.act("findUses.close")
             }
         }
     }

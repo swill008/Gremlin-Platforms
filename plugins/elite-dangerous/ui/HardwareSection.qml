@@ -194,12 +194,14 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
         Button {
             objectName: "eliteHardwareReset"
+            actionId: "plugin.eliteDangerous.hardware.reset"
             text: qsTr("Reset to Default")
             enabled: _root.offDefault
             onClicked: _root.resetToDefault()
         }
         Button {
             objectName: "eliteHardwareApply"
+            actionId: "plugin.eliteDangerous.hardware.apply"
             text: qsTr("Apply")
             highlighted: true
             enabled: _root.dirty

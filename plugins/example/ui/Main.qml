@@ -5,16 +5,19 @@
 // It uses only what a plugin window may use: the `plugin` object (the bridge to the
 // DLL and to Gremlin) and the pieces of `Gremlin.Shared`. Four sections, each with a
 // heading and a "?": the commands, the control, what will be added, and Undo.
+// Every control has an objectName and an action (docs/plugins/guide.md, "The window's actions").
 
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Menus
 import Gremlin.Shared
 import Gremlin.Style
 
 ApplicationWindow {
     id: _root
+    objectName: "examplePluginWindow"
 
     // Esc closes the window (EscapeCloses leaves a text field alone only if you set this).
     property bool leaveTextOnEscape: false
@@ -42,7 +45,70 @@ ApplicationWindow {
     }
     EscapeCloses { host: _root }
 
-    Component.onCompleted: _listId = plugin.call("list_commands", "{}")
+    // The window's actions: one list the controls and the control API share (13 S126). The id is
+    // plugin.<pluginId>.<verb>[.<object>]; a hyphen in the plugin id becomes camelCase.
+    // A control's click calls act(id, args), which runs the same function as the API's action.run.
+    property string _actions: ""
+    readonly property string _idp: "plugin." + plugin.pluginId + "."
+    function act(id, args) { return Commands.runOwn(_actions, _idp + id, args || ({})) }
+
+    function _commandNames() {
+        return _root.commands.map(function (c) { return c.name })
+    }
+
+    function _declare() {
+        var P = _idp
+        return [
+            // A row action takes `row`: the command's shown name (13 S124).
+            { id: P + "command.select", text: qsTr("Select Command"),
+              args: [{ name: "row", type: "choice", required: true,
+                       about: qsTr("The command's shown name."), choices: _commandNames }],
+              run: function (a) {
+                  for (var i = 0; i < _root.commands.length; i++)
+                      if (String(_root.commands[i].name).toLowerCase() === String(a.row).toLowerCase()) {
+                          _root.pickedId = _root.commands[i].id
+                          _root.binding = null
+                          return
+                      }
+              } },
+            { id: P + "control.press", text: qsTr("Press a control"),
+              enabled: function () { return !plugin.profileRunning },
+              reason: function () { return qsTr("The profile is running. Stop it to press a control.") },
+              run: function () { plugin.pressControl("") } },
+            { id: P + "control.cancel", text: qsTr("Cancel"), run: function () { plugin.cancelPress() } },
+            { id: P + "binding.make", text: qsTr("Map to Control"),
+              enabled: function () {
+                  return _root.pickedId !== "" && _root.pressed !== null && !plugin.profileRunning && !plugin.busy },
+              reason: function () {
+                  return plugin.profileRunning ? qsTr("The profile is running. Stop it first.")
+                      : _root.pickedId === "" ? qsTr("Pick a command first.")
+                      : _root.pressed === null ? qsTr("Press a control first.")
+                      : qsTr("The plugin is busy.") },
+              run: function () {
+                  _root._makeId = plugin.call("make_binding",
+                      JSON.stringify({ command: _root.pickedId, input: _root.pressed })) } },
+            { id: P + "binding.add", text: qsTr("Add"),
+              enabled: function () { return _root.binding !== null },
+              reason: function () { return qsTr("Map to Control first.") },
+              run: function () {
+                  var answer = _root.parse(plugin.addBindings(JSON.stringify(_root.binding)))
+                  if (answer !== null)
+                      _root.status = answer.ok ? qsTr("Added.") : (answer.refused || qsTr("Not added."))
+                  _root.binding = null } },
+            { id: P + "undo", text: qsTr("Undo"), undoable: true,
+              enabled: function () { return plugin.canUndo },
+              reason: function () { return qsTr("Nothing to undo yet.") },
+              run: function () { plugin.undo(); _root.status = qsTr("Undone.") } }
+        ]
+    }
+
+    Component.onCompleted: {
+        _actions = Commands.openWindow(_root, "plugin." + plugin.pluginId)
+        Commands.defineActions(_actions, _declare())
+        _listId = plugin.call("list_commands", "{}")
+    }
+    onClosing: Commands.closeWindow(_actions)
+    Component.onDestruction: Commands.closeWindow(_actions)
 
     // The control the user pressed, or why pressing was refused.
     Connections {
@@ -111,6 +177,7 @@ ApplicationWindow {
                 spacing: Style.dp(6)
 
                 SectionHeading {
+                    objectName: "exampleCommandsHeading"
                     Layout.fillWidth: true
                     text: qsTr("Commands")
                     help: qsTr("The plugin's commands. Pick one, then press a control below.")
@@ -122,13 +189,15 @@ ApplicationWindow {
                         required property var modelData
                         Layout.fillWidth: true
                         RadioButton {
+                            objectName: "exampleCommand_" + modelData.id
+                            actionId: "plugin.example.command.select"
                             Layout.fillWidth: true
                             text: modelData.name
                             ButtonGroup.group: _group
                             checked: _root.pickedId === modelData.id
-                            onClicked: { _root.pickedId = modelData.id; _root.binding = null }
+                            onClicked: _root.act("command.select", { row: modelData.name })
                         }
-                        StatePill { text: qsTr("Keyboard"); tone: "soft" }
+                        StatePill { objectName: "exampleKind_" + modelData.id; text: qsTr("Keyboard"); tone: "soft" }
                     }
                 }
             }
@@ -142,20 +211,26 @@ ApplicationWindow {
                 SectionHeading {
                     Layout.fillWidth: true
                     text: qsTr("Control")
+                    objectName: "exampleControlHeading"
                     help: qsTr("Choose Press a control, then press a button on your stick. This cannot be done while the profile runs.")
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     Button {
+                        objectName: "examplePress"
+                        actionId: "plugin.example.control.press"
                         text: qsTr("Press a control")
                         enabled: !plugin.profileRunning
-                        onClicked: plugin.pressControl("")
+                        onClicked: _root.act("control.press")
                     }
                     Button {
+                        objectName: "exampleCancel"
+                        actionId: "plugin.example.control.cancel"
                         text: qsTr("Cancel")
-                        onClicked: plugin.cancelPress()
+                        onClicked: _root.act("control.cancel")
                     }
                     Label {
+                        objectName: "examplePressed"
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         color: Style.fgMuted
@@ -173,29 +248,29 @@ ApplicationWindow {
                 SectionHeading {
                     Layout.fillWidth: true
                     text: qsTr("Map to Control")
+                    objectName: "exampleMapHeading"
                     help: qsTr("Asks the plugin for the binding, then Gremlin adds it. Undo takes it back.")
                 }
                 Button {
+                    objectName: "exampleMap"
+                    actionId: "plugin.example.binding.make"
                     text: qsTr("Map to Control")
                     enabled: _root.pickedId !== "" && _root.pressed !== null && !plugin.profileRunning && !plugin.busy
-                    onClicked: _root._makeId = plugin.call("make_binding",
-                        JSON.stringify({ command: _root.pickedId, input: _root.pressed }))
+                    onClicked: _root.act("binding.make")
                 }
                 Label {
+                    objectName: "exampleWillAdd"
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     visible: _root.binding !== null
                     text: _root.binding === null ? "" : qsTr("Will add: %1").arg(_root.binding.note)
                 }
                 Button {
+                    objectName: "exampleAdd"
+                    actionId: "plugin.example.binding.add"
                     visible: _root.binding !== null
                     text: qsTr("Add")
-                    onClicked: {
-                        var answer = _root.parse(plugin.addBindings(JSON.stringify(_root.binding)))
-                        if (answer !== null)
-                            _root.status = answer.ok ? qsTr("Added.") : (answer.refused || qsTr("Not added."))
-                        _root.binding = null
-                    }
+                    onClicked: _root.act("binding.add")
                 }
             }
 
@@ -208,17 +283,21 @@ ApplicationWindow {
                 SectionHeading {
                     Layout.fillWidth: true
                     text: qsTr("Undo")
+                    objectName: "exampleUndoHeading"
                     help: qsTr("Takes back the last binding this plugin added.")
                 }
                 Button {
+                    objectName: "exampleUndo"
+                    actionId: "plugin.example.undo"
                     text: qsTr("Undo")
                     enabled: plugin.canUndo
-                    onClicked: { plugin.undo(); _root.status = qsTr("Undone.") }
+                    onClicked: _root.act("undo")
                 }
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: Style.fgMuted
+                    objectName: "exampleStatus"
                     text: _root.status
                 }
             }

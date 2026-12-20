@@ -23,6 +23,8 @@ Rectangle {
     property var used: []
     property string controlText: ""
     property string commandName: ""
+    // "map" or "rebind": which of the window's two boxes this is (part of the action ids).
+    property string actionPrefix: "inUse"
     signal useAnyway()
     signal changeMine()
     signal changeOther()
@@ -71,16 +73,19 @@ Rectangle {
             spacing: Style.dp(10)
             Button {
                 objectName: "eliteInUseAnyway"
+                actionId: "plugin.eliteDangerous." + _root.actionPrefix + ".useAnyway"
                 text: qsTr("Use Anyway")
                 onClicked: _root.useAnyway()
             }
             Button {
                 objectName: "eliteInUseMine"
+                actionId: "plugin.eliteDangerous." + _root.actionPrefix + ".changeMine"
                 text: qsTr("Change Mine")
                 onClicked: _root.changeMine()
             }
             Button {
                 objectName: "eliteInUseOther"
+                actionId: "plugin.eliteDangerous." + _root.actionPrefix + ".changeOther"
                 text: qsTr("Change %1").arg(_root._other)
                 onClicked: _root.changeOther()
             }
