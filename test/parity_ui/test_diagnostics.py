@@ -24,7 +24,7 @@ import zipfile
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import wtools
-from .harness import Item, Ui, has_text, named
+from .harness import Item, Ui, has_text
 
 TITLE = "Save Diagnostics"
 LOG = "Live Log Reader"

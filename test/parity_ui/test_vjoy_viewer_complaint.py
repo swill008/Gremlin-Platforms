@@ -3,22 +3,25 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """The vJoy Viewer / Output View / Auto Mapping Tool complaint (to-do 211,
-claude/audits/2026-12-20-vjoy-viewer-complaint/README.md) rebuilt end to end: the other person's
-three sticks, four vJoy output modules and profile, copied at run time from his exported data,
-then every complaint point read on the new build through the program's own window calls.
+claude/audits/2026-12-20-vjoy-viewer-complaint/README.md) rebuilt end to
+end: the other person's three sticks, four vJoy output modules and profile,
+copied at run time from his exported data, then every complaint point read
+on the new build through the program's own window calls.
 
-His data is never committed and never run: the files are read as data and copied into the test
-program's TEMPORARY user folder (the harness's, never the real Gremlin Platforms folder). The
-tests skip with a reason when the folders below are missing.
+His data is never committed and never run: the files are read as data and
+copied into the test program's TEMPORARY user folder (the harness's, never
+the real Gremlin Platforms folder). The tests skip with a reason when the
+folders below are missing.
 
-Where it lives: the `ui` fixture (window reads) is test/parity_ui's, so this file is here and
-not in test/behaviour.
+Where it lives: the `ui` fixture (window reads) is test/parity_ui's, so this
+file is here and not in test/behaviour.
 
 RIG LIMIT (reported, not worked around): test mode provides vJoy 1 only
-(native/crates/app/src/test_mode.rs `VJOY_IDS = [1]`). His profile sends to vJoy 2, 3 and 4,
-so the tests that need those devices (`needs_vjoys`) skip with that reason until the rig can
-provide vJoy 2-4. Everything else (his sticks, his four output module files, vJoy 1 without a
-module, Save Diagnostics, Appearance) runs now.
+(native/crates/app/src/test_mode.rs `VJOY_IDS = [1]`). His profile sends to
+vJoy 2, 3 and 4, so the tests that need those devices (`needs_vjoys`) skip
+with that reason until the rig can provide vJoy 2-4. Everything else (his
+sticks, his four output module files, vJoy 1 without a module, Save
+Diagnostics, Appearance) runs now.
 """
 
 from __future__ import annotations
@@ -52,7 +55,10 @@ PROFILE = BUNDLE / "profile" / "New Expanded Test Profile.xml"
 
 pytestmark = pytest.mark.skipif(
     not (STICKS.is_dir() and VJOYS.is_dir() and PROFILE.is_file()),
-    reason=f"the other person's exported data is not on this PC ({STICKS}, {VJOYS}, {BUNDLE})",
+    reason=(
+        f"the other person's exported data is not on this PC "
+        f"({STICKS}, {VJOYS}, {BUNDLE})"
+    ),
 )
 
 # folder in STICKS, shown name, id in his devices.json, (axes, buttons, hats)
@@ -134,9 +140,10 @@ def program(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
 
 @pytest.fixture(scope="module")
 def rig(program: Program) -> Iterator[Rig]:
-    """His sticks plugged in, his module files copied in (sticks bound to the plugged ids,
-    the four vJoy output modules as exported), then his profile with the stick ids swapped
-    for the plugged ones, loaded and running when the vJoy devices exist."""
+    """His sticks plugged in, his module files copied in (sticks bound to the
+    plugged ids, the four vJoy output modules as exported), then his profile
+    with the stick ids swapped for the plugged ones, loaded and running when
+    the vJoy devices exist."""
     made = Rig(program)
     made.sticks = _plug_all(program)
     ids: dict[str, str] = {}
@@ -192,7 +199,7 @@ def ui_clean(ui: Ui, rig: Rig) -> Iterator[Ui]:
     ui.close_all()
 
 
-# what the profile says (read as data) --------------------------------------------------------
+# what the profile says (read as data) -------------------------------------------------
 
 
 def _held_mode(rig: Rig, short: str, button: int = 5) -> str:
@@ -255,7 +262,7 @@ def _hold(program: Program, short: str, button: int, down: bool) -> None:
     )
 
 
-# 1. the vJoy Viewer ----------------------------------------------------------------------
+# 1. the vJoy Viewer -------------------------------------------------------------------
 
 
 def test_run_card_names_the_mode_and_the_run_targets(
@@ -318,11 +325,12 @@ def test_a_change_mode_chip_names_the_target_mode_and_hats_have_a_row(
     assert any(i.get("name") == "vjoyViewerHatOutput" for i in card)
 
 
-# 2. the Output View ------------------------------------------------------------------------
+# 2. the Output View -------------------------------------------------------------------
 
 
 def _open_output_view(ui: Ui, program: Program, name: str) -> str:
-    """The card's own "Output View" link (a click on the card's picture opens nothing)."""
+    """The card's own "Output View" link (a click on the card's picture opens
+    nothing)."""
     main = ch.main_title(program)
     # Tall enough that every card is on screen (the click needs it on screen).
     ui.call("window.resize", window=main, width=1600, height=2600)
@@ -349,7 +357,8 @@ def _claim_path(program: Program, n: int) -> Path:
 def test_everything_he_claimed_is_claimed(
     needs_vjoys: Rig, ui_clean: Ui, n: int
 ) -> None:
-    # Fails on the old view: nothing to show; here: no not-claimed section for a full claim.
+    # Fails on the old view: nothing to show; here: no not-claimed section for
+    # a full claim.
     program = needs_vjoys.program
     main = _open_output_view(ui_clean, program, f"vJoy {n}")
     ui_clean.wait_for(main, stable=True)
@@ -386,7 +395,7 @@ def test_unclaiming_button_30_shows_the_section_and_claim_puts_it_back_in_histor
         path.write_text(original, encoding="utf-8")
 
 
-# 3. the Home vJoy card -----------------------------------------------------------------------
+# 3. the Home vJoy card ----------------------------------------------------------------
 
 
 def test_vjoy_1_without_a_module_and_nothing_sending_is_grey_no_output_module_yet(
@@ -398,8 +407,9 @@ def test_vjoy_1_without_a_module_and_nothing_sending_is_grey_no_output_module_ye
     original = path.read_text(encoding="utf-8")
     path.unlink()
     try:
-        # A file removed outside the program is not noticed by the cards (03 S127); the
-        # module files notice is what makes them read it again; loading the profile does that.
+        # A file removed outside the program is not noticed by the cards
+        # (03 S127); the module files notice is what makes them read it again;
+        # loading the profile does that.
         program.call("profile.load", path=str(rig.profile))
         program.call("run.start")
         ui_clean.wait_for(ch.main_title(program), text="No output module yet")
@@ -410,13 +420,14 @@ def test_vjoy_1_without_a_module_and_nothing_sending_is_grey_no_output_module_ye
         path.write_text(original, encoding="utf-8")
 
 
-# 4. the Auto Mapping Tool ------------------------------------------------------------------
+# 4. the Auto Mapping Tool -------------------------------------------------------------
 
 
 def test_the_auto_mapping_output_list_has_every_vjoy_also_one_without_a_module(
     rig: Rig, ui_clean: Ui
 ) -> None:
-    # Fails on the old tool: the list held only vJoy devices that had an output module file.
+    # Fails on the old tool: the list held only vJoy devices that had an output
+    # module file.
     program = rig.program
     path = _claim_path(program, 1)
     original = path.read_text(encoding="utf-8")
@@ -431,11 +442,12 @@ def test_the_auto_mapping_output_list_has_every_vjoy_also_one_without_a_module(
         path.write_text(original, encoding="utf-8")
 
 
-# 5. Save Diagnostics ---------------------------------------------------------------------
+# 5. Save Diagnostics ------------------------------------------------------------------
 
 
 def program_history(program: Program) -> list[Any]:
-    """History's entries now (a fresh test home has none, and then the zip has no History file)."""
+    """History's entries now (a fresh test home has none, and then the zip has
+    no History file)."""
     return list(program.call("history.list")["entries"])
 
 
@@ -455,7 +467,7 @@ def test_the_diagnostics_zip_holds_modules_exports_history_and_the_vjoy_report(
     assert "vjoy-report.txt" in names, names
 
 
-# 6. no Button style ------------------------------------------------------------------------
+# 6. no Button style -------------------------------------------------------------------
 
 
 def test_the_output_view_has_no_button_style_choice(rig: Rig, ui_clean: Ui) -> None:
