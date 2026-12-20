@@ -186,6 +186,12 @@ impl cxx_qt::Initialize for qobject::DevicePackModel {
     }
 }
 
+/// How many Export / Import Device windows are open now (the control API refuses
+/// `device.export` while one is, so it never takes the window's result).
+pub fn windows_open() -> usize {
+    listeners().len()
+}
+
 /// An export ended: every open window takes its result on the Qt thread.
 fn tell_windows() {
     for (_, thread) in listeners().iter() {

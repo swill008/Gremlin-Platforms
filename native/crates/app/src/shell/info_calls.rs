@@ -399,6 +399,8 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
             ),
         osc_recent,
     );
+    // Batch 2: library.save, library.copy, library.swap.
+    library::register_more(api, &parts);
     if parts.test_mode {
         add(
             "osc.send",

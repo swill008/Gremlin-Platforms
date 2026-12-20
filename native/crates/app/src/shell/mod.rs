@@ -33,6 +33,8 @@ pub(crate) mod live_calls; // CTL-LIVE (control API batch 1): vjoy.read, inputs.
 #[cfg(feature = "qt")]
 pub(crate) mod options_calls; // control API batch 2: options.changed, help.get, help.search
 #[cfg(feature = "qt")]
+pub(crate) mod pack_calls; // control API batch 2: device.export, device.import (undo scope pack)
+#[cfg(feature = "qt")]
 pub(crate) mod plugin_calls; // control API batch 1: the plugins.* calls
 #[cfg(feature = "qt")]
 pub(crate) mod profile_calls; // J3: the control API's `state` and `profile.load` over the main window
