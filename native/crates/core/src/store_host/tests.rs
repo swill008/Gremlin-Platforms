@@ -430,3 +430,41 @@ fn a_read_tries_again_only_for_the_swaps_two_refusals_and_only_so_long() {
         "a missing file ends after the bounded turns"
     );
 }
+
+/// A save's swap waits for a read of the file in this program to finish, so no reader opens
+/// it, or still holds it, while it is renamed (the gate behind the stress above, which only
+/// failed on CI). On a read without the gate the save goes through at once.
+#[test]
+fn a_save_waits_for_a_read_in_progress_before_it_swaps() {
+    let (host, temp, _log) = host("read-gate", false);
+    let path = temp.0.join("OSC").join("module.json");
+    let put = |value: i64| {
+        host.update_path(
+            &path,
+            &mut |d| {
+                d.insert("a".into(), json!(value));
+                true
+            },
+            "T",
+            true,
+        )
+        .unwrap();
+    };
+    put(1);
+    let on_disk = || host.read_path(&path).get("a").cloned();
+    std::thread::scope(|scope| {
+        let saver = crate::module_file_io::read_beside_swaps(|| {
+            let saver = scope.spawn(|| put(2));
+            crate::clock::Clock::sleep(
+                &crate::clock::SystemClock,
+                std::time::Duration::from_millis(150),
+            );
+            let raw: serde_json::Value =
+                serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+            assert_eq!(raw["a"], json!(1), "the save swapped during a read");
+            saver
+        });
+        saver.join().unwrap();
+    });
+    assert_eq!(on_disk(), Some(json!(2)));
+}

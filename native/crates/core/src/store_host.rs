@@ -354,10 +354,14 @@ impl FileOwner for StoreHost {
 /// The file's bytes. On Windows a save that swaps the file in makes a reader that opens it in
 /// that instant see "not found" or "access denied" (the old file is pending delete) for a few
 /// microseconds, and the page would read `{}` and show an empty module (found 2026-12-12 by
-/// a save-while-reading stress). Those two errors are tried again a bounded number of turns;
-/// a file that is really absent or unreadable gives the same answer as before, at once.
+/// a save-while-reading stress). Each read waits out a save's swap in this program
+/// (`module_file_io::read_beside_swaps`, the cause CI still hit with the retry alone); the
+/// two errors are also tried again a bounded number of turns for another program's swap.
+/// A file that is really absent or unreadable gives the same answer as before, at once.
 fn read_whole(path: &Path) -> std::io::Result<Vec<u8>> {
-    read_whole_with(path, |p| std::fs::read(p))
+    read_whole_with(path, |p| {
+        crate::module_file_io::read_beside_swaps(|| std::fs::read(p))
+    })
 }
 
 /// `read_whole` over any reader of the path (a fake in the tests).
