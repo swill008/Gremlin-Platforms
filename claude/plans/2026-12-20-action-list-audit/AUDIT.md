@@ -137,3 +137,14 @@ End-to-end rough guess: A0 + D1 about 20 min, then the B groups in parallel abou
 4. How are destructive actions run: default `confirm: "ask"` that opens the question, or the API passes a flag that answers it?
 5. Selection: do row actions take the row as an argument, or is selection a separate action?
 6. Plugins: actions declared in `plugin.json` or in the plugin's QML?
+
+## 7. The user's answers (2026-12-20, "all as recommended")
+
+1. A live list built on `theme/Gremlin/Menus/commands.js`: each window adds its actions when it loads; `action.list {window}` opens a closed window first.
+2. `commands` / `command.run` stay for the main menu; `action.list` / `action.run` are added for every window; 13 S4, S5 and S17 are updated to say so (at the start of the build, before code).
+3. A shortcut that does what a button does reuses that button's action; a drag that sets a value gets an action with the value as an argument; `window.key` / `window.drag` stay for testing the key or drag itself.
+4. Destructive actions: `action.run` asks the same question a click would (a test answers it), unless the call passes `confirm: true`, which answers Yes in one step and is logged.
+5. Row actions take the row as an argument (e.g. `{row: "EVO R Button 5"}`); selecting a row is also its own action.
+6. Plugins declare their actions in their own window code, the same way as the program's windows; the example plugin gets names on all its controls.
+
+Next: a plan with times (contract agent, 8 window groups, guard, test and docs agents) for the user's OK; building is for the next release (to-do 214). Open check: WINFIX saw a "1 binding output not found" box catch a press (screenshot), while this audit found that text only as a filter check box (`ControlFindBar.qml:175`); settle it in the plan.
