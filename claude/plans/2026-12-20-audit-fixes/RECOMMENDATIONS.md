@@ -2,7 +2,7 @@
 
 The user: "we are going to fix them all, so write up the recomendations and explanations as usual."
 Source: `claude/audits/2026-12-20-plugins-base-code-audit.md` (H1-H3, M1-M18, the low items, the
-spec drift). Status: PROPOSED, waiting for the user's answers. Nothing is built from this yet.
+spec drift). Status: APPROVED 2026-12-20 07:05 (user: "all as recommended and lets add the overview tab being cut of as a fix"): every Part B choice a), Part C as recommended, plus the Device Library "Overview" tab label being cut off ("Overvi..."). Building.
 
 Part A lists the fixes that have one obvious way to do them: they are done as written. Part B asks
 about the ones with a real choice. Part C is the spec drift table: for each mismatch, which side
