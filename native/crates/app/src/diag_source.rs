@@ -8,17 +8,23 @@
 //! are D-J3-DIAG-VERSIONS (Qt and the embedded Python; no PySide6).
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, OnceLock, Weak};
+use std::time::Duration;
 
+use gremlin_core::device_pack::{ExportWorld, PackExport};
+use gremlin_core::device_zip;
 use gremlin_core::modules::read_modules;
 use gremlin_core::profile_xml;
 use gremlin_core::trace;
 use gremlin_os_win::diagnostics::{
-    self, DeviceRow, DiagSource, ModuleRow, ProfileFacts, PyError, VersionFacts,
+    self, DeviceRow, DiagSource, Item, ModuleRow, ProfileFacts, PyError, VersionFacts,
 };
-use serde_json::Value;
+use gremlin_ui::backends::device_pack::PackOwners;
+use gremlin_ui::main_thread_qt::QtMainThread;
+use gremlin_ui::window_plumbing::tools::{qt::QtSeam, Seam};
+use serde_json::{Map, Value};
 
-use crate::runtime::devices::DeviceList;
+use crate::runtime::devices::{DeviceInfo, DeviceList};
 use crate::test_mode::Engine;
 
 /// `window_state.state_text()` (main thread); an `Err` is what Python caught.
@@ -32,6 +38,135 @@ pub(crate) fn window_state() -> WindowStateFn {
             .state_text()
             .ok_or_else(|| PyError::new("RuntimeError", "window trace not installed"))
     })
+}
+
+/// The device exports: set once at start by whoever owns the Device Pack owners.
+pub(crate) type ExportsFn = Arc<dyn Fn() -> Vec<Item> + Send + Sync>;
+
+static EXPORTS: OnceLock<ExportsFn> = OnceLock::new();
+
+/// Gives Save Diagnostics the device exports (`exports_of` over the program's pack owners).
+pub(crate) fn install_exports(exports: ExportsFn) {
+    let _ = EXPORTS.set(exports);
+}
+
+/// How long the main thread gets to take the window pictures (or count the windows).
+const SHOTS_LIMIT: Duration = Duration::from_secs(20);
+const COUNT_LIMIT: Duration = Duration::from_secs(3);
+
+/// A zip file name from a device or window name: no character Windows refuses, never empty,
+/// and different from the names in `taken` (a twin gets " (2)"); the name joins `taken`.
+fn unique_name(raw: &str, taken: &mut Vec<String>) -> String {
+    let clean: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_control() || "\\/:*?\"<>|".contains(c) {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let clean = clean.trim().trim_end_matches('.').to_owned();
+    let base = if clean.is_empty() {
+        "unnamed".to_owned()
+    } else {
+        clean
+    };
+    let mut name = base.clone();
+    let mut n = 2;
+    while taken.iter().any(|t| t.eq_ignore_ascii_case(&name)) {
+        name = format!("{base} ({n})");
+        n += 1;
+    }
+    taken.push(name.clone());
+    name
+}
+
+/// Every device with a module as a .gmap, all modes, built by Device Pack export (read only:
+/// nothing is written, the open profile's wires go in as they are now).
+pub(crate) fn exports_of(owners: &dyn PackOwners) -> Vec<Item> {
+    let exporter = PackExport {
+        store: owners.store(),
+        env: owners.gmap_env(),
+        world: owners.export_world(),
+        port: owners.export_port(),
+    };
+    let text = |row: &Map<String, Value>, key: &str| {
+        row.get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let mut taken = Vec::new();
+    let mut out = Vec::new();
+    for row in owners.export_world().known_devices() {
+        if !device_zip::truthy(row.get("hasFile")) {
+            continue;
+        }
+        let (name, guid) = (text(&row, "name"), text(&row, "guid"));
+        let notes = Map::new();
+        let mut built = None;
+        owners.with_profile(&mut |open| {
+            built = Some(exporter.assemble(
+                &name,
+                None,
+                &notes,
+                open.as_ref().map(|(_, model)| &**model),
+                &guid,
+                owners.gmap_env(),
+            ));
+        });
+        let result = match built {
+            Some(Ok((data, _info))) => Ok(data),
+            Some(Err(why)) => Err(why),
+            None => Err("the export didn't run".to_owned()),
+        };
+        out.push((unique_name(&name, &mut taken), result));
+    }
+    out
+}
+
+/// What the vJoy driver reports for each vJoy device, one block each.
+fn vjoy_report_text(devices: &[DeviceInfo]) -> String {
+    let mut out = String::new();
+    for d in devices.iter().filter(|d| d.is_virtual()) {
+        let axes: Vec<String> = d.axes.iter().map(u32::to_string).collect();
+        out.push_str(&format!(
+            "vJoy {}: {} ({})\n  Axes: {} ({})\n  Buttons: {}\n  Hats: {}\n",
+            d.vjoy_id,
+            d.name,
+            d.guid,
+            d.axes.len(),
+            axes.join(", "),
+            d.button_count,
+            d.hat_count
+        ));
+    }
+    out
+}
+
+/// A picture of every shown window through the window tools' own grab, on the main thread
+/// (`dir` holds the pictures for a moment).
+fn grab_windows(dir: &Path) -> Vec<Item> {
+    let seam = QtSeam;
+    let _ = std::fs::create_dir_all(dir);
+    let mut taken = Vec::new();
+    let mut out = Vec::new();
+    for (i, win) in seam.windows().into_iter().filter(|w| w.visible).enumerate() {
+        let name = unique_name(&win.title, &mut taken);
+        let file = dir.join(format!("window-{i}.png"));
+        let grabbed = seam.grab(win.ptr, &file.display().to_string());
+        let result = match grabbed.as_str() {
+            "null" => Err("the window couldn't be pictured".to_owned()),
+            "nosave" => Err("the picture couldn't be written".to_owned()),
+            _ => std::fs::read(&file).map_err(|e| format!("the picture couldn't be read: {e}")),
+        };
+        let _ = std::fs::remove_file(&file);
+        out.push((name, result));
+    }
+    let _ = std::fs::remove_dir(dir);
+    out
 }
 
 /// The program's facts for Save Diagnostics.
@@ -139,6 +274,65 @@ impl DiagSource for ProgramDiagSource {
     fn log_exception(&self, text: &str) {
         ::log::error!(target: "system", "{text}");
     }
+
+    fn module_files(&self) -> Vec<(String, String)> {
+        read_modules(&self.modules)
+            .into_iter()
+            .filter_map(|m| {
+                let bytes = std::fs::read(self.modules.join(&m.slug).join("module.json")).ok()?;
+                Some((m.slug, String::from_utf8_lossy(&bytes).into_owned()))
+            })
+            .collect()
+    }
+
+    fn device_exports(&self) -> Vec<Item> {
+        EXPORTS.get().map(|exports| exports()).unwrap_or_default()
+    }
+
+    fn history_files(&self) -> Vec<(String, String)> {
+        let Some(folder) = self.modules.parent().map(|p| p.join("history")) else {
+            return Vec::new();
+        };
+        let mut files: Vec<(String, String)> = std::fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x == "jsonl"))
+            .filter_map(|p| {
+                let name = p.file_name()?.to_string_lossy().into_owned();
+                Some((
+                    name,
+                    String::from_utf8_lossy(&std::fs::read(&p).ok()?).into_owned(),
+                ))
+            })
+            .collect();
+        files.sort();
+        files
+    }
+
+    fn vjoy_report(&self) -> String {
+        vjoy_report_text(&self.devices.joystick_devices())
+    }
+
+    fn window_count(&self) -> usize {
+        crate::shell::window_calls::hop(&QtMainThread, COUNT_LIMIT, || {
+            QtSeam.windows().iter().filter(|w| w.visible).count()
+        })
+        .unwrap_or(0)
+    }
+
+    fn window_screenshots(&self) -> Vec<Item> {
+        let data = self.tester.parent().unwrap_or(&self.logs);
+        let dir = data.join(format!(".diagnostics-shots-{}", std::process::id()));
+        crate::shell::window_calls::hop(&QtMainThread, SHOTS_LIMIT, move || grab_windows(&dir))
+            .unwrap_or_else(|_| {
+                vec![(
+                    "windows".to_owned(),
+                    Err("the program's window thread didn't answer in time".to_owned()),
+                )]
+            })
+    }
 }
 
 /// `<data folder>/tester` (`input_tester_link.tester_dir`).
@@ -168,5 +362,48 @@ mod tests {
                 .is_some_and(|w| w.starts_with("Windows-")),
             "{v}"
         );
+    }
+
+    fn vjoy(id: i32) -> DeviceInfo {
+        DeviceInfo {
+            guid: "AB-12".to_owned(),
+            name: "vJoy Device".to_owned(),
+            vendor_id: 0x1234,
+            product_id: 0xBEAD,
+            axes: vec![0, 1, 2],
+            axis_lookup: Vec::new(),
+            button_count: 32,
+            hat_count: 1,
+            vjoy_id: id,
+        }
+    }
+
+    /// Fails on the old code: there was no vJoy driver report.
+    #[test]
+    fn the_vjoy_report_lists_each_vjoys_axes_buttons_and_hats_and_no_other_device() {
+        let mut stick = vjoy(0);
+        stick.vendor_id = 0x044F;
+        let text = vjoy_report_text(&[vjoy(1), stick, vjoy(2)]);
+        assert!(text.contains("vJoy 1: vJoy Device (AB-12)"), "{text}");
+        assert!(text.contains("vJoy 2: "), "{text}");
+        assert!(text.contains("Axes: 3 (0, 1, 2)"), "{text}");
+        assert!(
+            text.contains("Buttons: 32") && text.contains("Hats: 1"),
+            "{text}"
+        );
+        assert_eq!(text.matches("Buttons:").count(), 2, "{text}");
+    }
+
+    /// Fails on the old code: no zip file names were made from device and window names.
+    #[test]
+    fn zip_names_are_clean_and_twins_get_a_number() {
+        let mut taken = Vec::new();
+        assert_eq!(
+            unique_name("Stick: Left/Right?", &mut taken),
+            "Stick_ Left_Right_"
+        );
+        assert_eq!(unique_name("Stick", &mut taken), "Stick");
+        assert_eq!(unique_name("stick", &mut taken), "stick (2)");
+        assert_eq!(unique_name("  ", &mut taken), "unnamed");
     }
 }
