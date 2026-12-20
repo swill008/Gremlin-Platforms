@@ -509,6 +509,9 @@ pub struct History {
     written: Mutex<Vec<Box<dyn Fn() + Send>>>,
     cleared: Mutex<Vec<Box<dyn Fn() + Send>>>,
     apply_now: Mutex<HashMap<(String, String, String), ApplyNow>>,
+    /// Inputs an Auto Mapping Tool run recorded as its group entry, by profile path: the next
+    /// save of that profile writes no per-input entry for them (08 S140).
+    run_marks: Mutex<HashMap<String, HashSet<(String, String, String, String)>>>,
 }
 
 /// What the window shows for an entry (`describe`), without the row diff.
@@ -612,6 +615,7 @@ impl History {
             writer_thread: Mutex::new(None),
             write: Mutex::new(()),
             group: Mutex::new(None),
+            run_marks: Mutex::new(HashMap::new()),
             closing: AtomicBool::new(false),
             cleanup: Mutex::new(Cleanup::Host),
             parsed: AtomicU64::new(0),
@@ -781,6 +785,30 @@ impl History {
             extra: extra.unwrap_or_default(),
         });
         token
+    }
+
+    /// Renames the open group `token` opened (its title is known only when the work is done).
+    pub fn set_group_title(&self, token: &str, title: &str) {
+        let mut guard = lock(&self.group);
+        if let Some(g) = guard.as_mut() {
+            if !token.is_empty() && g.token == token {
+                g.title = title.to_string();
+            }
+        }
+    }
+
+    /// Notes inputs of the profile at `path` (device id, input type, input id, mode) whose
+    /// changes a group entry already holds; [`Self::take_run_marks`] hands them to the save.
+    pub fn mark_run_inputs(&self, path: &str, keys: Vec<(String, String, String, String)>) {
+        lock(&self.run_marks)
+            .entry(path.to_string())
+            .or_default()
+            .extend(keys);
+    }
+
+    /// The inputs [`Self::mark_run_inputs`] noted for `path`, cleared by the call.
+    pub fn take_run_marks(&self, path: &str) -> HashSet<(String, String, String, String)> {
+        lock(&self.run_marks).remove(path).unwrap_or_default()
     }
 
     /// The open group is no longer a restore's (a Restore that failed).

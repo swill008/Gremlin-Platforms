@@ -19,7 +19,7 @@ use serde_json::{Map, Value};
 use crate::event::InputType;
 use crate::history::{made_by, History};
 use crate::profile_model::actions::et_tostring;
-use crate::profile_model::{normalize_uuid, InputKey as ModelKey};
+use crate::profile_model::{normalize_uuid, InputKey as ModelKey, InputSnapshot};
 use crate::profile_xml::{Element, Node};
 use crate::references::{axis_long_name, IdKey};
 use crate::stores::history_pack_text;
@@ -361,6 +361,20 @@ fn input_doc(node: Option<&XElem>, actions: &Actions<'_>) -> Value {
 /// being the name the saved profile stored for it ("" when none).
 pub type DeviceNames<'a> = &'a dyn Fn(&str, &str) -> String;
 
+/// "Added the actions of EVO L Button 3 in Run": an axis reads its name from the one axis
+/// table ("X Axis", 02 S150, gripe 94); the other inputs are "<Type> <number>".
+fn input_title(verb: &str, device: &str, kind: &str, number: &str, mode: &str) -> String {
+    let word = WORDS
+        .iter()
+        .find(|(k, _)| *k == kind)
+        .map_or_else(|| capitalize(kind), |(_, w)| (*w).to_owned());
+    let control = match (kind, number.parse::<i64>()) {
+        ("axis", Ok(id)) => axis_long_name(&IdKey::Num(id)),
+        _ => format!("{word} {number}"),
+    };
+    format!("{verb} the actions of {device} {control} in {mode}")
+}
+
 /// `changes(before_text, after_text)`: what a save changed; each device is named by `name`.
 pub fn changes(before: Option<&str>, after: &str, name: DeviceNames<'_>) -> Vec<Change> {
     let before = parse(before);
@@ -387,16 +401,6 @@ pub fn changes(before: Option<&str>, after: &str, name: DeviceNames<'_>) -> Vec<
             device_id,
             all_names.get(device_id).map_or("", String::as_str),
         );
-        let word = WORDS
-            .iter()
-            .find(|(k, _)| k == kind)
-            .map_or_else(|| capitalize(kind), |(_, w)| (*w).to_owned());
-        // An axis reads its name from the one axis table ("X Axis", 02 S150, gripe 94); the
-        // other inputs are "<Type> <number>".
-        let control = match (kind.as_str(), number.parse::<i64>()) {
-            ("axis", Ok(id)) => axis_long_name(&IdKey::Num(id)),
-            _ => format!("{word} {number}"),
-        };
         let verb = match (old, new) {
             (None, _) => "Added",
             (_, None) => "Removed",
@@ -410,7 +414,7 @@ pub fn changes(before: Option<&str>, after: &str, name: DeviceNames<'_>) -> Vec<
         subject.insert("mode".into(), mode.clone().into());
         out.push(Change {
             kind: "input".into(),
-            title: format!("{verb} the actions of {device} {control} in {mode}"),
+            title: input_title(verb, &device, kind, number, mode),
             subject,
             before: input_doc(old, &old_actions),
             after: input_doc(new, &new_actions),
@@ -478,7 +482,24 @@ pub fn record_save(
     name: DeviceNames<'_>,
     by_api: &[ModelKey],
 ) {
-    let found = changes(before, after, name);
+    let mut found = changes(before, after, name);
+    // An Auto Mapping Tool run's inputs are in its group entry already (08 S140).
+    let run = history.take_run_marks(path);
+    if !run.is_empty() {
+        found.retain(|c| {
+            if c.kind != "input" {
+                return true;
+            }
+            let text = |k: &str| c.subject.get(k).and_then(Value::as_str).unwrap_or("");
+            let key = (
+                text("deviceId").to_owned(),
+                text("inputType").to_owned(),
+                text("inputId").to_owned(),
+                text("mode").to_owned(),
+            );
+            !run.contains(&key)
+        });
+    }
     let mut profile = Map::new();
     profile.insert("profile".into(), path.into());
     profile.insert("profileName".into(), file_name.into());
@@ -530,6 +551,76 @@ pub fn record_save(
         packed(Some(after)),
         "profile",
     );
+}
+
+/// One input an Auto Mapping Tool run changed (08 S140): its key as the profile file holds it
+/// and its copy before and after (None: not in the profile).
+#[derive(Debug, Clone)]
+pub struct RunInput {
+    pub device_id: String,
+    pub input_type: String,
+    pub input_id: String,
+    pub mode: String,
+    pub before: Option<InputSnapshot>,
+    pub after: Option<InputSnapshot>,
+}
+
+fn snapshot_value(snapshot: Option<&InputSnapshot>) -> Value {
+    snapshot.map_or(Value::Null, |s| {
+        let mut doc = Map::new();
+        doc.insert("input".into(), Value::String(s.input.clone()));
+        doc.insert(
+            "actions".into(),
+            Value::Array(s.actions.iter().cloned().map(Value::String).collect()),
+        );
+        Value::Object(doc)
+    })
+}
+
+/// Records the inputs of one Auto Mapping Tool run, one input entry each, as the parts of the
+/// group the caller has open (`History::begin_group`; they are one entry, its Restore puts
+/// back every input, 08 S140), and notes them so the next save of the profile writes no
+/// per-input entry for them again. `name` gives each device's shown name.
+pub fn record_run(
+    history: &History,
+    path: &str,
+    file_name: &str,
+    inputs: &[RunInput],
+    name: DeviceNames<'_>,
+) {
+    let mut marked = Vec::new();
+    for input in inputs {
+        let device_id = input.device_id.trim_matches(|c| c == '{' || c == '}').to_lowercase();
+        let verb = match (&input.before, &input.after) {
+            (None, _) => "Added",
+            (_, None) => "Removed",
+            _ => "Changed",
+        };
+        let mut subject = Map::new();
+        subject.insert("profile".into(), path.into());
+        subject.insert("profileName".into(), file_name.into());
+        let device = name(&device_id, "");
+        subject.insert("device".into(), device.clone().into());
+        subject.insert("deviceId".into(), device_id.clone().into());
+        subject.insert("inputType".into(), input.input_type.clone().into());
+        subject.insert("inputId".into(), input.input_id.clone().into());
+        subject.insert("mode".into(), input.mode.clone().into());
+        history.record(
+            "profile",
+            &input_title(verb, &device, &input.input_type, &input.input_id, &input.mode),
+            Value::Object(subject),
+            snapshot_value(input.before.as_ref()),
+            snapshot_value(input.after.as_ref()),
+            "input",
+        );
+        marked.push((
+            device_id,
+            input.input_type.clone(),
+            input.input_id.clone(),
+            input.mode.clone(),
+        ));
+    }
+    history.mark_run_inputs(path, marked);
 }
 
 #[cfg(test)]
