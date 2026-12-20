@@ -1157,6 +1157,17 @@ ApplicationWindow {
         return (args && args.on !== undefined) ? !!args.on : !now
     }
 
+    // A style value typed in an action argument: true, false and numbers are read as such.
+    function _styleValue(v) {
+        if (v === "true" || v === true)
+            return true
+        if (v === "false" || v === false)
+            return false
+        if (typeof v === "string" && v.length && !isNaN(Number(v)))
+            return Number(v)
+        return v
+    }
+
     function _windowActions() {
         var NE = _needEdit
         var ND = _needDevice
@@ -1174,6 +1185,8 @@ ApplicationWindow {
         var layersOpen = function() { return _layersSide.open && _editorWin.editing }
         var layersWhy = function() { return _editorWin.editing ? "Layers is not open." : NE }
         var needEdit = function() { return NE }
+        var selected_ = function() { var e = ed(); return _editorWin.editing && !!e && !!e.selectedId }
+        var selectedWhy = function() { return _editorWin.editing ? "Select an item first." : NE }
         var out = [
             a("mapping.edit", "Edit Mapping", function() { _editorWin.enterEdit() },
               { shortcut: "Ctrl+E", enabled: function() { return _editorWin.canEnterEdit },
@@ -1337,6 +1350,102 @@ ApplicationWindow {
               { args: [ { name: "axis", type: "choice", required: true, about: "x for a vertical guide, y for a horizontal one.", choices: function() { return ["x", "y"] } },
                         { name: "position", type: "number", required: true, about: "0 to 1 across the page." } ],
                 enabled: function() { return _editorWin.editing && !!ed() }, reason: needEdit }),
+            // The right-click menu's rows (rig_menu.js) that no command above covers: each acts on the
+            // selection, the same function the row runs.
+            a("item.set", "Set a style of the selection", function(args) { ed().applyField(args.key, _styleValue(args.value)) },
+              { args: [ { name: "key", type: "string", required: true, about: "The style field, e.g. fontSize, chipShape, hotSize, align, fill, pad." },
+                        { name: "value", type: "string", required: true, about: "The new value; true, false and numbers are read as such." } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("item.setDraw", "Set a drawing's style", function(args) { ed().applyDrawField(args.key, _styleValue(args.value)) },
+              { args: [ { name: "key", type: "choice", required: true, about: "Which field.", choices: function() { return ["dash", "stroke", "headStart", "headEnd"] } },
+                        { name: "value", type: "string", required: true, about: "The new value, e.g. dash, 3, solid." } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("item.resetCell", "Reset This Cell", function() { ed().resetMemberStyle() }, { enabled: selected_, reason: selectedWhy }),
+            a("item.angle", "Set the angle", function(args) { ed().setRotation(Number(args.degrees)) },
+              { args: [ { name: "degrees", type: "number", required: true, about: "0 to 360." } ], enabled: selected_, reason: selectedWhy }),
+            a("item.handles", "Choose the handles", function(args) { ed().setTransformMode(args.mode) },
+              { args: [ { name: "mode", type: "choice", required: true, about: "Which handles show.", choices: function() { return ["resize", "shape", "tips", "skew", "bend"] } } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("edit.pasteHere", "Paste Here", function(args) { ed().pasteAt(Number(args.x), Number(args.y)) },
+              { args: [ { name: "x", type: "number", required: true, about: "Left to right, 0 to 1 of the page." },
+                        { name: "y", type: "number", required: true, about: "Top to bottom, 0 to 1 of the page." } ],
+                enabled: editing_, reason: needEdit }),
+            a("edit.repeat", "Repeat", function() { var e = ed(); if (e && e.cmdCanRepeat()) e.cmdRepeat() },
+              { enabled: function() { var e = ed(); return _editorWin.editing && !!e && !!e.cmdCanRepeat() }, reason: function() { return _editorWin.editing ? "Nothing to repeat." : NE } }),
+            a("layers.show", "Show in Layers", function() { var e = ed(); e.showInLayersRequested(e.selectedId) }, { enabled: selected_, reason: selectedWhy }),
+            a("leader.weight", "Leader weight", function(args) { ed().applyField("leaderWidth", Number(args.weight)) },
+              { args: [ { name: "weight", type: "number", required: true, about: "0.8 to 4.0." } ], enabled: selected_, reason: selectedWhy }),
+            a("leader.convertSpine", "Convert Spine", function() { ed().convertSelectedSpine() }, { enabled: selected_, reason: selectedWhy }),
+            a("leader.curveSegment", "Curve or straighten this segment", function(args) {
+                  var e = ed()
+                  e.setSegCurve(e.currentLeader(e.nodeAt(e.selectedId)), Math.max(0, e.selectedSeg), _onArg(args, false))
+              },
+              { args: [ { name: "on", type: "bool", required: false, about: "True curves it, false straightens it." } ], enabled: selected_, reason: selectedWhy }),
+            a("leader.curveAll", "Curve or straighten all segments", function(args) { ed().setAllSegCurve(_onArg(args, false)) },
+              { args: [ { name: "on", type: "bool", required: false, about: "True curves them, false straightens them." } ], enabled: selected_, reason: selectedWhy }),
+            a("leader.deleteSpine", "Delete Spine", function() { ed().deleteSelection() }, { enabled: selected_, reason: selectedWhy, destructive: true, undoable: true }),
+            a("group.format", "Group format", function(args) { ed().applyFiveWayFormat(args.format) },
+              { args: [ { name: "format", type: "choice", required: true, about: "The hat's format.", choices: function() { return ["plus", "mini", "radial"] } } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("group.clearFormat", "Clear Format", function() { ed().clearGroupFormat() }, { enabled: selected_, reason: selectedWhy }),
+            a("group.align", "Align members", function(args) { ed().setAlignH(args.align) },
+              { args: [ { name: "align", type: "choice", required: true, about: "How members line up.", choices: function() { return ["left", "center", "right", "free"] } } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("around.add", "Shape around the selection", function(args) { ed().addDrawAround(args.shape) },
+              { args: [ { name: "shape", type: "choice", required: true, about: "The shape.", choices: function() { return ["rect", "roundrect", "ellipse", "triangle", "diamond"] } } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("line.swapHeads", "Swap Heads", function() { ed().swapLineHeads() }, { enabled: selected_, reason: selectedWhy }),
+            a("path.closed", "Close or open the path", function() { ed().togglePathClosed() }, { enabled: selected_, reason: selectedWhy }),
+            a("path.smooth", "Smooth the path", function() { ed().togglePathSmooth() }, { enabled: selected_, reason: selectedWhy }),
+            a("picture.choose", "Choose Image…", function() { var e = ed(); e.choosePictureRequested(e.selectedId) }, { enabled: selected_, reason: selectedWhy }),
+            a("text.boxSize", "Text box size", function(args) { ed().applyTextBoxSize(Number(args.width), Number(args.height)) },
+              { args: [ { name: "width", type: "number", required: true, about: "Width in pixels." },
+                        { name: "height", type: "number", required: true, about: "Height in pixels." } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("text.theme", "Text box theme", function(args) { ed().applyTextTheme(args.theme) },
+              { args: [ { name: "theme", type: "choice", required: true, about: "The theme.", choices: function() { return ["gremlin", "hollow", "sheet"] } } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("text.paintFormat", "Paint Format", function() {
+                  var e = ed()
+                  if (!e.textFormatClip)
+                      return
+                  e.applyTextFormat()
+                  e.textPaintOn = true
+                  e.bump()
+              }, { enabled: function() { var e = ed(); return _editorWin.editing && !!e && !!e.textFormatClip }, reason: function() { return _editorWin.editing ? "Copy a format first." : NE } }),
+            a("text.copy", "Copy Text", function() { ed().copyTextPlain() }, { enabled: selected_, reason: selectedWhy }),
+            a("table.placeCell", "Place the cell", function(args) { ed().placeTableCell(args.place) },
+              { args: [ { name: "place", type: "choice", required: true, about: "Where the cell goes.", choices: function() { return ["left", "center", "right", "top", "middle", "bottom"] } } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("table.theme", "Table theme", function(args) { ed().setTableTheme(args.theme) },
+              { args: [ { name: "theme", type: "choice", required: true, about: "The theme.", choices: function() { return ["gremlin", "hollow", "sheet"] } } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("table.fontSize", "Table font size", function(args) { ed().setTableFont(Number(args.size)) },
+              { args: [ { name: "size", type: "number", required: true, about: "8, 10, 12, 14 or 16." } ], enabled: selected_, reason: selectedWhy }),
+            a("draw.tool", "Choose a drawing tool", function(args) { ed().setDrawTool(args.tool) },
+              { args: [ { name: "tool", type: "string", required: true, about: "rect, roundrect, ellipse, triangle, diamond, arrow, arrow2, line, arrowline, path, pen, text, callout or table." } ],
+                enabled: editing_, reason: needEdit }),
+            a("selection.align", "Align the selection", function(args) { ed().alignSelection(args.edge) },
+              { args: [ { name: "edge", type: "choice", required: true, about: "Which edge or centre.", choices: function() { return ["left", "center", "right", "top", "middle", "bottom"] } } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("selection.distribute", "Space the selection out", function(args) { ed().distributeSelection(args.axis) },
+              { args: [ { name: "axis", type: "choice", required: true, about: "h across, v down.", choices: function() { return ["h", "v"] } } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("selection.turnBy", "Turn the selection by", function(args) { ed().turnSelectionBy(Number(args.degrees)) },
+              { args: [ { name: "degrees", type: "number", required: true, about: "Degrees; negative turns the other way." } ],
+                enabled: selected_, reason: selectedWhy }),
+            a("style.apply", "Apply a saved style", function(args) {
+                  var e = ed()
+                  var list = e.stylesFor(e.styleKindOf(e.nodeAt(e.selectedId))) || []
+                  for (var i = 0; i < list.length; i++) {
+                      if (list[i].name === args.name) {
+                          e.applySavedStyle(list[i])
+                          return
+                      }
+                  }
+                  return Commands.fail("not_found", "No saved style called '" + args.name + "'.")
+              },
+              { args: [ { name: "name", type: "string", required: true, about: "The style's name." } ], enabled: selected_, reason: selectedWhy }),
             a("help.open", "Help", function() { _editorWin.openGuide() }, { shortcut: "F1" }),
             a("shortcuts.open", "Keyboard Shortcuts…", function() { _editorWin.openShortcuts() }, { shortcut: "Ctrl+K" }),
             a("favourite.toggle", "Favourite", function(args) { _editorWin.toggleFavourite(args.command) },

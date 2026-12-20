@@ -20,9 +20,16 @@
 // menu can offer its ☆ (07 S137); menuModel().favourites lists the
 // favourites that apply now, shown above the quick rows.
 
-function _act(text, run, enabled, hint) {
+// Every helper takes the row's action id last (13 S127): the deviceMap.*
+// action that does what the row does, so `action.list` and `window.read` can
+// name it. The guard in native/crates/app/tests/action_guard.rs fails on a
+// call that names none.
+var _SET = "deviceMap.item.set"
+var _SETDRAW = "deviceMap.item.setDraw"
+
+function _act(text, run, enabled, hint, actionId) {
     return { kind: "action", text: text, run: run, enabled: enabled === undefined ? true : !!enabled,
-             hint: hint || "" }
+             hint: hint || "", actionId: actionId }
 }
 
 // A row that is a command: tagged with its id and, unless it does
@@ -35,24 +42,22 @@ function _cmdAct(id, text, run, enabled, hint, own) {
             cmdRun(id)
         else
             run()
-    }, enabled, hint)
+    }, enabled, hint, "deviceMap." + id)
     a.cmd = id
-    a.actionId = "deviceMap." + id
     return a
 }
 
 // A toggle row that is a command (Lock, Crop, ID column).
 function _cmdTog(id, text, checked, run, enabled) {
-    var t = _tog(text, checked, run, enabled)
+    var t = _tog(text, checked, run, enabled, "deviceMap." + id)
     t.cmd = id
-    t.actionId = "deviceMap." + id
     return t
 }
 
 // An action with a name (its objectName, for tests and Help) and a tooltip
 // saying why it is greyed out.
-function _named(name, text, run, enabled, hint, tip) {
-    var a = _act(text, run, enabled, hint)
+function _named(name, text, run, enabled, hint, tip, actionId) {
+    var a = _act(text, run, enabled, hint, actionId)
     a.name = name
     a.tip = tip || ""
     return a
@@ -81,7 +86,7 @@ function _pasteHere() {
     var ok = typeof pasteAt === "function" && typeof _ctx.mapX === "number" && typeof _ctx.mapY === "number"
     var fx = ok ? xToFx(_ctx.mapX) : 0
     var fy = ok ? yToFy(_ctx.mapY) : 0
-    return _named("dmePasteHere", "Paste Here", function() { pasteAt(fx, fy) }, ok && _canPaste())
+    return _named("dmePasteHere", "Paste Here", function() { pasteAt(fx, fy) }, ok && _canPaste(), "", "", "deviceMap.edit.pasteHere")
 }
 
 function _selectAll() {
@@ -95,8 +100,8 @@ function _itemFinders() {
     var can = typeof showInLayersRequested === "function"
     var canProps = typeof propertiesRequested === "function"
     return [
-        _named("dmeShowInLayers", "Show in Layers", function() { if (can) showInLayersRequested(id) }, can),
-        _named("dmeProperties", "Properties…", function() { if (canProps) propertiesRequested() }, canProps, "F4")
+        _named("dmeShowInLayers", "Show in Layers", function() { if (can) showInLayersRequested(id) }, can, "", "", "deviceMap.layers.show"),
+        _named("dmeProperties", "Properties…", function() { if (canProps) propertiesRequested() }, canProps, "F4", "", "deviceMap.panel.properties")
     ]
 }
 
@@ -104,7 +109,7 @@ function _itemFinders() {
 function _repeat() {
     if (typeof cmdCanRepeat !== "function" || !cmdCanRepeat())
         return []
-    return [_named("dmeRepeat", cmdRepeatLabel(), cmdRepeat)]
+    return [_named("dmeRepeat", cmdRepeatLabel(), cmdRepeat, true, "", "", "deviceMap.edit.repeat")]
 }
 
 // The favourites that apply now, in the order added, at most
@@ -127,22 +132,24 @@ function _favourites() {
     return out
 }
 
-function _tog(text, checked, run, enabled) {
-    return { kind: "toggle", text: text, checked: !!checked, run: run, enabled: enabled === undefined ? true : !!enabled }
+function _tog(text, checked, run, enabled, actionId) {
+    return { kind: "toggle", text: text, checked: !!checked, run: run, enabled: enabled === undefined ? true : !!enabled,
+             actionId: actionId }
 }
 
 // A row of values; isOn(value) says which is current.
-function _pick(text, values, labels, isOn, run, enabled) {
+function _pick(text, values, labels, isOn, run, enabled, actionId) {
     var options = []
     for (var i = 0; i < values.length; i++)
         options.push({ text: labels ? labels[i] : "" + values[i], value: values[i], checked: !!isOn(values[i]) })
-    return { kind: "choice", text: text, options: options, run: run, enabled: enabled === undefined ? true : !!enabled }
+    return { kind: "choice", text: text, options: options, run: run, enabled: enabled === undefined ? true : !!enabled,
+             actionId: actionId }
 }
 
 // A value typed into a box and applied with Enter; the menu stays open.
-function _num(text, value, min, max, suffix, run, enabled) {
+function _num(text, value, min, max, suffix, run, enabled, actionId) {
     return { kind: "number", text: text, value: value, min: min, max: max, suffix: suffix || "",
-             run: run, enabled: enabled === undefined ? true : !!enabled }
+             run: run, enabled: enabled === undefined ? true : !!enabled, actionId: actionId }
 }
 
 function _field(key, fallback) {
@@ -275,8 +282,8 @@ function _hideLock(kind) {
         return function() { setLayerFlags(targets, flag, on) }
     }
     if (kind === "hotspot" || kind === "leader")
-        return [_tog("Hide " + word, all("hidden"), flip("hidden")),
-                _tog("Lock " + word, all("locked"), flip("locked"))]
+        return [_tog("Hide " + word, all("hidden"), flip("hidden"), undefined, "deviceMap.layers.flag"),
+                _tog("Lock " + word, all("locked"), flip("locked"), undefined, "deviceMap.layers.flag")]
     return [_cmdTog("hide", "Hide " + word, all("hidden"), flip("hidden")),
             _cmdTog("lock", "Lock " + word, all("locked"), flip("locked"))]
 }
@@ -303,20 +310,21 @@ function _renameChip() {
 function _chipStyle() {
     var n = nodeAt(selectedId)
     return _sect("style", "Chip Style", [
-        _pick("Font Size", [8, 9, 10, 11, 12, 14, 16, 18, 20, 22], null, _field("fontSize", 10), _set("fontSize")),
-        _pick("Size", [12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 42, 48], null, _field("chipSize", 18), _set("chipSize")),
-        _pick("Shape", ["round", "square", "circle"], ["Round", "Square", "Circle"], _field("chipShape", "round"), _set("chipShape")),
+        _pick("Font Size", [8, 9, 10, 11, 12, 14, 16, 18, 20, 22], null, _field("fontSize", 10), _set("fontSize"), undefined, _SET),
+        _pick("Size", [12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 42, 48], null, _field("chipSize", 18), _set("chipSize"), undefined, _SET),
+        _pick("Shape", ["round", "square", "circle"], ["Round", "Square", "Circle"], _field("chipShape", "round"), _set("chipShape"), undefined, _SET),
         // A circle sizes itself to its label (Auto) unless a size is chosen.
         _field("chipShape", "round")("circle")
             ? _pick("Circle Size", [0, 20, 24, 28, 32, 36, 42, 48, 56, 64, 72],
                     ["Auto", "20", "24", "28", "32", "36", "42", "48", "56", "64", "72"],
-                    _field("circleSize", 0), _set("circleSize"))
+                    _field("circleSize", 0), _set("circleSize"), undefined, _SET)
             : null,
-        _pick("Fill", ["filled", "hollow"], ["Filled", "Hollow"], _field("chipFill", "filled"), _set("chipFill")),
+        _pick("Fill", ["filled", "hollow"], ["Filled", "Hollow"], _field("chipFill", "filled"), _set("chipFill"), undefined, _SET),
     ].concat(_rowAlign(n), [
         _tog("Highlight on press", !n || n.highlight !== false,
-             function() { var c = nodeAt(selectedId); applyField("highlight", !(c && c.highlight !== false)) }),
-        _act("Reset This Cell", resetMemberStyle, targetMember() !== null)
+             function() { var c = nodeAt(selectedId); applyField("highlight", !(c && c.highlight !== false)) },
+             undefined, _SET),
+        _act("Reset This Cell", resetMemberStyle, targetMember() !== null, "", "deviceMap.item.resetCell")
     ]))
 }
 
@@ -329,12 +337,12 @@ function _rowAlign(n) {
     var words = ["Left", "Center", "Right"]
     var apart = fieldEq("alignRowsApart", true, false)
     var out = [
-        _pick("Text Align", where, words, _field("textAlign", "center"), _set("textAlign")),
-        _tog("Align Rows Separately", apart, function() { applyField("alignRowsApart", !apart) })
+        _pick("Text Align", where, words, _field("textAlign", "center"), _set("textAlign"), undefined, _SET),
+        _tog("Align Rows Separately", apart, function() { applyField("alignRowsApart", !apart) }, undefined, _SET)
     ]
     if (apart) {
-        out.push(_pick("Row 1", where, words, _field("rowAlign1", "center"), _set("rowAlign1")))
-        out.push(_pick("Row 2", where, words, _field("rowAlign2", "center"), _set("rowAlign2")))
+        out.push(_pick("Row 1", where, words, _field("rowAlign1", "center"), _set("rowAlign1"), undefined, _SET))
+        out.push(_pick("Row 2", where, words, _field("rowAlign2", "center"), _set("rowAlign2"), undefined, _SET))
     }
     return out
 }
@@ -358,18 +366,18 @@ function _hotspot() {
             var t = nodeAt(selectedId)
             var on = t ? (t[key] === undefined ? dflt : !!t[key]) : dflt
             applyField(key, !on)
-        })
+        }, undefined, _SET)
     }
     return _sect("hotspot", "Hotspot", [
         _hideHotspot(),
-        _pick("Size", [4, 6, 8, 9, 10, 12, 14, 16, 20, 24, 28], null, _field("hotSize", 9), _set("hotSize")),
+        _pick("Size", [4, 6, 8, 9, 10, 12, 14, 16, 20, 24, 28], null, _field("hotSize", 9), _set("hotSize"), undefined, _SET),
         _pick("Shape",
               ["round", "square", "diamond", "triangle", "ring", "target", "crosshair", "plus", "x", "pin", "none"],
               ["Round", "Square", "Diamond", "Triangle", "Ring", "Target", "Crosshair", "Plus", "X", "Pin", "None"],
-              _field("hotShape", "round"), _set("hotShape")),
-        _pick("Fill", ["filled", "hollow", "half"], ["Filled", "Hollow", "Half"], _field("hotFill", "filled"), _set("hotFill")),
-        _pick("Line", ["thin", "medium", "thick"], ["Thin", "Medium", "Thick"], _field("hotLine", "medium"), _set("hotLine")),
-        _pick("Opacity", [0.25, 0.5, 0.75, 1], ["25%", "50%", "75%", "100%"], _field("hotOpacity", 1), _set("hotOpacity")),
+              _field("hotShape", "round"), _set("hotShape"), undefined, _SET),
+        _pick("Fill", ["filled", "hollow", "half"], ["Filled", "Hollow", "Half"], _field("hotFill", "filled"), _set("hotFill"), undefined, _SET),
+        _pick("Line", ["thin", "medium", "thick"], ["Thin", "Medium", "Thick"], _field("hotLine", "medium"), _set("hotLine"), undefined, _SET),
+        _pick("Opacity", [0.25, 0.5, 0.75, 1], ["25%", "50%", "75%", "100%"], _field("hotOpacity", 1), _set("hotOpacity"), undefined, _SET),
         flip("hotHalo", false),
         flip("hotNumber", false),
         flip("hotPress", false),
@@ -389,7 +397,7 @@ function _hideHotspot() {
     var allHidden = ids.length > 0 && ids.every(function(id) { return layerFlag(id, "hot", "hidden") })
     return _tog("Hide Hotspot", allHidden, function() {
         setLayerFlags(ids.map(function(id) { return { id: id, part: "hot" } }), "hidden", !allHidden)
-    }, ids.length > 0)
+    }, ids.length > 0, "deviceMap.layers.flag")
 }
 
 var _HOT_TOGGLES = {
@@ -427,19 +435,19 @@ function _leader() {
     return _sect("leader", "Leader", [
         _cmdAct("color.leader", "Leader Color…", function() { pickColor("leaderColor") }),
         _pick("Weight", widths, labels, function(w) { return Math.round(leaderWidthOf(n) * 10) === w },
-              function(w) { applyField("leaderWidth", w / 10) }),
+              function(w) { applyField("leaderWidth", w / 10) }, undefined, "deviceMap.leader.weight"),
         _cmdAct("addStraightSpine", "Add Straight Spine", function() { ensureMidSpine(nodeAt(selectedId)); bump() }),
         _cmdAct("addCurvedSpine", "Add Curved Spine", function() { addCurveSpine(nodeAt(selectedId)) }),
-        _act("Convert Spine", convertSelectedSpine, ctxHasSelectedSpine()),
+        _act("Convert Spine", convertSelectedSpine, ctxHasSelectedSpine(), "", "deviceMap.leader.convertSpine"),
         _pick("This Segment", [true, false], ["Curved", "Straight"], function() { return false },
-              function(v) { setSeg(v) }),
+              function(v) { setSeg(v) }, undefined, "deviceMap.leader.curveSegment"),
         _pick("All Segments", [true, false], ["Curved", "Straight"], function() { return false },
-              function(v) { setAllSegCurve(v) }),
+              function(v) { setAllSegCurve(v) }, undefined, "deviceMap.leader.curveAll"),
         _cmdAct("addLeader", "Add Leader", addLeader),
         // Its own run: it branches from the leader right-clicked.
         _cmdAct("ends.branch", "Branch from This End", function() { selectedLeader = leader; addBranch() }, true, "", true),
         _cmdAct("ends.clearSpines", "Clear All Spines", function() { clearAllSpines(selectedId) }, !!(n && !isDraw(n))),
-        _act("Delete Spine", function() { selectedLeader = leader; deleteSelection() }, selectedSpine >= 0),
+        _act("Delete Spine", function() { selectedLeader = leader; deleteSelection() }, selectedSpine >= 0, "", "deviceMap.leader.deleteSpine"),
         _deleteLeaderItem()
     ])
 }
@@ -472,8 +480,8 @@ function _format() {
         // Named card is no longer offered (it becomes a dropped shape); maps
         // that already use it keep showing it, and Clear Format removes it.
         _pick("Format", ["plus", "mini", "radial"], ["Plus", "Mini hat", "Radial"],
-              function(f) { return fiveWayFormat(ctxTarget()) === f }, applyFiveWayFormat, isFiveWay(n)),
-        _act("Clear Format", clearGroupFormat, ctxHasGroupFormat())
+              function(f) { return fiveWayFormat(ctxTarget()) === f }, applyFiveWayFormat, isFiveWay(n), "deviceMap.group.format"),
+        _act("Clear Format", clearGroupFormat, ctxHasGroupFormat(), "", "deviceMap.group.clearFormat")
     ])
 }
 
@@ -483,7 +491,7 @@ function _align() {
         return null
     return _sect("align", "Align Members", [
         _pick("Align", ["left", "center", "right", "free"], ["Left", "Center", "Right", "Free"],
-              function(a) { return groupAlignH(ctxTarget()) === a }, setAlignH)
+              function(a) { return groupAlignH(ctxTarget()) === a }, setAlignH, undefined, "deviceMap.group.align")
     ])
 }
 
@@ -494,7 +502,7 @@ function _around() {
     if (!_selectionHasChips())
         return null
     return _sect("around", "Shape Around Selection", [
-        _pick("Shape", _AROUND, _AROUND_LABELS, function() { return false }, addDrawAround)
+        _pick("Shape", _AROUND, _AROUND_LABELS, function() { return false }, addDrawAround, undefined, "deviceMap.around.add")
     ])
 }
 
@@ -504,15 +512,15 @@ var _SHAPES = ["rect", "roundrect", "ellipse", "triangle", "diamond", "arrow", "
 var _SHAPE_LABELS = ["Rectangle", "Rounded", "Ellipse", "Triangle", "Diamond", "Arrow", "Double arrow"]
 
 function _opacity(key, label) {
-    return _pick(label || "Opacity", [0.25, 0.5, 0.75, 1], ["25%", "50%", "75%", "100%"], _field(key, 1), _set(key))
+    return _pick(label || "Opacity", [0.25, 0.5, 0.75, 1], ["25%", "50%", "75%", "100%"], _field(key, 1), _set(key), undefined, _SET)
 }
 
 function _outline() {
-    return _pick("Outline", ["", "dash", "dot"], ["Solid", "Dashed", "Dotted"], _field("dash", ""), _setDraw("dash"))
+    return _pick("Outline", ["", "dash", "dot"], ["Solid", "Dashed", "Dotted"], _field("dash", ""), _setDraw("dash"), undefined, _SETDRAW)
 }
 
 function _width() {
-    return _pick("Width", [1, 2, 3, 4, 6], null, _field("stroke", 2), _setDraw("stroke"))
+    return _pick("Width", [1, 2, 3, 4, 6], null, _field("stroke", 2), _setDraw("stroke"), undefined, _SETDRAW)
 }
 
 // Rotate and flip: an angle to type, quarter turns, 15 degree steps, and the
@@ -528,9 +536,9 @@ function _rotate() {
                 setRotation(((t && t.rot) ? t.rot : 0) + step)
             }
         }
-        items.push(_num("Angle", Math.round(rot * 10) / 10, 0, 360, "°", setRotation))
+        items.push(_num("Angle", Math.round(rot * 10) / 10, 0, 360, "°", setRotation, undefined, "deviceMap.item.angle"))
         items.push(_pick("Turn to", [0, 90, 180, 270], ["0°", "90°", "180°", "270°"],
-                         function(v) { return Math.abs(rot - v) < 0.05 }, setRotation))
+                         function(v) { return Math.abs(rot - v) < 0.05 }, setRotation, undefined, "deviceMap.item.angle"))
         var step = rotateSnap || 15
         items.push(_cmdAct("rotateMinus", "Rotate −" + step + "°", by(-step)))
         items.push(_cmdAct("rotatePlus", "Rotate +" + step + "°", by(step)))
@@ -559,7 +567,7 @@ function _transform() {
         return null
     var labels = modes.map(function(m) { return { resize: "Resize", shape: "Shape", tips: "Tips", skew: "Skew", bend: "Bend" }[m] })
     var items = [
-        _pick("Handles", modes, labels, function(m) { return transformMode === m }, setTransformMode, !isLocked(n))
+        _pick("Handles", modes, labels, function(m) { return transformMode === m }, setTransformMode, !isLocked(n), "deviceMap.item.handles")
     ]
     if (canEditPoints(n))
         items.push(_cmdAct("editPoints", "Edit Points", convertToPath, !isLocked(n)))
@@ -624,9 +632,9 @@ function planeMoveItems(ids) {
     // Tagged only: they move these ids (the Layers panel passes its own).
     var out = [
         _named("dmeMoveToBackground", "Move to Background",
-               function() { moveToPlane(keep, "background") }, toBack.length > 0, "Ctrl+Shift+B", backTip),
+               function() { moveToPlane(keep, "background") }, toBack.length > 0, "Ctrl+Shift+B", backTip, "deviceMap.plane.move"),
         _named("dmeMoveToForeground", "Move to Foreground",
-               function() { moveToPlane(keep, "foreground") }, toFront.length > 0, "Ctrl+Shift+B", frontTip)
+               function() { moveToPlane(keep, "foreground") }, toFront.length > 0, "Ctrl+Shift+B", frontTip, "deviceMap.plane.move")
     ]
     out[0].cmd = "moveToBackground"
     out[1].cmd = "moveToForeground"
@@ -652,7 +660,7 @@ function _arrange(extra) {
 function _shapeSections() {
     var n = nodeAt(selectedId)
     var style = [
-        _pick("Fill", ["filled", "hollow"], ["Filled", "Hollow"], _field("fill", "hollow"), _set("fill")),
+        _pick("Fill", ["filled", "hollow"], ["Filled", "Hollow"], _field("fill", "hollow"), _set("fill"), undefined, _SET),
         _cmdAct("color.fill", "Fill Color…", function() { requestDrawColor("color") }),
         _cmdAct("color.outline", "Outline Color…", function() { requestDrawColor("border") }),
         _width(),
@@ -660,10 +668,10 @@ function _shapeSections() {
         _opacity("opacity")
     ]
     if (n && n.around && n.around.length)
-        style.push(_pick("Padding", [4, 8, 12, 16, 24, 32], null, _field("pad", 8), _set("pad")))
+        style.push(_pick("Padding", [4, 8, 12, 16, 24, 32], null, _field("pad", 8), _set("pad"), undefined, _SET))
     return [
         _sect("shape", "Shape", [
-            _pick("Shape", _SHAPES, _SHAPE_LABELS, _field("shape", "rect"), _set("shape"))
+            _pick("Shape", _SHAPES, _SHAPE_LABELS, _field("shape", "rect"), _set("shape"), undefined, _SET)
         ]),
         _sect("style", "Fill and Outline", style),
         _transform(),
@@ -677,9 +685,9 @@ function _lineSections() {
     var headLabels = ["None", "Solid", "Hollow"]
     return [
         _sect("heads", "Arrowheads", [
-            _pick("Start", heads, headLabels, _field("headStart", "none"), _setDraw("headStart")),
-            _pick("End", heads, headLabels, _field("headEnd", "none"), _setDraw("headEnd")),
-            _act("Swap Heads", swapLineHeads)
+            _pick("Start", heads, headLabels, _field("headStart", "none"), _setDraw("headStart"), undefined, _SETDRAW),
+            _pick("End", heads, headLabels, _field("headEnd", "none"), _setDraw("headEnd"), undefined, _SETDRAW),
+            _act("Swap Heads", swapLineHeads, true, "", "deviceMap.line.swapHeads")
         ]),
         _sect("style", "Line", [
             _cmdAct("color.outline", "Color…", function() { requestDrawColor("border") }),
@@ -699,8 +707,8 @@ function _pathSections() {
     var closed = !!(n && n.closed)
     var out = [
         _sect("path", "Path", [
-            _tog("Closed", closed, togglePathClosed, !!(n && (n.pts || []).length >= 3)),
-            _tog("Smooth", !!(n && n.smooth), togglePathSmooth)
+            _tog("Closed", closed, togglePathClosed, !!(n && (n.pts || []).length >= 3), "deviceMap.path.closed"),
+            _tog("Smooth", !!(n && n.smooth), togglePathSmooth, undefined, "deviceMap.path.smooth")
         ]),
         _sect("style", "Line", [
             _cmdAct("color.outline", "Color…", function() { requestDrawColor("border") }),
@@ -711,13 +719,13 @@ function _pathSections() {
     ]
     if (closed) {
         out.push(_sect("fill", "Fill", [
-            _pick("Fill", ["filled", "hollow"], ["Filled", "Hollow"], _field("fill", "hollow"), _set("fill")),
+            _pick("Fill", ["filled", "hollow"], ["Filled", "Hollow"], _field("fill", "hollow"), _set("fill"), undefined, _SET),
             _cmdAct("color.fill", "Fill Color…", function() { requestDrawColor("color") })
         ]))
     } else {
         out.push(_sect("heads", "Arrowheads", [
-            _pick("Start", heads, headLabels, _field("headStart", "none"), _setDraw("headStart")),
-            _pick("End", heads, headLabels, _field("headEnd", "none"), _setDraw("headEnd"))
+            _pick("Start", heads, headLabels, _field("headStart", "none"), _setDraw("headStart"), undefined, _SETDRAW),
+            _pick("End", heads, headLabels, _field("headEnd", "none"), _setDraw("headEnd"), undefined, _SETDRAW)
         ]))
     }
     out.push(_rotate())
@@ -733,7 +741,7 @@ function _imageSections() {
                       ids.some(function(i) { return canResetPicture(i) }))]
     // A picture whose file is missing is pointed at a new one (07 S108).
     if (n && n.src && !n.srcUrl)
-        items.push(_act("Choose Image…", function() { choosePictureRequested(n.id) }, !isLocked(n)))
+        items.push(_act("Choose Image…", function() { choosePictureRequested(n.id) }, !isLocked(n), "", "deviceMap.picture.choose"))
     return [
         _sect("image", "Image", items.concat([
             _cmdTog("crop", "Crop", cropId === selectedId, toggleCrop, !isLocked(n)),
@@ -760,27 +768,27 @@ function _textSections() {
         _sect("text", "Text", [
             _pick("Font", [8, 10, 12, 14, 16, 18, 24], null,
                   function(v) { var t = nodeAt(selectedId); return t && t.fontSize ? t.fontSize === v : v === 12 },
-                  _set("fontSize")),
-            _tog("Bold", !!(n && n.bold), function() { var t = nodeAt(selectedId); applyField("bold", !(t && t.bold)) }),
+                  _set("fontSize"), undefined, _SET),
+            _tog("Bold", !!(n && n.bold), function() { var t = nodeAt(selectedId); applyField("bold", !(t && t.bold)) }, undefined, _SET),
             _tog("Word wrap", !n || n.wrap !== false,
-                 function() { var t = nodeAt(selectedId); applyField("wrap", !(t && t.wrap !== false)) }),
+                 function() { var t = nodeAt(selectedId); applyField("wrap", !(t && t.wrap !== false)) }, undefined, _SET),
             _tog("Scale font with box", !!(n && n.scaleFont),
-                 function() { var t = nodeAt(selectedId); applyField("scaleFont", !(t && t.scaleFont)) }),
-            _pick("Across", ["left", "center", "right"], ["Left", "Center", "Right"], _field("align", "center"), _set("align")),
-            _pick("Down", ["top", "middle", "bottom"], ["Top", "Middle", "Bottom"], _field("valign", "middle"), _set("valign"))
+                 function() { var t = nodeAt(selectedId); applyField("scaleFont", !(t && t.scaleFont)) }, undefined, _SET),
+            _pick("Across", ["left", "center", "right"], ["Left", "Center", "Right"], _field("align", "center"), _set("align"), undefined, _SET),
+            _pick("Down", ["top", "middle", "bottom"], ["Top", "Middle", "Bottom"], _field("valign", "middle"), _set("valign"), undefined, _SET)
         ]),
         _sect("box", "Box", [
             _pick("Size", [0, 1, 2, 3, 4, 5], sizeLabels,
                   function(i) { return textBoxSizeEq(sizes[i][0], sizes[i][1]) },
-                  function(i) { applyTextBoxSize(sizes[i][0], sizes[i][1]) }),
+                  function(i) { applyTextBoxSize(sizes[i][0], sizes[i][1]) }, undefined, "deviceMap.text.boxSize"),
             _pick("Theme", themes, themeLabels,
                   function(t) { var b = nodeAt(selectedId); return (b && b.theme ? b.theme : "gremlin") === t },
-                  applyTextTheme),
+                  applyTextTheme, undefined, "deviceMap.text.theme"),
             _cmdAct("color.text", "Text Color…", function() { requestDrawColor("textColor") }),
             _cmdAct("color.fill", "Fill Color…", function() { requestDrawColor("color") }),
             _cmdAct("color.outline", "Outline Color…", function() { requestDrawColor("border") }),
-            _pick("Fill Opacity", opac, opacLabels, _field("fillOpacity", 1), _set("fillOpacity")),
-            _pick("Outline Opacity", opac, opacLabels, _field("borderOpacity", 1), _set("borderOpacity"))
+            _pick("Fill Opacity", opac, opacLabels, _field("fillOpacity", 1), _set("fillOpacity"), undefined, _SET),
+            _pick("Outline Opacity", opac, opacLabels, _field("borderOpacity", 1), _set("borderOpacity"), undefined, _SET)
         ]),
         _sect("format", "Copy and Paint Format", [
             _cmdAct("copyFormat", "Copy Format", copyTextFormat),
@@ -790,9 +798,9 @@ function _textSections() {
                 applyTextFormat()
                 textPaintOn = true
                 bump()
-            }, !!textFormatClip),
+            }, !!textFormatClip, "deviceMap.text.paintFormat"),
             _cmdAct("clearFormatting", "Clear Formatting", clearTextFormat),
-            _act("Copy Text", copyTextPlain)
+            _act("Copy Text", copyTextPlain, true, "", "deviceMap.text.copy")
         ]),
         _sect("pointer", "Pointer", isCallout(n) ? [
             _cmdAct("callout.detach", "Detach from Chip", detachCalloutTail, !!(n.tail && n.tail.to)),
@@ -829,15 +837,15 @@ function _tableSections() {
             _cmdAct("table.spawnCell", "Spawn Empty Cell", spawnEmptyCell),
             _cmdAct("table.deleteCell", "Delete This Cell", deleteThisTableCell, tableExtra >= 0 && hasCell),
             _pick("Place Across", ["left", "center", "right"], ["Far left", "Center", "Far right"],
-                  function() { return false }, placeTableCell, hasCell),
+                  function() { return false }, placeTableCell, hasCell, "deviceMap.table.placeCell"),
             _pick("Place Down", ["top", "middle", "bottom"], ["Top", "Middle", "Bottom"],
-                  function() { return false }, placeTableCell, hasCell)
+                  function() { return false }, placeTableCell, hasCell, "deviceMap.table.placeCell")
         ]),
         _sect("look", "Look", [
             _pick("Theme", ["gremlin", "hollow", "sheet"], ["Dark", "Hollow", "Sheet"],
-                  function(t) { return (n && n.theme ? n.theme : "gremlin") === t }, setTableTheme),
+                  function(t) { return (n && n.theme ? n.theme : "gremlin") === t }, setTableTheme, undefined, "deviceMap.table.theme"),
             _pick("Font Size", [8, 10, 12, 14, 16], null,
-                  function(v) { return n && n.fontSize ? n.fontSize === v : v === 10 }, setTableFont)
+                  function(v) { return n && n.fontSize ? n.fontSize === v : v === 10 }, setTableFont, undefined, "deviceMap.table.fontSize")
         ]),
         _arrange([
             _cmdAct("breakGroup", "Break Group", ungroupSelection, canUngroup()),
@@ -853,17 +861,17 @@ function _tableSections() {
 function _planeSwitch() {
     var bg = editPlane === "background"
     return _named("dmeEditPlane", bg ? "Exit Background Editing" : "Edit Background",
-                  function() { editPlane = bg ? "foreground" : "background" }, true, "Ctrl+B")
+                  function() { editPlane = bg ? "foreground" : "background" }, true, "Ctrl+B", "", "deviceMap.background.toggle")
 }
 
 function _canvasSections() {
     var tools = ["rect", "roundrect", "ellipse", "triangle", "diamond", "arrow", "arrow2"]
     var draw = [
-        _pick("Shape", tools, _SHAPE_LABELS, function(t) { return drawTool === t }, setDrawTool),
-        _pick("Line", ["line", "arrowline", "path", "pen"], ["Line", "Arrow", "Path", "Freehand"], function(t) { return drawTool === t }, setDrawTool),
-        _pick("Box", ["text", "callout", "table"], ["Text box", "Callout", "Table"], function(t) { return drawTool === t }, setDrawTool),
+        _pick("Shape", tools, _SHAPE_LABELS, function(t) { return drawTool === t }, setDrawTool, undefined, "deviceMap.draw.tool"),
+        _pick("Line", ["line", "arrowline", "path", "pen"], ["Line", "Arrow", "Path", "Freehand"], function(t) { return drawTool === t }, setDrawTool, undefined, "deviceMap.draw.tool"),
+        _pick("Box", ["text", "callout", "table"], ["Text box", "Callout", "Table"], function(t) { return drawTool === t }, setDrawTool, undefined, "deviceMap.draw.tool"),
         _cmdAct("importPicture", "Import Image…", function() { overlayImportRequested() }),
-        _act("Paste Image", function() { pastePictureRequested() }, canPastePicture),
+        _act("Paste Image", function() { pastePictureRequested() }, canPastePicture, "", "deviceMap.edit.pasteImage"),
         _cmdAct("stopDrawing", "Stop Drawing", function() { drawTool = "" }, drawTool.length > 0, "", true)
     ]
     var out = [_sect("draw", "Draw", draw)]
@@ -879,9 +887,9 @@ function _canvasSections() {
 function _alignSection() {
     var none = function() { return false }
     return _sect("align-many", "Align and Distribute", [
-        _pick("Across", ["left", "center", "right"], ["Left", "Center", "Right"], none, alignSelection, canAlign()),
-        _pick("Down", ["top", "middle", "bottom"], ["Top", "Middle", "Bottom"], none, alignSelection, canAlign()),
-        _pick("Space Out", ["h", "v"], ["Across", "Down"], none, distributeSelection, canDistribute())
+        _pick("Across", ["left", "center", "right"], ["Left", "Center", "Right"], none, alignSelection, canAlign(), "deviceMap.selection.align"),
+        _pick("Down", ["top", "middle", "bottom"], ["Top", "Middle", "Bottom"], none, alignSelection, canAlign(), "deviceMap.selection.align"),
+        _pick("Space Out", ["h", "v"], ["Across", "Down"], none, distributeSelection, canDistribute(), "deviceMap.selection.distribute")
     ])
 }
 
@@ -893,7 +901,7 @@ function _turnSection() {
     var none = function() { return false }
     return _sect("turn-many", (selectedIds || []).length === 1 ? "Turn Group" : "Turn Together", [
         _pick("Turn by", [-step, step, -90, 90, 180],
-              ["−" + step + "°", "+" + step + "°", "−90°", "+90°", "180°"], none, turnSelectionBy)
+              ["−" + step + "°", "+" + step + "°", "−90°", "+90°", "180°"], none, turnSelectionBy, undefined, "deviceMap.selection.turnBy")
     ])
 }
 
@@ -909,7 +917,7 @@ function _savedStyles() {
     var list = stylesFor(kind)
     for (var i = 0; i < list.length && i < 12; i++) {
         (function(style) {
-            items.push(_act("Apply " + style.name, function() { applySavedStyle(style) }))
+            items.push(_act("Apply " + style.name, function() { applySavedStyle(style) }, true, "", "deviceMap.style.apply"))
         })(list[i])
     }
     return _sect("saved-styles", "Saved Styles", items)
@@ -990,7 +998,7 @@ function menuModel() {
     } else if (kind === "leader") {
         quick = [_cmdAct("addLeader", "Add Leader", addLeader), _deleteLeaderItem()]
         if (selectedSpine >= 0)
-            quick.unshift(_act("Delete Spine", function() { selectedLeader = _ctx.leader; deleteSelection() }))
+            quick.unshift(_act("Delete Spine", function() { selectedLeader = _ctx.leader; deleteSelection() }, true, "", "deviceMap.leader.deleteSpine"))
         sections = [_leader(), _leaderEnds(), _chipStyle(), _chipColours(), _hotspot()]
     } else if (kind === "shape" || kind === "line" || kind === "image" || kind === "path") {
         quick = [_cmdAct("edit.duplicate", "Duplicate", duplicateSelection),

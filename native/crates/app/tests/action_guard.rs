@@ -385,6 +385,61 @@ fn scan_qml(text: &str) -> Scan {
     scan
 }
 
+/// Right-click menu rows built by `qml/rig_menu.js`'s own helpers (13 S127): the lines of
+/// `_act / _tog / _pick / _num / _named(...)` calls whose arguments name no action id (a
+/// `"deviceMap.` literal, `actionId`, `noAction` or the `_SET` / `_SETDRAW` constants).
+/// `_cmdAct` / `_cmdTog` take the command id as their first argument and are always tagged.
+fn rig_menu_rows_without_action(text: &str) -> Vec<usize> {
+    let masked = mask_comments(text);
+    let b = masked.as_bytes();
+    let mut out = Vec::new();
+    for helper in ["_act", "_tog", "_pick", "_num", "_named"] {
+        let needle = format!("{helper}(");
+        let mut from = 0;
+        while let Some(p) = masked[from..].find(&needle) {
+            let at = from + p;
+            from = at + needle.len();
+            let before = masked[..at].chars().next_back();
+            if before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.') {
+                continue; // part of a longer name
+            }
+            if masked[..at].trim_end().ends_with("function") {
+                continue; // the definition
+            }
+            let mut depth = 1usize;
+            let mut i = from;
+            let mut all = String::new();
+            while i < b.len() && depth > 0 {
+                let c = b[i];
+                if matches!(c, b'"' | b'\'' | b'`') {
+                    let end = string_end(b, i);
+                    all.push_str(&masked[i..end]);
+                    i = end;
+                    continue;
+                }
+                match c {
+                    b'(' | b'{' | b'[' => depth += 1,
+                    b')' | b'}' | b']' => depth -= 1,
+                    _ => {}
+                }
+                if depth > 0 {
+                    all.push(c as char);
+                }
+                i += 1;
+            }
+            if !(all.contains("\"deviceMap.")
+                || all.contains("actionId")
+                || all.contains("noAction")
+                || all.contains("_SET"))
+            {
+                out.push(line_of(text, at));
+            }
+        }
+    }
+    out.sort_unstable();
+    out
+}
+
 /// Right-click menu rows built in code (13 S127; MenuModel, `theme/Gremlin/Menus/menu_model.js`):
 /// the lines of `MenuModel.action / toggle / pick / number / entry(...)` calls (also through
 /// `_M()` or `M`) whose arguments name no `actionId` and no `noAction`. A call whose last
@@ -616,6 +671,11 @@ fn every_menu_row_built_in_code_names_its_action() {
             for line in menu_rows_without_action(&text) {
                 bad.push(format!("{}:{line}", shown(&f)));
             }
+            if f.file_name().is_some_and(|n| n == "rig_menu.js") {
+                for line in rig_menu_rows_without_action(&text) {
+                    bad.push(format!("{}:{line}", shown(&f)));
+                }
+            }
         }
     }
     assert!(
@@ -759,6 +819,16 @@ mod scanner {
         assert!(d.is_empty());
         let g = why("component Grip: MouseArea { onPressed: x() }\nGrip { }");
         assert_eq!(g, vec!["MouseArea no actionId and no noAction".to_owned()]);
+    }
+
+    /// Fails on the old code: rig_menu.js's own helpers were not checked, so a row built with
+    /// `_pick(...)` and no action id passed unseen.
+    #[test]
+    fn a_rig_menu_helper_row_names_its_action() {
+        let bad = "var a = [\n  _pick(\"Size\", [1], null, f, g),\n  _tog(\"Bold\", b, r),\n];\nfunction _act(t) {}\n";
+        assert_eq!(rig_menu_rows_without_action(bad), vec![2, 3]);
+        let good = "_pick(\"Size\", [1], null, f, g, undefined, \"deviceMap.item.set\"); _cmdAct(\"x\", \"X\", r); _named(\"n\", \"N\", r, true, \"\", \"\", _SET)";
+        assert!(rig_menu_rows_without_action(good).is_empty());
     }
 
     #[test]
