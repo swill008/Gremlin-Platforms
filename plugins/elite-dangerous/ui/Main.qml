@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The Elite Dangerous plugin's window (15-plugins S11, S15-S20): Elite's commands by area in
-// folding groups, the Keybinds bar (import, Make Active), Their hardware, Map to Control,
-// Rebind in Elite, vJoy Order, Elite's Bindings folder and what changed in Elite.
+// folding groups with Keyboard and Controller columns, the Keybinds bar (import, Make Active),
+// Missing devices, Hardware (every keybinds; Reset to Default and Apply for your own), Conflicts,
+// Compare, Map to Control, Rebind in Elite, vJoy Order, Elite's Bindings folder (watched in the
+// background, Snapshots with Restore) and what changed in Elite.
 // It runs in a child context that sees only `plugin` (the PluginBridge, CONTRACT section 5)
 // and the shared pieces (Gremlin.Shared, Gremlin.Style); never `backend`.
 // Every call to the plugin is asynchronous: plugin.call() gives an id, the reply comes in
@@ -38,7 +40,8 @@ ApplicationWindow {
         defaultHeight: Style.fitHeight(Style.dp(820), Screen)
     }
     // Esc closes a press popup first (a menu closes itself first); the window stays open.
-    EscapeCloses { host: _root; enabled: _root._pressFor === "" && !_findUses.opened }
+    EscapeCloses { host: _root; enabled: _root._pressFor === "" && !_findUses.opened && !_movePopup.opened
+                  && !_missingBox.detailsOpen }
 
     // ---- State -----------------------------------------------------------------------------
     readonly property var areas: [
@@ -47,9 +50,18 @@ ApplicationWindow {
         { id: "srv", name: "SRV" },
         { id: "on-foot", name: "On Foot" }
     ]
-    // The Compare tab is the fifth; the area stays the last real one while it shows.
-    readonly property string area: areas[Math.min(_tabs.currentIndex, 3)].id
+    // The tabs: the four commands tabs, then Compare (fifth) and Conflicts (sixth). The area
+    // stays the last real one while those two show.
+    readonly property var _tabModel: areas.concat([{ id: "compare", name: "Compare" },
+                                                   { id: "conflicts", name: "Conflicts" }])
+    readonly property string area: areas[Math.max(0, Math.min(_tabs.currentIndex, 3))].id
     readonly property bool _compareTab: _tabs.currentIndex === 4
+    readonly property bool _conflictsTab: _tabs.currentIndex === 5
+    readonly property bool _commandsTab: _tabs.currentIndex >= 0 && _tabs.currentIndex < 4
+    // Column widths shared by the group heading and the rows, so they line up.
+    readonly property real _colKb: Math.round(_list.width * 0.22)
+    readonly property real _colCtl: Math.round(_list.width * 0.28)
+    readonly property real _colTail: Style.dp(170)
     readonly property bool wide: width >= Style.dp(1000)
 
     property var _pending: ({})        // request id -> {kind, ctx}
@@ -66,7 +78,16 @@ ApplicationWindow {
     property string _kbId: ""          // the keybinds on show ("" = the active ones until loaded)
     property var _hardware: ({ devices: [] })
     property var _myDevices: []
-    property bool _importOpen: false
+    property bool _tabApplied: false   // the remembered tab was taken from the settings
+    property bool _notBound: false     // the Not bound filter
+    property var _unboundCounts: ({})  // area id -> commands with nothing bound
+    property var _missing: ({ missing: [], log: [] })   // device_check
+    property var _snapshots: []        // snapshots, newest first
+    property var _conflicts: []        // conflicts pairs
+    property var _hwPicks: ({})        // own keybinds: device key -> chosen swap, until Apply
+    property var _movePlan: null       // the move_plan reply waiting for Apply or Cancel
+    property real _kbTextWidth: 0      // the widest keybinds name, in pixels
+    property var _pendingGoto: null    // {area, id}: a command to scroll to once its list shows
     property var _compare: null
     property string _compareWith: ""
     property bool _compareOnlyDiff: false
@@ -103,7 +124,8 @@ ApplicationWindow {
     // ---- Calls -----------------------------------------------------------------------------
     property var _devices: []          // the host's device list (plugin.devices())
     readonly property var _needsDevices: ["hardware", "set_hardware", "list_commands",
-                                          "rebind_plan", "make_active_plan"]
+                                          "rebind_plan", "make_active_plan", "move_plan",
+                                          "device_check", "conflicts"]
 
     function _loadDevices() {
         var d = _j(plugin.devices())
@@ -111,6 +133,16 @@ ApplicationWindow {
     }
 
     function ask(method, args, kind, ctx) {
+        _ask(method, args, kind, ctx, false)
+    }
+
+    // A call that is not "Working…" and whose failure is not shown (the background tick, saving
+    // the remembered tab or the watch switch).
+    function askQuiet(method, args, kind) {
+        _ask(method, args, kind, undefined, true)
+    }
+
+    function _ask(method, args, kind, ctx, quiet) {
         args = args || {}
         if (_needsDevices.indexOf(method) >= 0) args.devices = _devices
         var id = plugin.call(method, JSON.stringify(args || {}))
@@ -120,8 +152,8 @@ ApplicationWindow {
             _handle(kind, ctx, json)
             return
         }
-        _pending[id] = { kind: kind, ctx: ctx }
-        _pendingCount += 1
+        _pending[id] = { kind: kind, ctx: ctx, quiet: quiet }
+        if (!quiet) _pendingCount += 1
     }
 
     Connections {
@@ -133,7 +165,7 @@ ApplicationWindow {
                 return
             }
             delete _root._pending[requestId]
-            _root._pendingCount -= 1
+            if (!p.quiet) _root._pendingCount -= 1
             _root._handle(p.kind, p.ctx, replyJson)
         }
         function onControlPressed(json) { _root._pressed(JSON.parse(json)) }
@@ -142,8 +174,32 @@ ApplicationWindow {
             _pressPopup.done()
             _root._pressText = text
         }
-        function onProfileChanged() { _root.refreshLinks() }
+        function onProfileChanged() { _root.refreshLinks(); _root._askMissing() }
     }
+
+    // While the window is open it also looks for what the host's background watch does not
+    // hand to it: a change in Elite's keybinds files (the plugin's tick) and a plugged or
+    // unplugged device. The same plugin work runs with the window closed (manifest watch,
+    // tickSeconds, events).
+    Timer {
+        id: _poll
+        interval: 4000
+        repeat: true
+        running: _root.visible && _root._settings.watch !== false
+        onTriggered: {
+            if (_root._pressFor !== "" || _root._rebindCmd) return
+            _root.askQuiet("tick", {}, "tick")
+            var now = plugin.devices()
+            if (_root._devicesText !== "" && now !== _root._devicesText) {
+                _root._loadDevices()
+                _root._loadMyDevices()
+                _root._askMissing()
+                _root.ask("hardware", _root._kbArgs({}), "hardware")
+            }
+            _root._devicesText = now
+        }
+    }
+    property string _devicesText: ""
 
     function _handle(kind, ctx, replyJson) {
         var reply
@@ -154,6 +210,8 @@ ApplicationWindow {
             return
         }
         if (!reply.ok) {
+            if (kind === "tick" || kind === "saved")
+                return
             _error = (reply.error && reply.error.text) ? reply.error.text
                 : qsTr("The plugin could not do that.")
             if (kind === "preview" || kind === "map")
@@ -172,7 +230,20 @@ ApplicationWindow {
             _settings = r
             _folderField.text = r.bindingsFolder || ""
             _gameField.text = r.gameFolder || ""
-        } else if (kind === "set_settings") {
+            if (!_tabApplied) {
+                // General the first time, then the last commands tab used (never Compare).
+                _tabApplied = true
+                for (var ti = 0; ti < 4; ti++)
+                    if (areas[ti].id === r.lastTab) _tabs.currentIndex = ti
+            }
+        } else if (kind === "saved") {
+            // Saved only: nothing to show or reload.
+        } else if (kind === "tick") {
+            if (r.changed) {
+                _note = qsTr("Elite saved its keybinds. They were read again.")
+                _quietReload()
+            }
+            if (r.snapshot) ask("snapshots", {}, "snapshots")        } else if (kind === "set_settings") {
             // The new folder was taken: an error from the old one no longer applies.
             _error = ""
             _clearRead()
@@ -181,9 +252,13 @@ ApplicationWindow {
             loadArea()
         } else if (kind === "areas") {
             var counts = ({})
-            for (var i = 0; i < r.length; i++)
+            var unb = ({})
+            for (var i = 0; i < r.length; i++) {
                 counts[r[i].id] = r[i].count
+                unb[r[i].id] = r[i].unbound
+            }
             _areaCounts = counts
+            _unboundCounts = unb
             _readOk = true
             _readKnown = true
         } else if (kind === "list") {
@@ -206,10 +281,9 @@ ApplicationWindow {
                 _kbId = r.active || ""
                 if (!first && _kbId) _switchKeybinds()
             }
+            _measureKb()
             _syncPicker()
         } else if (kind === "import") {
-            _importOpen = false
-            _importPath.text = ""
             _note = qsTr("Imported %1.").arg(r.name || "")
             if (r.id) _kbId = r.id
             ask("keybinds", {}, "keybinds")
@@ -218,15 +292,33 @@ ApplicationWindow {
             _hardware = r
         } else if (kind === "set_hardware") {
             _hardware = r.devices ? r : _hardware
-            ask("hardware", { keybinds: _kbId }, "hardware")
+            ask("hardware", _kbArgs({}), "hardware")
             _lists = ({})
             _clearSel()
             loadArea()
+            _askMissing()
+        } else if (kind === "movecheck") {
+            if (!(r.files || []).length) {
+                _note = qsTr("Nothing to move: no command uses those devices.")
+                return
+            }
+            _movePlan = r
+            _movePopup.open()
+        } else if (kind === "missing") {
+            _missing = r
+        } else if (kind === "snapshots") {
+            _snapshots = r.items || []
+        } else if (kind === "snapshotplan") {
+            if (_applyPlan(r, qsTr("Restored Elite's keybinds from the snapshot.")))
+                _afterFilesWritten()
+        } else if (kind === "conflicts") {
+            _conflicts = r.pairs || []
         } else if (kind === "makeplan") {
             _applyPlan(r, qsTr("%1 is now active in Elite.").arg(_kbItem() ? _kbItem().name : ""))
             ask("keybinds", {}, "keybinds")
             ask("settings", {}, "settings")
             refreshLinks()
+            _askExtras()
         } else if (kind === "rebindplan") {
             if (_applyPlan(r, qsTr("Rebound %1 in Elite.").arg(_rebindCmd ? _rebindCmd.name : ""))) {
                 _rebindCmd = null
@@ -235,6 +327,8 @@ ApplicationWindow {
                 _lists = ({})
                 loadArea()
                 refreshLinks()
+                _askExtras()
+                ask("areas", _kbArgs({}), "areas")
                 _continueAfterRebind()
             }
         } else if (kind === "inuse") {
@@ -298,7 +392,42 @@ ApplicationWindow {
         loadArea()
         _loadModes()
         _loadMyDevices()
-        if (_imported()) ask("hardware", { keybinds: _kbId }, "hardware")
+        _devicesText = plugin.devices()
+        _askExtras()
+    }
+
+    // The pieces that depend on the keybinds on show: hardware, missing devices, conflicts,
+    // snapshots.
+    function _askExtras() {
+        ask("hardware", _kbArgs({}), "hardware")
+        _askMissing()
+        ask("conflicts", _kbArgs({}), "conflicts")
+        ask("snapshots", {}, "snapshots")
+    }
+
+    function _askMissing() {
+        ask("device_check", _kbArgs({}), "missing")
+    }
+
+    // Elite's files were written (a restore): read everything again, keeping the open groups,
+    // the Find text and the picked command.
+    function _afterFilesWritten() {
+        _lists = ({})
+        ask("keybinds", {}, "keybinds")
+        ask("areas", _kbArgs({}), "areas")
+        loadArea()
+        refreshLinks()
+        _askExtras()
+    }
+
+    function _quietReload() {
+        _lists = ({})
+        ask("keybinds", {}, "keybinds")
+        ask("settings", {}, "settings")
+        ask("areas", _kbArgs({}), "areas")
+        loadArea()
+        refreshLinks()
+        _askExtras()
     }
 
     // Nothing from an earlier read stays on show (gripe 6).
@@ -349,11 +478,14 @@ ApplicationWindow {
         _clearRead()
         _compare = null
         _hardware = ({ devices: [] })
+        _hwPicks = ({})
+        _compareWith = ""
+        _conflicts = []
         _error = ""
         ask("areas", _kbArgs({}), "areas")
         loadArea()
         refreshLinks()
-        if (_imported()) ask("hardware", { keybinds: _kbId }, "hardware")
+        _askExtras()
         if (_compareTab) _loadCompare()
     }
 
@@ -365,21 +497,159 @@ ApplicationWindow {
         }
     }
 
+    // Where the keybinds picked to compare are in the Compare with list (-1: none picked).
+    function _compareIndex() {
+        var items = (_kb.items || []).filter(function (it) { return it.id !== _kbId })
+        for (var i = 0; i < items.length; i++)
+            if (items[i].id === _compareWith) return i
+        return -1
+    }
+
     function _loadCompare() {
         var other = _compareWith
-        if (!other.length) {
-            var items = _kb.items || []
-            for (var i = 0; i < items.length; i++)
-                if (items[i].id !== _kbId) { other = items[i].id; break }
-        }
+        // Nothing is picked for the user: the tab says so until a choice is made.
         if (!other.length) { _compare = null; return }
         ask("compare", { left: _kbId, right: other, area: area,
                          onlyDifferent: _compareOnlyDiff }, "compare")
     }
 
-    function importKeybinds() {
+    function importKeybinds(path) {
         _error = ""
-        ask("import_keybinds", { path: _importPath.text.trim() }, "import")
+        ask("import_keybinds", { path: path }, "import")
+    }
+
+    // Width of the widest keybinds name, so the picker shows its text in full.
+    function _measureKb() {
+        var items = _kb.items || []
+        var w = 0
+        for (var i = 0; i < items.length; i++) {
+            _kbMetrics.text = items[i].source === "imported"
+                ? qsTr("%1 (imported)").arg(items[i].name) : items[i].name
+            w = Math.max(w, _kbMetrics.advanceWidth)
+        }
+        _kbTextWidth = w
+    }
+
+    readonly property int _conflictCount: _conflicts.filter(function (p) { return !p.expected }).length
+
+    // The number after a tab's name: its commands, or those with nothing bound while the
+    // Not bound box is ticked.
+    function _tabCount(id) {
+        var n = _notBound ? _unboundCounts[id] : _areaCounts[id]
+        return n ? "  " + n : ""
+    }
+
+    function _openFolder(path) {
+        var r = _j(plugin.openPath(path))
+        if (r.ok === false) _error = r.text || qsTr("Gremlin could not open that folder.")
+    }
+
+    function _folderPath(field, fallback) {
+        return field.text.trim() || fallback || ""
+    }
+
+    // ---- Hardware: Reset to Default and Apply (own keybinds) -------------------------------
+    function _sameSwap(a, b) {
+        if (!a || !b) return false
+        if (a.empty || b.empty) return !!a.empty && !!b.empty
+        if (a.same || b.same) return !!a.same && !!b.same
+        return !!a.guid && a.guid === b.guid
+    }
+
+    function pickHardware(key, swap) {
+        var p = ({})
+        for (var k in _hwPicks) p[k] = _hwPicks[k]
+        p[key] = swap
+        _hwPicks = p
+    }
+
+    function applyHardware() {
+        var it = _kbItem()
+        if (it && !it.active) {
+            _error = qsTr("Apply changes the keybinds that are active in Elite. Make these active first.")
+            return
+        }
+        var moves = []
+        var devs = _hardware.devices || []
+        for (var i = 0; i < devs.length; i++) {
+            var pick = _hwPicks[devs[i].key]
+            if (pick !== undefined && !_sameSwap(pick, devs[i].default))
+                moves.push({ from: devs[i].key, to: pick })
+        }
+        if (!moves.length) return
+        _error = ""
+        _note = ""
+        ask("move_plan", _kbArgs({ moves: moves }), "movecheck")
+    }
+
+    function _doMove() {
+        var plan = _movePlan
+        _movePopup.close()
+        _movePlan = null
+        if (!plan) return
+        if (_applyPlan(plan, qsTr("Moved the binds: %1").arg(plan.label || ""))) {
+            _hwPicks = ({})
+            _afterFilesWritten()
+        }
+    }
+
+    function _planText(plan) {
+        var t = plan && plan.text ? plan.text : []
+        return Array.isArray(t) ? t : [String(t)]
+    }
+
+    // ---- Conflicts --------------------------------------------------------------------------
+    function _conflictCmd(id) {
+        for (var i = 0; i < _conflicts.length; i++) {
+            if (_conflicts[i].a && _conflicts[i].a.command === id) return _conflicts[i].a
+            if (_conflicts[i].b && _conflicts[i].b.command === id) return _conflicts[i].b
+        }
+        return null
+    }
+
+    function _areaIndex(a) {
+        var id = String(a || "").toLowerCase().replace(/ /g, "-")
+        for (var i = 0; i < areas.length; i++)
+            if (areas[i].id === id) return i
+        return -1
+    }
+
+    function goToCommand(id) {
+        var c = _conflictCmd(id)
+        if (!c) return
+        var ai = _areaIndex(c.area)
+        if (ai < 0) return
+        _pendingGoto = { area: areas[ai].id, id: id }
+        _find.text = ""
+        _notBound = false
+        if (_tabs.currentIndex === ai) rebuild()
+        else _tabs.currentIndex = ai
+    }
+
+    function _finishGoto() {
+        var g = _pendingGoto
+        if (!g || g.area !== area || _lists[area] === undefined) return
+        _pendingGoto = null
+        var groups = _lists[area] || []
+        for (var gi = 0; gi < groups.length; gi++) {
+            for (var ci = 0; ci < groups[gi].commands.length; ci++) {
+                if (groups[gi].commands[ci].id !== g.id) continue
+                var m = _openMap
+                m[area + "|" + groups[gi].name] = true
+                _openMap = m
+                rebuild()
+                pick(JSON.stringify(groups[gi].commands[ci]), groups[gi].name)
+                for (var ri = 0; ri < _rows.count; ri++)
+                    if (_rows.get(ri).cmdId === g.id) { _list.positionViewAtIndex(ri, ListView.Center); break }
+                return
+            }
+        }
+    }
+
+    function changeConflict(id) {
+        var c = _conflictCmd(id)
+        if (!c) return
+        startRebind({ id: c.command, name: c.name, area: c.area })
     }
 
     function makeActive() {
@@ -444,6 +714,7 @@ ApplicationWindow {
     property bool _filesUndo: false
 
     Component.onCompleted: reloadAll()
+    TextMetrics { id: _kbMetrics; font: _kbBox.font }
     onAreaChanged: { _clearSel(); loadArea(); if (_compareTab) _loadCompare() }
     on_CompareTabChanged: if (_compareTab) _loadCompare()
 
@@ -472,7 +743,17 @@ ApplicationWindow {
         var bound = cmd.bound || []
         for (var i = 0; i < bound.length; i++)
             text += " " + (bound[i].text || "") + " " + (bound[i].control || "")
-        return text.indexOf(q) >= 0
+        text += " " + cell(cmd, "keyboard") + " " + cell(cmd, "controller")
+        return text.toLowerCase().indexOf(q) >= 0
+    }
+
+    // Nothing bound in Elite (an imported command: nothing in their file).
+    function _isUnbound(c) {
+        if (c.theirs !== undefined) return !c.theirs
+        var k = c.keyboard ? (c.keyboard.items || []).length : 0
+        var t = c.controller ? (c.controller.items || []).length : 0
+        if (c.keyboard || c.controller) return k + t === 0
+        return !(c.bound || []).length
     }
 
     function rebuild() {
@@ -489,18 +770,21 @@ ApplicationWindow {
             var cmds = []
             var mapped = 0
             var toDo = 0
+            var unbound = 0
             for (var ci = 0; ci < g.commands.length; ci++) {
                 var c = g.commands[ci]
                 if (linked[c.id]) mapped += 1
                 if (changed[c.id]) toDo += 1
-                if (_matches(c, g.name, q))
+                var none = _isUnbound(c)
+                if (none) unbound += 1
+                if (_matches(c, g.name, q) && (!_notBound || none))
                     cmds.push(c)
             }
-            if (q.length && !cmds.length)
+            if ((q.length || _notBound) && !cmds.length)
                 continue
             var key = area + "|" + g.name
             var open
-            if (q.length)
+            if (q.length || _notBound)
                 open = true
             else if (_openMap[key] !== undefined)
                 open = _openMap[key]
@@ -514,6 +798,7 @@ ApplicationWindow {
             var summary = qsTr("%1 commands").arg(g.commands.length)
             if (mapped) summary += " · " + qsTr("%1 mapped").arg(mapped)
             if (toDo) summary += " · " + qsTr("%1 to update").arg(toDo)
+            if (_notBound) summary += " · " + qsTr("%1 not bound").arg(unbound)
             info[g.name] = { count: g.commands.length, summary: summary, open: open,
                              toDo: toDo, key: key }
             shown.push({ group: g, cmds: cmds })
@@ -536,6 +821,7 @@ ApplicationWindow {
                 _rows.append({ group: gname, kind: "none", cmdId: "", json: "" })
             }
         }
+        if (_pendingGoto) _finishGoto()
     }
 
     function toggleGroup(name) {
@@ -883,15 +1169,26 @@ ApplicationWindow {
         return lines
     }
 
-    // Imported keybinds show theirs -> mine; the others show what Elite has.
-    function rowText(cmd) {
-        if (_imported() && cmd.theirs !== undefined) {
-            var mine = cmd.mine || ""
-            if (cmd.mineFrom === "empty" || !mine.length) mine = qsTr("Leave empty")
-            else if (cmd.mineFrom === "recommended") mine = qsTr("%1 (recommended)").arg(mine)
-            return (cmd.theirs || qsTr("Nothing bound")) + "  →  " + mine
+    // The Keyboard or Controller cell of a command: what is bound there, "\u2014" when a bind
+    // is possible but there is none, blank when it is not possible. Imported keybinds show
+    // theirs -> mine.
+    function cell(cmd, kind) {
+        var c = cmd ? cmd[kind] : null
+        if (!c) return ""
+        var items = c.items || []
+        if (!items.length) return c.possible ? "\u2014" : ""
+        var parts = []
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i]
+            if (it.theirs !== undefined) {
+                var mine = it.mine || ""
+                if (!mine.length) mine = qsTr("Leave empty")
+                parts.push((it.theirs || "\u2014") + "  \u2192  " + mine)
+            } else {
+                parts.push(it.text || it.control || "")
+            }
         }
-        return boundText(cmd)
+        return parts.join(", ")
     }
 
     function boundText(cmd) {
@@ -930,18 +1227,7 @@ ApplicationWindow {
                         font.bold: true
                         color: Style.fgStrong
                     }
-                    StatePill {
-                        objectName: "eliteFolderChip"
-                        visible: _root._readKnown
-                        text: _root._readOk ? qsTr("Folder found") : qsTr("Folder not found")
-                        tone: _root._readOk ? "ok" : "warn"
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        elide: Text.ElideMiddle
-                        color: Style.fgMuted
-                        text: _root._settings.bindingsFolder || ""
-                    }
+                    Item { Layout.fillWidth: true }
                     Label {
                         visible: _root._working
                         text: qsTr("Working…")
@@ -954,6 +1240,13 @@ ApplicationWindow {
                     lines: _root._error.length ? [_root._error]
                         : (_root._readKnown && !_root._readOk && _root._settings.bindingsProblem)
                             ? [_root._settings.bindingsProblem] : []
+                }
+                MissingDevices {
+                    id: _missingBox
+                    objectName: "eliteMissingDevices"
+                    Layout.fillWidth: true
+                    missing: _root._missing.missing || []
+                    log: _root._missing.log || []
                 }
                 Label {
                     visible: _root._note.length > 0
@@ -972,7 +1265,12 @@ ApplicationWindow {
                     ComboBox {
                         id: _kbBox
                         objectName: "eliteKeybinds"
-                        Layout.preferredWidth: Style.dp(300)
+                        Layout.minimumWidth: Style.dp(300)
+                        Layout.preferredWidth: Math.max(Style.dp(300), _root._kbTextWidth + Style.dp(56))
+                        Layout.maximumWidth: Math.max(Style.dp(300), _root.width * 0.6)
+                        ToolTip.visible: hovered && _root._kbTextWidth + Style.dp(56) > width
+                        ToolTip.text: currentText
+                        popup.width: Math.max(width, _root._kbTextWidth + Style.dp(56))
                         model: (_root._kb.items || []).map(function (it) {
                             return it.source === "imported" ? qsTr("%1 (imported)").arg(it.name) : it.name
                         })
@@ -984,7 +1282,7 @@ ApplicationWindow {
                     Button {
                         objectName: "eliteImportKeybinds"
                         text: qsTr("Import Keybinds…")
-                        onClicked: _root._importOpen = !_root._importOpen
+                        onClicked: _importPick.open()
                     }
                     Button {
                         objectName: "eliteMakeActive"
@@ -998,11 +1296,15 @@ ApplicationWindow {
                         enabled: _root._filesUndo
                         onClicked: _root.undoFiles()
                     }
+                    // Only when the keybinds on show are not the ones Elite uses.
                     Label {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         color: Style.fgMuted
+                        visible: text.length > 0
                         text: {
+                            if (!_root._kb.active || _root._kb.active === _root._kbId)
+                                return ""
                             var items = _root._kb.items || []
                             for (var i = 0; i < items.length; i++)
                                 if (items[i].id === _root._kb.active)
@@ -1011,38 +1313,23 @@ ApplicationWindow {
                         }
                     }
                 }
-                // Import Keybinds…: the path of the file (a plugin cannot use the program's file picker).
-                RowLayout {
-                    visible: _root._importOpen
-                    Layout.fillWidth: true
-                    spacing: Style.dp(10)
-                    TextField {
-                        id: _importPath
-                        objectName: "eliteImportPath"
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.dp(36)
-                        placeholderText: qsTr("The path of a .binds file")
-                        onAccepted: if (text.trim().length) _root.importKeybinds()
-                    }
-                    Button {
-                        objectName: "eliteImportDo"
-                        text: qsTr("Import")
-                        enabled: _importPath.text.trim().length > 0
-                        onClicked: _root.importKeybinds()
-                    }
-                    Button { text: qsTr("Cancel"); onClicked: _root._importOpen = false }
-                }
-
-                // Step 1 for imported keybinds: their hardware to mine.
+                // One Hardware section for every keybinds (imported: their hardware to yours,
+                // kept for Make Active; your own: Reset to Default and Apply).
                 HardwareSection {
-                    visible: _root._imported()
                     Layout.fillWidth: true
+                    own: !_root._imported()
                     devices: _root._hardware.devices || []
                     myDevices: _root._myDevices
+                    picks: _root._hwPicks
                     onSwapChosen: function (key, swap) {
-                        _root.ask("set_hardware", { keybinds: _root._kbId, key: key, swap: swap },
-                                  "set_hardware")
+                        if (_root._imported())
+                            _root.ask("set_hardware", { keybinds: _root._kbId, key: key, swap: swap },
+                                      "set_hardware")
+                        else
+                            _root.pickHardware(key, swap)
                     }
+                    onResetToDefault: _root._hwPicks = ({})
+                    onApply: _root.applyHardware()
                 }
             }
 
@@ -1067,15 +1354,23 @@ ApplicationWindow {
                     TabBar {
                         id: _tabs
                         Layout.fillWidth: true
+                        onCurrentIndexChanged: {
+                            if (_root._tabApplied && currentIndex >= 0 && currentIndex < 4)
+                                _root.askQuiet("save_settings", { lastTab: _root.areas[currentIndex].id },
+                                               "saved")
+                        }
                         Repeater {
-                            model: _root.areas
+                            model: _root._tabModel
                             delegate: TabButton {
                                 required property var modelData
-                                text: modelData.name + (_root._areaCounts[modelData.id]
-                                    ? "  " + _root._areaCounts[modelData.id] : "")
+                                objectName: modelData.id === "compare" ? "eliteCompareTab"
+                                    : modelData.id === "conflicts" ? "eliteConflictsTab" : ""
+                                text: modelData.id === "compare" ? qsTr("Compare")
+                                    : modelData.id === "conflicts"
+                                        ? qsTr("Conflicts") + (_root._conflictCount ? "  " + _root._conflictCount : "")
+                                    : modelData.name + _root._tabCount(modelData.id)
                             }
                         }
-                        TabButton { objectName: "eliteCompareTab"; text: qsTr("Compare") }
                     }
                     RowLayout {
                         visible: _root._compareTab
@@ -1087,6 +1382,11 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             model: (_root._kb.items || []).filter(function (it) { return it.id !== _root._kbId })
                             textRole: "name"
+                            displayText: currentIndex < 0 ? qsTr("Pick keybinds") : currentText
+                            Binding on currentIndex {
+                                value: _root._compareIndex()
+                                restoreMode: Binding.RestoreNone
+                            }
                             onActivated: function (i) {
                                 _root._compareWith = model[i].id
                                 _root._loadCompare()
@@ -1103,12 +1403,26 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.dp(520)
                         result: _root._compare
+                        emptyText: (_root._kb.items || []).length < 2
+                            ? qsTr("Import keybinds to compare them with yours.")
+                            : !_root._compareWith.length
+                                ? qsTr("Pick keybinds to compare with yours.")
+                                : qsTr("There's no difference between them.")
                         leftTitle: _root._kbItem() ? _root._kbItem().name : ""
                         rightTitle: _withBox.currentIndex >= 0 && _withBox.model[_withBox.currentIndex]
                             ? _withBox.model[_withBox.currentIndex].name : ""
                     }
+                    ConflictsView {
+                        objectName: "eliteConflicts"
+                        visible: _root._conflictsTab
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.dp(520)
+                        pairs: _root._conflicts
+                        onGoTo: function (commandId) { _root.goToCommand(commandId) }
+                        onChange: function (commandId) { _root.changeConflict(commandId) }
+                    }
                     RowLayout {
-                        visible: !_root._compareTab
+                        visible: _root._commandsTab
                         Layout.fillWidth: true
                         spacing: Style.dp(10)
                         TextField {
@@ -1119,11 +1433,18 @@ ApplicationWindow {
                             placeholderText: qsTr("Find a command, key or button…")
                             onTextChanged: _root.rebuild()
                         }
+                        CheckBox {
+                            objectName: "eliteNotBound"
+                            text: qsTr("Not bound") + (_root._unboundCounts[_root.area] !== undefined
+                                ? "  " + _root._unboundCounts[_root.area] : "")
+                            checked: _root._notBound
+                            onToggled: { _root._notBound = checked; _root.rebuild() }
+                        }
                         Button { text: qsTr("Open All"); onClicked: _root.setAll(true) }
                         Button { text: qsTr("Close All"); onClicked: _root.setAll(false) }
                     }
                     Rectangle {
-                        visible: !_root._compareTab
+                        visible: _root._commandsTab
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.dp(520)
                         color: Style.bgWell
@@ -1165,7 +1486,7 @@ ApplicationWindow {
                                     anchors.fill: parent
                                     anchors.leftMargin: Style.dp(12)
                                     anchors.rightMargin: Style.dp(12)
-                                    spacing: Style.dp(10)
+                                    spacing: Style.dp(12)
                                     Label {
                                         text: _head.info.open ? "▾" : "▸"
                                         color: Style.fgMuted
@@ -1178,6 +1499,22 @@ ApplicationWindow {
                                         text: _head.section
                                     }
                                     Label {
+                                        Layout.preferredWidth: _root._colKb
+                                        elide: Text.ElideRight
+                                        color: Style.fgMuted
+                                        font.pixelSize: Style.dp(12)
+                                        text: qsTr("Keyboard")
+                                    }
+                                    Label {
+                                        Layout.preferredWidth: _root._colCtl
+                                        elide: Text.ElideRight
+                                        color: Style.fgMuted
+                                        font.pixelSize: Style.dp(12)
+                                        text: qsTr("Controller")
+                                    }
+                                    Label {
+                                        Layout.preferredWidth: _root._colTail
+                                        elide: Text.ElideRight
                                         color: _head.info.toDo ? Style.warn : Style.fgMuted
                                         font.pixelSize: Style.dp(12)
                                         text: _head.info.summary || ""
@@ -1244,26 +1581,42 @@ ApplicationWindow {
                                         text: _rowItem.cmd ? _rowItem.cmd.name : ""
                                     }
                                     Label {
-                                        Layout.fillWidth: true
-                                        Layout.preferredWidth: 4
+                                        Layout.preferredWidth: _root._colKb
                                         elide: Text.ElideRight
                                         color: Style.fgMuted
-                                        text: _rowItem.cmd ? _root.rowText(_rowItem.cmd) : ""
+                                        text: _rowItem.cmd ? _root.cell(_rowItem.cmd, "keyboard") : ""
+                                        ToolTip.visible: _kbHover.hovered && truncated
+                                        ToolTip.text: text
+                                        HoverHandler { id: _kbHover }
                                     }
-                                    StatePill {
-                                        visible: _rowItem.mapped
-                                        text: qsTr("Mapped")
-                                        tone: "ok"
+                                    Label {
+                                        Layout.preferredWidth: _root._colCtl
+                                        elide: Text.ElideRight
+                                        color: Style.fgMuted
+                                        text: _rowItem.cmd ? _root.cell(_rowItem.cmd, "controller") : ""
+                                        ToolTip.visible: _ctlHover.hovered && truncated
+                                        ToolTip.text: text
+                                        HoverHandler { id: _ctlHover }
                                     }
-                                    StatePill {
-                                        visible: !!_rowItem.cmd && _rowItem.cmd.offer === "none"
-                                        text: qsTr("Not offered")
-                                        tone: "muted"
-                                    }
-                                    HelpMark {
-                                        visible: !!_rowItem.cmd && _rowItem.cmd.offer === "none"
-                                            && !!_rowItem.cmd.reason
-                                        text: _rowItem.cmd ? (_rowItem.cmd.reason || "") : ""
+                                    RowLayout {
+                                        Layout.preferredWidth: _root._colTail
+                                        spacing: Style.dp(6)
+                                        StatePill {
+                                            visible: _rowItem.mapped
+                                            text: qsTr("Mapped")
+                                            tone: "ok"
+                                        }
+                                        StatePill {
+                                            visible: !!_rowItem.cmd && _rowItem.cmd.offer === "none"
+                                            text: qsTr("Not offered")
+                                            tone: "muted"
+                                        }
+                                        HelpMark {
+                                            visible: !!_rowItem.cmd && _rowItem.cmd.offer === "none"
+                                                && !!_rowItem.cmd.reason
+                                            text: _rowItem.cmd ? (_rowItem.cmd.reason || "") : ""
+                                        }
+                                        Item { Layout.fillWidth: true }
                                     }
                                 }
                                 MouseArea {
@@ -1290,6 +1643,8 @@ ApplicationWindow {
                                 visible: _rows.count === 0 && !_root._working
                                 text: _find.text.length
                                     ? qsTr("No command matches.")
+                                    : _root._notBound && !_root._bindingsMissing
+                                    ? qsTr("Every command here has something bound.")
                                     : _root._bindingsMissing ? qsTr("Bindings Not Found")
                                     : qsTr("No commands found for this area. Check Elite's Bindings folder below.")
                             }
@@ -1619,6 +1974,12 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Style.dp(10)
+                    StatePill {
+                        objectName: "eliteFolderChip"
+                        visible: _root._readKnown
+                        text: _root._readOk ? qsTr("Folder found") : qsTr("Folder not found")
+                        tone: _root._readOk ? "ok" : "warn"
+                    }
                     TextField {
                         id: _folderField
                         objectName: "eliteFolderField"
@@ -1635,6 +1996,33 @@ ApplicationWindow {
                                              "set_settings")
                     }
                     Button { text: qsTr("Read Again"); onClicked: _root.reloadAll() }
+                    Button {
+                        objectName: "eliteOpenBindingsFolder"
+                        text: qsTr("Open Folder")
+                        readonly property string path: _root._folderPath(_folderField,
+                            _root._settings.bindingsFolder || _root._settings.standardFolder)
+                        enabled: path.length > 0 && plugin.pathExists(path)
+                        onClicked: _root._openFolder(path)
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Style.dp(10)
+                    CheckBox {
+                        objectName: "eliteWatch"
+                        text: qsTr("Watch Elite's keybinds in the background")
+                        checked: _root._settings.watch !== false
+                        onToggled: {
+                            var s = _root._settings
+                            s.watch = checked
+                            _root._settings = s
+                            _root.askQuiet("save_settings", { watch: checked }, "saved")
+                        }
+                    }
+                    HelpMark {
+                        text: qsTr("When Elite saves its keybinds, Gremlin reads them again, even with this window closed. If a file changes outside Gremlin, a snapshot of the old one is kept first.")
+                    }
+                    Item { Layout.fillWidth: true }
                 }
 
                 SectionHeading {
@@ -1661,12 +2049,37 @@ ApplicationWindow {
                         onClicked: _root.ask("set_settings", { gameFolder: _gameField.text },
                                              "set_settings")
                     }
+                    Button {
+                        objectName: "eliteOpenGameFolder"
+                        text: qsTr("Open Folder")
+                        readonly property string path: _root._folderPath(_gameField,
+                            _root._settings.detectedGame)
+                        enabled: path.length > 0 && plugin.pathExists(path)
+                        onClicked: _root._openFolder(path)
+                    }
                 }
                 Label {
                     objectName: "eliteGameFound"
                     visible: !_gameField.text.length && !!_root._settings.detectedGame
                     color: Style.fgMuted
                     text: qsTr("Found automatically in %1.").arg(_root._settings.detectedFrom || "")
+                }
+            }
+
+            // Snapshots of Elite's keybinds files from before they changed outside Gremlin
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Style.dp(12)
+                SectionHeading {
+                    Layout.fillWidth: true
+                    text: qsTr("Snapshots")
+                    help: qsTr("Copies of Elite's keybinds files from before they changed outside Gremlin. Restore puts one back, with a backup of what is there now.")
+                }
+                SnapshotList {
+                    objectName: "eliteSnapshots"
+                    Layout.fillWidth: true
+                    items: _root._snapshots
+                    onRestore: function (name) { _root.ask("restore_plan", { name: name }, "snapshotplan") }
                 }
             }
 
@@ -1725,7 +2138,65 @@ ApplicationWindow {
     }
 
     function areaName() {
-        return areas[Math.min(_tabs.currentIndex, 3)].name
+        return areas[Math.max(0, Math.min(_tabs.currentIndex, 3))].name
+    }
+
+    FilePicker {
+        id: _importPick
+        mode: "open"
+        title: qsTr("Import Keybinds")
+        nameFilters: [qsTr("Elite keybinds (*.binds)")]
+        onPicked: function (url) { _root.importKeybinds(_importPick.localPath(url)) }
+    }
+
+    // Hardware Apply: the check first, then Apply or Cancel.
+    Popup {
+        id: _movePopup
+        objectName: "eliteMovePopup"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        padding: Style.dp(14)
+        width: Math.min(Style.dp(520), _root.width - Style.dp(40))
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        background: Rectangle { color: Style.background; border.color: Style.line; border.width: 1 }
+        onClosed: _root._movePlan = null
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: Style.dp(10)
+            Label {
+                Layout.fillWidth: true
+                font.bold: true
+                wrapMode: Text.Wrap
+                text: _root._movePlan && _root._movePlan.label ? _root._movePlan.label : qsTr("Move binds")
+            }
+            Repeater {
+                model: _root._planText(_root._movePlan)
+                delegate: Label {
+                    required property string modelData
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: Style.fg
+                    text: modelData
+                }
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                spacing: Style.dp(10)
+                Button {
+                    objectName: "eliteMoveCancel"
+                    text: qsTr("Cancel")
+                    onClicked: _movePopup.close()
+                }
+                Button {
+                    objectName: "eliteMoveApply"
+                    text: qsTr("Apply")
+                    highlighted: true
+                    onClicked: _root._doMove()
+                }
+            }
+        }
     }
 
     TextEdit { id: _clip; visible: false }

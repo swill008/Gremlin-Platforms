@@ -12,16 +12,29 @@
     "Remember which of Elite's vJoy numbers is which vJoy device.",
     "List the bindings it made that no longer match the game's keys, and offer to update them.",
     "Import keybinds files, keep them, compare them, and swap their hardware for yours in one step.",
-    "Make a keybinds file active in Elite, and rebind a command in Elite's own file. It backs up the files it changes and can undo the change."
+    "Make a keybinds file active in Elite, and rebind a command in Elite's own file. It backs up the files it changes and can undo the change.",
+    "Show Keyboard and Controller columns, commands with nothing bound, devices the keybinds use that are not plugged in, and controls two commands share.",
+    "Watch Elite's Bindings folder in the background, keep a snapshot of a keybinds file before it changes outside Gremlin, and restore one.",
+    "Move all the binds of one device to another device in your own keybinds, after a check."
   ],
   "reads": [
     "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings\\StartPreset.4.start",
     "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings\\*.binds",
+    "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings\\BindingLoadingErrors.log",
     "The game's own ControlSchemes folder (*.binds), when a preset named in StartPreset.4.start is one of the game's own.",
     "A keybinds file you choose to import."
   ],
   "writes": [
     "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings"
+  ],
+  "watch": [
+    "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings"
+  ],
+  "tickSeconds": 30,
+  "events": [
+    "running",
+    "devices",
+    "profile"
   ],
   "dll": "elite_dangerous.dll",
   "qml": "ui/Main.qml",
