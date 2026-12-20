@@ -60,24 +60,27 @@ function topics() {
                 + _how([
                     "Turn the plugin on. See <a href=\"topic:plugins-window\">Turn a plugin on</a>.",
                     "Choose <b>Plugins › Elite Dangerous: Commands</b>.",
-                    "Pick a tab: <b>General</b>, <b>Ship</b>, <b>SRV</b> or <b>On Foot</b>.",
+                    "Pick a tab: <b>General</b>, <b>Ship</b>, <b>SRV</b> or <b>On Foot</b>. The window opens on <b>General</b> the first time, then on the tab you used last.",
                     "Open a group to see its commands, or type in <b>Find</b>. Groups with a match open by themselves.",
                     "Right-click a command for <b>Map to Control…</b>, <b>Find uses…</b>, <b>Go to Binding</b>, <b>Remove Binding</b>, <b>Copy Name</b>, <b>Copy Key</b>, <b>Rebind in Elite…</b> and <b>Undo</b>. Right-click a group heading for <b>Open All</b>, <b>Close All</b> and <b>Close Other Groups</b>."
                 ])
                 + _see([
                     "Elite's own groups, in Elite's order. A closed group shows how many commands it holds.",
-                    "For each command, what it is bound to in Elite. A green <b>Mapped</b> tag means a Gremlin binding is linked to it, and a grey <b>Not offered</b> tag means it can't be mapped.",
-                    "<b>Folder found</b> (green) or <b>Folder not found</b> (amber) at the top. When the folder can't be read, the list says <b>Bindings Not Found</b> and the reason is in the box.",
+                    "For each command, what it is bound to in Elite, in two columns: <b>Keyboard</b> and <b>Controller</b>. Mouse buttons are in <b>Controller</b>.",
+                    "A <b>—</b> means that kind could be bound and isn't. A blank cell means it can't be bound for that command.",
+                    "A green <b>Mapped</b> tag means a Gremlin binding is linked to it, and a grey <b>Not offered</b> tag means it can't be mapped.",
+                    "<b>Folder found</b> (green) or <b>Folder not found</b> (amber) on the Bindings folder row. When the folder can't be read, the list says <b>Bindings Not Found</b> and the reason is in the box.",
                     "<b>Open All</b> and <b>Close All</b> for the groups.",
                     "A <b>?</b> beside a heading or a row explains it."
                 ])
                 + _good([
-                    "<b>Elite's Bindings folder</b> is a setting of the plugin. It is the standard folder at first.",
+                    "<b>Elite's Bindings folder</b> is a setting of the plugin. It is the standard folder at first. <b>Folder found</b> sits on its row.",
+                    "<b>Open Folder</b> at the end of the <b>Elite's Bindings folder</b> row and the <b>Game folder</b> row opens that folder in Explorer. It is greyed out when the folder doesn't exist.",
                     "<b>Game folder</b> is where Elite is installed. Gremlin finds it in your Steam libraries, Epic and the Frontier launcher. A folder you type wins, and an empty box shows the folder it found in grey.",
                     "Each tab reads its own keybinds file. Elite's <b>StartPreset</b> file says which one.",
                     "The list is long, so only the rows you can see are drawn. The group headings stay while you scroll."
                 ]),
-            related: ["plugins-window", "plugins-map-to-control", "plugins-cannot-offer", "plugins-keybinds", "plugins-rebind"]
+            related: ["plugins-window", "plugins-map-to-control", "plugins-cannot-offer", "plugins-keybinds", "plugins-rebind", "plugins-checks", "plugins-watch"]
         },
         {
             id: "plugins-map-to-control",
@@ -126,15 +129,15 @@ function topics() {
             title: "Use someone else's keybinds in Elite",
             body: "<p>Keybinds are a set of key and control assignments for Elite. You can keep your own and imported ones, and one is <b>Active</b>. Importing is done in the Elite window, with no extra screen.</p>"
                 + _how([
-                    "Choose <b>Import Keybinds…</b> in the <b>Keybinds</b> bar at the top and pick the file.",
+                    "Choose <b>Import Keybinds…</b> in the <b>Keybinds</b> bar at the top. The program's own Open File dialog opens. Pick the file.",
                     "Pick the imported keybinds in the bar.",
-                    "Under <b>Their hardware</b>, choose which of your devices stands for each of theirs, or <b>Nothing: leave these empty</b>.",
+                    "In the <b>Hardware</b> section, choose which of your devices stands for each of theirs, or <b>Nothing: leave these empty</b>. The same model of yours is chosen for you.",
                     "Look at the list. Each row shows <b>theirs → mine</b>. Change a single row with <b>Press to Bind Control</b>.",
                     "Choose <b>Make Active</b>. The window shows what changes in your profile, then writes Elite's files."
                 ])
                 + _see([
-                    "<b>Active in Elite:</b> and the name of the keybinds Elite uses now.",
-                    "A <b>Compare</b> view that lists what differs between two keybinds, tagged Changed, Added or Removed.",
+                    "<b>Active in Elite:</b> and the name of the keybinds Elite uses now. It shows only when it is not the keybinds you picked.",
+                    "A <b>Compare</b> view that lists what differs between two keybinds, tagged Changed, Added or Removed. With nothing picked it says <b>Pick keybinds to compare with yours.</b>",
                     "<b>Recommended: Button 12</b> for a command, taken from your other profiles and configurations. Its <b>?</b> says how it was found.",
                     "<b>Used in Ship</b> on a control that another command already uses in that area."
                 ])
@@ -160,6 +163,51 @@ function topics() {
                     "How Elite names a stick has not been checked in the game yet. Try one stick first."
                 ]),
             related: ["plugins-keybinds", "plugins-elite-commands"]
+        },
+        {
+            id: "plugins-checks",
+            section: section,
+            title: "Check your Elite keybinds",
+            body: "<p>These parts of the Elite window help you find a binding that is missing, taken twice or on the wrong stick.</p>"
+                + _how([
+                    "Open <b>Elite Dangerous: Commands</b>.",
+                    "Tick the filter \"Not bound\" to list the commands that have nothing bound in the game. Each tab shows its own count.",
+                    "Read <b>Missing devices</b> at the top. It names the devices your keybinds use that aren't plugged in.",
+                    "Open the <b>Conflicts</b> tab to see controls used by two commands that can be active together. For each pair, choose <b>Change</b> and the command's name, or <b>Keep Both</b>.",
+                    "In the <b>Hardware</b> section, pick which of your devices each device in the keybinds should be. Choose <b>Reset to Default</b> to put the drop-downs back, then <b>Apply</b>."
+                ])
+                + _see([
+                    "Under <b>Missing devices</b>, Elite's own error log in plain words. A line Gremlin doesn't know shows as Elite wrote it.",
+                    "For your own keybinds, <b>Apply</b> shows what will change. Then choose <b>Apply</b> or <b>Cancel</b>."
+                ])
+                + _good([
+                    "Elite skips a keybinds file when one of its devices is missing. That is why your binds can seem to vanish.",
+                    "A command in <b>General</b> is active in every area, so it can conflict with a command in any of them.",
+                    "<b>Apply</b> keeps a backup of the files it changes, and <b>Undo</b> puts them back. It is also in <b>History</b>."
+                ]),
+            related: ["plugins-elite-commands", "plugins-keybinds", "plugins-watch"]
+        },
+        {
+            id: "plugins-watch",
+            section: section,
+            title: "Let a plugin watch Elite's keybinds",
+            body: "<p>With <b>Watch Elite's keybinds in the background</b> on, the Elite plugin notices when Elite saves its keybinds, even when its window is closed. It is on by default.</p>"
+                + _how([
+                    "Open <b>Elite Dangerous: Commands</b>.",
+                    "Tick or clear <b>Watch Elite's keybinds in the background</b>.",
+                    "To go back to an earlier copy, pick it in <b>Snapshots</b> and choose <b>Restore</b>."
+                ])
+                + _see([
+                    "A line at the bottom of the main window when a plugin has something to tell you, with the plugin's name. Click it to open <b>Health</b>.",
+                    "A <b>Plugins</b> part in <b>Health</b> that keeps each notice until you choose <b>Dismiss</b>.",
+                    "<b>Snapshots</b>: a list of saved copies of Elite's keybinds files, with the date."
+                ])
+                + _good([
+                    "Gremlin takes a snapshot only when a keybinds file changes outside Gremlin. The last 30 are kept.",
+                    "<b>Restore</b> keeps a backup first, and <b>Undo</b> puts things back.",
+                    "The red number on the <b>Health</b> button counts bindings only. Plugin notices are not in it."
+                ]),
+            related: ["plugins-checks", "plugins-elite-commands"]
         },
         {
             id: "plugins-cannot-offer",

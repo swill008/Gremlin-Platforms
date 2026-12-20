@@ -7,7 +7,7 @@ Tracker refs in brackets.
 | Idea | Use | Instead of (today) |
 |---|---|---|
 | Starting / stopping the profile [D1] | **Run** / **Stop**; status **Running** / **Stopped**; toolbar button "Run" (shows "Stop" while running); tray "Run Profile" / "Stop Profile" | Toggle, Toggle Active, Active, Not Running, Activate, Deactivate, "Activate Gremlin" |
-| What an input does [D2, D11] | **action** (an input's actions); an input with none: **No actions** | mapping, Unmapped, Not bound, Unbound, Empty |
+| What an input does [D2, D11] | **action** (an input's actions); an input with none: **No actions** | mapping, Unmapped, Not bound (for a Gremlin input; for a game command in a plugin **Not bound** is the word, see the plugin rows below), Unbound, Empty |
 | The input device that feeds an output card | **Driven by: [device]**, or **Driven by: [nothing]** | Bound to: [Not bound] |
 | The page where you edit a device's actions [D6; changed 2026-10-11, D-FIXLIST-B3] | **Device Bindings** (page title; View › **Device Bindings**; card menu **Open Device Bindings**) | Configuration (for the page) |
 | The tool that builds starting 1:1 Map to vJoy actions [D-FIXLIST-B3, 2026-10-11] | **Auto Mapping Tool** (Tools › Mapping › **Auto Mapping Tool**; card menu **Auto Mapping Tool**) | Auto Mapper |
@@ -346,7 +346,7 @@ meanings; define a new idea here before it appears on screen.
 | A row's control in imported keybinds (15 S23) [D-PLUGINS-STEP2-MAIN-WINDOW, 2026-12-19] | **theirs → mine** (the control in their file, then the user's after the swap) | old / new, from / to |
 | Elite's own folder for the user's keybinds (15 S14) [D-PLUGINS-GRIPES-1, 2026-12-19] | **Elite's Bindings folder** | Elite folder, schemes folder, bindings path |
 | Where Elite is installed (15 S14) [D-PLUGINS-GRIPES-1, 2026-12-19] | **Game folder** (empty: shows the detected folder in grey and where it was found) | Install folder, Elite folder |
-| The header chip for the folder (15 S14) [D-PLUGINS-GRIPES-1, 2026-12-19] | **Folder found** (green, only when the read worked) / **Folder not found** (amber, the reason in the error box) | Connected, OK |
+| The chip for the folder, on the Elite's Bindings folder row (15 S14) [D-PLUGINS-GRIPES-1, 2026-12-19; moved from the header, D-PLUGINS-GRIPES-2] | **Folder found** (green, only when the read worked) / **Folder not found** (amber, the reason in the error box) | Connected, OK |
 | The list when Elite's keybinds can't be read (15 S15) [D-PLUGINS-GRIPES-1, 2026-12-19] | **Bindings Not Found** | No commands, Empty |
 | The button that listens for a control to bind (15 S16) [D-PLUGINS-GRIPES-1, 2026-12-19] | **Press to Bind Control** (Map to Control) | Press a control on it, Press Me, Listen |
 | The button that listens for a key to change Elite's own (15 S28) [D-PLUGINS-GRIPES-1, 2026-12-19] | **Press to Rebind Key** (Rebind in Elite…) | Press a control on it, Press Me |
@@ -356,3 +356,12 @@ meanings; define a new idea here before it appears on screen.
 | The small popup that waits for a press (15 S29) [D-PLUGINS-GRIPES-1, 2026-12-19] | **Press a control…** with the smaller line **Esc to cancel** | Press key, Waiting |
 | The Plugins window's button for a plugin's own window (15 S4) [D-PLUGINS-GRIPES-1, 2026-12-19] | **Settings** | Open (for this button) |
 | Adding a binding for a game command from a plugin (15 S16) [D-PROGRAM-PLUGINS, 2026-12-19] | **Map to Control** (button); the box **What will be added**; **Undo**; **vJoy Order…** | Bind, Assign, Apply |
+| A game command with nothing bound in the game (15 S31) [D-PLUGINS-GRIPES-2, 2026-12-19] | **Not bound** (a filter in the command list, beside the tab counts; Gremlin's own inputs with nothing keep **No actions**) | Unbound, Unmapped, Empty, Missing |
+| The two columns of a command's binds in the plugin's list (15 S15) [D-PLUGINS-GRIPES-2, 2026-12-19] | **Keyboard** (keys) and **Controller** (stick buttons, hat directions, half axes and mouse buttons); "—" where that kind could be bound and isn't, blank where it can't be | Key, Joystick, Pad, Binds, Bound to |
+| Showing a folder in Explorer from a plugin's window (15 S14) [D-PLUGINS-GRIPES-2, 2026-12-19] | **Open Folder** (a button at the end of the folder's row) | Browse, Show in Explorer, Reveal |
+| The plugin keeps watching Elite's files with its window closed (15 S33) [D-PLUGINS-GRIPES-2, 2026-12-19] | **Watch Elite's keybinds in the background** (a setting, on by default) | Monitor, Auto reload, Live update |
+| A saved copy of Elite's keybinds files taken when they change outside Gremlin (15 S33) [D-PLUGINS-GRIPES-2, 2026-12-19] | **Snapshots** (a list with the date and **Restore**; the last 30 are kept) | Backups (that word stays for the copy made before a write, 15 S27), History, Versions |
+| Two commands using one control where both can be active (15 S34) [D-PLUGINS-GRIPES-2, 2026-12-19] | **Conflicts** (a tab); the buttons **Change <command>** for each and **Keep Both** | Clashes, Duplicates, Used twice (that is Health's check) |
+| The devices the keybinds use, with the drop-downs for yours (15 S35) [D-PLUGINS-GRIPES-2, 2026-12-19] | **Hardware** (one section for every keybinds); **Reset to Default** (drop-downs back to their defaults) and **Apply** (the check, then the write) | Their hardware (only as the older name for imported keybinds), Move to…, Remap |
+| Devices the keybinds use that aren't plugged in (15 S32) [D-PLUGINS-GRIPES-2, 2026-12-19] | **Missing devices** | Disconnected, Unavailable |
+| A plugin telling you something with its window closed (15 S37; 01 S210, S211) [D-PLUGINS-GRIPES-2, 2026-12-19] | **Notice**: the line at the bottom of the main window, and Health's **Plugins** part with **Dismiss** | Alert, Toast, Warning (for this) |
