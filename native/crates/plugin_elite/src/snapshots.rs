@@ -79,7 +79,11 @@ struct State {
 }
 
 fn load_state(data: &Path) -> State {
-    let mut st = State::default();
+    // Creation numbers start at 1, also before watch.json exists.
+    let mut st = State {
+        next_n: 1,
+        ..State::default()
+    };
     let Ok(text) = read_text_limited(&data.join(STATE_FILE), 1024 * 1024) else {
         return st;
     };
