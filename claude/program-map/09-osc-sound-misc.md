@@ -252,6 +252,8 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 | Help (F1) anywhere | see page 01 (one Help) | `DialogHelp.qml` with a chapter (`""` main window, `device-mapping-editor`, `device-library`) |
 | A QML page or window builds a Python object (2026-11-23, PYSIDE-WRAPPERS stage 1) | `ModelFactory.create("Type", parent, {…})` in the QML file's `readonly property` | `model_factory.make` → `QML_TYPES[type](parent)`, `setObjectOwnership(CppOwnership)`, `setProperty` per prop |
 
+- Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): this page and window have window keys `osc` (page), `oscMonitor`; every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`).
+
 ## 5. Talks to
 
 | Subsystem | Calls out (this → it) | Called by (it → this) |

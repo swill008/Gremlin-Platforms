@@ -142,6 +142,7 @@ Map audit 2026-12-11 (MAP091213): the files and names below were checked against
 - `ScreenSaverMode.status().last_away`: `devices_off` and `devices_back` are read from the record at each call, also while the mode is off (2026-11-25).
 - A physical game controller's axis, button or hat event while Screen Saver Mode and **Hold off while a game controller is in use** are on (S7b, 2026-11-26): `EventListener().joystick_event` → `ControllerActivity`'s slot (`gremlin/controller_activity.py`; virtual devices and Devices-tab vendor and product ids skipped) → `note_axis` / `note_press`; the 1 s tick's `_hold()` reads `in_use()`.
 - The hold settings changed in the window (S7b): model `setHoldController`, `setControllerMovementPct`, `setControllerHoldMin` → saved → `apply` → `ControllerActivity.configure`, `set_ignored`, `attach` / `detach`.
+- Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): this window has window key `screenSaver`; every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`).
 
 ## 5. Talks to
 

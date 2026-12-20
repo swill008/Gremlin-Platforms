@@ -133,6 +133,7 @@ Who else changes profile data (not single-owner)
 
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): Load Profile: unsaved changes make it wait; the new file is read first; only then the old profile stops and the new one is taken in (S38).
+- Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): these windows and the page have window keys `profileSettings`, `scripts`, `modes`, `logical` (page); every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`).
 
 ## 5. Talks to
 
