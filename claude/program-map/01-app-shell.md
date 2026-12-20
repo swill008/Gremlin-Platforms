@@ -288,6 +288,7 @@ Installer (S173, batch 7, changed in batch 8; built 2026-11-16)
 - SHARE-DEVICES (S208): Health › **Not linked** › **Link…** opens the file chooser in the folder where the file would be on this PC (`linkFolder`), and a pick links it for that action.
 
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S212, S213): Help → Save Diagnostics… and the Debug tab's button open the tick list dialog (`DialogSaveDiagnostics.qml`); Save… then asks for the zip's place (S132); with the trace tick on, the dialog counts down, saves, and puts tracing back as it was.
+- Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): the main window and these windows have window keys `main` (the menu commands, with their ids unchanged), `options`, `health`, `search`, `liveLog`, `help`, `update`, `diagnostics`, `whatsNew`, `about`; every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`).
 
 ## 5. Talks to
 

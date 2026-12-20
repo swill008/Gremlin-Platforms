@@ -162,6 +162,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 | Import Device › Replace / Link… | the Import tab's question | every program starts unlinked; **Link…** links one now, or later in Health; sounds go into the target's `sounds` folder |
 
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S97): **Undo this run** in the Auto Mapping Tool's result (greys out once used).
+- Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): these windows have window keys `history`, `devicePack`, `importedSetup`, `autoMapping`; every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`).
 
 ## 5. Talks to
 

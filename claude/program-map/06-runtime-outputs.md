@@ -184,6 +184,7 @@ Run turns the open profile into live behaviour: claimed inputs fire their action
 | Home Xbox tab / Xbox output page (from D-NEXTLIST-1 item 1 also the pad cards, the card menu and Help's Open links, 03 S139) | `XboxDevice.qml`, `XboxDriverCheck.qml` | `XboxPadSectionsModel` (pad sections), `XboxDriverStatus` (driver line, Download, Game Controllers) |
 - Tools › Drivers (D-06-DRIVERS, S185): `tools.drivers` (`qml/main_commands.js`, group Tools › Device Setup) -> `Main.qml` `openDrivers()` -> `WindowDrivers.qml` -> `DriversModel.reload` / `describe` -> the prompt (`DialogDriverPrompt.qml`) -> `DriversModel.apply` -> Gremlin Device Helper `--jobs` (page 12 S25a).
 - **Open Drivers** (S188): `XboxDriverCheck.qml` `driversRequested` and the vJoy-missing message -> `openDrivers()`. Start-up with `pending.json` present (S186): `Main.qml` opens the step 2 prompt -> `DriversModel.finishHidHide`; Home's **Finish update** does the same.
+- Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): these windows have window keys `drivers`, `driverPrompt`; every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`). `drivers.restartNow` (Restart Now, restarts Windows) is destructive: `action.run` refuses it unless the call passes `confirm: true`, and logs it (13 S123) [user 2026-12-20, "approved"].
 
 ## 5. Talks to
 

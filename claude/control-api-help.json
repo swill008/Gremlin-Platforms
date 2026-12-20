@@ -1,6 +1,74 @@
 [
  {
   "args": {
+   "page": {
+    "choices": null,
+    "help": "a main window page to show first: home, bindings, logical, keyboard, osc, outputView, xboxView",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "action.list",
+  "summary": "A window's actions (buttons, menu items, links): id, text, args, enabled and why not; a closed window is opened first."
+ },
+ {
+  "args": {
+   "action": {
+    "choices": null,
+    "help": "the action's id, from action.list",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "args": {
+    "choices": null,
+    "help": "the action's arguments as action.list declares them, e.g. {\"row\": \"Button 5\"}",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "confirm": {
+    "choices": null,
+    "help": "answer the question a destructive action asks Yes in the same step (logged)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "action.run",
+  "summary": "Runs one of a window's actions by its id {window, action}, with no click."
+ },
+ {
+  "args": {
    "details": {
     "choices": null,
     "help": "Each type's settings.",

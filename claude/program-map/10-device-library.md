@@ -126,6 +126,8 @@ profile owner, and module files only through `modules/store.py`.
 | Copy to Another Stick… / Make Active onto an unplugged stick | the Device Library menus | allowed when the stick has a module here (D-OFFLINE-EDIT) |
 | Copy to Another Stick… / Make Active | the Device Library menus | "Before you copy" / "Before you make active" (`LibraryBefore.qml`), with **Link…**, **Send them to**, "Create the N Logical Device inputs that are missing here"; refused with "The profile is running." |
 
+- Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): this window has window key `library`; every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`).
+
 ## 5. Talks to
 
 Search (page 01, D-01-SEARCH-INDEX; built 2026-10-12): `library_profiles.save_profile` calls `search_index.note_saved(path)` so the index reads the saved profile again; `search_index.library_rows` reads every saved setup through the public `device_library.setup_wires(setup_key)` (from 2026-10-12, D-01-SEARCH-FINISH, batch R2; it replaced Search's use of the private `_read_pack`, gap SEARCH-LIB-PRIVATE on page 01 closed); a Search result from the Device Library opens the Device Library on that setup (01 S166).
