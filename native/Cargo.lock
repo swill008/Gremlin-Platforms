@@ -757,8 +757,10 @@ dependencies = [
 name = "gremlin_plugin_elite"
 version = "0.0.0"
 dependencies = [
+ "base64",
  "roxmltree",
  "serde_json",
+ "sha2",
  "windows",
 ]
 

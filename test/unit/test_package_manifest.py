@@ -478,6 +478,9 @@ def _program_sources() -> list[pathlib.Path]:
             or "testdata" in parts
             or p.stem.endswith("tests")
             or p.stem == "tests"
+            # A plugin crate is its own DLL: it reads its game's folders (Steam's
+            # steamapps, Epic's manifests), never the program's install root.
+            or parts[0].startswith("plugin_")
         ):
             continue
         out.append(p)

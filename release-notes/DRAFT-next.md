@@ -37,7 +37,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Clearer Plugins window.** The **Open** button now says **Settings**, and the plugin's details are one box for each part instead of a box for every line. It also shows which files a plugin can change.
 
-- **Elite window.** The setting is now **Elite's Bindings folder**. The header says **Folder found** or **Folder not found**, and the list says **Bindings Not Found** when it can't be read. **vJoy Order…** has a **Check** button that follows what a moved control is bound to.
+- **Elite window.** The setting is now **Elite's Bindings folder**. The header says **Folder found** or **Folder not found**. When the bindings can't be read, the list says **Bindings Not Found**. The new **Check** button in **vJoy Order…** follows what a moved control is bound to.
 
 - **A control that is already used.** An amber box names the command and lets you choose **Use Anyway**, **Change Mine** or change the other command.
 

@@ -602,7 +602,7 @@ def test_the_link_survives_save_and_reload(rig: Rig) -> None:
     )
 
 
-# --- gripes G1-G11: what changed in the windows (contract 2026-12-19 gripes) -------------
+# --- gripes G1-G11: what changed in the windows (contract 2026-12-19) ---
 
 
 def test_the_details_are_one_box_a_section_with_wrapped_text(rig: Rig) -> None:
@@ -615,8 +615,10 @@ def test_the_details_are_one_box_a_section_with_wrapped_text(rig: Rig) -> None:
     pick(rig, "elite-dangerous")
     items = rig.wait(
         PLUGINS,
-        lambda i: bool((named(i, "pluginCan") or {}).get("text"))
-        and bool((named(i, "pluginWrites") or {}).get("text")),
+        lambda i: (
+            bool((named(i, "pluginCan") or {}).get("text"))
+            and bool((named(i, "pluginWrites") or {}).get("text"))
+        ),
         "the details' sections",
     )
     for name in ("pluginCan", "pluginReads", "pluginWrites", "pluginWhere"):
@@ -668,8 +670,9 @@ def test_the_folder_chip_and_list_follow_what_the_read_found(rig: Rig) -> None:
         use_folder(rig, empty)
         items = rig.wait(
             ELITE_WINDOW,
-            lambda i: (named(i, "eliteFolderChip") or {}).get("text")
-            == "Folder not found",
+            lambda i: (
+                (named(i, "eliteFolderChip") or {}).get("text") == "Folder not found"
+            ),
             "the Folder not found chip",
         )
         items = rig.wait(
@@ -684,8 +687,10 @@ def test_the_folder_chip_and_list_follow_what_the_read_found(rig: Rig) -> None:
         use_folder(rig, rig.elite)
     after = rig.wait(
         ELITE_WINDOW,
-        lambda i: (named(i, "eliteFolderChip") or {}).get("text") == "Folder found"
-        and has_text(i, "Ship 12"),
+        lambda i: (
+            (named(i, "eliteFolderChip") or {}).get("text") == "Folder found"
+            and has_text(i, "Ship 12")
+        ),
         "Folder found and the counts back",
     )
     assert not has_text(after, "Bindings Not Found"), texts(after)
@@ -717,8 +722,9 @@ def test_press_to_bind_control_opens_a_popup_that_esc_closes(rig: Rig) -> None:
     rig.ui.press(ELITE_WINDOW, "elitePressControl")
     items = rig.wait(
         ELITE_WINDOW,
-        lambda i: named(i, "elitePressPopup") is not None
-        and has_text(i, "Esc to cancel"),
+        lambda i: (
+            named(i, "elitePressPopup") is not None and has_text(i, "Esc to cancel")
+        ),
         "the press popup",
     )
     assert has_text(items, "Press a control\u2026"), texts(items)

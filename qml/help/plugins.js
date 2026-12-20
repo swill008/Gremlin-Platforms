@@ -39,7 +39,7 @@ function topics() {
                 ])
                 + _see([
                     "<b>On</b>, <b>Off</b> or <b>Needs update</b> beside each plugin, with its name, version and maker.",
-                    "Details for the plugin you picked, one box for each part: what it can do, which files it reads, which files it can change, and where it is.",
+                    "The plugin you picked shows its details, one box for each part. They say what it can do, which files it reads and changes, and where it is.",
                     "<b>Enable</b> or <b>Disable</b>, <b>Settings</b>, <b>Open Plugins Folder</b> and <b>Remove…</b>. Right-click a plugin for <b>Settings</b>, <b>Enable</b> or <b>Disable</b>, <b>Open Plugin's Folder</b> and <b>Remove…</b>."
                 ])
                 + _good([
