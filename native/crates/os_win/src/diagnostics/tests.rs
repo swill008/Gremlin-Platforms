@@ -389,6 +389,7 @@ fn plan_from(tree: &Tree, default: &Value, kw: &Value) -> Plan {
         window_state: s(field("window_state")),
         recent_events: s(field("recent_events")),
         state: s(field("state")),
+        ..Plan::default()
     }
 }
 
@@ -662,4 +663,246 @@ fn rows_made_before_a_failure_are_kept() {
         assert_eq!(got, case["result"], "{case}");
         assert_eq!(dumps_indent2(&got), s(&case["json"]), "{case}");
     }
+}
+
+// ------------------------------------------------------------------ the parts (01 S132, S212)
+
+/// A program with one of everything: the parts' data come from here.
+struct PartsSource {
+    dir: PathBuf,
+}
+
+impl DiagSource for PartsSource {
+    fn logs_dir(&self) -> Result<PathBuf, PyError> {
+        Ok(self.dir.join("logs"))
+    }
+    fn settings_path(&self) -> Result<PathBuf, PyError> {
+        Ok(self.dir.join("configuration.json"))
+    }
+    fn tester_dir(&self) -> Result<PathBuf, PyError> {
+        Ok(self.dir.join("tester"))
+    }
+    fn devices(&self) -> Value {
+        serde_json::json!({"devices": [], "modules": []})
+    }
+    fn versions(&self) -> Value {
+        serde_json::json!({"program": "x"})
+    }
+    fn profile(&self) -> Option<ProfileFacts> {
+        Some(ProfileFacts {
+            fpath: r"C:\p\My.xml".into(),
+            xml: Ok("<profile/>".into()),
+        })
+    }
+    fn window_state(&self) -> Result<String, PyError> {
+        Ok("windows: 2".into())
+    }
+    fn recent_lines(&self) -> Result<Vec<String>, PyError> {
+        Ok(vec![])
+    }
+    fn snapshot_text(&self) -> Result<String, PyError> {
+        Ok("state".into())
+    }
+    fn log_exception(&self, _text: &str) {}
+    fn module_files(&self) -> Vec<(String, String)> {
+        vec![(
+            "Stick".into(),
+            r#"{"path": "C:\\Users\\Zed\\modules"}"#.into(),
+        )]
+    }
+    fn device_exports(&self) -> Vec<Item> {
+        vec![
+            ("Stick".into(), Ok(b"GMAP".to_vec())),
+            ("Zed pedals".into(), Ok(b"GMAP2".to_vec())),
+            ("Broken".into(), Err("The module file is damaged.".into())),
+        ]
+    }
+    fn history_files(&self) -> Vec<(String, String)> {
+        vec![("settings.jsonl".into(), "{\"a\":1}\n".into())]
+    }
+    fn vjoy_report(&self) -> String {
+        "vJoy 1: 8 axes, 32 buttons, 1 hat\n".into()
+    }
+    fn window_count(&self) -> usize {
+        3
+    }
+    fn window_screenshots(&self) -> Vec<Item> {
+        vec![("Main".into(), Ok(vec![0x89, b'P', b'N', b'G']))]
+    }
+}
+
+fn zip_names(path: &Path) -> Vec<String> {
+    let file = std::fs::File::open(path).expect("zip");
+    let archive = zip::ZipArchive::new(file).expect("archive");
+    archive.file_names().map(str::to_owned).collect()
+}
+
+fn zip_bytes(path: &Path, name: &str) -> Vec<u8> {
+    let file = std::fs::File::open(path).expect("zip");
+    let mut archive = zip::ZipArchive::new(file).expect("archive");
+    let mut entry = archive.by_name(name).expect("entry");
+    let mut data = Vec::new();
+    entry.read_to_end(&mut data).expect("bytes");
+    data
+}
+
+fn parts_zip(tag: &str, ticked: &[&str]) -> PathBuf {
+    let dir = fresh_dir(tag);
+    let source = PartsSource { dir: dir.clone() };
+    let now = process_paths::unix_to_local(1_700_000_000, 0, &plus_five).expect("now");
+    let plan =
+        collect_parts(ticked, &source, user_names("Zed", r"C:\Users\Zed"), &now).expect("collect");
+    let dest = dir.join("out.zip");
+    write_plan_zip(&plan, &dest, &now).expect("zip");
+    dest
+}
+
+/// Fails on the old code: there was no `PARTS`, no ids and no labels (it does not compile).
+#[test]
+fn the_nine_parts_have_their_labels_and_default_ticks() {
+    let ids: Vec<&str> = PARTS.iter().map(|p| p.id).collect();
+    assert_eq!(
+        ids,
+        [
+            "logs",
+            "settings",
+            "devices",
+            "modules",
+            "exports",
+            "history",
+            "vjoy_report",
+            "screenshots",
+            "profile"
+        ]
+    );
+    let labels: Vec<&str> = PARTS.iter().map(|p| p.label).collect();
+    assert_eq!(
+        labels,
+        [
+            "Logs (with the trace when there is one)",
+            "Settings",
+            "Devices",
+            "Module files",
+            "Device exports (.gmap, all modes)",
+            "History",
+            "vJoy driver report",
+            "Window screenshots (every open window)",
+            "The open profile",
+        ]
+    );
+    for part in PARTS {
+        let unticked = part.id == "screenshots" || part.id == "profile";
+        assert_eq!(part.ticked, !unticked, "{}", part.id);
+    }
+    assert_eq!(
+        default_ticked(),
+        [
+            "logs",
+            "settings",
+            "devices",
+            "modules",
+            "exports",
+            "history",
+            "vjoy_report"
+        ]
+    );
+}
+
+/// The guard: a part added to `PARTS` without a label, or without a size, fails here. Fails on
+/// the old code: no parts existed.
+#[test]
+fn every_part_has_a_label_and_a_size() {
+    let source = PartsSource {
+        dir: fresh_dir("sizes_guard"),
+    };
+    let sizes = part_sizes(&source);
+    assert_eq!(sizes.len(), PARTS.len());
+    for (part, (id, _)) in PARTS.iter().zip(&sizes) {
+        assert_eq!(part.id, *id);
+        assert!(!part.label.trim().is_empty(), "{} has no label", part.id);
+    }
+}
+
+/// Fails on the old code: `part_sizes` did not exist, and no part but the old ones had a size.
+#[test]
+fn part_sizes_count_what_each_part_adds() {
+    let source = PartsSource {
+        dir: fresh_dir("sizes"),
+    };
+    let sizes: std::collections::HashMap<&str, u64> = part_sizes(&source).into_iter().collect();
+    assert_eq!(sizes["modules"], source.module_files()[0].1.len() as u64);
+    assert_eq!(
+        sizes["exports"], 9,
+        "only the exports that were made: GMAP + GMAP2"
+    );
+    assert_eq!(sizes["history"], 8);
+    assert_eq!(sizes["vjoy_report"], source.vjoy_report().len() as u64);
+    assert_eq!(sizes["screenshots"], 3 * SHOT_ESTIMATE_BYTES);
+    assert_eq!(sizes["profile"], "<profile/>".len() as u64);
+}
+
+/// Fails on the old code: the zip never held modules, exports, History, the vJoy report or
+/// window pictures.
+#[test]
+fn the_zip_holds_each_ticked_parts_files() {
+    let dest = parts_zip("all", &PARTS.map(|p| p.id));
+    let names = zip_names(&dest);
+    for want in [
+        "modules/Stick/module.json",
+        "exports/Stick.gmap",
+        "exports/Broken.not-exported.txt",
+        "history/settings.jsonl",
+        "vjoy-report.txt",
+        "screenshots/Main.png",
+        "profile/My.xml",
+        "devices.json",
+        "window-state.txt",
+    ] {
+        assert!(
+            names.iter().any(|n| n == want),
+            "{want} missing in {names:?}"
+        );
+    }
+    assert_eq!(zip_bytes(&dest, "exports/Stick.gmap"), b"GMAP");
+    assert_eq!(zip_bytes(&dest, "screenshots/Main.png")[1..4], *b"PNG");
+    let readme = String::from_utf8(zip_bytes(&dest, "README.txt")).expect("text");
+    assert!(readme.contains("exports/Stick.gmap"), "{readme}");
+}
+
+/// Fails on the old code: every part was written whatever was asked for.
+#[test]
+fn an_unticked_part_is_left_out() {
+    let dest = parts_zip("some", &["modules", "vjoy_report"]);
+    let names = zip_names(&dest);
+    assert!(names.iter().any(|n| n == "modules/Stick/module.json"));
+    assert!(names.iter().any(|n| n == "vjoy-report.txt"));
+    for gone in [
+        "devices.json",
+        "window-state.txt",
+        "state.txt",
+        "history/settings.jsonl",
+    ] {
+        assert!(!names.iter().any(|n| n == gone), "{gone} in {names:?}");
+    }
+    assert!(!names
+        .iter()
+        .any(|n| n.starts_with("exports/") || n.starts_with("screenshots/")));
+    assert!(!names.iter().any(|n| n.starts_with("profile/")));
+}
+
+/// Fails on the old code: the new parts' files and names were not scrubbed (they did not exist).
+#[test]
+fn the_user_name_is_replaced_in_the_new_parts() {
+    let dest = parts_zip("scrub", &PARTS.map(|p| p.id));
+    let module = String::from_utf8(zip_bytes(&dest, "modules/Stick/module.json")).expect("text");
+    assert!(
+        module.contains("<user>") && !module.contains("Zed"),
+        "{module}"
+    );
+    let names = zip_names(&dest);
+    assert!(
+        names.iter().any(|n| n == "exports/(user) pedals.gmap"),
+        "{names:?}"
+    );
+    assert!(!names.iter().any(|n| n.contains("Zed")), "{names:?}");
 }

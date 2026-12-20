@@ -11,33 +11,38 @@ import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 
-// Help → Save Diagnostics… and the Live Log Reader's Debug tab (01 S132):
-// one zip with the logs, the settings, the device list and the versions,
-// and the open profile only when the box is ticked. Written in the
-// background (native/crates/ui diagnostics_model.rs); the result shows here.
+// Help → Save Diagnostics… and the Live Log Reader's Debug tab (01 S132, S212, S213; picture 20):
+// one zip of the parts that are ticked, each with its size, the total of the ticked parts
+// beside Save…, and the option to trace for a few minutes first. Written in the background
+// (native/crates/ui diagnostics_model.rs); the result shows here.
 ApplicationWindow {
     id: _win
 
     EscapeCloses { host: _win }
     font.pixelSize: Style.fontSize
-    width: Style.fitWidth(Style.dp(560), Screen)
-    height: Style.fitHeight(Style.dp(340), Screen)
-    minimumWidth: Style.fitWidth(Style.dp(420), Screen)
-    minimumHeight: Style.fitHeight(Style.dp(280), Screen)
+    width: Style.fitWidth(Style.dp(600), Screen)
+    height: Style.fitHeight(Style.dp(600), Screen)
+    minimumWidth: Style.fitWidth(Style.dp(460), Screen)
+    minimumHeight: Style.fitHeight(Style.dp(520), Screen)
     color: Style.background
     U.Universal.theme: Style.theme
     title: qsTr("Save Diagnostics")
 
     property bool _failed: false
 
-    // Starts writing the zip at url (the Save dialog's choice).
+    // Starts writing the zip at url (the Save dialog's choice): at once, or after the
+    // trace countdown when "Trace for N minutes first" is ticked.
     function saveTo(url) {
         _failed = false
-        return _diag.saveAsync(String(url), _includeProfile.checked)
+        return _diag.saveAsync(String(url))
     }
+
+    // Close during the countdown stops it and puts tracing back as it was (S213).
+    onClosing: _diag.stopCountdown()
 
     // The Rust Diagnostics (Gremlin.Backend); it lives as long as this window.
     readonly property Diagnostics _diag: Diagnostics {}
+    readonly property var _parts: JSON.parse(_diag.partsJson)
     Connections {
         target: _win._diag
         function onSaved(ok, message) { _win._failed = !ok }
@@ -46,35 +51,103 @@ ApplicationWindow {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Style.dp(16)
-        spacing: Style.dp(10)
+        spacing: Style.dp(6)
 
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "This saves one zip to send with a problem report. It holds the program's logs and "
-                + "settings, the device list (names, IDs, kinds, connected) and "
-                + "the program and Windows versions. Your user name in folder paths "
-                + "is replaced by <user>."
+            text: "This saves one zip to send with a problem report. Tick what goes in it. "
+                + "Your user name in folder paths is replaced by <user>."
             textFormat: Text.PlainText
         }
 
-        CheckBox {
-            id: _includeProfile
-            text: "Include the open profile"
-            checked: false
-            ToolTip.visible: hovered
-            ToolTip.text: "Add the open profile as it is now, unsaved changes included"
+        Repeater {
+            model: _win._parts
+            delegate: RowLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: Style.dp(8)
+                CheckBox {
+                    objectName: "diagPart_" + modelData.id
+                    Layout.fillWidth: true
+                    text: modelData.label
+                    checked: modelData.ticked
+                    enabled: !_diag.counting
+                    onToggled: _diag.setTicked(modelData.id, checked)
+                }
+                Label {
+                    text: modelData.size
+                    color: Style.fgMuted
+                    horizontalAlignment: Text.AlignRight
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.topMargin: Style.dp(4)
+            Layout.preferredHeight: 1
+            color: Style.line
         }
 
         RowLayout {
             spacing: Style.dp(8)
+            CheckBox {
+                objectName: "diagTraceFirst"
+                text: "Trace for"
+                checked: _diag.traceFirst
+                enabled: !_diag.counting
+                onToggled: _diag.setTraceFirst(checked)
+            }
+            TextField {
+                id: _minutes
+                objectName: "diagMinutes"
+                Layout.preferredWidth: Style.dp(52)
+                horizontalAlignment: Text.AlignHCenter
+                validator: IntValidator { bottom: 1; top: 30 }
+                enabled: !_diag.counting
+                readonly property int held: _diag.minutes
+                function show() { text = String(held) }
+                onHeldChanged: if (!activeFocus) show()
+                Component.onCompleted: show()
+                onEditingFinished: { _diag.setMinutes(text); show() }
+            }
+            Label { text: "minutes first, then save" }
+        }
+
+        Label {
+            Layout.fillWidth: true
+            Layout.leftMargin: Style.dp(32)
+            wrapMode: Text.WordWrap
+            color: Style.fgMuted
+            textFormat: Text.PlainText
+            text: "Traces the devices ticked on the Trace tab, or every device when none is "
+                + "ticked. Do the steps while it counts down."
+        }
+
+        Label {
+            visible: _diag.counting
+            Layout.fillWidth: true
+            textFormat: Text.PlainText
+            text: _diag.countdownText
+        }
+
+        RowLayout {
+            Layout.topMargin: Style.dp(6)
+            spacing: Style.dp(12)
             Button {
+                objectName: "diagSave"
                 text: qsTr("Save…")
-                enabled: !_diag.busy
+                enabled: !_diag.busy && _diag.canSave
                 onClicked: {
                     _saveDialog.currentFile = _diag.defaultFileUrl()
                     _saveDialog.open()
                 }
+            }
+            Label {
+                objectName: "diagTotal"
+                text: _diag.totalText
+                color: Style.fgMuted
             }
             BusyIndicator {
                 visible: _diag.busy

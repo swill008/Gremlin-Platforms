@@ -1333,15 +1333,22 @@ fn support_bundle(
     }
 }
 
-/// The entry names of the zip a plan makes (empty for a plan this program did not make).
+/// The entry names of the zip a plan makes, text and binary (the .gmap exports and window
+/// pictures); empty for a plan this program did not make.
 fn zip_files(plan: &Plan) -> Vec<String> {
-    plan.downcast_ref::<gremlin_os_win::diagnostics::Plan>()
-        .and_then(|zip| {
-            gremlin_os_win::diagnostics::entries(zip, gremlin_os_win::diagnostics::MAX_LOG_BYTES)
-                .ok()
-        })
-        .map(|entries| entries.into_iter().map(|(name, _)| name).collect())
-        .unwrap_or_default()
+    let Some(zip) = plan.downcast_ref::<gremlin_os_win::diagnostics::Plan>() else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> =
+        gremlin_os_win::diagnostics::entries(zip, gremlin_os_win::diagnostics::MAX_LOG_BYTES)
+            .map(|entries| entries.into_iter().map(|(name, _)| name).collect())
+            .unwrap_or_default();
+    names.extend(
+        gremlin_os_win::diagnostics::binary_entries(zip)
+            .into_iter()
+            .map(|(name, _)| name),
+    );
+    names
 }
 
 fn plan_has_profile(plan: &Plan) -> bool {

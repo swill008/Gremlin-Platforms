@@ -47,6 +47,80 @@ pub const FAILURE_LEAD: &str = "Diagnostics not saved.";
 /// The Input Tester's files in `<data>\tester` (D-02-INPUT-TESTER addendum item 5).
 pub const TESTER_FILES: [&str; 4] = ["tester.log", "tester.log.1", "expected.json", "result.json"];
 const FALLBACK: &str = "the zip couldn't be written there";
+/// What one window's picture is counted as before it is taken (the size shown for the
+/// screenshots part is an estimate).
+pub const SHOT_ESTIMATE_BYTES: u64 = 250 * 1024;
+
+// ---------------------------------------------------------------- the parts
+
+/// One thing the zip can hold (01 S132, S212): the dialog lists these, the zip holds the ticked
+/// ones. The one list is [`PARTS`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DiagPart {
+    pub id: &'static str,
+    /// The words on the dialog's tick box.
+    pub label: &'static str,
+    /// Ticked when the dialog opens.
+    pub ticked: bool,
+}
+
+/// The parts, in the dialog's order. A part added here needs its label, and its files in
+/// [`entries`] / [`binary_entries`] and its size in [`part_sizes`].
+pub const PARTS: [DiagPart; 9] = [
+    DiagPart {
+        id: "logs",
+        label: "Logs (with the trace when there is one)",
+        ticked: true,
+    },
+    DiagPart {
+        id: "settings",
+        label: "Settings",
+        ticked: true,
+    },
+    DiagPart {
+        id: "devices",
+        label: "Devices",
+        ticked: true,
+    },
+    DiagPart {
+        id: "modules",
+        label: "Module files",
+        ticked: true,
+    },
+    DiagPart {
+        id: "exports",
+        label: "Device exports (.gmap, all modes)",
+        ticked: true,
+    },
+    DiagPart {
+        id: "history",
+        label: "History",
+        ticked: true,
+    },
+    DiagPart {
+        id: "vjoy_report",
+        label: "vJoy driver report",
+        ticked: true,
+    },
+    DiagPart {
+        id: "screenshots",
+        label: "Window screenshots (every open window)",
+        ticked: false,
+    },
+    DiagPart {
+        id: "profile",
+        label: "The open profile",
+        ticked: false,
+    },
+];
+
+/// The ids ticked when the dialog opens.
+pub fn default_ticked() -> Vec<&'static str> {
+    PARTS.iter().filter(|p| p.ticked).map(|p| p.id).collect()
+}
+
+/// A file that can be missing: its zip name and its bytes, or why it couldn't be made.
+pub type Item = (String, Result<Vec<u8>, String>);
 
 // ---------------------------------------------------------------- names and scrubbing
 
@@ -439,6 +513,25 @@ pub struct Plan {
     pub recent_events: String,
     /// state.txt: the trace's state snapshot (01 S146-S150).
     pub state: String,
+    /// Part ids left out (not ticked). Empty: every part this plan holds data for.
+    pub unticked: Vec<String>,
+    /// (device folder, module.json text) of every device module.
+    pub modules: Vec<(String, String)>,
+    /// Device exports: (device name, the .gmap or why it couldn't be made).
+    pub exports: Vec<Item>,
+    /// (file name, text) of the History folder's `*.jsonl` files.
+    pub history: Vec<(String, String)>,
+    /// What the vJoy driver reports for each vJoy device ("" when none).
+    pub vjoy_report: String,
+    /// (window title, PNG or why it wasn't taken).
+    pub screenshots: Vec<Item>,
+}
+
+impl Plan {
+    /// The part is in the zip.
+    pub fn has(&self, id: &str) -> bool {
+        !self.unticked.iter().any(|u| u == id)
+    }
 }
 
 /// The open profile.
@@ -467,6 +560,30 @@ pub trait DiagSource {
     fn snapshot_text(&self) -> Result<String, PyError>;
     /// The program's own failure line (Python's `syslog.exception`).
     fn log_exception(&self, text: &str);
+    /// (device folder, module.json text) of every device module (no pictures, no maps).
+    fn module_files(&self) -> Vec<(String, String)> {
+        Vec::new()
+    }
+    /// Every device with a module as a .gmap, all modes, through Device Pack export.
+    fn device_exports(&self) -> Vec<Item> {
+        Vec::new()
+    }
+    /// (file name, text) of the History folder's `*.jsonl` files.
+    fn history_files(&self) -> Vec<(String, String)> {
+        Vec::new()
+    }
+    /// Each vJoy device's axes, buttons and hats as the driver reports them ("" when none).
+    fn vjoy_report(&self) -> String {
+        String::new()
+    }
+    /// How many windows are open (the screenshots' size estimate).
+    fn window_count(&self) -> usize {
+        0
+    }
+    /// One picture of every open window; runs on the main thread, within a bounded wait.
+    fn window_screenshots(&self) -> Vec<Item> {
+        Vec::new()
+    }
 }
 
 /// The open profile's file name and its text as it is now; when the text can't be made, the
@@ -496,16 +613,32 @@ fn profile_of(source: &dyn DiagSource) -> Result<(String, Option<String>), Strin
     }
 }
 
-/// What to save, read on the main thread. `names` are [`user_names`] of the program's
-/// environment; `now` is [`now_local`] of the program clock. `Err` is an exception Python
-/// would have raised.
+/// What to save, read on the main thread: the default parts, and the open profile when
+/// `include_profile`. `names` are [`user_names`] of the program's environment; `now` is
+/// [`now_local`] of the program clock. `Err` is an exception Python would have raised.
 pub fn collect(
     include_profile: bool,
     source: &dyn DiagSource,
     names: Vec<String>,
     now: &LocalTime,
 ) -> Result<Plan, String> {
-    let (profile_name, profile_text) = if include_profile {
+    let mut ticked = default_ticked();
+    if include_profile {
+        ticked.push("profile");
+    }
+    collect_parts(&ticked, source, names, now)
+}
+
+/// [`collect`] for the ticked parts: only those are read from the program (the screenshots
+/// are taken now, on the main thread).
+pub fn collect_parts(
+    ticked: &[&str],
+    source: &dyn DiagSource,
+    names: Vec<String>,
+    now: &LocalTime,
+) -> Result<Plan, String> {
+    let on = |id: &str| ticked.contains(&id);
+    let (profile_name, profile_text) = if on("profile") {
         profile_of(source)?
     } else {
         (String::new(), None)
@@ -535,7 +668,111 @@ pub fn collect(
         window_state,
         recent_events,
         state,
+        unticked: PARTS
+            .iter()
+            .filter(|p| !on(p.id))
+            .map(|p| p.id.to_owned())
+            .collect(),
+        modules: if on("modules") {
+            source.module_files()
+        } else {
+            Vec::new()
+        },
+        exports: if on("exports") {
+            source.device_exports()
+        } else {
+            Vec::new()
+        },
+        history: if on("history") {
+            source.history_files()
+        } else {
+            Vec::new()
+        },
+        vjoy_report: if on("vjoy_report") {
+            source.vjoy_report()
+        } else {
+            String::new()
+        },
+        screenshots: if on("screenshots") {
+            source.window_screenshots()
+        } else {
+            Vec::new()
+        },
     })
+}
+
+/// How many bytes each part adds to the zip, in [`PARTS`]' order (the screenshots are
+/// [`SHOT_ESTIMATE_BYTES`] for each open window, an estimate).
+pub fn part_sizes(source: &dyn DiagSource) -> Vec<(&'static str, u64)> {
+    let file_len = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len().min(MAX_LOG_BYTES));
+    let folder_len = |dir: &Path| -> u64 {
+        std::fs::read_dir(dir)
+            .map(|rd| {
+                rd.filter_map(Result::ok)
+                    .filter(|e| e.path().is_file())
+                    .map(|e| file_len(&e.path()))
+                    .sum()
+            })
+            .unwrap_or(0)
+    };
+    let text_len =
+        |rows: &[(String, String)]| rows.iter().map(|(_, t)| t.len() as u64).sum::<u64>();
+    PARTS
+        .iter()
+        .map(|part| {
+            let bytes = match part.id {
+                "logs" => {
+                    let tester: u64 = source.tester_dir().map_or(0, |d| {
+                        TESTER_FILES.iter().map(|n| file_len(&d.join(n))).sum()
+                    });
+                    source.logs_dir().map_or(0, |d| folder_len(&d))
+                        + tester
+                        + source
+                            .recent_lines()
+                            .map_or(0, |l| l.join("\n").len() as u64)
+                        + source.snapshot_text().map_or(0, |t| t.len() as u64)
+                }
+                "settings" => source.settings_path().map_or(0, |p| file_len(&p)),
+                "devices" => {
+                    (dumps_indent2(&source.devices()).len()
+                        + dumps_indent2(&source.versions()).len()) as u64
+                }
+                "modules" => text_len(&source.module_files()),
+                "exports" => source
+                    .device_exports()
+                    .iter()
+                    .filter_map(|(_, r)| r.as_ref().ok())
+                    .map(|b| b.len() as u64)
+                    .sum(),
+                "history" => text_len(&source.history_files()),
+                "vjoy_report" => source.vjoy_report().len() as u64,
+                "screenshots" => source.window_count() as u64 * SHOT_ESTIMATE_BYTES,
+                "profile" => source
+                    .profile()
+                    .and_then(|p| p.xml.ok())
+                    .map_or(0, |x| x.len() as u64),
+                _ => 0,
+            };
+            (part.id, bytes)
+        })
+        .collect()
+}
+
+/// Saves the ticked parts as a zip at `path` (the zip's own part-file-then-rename write),
+/// returning the path. Runs on the main thread: the program is read now, the screenshots are
+/// taken now. `Err` is the sentence [`failure_text`] makes.
+pub fn write_zip(source: &dyn DiagSource, ticked: &[&str], path: &Path) -> Result<PathBuf, String> {
+    let clock = gremlin_core::clock::program();
+    let now = now_local(clock.as_ref())
+        .ok_or_else(|| format!("{FAILURE_LEAD} the clock couldn't be read."))?;
+    let names = user_names(
+        &std::env::var("USERNAME").unwrap_or_default(),
+        &std::env::var("USERPROFILE").unwrap_or_default(),
+    );
+    let plan = collect_parts(ticked, source, names, &now)?;
+    write_plan_zip(&plan, path, &now)
+        .map(|()| path.to_path_buf())
+        .map_err(|e| failure_text(path, Some(&e.failure())))
 }
 
 // ---------------------------------------------------------------- writing
@@ -641,8 +878,10 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
         list.push((scrub_name(arcname, names), scrub(text, names)));
     };
     add("versions.json", &dumps_indent2(&plan.versions));
-    add("devices.json", &dumps_indent2(&plan.devices));
-    if let Some(settings) = &plan.settings {
+    if plan.has("devices") {
+        add("devices.json", &dumps_indent2(&plan.devices));
+    }
+    if let Some(settings) = plan.settings.as_ref().filter(|_| plan.has("settings")) {
         match read_text(settings, max_log_bytes) {
             Ok(text) => add(&format!("settings/{}", file_name(settings)), &text),
             Err((error, style)) => {
@@ -653,7 +892,11 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
             }
         }
     }
-    if let Some(logs) = plan.logs.as_ref().filter(|p| p.is_dir()) {
+    if let Some(logs) = plan
+        .logs
+        .as_ref()
+        .filter(|p| plan.has("logs") && p.is_dir())
+    {
         let mut paths: Vec<PathBuf> = std::fs::read_dir(logs)
             .map_err(|e| WriteError::from_io(e, &[&shown(logs)], OsStyle::WinError))?
             .filter_map(Result::ok)
@@ -672,7 +915,7 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
             }
         }
     }
-    if let Some(tester) = &plan.tester {
+    if let Some(tester) = plan.tester.as_ref().filter(|_| plan.has("logs")) {
         for name in TESTER_FILES {
             let path = tester.join(name);
             if !path.is_file() {
@@ -687,30 +930,51 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
             }
         }
     }
-    add(
-        "window-state.txt",
-        if plan.window_state.is_empty() {
-            "The window state isn't available."
+    if plan.has("logs") {
+        add(
+            "window-state.txt",
+            if plan.window_state.is_empty() {
+                "The window state isn't available."
+            } else {
+                &plan.window_state
+            },
+        );
+        add(
+            "recent-window-events.txt",
+            if plan.recent_events.is_empty() {
+                "No recent window events."
+            } else {
+                &plan.recent_events
+            },
+        );
+        // The profile's file name is in it: scrubbed as a file name.
+        let state = if plan.state.is_empty() {
+            "The state isn't available."
         } else {
-            &plan.window_state
-        },
-    );
-    add(
-        "recent-window-events.txt",
-        if plan.recent_events.is_empty() {
-            "No recent window events."
-        } else {
-            &plan.recent_events
-        },
-    );
-    // The profile's file name is in it: scrubbed as a file name.
-    let state = if plan.state.is_empty() {
-        "The state isn't available."
-    } else {
-        &plan.state
-    };
-    let state: Vec<String> = state.split('\n').map(|x| scrub_name(x, names)).collect();
-    add("state.txt", &state.join("\n"));
+            &plan.state
+        };
+        let state: Vec<String> = state.split('\n').map(|x| scrub_name(x, names)).collect();
+        add("state.txt", &state.join("\n"));
+    }
+    for (folder, text) in &plan.modules {
+        add(&format!("modules/{folder}/module.json"), text);
+    }
+    for (name, result) in &plan.exports {
+        if let Err(why) = result {
+            add(&format!("exports/{name}.not-exported.txt"), why);
+        }
+    }
+    for (name, text) in &plan.history {
+        add(&format!("history/{name}"), text);
+    }
+    if !plan.vjoy_report.is_empty() {
+        add("vjoy-report.txt", &plan.vjoy_report);
+    }
+    for (name, result) in &plan.screenshots {
+        if let Err(why) = result {
+            add(&format!("screenshots/{name}.not-taken.txt"), why);
+        }
+    }
     if let Some(text) = &plan.profile_text {
         let name = if plan.profile_name.is_empty() {
             "profile.xml"
@@ -719,15 +983,39 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
         };
         add(&format!("profile/{name}"), text);
     }
-    let included: Vec<String> = list.iter().map(|(n, _)| n.clone()).collect();
+    let mut included: Vec<String> = list.iter().map(|(n, _)| n.clone()).collect();
+    included.extend(binary_entries(plan).into_iter().map(|(n, _)| n));
     let mut all = vec![("README.txt".to_owned(), readme(plan, &included))];
     all.extend(list);
     Ok(all)
 }
 
-/// Writes the zip at `dest` (a part file, then swapped in, so a failure leaves no half zip).
-/// `stamp` is the time the entries are marked with.
-pub fn write_zip(plan: &Plan, dest: &Path, stamp: &LocalTime) -> Result<(), WriteError> {
+/// The zip's picture and .gmap entries (bytes; the .gmap is already cleaned of the user's
+/// names by Export, the names of the files are scrubbed here).
+pub fn binary_entries(plan: &Plan) -> Vec<(String, Vec<u8>)> {
+    let mut out = Vec::new();
+    for (name, result) in &plan.exports {
+        if let Ok(bytes) = result {
+            out.push((
+                scrub_name(&format!("exports/{name}.gmap"), &plan.names),
+                bytes.clone(),
+            ));
+        }
+    }
+    for (name, result) in &plan.screenshots {
+        if let Ok(bytes) = result {
+            out.push((
+                scrub_name(&format!("screenshots/{name}.png"), &plan.names),
+                bytes.clone(),
+            ));
+        }
+    }
+    out
+}
+
+/// Writes a plan's zip at `dest` (a part file, then swapped in, so a failure leaves no half
+/// zip). `stamp` is the time the entries are marked with.
+pub fn write_plan_zip(plan: &Plan, dest: &Path, stamp: &LocalTime) -> Result<(), WriteError> {
     write_zip_limited(plan, dest, stamp, MAX_LOG_BYTES)
 }
 
@@ -792,6 +1080,11 @@ fn write_part(
     for (name, text) in &entries {
         zip.start_file(name.as_str(), options).map_err(to_error)?;
         zip.write_all(text.as_bytes())
+            .map_err(|e| WriteError::from_io(e, &[], OsStyle::Errno))?;
+    }
+    for (name, bytes) in binary_entries(plan) {
+        zip.start_file(name.as_str(), options).map_err(to_error)?;
+        zip.write_all(&bytes)
             .map_err(|e| WriteError::from_io(e, &[], OsStyle::Errno))?;
     }
     zip.finish().map_err(to_error)?;
@@ -888,7 +1181,7 @@ pub fn save(
     stamp: &LocalTime,
     log: &mut dyn FnMut(&str),
 ) -> (bool, String) {
-    match write_zip(plan, dest, stamp) {
+    match write_plan_zip(plan, dest, stamp) {
         Ok(()) => (true, format!("Diagnostics saved to {}.", shown(dest))),
         Err(error) => {
             log(&format!(

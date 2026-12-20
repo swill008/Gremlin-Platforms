@@ -38,7 +38,8 @@ impl DiagnosticsEnv for Fake {
             text.into()
         }
     }
-    fn collect(&self, include_profile: bool) -> bool {
+    fn collect(&self, ticked: &[String]) -> bool {
+        let include_profile = ticked.iter().any(|t| t == "profile");
         let mut st = self.state.lock().unwrap();
         st.collects.push(include_profile);
         !st.fail_collect
@@ -79,7 +80,10 @@ fn diagnostics_matches_python() {
             match str_of(&op[0]) {
                 "save" => {
                     let before = fake.state.lock().unwrap().errors.len();
-                    result = json!(model.save_async(str_of(&op[1]), op[2].as_bool().unwrap()));
+                    result = json!(model.save_async(
+                        str_of(&op[1]),
+                        &if op[2].as_bool().unwrap() { vec!["profile".to_string()] } else { vec![] },
+                    ));
                     let errors = fake.state.lock().unwrap().errors.clone();
                     if errors.len() > before {
                         // Python raised ValueError; the Rust slot logs it and returns false.

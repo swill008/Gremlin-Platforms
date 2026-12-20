@@ -155,8 +155,26 @@ fn backend(
             userprofile: up.to_owned(),
         }),
         clock(),
+        Arc::new(NoTrace),
     )
     .with_offset(Arc::new(|_| Some(5 * 3600)))
+}
+
+/// A tracer nobody ticks (the cases that don't use the countdown).
+struct NoTrace;
+
+impl TraceControl for NoTrace {
+    fn enabled(&self) -> bool {
+        false
+    }
+    fn set_enabled(&self, _on: bool) {}
+    fn ticked_devices(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn all_devices(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn tick_device(&self, _id: &str, _on: bool) {}
 }
 
 fn plan_of(plan: Plan) -> ZipPlan {
@@ -375,4 +393,69 @@ fn zips_written_on_worker_threads_at_once_are_all_whole() {
         assert_eq!(got, first);
     }
     assert!(!first.is_empty());
+}
+
+
+/// Fails on the old code: the backend had no tick list, sizes or ticked-parts collect.
+#[test]
+fn the_parts_come_quick_with_no_sizes_and_the_sizes_follow_the_one_list() {
+    let base = fresh("parts");
+    let b = backend(&base, None, "", "");
+    let parts = b.parts();
+    let ids: Vec<&str> = parts.iter().map(|p| p.id.as_str()).collect();
+    let want: Vec<&str> = diagnostics::PARTS.iter().map(|p| p.id).collect();
+    assert_eq!(ids, want);
+    assert!(parts.iter().all(|p| p.bytes == 0 && !p.label.is_empty()));
+    assert!(parts.iter().any(|p| p.id == "logs" && p.ticked));
+    assert!(parts.iter().any(|p| p.id == "screenshots" && !p.ticked));
+    let sizes = b.sizes();
+    assert_eq!(sizes.len(), parts.len());
+    assert!(sizes.iter().map(|(id, _)| id.as_str()).eq(want.iter().copied()));
+}
+
+/// Fails on the old code: only the default parts could be collected; unticked parts stay out
+/// of the plan.
+#[test]
+fn collect_parts_reads_only_the_ticked_parts() {
+    let base = fresh("ticked");
+    let b = backend(&base, None, "", "");
+    let plan = plan_of(
+        b.collect_parts(&["devices".to_owned()])
+            .expect("a plan"),
+    );
+    assert!(plan.has("devices"));
+    assert!(!plan.has("logs"));
+    assert!(!plan.has("profile"));
+}
+
+/// Fails on the old code: no tracer control existed to join the dialog to the Trace tab's
+/// ticks; this proves ticks go through the one tracer and the device ids are its uuid texts.
+#[test]
+fn the_tracer_control_ticks_through_the_tracer() {
+    struct Targets;
+    impl TraceTargets for Targets {
+        fn connected_devices(&self) -> Vec<crate::trace_window::Device> {
+            vec![crate::trace_window::Device {
+                uid: core_trace::uuid_text(7),
+                name: "Stick".to_owned(),
+                axes: Vec::new(),
+                buttons: 0,
+                hats: 0,
+            }]
+        }
+        fn targets(&self, _device: &str) -> std::collections::HashMap<(String, i32), String> {
+            Default::default()
+        }
+    }
+    let tracer = Tracer::new(Arc::new(VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO)), None);
+    let control = TracerControl::new(tracer.clone(), Arc::new(Targets));
+    assert!(control.ticked_devices().is_empty());
+    let all = control.all_devices();
+    assert_eq!(all, vec![core_trace::uuid_text(7)]);
+    control.tick_device(&all[0], true);
+    assert_eq!(tracer.ticked_devices(), vec![7]);
+    assert_eq!(control.ticked_devices(), all);
+    control.tick_device(&all[0], false);
+    assert!(tracer.ticked_devices().is_empty());
+    assert!(!control.enabled());
 }

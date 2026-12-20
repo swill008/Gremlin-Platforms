@@ -33,14 +33,32 @@ pub mod qobject {
         #[qproperty(bool, busy, READ = get_busy, NOTIFY = busy_changed)]
         #[qproperty(QString, message, READ = get_message, NOTIFY = busy_changed)]
         #[qproperty(QString, desktop_url, READ = get_desktop_url, CONSTANT)]
+        #[qproperty(QString, parts_json, READ = get_parts_json, NOTIFY = choice_changed)]
+        #[qproperty(QString, total_text, READ = get_total_text, NOTIFY = choice_changed)]
+        #[qproperty(bool, can_save, READ = get_can_save, NOTIFY = choice_changed)]
+        #[qproperty(bool, trace_first, READ = get_trace_first, NOTIFY = choice_changed)]
+        #[qproperty(i32, minutes, READ = get_minutes, NOTIFY = choice_changed)]
+        #[qproperty(bool, counting, READ = get_counting, NOTIFY = choice_changed)]
+        #[qproperty(QString, countdown_text, READ = get_countdown_text, NOTIFY = choice_changed)]
         type Diagnostics = super::DiagnosticsRust;
 
         fn get_busy(self: &Diagnostics) -> bool;
         fn get_message(self: &Diagnostics) -> QString;
         fn get_desktop_url(self: &Diagnostics) -> QString;
+        fn get_parts_json(self: &Diagnostics) -> QString;
+        fn get_total_text(self: &Diagnostics) -> QString;
+        fn get_can_save(self: &Diagnostics) -> bool;
+        fn get_trace_first(self: &Diagnostics) -> bool;
+        fn get_minutes(self: &Diagnostics) -> i32;
+        fn get_counting(self: &Diagnostics) -> bool;
+        fn get_countdown_text(self: &Diagnostics) -> QString;
 
         #[qsignal]
         fn busy_changed(self: Pin<&mut Diagnostics>);
+
+        /// A tick, the minutes, the total or the countdown changed.
+        #[qsignal]
+        fn choice_changed(self: Pin<&mut Diagnostics>);
 
         /// Done, on the Qt thread: ok, and where the zip went or why it failed.
         #[qsignal]
@@ -50,10 +68,30 @@ pub mod qobject {
         #[qinvokable]
         fn default_file_url(self: &Diagnostics) -> QString;
 
-        /// Starts writing the zip at `url`; false, starting nothing, while one is being
-        /// written.
+        /// Ticks or unticks one part of the list (01 S212).
         #[qinvokable]
-        fn save_async(self: Pin<&mut Diagnostics>, url: &QString, include_profile: bool) -> bool;
+        fn set_ticked(self: Pin<&mut Diagnostics>, id: &QString, on: bool);
+
+        /// The tick "Trace for N minutes first, then save" (01 S213).
+        #[qinvokable]
+        fn set_trace_first(self: Pin<&mut Diagnostics>, on: bool);
+
+        /// The minutes box's text; a bad entry keeps the old number.
+        #[qinvokable]
+        fn set_minutes(self: Pin<&mut Diagnostics>, text: &QString);
+
+        /// Writes the ticked parts to `url`: at once, or, with the trace tick, after the
+        /// countdown. False, starting nothing, while one is being written or counted.
+        #[qinvokable]
+        fn save_async(self: Pin<&mut Diagnostics>, url: &QString) -> bool;
+
+        /// Close during the countdown: stops it and puts tracing back as it was.
+        #[qinvokable]
+        fn stop_countdown(self: Pin<&mut Diagnostics>);
+
+        /// One second of the countdown (the program's repeating timer queues this).
+        #[qinvokable]
+        fn countdown_tick(self: Pin<&mut Diagnostics>);
     }
 
     impl cxx_qt::Threading for Diagnostics {}
@@ -66,6 +104,7 @@ use std::sync::{Arc, Mutex};
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
+use crate::diagnostics_window::choice::Choice;
 use crate::diagnostics_window::{self as rules, DiagnosticsEnv, Event};
 
 pub use crate::diagnostics_window::{DiagnosticsBackend, Plan};
@@ -106,8 +145,8 @@ impl DiagnosticsEnv for ModelEnv {
         self.backend.to_local_path(url)
     }
 
-    fn collect(&self, include_profile: bool) -> bool {
-        let plan = self.backend.collect(include_profile);
+    fn collect(&self, ticked: &[String]) -> bool {
+        let plan = self.backend.collect_parts(ticked);
         let ok = plan.is_some();
         *self.plan.lock().unwrap_or_else(|e| e.into_inner()) = plan;
         ok
@@ -153,6 +192,18 @@ impl DiagnosticsEnv for ModelEnv {
 #[derive(Default)]
 pub struct DiagnosticsRust {
     st: Option<rules::Diagnostics>,
+    choice: Option<Choice>,
+    /// The 1 s repeating timer of a countdown (`gremlin_core::threads`).
+    timer: Option<gremlin_core::threads::TimerHandle>,
+}
+
+impl Drop for DiagnosticsRust {
+    fn drop(&mut self) {
+        // The window went away mid-countdown: no more ticks; `Choice` puts tracing back.
+        if let Some(timer) = self.timer.take() {
+            timer.cancel();
+        }
+    }
 }
 
 impl cxx_qt::Initialize for qobject::Diagnostics {
@@ -160,6 +211,17 @@ impl cxx_qt::Initialize for qobject::Diagnostics {
         let Some(backend) = backend() else {
             return;
         };
+        self.as_mut().rust_mut().choice = Some(Choice::unsized_parts(backend.parts()));
+        // The sizes build the device exports: worked out off this thread, shown on arrival.
+        let sized = backend.clone();
+        let handle = self.qt_thread();
+        let _ = start_worker(
+            "Diagnostics sizes",
+            Box::new(move || {
+                let sizes = sized.sizes();
+                let _ = handle.queue(move |model| model.sizes_arrived(&sizes));
+            }),
+        );
         let env = ModelEnv {
             backend,
             plan: Mutex::new(None),
@@ -188,14 +250,170 @@ impl qobject::Diagnostics {
         qobject::file_url(&QString::from(file.as_str()))
     }
 
-    fn save_async(mut self: Pin<&mut Self>, url: &QString, include_profile: bool) -> bool {
+    fn get_parts_json(&self) -> QString {
+        QString::from(
+            self.choice
+                .as_ref()
+                .map_or("[]".into(), |c| c.parts_json())
+                .as_str(),
+        )
+    }
+
+    fn get_total_text(&self) -> QString {
+        QString::from(
+            self.choice
+                .as_ref()
+                .map_or(String::new(), |c| c.total_text())
+                .as_str(),
+        )
+    }
+
+    fn get_can_save(&self) -> bool {
+        self.choice.as_ref().is_some_and(|c| c.can_save())
+    }
+
+    fn get_trace_first(&self) -> bool {
+        self.choice.as_ref().is_some_and(|c| c.trace_first())
+    }
+
+    fn get_minutes(&self) -> i32 {
+        self.choice.as_ref().map_or(2, |c| c.minutes() as i32)
+    }
+
+    fn get_counting(&self) -> bool {
+        self.choice.as_ref().is_some_and(|c| c.counting())
+    }
+
+    fn get_countdown_text(&self) -> QString {
+        QString::from(
+            self.choice
+                .as_ref()
+                .map_or(String::new(), |c| c.countdown_text())
+                .as_str(),
+        )
+    }
+
+    fn set_ticked(mut self: Pin<&mut Self>, id: &QString, on: bool) {
+        let id = id.to_string();
+        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
+            c.set_ticked(&id, on);
+        }
+        self.choice_changed();
+    }
+
+    fn set_trace_first(mut self: Pin<&mut Self>, on: bool) {
+        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
+            c.set_trace_first(on);
+        }
+        self.choice_changed();
+    }
+
+    fn set_minutes(mut self: Pin<&mut Self>, text: &QString) {
+        let text = text.to_string();
+        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
+            c.set_minutes(&text);
+        }
+        self.choice_changed();
+    }
+
+    fn save_async(mut self: Pin<&mut Self>, url: &QString) -> bool {
         let url = url.to_string();
+        let Some(ticked) = self.choice.as_ref().map(|c| c.ticked_ids()) else {
+            return false;
+        };
+        if self.choice.as_ref().is_some_and(|c| c.counting()) {
+            return false;
+        }
+        if !self.choice.as_ref().is_some_and(|c| c.trace_first()) {
+            return self.write_now(&url, &ticked);
+        }
+        // Trace first: the file is chosen now; tracing starts; the zip is written when the
+        // countdown reaches zero.
+        let Some(backend) = backend() else {
+            return false;
+        };
+        if self.get_busy() {
+            return false;
+        }
+        let control = backend.trace();
+        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
+            c.begin_countdown(&control, &url);
+        }
+        let handle = self.qt_thread();
+        let period = std::time::Duration::from_secs(1);
+        let started = gremlin_core::threads::repeat(
+            "Diagnostics countdown",
+            period,
+            Arc::new(move || {
+                let _ = handle.queue(|model| model.countdown_tick());
+            }),
+        );
+        match started {
+            Ok(timer) => self.as_mut().rust_mut().timer = Some(timer),
+            Err(e) => {
+                backend.log_start_failed(&e.to_string());
+                if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
+                    c.end_countdown();
+                }
+                self.as_mut().choice_changed();
+                return false;
+            }
+        }
+        self.choice_changed();
+        true
+    }
+
+    fn stop_countdown(mut self: Pin<&mut Self>) {
+        if let Some(timer) = self.as_mut().rust_mut().timer.take() {
+            timer.cancel();
+        }
+        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
+            c.end_countdown();
+        }
+        self.choice_changed();
+    }
+
+    fn countdown_tick(mut self: Pin<&mut Self>) {
+        let done = self
+            .as_mut()
+            .rust_mut()
+            .choice
+            .as_mut()
+            .and_then(|c| c.tick());
+        let Some(dest) = done else {
+            self.choice_changed();
+            return;
+        };
+        if let Some(timer) = self.as_mut().rust_mut().timer.take() {
+            timer.cancel();
+        }
+        let ticked = self
+            .choice
+            .as_ref()
+            .map(|c| c.ticked_ids())
+            .unwrap_or_default();
+        // The zip is collected (the trace is read) before tracing goes back.
+        self.as_mut().write_now(&dest, &ticked);
+        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
+            c.end_countdown();
+        }
+        self.choice_changed();
+    }
+
+    fn write_now(mut self: Pin<&mut Self>, url: &str, ticked: &[String]) -> bool {
         let started = match self.as_mut().rust_mut().st.as_mut() {
-            Some(st) => st.save_async(&url, include_profile),
+            Some(st) => st.save_async(url, ticked),
             None => return false,
         };
         self.deliver();
         started
+    }
+
+    fn sizes_arrived(mut self: Pin<&mut Self>, sizes: &[(String, u64)]) {
+        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
+            c.set_sizes(sizes);
+        }
+        self.choice_changed();
     }
 
     fn finish(mut self: Pin<&mut Self>, ok: bool, message: &str) {

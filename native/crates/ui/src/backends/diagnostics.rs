@@ -20,7 +20,11 @@ use gremlin_core::config::normalise_path;
 use gremlin_os_win::diagnostics::{self, DiagSource, Plan as ZipPlan};
 use gremlin_os_win::process_paths::{self, LocalTime};
 
+use gremlin_core::trace::{self as core_trace, Tracer};
+
 use crate::backends::scripts::to_local_path;
+use crate::backends::trace::TraceTargets;
+use crate::diagnostics_window::choice::{PartInfo, TraceControl};
 use crate::diagnostics_window::{DiagnosticsBackend, Plan};
 
 /// What `collect` asks the running program, which can be read from any thread.
@@ -67,9 +71,51 @@ impl DiagHost for SystemHost {
     }
 }
 
+/// The dialog's trace-first countdown over the program's tracer and the Trace tab's device
+/// list (01 S213): the same ticks the Trace tab shows.
+pub struct TracerControl {
+    tracer: Tracer,
+    targets: Arc<dyn TraceTargets>,
+}
+
+impl TracerControl {
+    pub fn new(tracer: Tracer, targets: Arc<dyn TraceTargets>) -> Self {
+        Self { tracer, targets }
+    }
+}
+
+impl TraceControl for TracerControl {
+    fn enabled(&self) -> bool {
+        self.tracer.enabled()
+    }
+    fn set_enabled(&self, on: bool) {
+        self.tracer.set_enabled(on);
+    }
+    fn ticked_devices(&self) -> Vec<String> {
+        self.tracer
+            .ticked_devices()
+            .into_iter()
+            .map(core_trace::uuid_text)
+            .collect()
+    }
+    fn all_devices(&self) -> Vec<String> {
+        self.targets
+            .connected_devices()
+            .into_iter()
+            .map(|d| d.uid)
+            .collect()
+    }
+    fn tick_device(&self, id: &str, on: bool) {
+        if let Some(key) = core_trace::parse_uuid(id) {
+            self.tracer.set_device(key, on);
+        }
+    }
+}
+
 /// Save Diagnostics over the zip owner.
 pub struct RustDiagnosticsBackend {
     source: Arc<dyn ProgramFacts>,
+    trace: Arc<dyn TraceControl>,
     host: Arc<dyn DiagHost>,
     clock: Arc<dyn Clock>,
     /// The local zone's offset at a Unix time (the real zone; a test names its own).
@@ -81,9 +127,11 @@ impl RustDiagnosticsBackend {
         source: Arc<dyn ProgramFacts>,
         host: Arc<dyn DiagHost>,
         clock: Arc<dyn Clock>,
+        trace: Arc<dyn TraceControl>,
     ) -> Self {
         Self {
             source,
+            trace,
             host,
             clock,
             offset: Arc::new(process_paths::local_offset),
@@ -137,21 +185,55 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
     }
 
     fn collect(&self, include_profile: bool) -> Option<Plan> {
+        let mut ticked: Vec<String> = diagnostics::default_ticked()
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        if include_profile {
+            ticked.push("profile".to_owned());
+        }
+        self.collect_parts(&ticked)
+    }
+
+    fn parts(&self) -> Vec<PartInfo> {
+        diagnostics::PARTS
+            .iter()
+            .map(|p| PartInfo {
+                id: p.id.to_owned(),
+                label: p.label.to_owned(),
+                ticked: p.ticked,
+                bytes: 0,
+            })
+            .collect()
+    }
+
+    fn sizes(&self) -> Vec<(String, u64)> {
+        diagnostics::part_sizes(self.source.as_ref())
+            .into_iter()
+            .map(|(id, bytes)| (id.to_owned(), bytes))
+            .collect()
+    }
+
+    fn collect_parts(&self, ticked: &[String]) -> Option<Plan> {
+        let ids: Vec<&str> = ticked.iter().map(String::as_str).collect();
         let names = diagnostics::user_names(&self.host.username(), &self.host.userprofile());
         let collected = self
             .now()
             .ok_or_else(|| "the time cannot be shown".to_owned())
             .and_then(|now| {
-                diagnostics::collect(include_profile, self.source.as_ref(), names, &now)
+                diagnostics::collect_parts(&ids, self.source.as_ref(), names, &now)
             });
         match collected {
             Ok(plan) => Some(Box::new(plan)),
             Err(_) => {
-                // Python: `syslog.exception("Diagnostics: collect failed")`.
                 log::error!("Diagnostics: collect failed");
                 None
             }
         }
+    }
+
+    fn trace(&self) -> Arc<dyn TraceControl> {
+        Arc::clone(&self.trace)
     }
 
     fn failure_text(&self, dest: &str) -> String {
