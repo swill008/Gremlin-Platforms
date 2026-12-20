@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use gremlin_core::auto_mapping::{self, DestRow, Limits, MapperWorld, Options, SourceRow};
-use gremlin_core::clock::Clock as _;
 use gremlin_core::event::InputType;
 use gremlin_core::history::History;
 use gremlin_core::history_profile::{record_run, RunInput};
