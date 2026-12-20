@@ -10,8 +10,10 @@
 //! Elite names a device by a name from `ControlSchemes\DeviceMappings.xml` (which gives its PID
 //! and VID) or by 8 hex digits. The digit order (VID then PID) is not proven in the game.
 
-use crate::binds::{BindsFile, Control, Slot};
+use crate::binds::{Command, Control, Slot};
+use crate::commands::AREAS;
 use crate::import::{device_key, devices_of};
+use crate::keys;
 use crate::offer::{self, JoyControl};
 use crate::util::{read_text_limited, spaced, write_atomic};
 use crate::vjoy_order::VjoyOrder;
@@ -252,11 +254,12 @@ pub struct TheirDevice {
     pub vid: String,
     pub pid: String,
     pub commands: usize,
+    pub per_area: [usize; 4],
 }
 
-/// Every device of their file.
-pub fn their_devices(file: &BindsFile, mappings: &Mappings) -> Vec<TheirDevice> {
-    devices_of(file)
+/// Every device of these commands (each with its area id, see `devices_of`).
+pub fn their_devices(commands: &[(String, Command)], mappings: &Mappings) -> Vec<TheirDevice> {
+    devices_of(commands)
         .into_iter()
         .map(|d| {
             let (vid, pid) = vid_pid(&d.device, mappings).unwrap_or_default();
@@ -268,6 +271,7 @@ pub fn their_devices(file: &BindsFile, mappings: &Mappings) -> Vec<TheirDevice> 
                 vid,
                 pid,
                 commands: d.commands,
+                per_area: d.per_area,
             }
         })
         .collect()
@@ -310,8 +314,43 @@ pub fn effective(
     out
 }
 
-/// The `hardware` reply's `devices`.
-pub fn rows(devices: &[TheirDevice], swaps: &HashMap<String, (Swap, bool)>) -> Vec<Value> {
+/// What a device's drop-down shows: one of the user's devices, "Nothing: leave these empty", or
+/// (own keybinds only) "leave this device's lines as they are".
+pub fn target_json(target: Option<&Swap>) -> Value {
+    match target {
+        Some(s) => s.to_json(),
+        None => json!({"same": true}),
+    }
+}
+
+/// The choice a device starts with. Imported keybinds: the user's same model, else Nothing. Own
+/// keybinds (`own`): the user's same model (the n-th twin for the n-th twin), else None = leave the
+/// device's lines as they are. None for devices that need no choice (keyboard, mouse, vJoy).
+pub fn default_of(
+    dev: &TheirDevice,
+    all: &[TheirDevice],
+    mine: &[Mine],
+    own: bool,
+) -> Option<Swap> {
+    if !dev.kind.swappable() {
+        return None;
+    }
+    match auto_choice(dev, all, mine) {
+        Some(m) => Some(Swap::Device(m)),
+        None if own => None,
+        None => Some(Swap::Empty),
+    }
+}
+
+/// The `hardware` reply's `devices`: `{key, name, kind, vid, pid, commands, perArea, target,
+/// default, isDefault}`. `swaps` is what is in force (imported keybinds: the saved choice else the
+/// automatic one; own keybinds: nothing); a device without an entry shows its default.
+pub fn rows(
+    devices: &[TheirDevice],
+    swaps: &HashMap<String, (Swap, bool)>,
+    mine: &[Mine],
+    own: bool,
+) -> Vec<Value> {
     devices
         .iter()
         .map(|d| {
@@ -321,18 +360,26 @@ pub fn rows(devices: &[TheirDevice], swaps: &HashMap<String, (Swap, bool)>) -> V
                 Kind::Vjoy => format!("vJoy (Elite's vJoy {})", d.index + 1),
                 _ => device_name(&d.device),
             };
-            let (swap, auto) = match swaps.get(&d.key) {
-                Some((s, a)) => (s.to_json(), *a),
-                None => (json!({}), false),
-            };
+            let default = default_of(d, devices, mine, own);
+            let target = swaps
+                .get(&d.key)
+                .map(|(s, _)| s.clone())
+                .or_else(|| default.clone());
+            let per_area: Map<String, Value> = AREAS
+                .iter()
+                .zip(d.per_area)
+                .map(|((id, _), n)| ((*id).to_string(), json!(n)))
+                .collect();
             json!({
                 "key": d.key,
                 "name": name,
                 "vid": d.vid, "pid": d.pid,
                 "commands": d.commands,
+                "perArea": Value::Object(per_area),
                 "kind": d.kind.as_str(),
-                "swap": swap,
-                "auto": auto,
+                "target": target_json(target.as_ref()),
+                "default": target_json(default.as_ref()),
+                "isDefault": target == default,
             })
         })
         .collect()
@@ -345,6 +392,64 @@ pub fn their_control_text(c: &Control, order: &VjoyOrder) -> String {
             format!("{} {}", device_name(&c.device), offer::joy_text(&c.key))
         }
         _ => offer::control_text(c, order),
+    }
+}
+
+/// One slot split for the command list's two columns (Keyboard, Controller): which column it
+/// belongs in, the device named once, and the control without the device.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SlotParts {
+    /// True for the Controller column (a stick, a pad, vJoy, the mouse); false for the Keyboard
+    /// column (every part is a key).
+    pub controller: bool,
+    /// "vJoy 1", "Thrust Master Warthog Joystick"; "" for keys and the mouse.
+    pub device: String,
+    /// "Button 4 + Button 12", "Left Control + L", "Mouse 1".
+    pub control: String,
+}
+
+impl SlotParts {
+    /// "vJoy 1 · Button 4 + Button 12"; the control alone when there is no device to name.
+    pub fn text(&self) -> String {
+        if self.device.is_empty() {
+            self.control.clone()
+        } else {
+            format!("{} \u{b7} {}", self.device, self.control)
+        }
+    }
+}
+
+/// (device, control) of one control, each in words.
+fn part_texts(c: &Control, order: &VjoyOrder) -> (String, String) {
+    match kind_of(&c.device) {
+        Kind::Keyboard => (String::new(), keys::display_name(&c.key)),
+        Kind::Mouse => (String::new(), spaced(&c.key)),
+        Kind::Vjoy => (
+            format!("vJoy {}", order.vjoy_for(c.device_index)),
+            offer::joy_text(&c.key),
+        ),
+        Kind::Gamepad => ("Gamepad".to_string(), offer::joy_text(&c.key)),
+        Kind::Stick => (device_name(&c.device), offer::joy_text(&c.key)),
+    }
+}
+
+/// A slot split into column, device (named once, however many parts it has) and control.
+pub fn slot_parts(slot: &Slot, order: &VjoyOrder) -> SlotParts {
+    let mut devices: Vec<String> = Vec::new();
+    let mut controls: Vec<String> = Vec::new();
+    let mut controller = false;
+    for c in slot.modifiers.iter().chain(std::iter::once(&slot.control)) {
+        controller |= kind_of(&c.device) != Kind::Keyboard;
+        let (device, control) = part_texts(c, order);
+        if !device.is_empty() && !devices.contains(&device) {
+            devices.push(device);
+        }
+        controls.push(control);
+    }
+    SlotParts {
+        controller,
+        device: devices.join(" + "),
+        control: controls.join(" + "),
     }
 }
 

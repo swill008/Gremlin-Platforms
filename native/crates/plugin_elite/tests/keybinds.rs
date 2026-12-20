@@ -159,7 +159,12 @@ fn their_hardware_lists_each_device_with_its_commands_and_picks_the_same_model()
     let kb = device(hw, "Keyboard:0");
     assert_eq!(kb["kind"], json!("keyboard"));
     assert_eq!(kb["commands"], json!(3));
-    assert_eq!(kb["swap"], json!({}), "the keyboard needs no swap");
+    assert_eq!(
+        kb["target"],
+        json!({"same": true}),
+        "the keyboard needs no swap"
+    );
+    assert_eq!(kb["isDefault"], json!(true));
     let vkb = device(hw, "231D0200:0");
     assert_eq!(vkb["kind"], json!("stick"));
     assert_eq!(
@@ -167,8 +172,14 @@ fn their_hardware_lists_each_device_with_its_commands_and_picks_the_same_model()
         (json!("231D"), json!("0200"))
     );
     assert_eq!(vkb["commands"], json!(2));
-    assert_eq!(vkb["swap"]["guid"], json!("G-VKB"), "same model chosen");
-    assert_eq!(vkb["auto"], json!(true));
+    assert_eq!(vkb["target"]["guid"], json!("G-VKB"), "same model chosen");
+    assert_eq!(vkb["default"]["guid"], json!("G-VKB"));
+    assert_eq!(vkb["isDefault"], json!(true));
+    assert_eq!(
+        vkb["perArea"],
+        json!({"general": 0, "ship": 2, "srv": 0, "on-foot": 0}),
+        "commands counted per area"
+    );
     let wart = device(hw, "ThrustMasterWarthogJoystick:0");
     assert_eq!(
         wart["vid"],
@@ -176,14 +187,24 @@ fn their_hardware_lists_each_device_with_its_commands_and_picks_the_same_model()
         "from the game's DeviceMappings.xml"
     );
     assert_eq!(wart["pid"], json!("0402"));
-    assert_eq!(wart["swap"], json!({}), "no Warthog here: nothing chosen");
-    assert_eq!(wart["auto"], json!(false));
+    assert_eq!(
+        wart["target"],
+        json!({"empty": true}),
+        "no Warthog here: Nothing"
+    );
+    assert_eq!(wart["default"], json!({"empty": true}));
+    assert_eq!(wart["isDefault"], json!(true));
     let vjoy = device(hw, "vJoy:0");
     assert_eq!(vjoy["kind"], json!("vjoy"));
-    assert_eq!(vjoy["swap"], json!({}), "their vJoy stays vJoy");
+    assert_eq!(
+        vjoy["target"],
+        json!({"same": true}),
+        "their vJoy stays vJoy"
+    );
 
+    // Elite's own keybinds list their devices too (the same rows).
     let reply = call(&mut p, "hardware", json!({"keybinds": "game"}));
-    assert_eq!(reply["error"]["code"], json!("not_imported"));
+    assert!(device(result(&reply), "Keyboard:0")["commands"].is_u64());
 }
 
 // Fails on the old code: no `set_hardware`, and `list_commands` rows have no theirs/mine/mineFrom
@@ -200,12 +221,13 @@ fn the_swap_is_global_and_rows_show_theirs_and_mine() {
     );
     let hw = result(&reply);
     assert_eq!(
-        device(hw, "ThrustMasterWarthogJoystick:0")["swap"]["guid"],
+        device(hw, "ThrustMasterWarthogJoystick:0")["target"]["guid"],
         json!("G-T16")
     );
     assert_eq!(
-        device(hw, "ThrustMasterWarthogJoystick:0")["auto"],
-        json!(false)
+        device(hw, "ThrustMasterWarthogJoystick:0")["isDefault"],
+        json!(false),
+        "chosen, not the default (Nothing)"
     );
     assert!(data
         .join("keybinds")

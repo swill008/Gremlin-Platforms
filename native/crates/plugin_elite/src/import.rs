@@ -4,7 +4,8 @@
 //!
 //! Nothing in the file is ever used as a path: the kept copy's name is made by the store.
 
-use crate::binds::{self, BindsFile, Control, MAX_FILE_BYTES};
+use crate::binds::{self, BindsFile, Command, Control, MAX_FILE_BYTES};
+use crate::commands::AREAS;
 use crate::store::{read_bytes_limited, text_of};
 use roxmltree::{Document, ParsingOptions};
 use std::path::Path;
@@ -63,12 +64,14 @@ pub fn versions(text: &str) -> (u32, u32) {
     (num("MajorVersion", 4), num("MinorVersion", 0))
 }
 
-/// One device a keybinds file uses: Elite's device name and index, and how many commands use it.
+/// One device a keybinds file uses: Elite's device name and index, how many commands use it, and
+/// how many of those are in each area (General, Ship, SRV, On Foot).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeviceUse {
     pub device: String,
     pub index: u32,
     pub commands: usize,
+    pub per_area: [usize; 4],
 }
 
 /// The device key used in replies and the swap file: `<Elite device>:<DeviceIndex>`.
@@ -81,11 +84,14 @@ pub fn key_of(c: &Control) -> String {
     device_key(&c.device, c.device_index)
 }
 
-/// Every device the file uses (a modifier counts), with the number of commands on it; most used
-/// first, then by name.
-pub fn devices_of(file: &BindsFile) -> Vec<DeviceUse> {
+/// Every device the commands use (a modifier counts), with the number of commands on it; most
+/// used first, then by name. Each command comes with its area's id (`general`, `ship`, `srv`,
+/// `on-foot`), so the same call serves Elite's own keybinds (every area's commands once) and an
+/// imported file.
+pub fn devices_of(commands: &[(String, Command)]) -> Vec<DeviceUse> {
     let mut out: Vec<DeviceUse> = Vec::new();
-    for cmd in &file.commands {
+    for (area, cmd) in commands {
+        let area_at = AREAS.iter().position(|(a, _)| *a == area.as_str());
         let mut seen: Vec<(String, u32)> = Vec::new();
         for (_, slot) in cmd.bound_slots() {
             for c in std::iter::once(&slot.control).chain(slot.modifiers.iter()) {
@@ -96,16 +102,24 @@ pub fn devices_of(file: &BindsFile) -> Vec<DeviceUse> {
             }
         }
         for (device, index) in seen {
-            match out
-                .iter_mut()
-                .find(|d| d.device == device && d.index == index)
+            let at = match out
+                .iter()
+                .position(|d| d.device == device && d.index == index)
             {
-                Some(d) => d.commands += 1,
-                None => out.push(DeviceUse {
-                    device,
-                    index,
-                    commands: 1,
-                }),
+                Some(at) => at,
+                None => {
+                    out.push(DeviceUse {
+                        device,
+                        index,
+                        commands: 0,
+                        per_area: [0; 4],
+                    });
+                    out.len() - 1
+                }
+            };
+            out[at].commands += 1;
+            if let Some(a) = area_at {
+                out[at].per_area[a] += 1;
             }
         }
     }

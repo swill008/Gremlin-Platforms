@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Root PresetName="Pilot" MajorVersion="4" MinorVersion="2">
+  <KeyboardLayout>en-US</KeyboardLayout>
+  <!-- a Warthog button, a key as second choice -->
+  <FireChaffLauncher>
+    <Primary Device="ThrustMasterWarthogJoystick" Key="Joy_3" />
+    <Secondary Device="Keyboard" Key="Key_C" />
+  </FireChaffLauncher>
+  <!-- a Warthog button the Gladiator (32 buttons) does not have -->
+  <ToggleCargoScoop>
+    <Primary Device="ThrustMasterWarthogJoystick" Key="Joy_40" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </ToggleCargoScoop>
+  <!-- a Warthog hat -->
+  <CycleNextTarget>
+    <Primary Device="ThrustMasterWarthogJoystick" Key="Joy_POV1Up" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </CycleNextTarget>
+  <!-- a vJoy button held with a Warthog button -->
+  <HyperSuperCombination>
+    <Primary Device="vJoy" DeviceIndex="0" Key="Joy_7">
+      <Modifier Device="ThrustMasterWarthogJoystick" Key="Joy_5" />
+    </Primary>
+    <Secondary Device="{NoDevice}" Key="" />
+  </HyperSuperCombination>
+  <!-- a Warthog button held with a key -->
+  <LandingGearToggle>
+    <Primary Device="Keyboard" Key="Key_L">
+      <Modifier Device="ThrustMasterWarthogJoystick" Key="Joy_4" />
+    </Primary>
+    <Secondary Device="vJoy" DeviceIndex="0" Key="Joy_9" />
+  </LandingGearToggle>
+  <!-- a Warthog axis -->
+  <PitchAxisRaw>
+    <Binding Device="ThrustMasterWarthogJoystick" Key="Joy_YAxis" />
+    <Inverted Value="0" />
+    <Deadzone Value="0.00000000" />
+  </PitchAxisRaw>
+  <!-- two sticks of one model (VKB, 231D 0200), the second one -->
+  <RollAxisRaw>
+    <Binding Device="231D0200" DeviceIndex="1" Key="Joy_XAxis" />
+    <Inverted Value="0" />
+    <Deadzone Value="0.00000000" />
+  </RollAxisRaw>
+  <!-- the first one -->
+  <ThrottleAxis>
+    <Binding Device="231D0200" DeviceIndex="0" Key="Joy_ZAxis" />
+    <Inverted Value="0" />
+    <Deadzone Value="0.00000000" />
+  </ThrottleAxis>
+  <!-- an axis command with nothing bound -->
+  <YawAxisRaw>
+    <Binding Device="{NoDevice}" Key="" />
+    <Inverted Value="0" />
+    <Deadzone Value="0.00000000" />
+  </YawAxisRaw>
+  <!-- a button command with nothing bound -->
+  <UseBoostJuice>
+    <Primary Device="{NoDevice}" Key="" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </UseBoostJuice>
+  <!-- the mouse -->
+  <PrimaryFire>
+    <Primary Device="Mouse" Key="Mouse_1" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </PrimaryFire>
+  <!-- a General command and an SRV command on the Warthog -->
+  <UI_Up>
+    <Primary Device="ThrustMasterWarthogJoystick" Key="Joy_POV1Down" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </UI_Up>
+  <BuggyPrimaryFireButton>
+    <Primary Device="ThrustMasterWarthogJoystick" Key="Joy_1" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </BuggyPrimaryFireButton>
+</Root>
