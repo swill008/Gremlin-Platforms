@@ -114,6 +114,11 @@ fn run_probed(
         assert_ne!(window, 0);
         push_dialog_answer(answer);
         dialog_watch_install();
+        // A thread watches the real event loop for 600 ms, so it reads the real clock.
+        #[allow(
+            clippy::disallowed_methods,
+            reason = "the probe watches the real event loop in real time"
+        )]
         let prober = probe.then(|| {
             std::thread::spawn(|| {
                 let end = std::time::Instant::now() + std::time::Duration::from_millis(600);
