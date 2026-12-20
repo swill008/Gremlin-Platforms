@@ -119,7 +119,12 @@ ApplicationWindow {
     property var _modes: ({ current: "", all: [] })
     property var _order: ({ devices: [] })
 
-    readonly property bool _working: _pendingCount > 0 || plugin.busy
+    readonly property bool _working: _pendingCount > 0 || plugin.busy || _filesBusy
+    // File Apply and Undo answer later through plugin.filesDone (request id -> what follows).
+    property var _filesPending: ({})
+    property var _filesEarly: ({})    // answers that came before their id was recorded
+    property int _filesCount: 0
+    readonly property bool _filesBusy: _filesCount > 0
 
     // ---- Calls -----------------------------------------------------------------------------
     property var _devices: []          // the host's device list (plugin.devices())
@@ -178,6 +183,16 @@ ApplicationWindow {
             _root._pressText = text
         }
         function onProfileChanged() { _root.refreshLinks(); _root._askMissing() }
+        function onFilesDone(requestId, replyJson) {
+            var p = _root._filesPending[requestId]
+            if (!p) {
+                _root._filesEarly[requestId] = replyJson
+                return
+            }
+            delete _root._filesPending[requestId]
+            _root._filesCount -= 1
+            p(_root._j(replyJson))
+        }
     }
 
     // While the window is open it also looks for what the host's background watch does not
@@ -324,20 +339,25 @@ ApplicationWindow {
         } else if (kind === "snapshots") {
             _snapshots = r.items || []
         } else if (kind === "snapshotplan") {
-            if (_applyPlan(r, qsTr("Restored Elite's keybinds from the snapshot.")))
-                _afterFilesWritten()
+            _applyPlan(r, qsTr("Restored Elite's keybinds from the snapshot."), function (ok) {
+                if (ok) _afterFilesWritten()
+            })
         } else if (kind === "conflicts") {
             _conflicts = r.pairs || []
         } else if (kind === "makeplan") {
             // "Made active as" is recorded only once the host has written the files.
-            if (_applyPlan(r, qsTr("%1 is now active in Elite.").arg(_kbItem() ? _kbItem().name : "")))
-                ask("made_active", { keybinds: _kbId, name: r.name || "" }, "madeactive")
-            else
-                _afterMakeActive()
+            var madeId = _kbId
+            var madeName = r.name || ""
+            _applyPlan(r, qsTr("%1 is now active in Elite.").arg(_kbItem() ? _kbItem().name : ""),
+                       function (ok) {
+                if (ok) ask("made_active", { keybinds: madeId, name: madeName }, "madeactive")
+                else _afterMakeActive()
+            })
         } else if (kind === "madeactive") {
             _afterMakeActive()
         } else if (kind === "rebindplan") {
-            if (_applyPlan(r, qsTr("Rebound %1 in Elite.").arg(_rebindCmd ? _rebindCmd.name : ""))) {
+            _applyPlan(r, qsTr("Rebound %1 in Elite.").arg(_rebindCmd ? _rebindCmd.name : ""), function (ok) {
+                if (!ok) return
                 _rebindCmd = null
                 _rebindControl = null
                 _inUse = null
@@ -347,7 +367,7 @@ ApplicationWindow {
                 _askExtras()
                 ask("areas", _kbArgs({}), "areas")
                 _continueAfterRebind()
-            }
+            })
         } else if (kind === "inuse") {
             var used = r.used || []
             _inUse = used.length ? { used: used, "for": ctx } : null
@@ -588,6 +608,7 @@ ApplicationWindow {
     }
 
     function applyHardware() {
+        if (_filesBusy) return
         var it = _kbItem()
         if (it && !it.active) {
             _error = qsTr("Apply changes the keybinds that are active in Elite. Make these active first.")
@@ -611,10 +632,11 @@ ApplicationWindow {
         _movePopup.close()
         _movePlan = null
         if (!plan) return
-        if (_applyPlan(plan, qsTr("Moved the binds: %1").arg(plan.label || ""))) {
+        _applyPlan(plan, qsTr("Moved the binds: %1").arg(plan.label || ""), function (ok) {
+            if (!ok) return
             _hwPicks = ({})
             _afterFilesWritten()
-        }
+        })
     }
 
     function _planText(plan) {
@@ -678,7 +700,7 @@ ApplicationWindow {
 
     function makeActive() {
         var it = _kbItem()
-        if (!it) return
+        if (!it || _filesBusy) return
         _error = ""
         _note = ""
         refreshLinks()
@@ -695,33 +717,56 @@ ApplicationWindow {
         try { return JSON.parse(text) } catch (e) { return fallback }
     }
 
-    // Writes the files of a plan (backup, patch, read back: the host does it) and says so.
-    function _applyPlan(plan, doneText) {
-        var res = _j(plugin.applyFiles(JSON.stringify(plan)))
-        if (res.ok === false || res.error) {
-            _error = (res.error && res.error.text) ? res.error.text : (res.error || qsTr("Gremlin could not change Elite's files."))
-            return false
+    // Hands a file request to the host (off the window thread); `then(reply)` runs when
+    // plugin.filesDone answers it.
+    function _filesRequest(id, then) {
+        _filesCount += 1
+        if (_filesEarly[id] !== undefined) {
+            var json = _filesEarly[id]
+            delete _filesEarly[id]
+            _filesCount -= 1
+            then(_j(json))
+            return
         }
-        _lastUndo = "files"
-        _filesUndo = true
-        _note = doneText
-        return true
+        _filesPending[id] = then
+    }
+
+    // Writes the files of a plan (backup, patch, read back: the host does it, off the window
+    // thread) and says so; `then(ok)` runs once the host has answered. One at a time.
+    function _applyPlan(plan, doneText, then) {
+        if (_filesBusy) {
+            _error = qsTr("Gremlin is still changing Elite's files. Try again in a moment.")
+            return
+        }
+        _filesRequest(plugin.applyFiles(JSON.stringify(plan)), function (res) {
+            var ok = !(res.ok === false || res.error)
+            if (!ok) {
+                _error = (res.error && res.error.text) ? res.error.text : (res.error || qsTr("Gremlin could not change Elite's files."))
+            } else {
+                _lastUndo = "files"
+                _filesUndo = true
+                _note = doneText
+            }
+            if (then) then(ok)
+        })
     }
 
     function undoFiles() {
+        if (_filesBusy) return
         _error = ""
-        var res = _j(plugin.undoFiles())
-        if (res.ok === false || res.error) {
-            _error = (res.error && res.error.text) ? res.error.text : (res.error || qsTr("Gremlin could not undo that."))
-            return
-        }
-        _filesUndo = false
-        _lastUndo = ""
-        _note = qsTr("Undone: Elite's files are as they were.")
-        _lists = ({})
-        ask("keybinds", {}, "keybinds")
-        loadArea()
-        refreshLinks()
+        _filesRequest(plugin.undoFiles(), function (res) {
+            if (res.ok === false || res.error) {
+                _error = (res.error && res.error.text) ? res.error.text : (res.error || res.text || qsTr("Gremlin could not undo that."))
+                return
+            }
+            _filesUndo = false
+            _lastUndo = ""
+            _note = qsTr("Undone: Elite's files are as they were.")
+            _lists = ({})
+            ask("keybinds", {}, "keybinds")
+            loadArea()
+            refreshLinks()
+        })
     }
 
     // Undo in the right-click menu takes back the last thing done.
@@ -1339,13 +1384,13 @@ ApplicationWindow {
                     Button {
                         objectName: "eliteMakeActive"
                         text: qsTr("Make Active")
-                        enabled: !!_root._kbItem() && !_root._kbItem().active
+                        enabled: !!_root._kbItem() && !_root._kbItem().active && !_root._filesBusy
                         onClicked: _root.makeActive()
                     }
                     Button {
                         objectName: "eliteUndoFiles"
                         text: qsTr("Undo in Elite")
-                        enabled: _root._filesUndo
+                        enabled: _root._filesUndo && !_root._filesBusy
                         onClicked: _root.undoFiles()
                     }
                     // Only when the keybinds on show are not the ones Elite uses.
@@ -2137,6 +2182,7 @@ ApplicationWindow {
                     objectName: "eliteSnapshots"
                     Layout.fillWidth: true
                     items: _root._snapshots
+                    enabled: !_root._filesBusy
                     onRestore: function (name) { _root.ask("restore_plan", { name: name }, "snapshotplan") }
                 }
             }
@@ -2252,6 +2298,7 @@ ApplicationWindow {
                     text: qsTr("Apply")
                     highlighted: true
                     enabled: !!_root._movePlan && (_root._movePlan.files || []).length > 0
+                        && !_root._filesBusy
                     onClicked: _root._doMove()
                 }
             }
