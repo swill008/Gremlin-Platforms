@@ -8,15 +8,16 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
-use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
+use gremlin_core::clock::{Clock, RepeatFn, SystemClock, TimerFn, VirtualClock};
 use gremlin_core::event::InputType;
 use gremlin_core::library_profiles::{OpenProfile, OpenSlot};
 use gremlin_core::modules::Kind;
 use gremlin_core::plugins::{file_sha256, PluginLibrary, StateFile};
 use gremlin_core::profile_model::{InputKey, ProfileModel};
 use gremlin_core::sync::{lock, Event};
+use gremlin_core::threads::{self, TimerHandle};
 use serde_json::{json, Value};
 
 use super::apply::{
@@ -92,10 +93,13 @@ struct FakeLoader {
     release: Arc<Event>,
     shut: Arc<AtomicBool>,
     calls: Calls,
+    /// Whether an earlier copy had shut down, at each load.
+    shut_at_load: Mutex<Vec<bool>>,
 }
 
 impl Loader for FakeLoader {
     fn load(&self, _dll: &Path) -> Result<Box<dyn PluginLibrary>, String> {
+        lock(&self.shut_at_load).push(self.shut.load(Ordering::SeqCst));
         self.loads.fetch_add(1, Ordering::SeqCst);
         Ok(Box::new(FakeLib {
             version: 1,
@@ -116,6 +120,13 @@ struct FakeWorld {
     more_devices: Mutex<Vec<Value>>,
     /// The stick is unplugged.
     stick_gone: AtomicBool,
+    /// The notice hub's plugin events: (topic, data).
+    events: Mutex<Vec<(String, Value)>>,
+    /// The Recycle Bin says the folder is in use.
+    bin_refuses: AtomicBool,
+    /// Read at each move to the Recycle Bin: whether the plugin had shut down by then.
+    shut: Mutex<Option<Arc<AtomicBool>>>,
+    shut_at_bin: Mutex<Vec<bool>>,
 }
 
 impl HostWorld for FakeWorld {
@@ -123,6 +134,13 @@ impl HostWorld for FakeWorld {
         lock(&self.switched).push((id.to_owned(), name.to_owned(), on));
     }
     fn to_recycle_bin(&self, folder: &Path) -> Result<(), String> {
+        let shut = lock(&self.shut).as_ref().map(|s| s.load(Ordering::SeqCst));
+        if let Some(shut) = shut {
+            lock(&self.shut_at_bin).push(shut);
+        }
+        if self.bin_refuses.load(Ordering::SeqCst) {
+            return Err("The folder is in use.".to_owned());
+        }
         lock(&self.recycled).push(folder.to_path_buf());
         std::fs::remove_dir_all(folder).map_err(|e| e.to_string())
     }
@@ -161,6 +179,9 @@ impl HostWorld for FakeWorld {
     }
     fn go_to_binding(&self, json: &str) {
         lock(&self.went).push(json.to_owned());
+    }
+    fn event(&self, topic: &str, data: Value) {
+        lock(&self.events).push((topic.to_owned(), data));
     }
 }
 
@@ -1260,4 +1281,441 @@ fn listed_program_events_reach_the_plugin() {
     );
     assert_eq!(devices[0]["unplugged"][0]["guid"], STICK);
     assert_eq!(rig.host.workers_hearing("devices").len(), 1);
+}
+
+// ---- the audit fixes (2026-12-20) -------------------------------------------------------------
+
+/// Sets `event` after `after` of real time, on a program thread.
+fn set_later(event: &Arc<Event>, after: Duration) {
+    let event = Arc::clone(event);
+    threads::start(
+        "test release",
+        move || {
+            SystemClock.sleep(after);
+            event.set();
+        },
+        None,
+    )
+    .unwrap();
+}
+
+/// Queues a call whose answer nobody reads.
+fn call_unread(host: &PluginHost, id: &str, request: u64, method: &str) {
+    host.call(id, request, method, "{}", Box::new(|_| {}));
+}
+
+fn topics(world: &FakeWorld) -> Vec<String> {
+    lock(&world.events).iter().map(|(t, _)| t.clone()).collect()
+}
+
+/// H1: Enable after Disable waits for the old copy to stop before the new one loads, so two
+/// copies never run at once. Fails on the old code: the new copy loaded at once, while the
+/// old one was still inside `sleep` (not shut down yet at the second load).
+#[test]
+fn re_enabling_waits_for_the_old_copy_to_stop() {
+    let rig = rig_with("reenable", |user| {
+        put_plugin(user, "again", 2000);
+    });
+    assert!(rig.host.turn_on("again").is_ok());
+    call_unread(&rig.host, "again", 1, "sleep");
+    wait_calls(&rig.loader.calls, "the sleep", |c| {
+        c.iter().any(|(m, _)| m == "sleep")
+    });
+    rig.host.turn_off("again");
+    set_later(&rig.loader.release, Duration::from_millis(200));
+    assert_eq!(rig.host.turn_on("again").map(|_| ()), Ok(()));
+    assert_eq!(*lock(&rig.loader.shut_at_load), vec![false, true]);
+}
+
+/// H1: while the old copy is stuck inside the plugin, Enable is refused (nothing loads, the
+/// state stays); once it has ended, Enable works. Not answering is told to the hub. Fails on
+/// the old code: Enable started a second copy beside the stuck one.
+#[test]
+fn enable_is_refused_while_the_old_copy_is_stuck() {
+    let rig = rig_with("stuck", |user| {
+        put_plugin(user, "stuck", 150);
+    });
+    assert!(rig.host.turn_on("stuck").is_ok());
+    let slept = call(&rig.host, "stuck", 1, "sleep");
+    assert_eq!(slept["error"]["code"], "timeout");
+    assert!(topics(&rig.world).contains(&"pluginNotAnswering".to_owned()));
+    let refused = rig.host.turn_on("stuck").unwrap_err();
+    assert_eq!(
+        refused,
+        "Plugin stuck is still busy from before. Restart Gremlin to enable it again."
+    );
+    assert_eq!(rig.loader.loads.load(Ordering::SeqCst), 1);
+    assert_eq!(state_of(&rig.host, "stuck"), "notAnswering");
+    rig.loader.release.set();
+    wait_until("the old copy ended", || {
+        rig.host.stopping_worker("stuck").is_none()
+    });
+    assert!(rig.host.turn_on("stuck").is_ok());
+    assert_eq!(rig.loader.loads.load(Ordering::SeqCst), 2);
+}
+
+/// M5: a plugin's window can't send the program's own methods. Fails on the old code: `start`
+/// went through (only its characters were checked) and the plugin started a second time.
+#[test]
+fn a_window_cannot_send_the_programs_own_methods() {
+    let rig = rig_with("own-methods", |user| {
+        put_plugin(user, "own", 2000);
+    });
+    assert!(rig.host.turn_on("own").is_ok());
+    for (request, method) in (10_u64..).zip(["start", "stop", "tick", "files_changed", "event"]) {
+        let reply = call(&rig.host, "own", request, method);
+        assert_eq!(reply["error"]["code"], "refused", "{method}: {reply}");
+    }
+    flush(&rig, "own", "after");
+    assert_eq!(methods(&rig.loader.calls, "start").len(), 1);
+    assert!(methods(&rig.loader.calls, "stop").is_empty());
+}
+
+/// M9: Remove waits for the plugin's thread to end before it moves the folder. Fails on the
+/// old code: the folder was moved right after the stop was queued, while the plugin was still
+/// inside `sleep` (not shut down).
+#[test]
+fn remove_waits_for_the_plugin_to_stop() {
+    let rig = rig_with("remove-wait", |user| {
+        put_plugin(user, "busy", 2000);
+    });
+    assert!(rig.host.turn_on("busy").is_ok());
+    call_unread(&rig.host, "busy", 1, "sleep");
+    wait_calls(&rig.loader.calls, "the sleep", |c| {
+        c.iter().any(|(m, _)| m == "sleep")
+    });
+    *lock(&rig.world.shut) = Some(Arc::clone(&rig.loader.shut));
+    set_later(&rig.loader.release, Duration::from_millis(200));
+    assert!(rig.host.remove("busy").is_ok());
+    assert_eq!(*lock(&rig.world.shut_at_bin), vec![true]);
+}
+
+/// M9: a folder Windows still holds is removed at the next start: the plugin leaves the list
+/// now and its folder goes to the Recycle Bin when the host starts again. Fails on the old
+/// code: Remove failed with the Recycle Bin's error and the plugin stayed.
+#[test]
+fn a_held_folder_goes_at_the_next_start() {
+    let rig = rig_with("remove-held", |user| {
+        put_plugin(user, "held", 2000);
+    });
+    rig.world.bin_refuses.store(true, Ordering::SeqCst);
+    let text = rig
+        .host
+        .remove("held")
+        .expect("Remove is put off, not refused");
+    assert!(text.contains("when Gremlin next starts"), "{text}");
+    assert!(rig.host.rows().iter().all(|r| r.id != "held"));
+    assert!(user(&rig.dir).join("held.remove").is_file());
+
+    rig.world.bin_refuses.store(false, Ordering::SeqCst);
+    let next = PluginHost::new(HostSetup {
+        shipped: rig.dir.0.join("shipped"),
+        user: user(&rig.dir),
+        test_mode: true,
+        program_version: "2.0.2".to_owned(),
+        loader: Arc::clone(&rig.loader) as Arc<dyn Loader>,
+        clock: Arc::new(SystemClock),
+        world: Arc::clone(&rig.world) as Arc<dyn HostWorld>,
+    });
+    next.start();
+    assert_eq!(
+        *lock(&rig.world.recycled),
+        vec![user(&rig.dir).join("held")]
+    );
+    assert!(!user(&rig.dir).join("held.remove").exists());
+    assert!(next.rows().iter().all(|r| r.id != "held"));
+}
+
+/// S62: turning on and off and a plugin's new notices are told to the notice hub with the
+/// plugin's id and name (and the text). Fails on the old code: the host told the hub nothing
+/// (`HostWorld` had no `event`).
+#[test]
+fn plugin_events_reach_the_notice_hub() {
+    let rig = rig_with("hub-events", |user| {
+        put_plugin(user, "told", 2000);
+    });
+    assert!(rig.host.turn_on("told").is_ok());
+    assert_eq!(call(&rig.host, "told", 1, "noticed")["ok"], true);
+    wait_until("the notices", || {
+        topics(&rig.world)
+            .iter()
+            .filter(|t| *t == "pluginNotice")
+            .count()
+            == 2
+    });
+    rig.host.turn_off("told");
+    assert_eq!(
+        topics(&rig.world),
+        vec![
+            "pluginEnabled",
+            "pluginNotice",
+            "pluginNotice",
+            "pluginDisabled"
+        ]
+    );
+    let events = lock(&rig.world.events).clone();
+    assert_eq!(events[0].1, json!({"id": "told", "name": "Plugin told"}));
+    assert_eq!(
+        events[1].1,
+        json!({"id": "told", "name": "Plugin told", "text": "Elite saved a file"})
+    );
+}
+
+/// M8: a plugin's file Apply runs off the caller's (window) thread and answers when done.
+/// Fails on the old code: there was no `apply_files_later`; Apply ran on the window thread.
+#[test]
+fn file_apply_answers_from_another_thread() {
+    let rig = rig_with("files-later", |user| {
+        put_plugin(user, "writer", 2000);
+    });
+    let (tx, rx) = mpsc::channel();
+    super::files::apply_files_later(
+        &rig.host,
+        "writer",
+        "not json",
+        Box::new(move |reply| {
+            let _ = tx.send((std::thread::current().id(), reply));
+        }),
+    );
+    let (thread, reply) = rx.recv_timeout(WAIT).expect("an answer");
+    assert_ne!(thread, std::thread::current().id());
+    assert!(reply.contains("\"ok\":false"), "{reply}");
+}
+
+/// M6: at a normal quit the calls still queued are dropped (answered, never sent), the quit
+/// note is written and the plugin gets `stop` after the call it is in. Fails on the old code:
+/// there was no `quit` (the thread list's stop ran every queued call first and wrote no note,
+/// so a call cut short by the quit counted as a crash at the next start).
+#[test]
+fn a_quit_drops_queued_calls_and_notes_a_clean_quit() {
+    let lone = lone("quit", 2000, None);
+    lone.worker
+        .call(Request::new(1, "sleep", json!({})), Box::new(|_| {}));
+    wait_calls(&lone.loader.calls, "the sleep", |c| {
+        c.iter().any(|(m, _)| m == "sleep")
+    });
+    let (tx, rx) = mpsc::channel::<String>();
+    lone.worker.call(
+        Request::new(2, "echo", json!({})),
+        Box::new(move |reply| {
+            let _ = tx.send(reply);
+        }),
+    );
+    lone.worker.quit();
+    let reply: Value = serde_json::from_str(&rx.recv_timeout(WAIT).unwrap()).unwrap();
+    assert_eq!(reply["error"]["code"], "not_answering", "{reply}");
+    assert!(lone._dir.0.join("lone.quit").is_file());
+    lone.loader.release.set();
+    wait_until("the thread ended", || lone.worker.ended());
+    assert!(methods(&lone.loader.calls, "echo").is_empty());
+    assert_eq!(methods(&lone.loader.calls, "stop").len(), 1);
+}
+
+/// `plugins.call` gave up: a queued call is taken out unsent; one that started runs on.
+/// Fails on the old code: there was no `cancel`, so the call ran after the caller had gone.
+#[test]
+fn a_queued_call_can_be_cancelled_before_it_starts() {
+    let lone = lone("cancel", 2000, None);
+    lone.worker
+        .call(Request::new(1, "sleep", json!({})), Box::new(|_| {}));
+    wait_calls(&lone.loader.calls, "the sleep", |c| {
+        c.iter().any(|(m, _)| m == "sleep")
+    });
+    let (tx, rx) = mpsc::channel::<String>();
+    lone.worker.call(
+        Request::new(2, "echo", json!({})),
+        Box::new(move |reply| {
+            let _ = tx.send(reply);
+        }),
+    );
+    assert!(lone.worker.cancel(2));
+    assert!(!lone.worker.cancel(1), "a started call runs on");
+    let reply: Value = serde_json::from_str(&rx.recv_timeout(WAIT).unwrap()).unwrap();
+    assert_eq!(reply["error"]["code"], "cancelled");
+    lone.loader.release.set();
+    assert!(lone.worker.push("marker", json!({})));
+    wait_calls(&lone.loader.calls, "the marker", |c| {
+        c.iter().any(|(m, _)| m == "marker")
+    });
+    assert!(methods(&lone.loader.calls, "echo").is_empty());
+}
+
+/// A plugin library that counts its drops (an unload).
+struct Counted {
+    drops: Arc<AtomicUsize>,
+}
+
+impl PluginLibrary for Counted {
+    fn interface_version(&self) -> u32 {
+        1
+    }
+    fn call(&self, request_json: &str) -> Result<String, String> {
+        let request: Value = serde_json::from_str(request_json).map_err(|e| e.to_string())?;
+        Ok(json!({"id": request["id"], "ok": true, "result": {}}).to_string())
+    }
+    fn shutdown(&self) {}
+}
+
+impl Drop for Counted {
+    fn drop(&mut self) {
+        self.drops.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+/// Loads only once released (a slow DLL start-up).
+struct SlowLoader {
+    release: Arc<Event>,
+    drops: Arc<AtomicUsize>,
+}
+
+impl Loader for SlowLoader {
+    fn load(&self, _dll: &Path) -> Result<Box<dyn PluginLibrary>, String> {
+        let _ = self.release.wait_timeout(WAIT);
+        Ok(Box::new(Counted {
+            drops: Arc::clone(&self.drops),
+        }))
+    }
+}
+
+/// A worker's setup over `loader` and `clock`, its events into `events`.
+fn setup_with(
+    dir: &TempDir,
+    timeout_ms: u64,
+    loader: Arc<dyn Loader>,
+    clock: Arc<dyn Clock>,
+    events: &Arc<Mutex<Vec<WorkerEvent>>>,
+) -> WorkerSetup {
+    let told = Arc::clone(events);
+    WorkerSetup {
+        id: "lone".to_owned(),
+        dll: dir.0.join("lone.dll"),
+        timeout: Duration::from_millis(timeout_ms),
+        markers: dir.0.clone(),
+        data_folder: dir.0.join("data"),
+        test_mode: true,
+        program_version: "2.0.2".to_owned(),
+        loader,
+        clock,
+        events: Arc::new(move |_id: &str, event: WorkerEvent| lock(&told).push(event)),
+        tick: None,
+        notices: Arc::new(|_: &str, _: &str, _: &str| {}),
+    }
+}
+
+/// A load that comes back after its time limit stays loaded (never unloaded while its own
+/// start-up work may run). Fails on the old code: the late library was dropped (unloaded).
+#[test]
+fn a_late_load_stays_loaded() {
+    let dir = TempDir::new("late-load");
+    let release = Arc::new(Event::new());
+    let drops = Arc::new(AtomicUsize::new(0));
+    let events: Arc<Mutex<Vec<WorkerEvent>>> = Arc::default();
+    let loader = Arc::new(SlowLoader {
+        release: Arc::clone(&release),
+        drops: Arc::clone(&drops),
+    });
+    let worker = Worker::start(setup_with(
+        &dir,
+        100,
+        loader as Arc<dyn Loader>,
+        Arc::new(SystemClock),
+        &events,
+    ))
+    .unwrap();
+    wait_until("not answering", || {
+        lock(&events)
+            .iter()
+            .any(|e| matches!(e, WorkerEvent::NotAnswering { step } if step == "load"))
+    });
+    release.set();
+    wait_until("the thread ended", || worker.ended());
+    assert_eq!(drops.load(Ordering::SeqCst), 0);
+}
+
+/// The real clock, counting the timers made on it.
+#[derive(Default)]
+struct CountingClock {
+    after: AtomicUsize,
+    every: AtomicUsize,
+}
+
+impl Clock for CountingClock {
+    fn now(&self) -> SystemTime {
+        SystemClock.now()
+    }
+    fn monotonic(&self) -> Duration {
+        SystemClock.monotonic()
+    }
+    fn sleep(&self, duration: Duration) {
+        SystemClock.sleep(duration);
+    }
+    fn wait_timeout(&self, event: &Event, duration: Duration) -> bool {
+        SystemClock.wait_timeout(event, duration)
+    }
+    fn call_after(&self, name: &str, delay: Duration, f: TimerFn) -> TimerHandle {
+        self.after.fetch_add(1, Ordering::SeqCst);
+        SystemClock.call_after(name, delay, f)
+    }
+    fn call_every(&self, name: &str, period: Duration, f: RepeatFn) -> TimerHandle {
+        self.every.fetch_add(1, Ordering::SeqCst);
+        SystemClock.call_every(name, period, f)
+    }
+}
+
+/// The time limit is kept by one repeating timer per worker, never a timer (a thread on the
+/// real clock) per call. Fails on the old code: every step made its own `call_after` timer.
+#[test]
+fn the_time_limit_uses_no_timer_per_call() {
+    let dir = TempDir::new("limit-timer");
+    let clock = Arc::new(CountingClock::default());
+    let loader = Arc::new(FakeLoader::default());
+    let events: Arc<Mutex<Vec<WorkerEvent>>> = Arc::default();
+    let worker = Worker::start(setup_with(
+        &dir,
+        2000,
+        Arc::clone(&loader) as Arc<dyn Loader>,
+        Arc::clone(&clock) as Arc<dyn Clock>,
+        &events,
+    ))
+    .unwrap();
+    for n in 0..20 {
+        assert!(worker.push(&format!("step_{n}"), json!({})));
+    }
+    wait_calls(&loader.calls, "the last step", |c| {
+        c.iter().any(|(m, _)| m == "step_19")
+    });
+    assert_eq!(clock.after.load(Ordering::SeqCst), 0);
+    assert_eq!(clock.every.load(Ordering::SeqCst), 1);
+    worker.stop();
+    wait_until("the thread ended", || worker.ended());
+}
+
+/// Gripe list 2 item 16: two waiting `devices` events merge (what came and went in both), and
+/// a device that came and went again is in neither; nothing left, no event. Fails on the old
+/// code: the newer event replaced the waiting one, so the first plug-in was lost.
+#[test]
+fn waiting_device_events_merge() {
+    let mut q: VecDeque<Request> = VecDeque::new();
+    let dev = |g: &str| json!({"guid": g, "name": g});
+    let devices = |plugged: Vec<Value>, unplugged: Vec<Value>| {
+        Request::new(
+            0,
+            "event",
+            json!({"kind": "devices", "plugged": plugged, "unplugged": unplugged}),
+        )
+    };
+    coalesce(&mut q, devices(vec![dev("A")], vec![]));
+    coalesce(&mut q, devices(vec![dev("B")], vec![dev("C")]));
+    assert_eq!(q.len(), 1);
+    assert_eq!(
+        q[0].args,
+        json!({"kind": "devices", "plugged": [dev("A"), dev("B")], "unplugged": [dev("C")]})
+    );
+    coalesce(&mut q, devices(vec![dev("C")], vec![dev("A")]));
+    assert_eq!(
+        q[0].args,
+        json!({"kind": "devices", "plugged": [dev("B")], "unplugged": []})
+    );
+    coalesce(&mut q, devices(vec![], vec![dev("B")]));
+    assert!(q.is_empty(), "{q:?}");
 }

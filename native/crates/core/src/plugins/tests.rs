@@ -568,6 +568,55 @@ fn a_marker_for_a_bad_id_is_refused() {
     assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none());
 }
 
+/// M6: a marker left beside a quit note (the end of a normal quit cut a call short) is not a
+/// crash; the note and that marker are gone after the start reads them; a marker without a
+/// note still is a crash. Fails on the old code: there was no quit note, so every marker
+/// counted as a crash.
+#[test]
+fn a_marker_left_by_a_normal_quit_is_not_a_crash() {
+    let dir = Dir::new();
+    let user = dir.path().join("plugins");
+    std::mem::forget(InCallMarker::begin(&user, "quitter").unwrap());
+    std::mem::forget(InCallMarker::begin(&user, "crasher").unwrap());
+    note_clean_quit(&user, "quitter").unwrap();
+    assert!(note_clean_quit(&user, "../x").is_err());
+    assert_eq!(crashed_at_last_run(&user), vec!["crasher".to_string()]);
+    assert!(!user.join("quitter.in-call").exists());
+    assert!(!user.join("quitter.quit").exists());
+    // The note is used once: a later crash in that plugin counts again.
+    std::mem::forget(InCallMarker::begin(&user, "quitter").unwrap());
+    assert_eq!(
+        crashed_at_last_run(&user),
+        vec!["crasher".to_string(), "quitter".to_string()]
+    );
+}
+
+/// M9: a plugin removed while its folder was held is noted for the next start, listed until
+/// cleared. Fails on the old code: there was no such note.
+#[test]
+fn a_removal_waits_for_the_next_start() {
+    let dir = Dir::new();
+    let user = dir.path().join("plugins");
+    assert!(removals_due(&user).is_empty());
+    mark_remove_at_start(&user, "held").unwrap();
+    assert!(mark_remove_at_start(&user, "Bad Id").is_err());
+    assert_eq!(removals_due(&user), vec!["held".to_string()]);
+    clear_remove_at_start(&user, "held");
+    assert!(removals_due(&user).is_empty());
+}
+
+/// M5: the program's own methods are known by name; a window's method is not one of them.
+/// Fails on the old code: there was no `is_program_method`.
+#[test]
+fn the_programs_own_methods_are_known() {
+    for m in ["start", "stop", "tick", "files_changed", "event"] {
+        assert!(Request::is_program_method(m), "{m}");
+    }
+    for m in ["echo", "snapshots", "starts", ""] {
+        assert!(!Request::is_program_method(m), "{m}");
+    }
+}
+
 // ---- protocol -------------------------------------------------------------------------
 
 #[test]

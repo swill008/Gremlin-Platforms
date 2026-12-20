@@ -15,6 +15,9 @@
 //! - A folder that is not there is watched for its arrival.
 //! - The host's own writes for the plugin (`files.rs`) re-baseline those files, so the plugin
 //!   is not told of what it asked Gremlin to write.
+//! - The folders are read with no lock held ([`read_listing`]); only the comparison with the
+//!   last look ([`PluginWatch::take`]) is done under the host's watch lock, so Disable and
+//!   Apply never wait for a slow (network) folder (M7).
 //! - Test mode watches only under the test folder and never a real `writes` folder (the
 //!   same rule as `files.rs`); with real mode off nothing is watched.
 //!
@@ -39,7 +42,7 @@ pub(crate) const MAX_ENTRIES: usize = 2000;
 /// What a file looks like to the watch: size and change time.
 type Stat = (u64, Option<SystemTime>);
 /// A folder's files by name.
-type Listing = BTreeMap<String, Stat>;
+pub(crate) type Listing = BTreeMap<String, Stat>;
 
 /// One watched folder.
 pub(crate) struct FolderState {
@@ -63,9 +66,17 @@ impl FolderState {
         }
     }
 
-    /// Looks at the folder; the files that changed (two polls alike), as whole paths.
-    pub(crate) fn poll(&mut self) -> Vec<PathBuf> {
-        let now = self.listing();
+    /// Takes one look ([`read_listing`]); the files that changed (two polls alike), as whole
+    /// paths.
+    pub(crate) fn take(&mut self, now: Listing, cut: bool) -> Vec<PathBuf> {
+        if cut && !self.told_cut {
+            self.told_cut = true;
+            ::log::info!(
+                target: "system",
+                "Plugin folder watch: {} has more than {MAX_ENTRIES} files; only those are watched",
+                self.folder.display()
+            );
+        }
         self.poll_with(now)
     }
 
@@ -139,38 +150,31 @@ impl FolderState {
             .and_then(|b| b.keys().find(|k| k.eq_ignore_ascii_case(name)).cloned())
             .unwrap_or_else(|| name.to_owned())
     }
+}
 
-    /// The files directly in the folder (none when it is not there).
-    fn listing(&mut self) -> Listing {
-        let mut out = Listing::new();
-        let Ok(read) = std::fs::read_dir(&self.folder) else {
-            return out;
-        };
-        for entry in read.filter_map(Result::ok) {
-            if out.len() >= MAX_ENTRIES {
-                if !self.told_cut {
-                    self.told_cut = true;
-                    ::log::info!(
-                        target: "system",
-                        "Plugin folder watch: {} has more than {MAX_ENTRIES} files; only those are watched",
-                        self.folder.display()
-                    );
-                }
-                break;
-            }
-            let Ok(meta) = entry.metadata() else {
-                continue;
-            };
-            if !meta.is_file() {
-                continue;
-            }
-            out.insert(
-                entry.file_name().to_string_lossy().into_owned(),
-                (meta.len(), meta.modified().ok()),
-            );
+/// The files directly in `folder` (none when it is not there), and whether the list was cut at
+/// [`MAX_ENTRIES`]. Reads the disk: called with no lock held.
+pub(crate) fn read_listing(folder: &Path) -> (Listing, bool) {
+    let mut out = Listing::new();
+    let Ok(read) = std::fs::read_dir(folder) else {
+        return (out, false);
+    };
+    for entry in read.filter_map(Result::ok) {
+        if out.len() >= MAX_ENTRIES {
+            return (out, true);
         }
-        out
+        let Ok(meta) = entry.metadata() else {
+            continue;
+        };
+        if !meta.is_file() {
+            continue;
+        }
+        out.insert(
+            entry.file_name().to_string_lossy().into_owned(),
+            (meta.len(), meta.modified().ok()),
+        );
     }
+    (out, false)
 }
 
 fn stat_of(path: &Path) -> Option<Stat> {
@@ -260,11 +264,20 @@ impl PluginWatch {
         }
     }
 
-    /// Every folder looked at; the `files_changed` arguments when something changed.
-    pub(crate) fn poll(&mut self) -> Option<serde_json::Value> {
+    /// The folders to read, in order (for [`read_listing`], outside the lock).
+    pub(crate) fn folders(&self) -> Vec<PathBuf> {
+        self.folders.iter().map(|f| f.folder.clone()).collect()
+    }
+
+    /// One look at every folder, `listings` in [`Self::folders`]' order; the `files_changed`
+    /// arguments when something changed. Listings for another set of folders are ignored.
+    pub(crate) fn take(&mut self, listings: Vec<(Listing, bool)>) -> Option<serde_json::Value> {
+        if listings.len() != self.folders.len() {
+            return None;
+        }
         let mut paths: Vec<String> = Vec::new();
-        for folder in &mut self.folders {
-            for path in folder.poll() {
+        for (folder, (now, cut)) in self.folders.iter_mut().zip(listings) {
+            for path in folder.take(now, cut) {
                 let text = path.display().to_string();
                 if !paths.contains(&text) {
                     paths.push(text);

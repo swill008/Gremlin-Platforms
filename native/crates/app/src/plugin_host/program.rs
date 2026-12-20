@@ -231,6 +231,21 @@ impl HostWorld for ProgramWorld {
         self.notices
             .send(Notice::GoToBinding(json.to_owned()), Origin::Rust);
     }
+
+    fn event(&self, topic: &str, data: Value) {
+        // S62: the events feed follows the hub.
+        let topic = match topic {
+            "pluginEnabled" => Topic::PluginEnabled,
+            "pluginDisabled" => Topic::PluginDisabled,
+            "pluginNotAnswering" => Topic::PluginNotAnswering,
+            "pluginNotice" => Topic::PluginNotice,
+            other => {
+                ::log::debug!(target: "system", "Plugin event {other}: no such topic");
+                return;
+            }
+        };
+        crate::shell::ctl_calls::send_event(&self.notices, topic, &data);
+    }
 }
 
 impl ProgramWorld {

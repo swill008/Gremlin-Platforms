@@ -20,6 +20,10 @@
 //! while the files still hold what was written; otherwise Tools › History restores it (with
 //! a backup of what is there first). Writing while the game runs is allowed (user,
 //! 2026-12-19: no notice).
+//!
+//! The window's Apply and Undo never run this on the window thread (M8):
+//! [`apply_files_later`] and [`undo_files_later`] do the work on a thread of their own, one
+//! file job at a time, and answer the window when it is done.
 
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
@@ -31,6 +35,8 @@ use gremlin_core::history::{Entry, History, KeptFiles, PLUGIN_FILE_KIND};
 use gremlin_core::module_file_io::write_bytes_unnoted;
 use gremlin_core::plugins::Manifest;
 use gremlin_core::sync::lock;
+use gremlin_core::threads;
+use gremlin_ui::plugins_port::{self, Answer as PortAnswer, PortEvent};
 use serde_json::{json, Value};
 
 use super::{data_folder, PluginHost};
@@ -743,6 +749,57 @@ pub(crate) fn undo_files(host: &Arc<PluginHost>, id: &str) -> String {
                 w.undo.entry(id.to_owned()).or_default().push(step)
             });
             answer(false, &text)
+        }
+    }
+}
+
+/// One file job at a time (Apply and Undo of every plugin), off the window thread.
+static FILE_JOBS: Mutex<()> = Mutex::new(());
+
+/// M8: [`apply_files`] on a thread of its own; `answer` gets its reply when it is done.
+pub(crate) fn apply_files_later(
+    host: &Arc<PluginHost>,
+    id: &str,
+    plan_json: &str,
+    answer: PortAnswer,
+) {
+    let (host, plugin, plan) = (Arc::clone(host), id.to_owned(), plan_json.to_owned());
+    run_later(id, answer, move || apply_files(&host, &plugin, &plan));
+}
+
+/// M8: [`undo_files`] on a thread of its own; `answer` gets its reply when it is done.
+pub(crate) fn undo_files_later(host: &Arc<PluginHost>, id: &str, answer: PortAnswer) {
+    let (host, plugin) = (Arc::clone(host), id.to_owned());
+    run_later(id, answer, move || undo_files(&host, &plugin));
+}
+
+/// Runs one file job on its own named thread (jobs one at a time); the windows hear that
+/// Undo may have changed, then `answer` gets the reply. A thread that can't start is answered
+/// at once.
+fn run_later(id: &str, answer: PortAnswer, work: impl FnOnce() -> String + Send + 'static) {
+    let answer = Arc::new(Mutex::new(Some(answer)));
+    let slot = Arc::clone(&answer);
+    let started = threads::start(
+        &format!("plugin files {id}"),
+        move || {
+            let reply = {
+                let _one_at_a_time = lock(&FILE_JOBS);
+                work()
+            };
+            plugins_port::tell(PortEvent::UndoChanged);
+            let taken = lock(&slot).take();
+            if let Some(answer) = taken {
+                answer(reply);
+            }
+        },
+        None,
+    );
+    if let Err(error) = started {
+        let taken = lock(&answer).take();
+        if let Some(answer) = taken {
+            answer(refused(&format!(
+                "Gremlin could not start the file work: {error}"
+            )));
         }
     }
 }

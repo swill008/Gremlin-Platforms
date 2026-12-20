@@ -120,6 +120,9 @@ pub trait PluginsPort: Send + Sync {
     fn call(&self, id: &str, request_id: u64, method: &str, args_json: &str, answer: Answer);
     /// True while a call of this plugin waits for its answer.
     fn busy(&self, id: &str) -> bool;
+    /// A queued call nobody waits for any more (the control API gave up on it) is dropped
+    /// unsent; one that started already runs on.
+    fn cancel_call(&self, id: &str, request_id: u64);
     fn preview_bindings(&self, id: &str, request_json: &str) -> String;
     fn add_bindings(&self, id: &str, request_json: &str) -> String;
     fn undo(&self, id: &str) -> String;
@@ -151,10 +154,12 @@ pub trait PluginsPort: Send + Sync {
     /// for one stick (`vidPid` is `VVVVPPPP`, 8 hex digits).
     fn control_facts(&self, vid_pid: &str) -> String;
     /// S27: writes a plan `{files: [{path, bytes_b64, expectHash}], label}` into the plugin's
-    /// declared folders, with a backup: `{ok, backup, error?}`.
-    fn apply_files(&self, id: &str, plan_json: &str) -> String;
-    /// S27: puts the last written files back from their backup: `{ok, text}`.
-    fn undo_files(&self, id: &str) -> String;
+    /// declared folders, with a backup; `answer` gets `{ok, backup, error?}` when done. The
+    /// file work never runs on the caller's (window) thread (M8).
+    fn apply_files(&self, id: &str, plan_json: &str, answer: Answer);
+    /// S27: puts the last written files back from their backup; `answer` gets `{ok, text}`
+    /// when done, off the caller's thread (M8).
+    fn undo_files(&self, id: &str, answer: Answer);
     /// The shown name of a device (`controlPressed`'s `deviceName`).
     fn device_name(&self, guid: &str) -> String;
     /// The vJoy number of a device that is a vJoy device, else None.
