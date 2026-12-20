@@ -153,6 +153,8 @@ pub(crate) struct Drivers {
 
 impl Drivers {
     /// Test mode: the "Test Stick", vJoy devices `vjoy_ids`, the Xbox bus and the test clock.
+    /// The program builds through [`Drivers::fakes_with`] (13 S114); tests use this one.
+    #[cfg(test)]
     pub(crate) fn fakes(vjoy_ids: &[u32]) -> Drivers {
         let specs: Vec<VJoySpec> = vjoy_ids
             .iter()
