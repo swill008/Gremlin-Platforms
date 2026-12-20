@@ -99,6 +99,7 @@ fn api_over(
     let main = Arc::new(MainJobs::default());
     let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::clone(&main) as Arc<dyn MainThread>));
     let owner = wrap(Arc::clone(&config) as Arc<dyn ConfigOwner>);
+    let hub = Arc::clone(&notices);
     let window: Arc<dyn OptionsBackend> = Arc::new(RustOptionsWindowBackend::new(
         Arc::clone(&owner),
         // A custom row shares the key of a stored setting (as Options' scaling check does):
@@ -127,6 +128,9 @@ fn api_over(
             test_mode: true,
             options: Some(window),
             devices,
+            program: None,
+            notices: Some(hub),
+            idle_steps: Vec::new(),
         },
     );
     (api, config)
@@ -675,5 +679,270 @@ fn the_qt_log_call_gives_the_lines_since_the_start_or_a_marker() {
         api.dispatch("qt.log", Some(&json!({"after": -1})))["code"],
         json!("bad_args")
     );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// --- control API batch 1 ---------------------------------------------------------------
+
+/// The calls over plain settings, with the program's facts, a notice hub and settle steps.
+fn batch_api(
+    dir: &Path,
+    program: Option<ProgramParts>,
+    idle_steps: Vec<waits::IdleStep>,
+    test_mode: bool,
+) -> (Arc<ControlApi>, Arc<dyn NoticeHub>) {
+    let config = Arc::new(Config::open(
+        dir.join("configuration.json"),
+        Arc::new(SystemClock) as Arc<dyn Clock>,
+    ));
+    let main = Arc::new(MainJobs::default());
+    let hub: Arc<dyn NoticeHub> = Arc::new(Hub::new(main as Arc<dyn MainThread>));
+    let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
+    register(
+        &api,
+        Parts {
+            config,
+            history: None,
+            logs_dir: Some(dir.to_path_buf()),
+            backend: 0,
+            test_mode,
+            options: None,
+            devices: None,
+            program,
+            notices: Some(Arc::clone(&hub)),
+            idle_steps,
+        },
+    );
+    (api, hub)
+}
+
+fn facts(dir: &Path, quits: Arc<std::sync::atomic::AtomicUsize>) -> ProgramParts {
+    let exe = dir.join("gremlin_platforms.exe");
+    std::fs::write(&exe, b"exe").unwrap();
+    ProgramParts {
+        version: "2.0.6".into(),
+        release: "R2".into(),
+        commit: String::new(),
+        exe,
+        paths: vec![("logs".into(), dir.join("logs"))],
+        restart: Arc::new(AtomicBool::new(false)),
+        quit: Arc::new(move || {
+            quits.fetch_add(1, Ordering::SeqCst);
+        }),
+        exiting: AtomicBool::new(false),
+    }
+}
+
+// Fails on the old code: program.version, program.paths, program.exit and program.restart
+// were not registered (`unknown_call`).
+#[test]
+fn the_program_calls_answer_and_check_before_quitting() {
+    let dir = temp_dir("program");
+    let quits = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let (api, _) = batch_api(
+        &dir,
+        Some(facts(&dir, Arc::clone(&quits))),
+        Vec::new(),
+        true,
+    );
+    let got = api.dispatch("program.version", None);
+    assert_eq!(got["result"]["version"], "2.0.6");
+    assert_eq!(got["result"]["release"], "R2");
+    assert_eq!(got["result"]["commit"], Value::Null);
+    assert_eq!(
+        got["result"]["api_version"],
+        json!(gremlin_core::control::PROTOCOL_VERSION)
+    );
+    assert_eq!(got["result"]["built"].as_str().unwrap().len(), 20);
+    let got = api.dispatch("program.paths", None);
+    assert_eq!(
+        got["result"]["logs"],
+        json!(dir.join("logs").display().to_string())
+    );
+    assert!(got["result"]["exe"]
+        .as_str()
+        .unwrap()
+        .ends_with("gremlin_platforms.exe"));
+    // Restart is refused in test mode (6a); both flags at once are refused.
+    assert_eq!(api.dispatch("program.restart", None)["code"], "refused");
+    assert_eq!(
+        api.dispatch(
+            "program.exit",
+            Some(&json!({"save": true, "discard": true}))
+        )["code"],
+        "bad_args"
+    );
+    // No window: the unsaved-changes check can't be made, so nothing quits.
+    assert_eq!(
+        api.dispatch("program.exit", Some(&json!({"discard": true})))["code"],
+        "not_ready"
+    );
+    gremlin_core::sync::Event::new().wait_timeout(program_calls::EXIT_DELAY * 2);
+    assert_eq!(quits.load(Ordering::SeqCst), 0);
+    // Without the program's facts the calls answer not ready.
+    let (bare, _) = batch_api(&dir, None, Vec::new(), false);
+    assert_eq!(bare.dispatch("program.version", None)["code"], "not_ready");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// Fails on the old code: there was no events.tail.
+#[test]
+fn events_tail_follows_the_notices_and_the_log_marks() {
+    use gremlin_core::notices::{Notice, Origin, Topic};
+    let dir = temp_dir("events");
+    let (api, hub) = batch_api(&dir, None, Vec::new(), false);
+    let start = api.dispatch("events.tail", None)["result"]["next"]
+        .as_u64()
+        .unwrap();
+    hub.send(Notice::Plain(Topic::ProfileChanged), Origin::Rust);
+    hub.send(Notice::ModeDeleted("Two".into()), Origin::Rust);
+    api.dispatch("log.mark", Some(&json!({"text": "here"})));
+    let got = api.dispatch("events.tail", Some(&json!({"after": start})));
+    let kinds: Vec<&str> = got["result"]["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["kind"].as_str().unwrap())
+        .collect();
+    assert_eq!(kinds, vec!["profileChanged", "modeDeleted", "mark"]);
+    let only = api.dispatch(
+        "events.tail",
+        Some(&json!({"after": start, "kinds": ["modeDeleted"]})),
+    );
+    assert_eq!(only["result"]["events"][0]["data"], "Two");
+    assert_eq!(only["result"]["events"].as_array().unwrap().len(), 1);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// Fails on the old code: log.mark, log.since and the log call's errors view didn't exist.
+#[test]
+fn log_marks_since_and_the_errors_view() {
+    let dir = temp_dir("logmark");
+    let (api, _) = batch_api(&dir, None, Vec::new(), false);
+    let log = dir.join("system.log");
+    std::fs::write(&log, "2026-12-19 20:00:00,000       INFO before\n").unwrap();
+    let mark = api.dispatch("log.mark", None)["result"]["mark"]
+        .as_u64()
+        .unwrap();
+    assert_eq!(mark, std::fs::metadata(&log).unwrap().len());
+    let mut file = std::fs::OpenOptions::new().append(true).open(&log).unwrap();
+    std::io::Write::write_all(
+        &mut file,
+        b"2026-12-19 20:00:01,000      ERROR it broke\n2026-12-19 20:00:02,000       INFO fine\n",
+    )
+    .unwrap();
+    drop(file);
+    let got = api.dispatch("log.since", Some(&json!({"after": mark})));
+    assert_eq!(got["result"]["lines"].as_array().unwrap().len(), 2);
+    let got = api.dispatch(
+        "log.since",
+        Some(&json!({"after": mark, "contains": "broke"})),
+    );
+    assert_eq!(
+        got["result"]["lines"],
+        json!(["2026-12-19 20:00:01,000      ERROR it broke"])
+    );
+    assert_eq!(api.dispatch("log.since", None)["code"], "bad_args");
+    let got = api.dispatch("log", Some(&json!({"which": "errors"})));
+    assert_eq!(
+        got["result"]["lines"],
+        json!(["2026-12-19 20:00:01,000      ERROR it broke"])
+    );
+    assert!(got["result"]["qt"].is_array());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// Fails on the old code: wait.until didn't exist, and any waiting call held the one-call
+// lock (another caller answered busy).
+#[test]
+fn wait_until_polls_a_read_call_and_lets_other_calls_run() {
+    let dir = temp_dir("waituntil");
+    let (api, _) = batch_api(&dir, None, Vec::new(), false);
+    let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let seen = Arc::clone(&count);
+    api.register(
+        "t.count",
+        CallSpec::new("Counts its reads.").reads(),
+        Arc::new(move |_| Ok(json!({"n": seen.fetch_add(1, Ordering::SeqCst) + 1}))),
+    );
+    api.register(
+        "t.write",
+        CallSpec::new("Writes."),
+        Arc::new(|_| Ok(json!({"n": 1}))),
+    );
+    let got = api.dispatch(
+        "wait.until",
+        Some(&json!({"what": "t.count", "field": "n", "equals": 3, "interval_ms": 10})),
+    );
+    assert_eq!(got["result"]["met"], true, "{got}");
+    assert_eq!(got["result"]["value"], 3);
+    assert_eq!(
+        api.dispatch("wait.until", Some(&json!({"what": "t.write"})))["code"],
+        "refused"
+    );
+    assert_eq!(
+        api.dispatch("wait.until", Some(&json!({"what": "no.such"})))["code"],
+        "unknown_call"
+    );
+    // A wait that isn't met times out in real time, while another call still runs.
+    let (tx, rx) = std::sync::mpsc::channel();
+    let waiter = Arc::clone(&api);
+    let _thread = gremlin_core::threads::start(
+        "ctl test wait.until",
+        move || {
+            let _ = tx.send(waiter.dispatch(
+                "wait.until",
+                Some(&json!({"what": "t.count", "field": "n", "equals": -1, "timeout_s": 0.5})),
+            ));
+        },
+        None,
+    )
+    .unwrap();
+    gremlin_core::sync::Event::new().wait_timeout(std::time::Duration::from_millis(100));
+    assert_eq!(api.dispatch("t.write", None)["ok"], true);
+    let got = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+    assert_eq!(got["code"], "timeout", "{got}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// Fails on the old code: wait.idle, the `wait: true` flag and api.batch didn't exist.
+#[test]
+fn wait_idle_the_wait_flag_and_the_batch() {
+    let dir = temp_dir("waitidle");
+    let settled = Arc::new(AtomicBool::new(true));
+    let steps_seen = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let (flag, seen) = (Arc::clone(&settled), Arc::clone(&steps_seen));
+    let step: waits::IdleStep = Arc::new(move |_| {
+        seen.fetch_add(1, Ordering::SeqCst);
+        flag.load(Ordering::SeqCst)
+    });
+    let (api, _) = batch_api(&dir, None, vec![step], false);
+    assert_eq!(api.dispatch("wait.idle", None)["result"]["idle"], true);
+    assert_eq!(steps_seen.load(Ordering::SeqCst), 1);
+    settled.store(false, Ordering::SeqCst);
+    assert_eq!(
+        api.dispatch("wait.idle", Some(&json!({"timeout_s": 0.1})))["code"],
+        "timeout"
+    );
+    // `wait: true` is declared on the calls that change things, and runs the same settle.
+    let help = api.calls_list();
+    let takes_wait = |name: &str| {
+        help.as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["name"] == name && c["args"].get("wait").is_some())
+    };
+    assert!(takes_wait("option.set") && takes_wait("command.run") && takes_wait("profile.save"));
+    assert!(!takes_wait("option.get"));
+    // api.batch through the registered call.
+    let got = api.dispatch(
+        "api.batch",
+        Some(&json!({"calls": [
+            {"call": "program.version"},
+            {"call": "log.mark", "args": {"text": "b"}}
+        ]})),
+    );
+    assert_eq!(got["result"]["failed_at"], 0, "{got}");
+    assert_eq!(got["result"]["results"][1]["ok"], true);
     let _ = std::fs::remove_dir_all(dir);
 }

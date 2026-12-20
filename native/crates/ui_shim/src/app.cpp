@@ -159,6 +159,14 @@ void app_quit_later()
     QMetaObject::invokeMethod(QCoreApplication::instance(), "quit", Qt::QueuedConnection);
 }
 
+void app_exit_later()
+{
+    QCoreApplication* app = QCoreApplication::instance();
+    if (app == nullptr)
+        return;
+    QMetaObject::invokeMethod(app, [] { QCoreApplication::exit(0); }, Qt::QueuedConnection);
+}
+
 void app_hide_and_destroy_windows()
 {
     const auto windows = QGuiApplication::topLevelWindows();

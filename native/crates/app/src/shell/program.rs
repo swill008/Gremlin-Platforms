@@ -163,6 +163,9 @@ pub(crate) struct AppProgram {
     main_window_address: Arc<std::sync::atomic::AtomicUsize>,
     /// The module store (the control API's `devices` call reads it), set by `install_screens`.
     library_store: std::sync::OnceLock<Arc<crate::library_store::LibraryStore>>,
+    /// The Device Library's owners (the control API's library calls), set by `install_screens`.
+    library_owners:
+        std::sync::OnceLock<Arc<dyn gremlin_ui::backends::device_library::LibraryOwners>>,
     /// Log When Not Responding (`watchdog.py`): the beat, the option and the input heartbeat.
     watchdog: Option<crate::watchdog::Wired>,
     /// The foreground-program watcher (auto-load, 02 Q19).
@@ -205,6 +208,7 @@ impl AppProgram {
             restart_on_exit: Arc::default(),
             main_window_address: Arc::default(),
             library_store: std::sync::OnceLock::new(),
+            library_owners: std::sync::OnceLock::new(),
             watchdog: None,
             process_watch: None,
             updater_address: std::sync::atomic::AtomicUsize::new(0),
@@ -214,6 +218,46 @@ impl AppProgram {
 
     fn program_title(&self) -> String {
         titles::program_title(&self.version)
+    }
+
+    /// What the control API's `program.*` calls give: the version facts, the folders and the
+    /// quit (`app_exit_later`: the event loop ends without the windows' close question; the
+    /// ordered quit S1-S24 follows).
+    fn program_facts(&self) -> super::ctl_calls::ProgramParts {
+        let mut paths = vec![
+            ("program_folder".to_owned(), self.root.clone()),
+            ("user_folder".to_owned(), self.user_folder.clone()),
+            (
+                "endpoint".to_owned(),
+                crate::server::endpoint_path(&self.user_folder),
+            ),
+        ];
+        if let Some(f) = self.folders.as_ref() {
+            for (name, path) in [
+                ("data_folder", f.userprofile_path()),
+                ("logs", f.logs_dir()),
+                ("profiles", f.profiles_dir()),
+                ("modules", f.modules_dir()),
+                ("library", f.library_dir()),
+                ("plugins", f.plugins_dir()),
+                ("history", f.history_dir()),
+                ("scripts", f.scripts_dir()),
+                ("export", f.export_dir()),
+                ("updates", f.updates_dir()),
+            ] {
+                paths.push((name.to_owned(), path));
+            }
+        }
+        super::ctl_calls::ProgramParts {
+            version: self.version.clone(),
+            release: release_name(&self.root),
+            commit: crate::trace_program::build_of(&self.root),
+            exe: self.exe.clone(),
+            paths,
+            restart: Arc::clone(&self.restart_on_exit),
+            quit: Arc::new(app_shim::app_exit_later),
+            exiting: std::sync::atomic::AtomicBool::new(false),
+        }
     }
 
     fn test_mode(&self) -> bool {
@@ -699,6 +743,9 @@ impl AppProgram {
             }
             if let Some(library) = library {
                 let _ = self.library_store.set(Arc::clone(&library.store));
+                let _ = self
+                    .library_owners
+                    .set(Arc::clone(&library.library_owners) as _);
                 // Search's Device Library source (TMP-90's last part).
                 if let (Some(index), Some(engine)) = (
                     gremlin_core::search_index::current_index(),
@@ -1274,11 +1321,37 @@ impl Program for AppProgram {
             if let Some(store) = self.library_store.get() {
                 parts = parts.with_devices(Arc::clone(store) as _);
             }
-            super::ctl_calls::start(api, parts); // CTL-CALLS
-                                                 // `state` and `profile.load` answer from the main window's one profile (13 S20).
+            // Control API batch 1: program.*, events.tail (the notice hub), the waits.
+            parts = parts.with_program(self.program_facts());
+            if let Some(notices) = self.notices.as_ref() {
+                parts = parts.with_notices(Arc::clone(notices));
+            }
+            // CTL-CALLS
+            super::ctl_calls::start(api, parts);
+            // `state` and `profile.load` answer from the main window's one profile (13 S20).
             if let Some(engine) = runtime.engine() {
                 super::profile_calls::register(api, Arc::clone(engine), backend);
+                // Control API batch 1: the profile's data, the program's information and the
+                // live values.
+                super::data_calls::register(api, Arc::clone(engine), backend);
+                super::info_calls::register(
+                    api,
+                    super::info_calls::Parts::program(
+                        Arc::clone(&config) as _,
+                        self.history.clone(),
+                        backend,
+                        Arc::clone(engine),
+                        self.library_owners.get().cloned(),
+                        self.folders.as_ref().map(|f| f.modules_dir()),
+                        self.test_mode(),
+                    ),
+                );
+                super::live_calls::register(api, engine);
             }
+            // The plugins (they read the plugin port when a call runs).
+            super::plugin_calls::register(api);
+            // Read-only calls registered elsewhere: `wait.until` may poll them.
+            api.mark_reads(&["hello", "help", "state", "window.list", "window.read"]);
         }
         if let (Some(activity), Some(folders)) = (runtime.activity(), self.folders.as_ref()) {
             // `activity_log.start()`.
