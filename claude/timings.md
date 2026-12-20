@@ -2952,3 +2952,11 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-19 | Batch build + checks for gripes + step 2: compile fixes (4), lint fixes (3), Python fixes (5), WFIX (S, 2 min, 5 window-test reads), window suite 11 min, installer 23 s, backup, silent install 6 s | full batch build + tests + install | build 5-10 + run ~10 + window 10-15 | ~33 min | 18:12-18:45 |
 | 2026-12-19 | Gripe list 2 research: 3 read-only web agents (Sonnet) on Elite keybind tools, companion apps and player pain points | review / read-only study | 5-10 min | 1-2 min each by the clock | 19:00-19:02 |
 | 2026-12-19 | Gripe list 2: final fixes (lead 3, W1 2 bugs, W2 no bug), installer, backup, install | lead fixes + install | - | ~25 min | 19:46-20:12 |
+| 2026-12-19 | Control API batch 1 (10 build agents C1-C10, Sonnet, no cargo) | agent build, contract work | 20-40 min each | 4-12 min each by the clock | 20:00-20:25 |
+| 2026-12-19 | Control API batch 2 (9 build agents D1-D9, Sonnet, no cargo) | agent build, contract work | ~45 min each (rough) | 1-16 min each by the clock | 20:41-20:57 |
+| 2026-12-19 | Control API fixers (FIX1, FIX2, G1, F1, F3, H1, H2, K1, M1, N1, N2; targeted cargo allowed) | agent fix | 15-25 min | 2-15 min each | 20:41-21:40 |
+| 2026-12-19 | User answers 1a-3a (E1 window size, E2 program.exit busy/discard, E3+E4 Qt fades off in test mode) | agent fix | 10-20 min | 2-12 min each | 20:52-21:04 |
+| 2026-12-19 | Living documents sweep (L1, docs only) | docs agent | ~30 min | ~12 min | 21:18-21:30 |
+| 2026-12-19 | Full Rust run (fmt, clippy x2, all tests) on both batches | test run | ~10 min | 4-9 min | 21:08-21:17, 21:22-21:26 |
+| 2026-12-19 | Full window suite (plg-w2.sh test/parity_ui), 260+ tests | test run | ~15 min | 7.5-9.5 min | 20:36-20:46+, 21:27-21:35 |
+| 2026-12-19 | Installer (plg-inst.sh) | package | ~1 min | ~1 min | 21:35-21:36 |
