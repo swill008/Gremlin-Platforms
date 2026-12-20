@@ -16,6 +16,7 @@
 
 use std::sync::{Arc, Mutex, OnceLock};
 
+use gremlin_core::health::Finding;
 use gremlin_core::notices::MainThread;
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::references::type_name;
@@ -57,6 +58,27 @@ impl HealthCount {
             .collect();
         let counts = self.results.counts(&open);
         i32::try_from(counts.get(NOT_FOUND).copied().unwrap_or(0)).unwrap_or(i32::MAX)
+    }
+
+    /// The open profile's rows that have a finding, each with its findings (the control API's
+    /// `health.list`; the same results the Health window and the toolbar number read). The
+    /// text is why not yet: Search is still reading the profiles.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the control API's info calls (feature qt)")
+    )]
+    pub(crate) fn open_findings(&self) -> Result<Vec<(Arc<SearchRow>, Vec<Finding>)>, String> {
+        if self.index.status().state != "ready" {
+            return Err("Search is still reading the profiles. Try again in a moment.".to_owned());
+        }
+        Ok(self
+            .index
+            .rows()
+            .iter()
+            .filter(|row| row.source == "open")
+            .map(|row| (Arc::clone(row), self.results.findings(row)))
+            .filter(|(_, findings)| !findings.is_empty())
+            .collect())
     }
 
     /// `health.on_changed(self._healthPoked.emit)`: each change of the results queues `emit`
