@@ -254,6 +254,7 @@ ApplicationWindow {
         Commands.defineAll(MainCommands.commandList(), "main")
         _pluginsModel.refresh()
         refreshPluginCommands()
+        refreshPluginNotices()
         shortcutCommands = Commands.withShortcuts()
         // The control API lists and runs these commands by id, through the
         // same Commands.trigger the menus and the palette use.
@@ -1344,9 +1345,28 @@ ApplicationWindow {
     // plugin enabled in the window shows in the menu at once.
     readonly property PluginsModel _pluginsModel: PluginsModel {
         onChanged: _root.refreshPluginCommands()
+        onNoticesChanged: _root.refreshPluginNotices()
     }
     // [{id, name}] of the plugins that are on, in the order the menu lists them.
     property var enabledPlugins: []
+
+    // Plugin notices (15 S4, gripe list 2 item 14): the plugins' lines for the footer and
+    // Health's Plugins part, from _pluginsModel.noticesJson ([{id, pluginId, plugin, level, text}],
+    // oldest first). The user's choice 2026-12-19 is pending: whether they add to the red
+    // number of the Health button. One switch: false = the red number stays bindings only.
+    readonly property bool pluginNoticesInRedNumber: false
+    property var pluginNotices: []
+    readonly property var newestPluginNotice: pluginNotices.length > 0
+        ? pluginNotices[pluginNotices.length - 1] : null
+    function refreshPluginNotices() {
+        var list = []
+        try {
+            list = JSON.parse(_pluginsModel.noticesJson)
+        } catch (e) {
+            list = []
+        }
+        pluginNotices = list
+    }
 
     // One command per plugin that is on (plugin.open.<id>, owner "plugins"): the menu, the
     // Command Palette and the control API all read them from the one command list.
@@ -2309,7 +2329,8 @@ ApplicationWindow {
                     JGToolButton {
                         id: _healthButton
                         objectName: "healthToolbarButton"
-                        readonly property int brokenCount: backend ? backend.healthBrokenCount : 0
+                        readonly property int brokenCount: (backend ? backend.healthBrokenCount : 0)
+                            + (_root.pluginNoticesInRedNumber ? _root.pluginNotices.length : 0)
                         compact: _root.toolbarCompact
                         text: ""
                         caption: "Health"
@@ -2604,6 +2625,33 @@ ApplicationWindow {
                 PointerTip {
                     text: _savedLine.text
                     show: _savedLine.text.length > 0
+                }
+            }
+
+            // The newest plugin notice, with the plugin's name; a click opens Health, where
+            // the Plugins part lists every notice with Dismiss. Plain text: a plugin's text
+            // is untrusted.
+            Label {
+                id: _noticeLine
+                objectName: "pluginNoticeLine"
+                visible: _root.newestPluginNotice !== null
+                Layout.maximumWidth: Math.round(_footer.width * 0.5)
+                padding: Style.dp(5)
+                color: _root.newestPluginNotice && _root.newestPluginNotice.level === "warning"
+                       ? Style.gold : Style.fg
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: _root.newestPluginNotice
+                      ? _root.newestPluginNotice.plugin + ": " + _root.newestPluginNotice.text : ""
+                TapHandler {
+                    onTapped: Commands.trigger("tools.health")
+                }
+                HoverHandler {
+                    cursorShape: Qt.PointingHandCursor
+                }
+                PointerTip {
+                    text: _noticeLine.text
+                    show: _noticeLine.visible
                 }
             }
         }

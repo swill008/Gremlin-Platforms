@@ -33,11 +33,16 @@ pub mod qobject {
         #[qproperty(i32, count, READ = get_count, NOTIFY = changed)]
         #[qproperty(QString, notice, READ = get_notice, NOTIFY = changed)]
         #[qproperty(bool, profile_running, READ = get_profile_running, NOTIFY = changed)]
+        #[qproperty(QString, notices_json, READ = get_notices_json, NOTIFY = notices_changed)]
+        #[qproperty(i32, notice_count, READ = get_notice_count, NOTIFY = notices_changed)]
         type PluginsModel = super::PluginsModelRust;
 
         /// The list, a state, the notice or the Run changed.
         #[qsignal]
         fn changed(self: Pin<&mut PluginsModel>);
+        /// A plugin notice was added or dismissed (`noticesJson` has the new list).
+        #[qsignal]
+        fn notices_changed(self: Pin<&mut PluginsModel>);
 
         #[cxx_override]
         fn row_count(self: &PluginsModel, parent: &QModelIndex) -> i32;
@@ -49,6 +54,12 @@ pub mod qobject {
         fn get_count(self: &PluginsModel) -> i32;
         fn get_notice(self: &PluginsModel) -> QString;
         fn get_profile_running(self: &PluginsModel) -> bool;
+        fn get_notices_json(self: &PluginsModel) -> QString;
+        fn get_notice_count(self: &PluginsModel) -> i32;
+
+        /// Dismisses one plugin notice (the footer line and Health's Plugins part).
+        #[qinvokable]
+        fn dismiss_notice(self: Pin<&mut PluginsModel>, id: i32);
 
         /// Looks in the plugins folders again.
         #[qinvokable]
@@ -134,6 +145,9 @@ fn follow_port() {
         plugins_port::listen(Box::new(|event| {
             if matches!(event, PortEvent::Changed | PortEvent::RunningChanged) {
                 lock(&LIVE).retain(|handle| handle.queue(|model| model.reload()).is_ok());
+            }
+            if event == PortEvent::NoticesChanged {
+                lock(&LIVE).retain(|handle| handle.queue(|model| model.notices_changed()).is_ok());
             }
             true
         }));
@@ -230,6 +244,24 @@ impl qobject::PluginsModel {
 
     fn get_profile_running(&self) -> bool {
         plugins_port::port().is_some_and(|p| p.profile_running())
+    }
+
+    fn get_notices_json(&self) -> QString {
+        let notices = plugins_port::port()
+            .map(|p| p.notices())
+            .unwrap_or_default();
+        QString::from(plugins_port::notices_json(&notices).as_str())
+    }
+
+    fn get_notice_count(&self) -> i32 {
+        let count = plugins_port::port().map_or(0, |p| p.notices().len());
+        i32::try_from(count).unwrap_or(i32::MAX)
+    }
+
+    fn dismiss_notice(self: Pin<&mut Self>, id: i32) {
+        if let (Some(port), Ok(id)) = (plugins_port::port(), u64::try_from(id)) {
+            port.dismiss_notice(id);
+        }
     }
 
     fn refresh(self: Pin<&mut Self>) {

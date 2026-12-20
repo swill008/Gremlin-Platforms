@@ -42,6 +42,51 @@ pub struct PluginInfo {
     pub version: String,
 }
 
+/// One plugin notice (15 S4, gripe list 2 item 14): a line a plugin asked the program to show
+/// in the main window's footer and in Health's Plugins part, until it is dismissed.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PluginNotice {
+    pub id: u64,
+    pub plugin_id: String,
+    pub plugin_name: String,
+    /// `info` or `warning`.
+    pub level: String,
+    pub text: String,
+}
+
+/// The notices as JSON for QML: `[{id, pluginId, plugin, level, text}]`, oldest first.
+pub fn notices_json(notices: &[PluginNotice]) -> String {
+    let rows: Vec<serde_json::Value> = notices
+        .iter()
+        .map(|n| {
+            serde_json::json!({
+                "id": n.id,
+                "pluginId": n.plugin_id,
+                "plugin": n.plugin_name,
+                "level": n.level,
+                "text": n.text,
+            })
+        })
+        .collect();
+    serde_json::Value::Array(rows).to_string()
+}
+
+/// `{ok, text}` for `plugin.openPath`: opens an existing folder with `open`; a path that is
+/// empty, missing or a file is refused with a sentence and `open` is not called.
+pub fn open_existing(path: &str, open: impl FnOnce(&std::path::Path)) -> String {
+    let given = path.trim();
+    let folder = std::path::Path::new(given);
+    let answer = if given.is_empty() {
+        (false, "There is no folder to open.".to_owned())
+    } else if !folder.is_dir() {
+        (false, format!("The folder {given} does not exist."))
+    } else {
+        open(folder);
+        (true, String::new())
+    };
+    serde_json::json!({"ok": answer.0, "text": answer.1}).to_string()
+}
+
 /// Where an answer to a plugin call goes: the reply JSON (CONTRACT section 2), on any thread.
 pub type Answer = Box<dyn FnOnce(String) + Send>;
 
@@ -117,6 +162,23 @@ pub trait PluginsPort: Send + Sync {
     /// The vendor and product number of a device (`controlPressed`'s `vid`, `pid`), None when
     /// the device is not known or has none (a key, a mouse).
     fn device_ids(&self, guid: &str) -> Option<(u16, u16)>;
+
+    // ---- gripe list 2 items 2 and 14 (defaults keep an older port compiling) ---------
+    /// `{ok, text}`: opens an existing folder in Explorer (`plugin.openPath`); use
+    /// [`open_existing`] so a missing path is refused the same way everywhere.
+    fn open_path(&self, _path: &str) -> String {
+        serde_json::json!({"ok": false, "text": "The plugins are not available."}).to_string()
+    }
+    /// True when `path` is an existing folder (`plugin.pathExists`).
+    fn path_exists(&self, path: &str) -> bool {
+        !path.trim().is_empty() && std::path::Path::new(path.trim()).is_dir()
+    }
+    /// The notices not yet dismissed, oldest first.
+    fn notices(&self) -> Vec<PluginNotice> {
+        Vec::new()
+    }
+    /// Dismisses one notice (`NoticesChanged` follows).
+    fn dismiss_notice(&self, _id: u64) {}
 }
 
 static PORT: RwLock<Option<Arc<dyn PluginsPort>>> = RwLock::new(None);
@@ -146,6 +208,8 @@ pub enum PortEvent {
     RunningChanged,
     /// A plugin's Undo became possible or not.
     UndoChanged,
+    /// A plugin notice was added or dismissed.
+    NoticesChanged,
 }
 
 /// A listener: false when its object is gone (it is then dropped).
@@ -183,4 +247,51 @@ pub fn pane_has_changes() -> bool {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     check.is_some_and(|c| c())
+}
+
+#[cfg(test)]
+mod notice_tests {
+    use super::*;
+
+    /// Gripe list 2 item 2: `plugin.openPath` opens an existing folder and refuses a missing
+    /// one without opening anything. Fails on the old code: there was no `open_existing`
+    /// (and no `openPath` call at all).
+    #[test]
+    fn open_path_opens_only_an_existing_folder() {
+        let dir = std::env::temp_dir();
+        let mut opened = Vec::new();
+        let ok = open_existing(&dir.to_string_lossy(), |p| opened.push(p.to_path_buf()));
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&ok).unwrap()["ok"], true);
+        assert_eq!(opened, vec![dir.clone()]);
+
+        let missing = dir.join("no-such-folder-for-plugin-open-path-test");
+        let mut called = false;
+        let no = open_existing(&missing.to_string_lossy(), |_| called = true);
+        let no: serde_json::Value = serde_json::from_str(&no).unwrap();
+        assert_eq!(no["ok"], false);
+        assert!(no["text"].as_str().unwrap().contains("does not exist"));
+        assert!(!called, "a missing folder must not be opened");
+
+        let empty = open_existing("  ", |_| called = true);
+        assert!(empty.contains("\"ok\":false"));
+        assert!(!called);
+    }
+
+    /// Item 14: the notices reach QML as `[{id, pluginId, plugin, level, text}]`. Fails on the
+    /// old code: there was no `PluginNotice` or `notices_json`.
+    #[test]
+    fn notices_reach_qml_as_json() {
+        let json = notices_json(&[PluginNotice {
+            id: 4,
+            plugin_id: "elite".into(),
+            plugin_name: "Elite Dangerous".into(),
+            level: "warning".into(),
+            text: "A stick is missing".into(),
+        }]);
+        let rows: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(rows[0]["id"], 4);
+        assert_eq!(rows[0]["plugin"], "Elite Dangerous");
+        assert_eq!(rows[0]["text"], "A stick is missing");
+        assert_eq!(notices_json(&[]), "[]");
+    }
 }

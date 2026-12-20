@@ -68,6 +68,22 @@ ApplicationWindow {
 
     onClosing: _model.close()
 
+    // The plugins' notices (Plugins part): the same list the main window's footer shows.
+    readonly property PluginsModel _pluginsModel: PluginsModel {
+        onNoticesChanged: _root.readNotices()
+    }
+    property var pluginNotices: []
+    function readNotices() {
+        var list = []
+        try {
+            list = JSON.parse(_pluginsModel.noticesJson)
+        } catch (e) {
+            list = []
+        }
+        pluginNotices = list
+    }
+    Component.onCompleted: readNotices()
+
     function itemOf(index) {
         if (index < 0 || index >= _list.count)
             return null
@@ -457,6 +473,57 @@ ApplicationWindow {
                                                                         : Qt.ArrowCursor
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Plugins (15 S4, gripe list 2 item 14): the lines plugins asked the program to show,
+        // kept until dismissed. Not binding problems, so they are not in the checks or the
+        // red number; the part is hidden while there are none.
+        Rectangle {
+            objectName: "healthPlugins"
+            visible: _root.pluginNotices.length > 0
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(Style.dp(140), _pluginsColumn.implicitHeight + Style.dp(16))
+            color: Style.background
+            border.width: 1
+            border.color: Style.line
+            radius: Style.dp(4)
+
+            ScrollView {
+                anchors.fill: parent
+                anchors.margins: Style.dp(8)
+                clip: true
+                ColumnLayout {
+                    id: _pluginsColumn
+                    width: parent.width
+                    spacing: Style.dp(4)
+
+                    Label {
+                        text: qsTr("Plugins")
+                        font.bold: true
+                    }
+                    Repeater {
+                        model: _root.pluginNotices
+                        delegate: RowLayout {
+                            required property var modelData
+                            objectName: "healthPluginNotice"
+                            Layout.fillWidth: true
+                            spacing: Style.dp(8)
+                            Label {
+                                Layout.fillWidth: true
+                                textFormat: Text.PlainText
+                                wrapMode: Text.Wrap
+                                text: modelData.plugin + ": " + modelData.text
+                                color: modelData.level === "warning" ? Style.gold : Style.fg
+                            }
+                            Button {
+                                objectName: "healthPluginDismiss"
+                                text: qsTr("Dismiss")
+                                onClicked: _pluginsModel.dismissNotice(modelData.id)
                             }
                         }
                     }

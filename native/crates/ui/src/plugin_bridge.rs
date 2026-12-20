@@ -93,6 +93,12 @@ pub mod qobject {
         fn linked_bindings(self: &PluginBridge) -> QString;
         #[qinvokable]
         fn open_data_folder(self: &PluginBridge);
+        /// `{ok, text}`: opens an existing folder in Explorer; a missing path is refused.
+        #[qinvokable]
+        fn open_path(self: &PluginBridge, path: &QString) -> QString;
+        /// True when `path` is an existing folder.
+        #[qinvokable]
+        fn path_exists(self: &PluginBridge, path: &QString) -> bool;
         /// `{"targets": [{"vjoy", "kind", "id"}]}`: where a heard control (the
         /// `controlPressed` JSON) sends to in the open profile's `mode`.
         #[qinvokable]
@@ -167,6 +173,7 @@ fn follow_port() {
                         PortEvent::RunningChanged => bridge.profile_running_changed(),
                         PortEvent::UndoChanged => bridge.can_undo_changed(),
                         PortEvent::Changed => bridge.plugin_id_changed(),
+                        PortEvent::NoticesChanged => {}
                     })
                     .is_ok()
             });
@@ -570,6 +577,18 @@ impl qobject::PluginBridge {
         if let Some(port) = plugins_port::port() {
             port.open_data_folder(&self.id());
         }
+    }
+
+    fn open_path(&self, path: &QString) -> QString {
+        let answer = match plugins_port::port() {
+            Some(port) => port.open_path(&path.to_string()),
+            None => json!({"ok": false, "text": NO_HOST}).to_string(),
+        };
+        text(&answer)
+    }
+
+    fn path_exists(&self, path: &QString) -> bool {
+        plugins_port::port().is_some_and(|p| p.path_exists(&path.to_string()))
     }
 }
 
