@@ -269,20 +269,22 @@ fn the_elite_folder_is_limited_in_test_mode() {
     let (mut p, bindings, _) = started("settings", &STANDARD);
     // Outside the test folder (the crate's own folder): refused.
     let outside = env!("CARGO_MANIFEST_DIR");
-    let reply = call(&mut p, "set_settings", json!({"eliteFolder": outside}));
+    let reply = call(&mut p, "set_settings", json!({"bindingsFolder": outside}));
     assert_eq!(reply["error"]["code"], json!("refused"));
     // A folder that is not there.
     let reply = call(
         &mut p,
         "set_settings",
-        json!({"eliteFolder": bindings.join("nope").to_string_lossy()}),
+        json!({"bindingsFolder": bindings.join("nope").to_string_lossy()}),
     );
     assert_eq!(reply["error"]["code"], json!("not_found"));
     // The kept one is unchanged and found.
     let reply = call(&mut p, "settings", json!({}));
     let s = result(&reply);
     assert_eq!(s["found"], json!(true));
-    assert_eq!(s["eliteFolder"], json!(bindings.to_string_lossy()));
+    assert_eq!(s["bindingsFolder"], json!(bindings.to_string_lossy()));
+    assert_eq!(s["bindingsFound"], json!(true));
+    assert!(s.get("schemesFolder").is_none(), "schemesFolder is gone");
     assert!(s["standardFolder"].as_str().unwrap().ends_with("Bindings"));
 }
 

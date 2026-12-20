@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Root>
+  <ThrustMasterWarthogJoystick>
+    <PID>0402</PID>
+    <VID>044F</VID>
+  </ThrustMasterWarthogJoystick>
+  <vJoy>
+    <PID>BEAD</PID>
+    <VID>1234</VID>
+  </vJoy>
+</Root>

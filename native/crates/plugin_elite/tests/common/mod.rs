@@ -61,10 +61,36 @@ pub fn started(test_name: &str, files: &[&str]) -> (Plugin, PathBuf, PathBuf) {
     let reply = call(
         &mut plugin,
         "set_settings",
-        json!({"eliteFolder": bindings.to_string_lossy()}),
+        json!({"bindingsFolder": bindings.to_string_lossy()}),
     );
     result(&reply);
     (plugin, bindings, data)
+}
+
+/// A fake game install inside a test's folder: `<dir>/Game/Products/elite-dangerous-odyssey-64/
+/// ControlSchemes` with `DeviceMappings.xml` and the given fixture files, set as the Game folder.
+pub fn with_game(plugin: &mut Plugin, bindings: &Path, files: &[&str]) -> PathBuf {
+    let game = bindings.parent().unwrap().join("Game");
+    let control_schemes = game
+        .join("Products")
+        .join("elite-dangerous-odyssey-64")
+        .join("ControlSchemes");
+    fs::create_dir_all(&control_schemes).unwrap();
+    fs::copy(
+        fixture("DeviceMappings.xml"),
+        control_schemes.join("DeviceMappings.xml"),
+    )
+    .unwrap();
+    for f in files {
+        fs::copy(fixture(f), control_schemes.join(f)).unwrap();
+    }
+    let reply = call(
+        plugin,
+        "set_settings",
+        json!({"gameFolder": game.to_string_lossy()}),
+    );
+    result(&reply);
+    game
 }
 
 /// The standard fixture set.
