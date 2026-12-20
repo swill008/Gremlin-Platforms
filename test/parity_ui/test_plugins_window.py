@@ -64,7 +64,7 @@ ELITE_FILES = (
 PLUGINS = "Plugins"
 EXAMPLE = "Example plugin"
 ELITE = "Elite Dangerous: Commands"  # its name in the Plugins window
-ELITE_WINDOW = "Elite Dangerous"  # the title of its own window
+ELITE_WINDOW = "Elite Dangerous: Commands"  # the title of its own window
 SLOW = "Slow example"
 # objectNames the gripe-2 build adds (contract gripes2/CONTRACT.md, study-qml.md).
 # Guesses are marked; if Q1/Q2 name one differently, fix it here only.
