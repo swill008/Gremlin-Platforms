@@ -324,6 +324,21 @@ impl InputState for NoInputState {
 #[derive(Clone, Default)]
 pub struct InputStateTable(Arc<Mutex<StateTable>>);
 
+/// One device's state in an [`InputStateTable`] ([`InputStateTable::snapshot`]), each list in
+/// number order.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DeviceSnapshot {
+    /// An event from the device has been seen (it counts as plugged in).
+    pub connected: bool,
+    pub axes: Vec<(u32, f64)>,
+    /// The buttons down.
+    pub buttons: Vec<u32>,
+    /// The hats off centre.
+    pub hats: Vec<(u32, HatDirection)>,
+    /// The buttons switched on (02 S41a).
+    pub switched: Vec<u32>,
+}
+
 #[derive(Default)]
 struct StateTable {
     inputs: HashMap<InputKey, InputValue>,
@@ -409,6 +424,47 @@ impl InputStateTable {
                 },
             )
             .collect()
+    }
+
+    /// What the table holds of one device now (control API `inputs.read`, 13 S66): the axes,
+    /// the pressed buttons, the hats off centre and the switched buttons, as the events kept
+    /// them. A control no event has reached since the program started is not in it.
+    pub fn snapshot(&self, device_guid: &str) -> DeviceSnapshot {
+        let guid = normalize_guid(device_guid);
+        let table = lock(&self.0);
+        let mut out = DeviceSnapshot {
+            connected: table.connected.contains(&guid),
+            ..DeviceSnapshot::default()
+        };
+        for (key, value) in &table.inputs {
+            if key.device_guid != guid {
+                continue;
+            }
+            let InputId::Index(index) = &key.identifier else {
+                continue;
+            };
+            let index = *index;
+            match (key.input_type, value) {
+                (InputType::JoystickAxis, InputValue::Axis(v)) => out.axes.push((index, *v)),
+                (InputType::JoystickButton, InputValue::Button(true)) => out.buttons.push(index),
+                (InputType::JoystickHat, InputValue::Hat(d)) if *d != HatDirection::Center => {
+                    out.hats.push((index, *d));
+                }
+                _ => {}
+            }
+        }
+        for key in &table.switched {
+            if let (true, InputType::JoystickButton, InputId::Index(index)) =
+                (key.device_guid == guid, key.input_type, &key.identifier)
+            {
+                out.switched.push(*index);
+            }
+        }
+        out.axes.sort_by_key(|(index, _)| *index);
+        out.buttons.sort_unstable();
+        out.hats.sort_by_key(|(index, _)| *index);
+        out.switched.sort_unstable();
+        out
     }
 
     /// An unplugged stick's axes read centred from now on (05 S105); buttons and hats stay for
@@ -2556,6 +2612,18 @@ impl Wiring {
 
     pub fn outputs(&self) -> &Outputs {
         &self.outputs
+    }
+
+    /// Lets go of every key and mouse button the Run still holds down, last pressed first
+    /// (`Outputs::release_held`, what Stop does); returns how many keys and buttons there were.
+    /// vJoy buttons and axes are not held state: Stop puts them at rest.
+    pub fn release_held(&mut self) -> (usize, usize) {
+        let held = (
+            self.outputs.held_keys().len(),
+            self.outputs.held_mouse().len(),
+        );
+        self.outputs.release_held();
+        held
     }
 
     /// Where the "Logical Device Loop" notice goes (Python `signal.showNotification`: a title
