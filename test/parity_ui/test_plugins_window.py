@@ -226,7 +226,7 @@ def wait_state(rig: Rig, plugin_id: str, state: str) -> None:
 
 
 def open_plugins(rig: Rig) -> list[Item]:
-    if PLUGINS not in rig.ui.titles():
+    if PLUGINS not in rig.ui.shown_titles():
         rig.ui.open("plugins.window", PLUGINS)
     return rig.wait(
         PLUGINS, lambda i: named(i, "pluginsList") is not None, "the plugins list"

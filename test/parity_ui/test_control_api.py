@@ -230,7 +230,7 @@ def test_window_close_all_closes_every_window_but_the_main_one(
     assert answer["stayed"] == [], answer
     # `window.list` also names windows that were closed or hidden (a file
     # dialog that was answered); the shown ones are what must be down to one.
-    shown = [w["title"] for w in need(program, "window.list") if w["visible"]]
+    shown = ui.shown_titles()
     assert len(shown) == 1, shown
 
 

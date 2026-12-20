@@ -137,6 +137,11 @@ class Ui:
     def titles(self) -> list[str]:
         return [w["title"] for w in self.call("window.list")]
 
+    def shown_titles(self) -> list[str]:
+        """The titles of the windows that are shown: `window.list` also names
+        one that was closed or hidden (a dialog already answered)."""
+        return [w["title"] for w in self.call("window.list") if w.get("visible")]
+
     def open(self, command_id: str, title: str) -> list[Item]:
         """Opens the window of a menu command (`commands` lists the ids) and
         waits for it to be shown under `title`."""
