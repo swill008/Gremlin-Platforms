@@ -2829,6 +2829,23 @@ impl Engine {
         *lock(&self.hot_plug) = Some(hot_plug);
     }
 
+    /// `devices.rescan` (control API batch 2): the device list read again at once, as the
+    /// 0.2 s hot-plug update does (the driver's list only; nothing on the PC is reset or
+    /// restarted). `not_ready` before the event listener's hot-plug exists.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the control API's devices.rescan (feature qt)")
+    )]
+    pub(crate) fn rescan_devices(&self) -> Result<crate::runtime::devices::Rescan, CallError> {
+        let hot_plug = lock(&self.hot_plug).clone();
+        hot_plug.map(|h| h.rescan_now()).ok_or_else(|| {
+            CallError::new(
+                "The program isn't ready for this yet. Wait a moment, then try again.",
+                Code::NotReady,
+            )
+        })
+    }
+
     /// S3 (`EventListener.terminate`): the hooks stop and the driver calls nothing more.
     pub(crate) fn close_listener(&self) {
         self.hooks.stop();

@@ -1362,6 +1362,18 @@ impl Program for AppProgram {
                     ),
                 );
                 super::live_calls::register(api, engine);
+                // Control API batch 2: devices, claims, calibration, HidHide state, Screen
+                // Saver Mode.
+                super::device_calls::register(
+                    api,
+                    super::device_calls::Parts::program(
+                        Arc::clone(engine),
+                        runtime.devices().cloned(),
+                        self.folders.as_ref().map(|f| f.modules_dir()),
+                        Arc::clone(&config) as _,
+                        self.test_mode(),
+                    ),
+                );
             }
             // The plugins (they read the plugin port when a call runs).
             super::plugin_calls::register(api);

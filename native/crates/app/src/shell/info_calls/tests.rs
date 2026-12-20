@@ -451,6 +451,38 @@ fn modules_get_reads_the_module_files() {
     );
 }
 
+/// Control API batch 2: `modules.get` also gives the file's path and last write, and lists a
+/// module file that can't be read apart (`read_modules` leaves it out). On the old code there
+/// were no `path`, `modified` or `damaged` fields and a damaged folder was `not_found`.
+#[test]
+fn modules_get_gives_the_path_the_stamp_and_lists_a_damaged_file_apart() {
+    let dir = temp_dir("modules-damaged");
+    let stick = dir.join("Test Stick");
+    std::fs::create_dir_all(&stick).unwrap();
+    std::fs::write(stick.join("module.json"), r#"{"device": "Test Stick"}"#).unwrap();
+    let broken = dir.join("Broken Stick");
+    std::fs::create_dir_all(&broken).unwrap();
+    std::fs::write(broken.join("module.json"), "{not json").unwrap();
+    let mut p = parts("modules-damaged-cfg", false);
+    p.modules_dir = Some(dir);
+    let api = api_of(p);
+    let all = api.dispatch("modules.get", None);
+    let modules = result(&all)["modules"].as_array().unwrap().clone();
+    assert_eq!(modules.len(), 1, "{all}");
+    assert!(modules[0]["path"]
+        .as_str()
+        .unwrap()
+        .ends_with("module.json"));
+    assert!(modules[0]["modified"].as_f64().unwrap() > 0.0);
+    let damaged = result(&all)["damaged"].as_array().unwrap().clone();
+    assert_eq!(damaged.len(), 1, "{all}");
+    assert_eq!(damaged[0]["slug"], json!("Broken Stick"));
+    assert!(!damaged[0]["damaged"].as_str().unwrap().is_empty());
+    let one = api.dispatch("modules.get", Some(&json!({"device": "broken stick"})));
+    assert_eq!(result(&one)["modules"], json!([]), "{one}");
+    assert_eq!(result(&one)["damaged"].as_array().unwrap().len(), 1);
+}
+
 #[test]
 fn settings_get_reads_exposed_and_hidden_settings_and_flush_answers() {
     let api = api_of(parts("settings", false));

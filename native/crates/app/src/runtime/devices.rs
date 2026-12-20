@@ -1012,6 +1012,18 @@ pub(crate) trait HotPlugSink: Send + Sync {
     fn device_change(&self);
 }
 
+/// What [`HotPlug::rescan_now`] found: the list before and after, and the ids whose layout
+/// changed.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the control API's devices.rescan (feature qt)")
+)]
+pub(crate) struct Rescan {
+    pub before: Vec<(String, String)>,
+    pub after: Vec<(String, String)>,
+    pub layout_changed: BTreeSet<String>,
+}
+
 /// `EventListener`'s hot-plug: a driver event starts (or restarts) a short timer; when it
 /// fires the list is read again and the listeners are told.
 pub(crate) struct HotPlug {
@@ -1076,6 +1088,29 @@ impl HotPlug {
                 .list
                 .env
                 .log(Level::Error, &format!("Device update not started: {error}")),
+        }
+    }
+
+    /// The list read again at once, without the 0.2 s wait (the control API's `devices.rescan`):
+    /// a pending timer is dropped and the update runs here, on the caller's thread. Reads the
+    /// driver's list only. What the list held before and after, as (id, name) rows.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the control API's devices.rescan (feature qt)")
+    )]
+    pub(crate) fn rescan_now(&self) -> Rescan {
+        if let Some(timer) = lock(&self.timer).take() {
+            timer.cancel();
+        }
+        let rows = |list: Vec<DeviceInfo>| -> Vec<(String, String)> {
+            list.into_iter().map(|d| (d.guid, d.name)).collect()
+        };
+        let before = rows(self.list.joystick_devices());
+        self.run_update();
+        Rescan {
+            before,
+            after: rows(self.list.joystick_devices()),
+            layout_changed: self.list.layout_changed(),
         }
     }
 

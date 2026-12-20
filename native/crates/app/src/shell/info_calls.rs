@@ -349,7 +349,10 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
     );
     add(
         "modules.get",
-        CallSpec::new("The module files {device?}: claims and names.").arg(
+        CallSpec::new(
+            "The module files {device?}: claims, names, the file path and last write, calibrated axes; damaged files are listed apart.",
+        )
+        .arg(
             "device",
             Arg::new(ArgType::Str).help("A device's name, folder or id."),
         ),
@@ -414,6 +417,7 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
 // --- modules.get -------------------------------------------------------------------------------
 
 fn module_json(m: &gremlin_core::modules::Module) -> Value {
+    let path = m.dir.join(gremlin_core::modules::MODULE_FILE);
     let list = |set: &std::collections::BTreeSet<u32>| set.iter().copied().collect::<Vec<u32>>();
     json!({
         "slug": m.slug,
@@ -431,7 +435,34 @@ fn module_json(m: &gremlin_core::modules::Module) -> Value {
         },
         "names": m.claim.friendly,
         "calibrated_axes": m.calibration.keys().copied().collect::<Vec<u32>>(),
+        "path": path.display().to_string(),
+        "modified": stamp_of(&path),
     })
+}
+
+/// A file's last write as Unix seconds (null when it can't be read): the change stamp the
+/// module file carries (control API batch 2: modules.get shows it, module.set changes it).
+fn stamp_of(path: &std::path::Path) -> Value {
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(Value::Null, |d| json!(d.as_secs_f64()))
+}
+
+/// The device folders whose `module.json` exists but can't be read: (folder, file, why).
+/// `read_modules` leaves such a file out, so a damaged one is listed apart (the program
+/// blocks the device's inputs until it is fixed).
+pub(super) fn damaged_modules(dir: &std::path::Path) -> Vec<(String, PathBuf, String)> {
+    gremlin_core::modules::read_folders(dir)
+        .into_iter()
+        .filter_map(|folder| {
+            let file = folder.path.join(gremlin_core::modules::MODULE_FILE);
+            let reason = gremlin_core::module_file_io::damage_reason(&file);
+            let slug = folder.path.file_name()?.to_string_lossy().into_owned();
+            (!reason.is_empty()).then_some((slug, file, reason))
+        })
+        .collect()
 }
 
 fn modules_get(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
@@ -448,13 +479,20 @@ fn modules_get(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError>
         }
         found.push(module_json(&m));
     }
-    if !want.is_empty() && found.is_empty() {
+    let damaged: Vec<Value> = damaged_modules(dir)
+        .into_iter()
+        .filter(|(slug, ..)| want.is_empty() || slug.to_lowercase() == want)
+        .map(|(slug, file, reason)| {
+            json!({"slug": slug, "path": file.display().to_string(), "damaged": reason})
+        })
+        .collect();
+    if !want.is_empty() && found.is_empty() && damaged.is_empty() {
         return Err(CallError::new(
             format!("There's no module file for '{asked}'."),
             Code::NotFound,
         ));
     }
-    Ok(json!({"modules": found}))
+    Ok(json!({"modules": found, "damaged": damaged}))
 }
 
 // --- settings.get ------------------------------------------------------------------------------
