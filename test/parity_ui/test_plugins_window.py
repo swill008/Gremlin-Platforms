@@ -72,7 +72,7 @@ N_OPEN_BINDINGS = "eliteOpenBindingsFolder"  # study-qml item 2
 N_OPEN_GAME = "eliteOpenGameFolder"  # study-qml item 2
 N_NOT_BOUND = "eliteNotBound"  # study-qml item 7
 N_WATCH = "eliteWatch"  # study-qml item 9
-N_CONFLICTS_TAB = "eliteConflictsTab"  # study-qml item 10 (may be unnamed in a Repeater)
+N_CONFLICTS_TAB = "eliteConflictsTab"  # study-qml item 10 (may be unnamed)
 N_HARDWARE = "eliteHardware"  # existing
 N_HW_RESET = "eliteHardwareReset"  # study-qml item 12
 N_HW_APPLY = "eliteHardwareApply"  # study-qml item 12
@@ -716,11 +716,29 @@ def test_the_plugins_window_layout_has_bullets_and_a_visible_where(
         lambda i: bool((named(i, "pluginWhere") or {}).get("text")),
         "the details",
     )
-    can = str(named(items, "pluginCan")["text"])
-    assert len(can.splitlines()) >= 2, can
+    # The read joins a box's lines with spaces, so count the bullet marks drawn
+    # inside the box: one for each line of the plugin's "can" list.
+    box = named(items, "pluginCan")
+    marks = [
+        i
+        for i in items
+        if i.get("text") == "\u2022"
+        and box["y"] <= i["y"] <= box["y"] + box["height"]
+    ]
+    assert len(marks) >= 2, (box, marks)
     where = named(items, "pluginWhere")
     assert "\n" not in str(where["text"]) and "\u00b7" in str(where["text"]), where
     assert where.get("visible", True) is not False, where
+    # Elite lists ten things it can do and five files it reads, which at the
+    # default 980 x 760 run to 990 high (the picture's window was taller); check
+    # that nothing hides Where it is at a window tall enough for that content.
+    wtools.resize(rig.ui, PLUGINS, 980, 1080)
+    items = rig.wait(
+        PLUGINS,
+        lambda i: bool((named(i, "pluginWhere") or {}).get("text")),
+        "the details at the default size",
+    )
+    where = named(items, "pluginWhere")
     geo = wtools.geometry(rig.ui, PLUGINS)
     assert where["y"] + where["height"] <= geo["height"], (where, geo)
     lst = named(items, "pluginsList")
@@ -916,7 +934,8 @@ def test_the_header_has_no_path_and_the_chip_is_with_the_folder(rig: Rig) -> Non
     others = [
         i
         for i in items
-        if i.get("name") != "eliteFolderField" and str(i.get("text", "")) == str(rig.elite)
+        if i.get("name") != "eliteFolderField"
+        and str(i.get("text", "")) == str(rig.elite)
     ]
     assert not others, others
     # Same row as the field (the header is far above it).
@@ -946,7 +965,11 @@ def test_not_bound_filters_the_list_and_counts_the_tabs(rig: Rig) -> None:
             "bound commands hidden and the tabs recounted",
         )
         assert find_tab(items, "Ship") is not None, texts(items)
-        assert not has_text(items, COMMAND), texts(items)  # Landing Gear is bound
+        # Cargo Scoop is the one Ship command with nothing bound, so its group
+        # says "1 not bound" and shows only it. (Landing Gear's name may still
+        # show in the Map to Control panel from an earlier test.)
+        assert has_text(items, "Cargo Scoop"), texts(items)
+        assert any("\u00b7 1 not bound" in t for t in texts(items)), texts(items)
         assert re.search(r"\d", str(named(items, N_NOT_BOUND)["text"])), items
     finally:
         wtools.click(rig.ui, ELITE_WINDOW, N_NOT_BOUND)

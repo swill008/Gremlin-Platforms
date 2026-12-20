@@ -250,6 +250,8 @@ ApplicationWindow {
             ask("settings", {}, "settings")
             ask("areas", _kbArgs({}), "areas")
             loadArea()
+            // The window asked these before the folder was known: ask again now.
+            _askExtras()
         } else if (kind === "areas") {
             var counts = ({})
             var unb = ({})
@@ -749,7 +751,7 @@ ApplicationWindow {
 
     // Nothing bound in Elite (an imported command: nothing in their file).
     function _isUnbound(c) {
-        if (c.theirs !== undefined) return !c.theirs
+        if (typeof c.theirs === "boolean") return !c.theirs
         var k = c.keyboard ? (c.keyboard.items || []).length : 0
         var t = c.controller ? (c.controller.items || []).length : 0
         if (c.keyboard || c.controller) return k + t === 0
