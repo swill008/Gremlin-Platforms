@@ -416,6 +416,24 @@ vJoy Viewer card held in Extra with the hats row and button 5 in its place in th
 (his screenshot). Pictures 11 and 12 use example data: the not-claimed buttons
 and the Slider 1 target are drawn to show the idea.
 
+### Mode-added outputs (raised by the user 2026-12-20: "a mode switch button adds axis")
+
+- Covered by question 1 a): an input whose output changes with the mode (EVO R
+  axis 2: Y in Run, Slider 1 in Extra).
+- Not yet planned: (A) an input that sends only in a non-Run mode; (B) a row whose
+  output is of another kind than its input. Code read, not run: a viewer row keeps
+  no output kind (`module_pairing.rs` `PairRow`), and the card reads the output by
+  the input's kind (`InputViewerCard.qml` `vjButton` / `vjAxis`). So a button sent
+  to vJoy Slider 1 would read vJoy *button* 7.
+
+9. **A row in a mode where its input sends nothing.** a) (recommended) Keep the
+   row, output dimmed "— in Run"; it lights at the switch (pictures 13, 14). b) Hide
+   it and show it when the mode is on.
+10. **An output of another kind than its input.** a) (recommended) The row keeps
+    its output's kind, reads the right vJoy value, and draws the partner for that
+    kind (a small axis bar for a button sent to an axis, picture 15; a chip for an
+    axis sent to a button). b) Fix the reading only, partner as text.
+
 ### What to ask the person for
 
 1. The whole `C:\Users\<user>\Gremlin Platforms\modules` folder, or at least every
