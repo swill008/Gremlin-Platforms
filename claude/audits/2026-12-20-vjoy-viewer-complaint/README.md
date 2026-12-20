@@ -459,6 +459,16 @@ and the Slider 1 target are drawn to show the idea.
 chips".** A chip whose output is on another vJoy than the card's usual one reads
 "v2 30" (vJoy 2, button 30), a little wider than the plain chips; picture 17.
 
+### Everything as recommended (2026-12-20)
+
+His EVO R card with every recommendation and answer applied: picture 1 (Run),
+picture 12 (EVO R button 5 holds Extra), picture 17 (EVO L button 5 holds Power,
+"v2 30" chips). Questions 9 and 10 never arise with his profile (every input
+sends in every mode, and no button sends to an axis), so pictures 18 (Run) and 19
+(Extra) add one example binding, not his: in Extra, button 7 sends to vJoy 3
+Slider 2 instead of vJoy 3 button 7. Picture 18 shows the kept, dimmed row (9 a);
+picture 19 shows it lit as a full axis row, with chip 7 naming S2 (10 a).
+
 ### What to ask the person for
 
 1. The whole `C:\Users\<user>\Gremlin Platforms\modules` folder, or at least every
