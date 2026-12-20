@@ -94,7 +94,7 @@ def test_the_card_names_the_mode_and_dims_a_row_that_sends_only_in_another(
     button 2 sends only in Combat, so
     its chip stays with "—"; S155: button 5's chip reads "5 | Combat"."""
     items = ui.read(TITLE)
-    assert named(items, "vjoyViewerModeBadge") is not None
+    assert named(items, "modeBadgeHeader") is not None
     assert any("Mode: Default" in t for t in texts(items)), texts(items)
     chips = dict(_chips(items))
     assert chips.get("Trigger") == "1", chips
