@@ -136,7 +136,10 @@ pub(super) fn desk() -> Desk {
             let mut guard = lock(&editing.profile);
             let model = guard.as_mut().ok_or(NO_PROFILE.to_owned())?;
             let edit = |model: &mut ProfileModel, edit: ModeEdit| {
-                model.edit_modes(&edit).map(|_| ()).map_err(|e| e.to_string())
+                model
+                    .edit_modes(&edit)
+                    .map(|_| ())
+                    .map_err(|e| e.to_string())
             };
             match op {
                 ModeOp::Add { name, parent } => {

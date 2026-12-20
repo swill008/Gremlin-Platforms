@@ -1352,6 +1352,8 @@ mod tests {
     #[test]
     fn claims_list_shows_inputs_outputs_xbox_damaged_and_answers_a_check() {
         let (engine, dir) = behaviour_engine("claims-list", KEY_LOOPBACK);
+        // The test builds damaged module folders on purpose.
+        engine.rules_off();
         let xbox = dir.join("modules").join("Xbox 360 Controller");
         fs::create_dir_all(&xbox).unwrap();
         fs::write(
@@ -1409,6 +1411,8 @@ mod tests {
     #[test]
     fn module_set_changes_a_claim_through_the_store_and_refuses_what_it_must() {
         let (engine, dir) = behaviour_engine("module-set", KEY_LOOPBACK);
+        // The test builds damaged module folders on purpose.
+        engine.rules_off();
         let store = Arc::new(DiskStore::default());
         let mut parts = parts_in(&engine, &dir, true);
         parts.store = Some(Arc::clone(&store) as Arc<dyn ModuleStoreOwner>);
@@ -1425,17 +1429,17 @@ mod tests {
             128,
             "a kind left out stays"
         );
-        let added = set(json!({"device": "Test Stick", "mode": "add", "claims": {"axes": [5]}}));
+        let added = set(json!({"device": "Test Stick", "mode": "add", "claims": {"axes": [6]}}));
         assert_eq!(
             result(&added)["claims"]["axes"],
-            json!([1, 2, 5]),
+            json!([1, 2, 6]),
             "{added}"
         );
         let removed =
             set(json!({"device": "Test Stick", "mode": "remove", "claims": {"axes": [1]}}));
         assert_eq!(
             result(&removed)["claims"]["axes"],
-            json!([2, 5]),
+            json!([2, 6]),
             "{removed}"
         );
         let named = set(json!({"device": "Test Stick", "names": {"axis:2": "Roll"}}));

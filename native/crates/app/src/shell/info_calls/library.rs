@@ -10,7 +10,9 @@
 
 use std::sync::Arc;
 
-use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler, LONG_TIMEOUT};
+use gremlin_core::control::{
+    Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler, LONG_TIMEOUT,
+};
 use serde_json::{json, Map, Value};
 
 use super::{bad_args, flag, not_ready, str_arg, LibraryPort, Parts};
@@ -234,7 +236,10 @@ fn target_of(row: &Value) -> (String, String) {
     } else {
         own
     };
-    (name.to_owned(), row["guid"].as_str().unwrap_or_default().to_owned())
+    (
+        name.to_owned(),
+        row["guid"].as_str().unwrap_or_default().to_owned(),
+    )
 }
 
 fn text_list(args: &Map<String, Value>, name: &str) -> Result<Vec<Value>, CallError> {
@@ -249,7 +254,10 @@ fn text_list(args: &Map<String, Value>, name: &str) -> Result<Vec<Value>, CallEr
 fn parts_list(args: &Map<String, Value>) -> Result<Vec<Value>, CallError> {
     let given = text_list(args, "parts")?;
     if given.is_empty() {
-        return Ok(gremlin_core::library::PARTS.iter().map(|p| json!(p)).collect());
+        return Ok(gremlin_core::library::PARTS
+            .iter()
+            .map(|p| json!(p))
+            .collect());
     }
     for part in &given {
         let part = part.as_str().unwrap_or_default();
@@ -308,10 +316,16 @@ pub(super) fn library_save(p: &Parts, args: &Map<String, Value>) -> Result<Value
     if flag(args, "keep") {
         let key = str_arg(args, "key");
         if key.is_empty() {
-            return Err(bad_args("keep needs key: the autosaved configuration's key."));
+            return Err(bad_args(
+                "keep needs key: the autosaved configuration's key.",
+            ));
         }
         let done = gremlin_core::history::made_by("api", || {
-            ask_op(port, "keep", vec![json!(key), json!(name), json!(description)])
+            ask_op(
+                port,
+                "keep",
+                vec![json!(key), json!(name), json!(description)],
+            )
         })?;
         let mut out = done.as_object().cloned().unwrap_or_default();
         out.insert("key".into(), json!(key));
@@ -325,7 +339,13 @@ pub(super) fn library_save(p: &Parts, args: &Map<String, Value>) -> Result<Value
         ask_op(
             port,
             "save_configuration",
-            vec![json!(stick), json!(guid), json!(path), json!(name), json!(description)],
+            vec![
+                json!(stick),
+                json!(guid),
+                json!(path),
+                json!(name),
+                json!(description),
+            ],
         )
     })?;
     let setup = done["setup"].clone();
@@ -366,7 +386,9 @@ pub(super) fn library_copy(p: &Parts, args: &Map<String, Value>) -> Result<Value
     ];
     let plan = ask_op(port, "plan_copy", call.clone())?;
     if !confirmed(args) {
-        return Ok(json!({"applied": false, "plan": plan, "note": "A preview: nothing was changed. Add confirm: true to copy."}));
+        return Ok(
+            json!({"applied": false, "plan": plan, "note": "A preview: nothing was changed. Add confirm: true to copy."}),
+        );
     }
     if running(p) {
         return Err(refusal(RUNNING_TEXT));
@@ -375,7 +397,10 @@ pub(super) fn library_copy(p: &Parts, args: &Map<String, Value>) -> Result<Value
     let mut out = done.as_object().cloned().unwrap_or_default();
     out.insert("applied".into(), json!(true));
     out.insert("plan".into(), plan);
-    out.insert("undo".into(), json!("The Library's Undo (undo with scope library) puts it back."));
+    out.insert(
+        "undo".into(),
+        json!("The Library's Undo (undo with scope library) puts it back."),
+    );
     Ok(Value::Object(out))
 }
 
@@ -394,7 +419,9 @@ pub(super) fn library_swap(p: &Parts, args: &Map<String, Value>) -> Result<Value
     ];
     let plan = ask_op(port, "plan_swap", call.clone())?;
     if !confirmed(args) {
-        return Ok(json!({"applied": false, "plan": plan, "note": "A preview: nothing was changed. Add confirm: true to swap."}));
+        return Ok(
+            json!({"applied": false, "plan": plan, "note": "A preview: nothing was changed. Add confirm: true to swap."}),
+        );
     }
     if running(p) {
         return Err(refusal(RUNNING_TEXT));
@@ -403,7 +430,10 @@ pub(super) fn library_swap(p: &Parts, args: &Map<String, Value>) -> Result<Value
     let mut out = done.as_object().cloned().unwrap_or_default();
     out.insert("applied".into(), json!(true));
     out.insert("plan".into(), plan);
-    out.insert("undo".into(), json!("The Library's Undo (undo with scope library) puts it back."));
+    out.insert(
+        "undo".into(),
+        json!("The Library's Undo (undo with scope library) puts it back."),
+    );
     Ok(Value::Object(out))
 }
 

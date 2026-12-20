@@ -30,7 +30,12 @@ impl FakeLibrary {
     }
 
     fn names(&self) -> Vec<String> {
-        self.calls.lock().unwrap().iter().map(|c| c.0.clone()).collect()
+        self.calls
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|c| c.0.clone())
+            .collect()
     }
 
     fn args_of(&self, method: &str) -> Vec<Value> {
@@ -47,7 +52,10 @@ impl FakeLibrary {
 
 impl LibraryPort for FakeLibrary {
     fn call(&self, method: &str, args: Vec<Value>) -> Result<Value, String> {
-        self.calls.lock().unwrap().push((method.to_owned(), args.clone()));
+        self.calls
+            .lock()
+            .unwrap()
+            .push((method.to_owned(), args.clone()));
         Ok(match method {
             "devices" => json!([
                 {"key": "d1", "name": "Shown Stick", "ownName": "Stick", "guid": "G1",
@@ -57,7 +65,12 @@ impl LibraryPort for FakeLibrary {
             "open_profile_row" => self.open_path.clone(),
             "save_configuration" => {
                 *self.active.lock().unwrap() = "s9".into();
-                let title = args[3].as_str().unwrap_or_default().chars().take(40).collect::<String>();
+                let title = args[3]
+                    .as_str()
+                    .unwrap_or_default()
+                    .chars()
+                    .take(40)
+                    .collect::<String>();
                 json!({"ok": true, "device": "d1", "warnings": [],
                        "setup": {"key": "s9", "name": title, "title": title}})
             }
@@ -122,7 +135,13 @@ fn save_uses_the_devices_own_name_and_the_open_profiles_bindings() {
     assert_eq!(out["profile"], json!("open"));
     assert_eq!(
         lib.args_of("save_configuration"),
-        vec![json!("Stick"), json!("G1"), json!("C:/p/open.xml"), json!("Flight"), json!("x")]
+        vec![
+            json!("Stick"),
+            json!("G1"),
+            json!("C:/p/open.xml"),
+            json!("Flight"),
+            json!("x")
+        ]
     );
 }
 
@@ -132,7 +151,10 @@ fn save_of_a_never_saved_profile_passes_dot_and_none_passes_nothing() {
     let api = api_of(&lib, false);
     api.dispatch("library.save", Some(&json!({"device": "d2"})));
     assert_eq!(lib.args_of("save_configuration")[2], json!("."));
-    api.dispatch("library.save", Some(&json!({"device": "d2", "profile": "none"})));
+    api.dispatch(
+        "library.save",
+        Some(&json!({"device": "d2", "profile": "none"})),
+    );
     assert_eq!(lib.args_of("save_configuration")[2], json!(""));
 }
 
@@ -140,8 +162,14 @@ fn save_of_a_never_saved_profile_passes_dot_and_none_passes_nothing() {
 fn save_checks_the_device_and_the_profile_file_and_reports_a_cut_name() {
     let lib = FakeLibrary::new(json!(null));
     let api = api_of(&lib, false);
-    assert_eq!(code(&api.dispatch("library.save", Some(&json!({"device": "nope"})))), "not_found");
-    assert_eq!(code(&api.dispatch("library.save", Some(&json!({})))), "bad_args");
+    assert_eq!(
+        code(&api.dispatch("library.save", Some(&json!({"device": "nope"})))),
+        "not_found"
+    );
+    assert_eq!(
+        code(&api.dispatch("library.save", Some(&json!({})))),
+        "bad_args"
+    );
     let missing = api.dispatch(
         "library.save",
         Some(&json!({"device": "d1", "profile": "C:/does/not/exist.xml"})),
@@ -157,17 +185,29 @@ fn save_checks_the_device_and_the_profile_file_and_reports_a_cut_name() {
 fn save_may_run_while_a_profile_runs_and_keep_keeps_an_autosave() {
     let lib = FakeLibrary::new(json!(null));
     let api = api_of(&lib, true);
-    assert_eq!(result(&api.dispatch("library.save", Some(&json!({"device": "d1"}))))["ok"], json!(true));
-    let kept = api.dispatch("library.save", Some(&json!({"keep": true, "key": "auto1", "name": "Mine"})));
+    assert_eq!(
+        result(&api.dispatch("library.save", Some(&json!({"device": "d1"}))))["ok"],
+        json!(true)
+    );
+    let kept = api.dispatch(
+        "library.save",
+        Some(&json!({"keep": true, "key": "auto1", "name": "Mine"})),
+    );
     assert_eq!(result(&kept)["kept"], json!(true));
-    assert_eq!(lib.args_of("keep"), vec![json!("auto1"), json!("Mine"), json!("")]);
+    assert_eq!(
+        lib.args_of("keep"),
+        vec![json!("auto1"), json!("Mine"), json!("")]
+    );
 }
 
 #[test]
 fn copy_without_confirm_is_the_plan_only_and_changes_nothing() {
     let lib = FakeLibrary::new(json!(null));
     let api = api_of(&lib, false);
-    let r = api.dispatch("library.copy", Some(&json!({"source": "s1", "target": "d2"})));
+    let r = api.dispatch(
+        "library.copy",
+        Some(&json!({"source": "s1", "target": "d2"})),
+    );
     assert_eq!(result(&r)["applied"], json!(false));
     assert_eq!(result(&r)["plan"]["target"], json!("Stick"));
     assert!(!lib.names().contains(&"copy".to_owned()));
@@ -214,7 +254,10 @@ fn copy_and_swap_are_refused_while_a_profile_runs_and_write_nothing() {
     let names = lib.names();
     assert!(!names.contains(&"copy".to_owned()) && !names.contains(&"swap".to_owned()));
     // A preview is still fine.
-    let plan = api.dispatch("library.swap", Some(&json!({"first": "d1", "second": "d2"})));
+    let plan = api.dispatch(
+        "library.swap",
+        Some(&json!({"first": "d1", "second": "d2"})),
+    );
     assert_eq!(result(&plan)["applied"], json!(false));
 }
 
@@ -229,9 +272,17 @@ fn swap_previews_then_swaps_and_checks_its_arguments() {
     assert_eq!(result(&r)["label"], json!("Swapped"));
     assert_eq!(
         lib.args_of("swap"),
-        vec![json!(["Stick", "G1"]), json!(["Pedals", "G2"]), json!(["setup"]), json!([])]
+        vec![
+            json!(["Stick", "G1"]),
+            json!(["Pedals", "G2"]),
+            json!(["setup"]),
+            json!([])
+        ]
     );
-    let same = api.dispatch("library.swap", Some(&json!({"first": "d1", "second": "d1"})));
+    let same = api.dispatch(
+        "library.swap",
+        Some(&json!({"first": "d1", "second": "d1"})),
+    );
     assert_eq!(code(&same), "bad_args");
     let bad = api.dispatch(
         "library.swap",

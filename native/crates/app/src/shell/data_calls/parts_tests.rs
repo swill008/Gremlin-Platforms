@@ -164,10 +164,16 @@ fn settings_round_trip_and_undo() {
     let desk = desk();
     let start = settings(&desk);
     assert_eq!(start["startup_mode"], "Last Active");
-    assert_eq!(start["startup_modes"], json!(["Last Active", "Default", "Flight"]));
+    assert_eq!(
+        start["startup_modes"],
+        json!(["Last Active", "Default", "Flight"])
+    );
     assert_eq!(start["macro_delay_from_options"], true);
     assert_eq!(start["options_macro_delay"], 0.05);
-    assert_eq!(start["vjoy_devices"], json!([{"vjoy": 1, "axes": [1, 2, 3]}]));
+    assert_eq!(
+        start["vjoy_devices"],
+        json!([{"vjoy": 1, "axes": [1, 2, 3]}])
+    );
     let text = desk.xml();
 
     let set = desk.ok(
@@ -220,7 +226,10 @@ fn settings_checks_clamp_and_no_change() {
         json!({"colour": 1}),
         json!({}),
     ] {
-        assert_eq!(desk.code("profile.settings", json!({"set": bad})), "bad_args");
+        assert_eq!(
+            desk.code("profile.settings", json!({"set": bad})),
+            "bad_args"
+        );
     }
     // A good setting beside a bad one stores nothing.
     assert_eq!(
@@ -239,7 +248,10 @@ fn settings_checks_clamp_and_no_change() {
     assert_eq!(big["vjoy_initial_values"], json!({"1": {"1": 1.0}}));
     assert_eq!(big["clamped"].as_array().unwrap().len(), 1);
 
-    let same = desk.ok("profile.settings", json!({"set": {"startup_mode": "Last Active"}}));
+    let same = desk.ok(
+        "profile.settings",
+        json!({"set": {"startup_mode": "Last Active"}}),
+    );
     assert_eq!(same["changed"], false);
     assert_eq!(same["undo"], false);
     let list = desk.ok("undo.list", json!({}));
@@ -305,7 +317,10 @@ fn modes_add_rename_remove_and_their_undo() {
     let text = desk.xml();
     let added = desk.ok("modes.add", json!({"name": "  Space   Ops "}));
     assert_eq!(added["name"], "Space Ops");
-    assert!(added["modes"].as_array().unwrap().contains(&json!("Space Ops")));
+    assert!(added["modes"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("Space Ops")));
     desk.ok("modes.add", json!({"name": "Cargo", "parent": "Space Ops"}));
     let parents = |desk: &Desk| -> Vec<(String, Option<String>)> {
         desk.with(|m| {
@@ -316,8 +331,14 @@ fn modes_add_rename_remove_and_their_undo() {
         })
     };
     assert!(parents(&desk).contains(&("Cargo".to_owned(), Some("Space Ops".to_owned()))));
-    let renamed = desk.ok("modes.rename", json!({"mode": "Space Ops", "name": "Orbit"}));
-    assert_eq!((renamed["old"].as_str(), renamed["new"].as_str()), (Some("Space Ops"), Some("Orbit")));
+    let renamed = desk.ok(
+        "modes.rename",
+        json!({"mode": "Space Ops", "name": "Orbit"}),
+    );
+    assert_eq!(
+        (renamed["old"].as_str(), renamed["new"].as_str()),
+        (Some("Space Ops"), Some("Orbit"))
+    );
     assert!(parents(&desk).contains(&("Cargo".to_owned(), Some("Orbit".to_owned()))));
     let removed = desk.ok("modes.remove", json!({"mode": "Cargo"}));
     assert_eq!(removed["bindings_lost"], 0);
@@ -337,7 +358,10 @@ fn modes_add_rename_remove_and_their_undo() {
 fn modes_pre_checks() {
     let desk = desk();
     let text = desk.xml();
-    assert_eq!(desk.code("modes.add", json!({"name": " flight "})), "bad_args");
+    assert_eq!(
+        desk.code("modes.add", json!({"name": " flight "})),
+        "bad_args"
+    );
     assert_eq!(desk.code("modes.add", json!({"name": "   "})), "bad_args");
     assert_eq!(
         desk.code("modes.add", json!({"name": "New", "parent": "Nowhere"})),
@@ -355,9 +379,15 @@ fn modes_pre_checks() {
         desk.code("modes.rename", json!({"mode": "Flight", "name": "Flight"})),
         "bad_args"
     );
-    assert_eq!(desk.code("modes.remove", json!({"mode": "Nowhere"})), "not_found");
+    assert_eq!(
+        desk.code("modes.remove", json!({"mode": "Nowhere"})),
+        "not_found"
+    );
     desk.ok("modes.remove", json!({"mode": "Flight"}));
-    assert_eq!(desk.code("modes.remove", json!({"mode": "Default"})), "refused");
+    assert_eq!(
+        desk.code("modes.remove", json!({"mode": "Default"})),
+        "refused"
+    );
     desk.ok("undo", json!({"scope": "modes"}));
     assert_eq!(desk.xml(), text);
 }
@@ -374,7 +404,10 @@ fn modes_refused_while_running_or_a_pane_is_open() {
         desk.code("modes.rename", json!({"mode": "Flight", "name": "Air"})),
         "not_ready"
     );
-    assert_eq!(desk.code("modes.remove", json!({"mode": "Flight"})), "not_ready");
+    assert_eq!(
+        desk.code("modes.remove", json!({"mode": "Flight"})),
+        "not_ready"
+    );
     desk.running.store(false, Ordering::SeqCst);
     desk.pane.store(true, Ordering::SeqCst);
     assert_eq!(desk.code("modes.add", json!({"name": "New"})), "not_ready");
@@ -397,7 +430,10 @@ fn modes_remove_with_bindings_needs_confirm() {
         }),
     );
     let text = desk.xml();
-    assert_eq!(desk.code("modes.remove", json!({"mode": "Flight"})), "refused");
+    assert_eq!(
+        desk.code("modes.remove", json!({"mode": "Flight"})),
+        "refused"
+    );
     assert_eq!(desk.xml(), text);
     let removed = desk.ok("modes.remove", json!({"mode": "Flight", "confirm": true}));
     assert_eq!(removed["bindings_lost"], 1);
@@ -406,9 +442,18 @@ fn modes_remove_with_bindings_needs_confirm() {
     assert_eq!(desk.xml(), text);
 
     // The Startup Mode is a loss too.
-    desk.ok("profile.settings", json!({"set": {"startup_mode": "Flight"}}));
-    desk.ok("bindings.remove", json!({"id": desk.ok("bindings.list", json!({}))["bindings"][0]["id"]}));
-    assert_eq!(desk.code("modes.remove", json!({"mode": "Flight"})), "refused");
+    desk.ok(
+        "profile.settings",
+        json!({"set": {"startup_mode": "Flight"}}),
+    );
+    desk.ok(
+        "bindings.remove",
+        json!({"id": desk.ok("bindings.list", json!({}))["bindings"][0]["id"]}),
+    );
+    assert_eq!(
+        desk.code("modes.remove", json!({"mode": "Flight"})),
+        "refused"
+    );
     let gone = desk.ok("modes.remove", json!({"mode": "Flight", "confirm": true}));
     assert_eq!(gone["bindings_lost"], 0);
     assert_eq!(settings(&desk)["startup_mode"], "Last Active");
@@ -448,7 +493,10 @@ fn the_journal_follows_a_renamed_or_deleted_mode() {
 #[test]
 fn a_settings_step_follows_the_startup_mode() {
     let desk = desk();
-    desk.ok("profile.settings", json!({"set": {"startup_mode": "Flight"}}));
+    desk.ok(
+        "profile.settings",
+        json!({"set": {"startup_mode": "Flight"}}),
+    );
     desk.ok("modes.rename", json!({"mode": "Flight", "name": "Air"}));
     assert_eq!(settings(&desk)["startup_mode"], "Air");
     desk.ok("undo", json!({}));
@@ -494,10 +542,16 @@ fn scripts_add_list_remove_with_confirm() {
     let before = desk.xml();
     assert_eq!(desk.code("scripts.set", json!({"add": path})), "refused");
     assert_eq!(
-        desk.code("scripts.set", json!({"add": "C:\\no\\such.py", "confirm": true})),
+        desk.code(
+            "scripts.set",
+            json!({"add": "C:\\no\\such.py", "confirm": true})
+        ),
         "not_found"
     );
-    assert_eq!(desk.code("scripts.set", json!({"add": path, "remove": {}})), "bad_args");
+    assert_eq!(
+        desk.code("scripts.set", json!({"add": path, "remove": {}})),
+        "bad_args"
+    );
     assert_eq!(desk.xml(), before);
 
     let (script_path, name) = add_script(&desk);
@@ -522,7 +576,10 @@ fn scripts_add_list_remove_with_confirm() {
     assert_eq!(by_name("Key")["settable"], false);
 
     assert_eq!(
-        desk.code("scripts.set", json!({"remove": {"path": script_path, "name": name}})),
+        desk.code(
+            "scripts.set",
+            json!({"remove": {"path": script_path, "name": name}})
+        ),
         "refused"
     );
     assert_eq!(desk.ok("scripts.list", json!({}))["count"], 1);
@@ -550,7 +607,10 @@ fn scripts_set_variables() {
     let changes = done["changed"].as_array().unwrap();
     assert_eq!(changes.len(), 4);
     let count = changes.iter().find(|c| c["name"] == "Count").unwrap();
-    assert_eq!((count["before"].clone(), count["after"].clone()), (json!(1), json!(5)));
+    assert_eq!(
+        (count["before"].clone(), count["after"].clone()),
+        (json!(1), json!(5))
+    );
     let with_values = desk.xml();
     assert_ne!(with_values, before);
 
@@ -595,7 +655,10 @@ fn scripts_refused_while_running() {
         "not_ready"
     );
     assert_eq!(
-        desk.code("scripts.set", json!({"add": script_file(&desk), "confirm": true})),
+        desk.code(
+            "scripts.set",
+            json!({"add": script_file(&desk), "confirm": true})
+        ),
         "not_ready"
     );
     assert_eq!(

@@ -371,7 +371,11 @@ mod tests {
         assert_eq!(pads["result"]["pads"][0]["pad"], json!(1), "{pads}");
         assert_eq!(pads["result"]["pads"][0]["plugged"], json!(false), "{pads}");
         let none = api.dispatch("xbox.read", Some(&json!({"pad": 1})));
-        assert_eq!(none["result"], json!({"pad": 1, "plugged": false}), "{none}");
+        assert_eq!(
+            none["result"],
+            json!({"pad": 1, "plugged": false}),
+            "{none}"
+        );
         let default = api.dispatch("xbox.read", None);
         assert_eq!(default["result"]["pad"], json!(1), "{default}");
         assert_eq!(bus.read().len(), before, "reading plugged nothing");
@@ -403,7 +407,11 @@ mod tests {
         assert_eq!(r["raw"]["wButtons"], json!(0x1109), "{read}");
         let other = api.dispatch("xbox.read", Some(&json!({"pad": 2})));
         assert_eq!(other["result"]["plugged"], json!(false), "{other}");
-        assert_eq!(bus.read().len(), before + 1, "only the test's own pad is in");
+        assert_eq!(
+            bus.read().len(),
+            before + 1,
+            "only the test's own pad is in"
+        );
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }

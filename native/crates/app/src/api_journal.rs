@@ -357,7 +357,7 @@ mod tests {
     #[test]
     fn a_renamed_mode_is_followed_and_a_deleted_one_forgotten() {
         let running = Arc::new(AtomicBool::new(false));
-        let slot = slot(&running);
+        let _slot = slot(&running);
         let journal = Journal::default();
         let key = InputKey::new(STICK, InputType::JoystickButton, 3, "Flight");
         let kept = InputSnapshot {
@@ -384,7 +384,10 @@ mod tests {
             let step = &stacks.undo[0];
             assert_eq!(step.inputs[0].key.mode, "Air");
             let (before, after) = step.settings.as_ref().unwrap();
-            assert_eq!((before.startup_mode.as_str(), after.startup_mode.as_str()), ("Air", "Air"));
+            assert_eq!(
+                (before.startup_mode.as_str(), after.startup_mode.as_str()),
+                ("Air", "Air")
+            );
         }
         journal.forget_mode("Other");
         assert_eq!(journal.texts().0.len(), 1);

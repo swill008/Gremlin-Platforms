@@ -158,7 +158,7 @@ fn code_of(text: &str) -> String {
 }
 
 /// Call names registered in one source: `.register("name", <spec>` and `add("name", <spec>`
-/// (the registration helpers of the shell files). The name must be followed by a comma and a
+/// (the registration helpers of the shell files; `reg(` is the data and device files' local helper). The name must be followed by a comma and a
 /// non-string, so `config.register("section", "group", ...)` is not taken for a call.
 fn registered_in(source: &str) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
@@ -166,12 +166,12 @@ fn registered_in(source: &str) -> BTreeSet<String> {
         return found;
     }
     let code = code_of(source);
-    for opener in [".register(", "add("] {
+    for opener in [".register(", "add(", "reg("] {
         let mut from = 0;
         while let Some(at) = code[from..].find(opener) {
             let start = from + at;
             from = start + opener.len();
-            if opener == "add(" {
+            if opener != ".register(" {
                 let before = code[..start].chars().next_back();
                 if before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.') {
                     continue;
@@ -204,6 +204,11 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
+        let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+        // Test modules register throwaway calls of their own; they are not the program's.
+        if stem == "tests" || stem.ends_with("_tests") {
+            continue;
+        }
         if path.is_dir() {
             rust_files(&path, out);
         } else if path.extension().is_some_and(|e| e == "rs") {

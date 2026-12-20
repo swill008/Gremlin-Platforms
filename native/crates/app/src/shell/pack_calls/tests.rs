@@ -53,7 +53,10 @@ impl PackPort for Fake {
 
     fn peek_device(&self, _: &str, _: &str) -> Result<String, String> {
         self.note("peek_device");
-        Ok(r#"{"ok": true, "device": "Test Stick", "modes": [{"name": "Default", "count": 2}]}"#.into())
+        Ok(
+            r#"{"ok": true, "device": "Test Stick", "modes": [{"name": "Default", "count": 2}]}"#
+                .into(),
+        )
     }
 
     fn peek_size(&self, _: &str, _: &str, _: &str) -> Result<String, String> {
@@ -155,17 +158,25 @@ const DEST: &str = "/exports/stick";
 fn export_is_busy_while_the_export_window_is_open_and_starts_nothing() {
     let r = rig();
     r.window.store(true, Ordering::SeqCst);
-    let a = r.api.dispatch("device.export", Some(&json!({"device": "Test Stick", "path": DEST})));
+    let a = r.api.dispatch(
+        "device.export",
+        Some(&json!({"device": "Test Stick", "path": DEST})),
+    );
     assert_eq!(code(&a), "busy");
     assert!(!r.fake.did("start_export"));
-    let status = r.api.dispatch("device.export", Some(&json!({"status": true})));
+    let status = r
+        .api
+        .dispatch("device.export", Some(&json!({"status": true})));
     assert_eq!(code(&status), "busy");
 }
 
 #[test]
 fn export_peek_measures_and_writes_nothing() {
     let r = rig();
-    let a = r.api.dispatch("device.export", Some(&json!({"device": "test stick", "peek": true})));
+    let a = r.api.dispatch(
+        "device.export",
+        Some(&json!({"device": "test stick", "peek": true})),
+    );
     let out = result(&a);
     assert_eq!(out["bytes"], json!(2048));
     assert_eq!(out["modes"][0]["name"], json!("Default"));
@@ -179,7 +190,9 @@ fn export_waits_for_the_file_and_answers_its_result_with_the_path() {
     *r.fake.result.lock().unwrap() = Some(r#"{"ok": true, "modes": ["Default"]}"#.into());
     let a = r.api.dispatch(
         "device.export",
-        Some(&json!({"device": "Test Stick", "path": DEST, "modes": ["Default"], "overwrite": true})),
+        Some(
+            &json!({"device": "Test Stick", "path": DEST, "modes": ["Default"], "overwrite": true}),
+        ),
     );
     let out = result(&a);
     assert_eq!(out["device"], json!("Test Stick"));
@@ -194,11 +207,16 @@ fn export_waits_for_the_file_and_answers_its_result_with_the_path() {
 fn export_still_running_after_the_wait_says_so_and_status_reads_the_result_later() {
     let r = rig();
     r.fake.busy_looks.store(1_000_000, Ordering::SeqCst);
-    let a = r.api.dispatch("device.export", Some(&json!({"device": "Test Stick", "path": DEST})));
+    let a = r.api.dispatch(
+        "device.export",
+        Some(&json!({"device": "Test Stick", "path": DEST})),
+    );
     assert_eq!(result(&a)["running"], json!(true));
     r.fake.busy_looks.store(0, Ordering::SeqCst);
     *r.fake.result.lock().unwrap() = Some(r#"{"ok": true}"#.into());
-    let s = r.api.dispatch("device.export", Some(&json!({"status": true})));
+    let s = r
+        .api
+        .dispatch("device.export", Some(&json!({"status": true})));
     assert_eq!(result(&s)["running"], json!(false));
     assert_eq!(result(&s)["result"]["ok"], json!(true));
 }
@@ -217,10 +235,19 @@ fn export_refusals_map_to_codes() {
     assert!(ask["error"].as_str().unwrap().contains("overwrite: true"));
     *r.fake.start_answer.lock().unwrap() =
         r#"{"ok": false, "error": "Save the file outside the module folder."}"#.into();
-    assert_eq!(code(&r.api.dispatch("device.export", Some(&args))), "refused");
-    let unknown = r.api.dispatch("device.export", Some(&json!({"device": "Nope", "path": DEST})));
+    assert_eq!(
+        code(&r.api.dispatch("device.export", Some(&args))),
+        "refused"
+    );
+    let unknown = r.api.dispatch(
+        "device.export",
+        Some(&json!({"device": "Nope", "path": DEST})),
+    );
     assert_eq!(code(&unknown), "not_found");
-    let relative = r.api.dispatch("device.export", Some(&json!({"device": "Test Stick", "path": "x.gmap"})));
+    let relative = r.api.dispatch(
+        "device.export",
+        Some(&json!({"device": "Test Stick", "path": "x.gmap"})),
+    );
     assert_eq!(code(&relative), "bad_args");
 }
 
@@ -257,13 +284,20 @@ fn import_with_confirm_imports_and_says_how_to_undo() {
 fn import_is_not_ready_while_a_profile_runs_and_writes_nothing() {
     let r = rig();
     r.running.store(true, Ordering::SeqCst);
-    let a = r.api.dispatch("device.import", Some(&json!({"path": "C:\\p\\x.gmap", "confirm": true})));
+    let a = r.api.dispatch(
+        "device.import",
+        Some(&json!({"path": "C:\\p\\x.gmap", "confirm": true})),
+    );
     assert_eq!(code(&a), "not_ready");
     assert!(!r.fake.did("import"));
     // The rules' own running refusal is not_ready too.
     r.running.store(false, Ordering::SeqCst);
-    *r.fake.import_answer.lock().unwrap() = r#"{"ok": false, "error": "The profile is running."}"#.into();
-    let b = r.api.dispatch("device.import", Some(&json!({"path": "C:\\p\\x.gmap", "confirm": true})));
+    *r.fake.import_answer.lock().unwrap() =
+        r#"{"ok": false, "error": "The profile is running."}"#.into();
+    let b = r.api.dispatch(
+        "device.import",
+        Some(&json!({"path": "C:\\p\\x.gmap", "confirm": true})),
+    );
     assert_eq!(code(&b), "not_ready");
 }
 
@@ -278,16 +312,25 @@ fn import_checks_the_selection_and_maps_a_missing_file_to_not_found() {
     assert!(!r.fake.did("preview_import"));
     *r.fake.import_answer.lock().unwrap() =
         r#"{"ok": false, "error": "The program couldn't find that file. Check the file name and try again."}"#.into();
-    let gone = r.api.dispatch("device.import", Some(&json!({"path": "C:\\none.gmap", "confirm": true})));
+    let gone = r.api.dispatch(
+        "device.import",
+        Some(&json!({"path": "C:\\none.gmap", "confirm": true})),
+    );
     assert_eq!(code(&gone), "not_found");
 }
 
 #[test]
 fn undo_scope_pack_takes_the_import_back_or_asks_for_force() {
     let fake = Fake::new();
-    assert_eq!(undo_over(&*fake, false, false).unwrap_err().code, Code::Refused);
+    assert_eq!(
+        undo_over(&*fake, false, false).unwrap_err().code,
+        Code::Refused
+    );
     fake.can_undo.store(true, Ordering::SeqCst);
-    assert_eq!(undo_over(&*fake, true, false).unwrap_err().code, Code::NotReady);
+    assert_eq!(
+        undo_over(&*fake, true, false).unwrap_err().code,
+        Code::NotReady
+    );
     let done = undo_over(&*fake, false, false).unwrap();
     assert_eq!(done["scope"], json!("pack"));
     assert!(done["text"].as_str().unwrap().contains("back"));

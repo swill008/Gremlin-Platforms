@@ -46,7 +46,8 @@ pub(super) fn register(api: &ControlApi, world: &Arc<World>) {
         CallSpec::new("The open profile's scripts and their variables.")
             .arg(
                 "wait_started",
-                Arg::new(ArgType::Bool).help("Wait (up to 5 s) for scripts that are still starting."),
+                Arg::new(ArgType::Bool)
+                    .help("Wait (up to 5 s) for scripts that are still starting."),
             )
             .reads(),
         scripts_list,
@@ -107,7 +108,10 @@ fn settings_json(
         .vjoy_initial_values
         .iter()
         .map(|(vid, axes)| {
-            let axes: Map<String, Value> = axes.iter().map(|(a, v)| (a.to_string(), json!(v))).collect();
+            let axes: Map<String, Value> = axes
+                .iter()
+                .map(|(a, v)| (a.to_string(), json!(v)))
+                .collect();
             (vid.to_string(), Value::Object(axes))
         })
         .collect();
@@ -127,7 +131,12 @@ fn settings_now(w: &World) -> Result<Value, CallError> {
     // The program's answers are asked with the profile let go.
     let (options, devices) = ((w.options_macro_delay)(), (w.vjoy_axes)());
     with_model(w, |m| {
-        Ok(settings_json(options, devices, m.settings(), &m.mode_names()))
+        Ok(settings_json(
+            options,
+            devices,
+            m.settings(),
+            &m.mode_names(),
+        ))
     })
 }
 
@@ -144,7 +153,8 @@ fn apply_set(
     model: &ProfileModel,
     set: &Map<String, Value>,
     after: &mut Settings,
-) -> Result<Vec<String>, CallError> {    let mut clamped = Vec::new();
+) -> Result<Vec<String>, CallError> {
+    let mut clamped = Vec::new();
     for (key, value) in set {
         match key.as_str() {
             "startup_mode" => {
@@ -349,7 +359,11 @@ fn settable(class: Class) -> bool {
     )
 }
 
-fn script_json(list: &gremlin_core::script_list::ScriptList, index: usize, view: &ScriptView) -> Value {
+fn script_json(
+    list: &gremlin_core::script_list::ScriptList,
+    index: usize,
+    view: &ScriptView,
+) -> Value {
     json!({
         "index": index,
         "name": view.name,
@@ -404,7 +418,9 @@ fn find_script(
         hits.retain(|(_, v)| v.name == name);
     }
     match hits.len() {
-        0 => Err(not_found(format!("The profile has no script '{path}' with that name."))),
+        0 => Err(not_found(format!(
+            "The profile has no script '{path}' with that name."
+        ))),
         1 => Ok(hits.remove(0)),
         _ => Err(bad(format!(
             "'{path}' is in the profile more than once: add the script's name."
@@ -538,7 +554,11 @@ fn scripts_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError>
             .class(handle)
             .ok_or_else(|| not_found(format!("The variable '{name}' is gone.")))?;
         let options = list.options(handle).unwrap_or_default();
-        plan.push((handle, name.clone(), script_value_of(class, value, name, &options, &modes)?));
+        plan.push((
+            handle,
+            name.clone(),
+            script_value_of(class, value, name, &options, &modes)?,
+        ));
     }
     let mut changed: Vec<Value> = Vec::new();
     let mut done: Vec<(Handle, Option<ScriptValue>)> = Vec::new();
@@ -618,10 +638,14 @@ fn scripts_remove(
     let (_, view) = find_script(list, spec)?;
     need_confirm(
         args,
-        &format!("Removing the script '{}' drops its saved variable values", view.name),
+        &format!(
+            "Removing the script '{}' drops its saved variable values",
+            view.name
+        ),
     )?;
     scripts_edit_check(w)?;
-    list.remove_script(&view.path, &view.name).map_err(|e| py_fail(&e))?;
+    list.remove_script(&view.path, &view.name)
+        .map_err(|e| py_fail(&e))?;
     w.open.announce();
     ::log::info!(target: "system", "API: script '{}' removed", view.name);
     Ok(json!({

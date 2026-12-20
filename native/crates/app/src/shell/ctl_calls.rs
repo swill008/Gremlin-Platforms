@@ -305,7 +305,7 @@ fn seconds_arg(help: &str) -> Arg {
 
 /// Control API batch 1's calls (13): program, events, waits, batch, log markers.
 fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
-    use gremlin_core::control::{BATCH_CALL, BATCH_MAX, LONG_TIMEOUT};
+    use gremlin_core::control::{BATCH_MAX, LONG_TIMEOUT};
     let add = |name: &str,
                spec: CallSpec,
                work: fn(&Parts, &Map<String, Value>) -> Result<Value, CallError>| {
@@ -546,8 +546,9 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
 
     // api.batch.
     let weak = Arc::downgrade(api);
+    // The literal (`BATCH_CALL`) so the control API guard reads the name from this file.
     api.register(
-        BATCH_CALL,
+        "api.batch",
         CallSpec::new(&format!(
             "Runs up to {BATCH_MAX} calls in order with no other caller in between \
              {{calls: [{{call, args}}], stop_on_error?}}: results, failed_at."

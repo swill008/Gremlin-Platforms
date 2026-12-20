@@ -78,9 +78,17 @@ type WriteFile = Arc<dyn Fn(&Path, &[u8]) -> Result<(), String> + Send + Sync>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ModeOp {
     /// A new top-level mode, then moved under `parent` (a second Manage Modes step).
-    Add { name: String, parent: Option<String> },
-    Rename { old: String, new: String },
-    Remove { name: String },
+    Add {
+        name: String,
+        parent: Option<String>,
+    },
+    Rename {
+        old: String,
+        new: String,
+    },
+    Remove {
+        name: String,
+    },
 }
 
 /// Makes a mode edit as Manage Modes does (`ModeHierarchy`): the Undo step, the running mode,

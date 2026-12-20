@@ -125,7 +125,9 @@ impl PackPort for ProgramPack {
     }
 
     fn peek_size(&self, name: &str, guid: &str, options: &str) -> Result<String, String> {
-        rules()?.peek_pack_size(name, guid, options).map_err(|e| e.0)
+        rules()?
+            .peek_pack_size(name, guid, options)
+            .map_err(|e| e.0)
     }
 
     fn start_export(&self, name: &str, dest: &str, options: &str) -> Result<String, String> {
@@ -260,7 +262,10 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
 // --- helpers -----------------------------------------------------------------------------------
 
 fn text_arg<'a>(args: &'a Map<String, Value>, name: &str) -> &'a str {
-    args.get(name).and_then(Value::as_str).unwrap_or_default().trim()
+    args.get(name)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim()
 }
 
 fn flag(args: &Map<String, Value>, name: &str) -> bool {
@@ -556,9 +561,8 @@ fn device_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallErro
     if (w.running)() {
         return Err(not_ready("The profile is running. Stop it first."));
     }
-    let done = gremlin_core::history::made_by("api", || {
-        parsed(w.port.import(path, device, &selection))
-    })?;
+    let done =
+        gremlin_core::history::made_by("api", || parsed(w.port.import(path, device, &selection)))?;
     if done["ok"] != json!(true) {
         return Err(refused_by(&done));
     }

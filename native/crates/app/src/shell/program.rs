@@ -1376,6 +1376,9 @@ impl Program for AppProgram {
                         &self.version,
                         self.user_folder.clone(),
                         self.user_profile.clone(),
+                        self.test_mode(),
+                    ),
+                );
                 // Control API batch 2: devices, claims, calibration, HidHide state, Screen
                 // Saver Mode.
                 super::device_calls::register(

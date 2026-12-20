@@ -24,17 +24,16 @@ fn register_one(config: &Config, name: &str, value: Setting, expose: bool) {
         Setting::Int(_) => PropertyType::Int,
         _ => PropertyType::String,
     };
+    // An Int setting needs its range, as every program Int does.
+    let range = match &value {
+        Setting::Int(_) => serde_json::json!({"min": 0, "max": 100})
+            .as_object()
+            .cloned()
+            .unwrap_or_default(),
+        _ => Map::new(),
+    };
     config
-        .register(
-            "global",
-            "general",
-            name,
-            kind,
-            value,
-            "",
-            Map::new(),
-            expose,
-        )
+        .register("global", "general", name, kind, value, "", range, expose)
         .unwrap();
 }
 
