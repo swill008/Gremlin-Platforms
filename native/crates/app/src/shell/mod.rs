@@ -31,6 +31,8 @@ pub(crate) mod live_calls; // CTL-LIVE (control API batch 1): vjoy.read, inputs.
 #[cfg(feature = "qt")]
 pub(crate) mod info_calls; // control API batch 1: health, history, search, library, modules, settings, drivers, OSC
 #[cfg(feature = "qt")]
+pub(crate) mod data_calls; // control API batch 1: profile, bindings, modes and Undo calls
+#[cfg(feature = "qt")]
 pub(crate) mod profile_calls; // J3: the control API's `state` and `profile.load` over the main window
 #[cfg(feature = "qt")]
 pub(crate) mod program; // J3: the shell's Program over the real pieces

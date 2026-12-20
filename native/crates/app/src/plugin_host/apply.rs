@@ -23,7 +23,6 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::action_write::{first_property, property_node};
 use gremlin_core::binding_summary::{action_name, binding_note};
 use gremlin_core::event::InputType;
 use gremlin_core::library_profiles::OpenProfile;
@@ -33,13 +32,18 @@ use gremlin_core::plugins::{
     PreviewAnswer,
 };
 use gremlin_core::profile_model::{
-    default_virtual_button, CreateEnv, InputKey, InputSnapshot, ItemRef, ProfileModel,
+    default_virtual_button, CreateEnv, InputKey, InputSnapshot, ProfileModel,
 };
 use gremlin_core::profile_xml::{Element, Node};
 use gremlin_core::references::type_number;
 use gremlin_core::sync::lock;
 use gremlin_core::usages::walk_actions;
 use serde_json::{json, Map, Value};
+
+use crate::binding_builder::{
+    build, drop_property, property_text, set_property, write_keys, NewAction, NewBinding,
+};
+pub(crate) use crate::binding_builder::{NO_PROFILE, PANE_ON_INPUT, PANE_OPEN, RUNNING};
 
 /// The root's property holding the link (CONTRACT section 4).
 pub(crate) const LINK_PROPERTY: &str = "plugin-command";
@@ -48,13 +52,6 @@ pub(crate) const HAT_DIRECTION_PROPERTY: &str = "vjoy-hat-direction";
 /// Map to vJoy, axis output in Absolute mode from a button (05 S186).
 pub(crate) const BUTTON_END_PROPERTY: &str = "axis-button-end";
 
-pub(crate) const RUNNING: &str =
-    "The profile is running. Stop it first: nothing in it can change while it runs.";
-pub(crate) const PANE_OPEN: &str =
-    "The action editor has changes not applied yet. Apply or discard them first.";
-pub(crate) const PANE_ON_INPUT: &str =
-    "This control's actions are open in the action editor. Close it first.";
-pub(crate) const NO_PROFILE: &str = "No profile is open.";
 pub(crate) const NOTHING_TO_UNDO: &str = "There is nothing of this plugin's to undo.";
 pub(crate) const OTHER_PROFILE: &str =
     "Another profile is open now; the plugin's changes can't be undone in it.";
@@ -723,112 +720,20 @@ fn does_now(model: &ProfileModel, key: &InputKey) -> String {
     parts.join("; ")
 }
 
-/// Puts `text` into the property `name` (made with its type when missing).
-fn set_property(action: &mut Element, name: &str, xml_type: &str, text: &str) {
-    for node in &mut action.children {
-        let Node::Element(p) = node else { continue };
-        if p.tag != "property" || p.child("name").and_then(Element::text).as_deref() != Some(name) {
-            continue;
-        }
-        for inner in &mut p.children {
-            if let Node::Element(v) = inner {
-                if v.tag == "value" {
-                    v.set_text(text);
-                    return;
-                }
-            }
-        }
-        p.children
-            .push(Node::Element(Element::with_text("value", text)));
-        return;
-    }
-    action
-        .children
-        .push(Node::Element(property_node(xml_type, name, text)));
-}
-
-/// Takes the property `name` away.
-fn drop_property(action: &mut Element, name: &str) {
-    action.children.retain(|node| match node {
-        Node::Element(p) => {
-            p.tag != "property" || p.child("name").and_then(Element::text).as_deref() != Some(name)
-        }
-        Node::Text(_) => true,
-    });
-}
-
-/// A property's text, None when it isn't there.
-fn property_text(action: &Element, name: &str) -> Option<String> {
-    first_property(action, name)
-        .and_then(|p| p.child("value"))
-        .map(|v| v.text().unwrap_or_default())
-}
-
-fn py_bool(value: bool) -> &'static str {
-    if value {
-        "True"
-    } else {
-        "False"
-    }
-}
-
-/// Makes the binding in the model (the profile's lock is held by the caller).
+/// Makes the binding in the model (the profile's lock is held by the caller), through the
+/// one binding builder the control API's `bindings.add` uses too.
 fn make(model: &mut ProfileModel, request: &BindingRequest, plan: &Plan) -> Result<(), String> {
-    let key = &plan.key;
-    if request.replace {
-        let roots: Vec<String> = model
-            .input(key)
-            .map(|i| i.bindings.iter().map(|b| b.root_action.clone()).collect())
-            .unwrap_or_default();
-        for index in (0..roots.len()).rev() {
-            model
-                .remove_binding(key, index)
-                .map_err(|e| e.to_string())?;
-        }
-        model.release(&roots);
-    }
-    let root = model.add_binding(key);
-    if root.is_empty() {
-        return Err(RUNNING.to_owned());
-    }
-    let index = model
-        .input(key)
-        .map_or(0, |i| i.bindings.len().saturating_sub(1));
-    if plan.behavior != key.input_type {
-        model
-            .set_behavior(key, index, plan.behavior)
-            .map_err(|e| e.to_string())?;
-    }
-    if let Some(vb) = &plan.virtual_button {
-        model
-            .set_virtual_button(key, index, vb.clone())
-            .map_err(|e| e.to_string())?;
-    }
-    let item = ItemRef::Input(key.clone());
+    let mut actions = Vec::new();
     for action in &request.actions {
-        let id = match action {
+        actions.push(match action {
             ActionRequest::MapToKeyboard { keys } => {
-                let env = CreateEnv::default();
-                let id = model
-                    .create_action("map-to-keyboard", plan.behavior, Some(&item), false, &env)
-                    .ok_or("Map to Keyboard could not be made.")?;
-                model.edit_action_unnoted(&id, |a| {
-                    for (at, k) in keys.iter().enumerate() {
-                        let mut input = Element::new("input");
-                        input.children.push(Node::Element(property_node(
-                            "int",
-                            "scan-code",
-                            &k.scan_code.to_string(),
-                        )));
-                        input.children.push(Node::Element(property_node(
-                            "bool",
-                            "is-extended",
-                            py_bool(k.extended),
-                        )));
-                        a.children.insert(at, Node::Element(input));
-                    }
-                });
-                id
+                let keys: Vec<(u16, bool)> =
+                    keys.iter().map(|k| (k.scan_code, k.extended)).collect();
+                NewAction {
+                    tag: "map-to-keyboard".to_owned(),
+                    env: CreateEnv::default(),
+                    fill: Box::new(move |a: &mut Element| write_keys(a, &keys)),
+                }
             }
             ActionRequest::MapToVjoy {
                 vjoy,
@@ -837,57 +742,70 @@ fn make(model: &mut ProfileModel, request: &BindingRequest, plan: &Plan) -> Resu
                 direction,
                 button_end,
             } => {
-                let env = CreateEnv {
-                    vjoy_first: Some((i64::from(*vjoy), Some(i64::from(*id)))),
-                    ..CreateEnv::default()
-                };
-                let made = model
-                    .create_action("map-to-vjoy", plan.behavior, Some(&item), false, &env)
-                    .ok_or("Map to vJoy could not be made.")?;
-                model.edit_action_unnoted(&made, |a| {
-                    set_property(a, "vjoy-device-id", "int", &vjoy.to_string());
-                    set_property(a, "vjoy-input-id", "int", &id.to_string());
-                    set_property(
-                        a,
-                        "vjoy-input-type",
-                        "input_type",
-                        input_type_of(*kind).name(),
-                    );
-                    for name in ["button-inverted", "axis-mode", "axis-scaling"] {
-                        drop_property(a, name);
-                    }
-                    match kind {
-                        ControlKind::Button => set_property(a, "button-inverted", "bool", "False"),
-                        ControlKind::Axis => {
-                            set_property(a, "axis-mode", "axis_mode", "absolute");
-                            set_property(a, "axis-scaling", "float", "1.0");
-                            if let Some(end) = button_end {
-                                set_property(a, BUTTON_END_PROPERTY, "string", end.name());
+                let (vjoy, kind, id, direction, button_end) =
+                    (*vjoy, *kind, *id, *direction, *button_end);
+                NewAction {
+                    tag: "map-to-vjoy".to_owned(),
+                    env: CreateEnv {
+                        vjoy_first: Some((i64::from(vjoy), Some(i64::from(id)))),
+                        ..CreateEnv::default()
+                    },
+                    fill: Box::new(move |a: &mut Element| {
+                        set_property(a, "vjoy-device-id", "int", &vjoy.to_string());
+                        set_property(a, "vjoy-input-id", "int", &id.to_string());
+                        set_property(
+                            a,
+                            "vjoy-input-type",
+                            "input_type",
+                            input_type_of(kind).name(),
+                        );
+                        for name in ["button-inverted", "axis-mode", "axis-scaling"] {
+                            drop_property(a, name);
+                        }
+                        match kind {
+                            ControlKind::Button => {
+                                set_property(a, "button-inverted", "bool", "False");
+                            }
+                            ControlKind::Axis => {
+                                set_property(a, "axis-mode", "axis_mode", "absolute");
+                                set_property(a, "axis-scaling", "float", "1.0");
+                                if let Some(end) = button_end {
+                                    set_property(a, BUTTON_END_PROPERTY, "string", end.name());
+                                }
+                            }
+                            ControlKind::Hat => {
+                                if let Some(direction) = direction {
+                                    set_property(
+                                        a,
+                                        HAT_DIRECTION_PROPERTY,
+                                        "string",
+                                        direction.name(),
+                                    );
+                                }
                             }
                         }
-                        ControlKind::Hat => {
-                            if let Some(direction) = direction {
-                                set_property(a, HAT_DIRECTION_PROPERTY, "string", direction.name());
-                            }
-                        }
-                    }
-                });
-                made
+                    }),
+                }
             }
-        };
-        model
-            .insert_action(&root, "actions", None, &id)
-            .map_err(|e| e.to_string())?;
+        });
     }
-    let link = request.link.property_value();
-    let note = request.note.clone();
-    model.edit_action(&root, |a| {
-        if !note.is_empty() {
-            set_property(a, "action-label", "string", &note);
-        }
-        set_property(a, LINK_PROPERTY, "string", &link);
-    });
-    Ok(())
+    build(
+        model,
+        NewBinding {
+            key: plan.key.clone(),
+            behavior: plan.behavior,
+            virtual_button: plan.virtual_button.clone(),
+            replace: request.replace,
+            actions,
+            note: request.note.clone(),
+            root_properties: vec![(
+                LINK_PROPERTY.to_owned(),
+                "string".to_owned(),
+                request.link.property_value(),
+            )],
+        },
+    )
+    .map(|_| ())
 }
 
 /// The linked bindings of `command` taken out of the model, with the step that puts them back.

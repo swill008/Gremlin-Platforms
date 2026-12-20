@@ -31,8 +31,8 @@ pub(crate) trait Window: Send + Sync {
     fn call(&self, name: &str, args: &Value) -> Result<Value, CallError>;
 }
 
-/// The `Backend` object at an address.
-struct BackendObject(usize);
+/// The `Backend` object at an address (`data_calls` asks it too).
+pub(crate) struct BackendObject(pub(crate) usize);
 
 impl Window for BackendObject {
     fn call(&self, name: &str, args: &Value) -> Result<Value, CallError> {
