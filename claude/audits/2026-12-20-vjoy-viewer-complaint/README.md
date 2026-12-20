@@ -433,6 +433,10 @@ and the Slider 1 target are drawn to show the idea.
     its output's kind, reads the right vJoy value, and draws the partner for that
     kind (a small axis bar for a button sent to an axis, picture 15; a chip for an
     axis sent to a button). b) Fix the reading only, partner as text.
+    c) (raised by the user 2026-12-20: "can we show the axis in the main view? for
+    add the slider 1 and 2 in the view?") Every vJoy axis that is sent to gets a
+    full row under Mapped axes, whatever the input: "B7 → vJoy 3 Sl2" with
+    full-length bars, and the button's chip names its axis ("7 | Sl2"); picture 16.
 
 ### What to ask the person for
 
