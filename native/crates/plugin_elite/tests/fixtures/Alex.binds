@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Root PresetName="Alex Mining" MajorVersion="4" MinorVersion="2">
+  <KeyboardLayout>en-US</KeyboardLayout>
+  <!-- an imported file: a VKB stick by its 8 hex digits, a Warthog by name, their vJoy -->
+  <YawLeftButton>
+    <Primary Device="231D0200" Key="Joy_12" />
+    <Secondary Device="Keyboard" Key="Key_A" />
+  </YawLeftButton>
+  <ToggleCargoScoop>
+    <Primary Device="231D0200" Key="Joy_5" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </ToggleCargoScoop>
+  <LandingGearToggle>
+    <Primary Device="Keyboard" Key="Key_G" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </LandingGearToggle>
+  <CycleNextTarget>
+    <Primary Device="ThrustMasterWarthogJoystick" Key="Joy_POV1Up" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </CycleNextTarget>
+  <FireChaffLauncher>
+    <Primary Device="vJoy" DeviceIndex="0" Key="Joy_3" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </FireChaffLauncher>
+  <YawAxisRaw>
+    <Binding Device="ThrustMasterWarthogJoystick" Key="Joy_XAxis" />
+    <Inverted Value="0" />
+    <Deadzone Value="0.00000000" />
+  </YawAxisRaw>
+  <HumanoidForwardButton>
+    <Primary Device="Keyboard" Key="Key_W" />
+    <Secondary Device="{NoDevice}" Key="" />
+  </HumanoidForwardButton>
+</Root>

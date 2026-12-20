@@ -98,16 +98,17 @@ impl Plan {
     }
 }
 
-/// What a vJoy key name of the game's file means.
+/// What a joystick key name of the game's file means (vJoy and physical sticks use the same names).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum VControl {
+pub enum JoyControl {
     Button(u32),
     Hat(u32, &'static str),
     Half(u32, &'static str),
     Axis(u32),
 }
 
-fn axis_number(name: &str) -> Option<u32> {
+/// `XAxis` .. `VAxis` -> 1 .. 8.
+pub fn axis_number(name: &str) -> Option<u32> {
     match name {
         "XAxis" => Some(1),
         "YAxis" => Some(2),
@@ -121,7 +122,8 @@ fn axis_number(name: &str) -> Option<u32> {
     }
 }
 
-fn parse_vjoy_key(key: &str) -> Option<VControl> {
+/// `Joy_5`, `Joy_POV1Up`, `Joy_XAxis`, `Pos_Joy_RXAxis` -> what it is; None for any other name.
+pub fn parse_joy_key(key: &str) -> Option<JoyControl> {
     let (half, rest) = if let Some(r) = key.strip_prefix("Pos_") {
         (Some("upper"), r)
     } else if let Some(r) = key.strip_prefix("Neg_") {
@@ -146,19 +148,19 @@ fn parse_vjoy_key(key: &str) -> Option<VControl> {
             "Left" => "west",
             _ => return None,
         };
-        return Some(VControl::Hat(n, direction));
+        return Some(JoyControl::Hat(n, direction));
     }
     if let Some(n) = axis_number(tail) {
         return Some(match half {
-            Some(end) => VControl::Half(n, end),
-            None => VControl::Axis(n),
+            Some(end) => JoyControl::Half(n, end),
+            None => JoyControl::Axis(n),
         });
     }
     if half.is_some() {
         return None;
     }
     let id = tail.parse::<u32>().ok().filter(|n| (1..=128).contains(n))?;
-    Some(VControl::Button(id))
+    Some(JoyControl::Button(id))
 }
 
 fn device_text(c: &Control) -> String {
@@ -200,8 +202,8 @@ fn one_key(name: &str) -> Result<Step, String> {
 fn plan_vjoy(slot: &Slot, axis_slot: bool, order: &VjoyOrder) -> Result<(Need, Vec<Step>), String> {
     let mut steps = Vec::new();
     for m in &slot.modifiers {
-        let id = match (m.device.as_str(), parse_vjoy_key(&m.key)) {
-            ("vJoy", Some(VControl::Button(id))) => Some(id),
+        let id = match (m.device.as_str(), parse_joy_key(&m.key)) {
+            ("vJoy", Some(JoyControl::Button(id))) => Some(id),
             _ => None,
         };
         let Some(id) = id else {
@@ -216,18 +218,18 @@ fn plan_vjoy(slot: &Slot, axis_slot: bool, order: &VjoyOrder) -> Result<(Need, V
         });
     }
     let vjoy = order.vjoy_for(slot.control.device_index);
-    let Some(control) = parse_vjoy_key(&slot.control.key) else {
+    let Some(control) = parse_joy_key(&slot.control.key) else {
         return Err(format!(
             "Gremlin does not know the vJoy control {} from the game's file.",
             slot.control.key
         ));
     };
     let need = match control {
-        VControl::Button(id) => {
+        JoyControl::Button(id) => {
             steps.push(Step::Button { vjoy, id });
             Need::Button
         }
-        VControl::Hat(id, direction) => {
+        JoyControl::Hat(id, direction) => {
             steps.push(Step::Hat {
                 vjoy,
                 id,
@@ -235,7 +237,7 @@ fn plan_vjoy(slot: &Slot, axis_slot: bool, order: &VjoyOrder) -> Result<(Need, V
             });
             Need::Button
         }
-        VControl::Half(id, end) => {
+        JoyControl::Half(id, end) => {
             steps.push(Step::Axis {
                 vjoy,
                 id,
@@ -243,7 +245,7 @@ fn plan_vjoy(slot: &Slot, axis_slot: bool, order: &VjoyOrder) -> Result<(Need, V
             });
             Need::Button
         }
-        VControl::Axis(id) => {
+        JoyControl::Axis(id) => {
             if !axis_slot {
                 return Err(
                     "A button command is bound to a whole axis; Gremlin can't send that."
@@ -261,7 +263,8 @@ fn plan_vjoy(slot: &Slot, axis_slot: bool, order: &VjoyOrder) -> Result<(Need, V
     Ok((need, steps))
 }
 
-fn plan_slot(slot: &Slot, name: &'static str, order: &VjoyOrder) -> Result<Plan, String> {
+/// The plan for one slot of a command (`name` = "primary", "secondary" or "binding").
+pub fn plan_slot(slot: &Slot, name: &'static str, order: &VjoyOrder) -> Result<Plan, String> {
     let axis_slot = name == "binding";
     match slot.control.device.as_str() {
         "Keyboard" => Ok(Plan {
@@ -312,11 +315,11 @@ pub fn control_text(c: &Control, order: &VjoyOrder) -> String {
         "Keyboard" => keys::display_name(&c.key),
         "vJoy" => {
             let vjoy = order.vjoy_for(c.device_index);
-            match parse_vjoy_key(&c.key) {
-                Some(VControl::Button(id)) => format!("vJoy {vjoy} Button {id}"),
-                Some(VControl::Hat(id, d)) => format!("vJoy {vjoy} Hat {id} {d}"),
-                Some(VControl::Half(id, end)) => format!("vJoy {vjoy} Axis {id} ({end} half)"),
-                Some(VControl::Axis(id)) => format!("vJoy {vjoy} Axis {id}"),
+            match parse_joy_key(&c.key) {
+                Some(JoyControl::Button(id)) => format!("vJoy {vjoy} Button {id}"),
+                Some(JoyControl::Hat(id, d)) => format!("vJoy {vjoy} Hat {id} {d}"),
+                Some(JoyControl::Half(id, end)) => format!("vJoy {vjoy} Axis {id} ({end} half)"),
+                Some(JoyControl::Axis(id)) => format!("vJoy {vjoy} Axis {id}"),
                 None => format!("vJoy {vjoy} {}", c.key),
             }
         }
@@ -381,4 +384,15 @@ pub fn describe_actions(actions: &[Value]) -> String {
         }
     }
     parts.join("; ")
+}
+
+/// A stick control without its device: "Button 12", "Hat 1 north", "Axis 1", "Axis 4 (upper half)".
+pub fn joy_text(key: &str) -> String {
+    match parse_joy_key(key) {
+        Some(JoyControl::Button(id)) => format!("Button {id}"),
+        Some(JoyControl::Hat(id, d)) => format!("Hat {id} {d}"),
+        Some(JoyControl::Half(id, end)) => format!("Axis {id} ({end} half)"),
+        Some(JoyControl::Axis(id)) => format!("Axis {id}"),
+        None => crate::util::spaced(key),
+    }
 }
