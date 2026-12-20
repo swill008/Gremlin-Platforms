@@ -89,6 +89,14 @@ impl ViewerWorld for ProgramViewerWorld {
         self.running()
     }
 
+    fn run_mode(&self) -> String {
+        self.engine
+            .upgrade()
+            .filter(|e| e.run_active())
+            .map(|e| e.run_mode())
+            .unwrap_or_default()
+    }
+
     /// `threads.assert_main(what)`: off the main thread Python logs a warning, once for each
     /// `what` (it raises only under the test guards); nothing is raised here.
     fn assert_main(&self, what: &str) -> Option<String> {

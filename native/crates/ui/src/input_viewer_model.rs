@@ -261,6 +261,14 @@ pub mod qobject {
         #[qinvokable]
         fn vjoy_button_value(self: &PairLiveThrottle, vjoy_guid: &QString, identifier: i32) -> f64;
 
+        /// A stick hat's direction for the hats row (03 S156; `hat_code`: 0 centre).
+        #[qinvokable]
+        fn hat_direction(self: &PairLiveThrottle, identifier: i32) -> f64;
+
+        /// A vJoy hat's direction for the hats row (03 S156; `hat_code`: 0 centre).
+        #[qinvokable]
+        fn vjoy_hat_direction(self: &PairLiveThrottle, vjoy_guid: &QString, identifier: i32) -> f64;
+
         /// Python's `_refresh_vjoy_ids` slot: the vJoy devices the wires send to, again.
         #[qinvokable]
         #[cxx_name = "_refreshVjoyIds"]
@@ -845,6 +853,20 @@ impl qobject::PairLiveThrottle {
         gremlin_core::trace_response::timed("dev.live_value", || {
             pair(&self.live, |s| {
                 s.vjoy_button_value(&vjoy_guid.to_string(), i64::from(identifier))
+            })
+        })
+    }
+
+    fn hat_direction(&self, identifier: i32) -> f64 {
+        gremlin_core::trace_response::timed("dev.live_value", || {
+            pair(&self.live, |s| s.hat_direction(i64::from(identifier)))
+        })
+    }
+
+    fn vjoy_hat_direction(&self, vjoy_guid: &QString, identifier: i32) -> f64 {
+        gremlin_core::trace_response::timed("dev.live_value", || {
+            pair(&self.live, |s| {
+                s.vjoy_hat_direction(&vjoy_guid.to_string(), i64::from(identifier))
             })
         })
     }

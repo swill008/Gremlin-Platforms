@@ -27,9 +27,13 @@ ColumnLayout {
     readonly property ModulePairAxisModel _axes: ModulePairAxisModel {}
     readonly property ModulePairButtonModel _buttons: ModulePairButtonModel {}
     readonly property PairLiveThrottle _live: PairLiveThrottle {}
+    // The one mode object every window shares (04 S102): the header's badge and the rows
+    // follow its mode (03 S154).
+    readonly property ModeNotice _notice: ModeNotice {}
 
     property int axisStamp: _live && _live.axisStamp !== undefined ? _live.axisStamp : (_live ? _live.stamp : 0)
     property int buttonStamp: _live && _live.buttonStamp !== undefined ? _live.buttonStamp : (_live ? _live.stamp : 0)
+    property int hatStamp: _live && _live.hatStamp !== undefined ? _live.hatStamp : (_live ? _live.stamp : 0)
     property bool pairActive: backend && backend.gremlinActive
     // A press shorter than a redraw still lights its chip this long (ms).
     readonly property int minimumVisibleMs: 100
@@ -51,6 +55,60 @@ ColumnLayout {
     }
     readonly property real inputNameWidth: _columnWidth(Style.dp(28), "inputNameImplicit")
     readonly property real outputNameWidth: _columnWidth(Style.dp(88), "outputNameImplicit")
+
+    // A hat's direction as a 3 x 3 grid of dots (03 S156). `code` is the backend's
+    // direction code (0 centre; 5 "off centre, direction not known"); a quick tap still shows
+    // for `holdMs`.
+    component HatDots: Grid {
+        id: _dots
+        property real code: 0
+        property color onColor: Style.ok
+        property int holdMs: 100
+        property real _last: 0
+        onCodeChanged: if (code !== 0) _last = code
+        HeldLight { id: _hatHold; on: _dots.code !== 0; minimumMs: _dots.holdMs }
+        readonly property real shownCode: code !== 0 ? code : (_hatHold.shown ? _last : 0)
+        columns: 3
+        spacing: Style.dp(4)
+        Repeater {
+            model: 9
+            delegate: Rectangle {
+                required property int index
+                // The top row is up (y = 1).
+                readonly property int cell: 1 + (2 - Math.floor(index / 3)) * 3 + (index % 3)
+                width: Style.dp(7)
+                height: Style.dp(7)
+                radius: Style.dp(3.5)
+                color: _dots.shownCode === cell ? _dots.onColor : Style.medColor
+            }
+        }
+    }
+
+    // The axis model holds the Mapped axes rows and the Mapped hats rows (section "axis" /
+    // "hat", 03 S156); how many of each there are.
+    function _sectionCount(rows, section) {
+        var count = 0
+        var seen = _namesTick
+        for (var i = 0; i < rows.count; ++i) {
+            var row = rows.itemAt(i)
+            if (row && row.section === section)
+                count++
+        }
+        return count
+    }
+    readonly property int axisRowCount: _sectionCount(_axisRows, "axis")
+    readonly property int hatRowCount: _sectionCount(_hatRows, "hat")
+
+    // The rows follow the active mode (03 S154): read them again when it changes.
+    Connections {
+        target: _root._notice
+        function onModeNameChanged() { _root._reloadRows() }
+        function onRunningChanged() { _root._reloadRows() }
+    }
+    function _reloadRows() {
+        _axes._reload()
+        _buttons._reload()
+    }
 
     Binding { target: _axes; property: "guid"; value: _root.deviceGuid }
     Binding { target: _axes; property: "deviceName"; value: _root.deviceName }
@@ -100,6 +158,40 @@ ColumnLayout {
             return 0
         return buttonStamp >= 0 ? _live.vjoyButtonValue(g, id) : 0
     }
+    // A hat's direction as the backend codes it: 0 centre, else 1 + (y + 1) * 3 + (x + 1).
+    function hwHat(id) {
+        if (!_live)
+            return 0
+        return hatStamp >= 0 ? _live.hatDirection(id) : 0
+    }
+    function vjHat(g, id) {
+        if (!_live)
+            return 0
+        return hatStamp >= 0 ? _live.vjoyHatDirection(g, id) : 0
+    }
+    // The live value a row's left half reads, by the input's own kind (03 S157): an axis
+    // row that a button makes is full while the button is pressed.
+    function inputLevel(inType, id) {
+        if (inType === 2)
+            return (hwAxis(id) + 1.0) * 0.5
+        if (inType === 4)
+            return hwHat(id) !== 0 ? 1.0 : 0.0
+        return hwButton(id) > 0.5 ? 1.0 : 0.0
+    }
+    // Whether a row's vJoy output is on, by the output's kind (03 S157): a button sent to an
+    // axis reads that axis, an axis sent to a button reads that button; a Change Mode is on
+    // while its button is pressed (S155).
+    function outputOn(outKind, g, outInput, inType, id) {
+        if (outKind === "button")
+            return vjButton(g, outInput) > 0.5
+        if (outKind === "axis")
+            return vjAxis(g, outInput) > 0.5
+        if (outKind === "hat")
+            return vjHat(g, outInput) !== 0
+        if (outKind === "mode")
+            return inputLevel(inType, id) > 0.5
+        return false
+    }
 
     Rectangle {
         Layout.fillWidth: true
@@ -138,6 +230,13 @@ ColumnLayout {
                     text: "Running"
                     color: Style.ok
                     font.pixelSize: Style.dp(13)
+                }
+
+                ModeBadge {
+                    objectName: "vjoyViewerModeBadge"
+                    notice: _root._notice
+                    fontSize: Style.dp(13)
+                    Layout.leftMargin: Style.dp(16)
                 }
 
                 Item { Layout.fillWidth: true }
@@ -189,12 +288,15 @@ ColumnLayout {
             }
 
             JGText {
-                visible: _axes.count === 0
+                visible: _root.axisRowCount === 0
                 text: destEmpty ? "This output claims no axes." : "No axes send to this output."
                 opacity: 0.45
                 font.pixelSize: Style.dp(13)
             }
 
+            // Every vJoy axis an input sends to has a full row (03 S157): the stick's axes,
+            // then a button or hat sent to an axis ("B7 → vJoy 3 S2"). A row that sends
+            // nothing in the active mode stays, dimmed "— in <mode>" (S154).
             Repeater {
                 id: _axisRows
                 model: _axes
@@ -202,14 +304,20 @@ ColumnLayout {
                 onItemRemoved: _root._namesTick++
 
                 delegate: RowLayout {
-                    readonly property real inputNameImplicit: _inputName.implicitWidth
-                    readonly property real outputNameImplicit: _outputName.implicitWidth
+                    readonly property real inputNameImplicit: visible ? _inputName.implicitWidth : 0
+                    readonly property real outputNameImplicit: visible ? _outputName.implicitWidth : 0
                     required property int identifier
                     required property string label
                     required property string vjoyLabel
                     required property string vjoyGuid
                     required property int vjoyInput
                     required property bool destClaimed
+                    required property string section
+                    required property int inType
+                    required property string outKind
+                    required property bool dimmed
+                    objectName: "vjoyViewerAxisRow"
+                    visible: section === "axis"
                     Layout.fillWidth: true
                     spacing: Style.dp(8)
 
@@ -230,15 +338,16 @@ ColumnLayout {
                         Rectangle {
                             height: parent.height
                             radius: Style.dp(2)
-                            width: parent.width * Math.min(1.0, Math.max(0.0, (hwAxis(identifier) + 1.0) * 0.5))
+                            width: parent.width * Math.min(1.0, Math.max(0.0, inputLevel(inType, identifier)))
                             color: Style.ok
                         }
                     }
 
                     Label {
                         id: _outputName
-                        text: vjoyLabel.length ? vjoyLabel : "—"
-                        color: destClaimed ? Style.accent : Style.fgDisabled
+                        objectName: "vjoyViewerAxisOutput"
+                        text: vjoyLabel.length ? vjoyLabel : "\u2014"
+                        color: dimmed ? Style.fgDisabled : (destClaimed ? Style.accent : Style.fgDisabled)
                         Layout.preferredWidth: _root.outputNameWidth
                         font.pixelSize: Style.dp(12)
                     }
@@ -249,14 +358,87 @@ ColumnLayout {
                         radius: Style.dp(2)
                         color: Style.lowColor
 
+                        // An axis output: its bar. A row whose output is a button reads
+                        // that button (S157): the whole bar lights while it is on.
                         Rectangle {
-                            visible: destClaimed
+                            visible: destClaimed && !dimmed
                             height: parent.height
                             radius: Style.dp(2)
-                            width: parent.width * Math.min(1.0, Math.max(0.0, (vjAxis(vjoyGuid, vjoyInput) + 1.0) * 0.5))
+                            width: parent.width * (outKind === "axis"
+                                ? Math.min(1.0, Math.max(0.0, (vjAxis(vjoyGuid, vjoyInput) + 1.0) * 0.5))
+                                : (outputOn(outKind, vjoyGuid, vjoyInput, inType, identifier) ? 1.0 : 0.0))
                             color: Style.live
                         }
                     }
+                }
+            }
+
+            JGText {
+                visible: _root.hatRowCount > 0
+                text: "Mapped hats"
+                opacity: 0.7
+                font.pixelSize: Style.dp(13)
+            }
+
+            // The hats row (03 S156): each hat's own direction and its vJoy hat's, as a
+            // 3 x 3 grid of dots; it follows the active mode like the other rows.
+            Repeater {
+                id: _hatRows
+                model: _axes
+                onItemAdded: _root._namesTick++
+                onItemRemoved: _root._namesTick++
+
+                delegate: RowLayout {
+                    required property int identifier
+                    required property string label
+                    required property string vjoyLabel
+                    required property string vjoyGuid
+                    required property int vjoyInput
+                    required property bool destClaimed
+                    required property string section
+                    required property int inType
+                    required property string outKind
+                    required property bool dimmed
+                    objectName: "vjoyViewerHatRow"
+                    visible: section === "hat"
+                    Layout.fillWidth: true
+                    spacing: Style.dp(8)
+
+                    Label {
+                        text: label
+                        color: Style.foreground
+                        Layout.preferredWidth: _root.inputNameWidth
+                        font.pixelSize: Style.dp(13)
+                    }
+
+                    HatDots {
+                        objectName: "vjoyViewerHatInput"
+                        code: hwHat(identifier)
+                        onColor: Style.ok
+                        holdMs: _root.minimumVisibleMs
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Label {
+                        objectName: "vjoyViewerHatOutput"
+                        text: vjoyLabel.length ? vjoyLabel : "\u2014"
+                        color: dimmed ? Style.fgDisabled : (destClaimed ? Style.accent : Style.fgDisabled)
+                        Layout.preferredWidth: _root.outputNameWidth
+                        font.pixelSize: Style.dp(12)
+                    }
+
+                    HatDots {
+                        // A hat output shows its direction; another kind lights the
+                        // middle dot while it is on.
+                        code: dimmed || !destClaimed ? 0
+                              : (outKind === "hat" ? vjHat(vjoyGuid, vjoyInput)
+                                 : (outputOn(outKind, vjoyGuid, vjoyInput, inType, identifier) ? 5 : 0))
+                        onColor: Style.live
+                        holdMs: _root.minimumVisibleMs
+                    }
+
+                    Item { Layout.fillWidth: true }
                 }
             }
 
@@ -300,9 +482,17 @@ ColumnLayout {
                             required property int vjoyId
                             required property int vjoyInput
                             required property bool destClaimed
+                            required property int inType
+                            required property string outKind
+                            required property string partner
+                            required property bool otherVjoy
+                            required property bool dimmed
 
                             property bool hwOn: hwButton(identifier) > 0.5
-                            property bool vjOn: destClaimed && vjButton(vjoyGuid, vjoyInput) > 0.5
+                            // The output by its own kind (03 S157); a Change Mode is lit while
+                            // its button is pressed (S155); a dimmed chip never is (S154).
+                            property bool vjOn: !dimmed && (outKind === "mode" || destClaimed)
+                                                && outputOn(outKind, vjoyGuid, vjoyInput, inType, identifier)
                             // On, or pressed within the last minimumVisibleMs.
                             readonly property bool hwShown: _hwHold.shown
                             readonly property bool vjShown: _vjHold.shown
@@ -331,6 +521,8 @@ ColumnLayout {
                                 z: 2
                                 anchors.fill: parent
                                 acceptedButtons: Qt.RightButton
+                                // Find uses… searches what sends to a vJoy button.
+                                enabled: outKind === "button"
                                 onClicked: (mouse) => _root.openChipMenu(_chipArea, vjoyId, vjoyInput,
                                                                          vjoyLabel, mouse.x, mouse.y)
                             }
@@ -378,14 +570,21 @@ ColumnLayout {
                                         anchors.centerIn: parent
                                         width: Math.min(implicitWidth, parent.width - Style.dp(4))
                                         elide: Text.ElideRight
-                                        text: destClaimed ? String(vjoyInput) : "—"
-                                        color: vjShown ? Style.onLive : (destClaimed ? Style.foreground : Style.fgDisabled)
-                                        font.pixelSize: Style.dp(11)
+                                        // "30", "S2", "v2 30" (another vJoy, S157), "Extra" or
+                                        // "Previous" (a Change Mode, S155); "—" when dimmed.
+                                        text: dimmed ? "\u2014"
+                                              : (outKind === "mode" || destClaimed ? partner : "\u2014")
+                                        color: vjShown ? Style.onLive
+                                               : (!dimmed && (outKind === "mode" || destClaimed)
+                                                  ? Style.foreground : Style.fgDisabled)
+                                        font.pixelSize: otherVjoy ? Style.dp(10) : Style.dp(11)
                                     }
 
                                     HoverHandler { id: _vjHover }
                                     PointerTip {
-                                        text: destClaimed ? vjoyLabel : "Output not claimed"
+                                        text: dimmed ? vjoyLabel
+                                              : (outKind === "mode" ? "Change Mode: " + partner
+                                                 : (destClaimed ? vjoyLabel : "Output not claimed"))
                                         show: true
                                     }
                                 }

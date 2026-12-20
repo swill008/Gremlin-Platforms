@@ -58,9 +58,45 @@ pub trait ModulePairingPort: PairingPort {
     fn builtin_label(&self, kind: &str, input_type: i64, hid: i64) -> String;
     /// `claim._osc_uid(kind, number)`: the permanent uid of an OSC input, "" for none.
     fn osc_uid(&self, kind: &str, number: i64) -> String;
+    /// The mode of item `index` of the last `items()` answer ("" when modes aren't known:
+    /// every item then counts as the one mode).
+    fn item_mode(&self, _index: usize) -> String {
+        String::new()
+    }
+    /// The mode the viewer follows now: the running mode, else the profile's top mode.
+    fn active_mode(&self) -> String {
+        String::new()
+    }
+    /// `mode` and the modes it inherits from, nearest first (04: the inheritance every page
+    /// uses).
+    fn mode_chain(&self, mode: &str) -> Vec<String> {
+        vec![mode.to_owned()]
+    }
+    /// The partner text of a Change Mode that item `index` runs: its target mode for a
+    /// Switch or Temporary, else the action's word ("Previous", "Unwind", "Cycle"); `None`
+    /// when the item has no Change Mode (03 S155).
+    fn item_change_mode(&self, _index: usize) -> Option<String> {
+        None
+    }
 }
 
-/// One wired input of a source module (`_module_pair_rows`).
+/// What one input does toward vJoy in one mode: its first Map to vJoy, else its Change Mode.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModeTarget {
+    /// The mode of the binding ("" when the port knows no modes).
+    pub mode: String,
+    /// The output's kind: "axis", "button", "hat", or "mode" for a Change Mode.
+    pub out_kind: String,
+    /// The vJoy number (0 for a Change Mode).
+    pub vjoy_id: i64,
+    pub vjoy_input: i64,
+    /// A Change Mode's partner text: its target mode, or "Previous" / "Unwind" / "Cycle".
+    pub word: String,
+}
+
+/// One wired input of a source module, following the active mode (03 S154-S157). The
+/// `vjoy_*` fields and `dest_claimed` are the active mode's target; a row with none there is
+/// `dimmed` and keeps its place.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PairRow {
     pub identifier: i64,
@@ -70,6 +106,22 @@ pub struct PairRow {
     pub vjoy_label: String,
     pub vjoy_guid: String,
     pub dest_claimed: bool,
+    /// The source input's type (2 axis, 3 button, 4 hat): an axis row a button makes reads
+    /// the button's live value.
+    pub in_type: i64,
+    /// The active target's kind ("axis", "button", "hat", "mode"; "" when dimmed): the viewer
+    /// reads the vJoy value of this kind, whatever the input's kind (S157).
+    pub out_kind: String,
+    /// The vJoy the active target is on (0 for a Change Mode or a dimmed row).
+    pub out_vjoy: i64,
+    /// A chip's right half: "30", "S2", "v2 30", "Extra", "Previous"; "—" when dimmed.
+    pub partner: String,
+    /// The output is on another vJoy than the card's usual one (S157: "v2 30").
+    pub other_vjoy: bool,
+    /// Sends nothing in the active mode (S154): shown dimmed, `vjoy_label` "— in <mode>".
+    pub dimmed: bool,
+    /// Every mode's target of this input, in the profile's order.
+    pub targets: Vec<ModeTarget>,
 }
 
 /// A source module with vJoy wires (`module_pairing.device_rows`).
@@ -92,6 +144,13 @@ pub struct ViewerDevice {
     /// Plugged in now (a built-in always is); false for a device with only its module.
     pub connected: bool,
 }
+
+/// A Change Mode's output kind (03 S155).
+pub const OUT_MODE: &str = "mode";
+
+/// What a row that sends nothing in the active mode reads before the mode's name (03 S154,
+/// pictures 13 and 18: "— in Run").
+pub const DIMMED_PREFIX: &str = "\u{2014} in ";
 
 /// What the Device Mapping Editor's list adds to the name of a device that isn't plugged in
 /// (07 S5); the row's `name` stays the device's own.
@@ -215,8 +274,222 @@ fn src_label(
     }
 }
 
+/// One source input with what it does toward vJoy in each mode.
+struct Wired {
+    input_type: i64,
+    identifier: i64,
+    targets: Vec<ModeTarget>,
+}
+
+/// What item `index` (of mode `mode`) does toward vJoy: its first Map to vJoy, else its
+/// Change Mode; `None` for neither.
+fn item_target(
+    port: &dyn ModulePairingPort,
+    index: usize,
+    mode: &str,
+) -> Result<Option<ModeTarget>> {
+    if let Some((target, kind, vinput)) = vjoy_maps(port, index)?.first().cloned() {
+        // Map to vJoy treats keys as buttons.
+        let kind = if kind == 1 { 3 } else { kind };
+        return Ok(Some(ModeTarget {
+            mode: mode.to_owned(),
+            out_kind: kind_of_type(kind).to_owned(),
+            vjoy_id: identifier_of(&target).unwrap_or(0),
+            vjoy_input: vinput,
+            word: String::new(),
+        }));
+    }
+    Ok(port.item_change_mode(index).map(|word| ModeTarget {
+        mode: mode.to_owned(),
+        out_kind: OUT_MODE.to_owned(),
+        vjoy_id: 0,
+        vjoy_input: 0,
+        word,
+    }))
+}
+
+/// Every input of the device that sends to vJoy or changes the mode in any mode, in the
+/// profile's order of first appearance.
+fn wired_inputs(port: &dyn ModulePairingPort, guid: &str) -> Result<Vec<Wired>> {
+    let items = port.items(guid)?;
+    let mut wired: Vec<Wired> = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        let Some(input_type) = item.input_type else {
+            continue;
+        };
+        let Some(identifier) = identifier_of(&item.input_id) else {
+            continue;
+        };
+        let Some(target) = item_target(port, index, &port.item_mode(index))? else {
+            continue;
+        };
+        match wired
+            .iter_mut()
+            .find(|w| w.input_type == input_type && w.identifier == identifier)
+        {
+            Some(found) => found.targets.push(target),
+            None => wired.push(Wired {
+                input_type,
+                identifier,
+                targets: vec![target],
+            }),
+        }
+    }
+    Ok(wired)
+}
+
+/// The target that counts in a mode whose chain (nearest first) is `chain`: the nearest
+/// mode's own binding, else its parent's (04: inheritance).
+pub fn target_in<'a>(targets: &'a [ModeTarget], chain: &[String]) -> Option<&'a ModeTarget> {
+    chain
+        .iter()
+        .find_map(|mode| targets.iter().find(|t| &t.mode == mode))
+}
+
+/// The card's usual vJoy (S157): the vJoy most of its top-mode rows send to; the lower
+/// number on a tie, 0 when none sends.
+pub fn usual_vjoy(rows: &[&[ModeTarget]], top_chain: &[String]) -> i64 {
+    let mut counts: Vec<(i64, usize)> = Vec::new();
+    for targets in rows {
+        let Some(t) = target_in(targets, top_chain) else {
+            continue;
+        };
+        if t.out_kind == OUT_MODE || t.vjoy_id == 0 {
+            continue;
+        }
+        match counts.iter_mut().find(|(id, _)| *id == t.vjoy_id) {
+            Some(entry) => entry.1 += 1,
+            None => counts.push((t.vjoy_id, 1)),
+        }
+    }
+    counts
+        .into_iter()
+        .max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(&a.0)))
+        .map_or(0, |(id, _)| id)
+}
+
+/// A chip's right half for a target (S155, S157).
+fn partner_of(target: &ModeTarget, other: bool) -> String {
+    let plain = match target.out_kind.as_str() {
+        OUT_MODE => return target.word.clone(),
+        "axis" => axis_short(target.vjoy_input),
+        "hat" => format!("H{}", target.vjoy_input),
+        _ => target.vjoy_input.to_string(),
+    };
+    if other {
+        format!("v{} {plain}", target.vjoy_id)
+    } else {
+        plain
+    }
+}
+
+/// What the rows of one card need to know about the modes.
+struct ModeView {
+    /// The active mode's name.
+    active: String,
+    /// The active mode and its parents, nearest first.
+    chain: Vec<String>,
+    /// The card's usual vJoy.
+    usual: i64,
+}
+
+fn mode_view(port: &dyn ModulePairingPort, wired: &[Wired]) -> ModeView {
+    let active = port.active_mode();
+    let chain = port.mode_chain(&active);
+    // The top mode: the end of the active mode's chain (Run in a Run / Power / Extra profile).
+    let top = chain.last().cloned().unwrap_or_default();
+    let top_chain = port.mode_chain(&top);
+    let all: Vec<&[ModeTarget]> = wired.iter().map(|w| w.targets.as_slice()).collect();
+    ModeView {
+        usual: usual_vjoy(&all, &top_chain),
+        active,
+        chain,
+    }
+}
+
+/// One row of an input, as the active mode has it.
+fn pair_row(
+    port: &dyn ModulePairingPort,
+    wired: &Wired,
+    label: String,
+    view: &ModeView,
+    want_kind: Option<&str>,
+) -> Result<PairRow> {
+    let active = target_in(&wired.targets, &view.chain)
+        .filter(|t| want_kind.is_none_or(|k| t.out_kind == k));
+    let mut row = PairRow {
+        identifier: wired.identifier,
+        label,
+        vjoy_id: 0,
+        vjoy_input: 0,
+        vjoy_label: format!("{DIMMED_PREFIX}{}", view.active),
+        vjoy_guid: String::new(),
+        dest_claimed: false,
+        in_type: wired.input_type,
+        out_kind: String::new(),
+        out_vjoy: 0,
+        partner: "\u{2014}".to_owned(),
+        other_vjoy: false,
+        dimmed: true,
+        targets: wired.targets.clone(),
+    };
+    let Some(target) = active else {
+        return Ok(row);
+    };
+    row.dimmed = false;
+    row.out_kind.clone_from(&target.out_kind);
+    if target.out_kind == OUT_MODE {
+        row.vjoy_label.clone_from(&target.word);
+        row.partner.clone_from(&target.word);
+        row.dest_claimed = true;
+        return Ok(row);
+    }
+    let (vjoy_id, vinput) = (target.vjoy_id, target.vjoy_input);
+    let kind = match target.out_kind.as_str() {
+        "axis" => 2,
+        "hat" => 4,
+        _ => 3,
+    };
+    let dest = dest_for_vjoy(port, vjoy_id);
+    let dest_kind = kind_of_type(kind);
+    let dest_claimed = claim_allows(&dest.claim, dest_kind, vinput).unwrap_or(false);
+    let dest_custom = claim_friendly(port, &dest.claim, dest_kind, vinput);
+    // The output's own name when it has one; otherwise the shared short label, which
+    // also says "(not claimed)".
+    row.vjoy_label = if dest_claimed && !dest_custom.is_empty() {
+        dest_custom
+    } else {
+        vjoy_dest_short(port, vjoy_id, kind, vinput).map_err(|r| raised(r.class, &r.text))?
+    };
+    row.vjoy_guid = if dest.guid.is_empty() {
+        port.vjoy_guid(vjoy_id)
+    } else {
+        dest.guid
+    };
+    row.vjoy_id = vjoy_id;
+    row.vjoy_input = vinput;
+    row.dest_claimed = dest_claimed;
+    row.out_vjoy = vjoy_id;
+    row.other_vjoy = view.usual != 0 && vjoy_id != view.usual;
+    row.partner = partner_of(target, row.other_vjoy);
+    Ok(row)
+}
+
+/// The source module's claim and which of its inputs of a kind may be listed (`None`: all;
+/// OSC and the Logical Device need no claim, 03 S90b).
+fn allowed_inputs(src_claim: &Json, guid: &str, input_type: i64) -> Option<Vec<i128>> {
+    if always_forwarded().contains(&guid_key(guid)) {
+        None
+    } else {
+        Some(ids(src_claim, kind_of_type(input_type)))
+    }
+}
+
 /// `_module_pair_rows(guid, device_name, input_type)`: the wired inputs of one kind of a
-/// source module, one row per input, in the profile's order.
+/// source module, one row per input, in the profile's order. Each row shows its target in the
+/// active mode (03 S154; inherited from the parent mode when the mode has none); an input that
+/// sends to vJoy only in other modes keeps its row, dimmed; a Change Mode gets its own row
+/// (S155).
 pub fn module_pair_rows(
     port: &dyn ModulePairingPort,
     guid: &str,
@@ -224,67 +497,76 @@ pub fn module_pair_rows(
     input_type: i64,
 ) -> Result<Vec<PairRow>> {
     let src_claim = claim_of(port.store_read(name, guid).as_ref());
-    // OSC and the Logical Device need no claim (03 S90b): every wired input is listed.
-    // Others list only what their module claims.
-    let allowed: Option<Vec<i128>> = if always_forwarded().contains(&guid_key(guid)) {
-        None
-    } else {
-        let claimed = ids(&src_claim, kind_of_type(input_type));
-        if claimed.is_empty() {
-            return Ok(Vec::new());
-        }
-        Some(claimed)
-    };
+    let allowed = allowed_inputs(&src_claim, guid, input_type);
+    if allowed.as_ref().is_some_and(Vec::is_empty) {
+        return Ok(Vec::new());
+    }
     let src_kind = port.device_kind(guid, name);
-    let items = port.items(guid)?;
+    let wired = wired_inputs(port, guid)?;
+    let view = mode_view(port, &wired);
     let mut rows = Vec::new();
-    let mut seen: HashSet<i64> = HashSet::new();
-    for (index, item) in items.iter().enumerate() {
-        if item.input_type != Some(input_type) {
-            continue;
-        }
-        let Some(identifier) = identifier_of(&item.input_id) else {
-            continue;
-        };
-        if allowed
-            .as_ref()
-            .is_some_and(|a| !a.contains(&i128::from(identifier)))
-            || seen.contains(&identifier)
+    for input in &wired {
+        if input.input_type != input_type
+            || allowed
+                .as_ref()
+                .is_some_and(|a| !a.contains(&i128::from(input.identifier)))
         {
             continue;
         }
-        let maps = vjoy_maps(port, index)?;
-        let Some((target, kind, vinput)) = maps.first().cloned() else {
-            continue;
-        };
-        seen.insert(identifier);
-        let vjoy_id = identifier_of(&target).unwrap_or(0);
-        let dest = dest_for_vjoy(port, vjoy_id);
-        let dest_kind = kind_of_type(kind);
-        let dest_claimed = claim_allows(&dest.claim, dest_kind, vinput).unwrap_or(false);
-        let dest_custom = claim_friendly(port, &dest.claim, dest_kind, vinput);
-        // The output's own name when it has one; otherwise the shared short label, which
-        // also says "(not claimed)".
-        let vjoy_label = if dest_claimed && !dest_custom.is_empty() {
-            dest_custom
-        } else {
-            vjoy_dest_short(port, vjoy_id, kind, vinput).map_err(|r| raised(r.class, &r.text))?
-        };
-        rows.push(PairRow {
-            identifier,
-            label: src_label(port, input_type, identifier, &src_claim, &src_kind),
-            vjoy_id,
-            vjoy_input: vinput,
-            vjoy_label,
-            vjoy_guid: if dest.guid.is_empty() {
-                port.vjoy_guid(vjoy_id)
-            } else {
-                dest.guid
-            },
-            dest_claimed,
-        });
+        let label = src_label(port, input_type, input.identifier, &src_claim, &src_kind);
+        rows.push(pair_row(port, input, label, &view, None)?);
     }
     Ok(rows)
+}
+
+/// The axis rows an input of another kind adds (03 S157): every button or hat that sends to
+/// a vJoy axis in any mode gets a full axis row, lit only while the active mode sends it to
+/// an axis ("B7 → vJoy 3 S2"), dimmed "— in <mode>" otherwise.
+pub fn cross_axis_rows(
+    port: &dyn ModulePairingPort,
+    guid: &str,
+    name: &str,
+) -> Result<Vec<PairRow>> {
+    let src_claim = claim_of(port.store_read(name, guid).as_ref());
+    let src_kind = port.device_kind(guid, name);
+    let wired = wired_inputs(port, guid)?;
+    let view = mode_view(port, &wired);
+    let mut rows = Vec::new();
+    for input in &wired {
+        if input.input_type == 2 || !input.targets.iter().any(|t| t.out_kind == "axis") {
+            continue;
+        }
+        let allowed = allowed_inputs(&src_claim, guid, input.input_type);
+        if allowed
+            .as_ref()
+            .is_some_and(|a| !a.contains(&i128::from(input.identifier)))
+        {
+            continue;
+        }
+        let own = src_label(port, input.input_type, input.identifier, &src_claim, &src_kind);
+        // A button's plain number reads "B7" beside the axis names.
+        let label = if own == input.identifier.to_string() {
+            format!("B{own}")
+        } else {
+            own
+        };
+        rows.push(pair_row(port, input, label, &view, Some("axis"))?);
+    }
+    Ok(rows)
+}
+
+/// Every vJoy number the device's inputs send to, in any mode (what the card's live values
+/// poll).
+pub fn sent_vjoys(port: &dyn ModulePairingPort, guid: &str) -> Result<Vec<i64>> {
+    let mut found: Vec<i64> = Vec::new();
+    for input in wired_inputs(port, guid)? {
+        for t in input.targets {
+            if t.out_kind != OUT_MODE && !found.contains(&t.vjoy_id) {
+                found.push(t.vjoy_id);
+            }
+        }
+    }
+    Ok(found)
 }
 
 /// `_shown_title(device_name, guid)`: the user's name for the device, else the module file's.

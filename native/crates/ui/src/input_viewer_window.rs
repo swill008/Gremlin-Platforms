@@ -26,8 +26,10 @@ pub const DEVICE_ROLES: [&str; 6] = [
     "destEmpty",
 ];
 
-/// The roles of `ModulePairAxisModel` and `ModulePairButtonModel`.
-pub const MAPPED_ROLES: [&str; 7] = [
+/// The roles of `ModulePairAxisModel` and `ModulePairButtonModel`. `section` is "axis" or
+/// "hat" in the axis model (the card's Mapped axes and Mapped hats rows, 03 S156) and
+/// "button" in the button model; `outKind` the kind of vJoy output the row reads (S157).
+pub const MAPPED_ROLES: [&str; 14] = [
     "identifier",
     "label",
     "vjoyId",
@@ -35,6 +37,13 @@ pub const MAPPED_ROLES: [&str; 7] = [
     "vjoyLabel",
     "vjoyGuid",
     "destClaimed",
+    "section",
+    "inType",
+    "outKind",
+    "outVjoy",
+    "partner",
+    "otherVjoy",
+    "dimmed",
 ];
 
 /// The 50 ms of the axis repaint step and of the vJoy output poll.
@@ -59,8 +68,9 @@ pub struct DeviceRow {
     pub dest_empty: bool,
 }
 
-/// One wired input of a source module: its vJoy output and the names shown for both.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// One wired input of a source module: its vJoy output in the active mode (03 S154) and the
+/// names shown for both.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MappedRow {
     pub identifier: i64,
     pub label: String,
@@ -69,6 +79,29 @@ pub struct MappedRow {
     pub vjoy_label: String,
     pub vjoy_guid: String,
     pub dest_claimed: bool,
+    /// "axis", "hat" (both in the axis model) or "button".
+    pub section: String,
+    /// The source input's type (2 axis, 3 button, 4 hat): which live value its left half reads.
+    pub in_type: i64,
+    /// The vJoy output's kind ("axis", "button", "hat", "mode"; "" when dimmed).
+    pub out_kind: String,
+    /// The vJoy the output is on (0 for a Change Mode or a dimmed row).
+    pub out_vjoy: i64,
+    /// A chip's right half: "30", "S2", "v2 30", "Extra"; "—" when dimmed.
+    pub partner: String,
+    /// The output is on another vJoy than the card's usual one ("v2 30", S157).
+    pub other_vjoy: bool,
+    /// Sends nothing in the active mode: dimmed, `vjoy_label` "— in <mode>" (S154).
+    pub dimmed: bool,
+}
+
+/// The order of a card's sections.
+fn section_rank(section: &str) -> u8 {
+    match section {
+        "axis" => 0,
+        "hat" => 1,
+        _ => 2,
+    }
 }
 
 /// Which wires a mapped list shows.
@@ -126,6 +159,9 @@ pub trait ViewerBackend: Send + Sync {
     fn gremlin_running(&self) -> bool;
     /// The claimed outputs of one vJoy device: ("axis" or "button", number, value).
     fn vjoy_state(&self, vjoy_id: i64) -> Vec<(String, i64, f64)>;
+    /// The buttons ("button", n) and hats ("hat", n) of one vJoy device pressed since the
+    /// last call, cleared by it (the output module's quick taps, 03 S153).
+    fn vjoy_taps(&self, vjoy_id: i64) -> Vec<(String, i64)>;
     /// Every device the Device Mapping Editor lists, in the order found (unsorted).
     fn viewer_device_rows(&self) -> Vec<ViewerRow>;
     /// Whether a device map can show now (`hardware.plugged_in`).
@@ -359,8 +395,9 @@ impl MappedList {
         true
     }
 
-    /// The rows a read brings: nothing without both a guid and a name; ordered by input, then
-    /// vJoy device, then vJoy input.
+    /// The rows a read brings: nothing without both a guid and a name; ordered by section
+    /// (axes, hats, buttons), the input's type (a stick's own axes before the buttons that
+    /// send to an axis), input, then vJoy device, then vJoy input.
     pub fn read(&self, be: &dyn ViewerBackend) -> Vec<MappedRow> {
         if self.guid.is_empty() || self.device_name.is_empty() {
             return Vec::new();
@@ -368,7 +405,15 @@ impl MappedList {
         let mut rows = gremlin_core::trace_response::timed("dev.mapped_rows", || {
             be.mapped_rows(&self.guid, &self.device_name, self.kind)
         });
-        rows.sort_by_key(|r| (r.identifier, r.vjoy_id, r.vjoy_input));
+        rows.sort_by(|a, b| {
+            (section_rank(&a.section), a.in_type, a.identifier, a.vjoy_id, a.vjoy_input).cmp(&(
+                section_rank(&b.section),
+                b.in_type,
+                b.identifier,
+                b.vjoy_id,
+                b.vjoy_input,
+            ))
+        });
         rows
     }
 
@@ -390,10 +435,42 @@ impl MappedList {
             "vjoyInput" => Cell::Int(r.vjoy_input),
             "vjoyLabel" => Cell::Text(r.vjoy_label.clone()),
             "vjoyGuid" => Cell::Text(r.vjoy_guid.clone()),
+            "section" => Cell::Text(r.section.clone()),
+            "inType" => Cell::Int(r.in_type),
+            "outKind" => Cell::Text(r.out_kind.clone()),
+            "outVjoy" => Cell::Int(r.out_vjoy),
+            "partner" => Cell::Text(r.partner.clone()),
+            "otherVjoy" => Cell::Bool(r.other_vjoy),
+            "dimmed" => Cell::Bool(r.dimmed),
             _ => Cell::Bool(r.dest_claimed),
         })
     }
 }
+
+/// A hat's direction as one number for QML (03 S156): 0 centre, else `1 + (y + 1) * 3 +
+/// (x + 1)` (x, y each -1, 0 or 1; y 1 is up); [`HAT_ON`] is a hat that is off centre in a
+/// direction not known (a quick tap, or a value that can't be read).
+pub fn hat_code(x: i64, y: i64) -> f64 {
+    if x == 0 && y == 0 {
+        return 0.0;
+    }
+    let cell = 1 + (y.signum() + 1) * 3 + (x.signum() + 1);
+    cell as f64
+}
+
+/// -1, 0 or 1 by the sign of a hat event's number (`f64::signum` reads 0.0 as 1).
+fn sign(value: f64) -> i64 {
+    if value > 0.0 {
+        1
+    } else if value < 0.0 {
+        -1
+    } else {
+        0
+    }
+}
+
+/// Off centre, direction not known: the middle cell's code.
+pub const HAT_ON: f64 = 5.0;
 
 /// What happens in a step, in the order Python did it: the signal or timer action at the
 /// point it came (a reader of the model sees the state of that point).
@@ -427,6 +504,10 @@ pub struct PairLive {
     hw_hat: HashMap<i64, f64>,
     vj_axis: HashMap<(String, i64), f64>,
     vj_button: HashMap<(String, i64), f64>,
+    /// Each source hat's direction ([`hat_code`]).
+    hw_hat_dir: HashMap<i64, f64>,
+    /// Each vJoy hat's direction ([`hat_code`]), by (vJoy key, hat).
+    vj_hat: HashMap<(String, i64), f64>,
     stamp: i32,
     axis_stamp: i32,
     button_stamp: i32,
@@ -483,6 +564,19 @@ impl PairLive {
             .copied()
             .unwrap_or(0.0)
     }
+
+    /// A source hat's direction ([`hat_code`]; 0 centre).
+    pub fn hat_direction(&self, identifier: i64) -> f64 {
+        self.hw_hat_dir.get(&identifier).copied().unwrap_or(0.0)
+    }
+
+    /// A vJoy hat's direction ([`hat_code`]; 0 centre).
+    pub fn vjoy_hat_direction(&self, vjoy_guid: &str, identifier: i64) -> f64 {
+        self.vj_hat
+            .get(&(guid_key(vjoy_guid), identifier))
+            .copied()
+            .unwrap_or(0.0)
+    }
 }
 
 /// The guid is set (always, even to the same text): values are forgotten, the vJoy devices
@@ -509,8 +603,10 @@ pub fn pair_set_guid(
         s.hw_axis.extend(known);
         s.hw_button.clear();
         s.hw_hat.clear();
+        s.hw_hat_dir.clear();
         s.vj_axis.clear();
         s.vj_button.clear();
+        s.vj_hat.clear();
         s.watch = if text.is_empty() {
             None
         } else {
@@ -552,15 +648,21 @@ pub fn pair_refresh_vjoy_ids(
     }
 }
 
-/// One tick of the vJoy poll.
+/// One tick of the vJoy poll. A button or hat the output module pressed and let go since
+/// the last tick (a quick tap, 03 S153) reads as on for this tick, so its chip lights for the
+/// card's 100 ms hold.
 pub fn pair_poll_vjoy(st: &Mutex<PairLive>, be: &dyn ViewerBackend, emit: &mut dyn FnMut(Note)) {
     let ids = lock(st).vjoy_ids.clone();
     let mut axes: HashMap<(String, i64), f64> = HashMap::new();
     let mut buttons: HashMap<(String, i64), f64> = HashMap::new();
+    let mut hats: HashMap<(String, i64), f64> = HashMap::new();
     if be.gremlin_running() {
         for (key, vid) in ids {
-            let state =
-                gremlin_core::trace_response::timed("dev.vjoy_state", || be.vjoy_state(vid));
+            // One step for the three reads: the values, the hats and the quick taps.
+            let (state, hat_state, taps) =
+                gremlin_core::trace_response::timed("dev.vjoy_state", || {
+                    (be.vjoy_state(vid), be.vjoy_hat_state(vid), be.vjoy_taps(vid))
+                });
             for (kind, ident, value) in state {
                 let target = if kind == "axis" {
                     &mut axes
@@ -569,7 +671,35 @@ pub fn pair_poll_vjoy(st: &Mutex<PairLive>, be: &dyn ViewerBackend, emit: &mut d
                 };
                 target.insert((key.clone(), ident), value);
             }
+            for entry in hat_state {
+                if entry.kind == "hat" {
+                    hats.insert((key.clone(), entry.id), hat_code(entry.hat.0, entry.hat.1));
+                }
+            }
+            for (kind, ident) in taps {
+                if kind == "hat" {
+                    let code = hats.entry((key.clone(), ident)).or_insert(0.0);
+                    if *code == 0.0 {
+                        *code = HAT_ON;
+                    }
+                } else {
+                    buttons.insert((key.clone(), ident), 1.0);
+                }
+            }
         }
+    }
+    let hat_changed = {
+        let mut s = lock(st);
+        if hats != s.vj_hat {
+            s.vj_hat = hats;
+            s.hat_stamp += 1;
+            true
+        } else {
+            false
+        }
+    };
+    if hat_changed {
+        emit(Note::Hat);
     }
     let axis_changed = {
         let mut s = lock(st);
@@ -661,6 +791,15 @@ pub fn pair_on_event(st: &Mutex<PairLive>, ev: &LiveEvent, emit: &mut dyn FnMut(
                     None => false,
                 };
                 s.hw_hat.insert(ident, if on { 1.0 } else { 0.0 });
+                // The direction for the hats row (03 S156).
+                let direction = match &ev.hat {
+                    Some(HatValue::Pair(Some((a, b)))) => {
+                        hat_code(sign(*a), sign(*b))
+                    }
+                    _ if on => HAT_ON,
+                    _ => 0.0,
+                };
+                s.hw_hat_dir.insert(ident, direction);
                 s.hat_stamp += 1;
                 Some(Note::Hat)
             }
