@@ -20,9 +20,21 @@ from .harness import Ui
 
 # (menu command, window title, ids the window must list)
 WINDOWS = [
-    ("tools.history", "History", ["history.refresh", "history.clear", "history.select"]),
-    ("tools.health", "Health", ["health.lookIn", "health.check", "health.undo", "message.ok"]),
-    ("tools.search", "Search", ["search.listen", "search.matchCase", "search.open", "search.undo"]),
+    (
+        "tools.history",
+        "History",
+        ["history.refresh", "history.clear", "history.select"],
+    ),
+    (
+        "tools.health",
+        "Health",
+        ["health.lookIn", "health.check", "health.undo", "message.ok"],
+    ),
+    (
+        "tools.search",
+        "Search",
+        ["search.listen", "search.matchCase", "search.open", "search.undo"],
+    ),
     ("help.updates", "Check for Updates", ["update.close", "update.updateNow"]),
     ("help.whatsNew", "What's New", ["whatsNew.checkForUpdates", "whatsNew.toggle"]),
     ("help.about", "About", ["about.openRepository", "about.openUpstream"]),
@@ -33,7 +45,9 @@ WINDOWS = [
 
 
 @pytest.mark.parametrize(("command", "title", "ids"), WINDOWS)
-def test_window_lists_its_actions(program: Program, ui: Ui, command: str, title: str, ids: list[str]) -> None:
+def test_window_lists_its_actions(
+    program: Program, ui: Ui, command: str, title: str, ids: list[str]
+) -> None:
     ui.open(command, title)
     listed = program.call("action.list", window=title)
     names = {a["id"] for a in listed["actions"]}
