@@ -179,6 +179,7 @@ impl Plugin {
                 Ok(plan)
             }
             "verify" => self.verify(args),
+            "made_active" => self.made_active(args),
             "move_plan" => {
                 let plan = moves::move_plan(self, args)?;
                 self.note_plan(&plan);
@@ -1119,11 +1120,11 @@ impl Plugin {
         if !patch::name_ok(&wanted) {
             return Err(err(
                 "bad_name",
-                "The name can't be empty, longer than 100 characters, or hold / \\ : .. & < > \" '.",
+                "The name can't be empty, longer than 100 characters, end in a dot or a space, be a name Windows keeps for itself (CON, PRN, AUX, NUL, COM1-9, LPT1-9), or hold < > : \" / \\ | ? * .. & '.",
             ));
         }
         let folder = settings::bindings_check(self.bindings_folder().as_deref())?;
-        let mut st = Store::load(self.data()?);
+        let st = Store::load(self.data()?);
         let raw = store::read_bytes_limited(&st.file_path(&entry), binds::MAX_FILE_BYTES)
             .map_err(|t| err("bad_file", t))?;
         let imported = import::parse(raw).map_err(|t| err("bad_file", t))?;
@@ -1131,8 +1132,8 @@ impl Plugin {
         // The hardware swap: every command, every slot.
         let swaps = self.swaps_for(&entry, &imported.file, args)?;
         let devices = self.device_ids(args)?;
-        let mut bytes = imported.bytes.clone();
         let mut cleared: Vec<String> = Vec::new();
+        let mut changes: Vec<patch::Change> = Vec::new();
         let table = commands::table();
         for cmd in &imported.file.commands {
             for (name, slot) in cmd.bound_slots() {
@@ -1144,12 +1145,25 @@ impl Plugin {
                 };
                 let shown = table.info(&cmd.id).name;
                 if text.is_none() && !cleared.contains(&shown) {
-                    cleared.push(shown.clone());
+                    cleared.push(shown);
                 }
-                bytes = patch::set_slot(&bytes, &cmd.id, which, &text)
-                    .map_err(|e| err("patch_failed", format!("{shown}: {e}")))?;
+                changes.push(patch::Change {
+                    command: cmd.id.clone(),
+                    slot: which,
+                    text,
+                });
             }
         }
+        // Every slot against one read of the file, checked once (M15).
+        let bytes = patch::set_slots(&imported.bytes, &changes).map_err(|e| {
+            let shown = match &e {
+                patch::PatchError::NoCommand(c) | patch::PatchError::NoSlot { command: c, .. } => {
+                    format!("{}: ", table.info(c).name)
+                }
+                _ => String::new(),
+            };
+            err("patch_failed", format!("{shown}{e}"))
+        })?;
 
         // Its own name inside and outside; never over an existing file of any version.
         let mut name = wanted.clone();
@@ -1174,8 +1188,7 @@ impl Plugin {
         let start_new = patch::start_preset_lines(&start_raw, [n4, n4, n4, n4])
             .map_err(|e| err("patch_failed", e.to_string()))?;
 
-        st.set_made_active_as(&entry.id, &name)
-            .map_err(|t| err("save_failed", t))?;
+        // "Made active as" is recorded by `made_active`, once the host has written the files.
         Ok(json!({
             "files": [
                 file_plan(&new_path, &[], &bytes, true),
@@ -1185,6 +1198,34 @@ impl Plugin {
             "name": name,
             "cleared": cleared,
         }))
+    }
+
+    /// `made_active {keybinds, name}` -> `{recorded}`: the host wrote Make Active's files, so the
+    /// imported keybinds are recorded as made active under `name`. Recorded only when Elite's
+    /// Bindings folder holds that preset now (the write is confirmed, not taken on trust).
+    fn made_active(&self, args: &Value) -> Res {
+        let id = text_arg(args, "keybinds").unwrap_or("");
+        let name = text_arg(args, "name").unwrap_or("");
+        let entry = self.imported(id)?;
+        if !patch::name_ok(name) {
+            return Err(err(
+                "bad_name",
+                "made_active needs the name Make Active wrote.",
+            ));
+        }
+        let folder = settings::bindings_check(self.bindings_folder().as_deref())?;
+        if binds::find_preset_file(&folder, name).is_none() {
+            return Err(err(
+                "not_written",
+                format!(
+                    "Elite's Bindings folder has no keybinds named {name}; nothing was recorded."
+                ),
+            ));
+        }
+        let mut st = Store::load(self.data()?);
+        st.set_made_active_as(&entry.id, name)
+            .map_err(|t| err("save_failed", t))?;
+        Ok(json!({"recorded": true}))
     }
 
     /// `verify {path, bytes_b64, command?, slot?, control?, devices?}` -> `{ok, problem}`: the

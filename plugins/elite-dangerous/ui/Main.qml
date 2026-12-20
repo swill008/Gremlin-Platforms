@@ -25,7 +25,7 @@ ApplicationWindow {
     id: _root
     font.pixelSize: Style.fontSize
 
-    title: "Elite Dangerous"
+    title: qsTr("Elite Dangerous: Commands")
     color: Style.background
     U.Universal.theme: Style.theme
     minimumWidth: Style.fitWidth(Style.dp(480), Screen)
@@ -168,7 +168,10 @@ ApplicationWindow {
             if (!p.quiet) _root._pendingCount -= 1
             _root._handle(p.kind, p.ctx, replyJson)
         }
-        function onControlPressed(json) { _root._pressed(JSON.parse(json)) }
+        function onControlPressed(json) {
+            var c = _root._parseOr(json, null)
+            if (c) _root._pressed(c)
+        }
         function onPressRefused(text) {
             _root._pressFor = ""
             _pressPopup.done()
@@ -216,6 +219,8 @@ ApplicationWindow {
                 : qsTr("The plugin could not do that.")
             if (kind === "preview" || kind === "map")
                 _request = null
+            if (kind === "madeactive")
+                _afterMakeActive()
             if (kind === "areas" || kind === "list") {
                 // The read failed: nothing from an earlier read stays on show.
                 _readOk = false
@@ -228,8 +233,10 @@ ApplicationWindow {
         var r = reply.result || {}
         if (kind === "settings") {
             _settings = r
-            _folderField.text = r.bindingsFolder || ""
-            _gameField.text = r.gameFolder || ""
+            // A field the user is typing in is never overwritten by a reload (it gets the saved
+            // value back when Apply takes it, or when the window is left without Apply).
+            if (!_folderField.edited) _folderField.text = r.bindingsFolder || ""
+            if (!_gameField.edited) _gameField.text = r.gameFolder || ""
             if (!_tabApplied) {
                 // General the first time, then the last commands tab used (never Compare).
                 _tabApplied = true
@@ -244,7 +251,10 @@ ApplicationWindow {
                 _quietReload()
             }
             if (r.snapshot) ask("snapshots", {}, "snapshots")        } else if (kind === "set_settings") {
-            // The new folder was taken: an error from the old one no longer applies.
+            // The new folder was taken: an error from the old one no longer applies, and the
+            // field shows the saved value again.
+            if (ctx === "folder") _folderField.edited = false
+            if (ctx === "game") _gameField.edited = false
             _error = ""
             _clearRead()
             ask("settings", {}, "settings")
@@ -300,7 +310,10 @@ ApplicationWindow {
             loadArea()
             _askMissing()
         } else if (kind === "movecheck") {
-            if (!(r.files || []).length) {
+            // With nothing to write the check still shows when some slots were not moved, so
+            // their reasons are seen (Apply is then off).
+            var notMoved = (r.check && r.check.notMoved) || []
+            if (!(r.files || []).length && !notMoved.length) {
                 _note = qsTr("Nothing to move: no command uses those devices.")
                 return
             }
@@ -316,11 +329,13 @@ ApplicationWindow {
         } else if (kind === "conflicts") {
             _conflicts = r.pairs || []
         } else if (kind === "makeplan") {
-            _applyPlan(r, qsTr("%1 is now active in Elite.").arg(_kbItem() ? _kbItem().name : ""))
-            ask("keybinds", {}, "keybinds")
-            ask("settings", {}, "settings")
-            refreshLinks()
-            _askExtras()
+            // "Made active as" is recorded only once the host has written the files.
+            if (_applyPlan(r, qsTr("%1 is now active in Elite.").arg(_kbItem() ? _kbItem().name : "")))
+                ask("made_active", { keybinds: _kbId, name: r.name || "" }, "madeactive")
+            else
+                _afterMakeActive()
+        } else if (kind === "madeactive") {
+            _afterMakeActive()
         } else if (kind === "rebindplan") {
             if (_applyPlan(r, qsTr("Rebound %1 in Elite.").arg(_rebindCmd ? _rebindCmd.name : ""))) {
                 _rebindCmd = null
@@ -418,6 +433,13 @@ ApplicationWindow {
         ask("keybinds", {}, "keybinds")
         ask("areas", _kbArgs({}), "areas")
         loadArea()
+        refreshLinks()
+        _askExtras()
+    }
+
+    function _afterMakeActive() {
+        ask("keybinds", {}, "keybinds")
+        ask("settings", {}, "settings")
         refreshLinks()
         _askExtras()
     }
@@ -665,7 +687,12 @@ ApplicationWindow {
 
     function _j(v) {
         if (typeof v !== "string") return v || ({})
-        try { return JSON.parse(v) } catch (e) { return ({}) }
+        return _parseOr(v, ({}))
+    }
+
+    // JSON text read, or `fallback` when it isn't JSON (never throws into a binding).
+    function _parseOr(text, fallback) {
+        try { return JSON.parse(text) } catch (e) { return fallback }
     }
 
     // Writes the files of a plan (backup, patch, read back: the host does it) and says so.
@@ -716,6 +743,15 @@ ApplicationWindow {
     property bool _filesUndo: false
 
     Component.onCompleted: reloadAll()
+    // Leaving the window without Apply: the folder fields show the saved values again.
+    onVisibleChanged: if (!visible) _revertFolderFields()
+
+    function _revertFolderFields() {
+        _folderField.edited = false
+        _gameField.edited = false
+        _folderField.text = _settings.bindingsFolder || ""
+        _gameField.text = _settings.gameFolder || ""
+    }
     TextMetrics { id: _kbMetrics; font: _kbBox.font }
     onAreaChanged: { _clearSel(); loadArea(); if (_compareTab) _loadCompare() }
     on_CompareTabChanged: if (_compareTab) _loadCompare()
@@ -758,7 +794,13 @@ ApplicationWindow {
         return !(c.bound || []).length
     }
 
+    property string _rebuiltArea: ""   // the area the list was last built for
+
     function rebuild() {
+        // A fold, Find or reload in the same area keeps the list where it was (M17); another
+        // area starts at the top.
+        var keepY = _rebuiltArea === area ? _list.contentY : -1
+        _rebuiltArea = area
         var groups = _lists[area] || []
         var q = _find.text.trim().toLowerCase()
         var linked = _linkedIds()
@@ -823,7 +865,13 @@ ApplicationWindow {
                 _rows.append({ group: gname, kind: "none", cmdId: "", json: "" })
             }
         }
-        if (_pendingGoto) _finishGoto()
+        if (_pendingGoto) {
+            _finishGoto()
+        } else if (keepY >= 0) {
+            _list.forceLayout()
+            var maxY = _list.originY + Math.max(0, _list.contentHeight - _list.height)
+            _list.contentY = Math.max(_list.originY, Math.min(keepY, maxY))
+        }
     }
 
     function toggleGroup(name) {
@@ -845,7 +893,9 @@ ApplicationWindow {
     }
 
     function pick(json, group) {
-        _sel = JSON.parse(json)
+        var sel = _parseOr(json, null)
+        if (!sel) return
+        _sel = sel
         _selGroup = group
         _error = ""
         _note = ""
@@ -1550,7 +1600,7 @@ ApplicationWindow {
                                 required property string cmdId
                                 required property string json
                                 required property string group
-                                readonly property var cmd: kind === "cmd" ? JSON.parse(json) : null
+                                readonly property var cmd: kind === "cmd" ? _root._parseOr(json, null) : null
                                 readonly property bool picked: !!cmd && !!_root._sel
                                     && _root._sel.id === cmd.id
                                 readonly property bool mapped: !!cmd && cmd.offer !== "none"
@@ -1638,18 +1688,20 @@ ApplicationWindow {
                                     }
                                 }
                             }
+                        }
 
-                            EmptyState {
-                                anchors.centerIn: parent
-                                width: parent.width - Style.dp(40)
-                                visible: _rows.count === 0 && !_root._working
-                                text: _find.text.length
-                                    ? qsTr("No command matches.")
-                                    : _root._notBound && !_root._bindingsMissing
-                                    ? qsTr("Every command here has something bound.")
-                                    : _root._bindingsMissing ? qsTr("Bindings Not Found")
-                                    : qsTr("No commands found for this area. Check Elite's Bindings folder below.")
-                            }
+                        // A sibling of the list, not its child: inside the ListView it would sit
+                        // in the content item and be clipped at the list's top edge.
+                        EmptyState {
+                            anchors.centerIn: parent
+                            width: parent.width - Style.dp(40)
+                            visible: _rows.count === 0 && !_root._working
+                            text: _find.text.length
+                                ? qsTr("No command matches.")
+                                : _root._notBound && !_root._bindingsMissing
+                                ? qsTr("Every command here has something bound.")
+                                : _root._bindingsMissing ? qsTr("Bindings Not Found")
+                                : qsTr("No commands found for this area. Check Elite's Bindings folder below.")
                         }
                     }
                 }
@@ -1988,6 +2040,8 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.dp(36)
                         placeholderText: _root._settings.standardFolder
+                        property bool edited: false     // typed in since the last saved value
+                        onTextEdited: edited = true
                     }
                     Button {
                         objectName: "eliteUseBindingsFolder"
@@ -1995,7 +2049,7 @@ ApplicationWindow {
                         enabled: _folderField.text.length > 0
                             && _folderField.text !== _root._settings.bindingsFolder
                         onClicked: _root.ask("set_settings", { bindingsFolder: _folderField.text },
-                                             "set_settings")
+                                             "set_settings", "folder")
                     }
                     Button { text: qsTr("Read Again"); onClicked: _root.reloadAll() }
                     Button {
@@ -2042,6 +2096,8 @@ ApplicationWindow {
                         Layout.preferredHeight: Style.dp(36)
                         placeholderText: _root._settings.detectedGame
                             ? _root._settings.detectedGame : qsTr("Not found")
+                        property bool edited: false     // typed in since the last saved value
+                        onTextEdited: edited = true
                     }
                     Button {
                         objectName: "eliteUseGameFolder"
@@ -2049,7 +2105,7 @@ ApplicationWindow {
                         enabled: _gameField.text.length > 0
                             && _gameField.text !== _root._settings.gameFolder
                         onClicked: _root.ask("set_settings", { gameFolder: _gameField.text },
-                                             "set_settings")
+                                             "set_settings", "game")
                     }
                     Button {
                         objectName: "eliteOpenGameFolder"
@@ -2195,6 +2251,7 @@ ApplicationWindow {
                     objectName: "eliteMoveApply"
                     text: qsTr("Apply")
                     highlighted: true
+                    enabled: !!_root._movePlan && (_root._movePlan.files || []).length > 0
                     onClicked: _root._doMove()
                 }
             }

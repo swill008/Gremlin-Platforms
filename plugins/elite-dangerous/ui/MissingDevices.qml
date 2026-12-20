@@ -151,13 +151,15 @@ Rectangle {
                 text: qsTr("What Elite said")
             }
             ScrollView {
+                id: _logScroll
                 visible: _root._log.length > 0
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(Style.dp(200), _logCol.implicitHeight)
+                contentWidth: availableWidth
                 clip: true
                 ColumnLayout {
                     id: _logCol
-                    width: parent.width
+                    width: _logScroll.availableWidth
                     spacing: Style.dp(4)
                     Repeater {
                         model: _root._log
