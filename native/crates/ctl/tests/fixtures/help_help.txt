@@ -1,6 +1,10 @@
-usage: gremlin-ctl help [-h]
+usage: gremlin-ctl help [-h] [{get,search}] [rest ...]
 
 shows this help, which lists the commands and what they do
 
+positional arguments:
+  {get,search}
+  rest          get: TOPIC (a topic id or its title); search: WORDS
+
 options:
-  -h, --help  show this help message and exit
+  -h, --help    show this help message and exit

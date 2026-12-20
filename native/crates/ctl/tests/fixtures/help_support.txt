@@ -1,0 +1,10 @@
+usage: gremlin-ctl support [-h] {bundle} [name]
+
+saves the Save Diagnostics zip for a support request
+
+positional arguments:
+  {bundle}
+  name        file name ending .zip (default: the Save Diagnostics name)
+
+options:
+  -h, --help  show this help message and exit

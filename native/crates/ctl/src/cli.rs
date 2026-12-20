@@ -29,7 +29,7 @@ pub const EXIT_NOT_RUNNING: i32 = 4;
 pub const LOG_LINES_MAX: i64 = 2000;
 
 /// (command, its one-line help), the order of `gremlin-ctl help`.
-pub const COMMANDS: [(&str, &str); 17] = [
+pub const COMMANDS: [(&str, &str); 20] = [
     (
         "state",
         "shows the program version, profile, mode, tracing, Health and Screen Saver Mode",
@@ -57,6 +57,15 @@ pub const COMMANDS: [(&str, &str); 17] = [
         "wait",
         "waits until the program is idle or something is true",
     ),
+    (
+        "batch",
+        "runs a list of calls from a JSON file as one batch",
+    ),
+    (
+        "support",
+        "saves the Save Diagnostics zip for a support request",
+    ),
+    ("ping", "tells a busy program from a dead one"),
     ("call", "makes any call by name, with args as a JSON object"),
     (
         "help",
@@ -84,7 +93,7 @@ fn positionals(command: &str) -> &'static [Pos] {
         ],
         "options" => &[("action", &["list"], false, false)],
         "trace" => &[
-            ("action", &["on", "off", "status"], true, false),
+            ("action", &["on", "off", "status", "read"], true, false),
             ("category", &[], false, false),
         ],
         "log" => &[("which", &["system", "trace"], false, false)],
@@ -122,6 +131,16 @@ fn positionals(command: &str) -> &'static [Pos] {
         "plugins" => &[("action", &["list"], true, false)],
         "wait" => &[
             ("action", &["until", "idle"], true, false),
+            ("rest", &[], false, true),
+        ],
+        "batch" => &[("file", &[], true, false)],
+        "support" => &[
+            ("action", &["bundle"], true, false),
+            ("name", &[], false, false),
+        ],
+        "ping" => &[("seconds", &[], false, false)],
+        "help" => &[
+            ("action", &["get", "search"], false, false),
             ("rest", &[], false, true),
         ],
         "call" => &[("name", &[], true, false), ("args", &[], false, false)],
@@ -490,6 +509,51 @@ fn wait_seconds(text: &str) -> Result<Value, UsageError> {
     }
 }
 
+/// The seconds `ping` waits for each thread: 0.1 to 10, as the program's `timeout_s` allows.
+fn ping_seconds(text: &str) -> Result<Value, UsageError> {
+    match gremlin_core::pyfloat::python_float(text) {
+        Some(s) if (0.1..=10.0).contains(&s) => Ok(Value::from(s)),
+        _ => Err(UsageError(format!(
+            "SECONDS must be a number from 0.1 to 10: {}",
+            py_repr(text)
+        ))),
+    }
+}
+
+/// `batch FILE`: the file's calls as `api.batch` takes them (13 S66, S83). The file holds a JSON
+/// list of `{"call": name, "args": {...}}`, or an object `{"calls": [...], "stop_on_error": bool}`.
+fn batch_request(path: &str) -> Result<Request, UsageError> {
+    let raw = std::fs::read(path)
+        .map_err(|e| UsageError(format!("can't read {}: {e}", py_repr(path))))?;
+    let raw = String::from_utf8(raw)
+        .map_err(|_| UsageError(format!("{} is not UTF-8 text", py_repr(path))))?;
+    let raw = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
+    let doc = gremlin_core::pyjson::parse(raw)
+        .map_err(|e| UsageError(format!("{} is not JSON: {e}", py_repr(path))))?;
+    let shape = "the batch file is a list of {\"call\": name, \"args\": {...}}, \
+                 or {\"calls\": [...], \"stop_on_error\": true}";
+    let mut call_args = Map::new();
+    match doc {
+        Value::Array(calls) => {
+            call_args.insert("calls".into(), Value::Array(calls));
+        }
+        Value::Object(mut map) => {
+            let Some(calls @ Value::Array(_)) = map.remove("calls") else {
+                return Err(UsageError(shape.into()));
+            };
+            call_args.insert("calls".into(), calls);
+            if let Some(stop) = map.remove("stop_on_error") {
+                call_args.insert("stop_on_error".into(), stop);
+            }
+            if !map.is_empty() {
+                return Err(UsageError(shape.into()));
+            }
+        }
+        _ => return Err(UsageError(shape.into())),
+    }
+    Ok(("api.batch".into(), call_args))
+}
+
 /// `wait until|idle ...`: the call and its arguments (13 S61).
 fn wait_request(words: &[String]) -> Result<Request, UsageError> {
     let action = words.first().map_or("", String::as_str);
@@ -618,6 +682,17 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
                     return Err(UsageError("trace status takes no category".into()));
                 }
                 ("trace.status".into(), Map::new())
+            } else if action == "read" {
+                // The slot after `read` is the line number to read after (S86).
+                let mut call_args = Map::new();
+                if let Some(after) = category {
+                    let after = whole(after, "LINE")?;
+                    if after < 0 {
+                        return Err(UsageError("LINE must be 0 or more".into()));
+                    }
+                    call_args.insert("after".into(), Value::from(after));
+                }
+                ("trace.read".into(), call_args)
             } else {
                 let args = category.map_or_else(Map::new, |c| obj(&[("category", text(c))]));
                 (format!("trace.{action}"), args)
@@ -722,6 +797,44 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
             (format!("program.{action}"), call_args)
         }
         "plugins" => (format!("plugins.{}", get(0).unwrap_or("")), Map::new()),
+        "batch" => batch_request(get(0).unwrap_or(""))?,
+        "support" => {
+            // `support bundle [NAME]`: the Save Diagnostics zip (S92).
+            let call_args = get(1)
+                .filter(|n| !n.is_empty())
+                .map_or_else(Map::new, |n| obj(&[("name", text(n))]));
+            ("support.bundle".into(), call_args)
+        }
+        "ping" => {
+            let mut call_args = Map::new();
+            if let Some(secs) = get(0) {
+                call_args.insert("timeout_s".into(), ping_seconds(secs)?);
+            }
+            ("program.ping".into(), call_args)
+        }
+        "help" => {
+            // `help get TOPIC` and `help search WORDS` ask the program's Help book (S95).
+            let rest = &v[v.len().min(1)..];
+            if rest.is_empty() {
+                return Err(UsageError(format!(
+                    "help {} needs {}",
+                    get(0).unwrap_or(""),
+                    if get(0) == Some("get") {
+                        "a topic"
+                    } else {
+                        "words to find"
+                    }
+                )));
+            }
+            if get(0) == Some("get") {
+                ("help.get".into(), obj(&[("topic", text(&rest.join(" ")))]))
+            } else {
+                (
+                    "help.search".into(),
+                    obj(&[("text", text(&rest.join(" ")))]),
+                )
+            }
+        }
         "wait" => wait_request(v)?,
         "call" => {
             let name = get(0).unwrap_or("").to_string();
@@ -886,7 +999,7 @@ fn run(
         let _ = stdout.write_all(TOP_HELP.as_bytes());
         return Ok(EXIT_OK);
     };
-    if command == "help" {
+    if command == "help" && args.values.is_empty() {
         if args.json {
             let list: Vec<Value> = COMMANDS
                 .iter()
@@ -940,6 +1053,10 @@ fn run(
         let _ = writeln!(stdout, "{}", json_pretty(&result));
     } else {
         let _ = stdout.write_all(result_text(&call, &result).as_bytes());
+    }
+    // A batch with a failed call is shown whole, then ends with exit 1 (S11).
+    if call == "api.batch" && result.get("failed_at").is_some_and(|f| !f.is_null()) {
+        return Ok(EXIT_CALL_ERROR);
     }
     Ok(EXIT_OK)
 }

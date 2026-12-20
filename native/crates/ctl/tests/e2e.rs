@@ -17,7 +17,8 @@ use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi}
 use gremlin_core::threads;
 use gremlin_core::wire::{Frame, PipeErrorCode, FRAME_HARD_CAP, IO_TIMEOUT};
 use gremlin_ctl::cli::{
-    main_with, main_with_interrupt, EXIT_CALL_ERROR, EXIT_NOT_RUNNING, EXIT_OK, EXIT_VERSION,
+    main_with, main_with_interrupt, EXIT_CALL_ERROR, EXIT_NOT_RUNNING, EXIT_OK, EXIT_USAGE,
+    EXIT_VERSION,
 };
 use gremlin_ctl::client::{self, Client, ClientError};
 use gremlin_os_win::pipe::{new_nonce, Connection, Listener};
@@ -135,6 +136,40 @@ fn api() -> Arc<ControlApi> {
             .arg("args", Arg::new(ArgType::Object))
             .arg("timeout_s", Arg::new(ArgType::Float))
             .arg("interval_ms", Arg::new(ArgType::Int)),
+    );
+    // The batch 2 calls the words make (S83, S86, S92, S95).
+    echo(
+        "trace.read",
+        CallSpec::new("trace.read").arg("after", Arg::new(ArgType::Int)),
+    );
+    echo(
+        "support.bundle",
+        CallSpec::new("support.bundle").arg("name", Arg::new(ArgType::Str)),
+    );
+    echo(
+        "program.ping",
+        CallSpec::new("program.ping").arg("timeout_s", Arg::new(ArgType::Float)),
+    );
+    echo(
+        "help.get",
+        CallSpec::new("help.get").arg("topic", Arg::new(ArgType::Str).required()),
+    );
+    echo(
+        "help.search",
+        CallSpec::new("help.search").arg("text", Arg::new(ArgType::Str).required()),
+    );
+    // The real batch, so `batch FILE` is tested against the program's own rules.
+    let weak = Arc::downgrade(&api);
+    api.register(
+        "api.batch",
+        CallSpec::new("api.batch")
+            .arg("calls", Arg::new(ArgType::List).required())
+            .arg("stop_on_error", Arg::new(ArgType::Bool)),
+        Arc::new(move |args| {
+            let api = weak.upgrade().expect("the test api is alive");
+            let calls = args["calls"].as_array().cloned().unwrap_or_default();
+            api.batch(&calls, args.get("stop_on_error") == Some(&json!(true)))
+        }),
     );
     api
 }
@@ -589,6 +624,107 @@ fn the_program_plugins_and_wait_words_make_their_calls() {
             "{words:?}"
         );
     }
+}
+
+/// Fails on the old code: `trace read`, `support bundle`, `ping` and `help get|search` were not
+/// words of the command line (`ping` and `support` not commands: usage error, exit 2; `help get`
+/// printed the local help).
+#[test]
+fn the_trace_read_support_ping_and_help_words_make_their_calls() {
+    let server = serve(None, None);
+    for (words, call, args) in [
+        (vec!["trace", "read"], "trace.read", json!({})),
+        (
+            vec!["trace", "read", "42"],
+            "trace.read",
+            json!({"after": 42}),
+        ),
+        (vec!["support", "bundle"], "support.bundle", json!({})),
+        (
+            vec!["support", "bundle", "mine.zip"],
+            "support.bundle",
+            json!({"name": "mine.zip"}),
+        ),
+        (vec!["ping"], "program.ping", json!({})),
+        (
+            vec!["ping", "1.5"],
+            "program.ping",
+            json!({"timeout_s": 1.5}),
+        ),
+        (
+            vec!["help", "get", "Getting", "started"],
+            "help.get",
+            json!({"topic": "Getting started"}),
+        ),
+        (
+            vec!["help", "search", "dead", "zone"],
+            "help.search",
+            json!({"text": "dead zone"}),
+        ),
+    ] {
+        assert_eq!(
+            sent(&server, &words),
+            json!({"call": call, "args": args}),
+            "{words:?}"
+        );
+    }
+}
+
+/// Mistyped words of the new commands are usage errors (exit 2), nothing is sent.
+#[test]
+fn the_new_words_refuse_bad_arguments_with_exit_2() {
+    let server = serve(None, None);
+    for words in [
+        vec!["ping", "0"],
+        vec!["ping", "11"],
+        vec!["ping", "soon"],
+        vec!["trace", "read", "-3"],
+        vec!["trace", "read", "x"],
+        vec!["help", "get"],
+        vec!["help", "search"],
+        vec!["support"],
+        vec!["batch"],
+        vec!["batch", "no-such-file.json"],
+    ] {
+        let (code, out, _) = server.run(&words);
+        assert_eq!((code, out.as_str()), (EXIT_USAGE, ""), "{words:?}");
+    }
+}
+
+/// Fails on the old code: `batch` was not a command (exit 2). A file of calls runs as one
+/// `api.batch`, a list or an object with `stop_on_error`; a failed call ends with exit 1 after the
+/// whole answer is printed.
+#[test]
+fn batch_runs_the_calls_of_a_json_file() {
+    let server = serve(None, None);
+    let file = server.dir.join("calls.json");
+    std::fs::write(
+        &file,
+        r#"[{"call": "program.version"}, {"call": "plugins.list", "args": {}}]"#,
+    )
+    .unwrap();
+    let path = file.to_str().unwrap();
+    let answer = sent(&server, &["batch", path]);
+    assert_eq!(answer["failed_at"], Value::Null);
+    let results = answer["results"].as_array().unwrap();
+    assert_eq!(results.len(), 2);
+    assert_eq!(results[0]["result"]["call"], "program.version");
+    assert_eq!(results[1]["result"]["call"], "plugins.list");
+
+    std::fs::write(
+        &file,
+        r#"{"calls": [{"call": "nope.nothing"}, {"call": "program.version"}], "stop_on_error": true}"#,
+    )
+    .unwrap();
+    let (code, out, _) = server.run(&["--json", "batch", path]);
+    assert_eq!(code, EXIT_CALL_ERROR);
+    let answer: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(answer["failed_at"], 0);
+    assert_eq!(answer["results"].as_array().unwrap().len(), 1);
+
+    std::fs::write(&file, r#"{"calls": "no"}"#).unwrap();
+    let (code, out, _) = server.run(&["batch", path]);
+    assert_eq!((code, out.as_str()), (EXIT_USAGE, ""));
 }
 
 /// Every call reaches the program through `call`, whatever its name, with its arguments.

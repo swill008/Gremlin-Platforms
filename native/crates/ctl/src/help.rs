@@ -26,6 +26,9 @@ positional arguments:
     program          quits or restarts the program; shows its version or paths
     plugins          lists the plugins
     wait             waits until the program is idle or something is true
+    batch            runs a list of calls from a JSON file as one batch
+    support          saves the Save Diagnostics zip for a support request
+    ping             tells a busy program from a dead one
     call             makes any call by name, with args as a JSON object
     help             shows this help, which lists the commands and what they do
 
@@ -121,16 +124,16 @@ options:
   -h, --help  show this help message and exit
 "#;
 
-pub const HELP_TRACE: &str = r#"usage: gremlin-ctl trace [-h] {on,off,status} [category]
+pub const HELP_TRACE: &str = r#"usage: gremlin-ctl trace [-h] {on,off,status,read} [category]
 
-turns tracing on or off, or shows it
+turns tracing on or off, shows it, or reads its lines
 
 positional arguments:
-  {on,off,status}
-  category         a category from 'trace status' (on and off only)
+  {on,off,status,read}
+  category              category (on, off) or line number (read)
 
 options:
-  -h, --help       show this help message and exit
+  -h, --help            show this help message and exit
 "#;
 
 pub const HELP_LOG: &str = r#"usage: gremlin-ctl log [-h] [-n LINES] [{system,trace}]
@@ -206,6 +209,40 @@ options:
   -h, --help    show this help message and exit
 "#;
 
+pub const HELP_BATCH: &str = r#"usage: gremlin-ctl batch [-h] file
+
+runs a list of calls from a JSON file as one batch
+
+positional arguments:
+  file        a JSON list of {"call": name, "args": {...}}
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_SUPPORT: &str = r#"usage: gremlin-ctl support [-h] {bundle} [name]
+
+saves the Save Diagnostics zip for a support request
+
+positional arguments:
+  {bundle}
+  name        file name ending .zip (default: the Save Diagnostics name)
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_PING: &str = r#"usage: gremlin-ctl ping [-h] [seconds]
+
+tells a busy program from a dead one
+
+positional arguments:
+  seconds     how long to wait for each thread, 0.1-10 (default 2)
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
 pub const HELP_CALL: &str = r#"usage: gremlin-ctl call [-h] name [args]
 
 makes any call by name, with args as a JSON object
@@ -218,16 +255,20 @@ options:
   -h, --help  show this help message and exit
 "#;
 
-pub const HELP_HELP: &str = r#"usage: gremlin-ctl help [-h]
+pub const HELP_HELP: &str = r#"usage: gremlin-ctl help [-h] [{get,search}] [rest ...]
 
 shows this help, which lists the commands and what they do
 
+positional arguments:
+  {get,search}
+  rest          get: TOPIC (a topic id or its title); search: WORDS
+
 options:
-  -h, --help  show this help message and exit
+  -h, --help    show this help message and exit
 "#;
 
 /// (command, its help text), in the order of the Python parser.
-pub const SUB_HELP: [(&str, &str); 17] = [
+pub const SUB_HELP: [(&str, &str); 20] = [
     ("state", HELP_STATE),
     ("devices", HELP_DEVICES),
     ("run", HELP_RUN),
@@ -243,6 +284,9 @@ pub const SUB_HELP: [(&str, &str); 17] = [
     ("program", HELP_PROGRAM),
     ("plugins", HELP_PLUGINS),
     ("wait", HELP_WAIT),
+    ("batch", HELP_BATCH),
+    ("support", HELP_SUPPORT),
+    ("ping", HELP_PING),
     ("call", HELP_CALL),
     ("help", HELP_HELP),
 ];
