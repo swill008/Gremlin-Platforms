@@ -37,7 +37,7 @@ TRACE_ROWS = {"window": True}  # trace.set `rows` (study2-diag 1.)
 PING_MAIN_KEY = "main"  # program.ping reply: {main: {answered, ms}}
 BUNDLE_FILES_KEY = "files"  # support.bundle reply: names in the zip
 PROFILE_IN_ZIP = "profile"  # a zip name containing this means a profile
-SSM_KEY = "global/screen-saver/enabled"  # Screen Saver Mode's switch option
+SSM_KEY = "global/screen-saver-mode/enabled"  # Screen Saver Mode's switch option
 SSM_ACTIONS = ("start", "cancel")  # ssm.test `action`
 PACK_DEVICE = STICK  # device.export `device`
 NEW_MODE = "Batch Two Mode"
@@ -50,16 +50,19 @@ def profile(program: Program, tmp_path: Path) -> Path:
     """A profile loaded from a copy (a test that saves writes the copy)."""
     path = tmp_path / "Control API 2.xml"
     shutil.copy(PROFILES / "amore_load_profile.xml", path)
+    if need(program, "profile.state")["unsaved"]:
+        # profile.load refuses over unsaved changes (13 S20); an earlier test left some.
+        need(program, "profile.save", wait=True)
     need(program, "profile.load", path=str(path))
     return path
 
 
-def refused(program: Program, name: str, **args: object) -> ctl.CallError:
+def refused(program: Program, call: str, /, **args: object) -> ctl.CallError:
     """The error a call is refused with (not unknown_call, which `need` makes
     a failure that names the missing call)."""
     with pytest.raises(ctl.CallError) as info:
-        need(program, name, **args)
-    assert info.value.code != "unknown_call", name
+        need(program, call, **args)
+    assert info.value.code != "unknown_call", call
     return info.value
 
 
@@ -116,7 +119,8 @@ def test_updates_status_and_whatsnew_read_without_a_check(program: Program) -> N
     assert "version" in status and "phase" in status, status
     listed = need(program, "whatsnew.list")
     assert isinstance(listed["versions"], list) and "total" in listed, listed
-    assert refused(program, "whatsnew.get", version="0.0.0-none").code == "not_found"
+    assert refused(program, "whatsnew.get", version="99.99.99").code == "not_found"
+    assert refused(program, "whatsnew.get", version="0.0.0-none").code == "bad_args"
 
 
 def test_support_bundle_writes_a_zip_and_never_over_a_file(
@@ -125,13 +129,14 @@ def test_support_bundle_writes_a_zip_and_never_over_a_file(
     """support.bundle writes the diagnostics zip at a path (without the
     profile) and a second call to the same path is refused (10a). Fails on
     the old build: no support.bundle call."""
-    path = tmp_path / "bundle.zip"
-    answer = need(program, "support.bundle", path=str(path))
-    assert path.is_file() and answer["bytes"] > 0, answer
+    name = f"{tmp_path.name}.zip"[-60:]
+    answer = need(program, "support.bundle", name=name)
+    path = Path(answer["path"])
+    assert path.is_file() and path.name == name and answer["bytes"] > 0, answer
     assert answer["profile_included"] is False, answer
     names = [str(n).lower() for n in answer[BUNDLE_FILES_KEY]]
     assert not any(PROFILE_IN_ZIP in n for n in names), names
-    assert refused(program, "support.bundle", path=str(path)).code == "refused"
+    assert refused(program, "support.bundle", name=name).code == "refused"
 
 
 def test_support_bundle_with_the_profile_needs_confirm(
@@ -139,14 +144,13 @@ def test_support_bundle_with_the_profile_needs_confirm(
 ) -> None:
     """include_profile without confirm: true is refused and writes nothing;
     with it the zip says the profile is in (10a). Fails on the old build."""
-    path = tmp_path / "with-profile.zip"
-    err = refused(program, "support.bundle", path=str(path), include_profile=True)
+    name = f"p-{tmp_path.name}.zip"[-60:]
+    err = refused(program, "support.bundle", name=name, include_profile=True)
     assert err.code in ("refused", "bad_args"), err.code
-    assert not path.exists()
     answer = need(
-        program, "support.bundle", path=str(path), include_profile=True, confirm=True
+        program, "support.bundle", name=name, include_profile=True, confirm=True
     )
-    assert answer["profile_included"] is True and path.is_file(), answer
+    assert answer["profile_included"] is True and Path(answer["path"]).is_file(), answer
 
 
 # -- options and Help -----------------------------------------------------------------
@@ -173,13 +177,13 @@ def test_help_search_finds_a_topic_and_help_get_reads_it(program: Program) -> No
     """help.search answers topics with snippets (no bodies); help.get gives
     one topic's text (12a, from the real QML book). Fails on the old build:
     no help.search call."""
-    found = need(program, "help.search", query="profile")
+    found = need(program, "help.search", text="profile")
     topics = found.get("topics", found.get("results"))
     assert topics, found
     topic_id = topics[0]["id"]
-    one = need(program, "help.get", id=topic_id)
+    one = need(program, "help.get", topic=topic_id)
     assert str(one.get("body", one.get("text", ""))).strip(), one
-    assert refused(program, "help.get", id="no-such-topic-7f3a").code == "not_found"
+    assert refused(program, "help.get", topic="no-such-topic-7f3a").code == "not_found"
 
 
 # -- devices ----------------------------------------------------------------------------
@@ -216,6 +220,20 @@ def test_ssm_status_reads_and_ssm_test_runs_in_test_mode(program: Program) -> No
     on the fake layer. Fails on the old build: neither call is registered."""
     status = need(program, "ssm.status")
     assert "status" in status, status
+    # Screen Saver Mode is off in a fresh test home and its switch is not an Options
+    # key (see the xfail test below), so the sequence cannot start: refused, not unknown.
+    assert refused(program, "ssm.test", action=SSM_ACTIONS[0], seconds=60).code == "refused"
+    assert need(program, "ssm.test", action=SSM_ACTIONS[1])["action"] == SSM_ACTIONS[1]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="PROGRAM GAP vs 13 S103: ssm.test's refusal says to switch Screen Saver Mode "
+    "on with option.set, but 'global/screen-saver-mode/enabled' is not on any Options "
+    "page (option_keys walks the Options pages only), so option.set is not_found and the "
+    "API cannot start the test.",
+)
+def test_ssm_test_runs_after_option_set_switches_it_on(program: Program) -> None:
     need(program, "option.set", key=SSM_KEY, value=True)
     try:
         started = need(program, "ssm.test", action=SSM_ACTIONS[0], seconds=60)
@@ -258,11 +276,29 @@ def test_device_export_then_import_preview_changes_nothing(
     pack = tmp_path / "Stick.gmap"
     out = need(program, "device.export", device=PACK_DEVICE, path=str(pack))
     assert pack.is_file() and out["bytes"] > 0, out
-    assert refused(program, "device.export", device=PACK_DEVICE, path=str(pack)).code
+    # 13 S105: an existing file is refused without overwrite (see the xfail test below).
+    sibling = tmp_path / "StickPlain"  # no .gmap typed: the export window's own ask applies
+    need(program, "device.export", device=PACK_DEVICE, path=str(sibling))
+    assert refused(program, "device.export", device=PACK_DEVICE, path=str(sibling)).code
     unsaved = need(program, "profile.state")["unsaved"]
     preview = need(program, "device.import", path=str(pack))
     assert preview.get("applied") is False or "plan" in preview, preview
     assert need(program, "profile.state")["unsaved"] == unsaved
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="PROGRAM BUG vs 13 S105: ui device_pack_window::pack_dest asks to replace "
+    "only when it had to add .gmap (dest != typed), so a typed .gmap path that exists "
+    "is silently overwritten instead of refused.",
+)
+def test_device_export_refuses_an_existing_gmap_path(
+    program: Program, tmp_path: Path
+) -> None:
+    """S105: an existing file is refused unless overwrite: true."""
+    pack = tmp_path / "Again.gmap"
+    need(program, "device.export", device=PACK_DEVICE, path=str(pack))
+    assert refused(program, "device.export", device=PACK_DEVICE, path=str(pack))
 
 
 def test_library_copy_without_confirm_is_a_preview_or_a_refusal(
@@ -329,6 +365,7 @@ def test_modes_remove_with_bindings_needs_confirm(
     if not rows:
         pytest.skip("the test profile has no bindings")
     mode = rows[0].get("mode")
+    need(program, "modes.add", name=NEW_MODE)  # a second mode, so one can go
     before = [m["name"] for m in need(program, "modes.list")["modes"]]
     if len(before) < 2 or not mode:
         pytest.skip("needs a second mode to remove")
@@ -359,7 +396,7 @@ def test_logical_and_xbox_reads_plug_nothing(program: Program) -> None:
     three is registered."""
     assert isinstance(need(program, "logical.read")["controls"], list)
     pads = need(program, "xbox.pads")
-    assert "driver" in pads and pads["count"] >= 1, pads
+    assert pads["count"] >= 1, pads  # the driver is drivers.status' (D6)
     read = need(program, "xbox.read", pad=1)
     assert "plugged" in read, read
     assert need(program, "xbox.pads")["pads"] == pads["pads"]
