@@ -25,6 +25,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>While the profile runs, pressing a control lights up its chip.</li>"
+            + "<li>The right end of the menu bar shows <b>Mode: [name]</b>, and a note when the mode changes. A mode you pick in <b>Format › Labels Mode</b> shows as the mode.</li>"
             + "<li>A chip also shows the output its control sends to, or <b>(not claimed)</b> if no output is set up for it.</li>"
             + "<li>Chips are only layout. Moving, renaming or deleting one never changes the actions in your profile.</li>"
             + "<li>A device with no image starts with an empty map. To add an image, see <a href=\"topic:device-mapping-editor-edit\">Edit and save a device map</a>.</li>"
