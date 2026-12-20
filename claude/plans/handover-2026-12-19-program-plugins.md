@@ -103,3 +103,10 @@ Not done: nothing merged into rust-port; nothing pushed; worktrees g-*, h-*, a-c
 - Morning follow-ups: the 2 old test_scripts.py failures were stale tests; the pytest stall watch no longer counts pipe waits; behaviour suite all pass.
 - Next: the user's hands-on look; to-do 214 (control API: window.read fixes approved for the next release; the action list for every button, audit done with answers in claude/plans/2026-12-20-action-list-audit/AUDIT.md section 7; next a plan with times).
 - Worktrees to remove after the user's OK: E:\RustBuild\wt\vw-* and fx-*.
+
+## 2026-12-20 12:10-18:00: release 2.0.7 combined with the action list (to-do 214), pushed and published
+
+- Release 2.0.7 failed CI four times (format, stale API reference, ui_shim lint, a machine-dependent PNG test); the user chose to ship it together with the action list. The action list (action.list / action.run, about 670 actions, window.read fixes, guards) was built by 13 agents plus a sweep and fixers on act/merge; the fixed faults include a program that did not start, two windows that did not load, dead right-click menus on the list pages, and actions that never registered. A PC freeze at about 14:35 (too many parallel window-test jobs) cost about 2 h 40 min; process audit: claude/audits/2026-12-20-process-audit.md, state: claude/audits/2026-12-20-program-state.md. New rules in memory (process-rules-after-2026-12-20): one branch per thing, full CI mirror (E:\RustBuild\ci-mirror.sh) before any push, start the program after each merge, small merges, raise load only under a memory watch.
+- Final checks before the push: window 317, behaviour 214, Python unit 1,978, CI's Rust steps clean. Installed on the PC 17:54 (2.0.7).
+- Next: to-do 215 (convert the window tests from clicks to actions), the Input Tester's own action list (to-do 214 open item), pin helper-declared action ids, remove the many E:\RustBuild\wt worktrees once merged.
+- Trap: `cargo test --release -p gremlin_app` without the qt feature overwrites E:\RustBuild\j3\release\gremlin_app.exe with a non-Qt build; rebuild with act-build.sh before packaging.

@@ -73,3 +73,5 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - `2026-12-19-plugins-gripes-2/` — the user's second gripe list, from checking the installed plugins build (16 items, built 2026-12-19): README.md
 - `2026-12-20-plugins-base-code-audit.md` — read-only code audit of everything plugins/base adds (7 agents, after the Device Library freeze): 3 high, 18 medium, low items and spec drift; none fixed yet, the user picks
 - `2026-12-20-vjoy-viewer-complaint/` — a diagnostics bundle from another user: why Slider 1, the Power/Extra mode buttons and the mode switch don't show in the vJoy Viewer, what the Output View lists, why vJoy 1 is missing from the Auto Mapping Tool; with a four-question plan (read-only)
+- `2026-12-20-process-audit.md` — why the 2026-12-20 afternoon went in circles (4 CI round trips, layered failures, a PC freeze) and the five rules adopted
+- `2026-12-20-program-state.md` — program state and fixes at 17:30 on 2026-12-20, before the combined 2.0.7

@@ -2984,3 +2984,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-20 | WINFIX + DIAGTEST + VIEWTEST + GREYTEST (8 new window tests, all test faults) | agent fix in parallel | 3-15 min | 1-8 min | 11:50-11:58 |
 | 2026-12-20 | ACTAUDIT (672 controls, read-only) | audit agent | no data; guess 15 min | 6 min | 12:02-12:08 |
 | 2026-12-20 | Final window run 289 passed; backup, installer 22 s, silent install 5 s, start via Explorer | full window run + install | 9 + 3-6 min | 8 min + 1 min | 11:59-12:09 |
+| 2026-12-20 | Release 2.0.7: 4 CI runs (each ~20-37 min), all failed on checks not mirrored locally | CI | 37 min | ~2.5 h in total | 12:16-14:45 |
+| 2026-12-20 | Action list: spec + contract (ACTSPEC), 13 code agents, sweep, RIGMENU, RESTART, ACTDOCS | agents in parallel | no data; guess 60-90 min | ~40 min writing (12:12-12:59) | 12:12-12:59 |
+| 2026-12-20 | Action list: fixes (ACTFIX, ACTFIX2, PYFIX, EXITFIX, QMLPROP, SMOKEFIX, HWPRINT) and test rounds, incl. a PC freeze (~2 h 40 min lost) | agent fix + test runs | no data | ~5 h with the freeze | 12:59-17:45 |
+| 2026-12-20 | Final check: window 317 + behaviour 214 + Python 1,978 + CI Rust steps, in parallel under a memory watch | full run | 10-12 min | 10 min | 17:45-17:52 |
+| 2026-12-20 | Package, installer 20 s, silent install, start via Explorer | install | 3-6 min | 3 min (after a non-Qt rebuild trap) | 17:52-17:55 |
