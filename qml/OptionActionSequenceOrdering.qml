@@ -234,7 +234,7 @@ Item {
                             color: Style.fgMuted
 
                             MouseArea {
-                                actionId: "options.actionOrder.move"
+                                property string actionId: "options.actionOrder.move"
                                 anchors.fill: parent
                                 anchors.margins: -Style.dp(4)
                                 cursorShape: Qt.SizeVerCursor

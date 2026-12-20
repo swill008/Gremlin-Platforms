@@ -23,7 +23,7 @@
     reason = "test code"
 )]
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -149,6 +149,8 @@ fn match_brace(b: &[u8], open: usize) -> Option<usize> {
 }
 
 struct Element {
+    /// The type's name as written (`Controls.Button`).
+    name: String,
     /// The type's last name segment (`Controls.Button` is `Button`).
     kind: String,
     start: usize,
@@ -198,6 +200,7 @@ fn elements(masked: &str) -> Vec<Element> {
                 let kind = name.rsplit('.').next().unwrap_or(name);
                 if kind.chars().next().is_some_and(|c| c.is_ascii_uppercase()) {
                     out.push(Element {
+                        name: name.to_owned(),
                         kind: kind.to_owned(),
                         start,
                         open: j,
@@ -565,6 +568,276 @@ fn js_ids(text: &str) -> Vec<String> {
     out
 }
 
+// ---- Where the action properties are declared -------------------------------------------------
+
+/// The properties the action list sets on controls (13 S119, S127). Assigning one to a type
+/// that does not declare it ("Cannot assign to non-existent property") stops the whole window
+/// from loading, and windows load lazily, so only the window's first opening would show it.
+const ACTION_PROPS: &[&str] = &[
+    "actionId",
+    "noAction",
+    "undoActionId",
+    "redoActionId",
+    "owner",
+];
+
+/// The folder (repo-relative, `/`-separated) whose files make up an imported module: the
+/// program's styled controls (`QtQuick.Controls` is restyled by `theme/GremlinStyle`) and the
+/// theme's own modules. Other modules (`QtQuick.Templates`, `QtQuick.Controls.Universal`,
+/// `Gremlin.UI`, ...) hold no QML file that declares an action property.
+fn module_dir(module: &str) -> Option<String> {
+    match module {
+        "QtQuick.Controls" => Some("theme/GremlinStyle".to_owned()),
+        "Gremlin.Base" | "Gremlin.Compact" | "Gremlin.Menus" | "Gremlin.Shared" => Some(format!(
+            "theme/Gremlin/{}",
+            module.trim_start_matches("Gremlin.")
+        )),
+        _ => None,
+    }
+}
+
+/// `dir` joined with the relative path `rel` (`..` resolved).
+fn join_dir(dir: &str, rel: &str) -> String {
+    let mut parts: Vec<&str> = dir.split('/').filter(|p| !p.is_empty()).collect();
+    for seg in rel.split('/') {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            s => parts.push(s),
+        }
+    }
+    parts.join("/")
+}
+
+/// How a file names types: its folder (the implicit import), its file name (for its inline
+/// components), its aliased imports (`None`: a module with no declaring files) and its plain
+/// imports' folders.
+#[derive(Clone)]
+struct Ctx {
+    dir: String,
+    stem: String,
+    aliases: Vec<(String, Option<String>)>,
+    plain: Vec<String>,
+    inline: Vec<String>,
+}
+
+fn file_ctx(dir: &str, stem: &str, masked: &str) -> Ctx {
+    let mut ctx = Ctx {
+        dir: dir.to_owned(),
+        stem: stem.to_owned(),
+        aliases: Vec::new(),
+        plain: Vec::new(),
+        inline: Vec::new(),
+    };
+    for line in masked.lines() {
+        let Some(rest) = line.trim().strip_prefix("import ") else {
+            continue;
+        };
+        let words: Vec<&str> = rest.split_whitespace().collect();
+        let Some(&what) = words.first() else {
+            continue;
+        };
+        let target = if let Some(path) = what.strip_prefix('"') {
+            let path = path.trim_end_matches('"');
+            if path.ends_with(".js") {
+                None
+            } else {
+                Some(join_dir(dir, path))
+            }
+        } else {
+            module_dir(what)
+        };
+        match words.iter().position(|w| *w == "as") {
+            Some(i) => {
+                if let Some(alias) = words.get(i + 1) {
+                    ctx.aliases.push(((*alias).to_owned(), target));
+                }
+            }
+            None => ctx.plain.extend(target),
+        }
+    }
+    ctx
+}
+
+/// A type defined in QML: a file (its root element) or an inline component.
+struct TypeDef {
+    ctx: Ctx,
+    /// The type it is built on, as written in its file.
+    base: String,
+    /// Action properties its own block declares (`property <type> <name>`).
+    declares: Vec<String>,
+}
+
+/// The action properties `own` (a block's own text) declares itself.
+fn own_declarations(own: &str) -> Vec<String> {
+    let words: Vec<&str> = own
+        .split(|c: char| c.is_whitespace() || c == ';')
+        .filter(|w| !w.is_empty())
+        .collect();
+    let mut out = Vec::new();
+    for (i, w) in words.iter().enumerate() {
+        if *w != "property" {
+            continue;
+        }
+        if let Some(name) = words.get(i + 2) {
+            let name = name.trim_end_matches(':');
+            if ACTION_PROPS.contains(&name) {
+                out.push(name.to_owned());
+            }
+        }
+    }
+    out
+}
+
+/// Every QML type defined by `files` (repo-relative path, text), keyed by (folder, name);
+/// an inline component is `<File>.<Component>`.
+#[derive(Default)]
+struct Registry {
+    types: HashMap<(String, String), TypeDef>,
+    /// A module's `qmldir` naming a file in another folder (`Gremlin.Shared`'s `IconButton`
+    /// is `qml/IconButton.qml`): (module folder, name) to (file folder, file name).
+    links: HashMap<(String, String), (String, String)>,
+}
+
+fn split_path(rel: &str) -> (String, String) {
+    let rel = rel.replace('\\', "/");
+    let (dir, file) = rel.rsplit_once('/').unwrap_or(("", rel.as_str()));
+    (dir.to_owned(), file.trim_end_matches(".qml").to_owned())
+}
+
+fn parse_file(rel: &str, text: &str) -> (String, Ctx, Vec<Element>) {
+    let masked = mask_comments(text);
+    let (dir, stem) = split_path(rel);
+    let all = elements(&masked);
+    let mut ctx = file_ctx(&dir, &stem, &masked);
+    ctx.inline = all.iter().filter_map(|e| e.component.clone()).collect();
+    (masked, ctx, all)
+}
+
+impl Registry {
+    fn build(files: &[(String, String)]) -> Self {
+        let mut reg = Self::default();
+        for (rel, text) in files {
+            let (masked, ctx, all) = parse_file(rel, text);
+            for el in &all {
+                let key = if el.depth == 0 {
+                    ctx.stem.clone()
+                } else if let Some(c) = &el.component {
+                    format!("{}.{c}", ctx.stem)
+                } else {
+                    continue;
+                };
+                let Some(close) = match_brace(masked.as_bytes(), el.open) else {
+                    continue;
+                };
+                let declares = own_declarations(&own_text(&masked, el.open, close));
+                reg.types.insert(
+                    (ctx.dir.clone(), key),
+                    TypeDef {
+                        ctx: ctx.clone(),
+                        base: el.name.clone(),
+                        declares,
+                    },
+                );
+            }
+        }
+        reg
+    }
+
+    /// Reads a module's `qmldir` (`<dir>/qmldir`): `Name <version> <path>.qml` lines.
+    fn add_qmldir(&mut self, dir: &str, text: &str) {
+        for line in text.lines() {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let (Some(name), Some(path)) = (words.first(), words.last()) else {
+                continue;
+            };
+            if words.len() < 2 || !path.ends_with(".qml") || name.starts_with('#') {
+                continue;
+            }
+            let (to_dir, stem) = split_path(&join_dir(dir, path));
+            self.links
+                .insert((dir.to_owned(), (*name).to_owned()), (to_dir, stem));
+        }
+    }
+
+    /// The (folder, name) keys `name` may mean in `ctx`.
+    fn candidates(ctx: &Ctx, name: &str) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        if let Some((q, rest)) = name.split_once('.') {
+            if let Some((_, dir)) = ctx.aliases.iter().find(|(a, _)| a == q) {
+                out.extend(dir.clone().map(|d| (d, rest.to_owned())));
+            } else {
+                // `File.Component`: another file's inline component
+                out.push((ctx.dir.clone(), name.to_owned()));
+                out.extend(ctx.plain.iter().map(|d| (d.clone(), name.to_owned())));
+            }
+            return out;
+        }
+        if ctx.inline.iter().any(|c| c == name) {
+            out.push((ctx.dir.clone(), format!("{}.{name}", ctx.stem)));
+        }
+        out.push((ctx.dir.clone(), name.to_owned()));
+        out.extend(ctx.plain.iter().map(|d| (d.clone(), name.to_owned())));
+        out
+    }
+
+    /// True when type `name`, as named in `ctx`, declares `prop` (itself or a base). `skip` is
+    /// the type being resolved (a file named like its base, `RoundButton.qml` built on the
+    /// styled `RoundButton`, does not mean itself).
+    fn declares(&self, ctx: &Ctx, name: &str, prop: &str, skip: Option<&(String, String)>) -> bool {
+        self.declares_at(ctx, name, prop, skip, 0)
+    }
+
+    fn declares_at(
+        &self,
+        ctx: &Ctx,
+        name: &str,
+        prop: &str,
+        skip: Option<&(String, String)>,
+        depth: usize,
+    ) -> bool {
+        depth < 16
+            && Self::candidates(ctx, name)
+                .into_iter()
+                .map(|key| self.links.get(&key).cloned().unwrap_or(key))
+                .filter(|key| Some(key) != skip)
+                .any(|key| {
+                    self.types.get(&key).is_some_and(|def| {
+                        def.declares.iter().any(|d| d == prop)
+                            || self.declares_at(&def.ctx, &def.base, prop, Some(&key), depth + 1)
+                    })
+                })
+    }
+}
+
+/// Elements in one file that assign an action property their type does not declare.
+fn undeclared_props(reg: &Registry, rel: &str, text: &str) -> Vec<Finding> {
+    let (masked, ctx, all) = parse_file(rel, text);
+    let mut out = Vec::new();
+    for el in all {
+        let Some(close) = match_brace(masked.as_bytes(), el.open) else {
+            continue;
+        };
+        let own = own_text(&masked, el.open, close);
+        let declared_here = own_declarations(&own);
+        for prop in ACTION_PROPS {
+            if property(&own, prop).is_none() || declared_here.iter().any(|d| d == prop) {
+                continue;
+            }
+            if !reg.declares(&ctx, &el.name, prop, None) {
+                out.push(Finding {
+                    line: line_of(text, el.start),
+                    kind: el.name.clone(),
+                    why: format!("{prop} is not a property of {}", el.name),
+                });
+            }
+        }
+    }
+    out
+}
+
 // ---- The tree -------------------------------------------------------------------------------
 
 fn collect(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
@@ -712,6 +985,43 @@ fn every_literal_action_id_follows_the_pattern() {
     assert!(
         bad.is_empty(),
         "action ids must be <window>.<verb>[.<object>] in lower camelCase (13 S120):\n{}",
+        bad.join("\n")
+    );
+}
+
+/// Fails on the old code: `qml/XboxDevice.qml` set `actionId` on a plain `AbstractButton`,
+/// which has no such property, so `Main.qml` failed to load and the program did not start.
+#[test]
+fn actionid_and_noaction_are_only_set_where_the_type_declares_them() {
+    let mut paths = files("qml");
+    collect(&repo().join("theme/GremlinStyle"), "qml", &mut paths);
+    let sources: Vec<(String, String)> = paths
+        .iter()
+        .map(|p| (shown(p), fs::read_to_string(p).unwrap_or_default()))
+        .collect();
+    let mut reg = Registry::build(&sources);
+    for module in ["Base", "Compact", "Menus", "Shared"] {
+        let dir = format!("theme/Gremlin/{module}");
+        reg.add_qmldir(
+            &dir,
+            &fs::read_to_string(repo().join(&dir).join("qmldir")).unwrap_or_default(),
+        );
+    }
+    let mut bad = Vec::new();
+    for (rel, text) in &sources {
+        if rel.starts_with("theme/GremlinStyle/") {
+            continue; // the styled controls' own definitions
+        }
+        for x in undeclared_props(&reg, rel, text) {
+            bad.push(format!("{rel}:{} ({})", x.line, x.why));
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "{} element(s) set an action property their type does not declare; the window fails \
+         to load (\"Cannot assign to non-existent property\"). Declare it on the element \
+         (`property string actionId: \"...\"`) or use a control that has it:\n{}",
+        bad.len(),
         bad.join("\n")
     );
 }
@@ -914,6 +1224,78 @@ mod scanner {
             "{ id: \"library.delete\", text: \"Delete\" }\n// id: \"x.y\"\n{ guid: \"a.b\" }",
         );
         assert_eq!(ids, vec!["library.delete".to_owned()]);
+    }
+
+    fn props(files: &[(&str, &str)], rel: &str, text: &str) -> Vec<String> {
+        let mut all: Vec<(String, String)> = files
+            .iter()
+            .map(|(p, t)| ((*p).to_owned(), (*t).to_owned()))
+            .collect();
+        all.push((rel.to_owned(), text.to_owned()));
+        let reg = Registry::build(&all);
+        undeclared_props(&reg, rel, text)
+            .into_iter()
+            .map(|f| f.why)
+            .collect()
+    }
+
+    const STYLED: (&str, &str) = (
+        "theme/GremlinStyle/Button.qml",
+        "import QtQuick.Templates as T\nT.Button {\n property string actionId: \"\"\n property string noAction: \"\"\n}\n",
+    );
+    const HEAD: &str = "import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Templates as T\n";
+
+    #[test]
+    fn a_styled_button_has_the_action_properties() {
+        let t = format!("{HEAD}Item {{\n Button {{ actionId: \"a.b\" }}\n Button {{ noAction: \"x y z\" }}\n}}\n");
+        assert!(props(&[STYLED], "qml/A.qml", &t).is_empty());
+    }
+
+    /// Fails on the old code: nothing checked the type, so `AbstractButton { actionId: ... }`
+    /// passed and the window failed to load.
+    #[test]
+    fn a_plain_abstract_button_or_template_has_none() {
+        let t = format!("{HEAD}Item {{\n AbstractButton {{ actionId: \"a.b\" }}\n T.Button {{ noAction: \"x y z\" }}\n Rectangle {{ owner: x }}\n}}\n");
+        assert_eq!(
+            props(&[STYLED], "qml/A.qml", &t),
+            vec![
+                "actionId is not a property of AbstractButton".to_owned(),
+                "noAction is not a property of T.Button".to_owned(),
+                "owner is not a property of Rectangle".to_owned(),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_element_may_declare_the_property_itself() {
+        let t = format!("{HEAD}Item {{\n MouseArea {{ property string actionId: \"a.b\"; onClicked: x() }}\n AbstractButton {{ property string noAction: \"x y z\" }}\n}}\n");
+        assert!(props(&[STYLED], "qml/A.qml", &t).is_empty());
+        let u = format!("{HEAD}Item {{\n MouseArea {{ actionId: \"a.b\"; onClicked: x() }}\n}}\n");
+        assert_eq!(props(&[STYLED], "qml/A.qml", &u).len(), 1);
+    }
+
+    #[test]
+    fn a_custom_component_that_declares_it_passes() {
+        let bar = (
+            "qml/UndoBar.qml",
+            "import QtQuick\nRectangle {\n property string undoActionId: \"\"\n}\n",
+        );
+        // a file built on a styled control inherits its declarations
+        let icon = (
+            "qml/IconButton.qml",
+            "import QtQuick.Controls\nButton {\n icon.source: \"\"\n}\n",
+        );
+        let compact = (
+            "theme/Gremlin/Compact/RoundButton.qml",
+            "import QtQuick.Templates as T\nT.RoundButton {\n property string actionId: \"\"\n}\n",
+        );
+        let t = "import QtQuick\nimport Gremlin.Compact as Compact\nItem {\n UndoBar { undoActionId: \"a.undo\" }\n IconButton { actionId: \"a.b\" }\n Compact.RoundButton { actionId: \"a.c\" }\n UndoBar { redoActionId: \"a.redo\" }\n}\n";
+        assert_eq!(
+            props(&[STYLED, bar, icon, compact], "qml/A.qml", t),
+            vec!["redoActionId is not a property of UndoBar".to_owned()]
+        );
+        let inline = format!("{HEAD}Item {{\n component Link: AbstractButton {{ property string actionId: \"\" }}\n Link {{ actionId: \"a.b\" }}\n}}\n");
+        assert!(props(&[STYLED], "qml/A.qml", &inline).is_empty());
     }
 
     #[test]
