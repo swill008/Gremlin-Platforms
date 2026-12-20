@@ -45,7 +45,9 @@ def _ids(ui: Ui, window: str) -> dict[str, dict]:
 
 def test_options_lists_and_shows_a_section(ui: Ui) -> None:
     actions = _ids(ui, "Options")
-    assert {"options.showSection", "options.showPage", "options.history"} <= set(actions)
+    assert {"options.showSection", "options.showPage", "options.history"} <= set(
+        actions
+    )
     sections = actions["options.showSection"]["args"][0]["choices"]
     assert sections, "the Options window lists its sections as choices"
     answer = ui.call(
