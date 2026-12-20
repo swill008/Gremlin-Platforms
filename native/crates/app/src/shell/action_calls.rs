@@ -181,7 +181,7 @@ mod tests {
         })
     }
 
-    fn api_over(fake: &Arc<Fake>, test_mode: bool) -> ControlApi {
+    fn api_over(fake: &Arc<Fake>, test_mode: bool) -> Arc<ControlApi> {
         let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
         register_over(&api, Arc::clone(fake) as Arc<dyn ActionBackend>, test_mode);
         api
