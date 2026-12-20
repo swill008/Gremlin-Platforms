@@ -42,6 +42,8 @@ pub mod ffi {
         fn dialog_watch_install();
         /// `window.close`: closes the window; true when it is still shown afterwards.
         fn close_window(window: usize) -> bool;
+        /// The titles of the shown windows with unsaved edits, as a JSON array (`program.exit`).
+        fn unsaved_windows_json() -> String;
         /// `window.press`: holds item `id` (last walk) for a queued click; its handle.
         fn hold_item(id: i32) -> i32;
         /// Clicks a held item (its handle is used up); false when it is gone.
@@ -76,6 +78,8 @@ pub mod ffi {
         fn window_source(window: usize) -> String;
         /// `test.animations`: finish running QML animations before each walk (test mode).
         fn animations_set(off: bool);
+        /// Whether any of Qt's own menu, combo or tooltip effects is on.
+        fn ui_effects_enabled() -> bool;
     }
 
     extern "Rust" {
@@ -86,11 +90,11 @@ pub mod ffi {
 }
 
 pub use ffi::{
-    activate, animations_set, click_held, clipboard_set_text, clipboard_text, close_window,
+    activate, animations_set, ui_effects_enabled, click_held, clipboard_set_text, clipboard_text, close_window,
     dialog_watch_install, field_text, finish_edit, fire_timers, focus_item, focused_id, folder_of,
     grab_window, grab_window_rect, hold_item, items_json, key, menu_read, mouse, platform_name,
-    resize, scroll_item, set_text, set_value, type_keys, window_geometry, window_source,
-    windows_json,
+    resize, scroll_item, set_text, set_value, type_keys, unsaved_windows_json, window_geometry,
+    window_source, windows_json,
 };
 
 use std::collections::VecDeque;

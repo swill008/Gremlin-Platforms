@@ -320,14 +320,15 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
         )
         .arg(
             "discard",
-            Arg::new(ArgType::Bool).help("true: end without saving the open profile's changes."),
+            Arg::new(ArgType::Bool).help("true: end without saving any unsaved changes."),
         )
     };
     add(
         "program.exit",
         save_args(main_spec(
-            "Ends the program the ordinary way (the Run stops, the Device Helper closes) after \
-             answering; refused with unsaved changes unless save or discard {save?, discard?}.",
+            "Ends the program the ordinary way (the Run stops, the Device Helper closes, the \
+             window's place is saved) after answering; busy, naming them, while the profile or a \
+             window has unsaved changes, unless discard {save?, discard?}.",
         )
         .timeout(LONG_TIMEOUT)),
         |p, args| program_calls::exit(p, args, false),
@@ -658,13 +659,18 @@ fn truthy(value: &Value) -> bool {
 /// A Backend call by name on the main window's rules (main thread): its answer, or the call
 /// error it raised.
 fn backend_call(p: &Parts, name: &str, args: &Value) -> Result<Value, CallError> {
-    if p.backend == 0 {
+    backend_call_at(p.backend, name, args)
+}
+
+/// [`backend_call`] for the `Backend` at `address`.
+fn backend_call_at(address: usize, name: &str, args: &Value) -> Result<Value, CallError> {
+    if address == 0 {
         return Err(CallError::new(
             "The program's window isn't ready yet. Wait a moment, then try again.",
             Code::NotReady,
         ));
     }
-    let answer = gremlin_ui::backend_model::call_address(p.backend, name, args);
+    let answer = gremlin_ui::backend_model::call_address(address, name, args);
     if let Some(ok) = answer.get("ok") {
         return Ok(ok.clone());
     }
@@ -1216,7 +1222,7 @@ mod log_calls;
 mod program_calls;
 mod waits;
 
-pub(crate) use program_calls::ProgramParts;
+pub(crate) use program_calls::{real_unsaved, ProgramParts, Unsaved};
 
 #[cfg(test)]
 mod tests;

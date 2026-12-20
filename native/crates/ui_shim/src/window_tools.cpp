@@ -27,6 +27,7 @@
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
+#include <QtWidgets/QApplication>
 
 #include <atomic>
 #include <cmath>
@@ -165,6 +166,7 @@ QJsonValue value_of(const QQuickItem* item, int classes)
 
 // Test mode: a running QML animation is finished before each walk (test.animations).
 std::atomic<bool> g_animations_off{false};
+std::atomic<bool> g_effects_asked_off{false};
 void finish_animations(QQuickWindow* w);
 
 // The shortcut a menu item shows (its action's), "" for none.
@@ -306,6 +308,28 @@ rust::String windows_json()
                                {QStringLiteral("title"), quick->title()},
                                {QStringLiteral("visible"), quick->isVisible()},
                                {QStringLiteral("main"), is_main}});
+    }
+    return compact(out);
+}
+
+rust::String unsaved_windows_json()
+{
+    // A window answers for its own edits through a QML function: hasUnsavedWork() on the
+    // tool windows, and on the main window the open page's displayUnsaved() and the Device
+    // mapping editor's deviceMappingEditorNeedsLeave() (the questions its close asks).
+    auto asks = [](QQuickWindow* w, const char* method) {
+        QVariant answer;
+        const bool called = QMetaObject::invokeMethod(w, method, Q_RETURN_ARG(QVariant, answer));
+        return called && answer.toBool();
+    };
+    QJsonArray out;
+    for (QWindow* top : QGuiApplication::topLevelWindows()) {
+        auto* quick = qobject_cast<QQuickWindow*>(top);
+        if (quick == nullptr || !quick->isVisible())
+            continue;
+        if (asks(quick, "hasUnsavedWork") || asks(quick, "displayUnsaved")
+            || asks(quick, "deviceMappingEditorNeedsLeave"))
+            out.append(quick->title());
     }
     return compact(out);
 }
@@ -924,6 +948,18 @@ rust::String window_source(std::size_t window)
 void animations_set(bool off)
 {
     g_animations_off.store(off);
+    // Qt's own effects (menu, combo and tooltip fades) follow the switch (user 3a, 2026-12-19).
+    for (const Qt::UIEffect e : {Qt::UI_AnimateMenu, Qt::UI_FadeMenu, Qt::UI_AnimateCombo,
+                                 Qt::UI_AnimateTooltip, Qt::UI_FadeTooltip})
+        QApplication::setEffectEnabled(e, !off);
+    g_effects_asked_off.store(off);
+}
+
+bool ui_effects_enabled()
+{
+    // Off-screen Qt's theme reports every effect off whatever is asked, so this is what was
+    // asked of Qt at the last animations_set, not Qt's own answer.
+    return !g_effects_asked_off.load();
 }
 
 }  // namespace gremlin_window_tools

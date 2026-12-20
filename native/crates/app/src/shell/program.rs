@@ -264,6 +264,7 @@ impl AppProgram {
             paths,
             restart: Arc::clone(&self.restart_on_exit),
             quit: Arc::new(app_shim::app_exit_later),
+            unsaved: Arc::new(super::ctl_calls::real_unsaved),
             exiting: std::sync::atomic::AtomicBool::new(false),
         }
     }

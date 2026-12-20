@@ -716,7 +716,11 @@ fn batch_api(
     (api, hub)
 }
 
-fn facts(dir: &Path, quits: Arc<std::sync::atomic::AtomicUsize>) -> ProgramParts {
+fn facts(
+    dir: &Path,
+    quits: Arc<std::sync::atomic::AtomicUsize>,
+    unsaved: Arc<std::sync::Mutex<Unsaved>>,
+) -> ProgramParts {
     let exe = dir.join("gremlin_platforms.exe");
     std::fs::write(&exe, b"exe").unwrap();
     ProgramParts {
@@ -729,6 +733,7 @@ fn facts(dir: &Path, quits: Arc<std::sync::atomic::AtomicUsize>) -> ProgramParts
         quit: Arc::new(move || {
             quits.fetch_add(1, Ordering::SeqCst);
         }),
+        unsaved: Arc::new(move |_| Ok(unsaved.lock().unwrap().clone())),
         exiting: AtomicBool::new(false),
     }
 }
@@ -739,9 +744,10 @@ fn facts(dir: &Path, quits: Arc<std::sync::atomic::AtomicUsize>) -> ProgramParts
 fn the_program_calls_answer_and_check_before_quitting() {
     let dir = temp_dir("program");
     let quits = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unsaved = Arc::new(std::sync::Mutex::new(Unsaved::default()));
     let (api, _) = batch_api(
         &dir,
-        Some(facts(&dir, Arc::clone(&quits))),
+        Some(facts(&dir, Arc::clone(&quits), Arc::clone(&unsaved))),
         Vec::new(),
         true,
     );
@@ -772,13 +778,35 @@ fn the_program_calls_answer_and_check_before_quitting() {
         )["code"],
         "bad_args"
     );
-    // No window: the unsaved-changes check can't be made, so nothing quits.
-    assert_eq!(
-        api.dispatch("program.exit", Some(&json!({"discard": true})))["code"],
-        "not_ready"
-    );
+    // Unsaved edits in a window: busy, naming it, and nothing quits (user 2a). The old code
+    // only knew the profile, so a tool window's edits were lost without a word.
+    *unsaved.lock().unwrap() = Unsaved {
+        profile: false,
+        windows: vec!["Calibrate".into()],
+    };
+    let got = api.dispatch("program.exit", None);
+    assert_eq!(got["code"], "busy");
+    assert!(got["error"].as_str().unwrap().contains("\"Calibrate\""));
+    // Saving the profile doesn't save a window's edits: still busy.
+    let got = api.dispatch("program.exit", Some(&json!({"save": true})));
+    assert_eq!(got["code"], "busy");
+    // The profile's own changes and the window both named.
+    *unsaved.lock().unwrap() = Unsaved {
+        profile: true,
+        windows: vec!["Calibrate".into()],
+    };
+    let got = api.dispatch("program.exit", None);
+    assert_eq!(got["code"], "busy");
+    let text = got["error"].as_str().unwrap();
+    assert!(text.contains("the open profile") && text.contains("\"Calibrate\""));
     gremlin_core::sync::Event::new().wait_timeout(program_calls::EXIT_DELAY * 2);
     assert_eq!(quits.load(Ordering::SeqCst), 0);
+    // discard: true ends it anyway, without asking.
+    let got = api.dispatch("program.exit", Some(&json!({"discard": true})));
+    assert_eq!(got["result"]["exiting"], true);
+    assert_eq!(got["result"]["discarded"], true);
+    gremlin_core::sync::Event::new().wait_timeout(program_calls::EXIT_DELAY * 3);
+    assert_eq!(quits.load(Ordering::SeqCst), 1);
     // Without the program's facts the calls answer not ready.
     let (bare, _) = batch_api(&dir, None, Vec::new(), false);
     assert_eq!(bare.dispatch("program.version", None)["code"], "not_ready");

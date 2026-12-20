@@ -2180,6 +2180,16 @@ pub mod qt {
 
     pub struct QtSeam;
 
+    /// The titles of the shown windows with unsaved edits (`program.exit`); main thread.
+    pub fn unsaved_windows() -> Vec<String> {
+        parse(&ffi::unsaved_windows_json())
+            .and_then(|v| v.as_array().cloned())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|t| t.as_str().map(str::to_owned))
+            .collect()
+    }
+
     fn parse(text: &str) -> Option<Value> {
         serde_json::from_str::<Value>(text)
             .ok()

@@ -145,3 +145,19 @@ fn a_shown_qml_file_dialog_popup_takes_the_queued_answer() {
     assert_eq!(title, format!("popup accepted file:///{path}"));
     assert_eq!(run("popup", None, "popup-cancel"), "popup rejected");
 }
+
+/// Test mode's animation switch also turns Qt's own menu, combo and tooltip effects off, and
+/// turning it back on restores them (user 3a, 2026-12-19). The old switch only finished QML
+/// animations, so the effects stayed on.
+#[test]
+fn the_animation_switch_turns_qt_effects_off_and_back_on() {
+    with_app(|| {
+        assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
+        animations_set(false);
+        assert!(ui_effects_enabled(), "effects are on when animations run");
+        animations_set(true);
+        assert!(!ui_effects_enabled(), "effects are off in test mode");
+        animations_set(false);
+        assert!(ui_effects_enabled());
+    });
+}

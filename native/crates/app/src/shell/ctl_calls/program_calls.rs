@@ -6,9 +6,12 @@
 //! The exit is the program's ordinary quit (01: S1-S24: the Run stops, the Device Helper and
 //! everything outside the Run end, History closes), started a moment after the answer is sent,
 //! so the caller gets its reply before the pipe closes. Unsaved profile changes are never lost
-//! silently: the call refuses unless it is given `save: true` (saved first, the "(by API)"
-//! save) or `discard: true`. The quit doesn't ask the windows to close (the API has asked its
-//! own question), so the main window's close question never shows. `program.restart` is the
+//! silently: the call answers `busy`, naming the profile and every window with unsaved edits,
+//! unless it is given `discard: true`; `save: true` saves the open profile first (the "(by
+//! API)" save) but never other windows' edits. The quit doesn't ask the windows to close (the
+//! API has asked its own question), so the main window's close question never shows; the main
+//! window's position and size are saved by its `aboutToQuit` handler (`Main.qml`, 01 S79),
+//! which the queued exit reaches. `program.restart` is the
 //! same with the restart flag set (`Backend.setRestartOnExit`), and is refused in test mode
 //! (answer 6a: the test harness starts the program again itself).
 
@@ -24,6 +27,27 @@ use super::Parts;
 
 /// How long after the answer the quit starts (the reply is written before the pipe closes).
 pub(crate) const EXIT_DELAY: Duration = Duration::from_millis(300);
+
+/// What would be lost by ending the program now.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Unsaved {
+    /// The open profile has unsaved changes.
+    pub profile: bool,
+    /// The titles of the shown windows with unsaved edits (tool windows; the main window's
+    /// open page or editor).
+    pub windows: Vec<String>,
+}
+
+/// [`ProgramParts::unsaved`] in the program: the profile through the `Backend`, the windows
+/// through their own `hasUnsavedWork()` questions.
+pub(crate) fn real_unsaved(backend: usize) -> Result<Unsaved, CallError> {
+    let profile = super::backend_call_at(backend, "contains_unsaved", &json!([]))?.as_bool()
+        == Some(true);
+    Ok(Unsaved {
+        profile,
+        windows: gremlin_ui::window_plumbing::tools::qt::unsaved_windows(),
+    })
+}
 
 /// What the program calls give: the program's facts and its quit.
 pub(crate) struct ProgramParts {
@@ -42,6 +66,8 @@ pub(crate) struct ProgramParts {
     /// Ends the event loop without asking the windows to close (`app_exit_later`); the
     /// ordered quit follows.
     pub quit: Arc<dyn Fn() + Send + Sync>,
+    /// What has unsaved edits, given the main window's `Backend` address (main thread).
+    pub unsaved: Arc<dyn Fn(usize) -> Result<Unsaved, CallError> + Send + Sync>,
     /// Set once an exit was asked for (a second ask answers the same, nothing more).
     pub exiting: AtomicBool,
 }
@@ -91,17 +117,29 @@ pub(crate) fn exit(
             json!({"exiting": true, "restart": restart, "saved": false, "discarded": false}),
         );
     }
-    let unsaved = super::backend_call(p, "contains_unsaved", &json!([]))?.as_bool() == Some(true);
+    let found = (prog.unsaved)(p.backend)?;
+    let unsaved = found.profile || !found.windows.is_empty();
     let mut saved = false;
-    if unsaved {
-        if save {
+    if !discard {
+        // Everything is checked before anything is saved: a refused call changes nothing.
+        let mut names = Vec::new();
+        if found.profile && !save {
+            names.push("the open profile".to_owned());
+        }
+        names.extend(found.windows.iter().map(|w| format!("\"{w}\"")));
+        if !names.is_empty() {
+            return Err(CallError::new(
+                format!(
+                    "Unsaved changes in {}; the program is not ended. Save or close them first, \
+                     or give discard: true to end without saving.",
+                    names.join(", ")
+                ),
+                Code::Busy,
+            ));
+        }
+        if found.profile {
             super::profile_save(p, &Map::new())?;
             saved = true;
-        } else if !discard {
-            return Err(CallError::new(
-                "The open profile has unsaved changes; give save: true or discard: true.",
-                Code::NotReady,
-            ));
         }
     }
     if prog.exiting.swap(true, Ordering::SeqCst) {

@@ -65,6 +65,10 @@ void dialog_watch_install();
 
 // window.close: closes the window; whether it is still shown afterwards (it asked first).
 bool close_window(std::size_t window);
+// program.exit: the titles of the shown windows with unsaved edits, as a JSON array. A window
+// answers through hasUnsavedWork() (tool windows), displayUnsaved() or
+// deviceMappingEditorNeedsLeave() (the main window), the QML functions its close asks with.
+rust::String unsaved_windows_json();
 // window.press: holds item `id` of the last walk for a queued click; its handle.
 std::int32_t hold_item(std::int32_t id);
 // Clicks a held item as the user's click would (its click(), else a press and release at its
@@ -99,5 +103,7 @@ rust::String window_source(std::size_t window);
 // test.animations: while `off`, each walk of a window's items first finishes its running QML
 // animations (endless ones excepted).
 void animations_set(bool off);
+// True while any of Qt's own menu, combo or tooltip effects is on (off with animations_set(true)).
+bool ui_effects_enabled();
 
 }  // namespace gremlin_window_tools
