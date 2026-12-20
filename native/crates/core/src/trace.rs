@@ -329,6 +329,8 @@ struct State {
 
     lines: VecDeque<Line>,
     version: u64,
+    /// Lines ever added: the running number `trace.read` follows (a Clear View keeps it).
+    added: u64,
     notice: String,
     recent: VecDeque<String>,
     /// Response Times lines, one entry per step with its parts (gripe 16); its own ring so it
@@ -389,6 +391,7 @@ impl State {
         }
         self.lines.push_back(line);
         self.version += 1;
+        self.added += 1;
     }
 
     /// Appends one line (Python `_add`): a date line first on a new day.
@@ -871,6 +874,7 @@ impl Tracer {
                 osc_device: OSC_DEVICE,
                 lines: VecDeque::new(),
                 version: 0,
+                added: 0,
                 notice: String::new(),
                 recent: VecDeque::new(),
                 last_date: None,
@@ -1875,6 +1879,55 @@ impl Tracer {
         self.state().lines.iter().cloned().collect()
     }
 
+    /// The ring's lines numbered after `after` (control API `trace.read`), oldest first, at
+    /// most `limit` of them. Each is `(n, line)` with `n` the running number (the first line
+    /// ever added is 1; a Clear View does not renumber). Returns `(lines, next, first)`: `next`
+    /// is the number to pass as `after` to read on, `first` the oldest number still in the ring
+    /// (0 when it is empty); `first > after + 1` means lines were lost to the ring or a clear.
+    pub fn lines_since(&self, after: u64, limit: usize) -> (Vec<(u64, Line)>, u64, u64) {
+        self.lines_since_where(after, limit, &|_| true)
+    }
+
+    /// [`lines_since`](Self::lines_since) keeping only the lines `keep` says yes to (the Trace
+    /// tab's Show and Find filters). `limit` counts the kept lines; `next` moves past every
+    /// line looked at, so a quiet filter does not look at the same lines again.
+    pub fn lines_since_where(
+        &self,
+        after: u64,
+        limit: usize,
+        keep: &dyn Fn(&Line) -> bool,
+    ) -> (Vec<(u64, Line)>, u64, u64) {
+        let s = self.state();
+        let held = s.lines.len() as u64;
+        let first_n = s.added - held + 1;
+        let skip = after.saturating_add(1).saturating_sub(first_n).min(held);
+        let mut rows: Vec<(u64, Line)> = Vec::new();
+        let mut next = None;
+        for (i, line) in s
+            .lines
+            .iter()
+            .enumerate()
+            .skip(usize::try_from(skip).unwrap_or(usize::MAX))
+        {
+            let n = first_n + i as u64;
+            if keep(line) {
+                if rows.len() >= limit {
+                    break;
+                }
+                rows.push((n, line.clone()));
+            }
+            next = Some(n);
+        }
+        // Nothing looked at: everything up to `added` is read or gone.
+        let next = next.unwrap_or(s.added);
+        (rows, next, if held == 0 { 0 } else { first_n })
+    }
+
+    /// The running number of the last line ever added (0: none yet).
+    pub fn added(&self) -> u64 {
+        self.state().added
+    }
+
     /// Changes whenever a line is added or the view is cleared.
     pub fn version(&self) -> u64 {
         self.state().version
@@ -2733,6 +2786,39 @@ mod tests {
         assert_eq!(raw_lines(&t).last().unwrap(), "+0.300");
         assert_eq!(t.last_raw(DEV, Kind::Axis, 1).unwrap().0, 0.3);
     }
+    // Fails on the old code: the ring had no running line number, so a reader could not
+    // follow it (`trace.read` after/next).
+    #[test]
+    fn lines_have_a_running_number_that_survives_a_clear_view() {
+        let (t, _c, _d) = make("numbers");
+        t.set_enabled(true);
+        let base = t.added();
+        t.event("one");
+        t.event("two");
+        t.event("three");
+        let (rows, next, first) = t.lines_since(base, 10);
+        let details: Vec<&str> = rows.iter().map(|(_, l)| l.detail.as_str()).collect();
+        assert!(details.ends_with(&["one", "two", "three"]), "{details:?}");
+        assert_eq!(next, t.added());
+        assert!(first >= 1);
+        // A limit stops early and `next` continues from the last returned number.
+        let (one, next_one, _) = t.lines_since(base, 1);
+        assert_eq!(one.len(), 1);
+        assert_eq!(next_one, one[0].0);
+        // The cursor survives a Clear View: only the lines after it come back.
+        t.clear_view();
+        t.event("four");
+        let (after_clear, next, first) = t.lines_since(next_one, 10);
+        assert_eq!(after_clear.len(), 1);
+        assert_eq!(after_clear[0].1.detail, "four");
+        assert_eq!(after_clear[0].0, t.added());
+        assert_eq!(next, t.added());
+        assert!(first > next_one + 1, "lines were lost to the clear");
+        // Nothing new: the same cursor and no lines.
+        let (none, again, _) = t.lines_since(next, 10);
+        assert!(none.is_empty() && again == next);
+    }
+
     #[test]
     fn the_ring_is_bounded_and_the_version_moves() {
         let (t, _c, _d) = make("ring");

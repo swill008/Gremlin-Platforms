@@ -129,6 +129,11 @@ impl Shared {
         self.last_beat.store(nanos, Ordering::SeqCst);
     }
 
+    /// Time since the main loop's latest beat.
+    fn main_silent_for(&self) -> Duration {
+        self.now().saturating_sub(self.last())
+    }
+
     fn last(&self) -> Duration {
         Duration::from_nanos(self.last_beat.load(Ordering::SeqCst))
     }
@@ -268,6 +273,12 @@ impl Watchdog {
     /// The main loop is alive: called every [`BEAT`] from a timer on the window thread.
     pub fn beat(&self) {
         self.shared.beat();
+    }
+
+    /// Time since the window thread's latest beat (the beat timer runs whatever the option
+    /// says; control API `threads.list`, `program.ping`).
+    pub fn main_silent_for(&self) -> Duration {
+        self.shared.main_silent_for()
     }
 
     pub fn running(&self) -> bool {
@@ -497,6 +508,11 @@ pub fn wire(
 }
 
 impl Wired {
+    /// The watchdog, for the control API's health calls.
+    pub fn watchdog(&self) -> Arc<Watchdog> {
+        Arc::clone(&self.watchdog)
+    }
+
     /// Quit: no more beats or settings calls, the watchdog thread stopped (bounded).
     pub fn stop(&self) {
         self.config.use_on_change(None);

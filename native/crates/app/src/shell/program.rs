@@ -1362,6 +1362,21 @@ impl Program for AppProgram {
                     ),
                 );
                 super::live_calls::register(api, engine);
+                // Control API batch 2: trace, perf, threads, ping, the support bundle,
+                // updates and What's New.
+                super::diag_calls::register(
+                    api,
+                    super::diag_calls::Parts::program(
+                        Arc::clone(engine),
+                        runtime.devices().map(Arc::clone),
+                        self.watchdog.as_ref().map(crate::watchdog::Wired::watchdog),
+                        &self.root,
+                        &self.version,
+                        self.user_folder.clone(),
+                        self.user_profile.clone(),
+                        self.test_mode(),
+                    ),
+                );
             }
             // The plugins (they read the plugin port when a call runs).
             super::plugin_calls::register(api);
