@@ -232,6 +232,7 @@ Item {
             }
 
             TapHandler {
+                property string actionId: "sensitivity.editing.set"
                 objectName: "sensitivityGraphTap"
                 onTapped: function(point) {
                     const which = _root.curveAt(point.position.x, point.position.y)

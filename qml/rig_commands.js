@@ -880,3 +880,144 @@ function repeat(ed) {
     if (canRepeat(ed))
         run(ed, ed.lastCommandId)
 }
+
+// --- the window's declaration (13 S119-S125) -----------------------------------------
+//
+// actions(edSource, runWith) -> the specs for Commands.defineActions: one per
+// command in list() and per Edit command, id "deviceMap." + the command's id
+// (deviceMap.draw.rect, deviceMap.bringToFront, deviceMap.edit.cut). The menus,
+// the keys and the control API read this one table.
+//   edSource: the editor, or a function that answers it (it is not there
+//             before the window's editor exists).
+//   runWith(id): what a click runs (the window's own runCmd / runEdit, so the
+//             status line and Repeat see it); default run(ed, id).
+
+// The sentence for a command that can't be used now (13 S121): the menu's own
+// plane tip where there is one, else what the command needs.
+function reason(ed, id) {
+    if (!ed || !ed.interactive)
+        return "Start editing the device map first (File > Edit Mapping)."
+    var why = whyDisabled(ed, id)
+    if (why.length)
+        return why
+    if (id.indexOf("draw.") === 0 || id === "importPicture")
+        return "Start editing the device map first (File > Edit Mapping)."
+    if (id === "edit.paste")
+        return "Copy an item first."
+    if (id === "stopDrawing")
+        return "No drawing tool is active."
+    if (id === "doneGroup")
+        return "No group is being edited."
+    if (id.indexOf("around.") === 0)
+        return "Select a chip or group first."
+    if (id.indexOf("cell.") === 0 || id.indexOf("table.") === 0)
+        return "Select a table, and for a row, column or cell pick one in it, first."
+    if (id.indexOf("align.") === 0)
+        return "Select the items to align first."
+    if (id.indexOf("distribute.") === 0)
+        return "Select the items to space out first."
+    if (id.indexOf("ends.") === 0 || id.indexOf("add") === 0 || id === "rename")
+        return "Select a chip or group first."
+    if (id.indexOf("callout.") === 0)
+        return "Select a callout first."
+    if (id === "crop" || id === "resetCrop" || id.indexOf("snap.") === 0)
+        return "Select one picture first."
+    if (id === "editText" || id.indexOf("copyFormat") === 0 || id === "pasteFormat" || id === "clearFormatting")
+        return "Select a text box first."
+    if (id === "group")
+        return "Select two or more items first."
+    if (id === "breakGroup" || id === "editGroup")
+        return "Select a group first."
+    return "Select an item first."
+}
+
+function _arg(args, key, dflt) {
+    return (args && args[key] !== undefined) ? args[key] : dflt
+}
+
+// The chip, group or drawing the user sees under this name, matched without
+// case (13 S124); { node } or { error } (not found / several).
+function _nodeByRow(ed, row) {
+    var want = String(row || "").trim().toLowerCase()
+    var nodes = (ed && ed.nodes) || []
+    var hits = []
+    for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i]
+        if (!n || ed.isDraw(n))
+            continue
+        var shown = String(n.friendly || (ed.hardwareLabel ? ed.hardwareLabel(n.kind, n.hwId) : "") || "")
+        if (shown.toLowerCase() === want)
+            hits.push(n)
+    }
+    if (hits.length === 1)
+        return { node: hits[0] }
+    return { error: hits.length ? "More than one chip is called '" + row + "'." : "No chip called '" + row + "'." }
+}
+
+// deviceMap.chip.move {row, x, y}: the chip's place on the page as fractions
+// (0 left/top to 1 right/bottom), what dragging it sets (13 S125).
+function moveChip(ed, row, x, y) {
+    if (!ed || !ed.interactive)
+        return { ok: false, error: "Start editing the device map first (File > Edit Mapping)." }
+    var f = _nodeByRow(ed, row)
+    if (f.error)
+        return { ok: false, error: f.error }
+    var n = f.node
+    var fx = Math.max(0.01, Math.min(0.92, Number(x)))
+    var fy = Math.max(0.01, Math.min(0.92, Number(y)))
+    if (isNaN(fx) || isNaN(fy))
+        return { ok: false, error: "x and y are numbers from 0 to 1." }
+    ed.moveNodeBy(n, fx - (n.chipFx || 0), fy - (n.chipFy || 0), {})
+    ed.repaint()
+    ed.noteLiveEdit()
+    return { ok: true }
+}
+
+function actions(edSource, runWith) {
+    function E() { return typeof edSource === "function" ? edSource() : edSource }
+    function go(id) {
+        if (runWith)
+            runWith(id)
+        else
+            run(E(), id)
+    }
+    var specs = []
+    function add(id, text, key, hintOnly) {
+        var spec = {
+            id: "deviceMap." + id,
+            text: text,
+            shortcut: key || "",
+            enabled: function() { return !!enabled(E(), id) },
+            reason: function() { return reason(E(), id) },
+            run: function() { go(id) }
+        }
+        if (CHECKABLE[id])
+            spec.checked = function() { return !!checked(E(), id) }
+        specs.push(spec)
+    }
+    var all = list(E())
+    for (var i = 0; i < all.length; i++) {
+        if (all[i].id !== "-")
+            add(all[i].id, all[i].text, all[i].key)
+    }
+    for (var j = 0; j < _EDIT.length; j++)
+        add(_EDIT[j][0], _EDIT[j][1], _EDIT[j][2])
+    specs.push({
+        id: "deviceMap.chip.move", text: "Move a chip",
+        args: [ { name: "row", type: "string", required: true, about: "The chip's shown name." },
+                { name: "x", type: "number", required: true, about: "Left to right, 0 to 1 of the page." },
+                { name: "y", type: "number", required: true, about: "Top to bottom, 0 to 1 of the page." } ],
+        enabled: function() { var e = E(); return !!e && !!e.interactive },
+        reason: function() { return "Start editing the device map first (File > Edit Mapping)." },
+        run: function(args) { return moveChip(E(), args.row, args.x, args.y) }
+    })
+    specs.push({
+        id: "deviceMap.property.set", text: "Set a property of the selection",
+        args: [ { name: "key", type: "string", required: true, about: "The property's key, as the Properties panel names it." },
+                { name: "value", type: "string", required: false, about: "The new value; left out, an empty one (a button field)." } ],
+        enabled: function() { var e = E(); return !!e && !!e.interactive && !!e.selectedId },
+        reason: function() { return E() && E().interactive ? "Select an item first." : "Start editing the device map first (File > Edit Mapping)." },
+        run: function(args) { E().setProp(args.key, args.value === undefined ? "" : args.value) }
+    })
+    return specs
+}

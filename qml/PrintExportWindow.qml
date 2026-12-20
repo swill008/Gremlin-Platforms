@@ -6,6 +6,7 @@ import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Controls.Universal as U
+import Gremlin.Menus
 import Gremlin.Style
 
 // Print & Export (Device Mapping Editor, File > Print & Export): the page as it will
@@ -183,9 +184,82 @@ Window {
             failure = ""
     }
 
-    onVisibleChanged: {
-        if (!visible)
+    // The control API's action list (13 S118-S127): what each button does is
+    // declared once here and the click runs the same function (act).
+    property string _actions: ""
+    function act(id, args) {
+        return _actions.length ? Commands.runOwn(_actions, "printExport." + id, args || {}) : undefined
+    }
+    function _declare() {
+        function a(id, text, run, o) {
+            var sp = { id: "printExport." + id, text: text, run: run }
+            for (var k in (o || {}))
+                sp[k] = o[k]
+            return sp
+        }
+        var onArg = [ { name: "on", type: "bool", required: false, about: "On or off; left out, it flips." } ]
+        var ready = function() { return !!host }
+        var noHost = function() { return "No device map is open to print." }
+        var idle = function() { return !!host && !exportBusy }
+        var idleWhy = function() { return host ? "An export is being written." : "No device map is open to print." }
+        var edArea = function() { var e = host ? host._ed() : null; return !!e }
+        Commands.defineActions(_actions, [
+            a("orientation.portrait", "Portrait", function() { host.setPrint("landscape", false) },
+              { enabled: function() { return !!host && onPaper }, reason: function() { return "Orientation needs a paper size (not Freeform)." },
+                checked: function() { return !setup.landscape } }),
+            a("orientation.landscape", "Landscape", function() { host.setPrint("landscape", true) },
+              { enabled: function() { return !!host && onPaper }, reason: function() { return "Orientation needs a paper size (not Freeform)." },
+                checked: function() { return !!setup.landscape } }),
+            a("page.dark", "Dark", function() { host.setPrint("light", false) },
+              { enabled: ready, reason: noHost, checked: function() { return !setup.light } }),
+            a("page.light", "Light", function() { host.setPrint("light", true) },
+              { enabled: ready, reason: noHost, checked: function() { return !!setup.light } }),
+            a("background.include", "Include background", function(args) {
+                  host.setPrint("includeBg", (args && args.on !== undefined) ? !!args.on : !includeBg)
+              }, { args: onArg, enabled: ready, reason: noHost, checked: function() { return includeBg } }),
+            a("freeform", "Freeform (As Drawn)", function(args) {
+                  var on = (args && args.on !== undefined) ? !!args.on : onPaper
+                  host.setPrint("paper", on ? "fit" : lastPaper)
+              }, { args: onArg, enabled: ready, reason: noHost, checked: function() { return !onPaper } }),
+            a("print", "Print…", function() { host.printNow() }, { enabled: ready, reason: noHost }),
+            a("export.pdf", "Export PDF…", function() { host.openExportFile("pdf") }, { enabled: idle, reason: idleWhy }),
+            a("export.png", "Export PNG…", function() { host.openExportFile("png") }, { enabled: idle, reason: idleWhy }),
+            a("export.jpg", "Export JPG…", function() { host.openExportFile("jpg") }, { enabled: idle, reason: idleWhy }),
+            a("close", "Close", function() { _win.close() }),
+            a("area.move", "Move the print area", function(args) {
+                  var e = host._ed()
+                  e.shiftPrintArea(Number(args.dx), Number(args.dy), 1, 0.5, 0.5)
+                  keepArea()
+              },
+              { args: [ { name: "dx", type: "number", required: true, about: "Across, as a fraction of the page." },
+                        { name: "dy", type: "number", required: true, about: "Down, as a fraction of the page." } ],
+                enabled: edArea, reason: function() { return "The device map is not being edited." } }),
+            a("area.zoom", "Zoom the print area", function(args) {
+                  var e = host._ed()
+                  e.shiftPrintArea(0, 0, Number(args.factor), 0.5, 0.5)
+                  keepArea()
+              },
+              { args: [ { name: "factor", type: "number", required: true, about: "Below 1 makes the area smaller." } ],
+                enabled: edArea, reason: function() { return "The device map is not being edited." } })
+        ])
+    }
+    function _undeclare() {
+        if (!_actions.length)
             return
+        var t = _actions
+        _actions = ""
+        Commands.closeWindow(t)
+    }
+
+    onVisibleChanged: {
+        if (!visible) {
+            _undeclare()
+            return
+        }
+        if (!_actions.length) {
+            _actions = Commands.openWindow(_win, "printExport")
+            _declare()
+        }
         failure = ""
         areaMoved()
         refreshSoon()
@@ -231,8 +305,9 @@ Window {
     }
 
     Shortcut {
+        property string actionId: "printExport.close"
         sequence: "Esc"
-        onActivated: _win.close()
+        onActivated: _win.act("close")
     }
 
     RowLayout {
@@ -326,6 +401,7 @@ Window {
                         // area follows at once; saved with the map when the
                         // drag ends or the wheel rests. Not while it is locked.
                         MouseArea {
+                            property string actionId: "printExport.area.move"
                             id: _pan
                             objectName: "printPreviewPan"
                             readonly property var ed: _win.host ? _win.host._ed() : null
@@ -409,14 +485,16 @@ Window {
                 RowLayout {
                     enabled: _win.onPaper
                     RadioButton {
+                        property string actionId: "printExport.orientation.portrait"
                         text: "Portrait"
                         checked: !_win.setup.landscape
-                        onClicked: _win.host.setPrint("landscape", false)
+                        onClicked: _win.act("orientation.portrait")
                     }
                     RadioButton {
+                        property string actionId: "printExport.orientation.landscape"
                         text: "Landscape"
                         checked: !!_win.setup.landscape
-                        onClicked: _win.host.setPrint("landscape", true)
+                        onClicked: _win.act("orientation.landscape")
                     }
                 }
 
@@ -434,28 +512,27 @@ Window {
                 Label { objectName: "printPage"; text: "Page"; color: Style.fgMuted }
                 RowLayout {
                     RadioButton {
+                        property string actionId: "printExport.page.dark"
                         objectName: "printDark"
                         text: "Dark"
                         checked: !_win.setup.light
-                        onClicked: _win.host.setPrint("light", false)
+                        onClicked: _win.act("page.dark")
                     }
                     RadioButton {
+                        property string actionId: "printExport.page.light"
                         objectName: "printLight"
                         text: "Light"
                         checked: !!_win.setup.light
-                        onClicked: _win.host.setPrint("light", true)
+                        onClicked: _win.act("page.light")
                     }
                 }
                 // Off: the background plane is left out (07 S123).
                 CheckBox {
+                    property string actionId: "printExport.background.include"
                     objectName: "printIncludeBg"
                     text: "Include background"
                     checked: _win.includeBg
-                    onToggled: {
-                        _win.host.setPrint("includeBg", checked)
-                        // A click replaces the binding: follow the setting again.
-                        checked = Qt.binding(function() { return _win.includeBg })
-                    }
+                    onToggled: { _win.act("background.include", {on: checked}); checked = Qt.binding(function() { return _win.includeBg }) }
                 }
 
                 // Custom: the scale, and Freeform (As Drawn): no paper, the
@@ -497,14 +574,11 @@ Window {
                             onValueModified: _win.host.setPrint("scale", value)
                         }
                         CheckBox {
+                            property string actionId: "printExport.freeform"
                             objectName: "printFreeform"
                             text: "Freeform (As Drawn)"
                             checked: !_win.onPaper
-                            onToggled: {
-                                _win.host.setPrint("paper", checked ? "fit" : _win.lastPaper)
-                                // A click replaces the binding: follow the setting again.
-                                checked = Qt.binding(function() { return !_win.onPaper })
-                            }
+                            onToggled: { _win.act("freeform", {on: checked}); checked = Qt.binding(function() { return !_win.onPaper }) }
                         }
                     }
                 }
@@ -525,34 +599,38 @@ Window {
                 Item { Layout.fillHeight: true }
 
                 Button {
+                    property string actionId: "printExport.print"
                     Layout.fillWidth: true
                     text: "Print…"
-                    onClicked: _win.host.printNow()
+                    onClicked: _win.act("print")
                 }
                 // One export at a time (07 S101): written in the
                 // background, the window stays usable meanwhile.
                 Button {
+                    property string actionId: "printExport.export.pdf"
                     objectName: "printExportPdf"
                     Layout.fillWidth: true
                     text: "Export PDF…"
                     enabled: !_win.exportBusy
-                    onClicked: _win.host.openExportFile("pdf")
+                    onClicked: _win.act("export.pdf")
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     Button {
+                        property string actionId: "printExport.export.png"
                         objectName: "printExportPng"
                         Layout.fillWidth: true
                         text: "Export PNG…"
                         enabled: !_win.exportBusy
-                        onClicked: _win.host.openExportFile("png")
+                        onClicked: _win.act("export.png")
                     }
                     Button {
+                        property string actionId: "printExport.export.jpg"
                         objectName: "printExportJpg"
                         Layout.fillWidth: true
                         text: "Export JPG…"
                         enabled: !_win.exportBusy
-                        onClicked: _win.host.openExportFile("jpg")
+                        onClicked: _win.act("export.jpg")
                     }
                 }
                 Label {
@@ -572,9 +650,10 @@ Window {
                     text: "Exporting…"
                 }
                 Button {
+                    property string actionId: "printExport.close"
                     Layout.fillWidth: true
                     text: "Close"
-                    onClicked: _win.close()
+                    onClicked: _win.act("close")
                 }
             }
         }

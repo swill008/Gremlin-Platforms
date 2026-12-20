@@ -24,6 +24,8 @@ Rectangle {
     id: _panel
 
     property var ed: null
+    // The window that declares the actions (DialogDeviceMappingEditor.act).
+    property var host: null
     // A row's menu is open (for tests).
     readonly property bool rowMenuOpen: _rowMenu.opened
     // Older tests' single kind ("all", "chips", "drawings", "pictures",
@@ -90,6 +92,48 @@ Rectangle {
             return []
         var sel = ed.selectedIds || []
         return ed.planeMoveItems(sel.indexOf(row.id) >= 0 ? sel.slice() : [row.id])
+    }
+
+    // A row's key: what a row action names it by when its shown name is not
+    // the only one (several chips have a "Hotspot" row; 13 S124).
+    function rowKey(row) {
+        return row.id + (row.part ? ":" + row.part : "")
+    }
+
+    // The row the user sees under this name or key, matched without case;
+    // { row } or { error } (none, or several: they are listed).
+    function rowNamed(name) {
+        var want = String(name).toLowerCase()
+        var list = rows || []
+        var hits = []
+        for (var i = 0; i < list.length; i++) {
+            if (rowKey(list[i]).toLowerCase() === want)
+                return { row: list[i] }
+            if (String(list[i].name).toLowerCase() === want)
+                hits.push(list[i])
+        }
+        if (hits.length === 1)
+            return { row: hits[0] }
+        if (hits.length)
+            return { error: "More than one row is called '" + name + "': " + hits.map(rowKey).join(", ") + "." }
+        return { error: "No row called '" + name + "'." }
+    }
+
+    // Moves the row so it sits just above another (a row key or shown name;
+    // "" for the bottom of its plane), what dragging a row does.
+    function moveRowBefore(name, beforeName) {
+        var a = rowNamed(name)
+        if (a.error)
+            return a
+        var to = (rows || []).length
+        if (String(beforeName).length) {
+            var b = rowNamed(beforeName)
+            if (b.error)
+                return b
+            to = rows.indexOf(b.row)
+        }
+        drop(rows.indexOf(a.row), to)
+        return { ok: true }
     }
 
     function deleteRow(row) {
@@ -327,10 +371,11 @@ Rectangle {
                         color: Style.fg
                     }
                     MouseArea {
+                        property string actionId: "deviceMap.layers." + (modelData.label === "Show All" ? "showAll" : "unlockAll")
                         id: _hdrArea
                         anchors.fill: parent
                         hoverEnabled: true
-                        onClicked: modelData.run()
+                        onClicked: _panel.host.act(modelData.label === "Show All" ? "layers.showAll" : "layers.unlockAll")
                     }
                 }
             }
@@ -341,11 +386,12 @@ Rectangle {
                 font.pixelSize: Style.dp(16)
                 color: _closeArea.containsMouse ? Style.fgStrong : Style.fgMuted
                 MouseArea {
+                    property string actionId: "deviceMap.layers.close"
                     id: _closeArea
                     anchors.fill: parent
                     anchors.margins: -Style.dp(4)
                     hoverEnabled: true
-                    onClicked: _panel.closeRequested()
+                    onClicked: _panel.host.act("layers.close")
                 }
             }
         }
@@ -411,10 +457,11 @@ Rectangle {
                         color: parent.on ? Style.onColor : Style.fg
                     }
                     MouseArea {
+                        property string actionId: "deviceMap.layers.filter"
                         id: _fArea
                         anchors.fill: parent
                         hoverEnabled: true
-                        onClicked: _panel.toggleKind(modelData.key)
+                        onClicked: _panel.host.act("layers.filter", {kind: modelData.key})
                     }
                 }
             }
@@ -498,6 +545,7 @@ Rectangle {
                         }
 
                         MouseArea {
+                            property string actionId: "deviceMap.layers.select"
                             id: _rowArea
                             anchors.fill: parent
                             hoverEnabled: true
@@ -579,9 +627,10 @@ Rectangle {
                                 font.pixelSize: Style.dp(10)
                                 color: Style.fgMuted
                                 MouseArea {
+                                    property string actionId: "deviceMap.layers.open"
                                     anchors.fill: parent
                                     enabled: _row.row.canOpen
-                                    onClicked: _panel.toggleOpen(_row.row.id)
+                                    onClicked: _panel.host.act("layers.open", {row: _panel.rowKey(_row.row)})
                                 }
                             }
                             Label {
@@ -654,11 +703,12 @@ Rectangle {
                                 font.pixelSize: Style.dp(13)
                                 color: !can ? Style.fgDisabled : (_trashArea.containsMouse ? Style.dangerText : Style.fgMuted)
                                 MouseArea {
+                                    property string actionId: "deviceMap.layers.delete"
                                     id: _trashArea
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     enabled: parent.can
-                                    onClicked: _panel.deleteRow(_row.row)
+                                    onClicked: _panel.host.act("layers.delete", {row: _panel.rowKey(_row.row)})
                                 }
                                 ToolTip.visible: _trashArea.containsMouse
                                 ToolTip.text: _row.row.part === "hot" ? "Hide hotspot"
@@ -687,11 +737,12 @@ Rectangle {
                                          : (on ? Style.accent : (from ? Style.fgDisabled
                                          : (_flagArea.containsMouse ? Style.fg : Style.fgMuted)))
                                     MouseArea {
+                                        property string actionId: "deviceMap.layers.flag"
                                         id: _flagArea
                                         anchors.fill: parent
                                         enabled: parent.can
                                         hoverEnabled: true
-                                        onClicked: _panel.flag(_row.row, parent.modelData)
+                                        onClicked: _panel.host.act("layers.flag", {row: _panel.rowKey(_row.row), flag: parent.modelData})
                                     }
                                     ToolTip.visible: _row.isBg && _flagArea.containsMouse
                                     ToolTip.text: modelData === "hidden" ? "Hide the background on screen"

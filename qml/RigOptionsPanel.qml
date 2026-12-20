@@ -20,6 +20,8 @@ Item {
 
     // The window's DeviceMapOptions.
     property var opts: null
+    // The window that declares the actions (DeviceMapOptionsWindow.act).
+    property var host: null
     // The print area color: the window opens its color picker.
     signal colorRequested(string key, string hex, var anchor)
 
@@ -125,11 +127,12 @@ Item {
                         color: parent.current ? Style.fg : Style.fgMuted
                     }
                     MouseArea {
+                        property string actionId: "deviceMapOptions.group.show"
                         id: _groupArea
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: _panel.opts.paneGroup = modelData.key
+                        onClicked: _panel.host.act("group.show", {row: modelData.title})
                     }
                 }
             }
@@ -143,6 +146,7 @@ Item {
             Layout.preferredWidth: 1
             color: _divArea.containsMouse || _divArea.pressed ? Style.accent : Style.line
             MouseArea {
+                property string noAction: "Only resizes the group list beside the settings."
                 id: _divArea
                 objectName: "optionsDivider"
                 anchors.fill: parent
@@ -244,10 +248,11 @@ Item {
                                 }
 
                                 Switch {
+                                    property string actionId: "deviceMapOptions.option.toggle"
                                     enabled: _row.on
                                     visible: _row.modelData.kind === "bool"
                                     checked: _row.value === true
-                                    onToggled: _panel.opts.set(_row.modelData.key, checked)
+                                    onToggled: _panel.host.act("option.toggle", {key: _row.modelData.key, on: checked})
                                 }
                                 ComboBox {
                                     enabled: _row.on
@@ -282,10 +287,11 @@ Item {
                                     color: /^#[0-9A-Fa-f]{6}$/.test(String(_row.value)) ? String(_row.value) : Style.dangerBright
                                     border.color: Style.lineStrong
                                     MouseArea {
+                                        property string actionId: "deviceMapOptions.color.open"
                                         anchors.fill: parent
                                         enabled: _row.on
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: _panel.colorRequested(_row.modelData.key, String(_swatch.color), _swatch)
+                                        onClicked: _panel.host.act("color.open", {key: _row.modelData.key})
                                     }
                                 }
                                 TextField {

@@ -145,6 +145,7 @@ Item {
     }
     // Its clicks and wheel are its own, not the map's.
     MouseArea {
+        property string noAction: "Only keeps clicks and the wheel inside the list."
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
         onPressed: (m) => { m.accepted = true }
