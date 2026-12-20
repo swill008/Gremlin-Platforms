@@ -301,11 +301,14 @@ impl ModulesWorld for ProgramModulesWorld {
                     .iter()
                     .filter(|(_, word, number)| word == "vjoy" && number == id)
                     .count();
-                let claim = u32::try_from(*id).map(|n| facts.vjoy_claim(n)).unwrap_or_default();
-                let unclaimed = gremlin_core::bound_unclaimed::bound_unclaimed(&document, *id, Some(&claim))
-                    .iter()
-                    .map(unclaimed_line)
-                    .collect();
+                let claim = u32::try_from(*id)
+                    .map(|n| facts.vjoy_claim(n))
+                    .unwrap_or_default();
+                let unclaimed =
+                    gremlin_core::bound_unclaimed::bound_unclaimed(&document, *id, Some(&claim))
+                        .iter()
+                        .map(unclaimed_line)
+                        .collect();
                 VJoyUse {
                     vjoy_id: *id,
                     senders: count,
@@ -525,5 +528,9 @@ fn unclaimed_line(item: &gremlin_core::bound_unclaimed::Unclaimed) -> String {
         .next()
         .map(|c| c.to_uppercase().chain(chars).collect())
         .unwrap_or_default();
-    format!("{kind} {} (sent by {})", item.index, item.sent_by.join(", "))
+    format!(
+        "{kind} {} (sent by {})",
+        item.index,
+        item.sent_by.join(", ")
+    )
 }

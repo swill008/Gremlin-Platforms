@@ -3914,7 +3914,7 @@ mod tests {
     // not exist (and nothing marked presses), so the viewer saw only the value at the poll.
     #[test]
     fn a_quick_tap_between_two_reads_is_reported_once_then_cleared() {
-        let r = rig("taps");
+        let mut r = rig("taps");
         assert!(r.module.vjoy_taps(1).is_empty());
         assert_eq!(r.module.run_started(r.scope.clone()), vec![1]);
         assert!(r.module.write_vjoy(1, VJoyWrite::Button(2, true)));
@@ -3928,7 +3928,7 @@ mod tests {
 
     #[test]
     fn a_hat_tap_is_reported_by_hat_number_and_a_vjoy_not_held_has_none() {
-        let r = rig("taps_hat");
+        let mut r = rig("taps_hat");
         assert_eq!(r.module.run_started(r.scope.clone()), vec![1]);
         r.module
             .write_vjoy(1, VJoyWrite::Hat(1, HatDirection::North));

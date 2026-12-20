@@ -260,13 +260,11 @@ impl AutoMappingBackend for RustAutoMappingBackend {
                     })
                     .collect())
             }
-            Kind::Output => {
-                Ok(self
-                    .output_module_rows()?
-                    .iter()
-                    .map(|(id, module)| raw_of(&row_of(module, *id)))
-                    .collect())
-            }
+            Kind::Output => Ok(self
+                .output_module_rows()?
+                .iter()
+                .map(|(id, module)| raw_of(&row_of(module, *id)))
+                .collect()),
         }
     }
 }

@@ -338,7 +338,11 @@ pub struct RunRecord {
 impl RunRecord {
     /// The group entry's title (08 S140).
     pub fn title(&self) -> String {
-        let actions = if self.created == 1 { "action" } else { "actions" };
+        let actions = if self.created == 1 {
+            "action"
+        } else {
+            "actions"
+        };
         format!(
             "Auto Mapping Tool: made {} {actions} in {}",
             self.created, self.mode
@@ -444,7 +448,8 @@ pub fn generate_recorded(
             match world.make_output_module(&dests[dest_at]) {
                 Some(made) => dests[dest_at] = made,
                 None => {
-                    let none = format!("vJoy {vjoy_id} has no output module and one could not be made");
+                    let none =
+                        format!("vJoy {vjoy_id} has no output module and one could not be made");
                     for (kind, name) in [
                         (Kind::Axis, "axis"),
                         (Kind::Button, "button"),

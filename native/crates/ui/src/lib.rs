@@ -192,11 +192,11 @@ pub mod scripts_model; // J2-W1B: no Python adapter of its own
 pub mod debug_mode_model;
 // PILL (to-do 211): the mode badge's shared object
 #[cfg(feature = "qt_base")]
-pub mod mode_notice_model;
-#[cfg(feature = "qt_base")]
 pub mod diagnostics_model;
 #[cfg(feature = "qt_base")]
 pub mod live_debug_model;
+#[cfg(feature = "qt_base")]
+pub mod mode_notice_model;
 #[cfg(feature = "qt_base")]
 pub mod trace_model;
 

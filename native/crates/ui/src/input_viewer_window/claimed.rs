@@ -435,7 +435,10 @@ mod not_claimed_tests {
             Unclaimed {
                 kind: Kind::Button,
                 index: 5,
-                sent_by: vec!["Stick A button 1 (Default)".into(), "Stick A button 2 (Extra)".into()],
+                sent_by: vec![
+                    "Stick A button 1 (Default)".into(),
+                    "Stick A button 2 (Extra)".into(),
+                ],
             },
         ]
     }
@@ -446,7 +449,10 @@ mod not_claimed_tests {
         let mut list = ClaimedList::new(1);
         assert_eq!(list.not_claimed_title(), "");
         list.set_not_claimed(&items());
-        assert_eq!(list.not_claimed_title(), "\u{26a0} Bound but not claimed, so not sent (2)");
+        assert_eq!(
+            list.not_claimed_title(),
+            "\u{26a0} Bound but not claimed, so not sent (2)"
+        );
         assert_eq!(list.not_claimed()[0].label, "Axis 2");
         assert_eq!(list.not_claimed()[1].label, "Button 5");
         assert_eq!(

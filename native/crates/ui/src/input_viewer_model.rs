@@ -267,7 +267,8 @@ pub mod qobject {
 
         /// A vJoy hat's direction for the hats row (03 S156; `hat_code`: 0 centre).
         #[qinvokable]
-        fn vjoy_hat_direction(self: &PairLiveThrottle, vjoy_guid: &QString, identifier: i32) -> f64;
+        fn vjoy_hat_direction(self: &PairLiveThrottle, vjoy_guid: &QString, identifier: i32)
+            -> f64;
 
         /// Python's `_refresh_vjoy_ids` slot: the vJoy devices the wires send to, again.
         #[qinvokable]
@@ -1185,14 +1186,18 @@ impl qobject::ModuleClaimedInputModel {
 
     fn not_claimed_label_at(&self, row: i32) -> QString {
         claimed_with(&self.list, |l| {
-            let at = usize::try_from(row).ok().and_then(|i| l.not_claimed().get(i));
+            let at = usize::try_from(row)
+                .ok()
+                .and_then(|i| l.not_claimed().get(i));
             QString::from(at.map_or("", |n| n.label.as_str()))
         })
     }
 
     fn not_claimed_tip_at(&self, row: i32) -> QString {
         claimed_with(&self.list, |l| {
-            let at = usize::try_from(row).ok().and_then(|i| l.not_claimed().get(i));
+            let at = usize::try_from(row)
+                .ok()
+                .and_then(|i| l.not_claimed().get(i));
             QString::from(at.map_or("", |n| n.tip.as_str()))
         })
     }

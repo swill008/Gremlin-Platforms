@@ -249,7 +249,11 @@ fn sizes_show_dots_until_they_arrive_then_the_real_numbers() {
         .collect();
     let mut c = Choice::unsized_parts(zeroed);
     assert_eq!(c.total_text(), "About ...");
-    assert!(c.parts_json().contains("\"size\":\"...\""), "{}", c.parts_json());
+    assert!(
+        c.parts_json().contains("\"size\":\"...\""),
+        "{}",
+        c.parts_json()
+    );
     c.set_sizes(&[("logs".to_owned(), 5 * 1024), ("nosuch".to_owned(), 9)]);
     assert!(c.parts_json().contains("5 KB"), "{}", c.parts_json());
     assert_ne!(c.total_text(), "About ...");

@@ -220,9 +220,7 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         let collected = self
             .now()
             .ok_or_else(|| "the time cannot be shown".to_owned())
-            .and_then(|now| {
-                diagnostics::collect_parts(&ids, self.source.as_ref(), names, &now)
-            });
+            .and_then(|now| diagnostics::collect_parts(&ids, self.source.as_ref(), names, &now));
         match collected {
             Ok(plan) => Some(Box::new(plan)),
             Err(_) => {

@@ -936,8 +936,13 @@ fn load_mode_profile_with(r: &Rig, more_library: &[String], more_inputs: &[Strin
     r.w.host.load(&path).unwrap();
 }
 
-fn by_id(rows: &[gremlin_core::module_pairing::PairRow], id: i64) -> &gremlin_core::module_pairing::PairRow {
-    rows.iter().find(|r| r.identifier == id).unwrap_or_else(|| panic!("no row {id}"))
+fn by_id(
+    rows: &[gremlin_core::module_pairing::PairRow],
+    id: i64,
+) -> &gremlin_core::module_pairing::PairRow {
+    rows.iter()
+        .find(|r| r.identifier == id)
+        .unwrap_or_else(|| panic!("no row {id}"))
 }
 
 /// 03 S154, S155, S157 while nothing runs: the rows show the top mode (Run). Old code: one
@@ -950,22 +955,35 @@ fn the_rows_show_the_top_mode_while_nothing_runs() {
     load_mode_profile(&r);
     let owners = &*r.owners;
     assert_eq!(owners.active_mode(), "Run", "the profile's first mode");
-    assert_eq!(owners.mode_chain("Extra"), vec!["Extra".to_owned(), "Run".to_owned()]);
+    assert_eq!(
+        owners.mode_chain("Extra"),
+        vec!["Extra".to_owned(), "Run".to_owned()]
+    );
     let axes = module_pair_rows(owners, LEFT, "Left stick", 2).unwrap();
     let y = by_id(&axes, 2);
-    assert_eq!((y.vjoy_input, y.out_kind.as_str(), y.partner.as_str()), (2, "axis", "Y"));
+    assert_eq!(
+        (y.vjoy_input, y.out_kind.as_str(), y.partner.as_str()),
+        (2, "axis", "Y")
+    );
     assert!(!y.dimmed);
     let buttons = module_pair_rows(owners, LEFT, "Left stick", 3).unwrap();
     let mut ids: Vec<i64> = buttons.iter().map(|b| b.identifier).collect();
     ids.sort_unstable();
-    assert_eq!(ids, vec![1, 2, 3, 4, 5], "every wired button has its row, dimmed or not");
+    assert_eq!(
+        ids,
+        vec![1, 2, 3, 4, 5],
+        "every wired button has its row, dimmed or not"
+    );
     assert_eq!(by_id(&buttons, 1).partner, "1");
     let two = by_id(&buttons, 2);
     assert!(two.dimmed, "button 2 sends only in Extra");
     assert_eq!(two.vjoy_label, "\u{2014} in Run");
     assert_eq!(by_id(&buttons, 3).partner, "3");
     let five = by_id(&buttons, 5);
-    assert_eq!((five.out_kind.as_str(), five.partner.as_str()), ("mode", "Extra"));
+    assert_eq!(
+        (five.out_kind.as_str(), five.partner.as_str()),
+        ("mode", "Extra")
+    );
     assert_eq!(by_id(&buttons, 4).partner, "Previous");
     // Button 3 sends to Slider 2 in Extra: it has an axis row, dimmed in Run.
     let cross = cross_axis_rows(owners, LEFT, "Left stick").unwrap();
@@ -995,11 +1013,21 @@ fn the_rows_follow_the_running_mode_with_inheritance() {
     assert!(two.other_vjoy, "vJoy 1 is the card's usual vJoy");
     assert_eq!(two.partner, "v2 30");
     let three = by_id(&buttons, 3);
-    assert_eq!((three.out_kind.as_str(), three.partner.as_str()), ("axis", "S2"));
-    assert_eq!(by_id(&buttons, 5).partner, "Extra", "the Change Mode is inherited");
+    assert_eq!(
+        (three.out_kind.as_str(), three.partner.as_str()),
+        ("axis", "S2")
+    );
+    assert_eq!(
+        by_id(&buttons, 5).partner,
+        "Extra",
+        "the Change Mode is inherited"
+    );
     let cross = cross_axis_rows(owners, LEFT, "Left stick").unwrap();
     assert!(!cross[0].dimmed);
-    assert_eq!((cross[0].out_kind.as_str(), cross[0].vjoy_input), ("axis", 8));
+    assert_eq!(
+        (cross[0].out_kind.as_str(), cross[0].vjoy_input),
+        ("axis", 8)
+    );
     assert_eq!(cross[0].in_type, 3, "the row reads the button's live value");
 }
 
@@ -1031,7 +1059,10 @@ fn a_child_modes_own_keyboard_binding_replaces_the_parents_vjoy_target() {
     assert_eq!(run.partner, "6");
     *r.world.mode.lock().unwrap() = "Extra".to_owned();
     let extra = six(&module_pair_rows(&*r.owners, LEFT, "Left stick", 3).unwrap());
-    assert!(extra.dimmed, "Extra's keyboard binding replaces Run's vJoy target");
+    assert!(
+        extra.dimmed,
+        "Extra's keyboard binding replaces Run's vJoy target"
+    );
     assert_eq!(extra.vjoy_label, "\u{2014} in Extra");
     assert_eq!(extra.out_kind, "");
 }
@@ -1049,6 +1080,10 @@ fn a_hat_row_reads_hat_in_full() {
     );
     let hats = module_pair_rows(&*r.owners, LEFT, "Left stick", 4).unwrap();
     let hat = by_id(&hats, 1);
-    assert!(hat.vjoy_label.starts_with("vJoy 1 Hat 1"), "{}", hat.vjoy_label);
+    assert!(
+        hat.vjoy_label.starts_with("vJoy 1 Hat 1"),
+        "{}",
+        hat.vjoy_label
+    );
     assert_eq!(hat.partner, "H1", "the chip keeps its short half");
 }

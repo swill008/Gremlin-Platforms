@@ -395,7 +395,6 @@ fn zips_written_on_worker_threads_at_once_are_all_whole() {
     assert!(!first.is_empty());
 }
 
-
 /// Fails on the old code: the backend had no tick list, sizes or ticked-parts collect.
 #[test]
 fn the_parts_come_quick_with_no_sizes_and_the_sizes_follow_the_one_list() {
@@ -410,7 +409,10 @@ fn the_parts_come_quick_with_no_sizes_and_the_sizes_follow_the_one_list() {
     assert!(parts.iter().any(|p| p.id == "screenshots" && !p.ticked));
     let sizes = b.sizes();
     assert_eq!(sizes.len(), parts.len());
-    assert!(sizes.iter().map(|(id, _)| id.as_str()).eq(want.iter().copied()));
+    assert!(sizes
+        .iter()
+        .map(|(id, _)| id.as_str())
+        .eq(want.iter().copied()));
 }
 
 /// Fails on the old code: only the default parts could be collected; unticked parts stay out
@@ -419,10 +421,7 @@ fn the_parts_come_quick_with_no_sizes_and_the_sizes_follow_the_one_list() {
 fn collect_parts_reads_only_the_ticked_parts() {
     let base = fresh("ticked");
     let b = backend(&base, None, "", "");
-    let plan = plan_of(
-        b.collect_parts(&["devices".to_owned()])
-            .expect("a plan"),
-    );
+    let plan = plan_of(b.collect_parts(&["devices".to_owned()]).expect("a plan"));
     assert!(plan.has("devices"));
     assert!(!plan.has("logs"));
     assert!(!plan.has("profile"));
@@ -447,7 +446,10 @@ fn the_tracer_control_ticks_through_the_tracer() {
             Default::default()
         }
     }
-    let tracer = Tracer::new(Arc::new(VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO)), None);
+    let tracer = Tracer::new(
+        Arc::new(VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO)),
+        None,
+    );
     let control = TracerControl::new(tracer.clone(), Arc::new(Targets));
     assert!(control.ticked_devices().is_empty());
     let all = control.all_devices();

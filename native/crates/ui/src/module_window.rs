@@ -745,7 +745,11 @@ pub fn apply_vjoy_states(rows: &mut [Card], uses: &[VJoyUse]) -> Vec<usize> {
                     ("none-yet", 0, String::new())
                 }
             } else if let Some(u) = used.filter(|u| !u.unclaimed.is_empty()) {
-                ("unclaimed", u.unclaimed.len() as i64, unclaimed_tip(&u.unclaimed))
+                (
+                    "unclaimed",
+                    u.unclaimed.len() as i64,
+                    unclaimed_tip(&u.unclaimed),
+                )
             } else {
                 ("", 0, String::new())
             }
@@ -766,7 +770,10 @@ pub fn apply_vjoy_states(rows: &mut [Card], uses: &[VJoyUse]) -> Vec<usize> {
 pub fn unclaimed_tip(lines: &[String]) -> String {
     let mut out: Vec<String> = lines.iter().take(CANT_SEND_TIP_LIMIT).cloned().collect();
     if lines.len() > CANT_SEND_TIP_LIMIT {
-        out.push(format!("\u{2026} and {} more", lines.len() - CANT_SEND_TIP_LIMIT));
+        out.push(format!(
+            "\u{2026} and {} more",
+            lines.len() - CANT_SEND_TIP_LIMIT
+        ));
     }
     out.join("\n")
 }

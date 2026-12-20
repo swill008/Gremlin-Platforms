@@ -130,7 +130,10 @@ impl AppViewerOwners {
     }
 
     /// Records **Claim** in History as one entry.
-    pub(crate) fn with_history(mut self, history: Option<Arc<gremlin_core::history::History>>) -> Self {
+    pub(crate) fn with_history(
+        mut self,
+        history: Option<Arc<gremlin_core::history::History>>,
+    ) -> Self {
         self.history = history;
         self
     }
@@ -593,7 +596,8 @@ impl ViewerOwners for AppViewerOwners {
             return Vec::new();
         };
         let document: Profile = self.profile.with_open(|model| model.document().clone());
-        let claim = (!self.output.vjoy_module_name(id).is_empty()).then(|| self.output.vjoy_claim(id));
+        let claim =
+            (!self.output.vjoy_module_name(id).is_empty()).then(|| self.output.vjoy_claim(id));
         gremlin_core::bound_unclaimed::bound_unclaimed(&document, vjoy_id, claim.as_ref())
     }
 

@@ -835,9 +835,10 @@ impl History {
         if !self.describe(&entry).can_restore_before {
             return false;
         }
-        !self.entries(None).iter().any(|e| {
-            str_of(e, "of") == id && str_of(e, "restore") == "before"
-        })
+        !self
+            .entries(None)
+            .iter()
+            .any(|e| str_of(e, "of") == id && str_of(e, "restore") == "before")
     }
 
     /// Takes the run back: the entry's Restore to before this change (08 S97).

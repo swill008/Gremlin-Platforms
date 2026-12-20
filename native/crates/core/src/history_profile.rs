@@ -595,7 +595,10 @@ pub fn record_run(
 ) {
     let mut marked = Vec::new();
     for input in inputs {
-        let device_id = input.device_id.trim_matches(|c| c == '{' || c == '}').to_lowercase();
+        let device_id = input
+            .device_id
+            .trim_matches(|c| c == '{' || c == '}')
+            .to_lowercase();
         let verb = match (&input.before, &input.after) {
             (None, _) => "Added",
             (_, None) => "Removed",
@@ -612,7 +615,13 @@ pub fn record_run(
         subject.insert("mode".into(), input.mode.clone().into());
         history.record(
             "profile",
-            &input_title(verb, &device, &input.input_type, &input.input_id, &input.mode),
+            &input_title(
+                verb,
+                &device,
+                &input.input_type,
+                &input.input_id,
+                &input.mode,
+            ),
             Value::Object(subject),
             snapshot_value(input.before.as_ref()),
             snapshot_value(input.after.as_ref()),

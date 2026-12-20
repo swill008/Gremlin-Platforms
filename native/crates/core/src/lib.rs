@@ -12,6 +12,7 @@ pub mod activity_log; // J1-F: logs.txt, the activity log
 pub mod auto_mapping; // J3 MAPPER: the Auto Mapping Tool's mapper (gremlin/auto_mapping_tool.py)
 pub mod binding_edit;
 pub mod binding_summary; // J1-D2: binding_summary.py, sensitivity_shape.py
+pub mod bound_unclaimed; // 03 S158: outputs a binding sends to that the output module does not claim
 pub mod burst; // J1-D1: BurstNotice (gremlin/notice.py)
 pub mod clock;
 pub mod config;
@@ -59,7 +60,6 @@ pub mod module_file_io;
 pub mod module_folders;
 pub mod module_import; // GAP-IMPORT: Import from, its Undo and Start Fresh (gremlin/modules/store.py)
 pub mod module_pairing; // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's lists
-pub mod bound_unclaimed; // 03 S158: outputs a binding sends to that the output module does not claim
 pub mod module_pictures; // J1-E: the pictures and staged edits of the module store
 pub mod module_store;
 pub mod modules;

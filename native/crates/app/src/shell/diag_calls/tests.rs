@@ -755,6 +755,12 @@ fn the_bundle_file_list_names_the_exports_and_pictures_too() {
     });
     let files = super::zip_files(&plan);
     assert!(files.contains(&"versions.json".to_owned()), "{files:?}");
-    assert!(files.contains(&"exports/Stick.gmap".to_owned()), "{files:?}");
-    assert!(files.contains(&"screenshots/Main.png".to_owned()), "{files:?}");
+    assert!(
+        files.contains(&"exports/Stick.gmap".to_owned()),
+        "{files:?}"
+    );
+    assert!(
+        files.contains(&"screenshots/Main.png".to_owned()),
+        "{files:?}"
+    );
 }

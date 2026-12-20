@@ -453,7 +453,10 @@ fn a_vjoy_with_no_module_gets_its_module_and_the_run_is_recorded() {
     )
     .unwrap();
     assert!(!bare.made.borrow().is_empty(), "the module was made first");
-    assert!(!world.written.borrow().is_empty(), "the claims went into it");
+    assert!(
+        !world.written.borrow().is_empty(),
+        "the claims went into it"
+    );
     assert!(record.created > 0, "{line}");
     assert_eq!(record.inputs.len(), record.created);
     assert!(record
@@ -465,7 +468,11 @@ fn a_vjoy_with_no_module_gets_its_module_and_the_run_is_recorded() {
         format!(
             "Auto Mapping Tool: made {} {} in {}",
             record.created,
-            if record.created == 1 { "action" } else { "actions" },
+            if record.created == 1 {
+                "action"
+            } else {
+                "actions"
+            },
             options.mode
         )
     );

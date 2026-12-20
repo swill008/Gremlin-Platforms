@@ -734,7 +734,10 @@ impl DiagSource for PartsSource {
 fn zip_names(path: &Path) -> Vec<String> {
     let file = std::fs::File::open(path).expect("zip");
     let archive = zip::ZipArchive::new(file).expect("archive");
-    archive.file_names().map(str::to_owned).collect()
+    archive
+        .file_names()
+        .map(|name| name.expect("zip entry name").into_owned())
+        .collect()
 }
 
 fn zip_bytes(path: &Path, name: &str) -> Vec<u8> {

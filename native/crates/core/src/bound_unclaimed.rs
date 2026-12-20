@@ -38,8 +38,14 @@ fn target_of(action: &Element) -> Option<(i64, Kind, u32)> {
     if action.attribute("type") != Some("map-to-vjoy") {
         return None;
     }
-    let id: i64 = property_text(action, "vjoy-device-id")?.trim().parse().ok()?;
-    let number: u32 = property_text(action, "vjoy-input-id")?.trim().parse().ok()?;
+    let id: i64 = property_text(action, "vjoy-device-id")?
+        .trim()
+        .parse()
+        .ok()?;
+    let number: u32 = property_text(action, "vjoy-input-id")?
+        .trim()
+        .parse()
+        .ok()?;
     let kind = match property_text(action, "vjoy-input-type")?
         .trim()
         .to_lowercase()
@@ -289,7 +295,11 @@ mod tests {
             .push(Node::Element(Element::with_text("action-id", A3)));
         parent.children.push(Node::Element(list));
         p.library.push(parent);
-        p.inputs = vec![input("Default", "7", "44444444-4444-4444-4444-444444444444")];
+        p.inputs = vec![input(
+            "Default",
+            "7",
+            "44444444-4444-4444-4444-444444444444",
+        )];
         let got = bound_unclaimed(&p, 2, Some(&Claim::default()));
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].index, 9);
@@ -300,7 +310,10 @@ mod tests {
         let now = claim(&[1], &[]);
         let list = bound_unclaimed(&profile(), 1, Some(&now));
         let after = claim_with(&now, &list);
-        assert_eq!(after.buttons.iter().copied().collect::<Vec<_>>(), vec![1, 5]);
+        assert_eq!(
+            after.buttons.iter().copied().collect::<Vec<_>>(),
+            vec![1, 5]
+        );
         assert_eq!(after.axes.iter().copied().collect::<Vec<_>>(), vec![2]);
         assert!(bound_unclaimed(&profile(), 1, Some(&after)).is_empty());
     }
@@ -382,7 +395,10 @@ mod tests {
         assert!(claim_unclaimed(&w, 1, &list));
         let written = w.written.borrow();
         assert_eq!(written.len(), 1, "one write");
-        assert_eq!(written[0].buttons.iter().copied().collect::<Vec<_>>(), vec![1, 5]);
+        assert_eq!(
+            written[0].buttons.iter().copied().collect::<Vec<_>>(),
+            vec![1, 5]
+        );
         assert!(written[0].axes.contains(&2));
         assert_eq!(w.made.get(), 0);
     }

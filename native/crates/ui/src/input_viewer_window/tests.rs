@@ -303,7 +303,10 @@ fn an_unknown_row_or_role_is_nothing() {
         ..MappedRow::default()
     }]);
     assert_eq!(mapped.data(0, USER_ROLE), None);
-    assert_eq!(mapped.data(0, USER_ROLE + 1 + MAPPED_ROLES.len() as i32), None);
+    assert_eq!(
+        mapped.data(0, USER_ROLE + 1 + MAPPED_ROLES.len() as i32),
+        None
+    );
     assert_eq!(mapped.data(1, USER_ROLE + 1), None);
     assert_eq!(mapped.data(0, USER_ROLE + 1), Some(Cell::Int(4)));
     assert_eq!(role_id(&MAPPED_ROLES, "destClaimed"), Some(USER_ROLE + 7));
@@ -1101,7 +1104,10 @@ fn the_poll_reads_each_vjoy_hats_direction_and_a_hat_tap() {
     }];
     let mut notes = Vec::new();
     pair_poll_vjoy(&st, &fake, &mut |n| notes.push(n));
-    assert_eq!(st.lock().unwrap().vjoy_hat_direction("vjoykey", 1), hat_code(1, 1));
+    assert_eq!(
+        st.lock().unwrap().vjoy_hat_direction("vjoykey", 1),
+        hat_code(1, 1)
+    );
     assert!(notes.contains(&Note::Hat));
     *fake.hat_state.lock().unwrap() = Vec::new();
     *fake.taps.lock().unwrap() = vec![("hat".into(), 2)];
@@ -1125,7 +1131,11 @@ fn a_stick_hats_direction_is_kept_for_the_hats_row() {
     };
     pair_on_event(&st, &hat(HatValue::Pair(Some((-1.0, 0.0)))), &mut |_| {});
     assert_eq!(st.lock().unwrap().hat_direction(1), hat_code(-1, 0));
-    assert_eq!(st.lock().unwrap().hat_value(1), 1.0, "hat_value keeps its on / off");
+    assert_eq!(
+        st.lock().unwrap().hat_value(1),
+        1.0,
+        "hat_value keeps its on / off"
+    );
     pair_on_event(&st, &hat(HatValue::Pair(Some((0.0, 0.0)))), &mut |_| {});
     assert_eq!(st.lock().unwrap().hat_direction(1), 0.0);
     pair_on_event(&st, &hat(HatValue::Pair(None)), &mut |_| {});
@@ -1174,7 +1184,10 @@ fn the_axis_model_orders_axes_then_buttons_on_axes_then_hats_with_their_roles() 
     list.set_guid("{g}");
     list.set_device_name("Stick");
     let rows = list.read(&fake);
-    let order: Vec<(String, i64)> = rows.iter().map(|r| (r.section.clone(), r.identifier)).collect();
+    let order: Vec<(String, i64)> = rows
+        .iter()
+        .map(|r| (r.section.clone(), r.identifier))
+        .collect();
     assert_eq!(
         order,
         vec![
@@ -1187,9 +1200,15 @@ fn the_axis_model_orders_axes_then_buttons_on_axes_then_hats_with_their_roles() 
     list.set(rows);
     let role = |name| role_id(&MAPPED_ROLES, name).unwrap();
     assert_eq!(list.data(2, role("partner")), Some(Cell::Text("S2".into())));
-    assert_eq!(list.data(2, role("outKind")), Some(Cell::Text("axis".into())));
+    assert_eq!(
+        list.data(2, role("outKind")),
+        Some(Cell::Text("axis".into()))
+    );
     assert_eq!(list.data(2, role("inType")), Some(Cell::Int(3)));
-    assert_eq!(list.data(3, role("section")), Some(Cell::Text("hat".into())));
+    assert_eq!(
+        list.data(3, role("section")),
+        Some(Cell::Text("hat".into()))
+    );
     assert_eq!(list.data(0, role("dimmed")), Some(Cell::Bool(false)));
     assert_eq!(list.data(0, role("otherVjoy")), Some(Cell::Bool(false)));
     assert_eq!(list.data(0, role("outVjoy")), Some(Cell::Int(0)));
@@ -1202,14 +1221,19 @@ fn the_axis_model_orders_axes_then_buttons_on_axes_then_hats_with_their_roles() 
 fn reload_fills_the_not_claimed_rows_and_claim_empties_them() {
     use gremlin_core::bound_unclaimed::Unclaimed;
     let fake = Fake::default();
-    fake.resolve.lock().unwrap().insert("vJoy Device 2|G".into(), 2);
+    fake.resolve
+        .lock()
+        .unwrap()
+        .insert("vJoy Device 2|G".into(), 2);
     *fake.unclaimed.lock().unwrap() = vec![Unclaimed {
         kind: gremlin_core::modules::Kind::Button,
         index: 5,
         sent_by: vec!["Stick button 1 (Default)".into()],
     }];
     let st = Mutex::new(claimed::ClaimedList::new(1));
-    st.lock().unwrap().set_identity_for_test("G", "vJoy Device 2");
+    st.lock()
+        .unwrap()
+        .set_identity_for_test("G", "vJoy Device 2");
     let mut sink = |_n: claimed::Note| {};
     claimed::reload(&st, &fake, &mut sink);
     assert_eq!(st.lock().unwrap().not_claimed().len(), 1);

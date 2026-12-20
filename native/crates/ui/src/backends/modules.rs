@@ -39,8 +39,8 @@ use crate::driver_input_window::{
     apply_claim, save_input_of, DeviceInfo, Key, OscItem, SaveParams,
 };
 use crate::module_window::{
-    apply_view, keyboard_guid, logical_guid, osc_guid, xbox_guid, CantSend, Card, Cards, VJoyUse,
-    DisconnectedDevice, PhysicalDevice, Status, VJoyDevice, Wire,
+    apply_view, keyboard_guid, logical_guid, osc_guid, xbox_guid, CantSend, Card, Cards,
+    DisconnectedDevice, PhysicalDevice, Status, VJoyDevice, VJoyUse, Wire,
 };
 use crate::modules_backend::ModulesBackend;
 

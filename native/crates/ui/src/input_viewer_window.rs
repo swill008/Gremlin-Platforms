@@ -417,13 +417,20 @@ impl MappedList {
             be.mapped_rows(&self.guid, &self.device_name, self.kind)
         });
         rows.sort_by(|a, b| {
-            (section_rank(&a.section), a.in_type, a.identifier, a.vjoy_id, a.vjoy_input).cmp(&(
-                section_rank(&b.section),
-                b.in_type,
-                b.identifier,
-                b.vjoy_id,
-                b.vjoy_input,
-            ))
+            (
+                section_rank(&a.section),
+                a.in_type,
+                a.identifier,
+                a.vjoy_id,
+                a.vjoy_input,
+            )
+                .cmp(&(
+                    section_rank(&b.section),
+                    b.in_type,
+                    b.identifier,
+                    b.vjoy_id,
+                    b.vjoy_input,
+                ))
         });
         rows
     }
@@ -672,7 +679,11 @@ pub fn pair_poll_vjoy(st: &Mutex<PairLive>, be: &dyn ViewerBackend, emit: &mut d
             // One step for the three reads: the values, the hats and the quick taps.
             let (state, hat_state, taps) =
                 gremlin_core::trace_response::timed("dev.vjoy_state", || {
-                    (be.vjoy_state(vid), be.vjoy_hat_state(vid), be.vjoy_taps(vid))
+                    (
+                        be.vjoy_state(vid),
+                        be.vjoy_hat_state(vid),
+                        be.vjoy_taps(vid),
+                    )
                 });
             for (kind, ident, value) in state {
                 let target = if kind == "axis" {
@@ -804,9 +815,7 @@ pub fn pair_on_event(st: &Mutex<PairLive>, ev: &LiveEvent, emit: &mut dyn FnMut(
                 s.hw_hat.insert(ident, if on { 1.0 } else { 0.0 });
                 // The direction for the hats row (03 S156).
                 let direction = match &ev.hat {
-                    Some(HatValue::Pair(Some((a, b)))) => {
-                        hat_code(sign(*a), sign(*b))
-                    }
+                    Some(HatValue::Pair(Some((a, b)))) => hat_code(sign(*a), sign(*b)),
                     _ if on => HAT_ON,
                     _ => 0.0,
                 };

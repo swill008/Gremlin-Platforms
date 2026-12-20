@@ -15,8 +15,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::module_pairing::{
-    claim_friendly, claim_of, cross_axis_rows, device_map_rows, device_rows, ids,
-    module_pair_rows, sent_vjoys, ModulePairingPort, PairRow,
+    claim_friendly, claim_of, cross_axis_rows, device_map_rows, device_rows, ids, module_pair_rows,
+    sent_vjoys, ModulePairingPort, PairRow,
 };
 use gremlin_core::modules::guid_key;
 use gremlin_core::pairing::guid_text;

@@ -570,7 +570,13 @@ pub fn cross_axis_rows(
         {
             continue;
         }
-        let own = src_label(port, input.input_type, input.identifier, &src_claim, &src_kind);
+        let own = src_label(
+            port,
+            input.input_type,
+            input.identifier,
+            &src_claim,
+            &src_kind,
+        );
         // A button's plain number reads "B7" beside the axis names.
         let label = if own == input.identifier.to_string() {
             format!("B{own}")

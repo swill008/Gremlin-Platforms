@@ -82,7 +82,11 @@ fn diagnostics_matches_python() {
                     let before = fake.state.lock().unwrap().errors.len();
                     result = json!(model.save_async(
                         str_of(&op[1]),
-                        &if op[2].as_bool().unwrap() { vec!["profile".to_string()] } else { vec![] },
+                        &if op[2].as_bool().unwrap() {
+                            vec!["profile".to_string()]
+                        } else {
+                            vec![]
+                        },
                     ));
                     let errors = fake.state.lock().unwrap().errors.clone();
                     if errors.len() > before {

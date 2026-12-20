@@ -12,9 +12,9 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use gremlin_core::auto_mapping::{self, DestRow, Limits, MapperWorld, Options, SourceRow};
 use gremlin_core::event::InputType;
-use gremlin_core::modules::{Claim, Kind, Module, MODULE_FILE};
 use gremlin_core::history::History;
 use gremlin_core::history_profile::{record_run, RunInput};
+use gremlin_core::modules::{Claim, Kind, Module, MODULE_FILE};
 use gremlin_core::owners::{Doc, ModuleStoreOwner};
 use gremlin_core::profile_model::CreateEnv;
 use gremlin_core::pytext;

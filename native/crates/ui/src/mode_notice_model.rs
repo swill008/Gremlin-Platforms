@@ -146,9 +146,11 @@ impl cxx_qt::Initialize for qobject::ModeNotice {
 
 impl qobject::ModeNotice {
     fn show(mut self: Pin<&mut Self>, state: &State) {
-        self.as_mut().set_mode_name(QString::from(state.mode_name.as_str()));
+        self.as_mut()
+            .set_mode_name(QString::from(state.mode_name.as_str()));
         self.as_mut().set_held(state.held);
-        self.as_mut().set_pill_text(QString::from(state.pill_text.as_str()));
+        self.as_mut()
+            .set_pill_text(QString::from(state.pill_text.as_str()));
         self.as_mut().set_pill_shown(state.pill_shown);
         self.as_mut().set_running(state.running);
     }

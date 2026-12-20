@@ -608,7 +608,10 @@ fn made_run(profile: &str, host: Arc<dyn HistoryHost>) -> (History, Arc<Files>) 
 #[test]
 fn undo_this_run_puts_back_every_input_once() {
     let host = Arc::new(RecHost::default());
-    let (history, _files) = made_run(&run_profile(1, 1), Arc::clone(&host) as Arc<dyn HistoryHost>);
+    let (history, _files) = made_run(
+        &run_profile(1, 1),
+        Arc::clone(&host) as Arc<dyn HistoryHost>,
+    );
     assert!(history.can_undo_run("run-1"));
     assert!(!history.can_undo_run("another run"));
     let result = history.undo_run("run-1");
@@ -618,7 +621,11 @@ fn undo_this_run_puts_back_every_input_once() {
     assert_eq!(put_back, ["3", "5"]);
     assert!(!history.can_undo_run("run-1"), "used once");
     assert!(!history.undo_run("run-1").ok);
-    assert_eq!(host.restored.lock().unwrap().len(), 2, "nothing put back twice");
+    assert_eq!(
+        host.restored.lock().unwrap().len(),
+        2,
+        "nothing put back twice"
+    );
 }
 
 /// 08 S97, S140: an input edited again after the run, before the save, gets its own entry at
