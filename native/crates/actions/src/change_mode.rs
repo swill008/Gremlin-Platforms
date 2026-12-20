@@ -5,6 +5,7 @@
 
 use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{Event, InputValue, ModeType, Value};
+use gremlin_core::mode_notice::{self, ModeCause};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
     property_text, Action, ActionContext, ActionFactory, Activation, BuildContext, Request,
@@ -44,6 +45,19 @@ struct ChangeMode {
     sequence: SharedModeSequence,
     /// A Temporary change pressed and not yet released.
     in_temporary: bool,
+    /// The cause its mode changes carry (04 S101): the bound input and the label the user
+    /// gave the action. None outside a binding.
+    cause: Option<ModeCause>,
+}
+
+impl ChangeMode {
+    /// Asks for `request`, naming this action's input as the cause first.
+    fn ask(&self, request: Request) {
+        if let Some(cause) = &self.cause {
+            self.requests.push(Request::Cause(cause.clone()));
+        }
+        self.requests.push(request);
+    }
 }
 
 impl Action for ChangeMode {
@@ -71,24 +85,19 @@ impl Action for ChangeMode {
             return false;
         }
         match self.change_type {
-            ChangeType::Switch => {
-                self.requests
-                    .push(Request::SwitchMode(self.target_modes[0].clone()));
-            }
-            ChangeType::Previous => self.requests.push(Request::PreviousMode),
-            ChangeType::Cycle => self.requests.push(Request::Cycle(self.sequence.clone())),
-            ChangeType::Unwind => self.requests.push(Request::UnwindMode),
+            ChangeType::Switch => self.ask(Request::SwitchMode(self.target_modes[0].clone())),
+            ChangeType::Previous => self.ask(Request::PreviousMode),
+            ChangeType::Cycle => self.ask(Request::Cycle(self.sequence.clone())),
+            ChangeType::Unwind => self.ask(Request::UnwindMode),
             ChangeType::Temporary => {
                 if pressed {
-                    self.requests
-                        .push(Request::TemporaryMode(self.target_modes[0].clone()));
+                    self.ask(Request::TemporaryMode(self.target_modes[0].clone()));
                     self.in_temporary = true;
                 } else if self.in_temporary {
                     // Unwinds only while the current mode is this temporary target
-                    // (`_release_temporary_mode`, :133).
+                    // (`_release_temporary_mode`, :133); the release names its button.
                     self.in_temporary = false;
-                    self.requests
-                        .push(Request::ReleaseTemporary(self.target_modes[0].clone()));
+                    self.ask(Request::ReleaseTemporary(self.target_modes[0].clone()));
                 }
             }
         }
@@ -136,6 +145,11 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     })?;
     let mut target_modes = Vec::new();
     collect_targets(element, &mut target_modes)?;
+    let cause = ctx.input_names().map(|(device, input)| ModeCause::Input {
+        device: device.to_owned(),
+        input: input.to_owned(),
+        action_label: mode_notice::renamed_label(property_text(element, "action-label").as_deref()),
+    });
     Ok(Some(Box::new(ChangeMode {
         change_type: ChangeType::lookup(&change_type),
         sequence: SharedModeSequence::new(target_modes.clone()),
@@ -143,6 +157,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         activation,
         requests: ctx.requests(),
         in_temporary: false,
+        cause,
     })))
 }
 
@@ -207,7 +222,9 @@ mod tests {
             library.push_str(&root(&format!("r{n}"), id));
         }
         xml.push_str(&format!(
-            "</inputs><library>{library}</library><modes>{MODES}</modes></profile>"
+            "</inputs><library>{library}</library><modes>{MODES}</modes>\
+             <devices><device><device-id>{STICK}</device-id>\
+             <device-name>EVO R</device-name></device></devices></profile>"
         ));
         let profile = read(&xml).unwrap();
         let mut factory = ActionFactory::new();
@@ -241,6 +258,28 @@ mod tests {
         "Independant",
     ];
 
+    /// `change` with the user's own `label` for the action.
+    fn labelled(id: &str, kind: &str, targets: &[&str], label: &str) -> String {
+        change(id, kind, "both", targets).replacen(
+            "</action>",
+            &format!("{}</action>", prop("action-label", label)),
+            1,
+        )
+    }
+
+    /// The new modes of drained mode-change records.
+    fn modes_of(changes: Vec<mode_notice::ModeChange>) -> Vec<String> {
+        changes.into_iter().map(|c| c.mode).collect()
+    }
+
+    fn pressed(device: &str, input: &str, label: Option<&str>) -> Option<ModeCause> {
+        Some(ModeCause::Input {
+            device: device.to_owned(),
+            input: input.to_owned(),
+            action_label: label.map(str::to_owned),
+        })
+    }
+
     fn switch(id: &str, target: &str) -> (String, String) {
         (change(id, "Switch", "press", &[target]), id.to_owned())
     }
@@ -269,7 +308,7 @@ mod tests {
         assert_eq!(w.current_mode(), "Parent");
         w.process_event(ev(1, false));
         assert_eq!(w.current_mode(), "Parent");
-        assert_eq!(w.drain_mode_changes(), ["Parent"]);
+        assert_eq!(modes_of(w.drain_mode_changes()), ["Parent"]);
     }
 
     /// Mirrors test_change_mode.py `test_switch_to_the_current_mode_changes_nothing`.
@@ -376,7 +415,116 @@ mod tests {
         assert_eq!(w.current_mode(), "Parent");
         w.process_event(ev(2, false));
         assert_eq!(w.current_mode(), "Parent");
-        assert_eq!(w.drain_mode_changes(), ["Independant", "Parent"]);
+        assert_eq!(modes_of(w.drain_mode_changes()), ["Independant", "Parent"]);
+    }
+
+    /// 04 S101, S102: a Switch's record names the pressed input, and the action's label
+    /// only when the user renamed it.
+    #[test]
+    fn a_switch_record_names_its_input_and_a_renamed_label() {
+        let boost = labelled("b", "Switch", &["Parent"], "Boost");
+        let plain = labelled("p", "Switch", &["Independant"], "Change Mode");
+        let mut w = wiring_of(&[(5, boost, "b"), (6, plain, "p")], &ALL);
+        tap(&mut w, 5);
+        let changes = w.drain_mode_changes();
+        assert_eq!(changes.len(), 1);
+        let c = &changes[0];
+        assert_eq!(
+            (c.previous.as_str(), c.mode.as_str(), c.held),
+            ("Default", "Parent", false)
+        );
+        assert_eq!(c.cause, pressed("EVO R", "Button 5", Some("Boost")));
+        assert_eq!(
+            mode_notice::pill_text(c).as_deref(),
+            Some("Default → Parent · Boost (EVO R Button 5)")
+        );
+        tap(&mut w, 6);
+        let c = w.drain_mode_changes().remove(0);
+        assert_eq!(c.cause, pressed("EVO R", "Button 6", None));
+        assert_eq!(
+            mode_notice::pill_text(&c).as_deref(),
+            Some("Parent → Independant · EVO R Button 6")
+        );
+    }
+
+    /// 04 S101, S102: a Temporary press is held; its release names the released button.
+    #[test]
+    fn a_temporary_record_is_held_and_its_release_names_the_button() {
+        let t = change("t", "Temporary", "both", &["Independant"]);
+        let mut w = wiring_of(&[(2, t, "t")], &ALL);
+        w.process_event(ev(2, true));
+        let press = w.drain_mode_changes().remove(0);
+        assert!(press.held);
+        assert_eq!(press.cause, pressed("EVO R", "Button 2", None));
+        assert_eq!(
+            mode_notice::header_text(Some(press.mode.as_str()), press.held),
+            "Mode: Independant (held)"
+        );
+        w.process_event(ev(2, false));
+        let release = w.drain_mode_changes().remove(0);
+        assert_eq!(
+            (release.previous.as_str(), release.mode.as_str()),
+            ("Independant", "Default")
+        );
+        assert!(!release.held);
+        assert_eq!(
+            mode_notice::pill_text(&release).as_deref(),
+            Some("Independant → Default · EVO R Button 2")
+        );
+        assert_eq!(
+            mode_notice::header_text(Some(release.mode.as_str()), release.held),
+            "Mode: Default"
+        );
+    }
+
+    /// 04 S102: a Switch made while a Temporary button is held is not held, and the later
+    /// release makes no record, so the header stays on the mode the program is in.
+    #[test]
+    fn a_switch_while_a_temporary_is_held_is_not_held() {
+        let t = change("t", "Temporary", "both", &["Independant"]);
+        let (s, sid) = switch("s", "Parent");
+        let mut w = wiring_of(&[(2, t, "t"), (1, s, &sid)], &ALL);
+        w.process_event(ev(2, true));
+        tap(&mut w, 1);
+        w.process_event(ev(2, false));
+        let changes = w.drain_mode_changes();
+        assert_eq!(modes_of(changes.clone()), ["Independant", "Parent"]);
+        let last = changes.last().unwrap();
+        assert_eq!(w.current_mode(), last.mode);
+        assert_eq!(
+            mode_notice::header_text(Some(last.mode.as_str()), last.held),
+            "Mode: Parent"
+        );
+    }
+
+    /// 04 S102: two Temporary modes released out of order. The first release changes
+    /// nothing (its mode is not on top); the second goes back to the first temporary mode,
+    /// still held, and the header shows the mode the runtime is really in.
+    #[test]
+    fn two_temporary_modes_released_out_of_order() {
+        let a = change("a", "Temporary", "both", &["Independant"]);
+        let b = change("b", "Temporary", "both", &["Parent"]);
+        let mut w = wiring_of(&[(2, a, "a"), (3, b, "b")], &ALL);
+        w.process_event(ev(2, true));
+        w.process_event(ev(3, true));
+        assert_eq!(modes_of(w.drain_mode_changes()), ["Independant", "Parent"]);
+        w.process_event(ev(2, false));
+        assert_eq!(w.current_mode(), "Parent");
+        assert!(w.drain_mode_changes().is_empty());
+        w.process_event(ev(3, false));
+        let changes = w.drain_mode_changes();
+        assert_eq!(changes.len(), 1);
+        let c = &changes[0];
+        assert_eq!(w.current_mode(), c.mode);
+        assert_eq!(
+            (c.previous.as_str(), c.mode.as_str(), c.held),
+            ("Parent", "Independant", true)
+        );
+        assert_eq!(c.cause, pressed("EVO R", "Button 3", None));
+        assert_eq!(
+            mode_notice::header_text(Some(w.current_mode()), c.held),
+            "Mode: Independant (held)"
+        );
     }
 
     /// A release never starts a Switch.

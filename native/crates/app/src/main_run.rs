@@ -27,6 +27,7 @@ use std::time::Duration;
 
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
+use gremlin_core::mode_notice::ModeChange;
 use gremlin_core::notices::{NoticeHub, Topic};
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::RunPort;
@@ -249,6 +250,9 @@ pub(crate) type RunWatch = Arc<dyn Fn() + Send + Sync>;
 impl RunEvents for WindowEvents {
     fn on_run_started(&self, ok: bool, error: &str) {
         let show_box = self.window.run_started(ok, error);
+        // The mode badge: "Not running" until a Run starts (04 S102).
+        #[cfg(feature = "qt")]
+        gremlin_ui::mode_notice_model::set_running(ok);
         // The live device states ask again whether they are locked (`control.runStarted`).
         (self.run_watch)();
         if !ok && show_box {
@@ -272,6 +276,8 @@ impl RunEvents for WindowEvents {
 
     fn on_run_stopped(&self) {
         self.window.call("on_run_stopped", &json!([]));
+        #[cfg(feature = "qt")]
+        gremlin_ui::mode_notice_model::set_running(false);
         (self.run_watch)();
         crate::shell::ctl_calls::send_event(&*self.notices, Topic::RunStopped, &json!({}));
         self.waits.stopped();
@@ -281,9 +287,17 @@ impl RunEvents for WindowEvents {
         self.window.call("activity_changed", &json!([]));
     }
 
-    fn on_mode_changed(&self, name: &str) {
+    fn on_mode_changed(&self, change: &ModeChange) {
+        let name = change.mode.as_str();
         self.modes.set_stopped_mode(name);
         self.window.call("on_mode_changed", &json!([name]));
+        // The mode badge everywhere (04 S102): the words come from core, the badge shows them.
+        #[cfg(feature = "qt")]
+        gremlin_ui::mode_notice_model::publish(
+            name,
+            change.held,
+            &gremlin_core::mode_notice::pill_text(change).unwrap_or_default(),
+        );
     }
 
     fn flush_last_modes(&self) {

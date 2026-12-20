@@ -54,6 +54,30 @@ pub enum ModeCause {
   released out of order (`change_mode.rs` test
   `a_temporary_release_leaves_a_mode_changed_meanwhile`).
 
+**Mode-change record as built (RUNTIME, 2026-12-20):**
+
+- `gremlin_core::mode_notice`: `ModeChange`, `ModeCause` as above, plus pure text functions
+  `header_text(mode: Option<&str>, held) -> String` ("Mode: Extra", "Mode: Extra (held)",
+  "Not running" for None), `pill_text(&ModeChange) -> Option<String>`
+  ("Run → Extra · Boost (EVO R Button 5)"; None = no pill), `cause_text`, `renamed_label`,
+  `input_word`, `now_ms`.
+- Causes: a Change Mode action gives `Input { device, input, action_label }` for every
+  change type, the press and a Temporary release alike (label only when not empty and not
+  "Change Mode"); a script gives `Script`; the Mode box during a Run gives `ModeList`
+  (`Wiring::apply_with_cause`). The cause travels as `Request::Cause(ModeCause)`, pushed by
+  Change Mode just before its mode request; a mode request a binding makes with no cause
+  before it is counted as a script's.
+- **No pill at Run start:** the Run-start record has `previous` empty and `cause` None;
+  Stop's record (a temporary mode ending) and the Mode box's pick while stopped have cause
+  None. `pill_text` gives None whenever `cause` is None or `previous` is empty.
+- `held` = the mode the program is in (top of the mode stack) is a temporary one. A Switch
+  made while a Temporary button is down is not held; two temporaries released out of order
+  leave the first temporary mode on top, still held (tests in `change_mode.rs`).
+- App: `RunEvents::on_mode_changed(&ModeChange)`; `main_run.rs` keeps the window call
+  `on_mode_changed [name]` and, with the `qt` feature, calls
+  `gremlin_ui::mode_notice_model::publish(mode, held, pill_text or "")`, and
+  `set_running(ok)` / `set_running(false)` from `on_run_started` / `on_run_stopped`.
+
 **Badge (PILL makes):** `ModeBadge { notice: <the shared object> }` shows "Mode: <name>",
 "(held)", and the pill. VIEWER puts it in each card header; OUTPUTVIEW in the
 Output View header.

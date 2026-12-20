@@ -1666,14 +1666,16 @@ impl Engine {
             }
         }
         // Feedback resends at each mode change of a Run (`_on_mode_changed`); the window
-        // hears each one (`ModeManager.mode_changed`, queued to `Backend._on_mode_changed`).
-        for name in mode_changes {
+        // hears each one, the whole record (`ModeManager.mode_changed`, queued to
+        // `Backend._on_mode_changed`; 04 S101).
+        for change in mode_changes {
             if running {
                 // `_refresh_on_mode_change`: listened to from the Run's own mode start on.
-                self.tracer().event(&format!("Mode changed to {name}"));
+                self.tracer()
+                    .event(&format!("Mode changed to {}", change.mode));
             }
             self.feedback.mode_changed();
-            self.tell(move |events| events.on_mode_changed(&name));
+            self.tell(move |events| events.on_mode_changed(&change));
         }
         wiring.take_profile_loads()
     }
