@@ -17,3 +17,4 @@ HelpMark 1.0 ../../../qml/HelpMark.qml
 FoldingList 1.0 ../../../qml/FoldingList.qml
 EscapeCloses 1.0 ../../../qml/EscapeCloses.qml
 ToolWindowMemory 1.0 ../../../qml/ToolWindowMemory.qml
+FilePicker 1.0 ../../../qml/FilePicker.qml

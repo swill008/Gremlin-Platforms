@@ -86,7 +86,7 @@ fn help_mark_is_the_only_question_mark() {
     );
 }
 
-const SHARED: [&str; 14] = [
+const SHARED: [&str; 15] = [
     "SectionHeading",
     "StatePill",
     "DangerButton",
@@ -101,6 +101,8 @@ const SHARED: [&str; 14] = [
     "FoldingList",
     "EscapeCloses",
     "ToolWindowMemory",
+    // A plugin's file chooser (gripe list 2 item 13): the program's own, with its folder memory.
+    "FilePicker",
 ];
 
 /// The program's own context objects, which a plugin's window does not have.
@@ -200,9 +202,12 @@ fn program_object_check_sees_what_it_should() {
 }
 
 /// The pieces of the Elite plugin's window that are their own files (15 G8, U7, S23', S25).
-const ELITE_PIECES: [&str; 5] = [
+const ELITE_PIECES: [&str; 8] = [
     "HardwareSection",
     "CompareView",
+    "MissingDevices",
+    "SnapshotList",
+    "ConflictsView",
     "PressPopup",
     "InUseBox",
     "CommandMenu",

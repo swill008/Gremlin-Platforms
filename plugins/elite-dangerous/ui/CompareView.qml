@@ -6,7 +6,7 @@
 // rows have the shape of the Library's Diff.
 //
 //   CompareView { result: {sections: [{title, rows: [{name, left, right, change}]}], counts}
-//                 leftTitle: "My keybinds"; rightTitle: "Mining layout" }
+//                 leftTitle: "My keybinds"; rightTitle: "Mining layout"; emptyText: "Pick keybinds to compare with yours." }
 
 import QtQuick
 import QtQuick.Controls
@@ -22,6 +22,8 @@ Item {
     property var result: null
     property string leftTitle: ""
     property string rightTitle: ""
+    // Shown when there is nothing to list: "no difference", or why nothing is being compared.
+    property string emptyText: qsTr("There's no difference between them.")
 
     readonly property var _pills: ({
         "changed": [qsTr("Changed"), "warn"],
@@ -84,7 +86,7 @@ Item {
             EmptyState {
                 anchors.fill: parent
                 visible: _list.count === 0
-                text: qsTr("There's no difference between them.")
+                text: _root.emptyText
             }
 
             ListView {
