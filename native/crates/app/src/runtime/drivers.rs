@@ -122,6 +122,9 @@ pub(crate) struct Fakes {
     pub source: Arc<FakeJoystickSource>,
     pub vjoy: Arc<FakeVJoy>,
     pub xbox: Arc<FakeXbox>,
+    /// The program's own clock (saved dates, History: `Program.clock`), whose wall time
+    /// `test.clock.set` moves with this one's (13 S58); none until the runtime is given it.
+    pub program_clock: Option<Arc<dyn Clock>>,
 }
 
 /// Normal mode's live output: keys and mouse sent, sound, speech and commands real, OSC's
@@ -165,6 +168,7 @@ impl Drivers {
                 source,
                 vjoy,
                 xbox,
+                program_clock: None,
             }),
             live: None,
             own_pads: None,

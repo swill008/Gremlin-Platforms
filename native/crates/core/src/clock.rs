@@ -4,7 +4,8 @@
 //! in `gremlin/test_api.py`). The only module that reads real time or sleeps on it.
 //!
 //! The program uses [`SystemClock`]; tests use a [`VirtualClock`], which only
-//! [`VirtualClock::step`] moves.
+//! [`VirtualClock::step`] moves. Test mode's program clock is a [`ShiftedClock`]: real time
+//! whose wall-clock reading `test.clock.set` can move (13 S58).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -48,6 +49,121 @@ pub trait Clock: Send + Sync {
             }
         }
     }
+
+    /// The wall-clock shift this clock's `now()` adds, for `test.clock.set` (13 S58): a
+    /// test clock has one, the real clock none (its wall time is Windows').
+    fn wall_shift(&self) -> Option<&WallShift> {
+        None
+    }
+}
+
+/// A settable shift of a clock's wall-clock reading (`test.clock.set`, 13 S58): it moves
+/// `now()` only, never `monotonic()`, sleeps or timers, which all run on monotonic time.
+#[derive(Debug, Default)]
+pub struct WallShift {
+    /// Nanoseconds added to the unshifted `now()`; negative goes back.
+    nanos: Mutex<i128>,
+}
+
+impl WallShift {
+    /// The shift now, in nanoseconds.
+    pub fn nanos(&self) -> i128 {
+        *lock(&self.nanos)
+    }
+
+    /// Shifts so that a clock whose unshifted reading is `base` reads `at`.
+    pub fn set(&self, base: SystemTime, at: SystemTime) {
+        *lock(&self.nanos) = signed_nanos(at) - signed_nanos(base);
+    }
+
+    /// No shift: the clock reads its own time again.
+    pub fn clear(&self) {
+        *lock(&self.nanos) = 0;
+    }
+
+    /// `t` moved by the shift.
+    pub fn apply(&self, t: SystemTime) -> SystemTime {
+        from_signed_nanos(signed_nanos(t) + self.nanos())
+    }
+}
+
+/// Nanoseconds from the Unix epoch (negative before it).
+fn signed_nanos(t: SystemTime) -> i128 {
+    match t.duration_since(SystemTime::UNIX_EPOCH) {
+        Ok(after) => i128::try_from(after.as_nanos()).unwrap_or(i128::MAX),
+        Err(before) => -i128::try_from(before.duration().as_nanos()).unwrap_or(i128::MAX),
+    }
+}
+
+fn from_signed_nanos(n: i128) -> SystemTime {
+    let magnitude = Duration::from_nanos(u64::try_from(n.unsigned_abs()).unwrap_or(u64::MAX));
+    if n >= 0 {
+        SystemTime::UNIX_EPOCH
+            .checked_add(magnitude)
+            .unwrap_or(SystemTime::UNIX_EPOCH)
+    } else {
+        // Before what the system time can hold (Windows: 1601): the earliest it holds.
+        SystemTime::UNIX_EPOCH
+            .checked_sub(magnitude)
+            .unwrap_or(SystemTime::UNIX_EPOCH)
+    }
+}
+
+/// Another clock whose wall-clock reading can be shifted ([`WallShift`]): test mode's program
+/// clock (real time; saved dates and History read it), so `test.clock.set` moves the dates
+/// the program writes without moving any timer or wait.
+pub struct ShiftedClock {
+    base: Arc<dyn Clock>,
+    shift: WallShift,
+}
+
+impl ShiftedClock {
+    pub fn new(base: Arc<dyn Clock>) -> Self {
+        Self {
+            base,
+            shift: WallShift::default(),
+        }
+    }
+}
+
+impl Clock for ShiftedClock {
+    fn now(&self) -> SystemTime {
+        self.shift.apply(self.base.now())
+    }
+
+    fn monotonic(&self) -> Duration {
+        self.base.monotonic()
+    }
+
+    fn sleep(&self, duration: Duration) {
+        self.base.sleep(duration);
+    }
+
+    fn wait_timeout(&self, event: &Event, duration: Duration) -> bool {
+        self.base.wait_timeout(event, duration)
+    }
+
+    fn call_after(&self, name: &str, delay: Duration, f: TimerFn) -> TimerHandle {
+        self.base.call_after(name, delay, f)
+    }
+
+    fn call_every(&self, name: &str, period: Duration, f: RepeatFn) -> TimerHandle {
+        self.base.call_every(name, period, f)
+    }
+
+    fn wall_shift(&self) -> Option<&WallShift> {
+        Some(&self.shift)
+    }
+}
+
+/// Sets `clock`'s wall-clock reading to `at` (13 S58); false for a clock that can't be set.
+pub fn set_wall(clock: &dyn Clock, at: SystemTime) -> bool {
+    let Some(shift) = clock.wall_shift() else {
+        return false;
+    };
+    shift.clear();
+    shift.set(clock.now(), at);
+    true
 }
 
 /// Real time.
@@ -171,6 +287,8 @@ struct Inner {
     start_now: SystemTime,
     start_monotonic: Duration,
     limits: Limits,
+    /// `test.clock.set`'s shift of `now()` only.
+    shift: WallShift,
     state: Mutex<State>,
     cond: Condvar,
 }
@@ -246,6 +364,7 @@ impl VirtualClock {
                 start_now,
                 start_monotonic,
                 limits,
+                shift: WallShift::default(),
                 state: Mutex::new(State::default()),
                 cond: Condvar::new(),
             }),
@@ -484,7 +603,9 @@ impl VirtualClock {
 
 impl Clock for VirtualClock {
     fn now(&self) -> SystemTime {
-        self.inner.start_now + self.elapsed()
+        self.inner
+            .shift
+            .apply(self.inner.start_now + self.elapsed())
     }
 
     fn monotonic(&self) -> Duration {
@@ -539,6 +660,10 @@ impl Clock for VirtualClock {
         self.inner.cond.notify_all();
         handle
     }
+
+    fn wall_shift(&self) -> Option<&WallShift> {
+        Some(&self.inner.shift)
+    }
 }
 
 #[cfg(test)]
@@ -574,6 +699,58 @@ mod tests {
             assert!(real.monotonic() < end, "threads never slept");
             real.sleep(ms(1));
         }
+    }
+
+    /// `test.clock.set` (13 S58): the wall clock moves; monotonic time, sleeps and timers
+    /// don't. Fails on the old code: no `set_wall` / `wall_shift` (and `now()` ignored it).
+    #[test]
+    fn setting_the_wall_clock_moves_now_only() {
+        let c = clock();
+        let log = recorder();
+        let _timer = c.call_after("t", ms(1000), push(&log, "fired"));
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_772_856_359);
+        assert!(set_wall(&c, at));
+        assert_eq!(c.now(), at);
+        assert_eq!(
+            c.monotonic(),
+            Duration::from_secs(100),
+            "monotonic time stays"
+        );
+        assert_eq!(c.elapsed(), Duration::ZERO);
+        assert_eq!(c.timers(), 1, "no timer fired or went");
+        assert!(lock(&log).is_empty());
+        // A step still moves both, the wall clock from where it was set.
+        c.step(ms(2000));
+        assert_eq!(c.now(), at + ms(2000));
+        assert_eq!(c.monotonic(), ms(102_000));
+        assert_eq!(*lock(&log), vec!["fired".to_owned()]);
+        // Back in time and cleared.
+        let early = SystemTime::UNIX_EPOCH + Duration::from_secs(10);
+        assert!(set_wall(&c, early));
+        assert_eq!(c.now(), early);
+        c.wall_shift().unwrap().clear();
+        assert_eq!(c.now(), SystemTime::UNIX_EPOCH + ms(2000));
+    }
+
+    /// The program clock of test mode: real time with a settable wall reading; monotonic
+    /// time is the base clock's. The real clock can't be set.
+    #[test]
+    fn a_shifted_clock_moves_its_wall_time_only() {
+        let base = clock();
+        let shifted = ShiftedClock::new(Arc::new(base.clone()));
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(86_400 * 400);
+        assert!(set_wall(&shifted, at));
+        assert_eq!(shifted.now(), at);
+        assert_eq!(
+            base.now(),
+            SystemTime::UNIX_EPOCH,
+            "the base clock is not moved"
+        );
+        assert_eq!(shifted.monotonic(), base.monotonic());
+        base.step(ms(500));
+        assert_eq!(shifted.now(), at + ms(500));
+        assert!(!set_wall(&SystemClock, at));
+        assert!(SystemClock.wall_shift().is_none());
     }
 
     #[test]

@@ -474,9 +474,11 @@ impl HotPlugSink for EngineHotPlug {
     )
 )]
 pub(crate) mod main_run; // ENGINE-RUN (J3): the engine's side of the main window's Run
+mod rig_calls; // CONTROL-API-1: test.clock.set, test.snapshot / test.restore (13 S58, S59)
 mod run_log; // LOG (J3): what a Run start and stop write to the logs (06 S190, 01 S184)
 mod screens;
 mod sensitivity_feed; // PACK-SENS (J3): the input cache's axis for the Sensitivity window
+pub(crate) mod snapshots; // CONTROL-API-1: the test home's snapshots and owners' hooks (13 S59)
 #[cfg(test)]
 mod ssm_feeds_tests; // SSM-GAPS: the engine's feeds into Screen Saver Mode // WIRE-6: what the Calibration, OSC Server and Feedback screens ask of the engine
 
@@ -681,6 +683,8 @@ pub struct Engine {
     health_count: OnceLock<main_run::HealthCount>,
     /// The program's version for `state`, set once by `control_api` (the caller's string).
     version: OnceLock<String>,
+    /// `test.snapshot` / `test.restore` (13 S59): the test home's snapshots and hooks.
+    snapshots: snapshots::Snapshots,
     me: Weak<Engine>,
 }
 
@@ -1048,6 +1052,7 @@ impl Engine {
             run_events: Mutex::new(None),
             health_count: OnceLock::new(),
             version: OnceLock::new(),
+            snapshots: snapshots::Snapshots::new(user_folder.to_path_buf()),
             me: me.clone(),
         });
         // The program's own keys come back as keyboard input (Python test mode's
@@ -1069,6 +1074,10 @@ impl Engine {
         engine.input.start().map_err(|e| e.to_string())?;
         engine.install_timing_cpu();
         engine.start_pump()?;
+        // The engine's own snapshot hooks (13 S59), test mode only.
+        if engine.fakes.is_some() {
+            rig_calls::add_engine_hooks(&engine);
+        }
         Ok(engine)
     }
 
@@ -2452,7 +2461,22 @@ impl Engine {
             .source
             .plug(name, seed, count("axes"), count("buttons"), count("hats"));
         let listed = self.wait_listed(guid, true);
-        Ok(json!({"device": guid_text(&guid), "listed": listed}))
+        Ok(self.with_settled(json!({"device": guid_text(&guid), "listed": listed}), args))
+    }
+
+    /// `settle: true` on `test.plug` / `test.unplug` (13 S62, the approved device.fake_add /
+    /// fake_remove): `settled` is true once the main thread has run what the plug queued
+    /// before the answer (the device list, Library and windows follow it there); false if
+    /// that took longer than the input wait (real time).
+    fn with_settled(&self, mut answer: Value, args: &Map<String, Value>) -> Value {
+        if args.get("settle").and_then(Value::as_bool) != Some(true) {
+            return answer;
+        }
+        let done = Arc::new(gremlin_core::sync::Event::new());
+        let mark = Arc::clone(&done);
+        self.main.post(Box::new(move || mark.set()));
+        answer["settled"] = json!(done.wait_timeout(INPUT_WAIT));
+        answer
     }
 
     /// `test.unplug` {device} (13 S47): the device goes, as unplugging it.
@@ -2466,16 +2490,21 @@ impl Engine {
             fakes.source.unplug(guid);
         }
         let listed = !self.wait_listed(guid, false);
-        Ok(json!({"device": guid_text(&guid), "listed": listed}))
+        Ok(self.with_settled(json!({"device": guid_text(&guid), "listed": listed}), args))
     }
 
     fn send_input(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
-        let device = args
-            .get("device")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let guid = self.find_device(device)?;
         let kind = args.get("kind").and_then(Value::as_str).unwrap_or_default();
+        if kind == "key" || kind == "mouse" {
+            return self.send_heard(kind, args);
+        }
+        let Some(device) = args.get("device").and_then(Value::as_str) else {
+            return Err(CallError::new(
+                "test.send_input: an axis, button or hat needs its device.",
+                Code::BadArgs,
+            ));
+        };
+        let guid = self.find_device(device)?;
         let index = args
             .get("id")
             .and_then(Value::as_u64)
@@ -2495,14 +2524,74 @@ impl Engine {
         }))
     }
 
-    fn read_outputs(&self) -> Value {
+    /// `test.send_input` `kind: key | mouse` (13 S60, the approved input.inject): a key or a
+    /// mouse button as the program's keyboard and mouse hooks hear it, on the input thread:
+    /// the input listener ("Press a control", Record Inputs, Add Key) hears it, and a key
+    /// the keyboard's module passes reaches the bindings while a Run is on. Nothing reaches
+    /// the PC.
+    fn send_heard(&self, kind: &str, args: &Map<String, Value>) -> Result<Value, CallError> {
+        let bad = |text: &str| CallError::new(format!("test.send_input: {text}"), Code::BadArgs);
+        let id = args
+            .get("id")
+            .and_then(Value::as_u64)
+            .and_then(|n| u32::try_from(n).ok())
+            .ok_or_else(|| bad("bad id."))?;
+        let down = match args.get("value") {
+            Some(Value::Bool(b)) => *b,
+            Some(Value::Number(n)) if n.is_i64() || n.is_u64() => n.as_i64() != Some(0),
+            _ => return Err(bad("a key or mouse button value is true or false.")),
+        };
+        let extended = args.get("extended").and_then(Value::as_bool) == Some(true);
+        if kind == "key" {
+            let key = KeyEvent {
+                scan_code: id,
+                is_extended: extended,
+                is_pressed: down,
+                is_injected: false,
+                is_own: false,
+            };
+            self.on_input(move |engine| engine.key_heard(&key), INPUT_WAIT)?;
+            self.settle_keys();
+        } else {
+            // `program_bus::mouse_event`'s buttons: 1 left, 2 right, 3 middle, 4 forward,
+            // 5 back.
+            if !(1..=5).contains(&id) {
+                return Err(bad(
+                    "a mouse button is 1-5 (left, right, middle, forward, back).",
+                ));
+            }
+            let event = Event::new(
+                InputType::Mouse,
+                InputId::Index(id),
+                UUID_KEYBOARD,
+                InputValue::Button(down),
+            );
+            self.on_input(move |engine| engine.listen.emit_mouse(&event), INPUT_WAIT)?;
+        }
+        let settled = gremlin_actions::macro_action::wait_settled(SETTLE_LIMIT);
+        Ok(json!({
+            "kind": kind,
+            "id": id,
+            "extended": extended,
+            "handled": true,
+            "settled": settled,
+        }))
+    }
+
+    /// `test.read_outputs {since?}` (13 S34, S61: the test half of outputs.recent): the
+    /// fakes' state; `next` is a marker, and with `since` (an earlier `next`) the keyboard,
+    /// mouse and each vJoy device's `changes` hold only what came after it (a list shorter
+    /// than its marker was cleared by `test.reset`: all of it).
+    fn read_outputs(&self, args: &Map<String, Value>) -> Value {
         self.settle_keys();
-        json!({
+        let mut answer = json!({
             "vjoy": self.vjoy_out.read(),
             "xbox": XboxOut::new(Arc::clone(&self.xbox)).read(),
             "keyboard": self.sent.keys(),
             "mouse": self.sent.mouse(),
-        })
+        });
+        outputs_since(&mut answer, args.get("since"));
+        answer
     }
 
     fn step_clock(&self, args: &Map<String, Value>) -> Value {
@@ -3254,6 +3343,40 @@ impl gremlin_core::usages::UsageFacts for EngineFacts {
     }
 }
 
+/// `test.read_outputs`' marker (13 S61): adds `next` {keyboard, mouse, vjoy: {id: n}} (the
+/// lists' lengths) and, with `since`, cuts each list to what came after its marker.
+fn outputs_since(answer: &mut Value, since: Option<&Value>) {
+    fn cut(list: &mut Value, from: Option<u64>) -> usize {
+        let Value::Array(items) = list else {
+            return 0;
+        };
+        let len = items.len();
+        let from = from.and_then(|n| usize::try_from(n).ok()).unwrap_or(0);
+        // Shorter than the marker: `test.reset` cleared it since; all of it is new.
+        if from <= len {
+            items.drain(..from);
+        }
+        len
+    }
+    let mark = |path: &[&str]| -> Option<u64> {
+        let mut at = since?;
+        for key in path {
+            at = at.get(key)?;
+        }
+        at.as_u64()
+    };
+    let keyboard = cut(&mut answer["keyboard"], mark(&["keyboard"]));
+    let mouse = cut(&mut answer["mouse"], mark(&["mouse"]));
+    let mut vjoy = Map::new();
+    if let Some(devices) = answer["vjoy"].as_object_mut() {
+        for (id, device) in devices.iter_mut() {
+            let n = cut(&mut device["changes"], mark(&["vjoy", id.as_str()]));
+            vjoy.insert(id.clone(), json!(n));
+        }
+    }
+    answer["next"] = json!({"keyboard": keyboard, "mouse": mouse, "vjoy": vjoy});
+}
+
 /// (dill input type, raw value) for test.send_input's value (Python `_raw_value`).
 fn raw_value(kind: &str, value: &Value) -> Result<(u8, i32), CallError> {
     let bad = |text: &str| CallError::new(format!("test.send_input: {text}"), Code::BadArgs);
@@ -3325,30 +3448,37 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
     if engine.fakes.is_none() {
         return;
     }
+    // The wall clock and the test home's snapshots (13 S58, S59).
+    rig_calls::register(api, engine);
     add(
         "test.send_input",
         CallSpec::new(
             "Test mode: a stick input {device, kind, id, value}, as the joystick driver \
-             reports it.",
+             reports it, or a key or mouse button {kind, id, value, extended?}, as the \
+             program's hooks hear it.",
         )
         .arg(
             "device",
-            Arg::new(ArgType::Str)
-                .required()
-                .help("The device's id or shown name."),
+            Arg::new(ArgType::Str).help("The device's id or shown name (axis, button, hat)."),
         )
         .arg(
             "kind",
             Arg::new(ArgType::Str)
                 .required()
-                .help("axis, button or hat.")
-                .choices(vec![json!("axis"), json!("button"), json!("hat")]),
+                .help("axis, button, hat, key or mouse.")
+                .choices(vec![
+                    json!("axis"),
+                    json!("button"),
+                    json!("hat"),
+                    json!("key"),
+                    json!("mouse"),
+                ]),
         )
         .arg(
             "id",
             Arg::new(ArgType::Int)
                 .required()
-                .help("The input's number.")
+                .help("The input's number; a key's scan code; a mouse button 1-5.")
                 .min(1.0)
                 .max(255.0),
         )
@@ -3356,14 +3486,26 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
             "value",
             Arg::new(ArgType::Any)
                 .required()
-                .help("axis: -1 to 1; button: true or false; hat: [x, y] (-1, 0, 1)."),
+                .help("axis: -1 to 1; button, key, mouse: true or false; hat: [x, y] (-1, 0, 1)."),
+        )
+        .arg(
+            "extended",
+            Arg::new(ArgType::Bool).help("key: an extended key (right Ctrl, arrows)."),
         ),
         Engine::send_input,
     );
     add(
         "test.read_outputs",
-        CallSpec::new("Test mode: vJoy, Xbox pads, keys and mouse input sent."),
-        |e, _| Ok(e.read_outputs()),
+        CallSpec::new(
+            "Test mode: vJoy, Xbox pads, keys and mouse input sent {since?}; next is the \
+             marker for since.",
+        )
+        .arg(
+            "since",
+            Arg::new(ArgType::Object)
+                .help("An earlier answer's next: only what was sent after it."),
+        ),
+        |e, args| Ok(e.read_outputs(args)),
     );
     add(
         "test.step_clock",
@@ -3409,29 +3551,41 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
     };
     add(
         "test.plug",
-        CallSpec::new("Test mode: plugs in a fake stick {name, axes, buttons, hats, device}.")
-            .arg(
-                "name",
-                Arg::new(ArgType::Str).required().help("Its shown name."),
-            )
-            .arg("axes", count("Axes, 0-8.", 8.0))
-            .arg("buttons", count("Buttons, 0-128.", 128.0))
-            .arg("hats", count("Hats, 0-4.", 4.0))
-            .arg(
-                "device",
-                Arg::new(ArgType::Str)
-                    .help("The id of a fake stick unplugged before: it comes back."),
-            ),
+        CallSpec::new(
+            "Test mode: plugs in a fake stick {name, axes, buttons, hats, device, settle?}.",
+        )
+        .arg(
+            "name",
+            Arg::new(ArgType::Str).required().help("Its shown name."),
+        )
+        .arg("axes", count("Axes, 0-8.", 8.0))
+        .arg("buttons", count("Buttons, 0-128.", 128.0))
+        .arg("hats", count("Hats, 0-4.", 4.0))
+        .arg(
+            "device",
+            Arg::new(ArgType::Str).help("The id of a fake stick unplugged before: it comes back."),
+        )
+        .arg(
+            "settle",
+            Arg::new(ArgType::Bool)
+                .help("true: answer once the program's main thread has followed the change."),
+        ),
         Engine::plug,
     );
     add(
         "test.unplug",
-        CallSpec::new("Test mode: unplugs a device {device} (the Test Stick too).").arg(
-            "device",
-            Arg::new(ArgType::Str)
-                .required()
-                .help("The device's id or shown name."),
-        ),
+        CallSpec::new("Test mode: unplugs a device {device, settle?} (the Test Stick too).")
+            .arg(
+                "device",
+                Arg::new(ArgType::Str)
+                    .required()
+                    .help("The device's id or shown name."),
+            )
+            .arg(
+                "settle",
+                Arg::new(ArgType::Bool)
+                    .help("true: answer once the program's main thread has followed the change."),
+            ),
         Engine::unplug,
     );
     add(
@@ -6643,5 +6797,299 @@ pub(crate) mod tests {
         engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    // ---- Control API batch 1, test mode (13 S58-S62) ----------------------------------
+
+    use std::time::SystemTime;
+
+    /// `test.clock.set` (13 S58): the engine's wall clock and the program clock (saved dates,
+    /// History) read the set time; monotonic time and timers don't move; `real: true` clears
+    /// it. Fails on the old code: `test.clock.set` was `unknown_call`, and test mode's
+    /// program clock was a plain `SystemClock` nothing could set.
+    #[test]
+    fn the_wall_clock_is_set_without_moving_timers() {
+        let (runtime, engine, dir) = runtime_engine("clockset");
+        // The program clock as `AppProgram::new` makes it in test mode.
+        let program: Arc<dyn Clock> = Arc::new(gremlin_core::clock::ShiftedClock::new(Arc::new(
+            SystemClock,
+        )));
+        let fakes = engine.fakes.as_ref().unwrap();
+        // The runtime's own program clock is the SystemClock the helper gave it.
+        assert!(fakes.program_clock.as_ref().unwrap().wall_shift().is_none());
+        let api = control_api(&engine, "test");
+        let before_mono = fakes.clock.monotonic();
+        let before_timers = fakes.clock.timers();
+        let set = api.dispatch(
+            "test.clock.set",
+            Some(&json!({"iso": "2026-03-07T04:05:59Z"})),
+        );
+        assert_eq!(set["ok"], json!(true), "{set}");
+        assert_eq!(set["result"]["now"], json!("2026-03-07T04:05:59Z"), "{set}");
+        assert_eq!(set["result"]["epoch_ms"], json!(1_772_856_359_000_i64));
+        assert_eq!(
+            fakes.clock.now(),
+            SystemTime::UNIX_EPOCH + Duration::from_secs(1_772_856_359)
+        );
+        assert_eq!(fakes.clock.monotonic(), before_mono, "monotonic time stays");
+        assert_eq!(fakes.clock.timers(), before_timers, "no timer fired");
+        // The program clock follows the same set.
+        assert!(gremlin_core::clock::set_wall(
+            program.as_ref(),
+            SystemTime::UNIX_EPOCH + Duration::from_secs(1_772_856_359)
+        ));
+        let read = program
+            .now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        assert!((1_772_856_359..1_772_856_369).contains(&read), "{read}");
+        // Exactly one of iso, epoch_ms, real; a time needs its zone.
+        for bad in [
+            json!({}),
+            json!({"iso": "2026-03-07T04:05:59"}),
+            json!({"iso": "2026-03-07T04:05:59Z", "epoch_ms": 0}),
+        ] {
+            let got = api.dispatch("test.clock.set", Some(&bad));
+            assert_eq!(got["code"], json!("bad_args"), "{bad} -> {got}");
+        }
+        let real = api.dispatch("test.clock.set", Some(&json!({"real": true})));
+        assert_eq!(real["ok"], json!(true), "{real}");
+        assert_eq!(fakes.clock.wall_shift().unwrap().nanos(), 0);
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// The test runtime gives the program clock to the fakes, so `test.clock.set` moves the
+    /// dates the program writes (History, the Library read `Program.clock`). Fails on the old
+    /// code: `Fakes` had no `program_clock`.
+    #[test]
+    fn the_test_runtime_hands_the_program_clock_to_the_fakes() {
+        let dir = std::env::temp_dir().join(format!(
+            "gremlin-app-runtime-progclock-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let main = Arc::new(MainJobs::default());
+        let hub: Arc<dyn gremlin_core::notices::NoticeHub> = Arc::new(
+            gremlin_core::notices::hub::Hub::new(Arc::clone(&main) as Arc<dyn MainThread>),
+        );
+        let program: Arc<dyn Clock> = Arc::new(gremlin_core::clock::ShiftedClock::new(Arc::new(
+            SystemClock,
+        )));
+        let runtime = crate::runtime::Runtime::build_test_mode(
+            crate::runtime::TestInputs {
+                clock: Arc::clone(&program),
+                config: Arc::new(Config::open(
+                    dir.join(CONFIG_FILE),
+                    Arc::new(SystemClock) as Arc<dyn Clock>,
+                )),
+                notices: hub,
+                main,
+            },
+            &crate::runtime::Options {
+                user_folder: dir.clone(),
+                folders: None,
+                version: "test".to_owned(),
+            },
+        )
+        .unwrap();
+        let engine = Arc::clone(runtime.engine().unwrap());
+        let api = control_api(&engine, "test");
+        let set = api.dispatch("test.clock.set", Some(&json!({"epoch_ms": 86_400_000})));
+        assert_eq!(set["ok"], json!(true), "{set}");
+        let secs = program
+            .now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        assert!(
+            (86_400..86_410).contains(&secs),
+            "the program clock moved: {secs}"
+        );
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// `test.snapshot` / `test.restore` (13 S59) through the calls: a setting, a file and a
+    /// plugged stick changed after the snapshot come back; outputs are at rest; the answer
+    /// names the owners not put back. Fails on the old code: both calls were `unknown_call`.
+    #[test]
+    fn a_snapshot_round_trip_through_the_calls() {
+        let (runtime, engine, dir) = runtime_engine("snapshot");
+        let api = control_api(&engine, "test");
+        let config = engine.sources.config();
+        fs::write(dir.join("kept.txt"), "before").unwrap();
+        let taken = api.dispatch("test.snapshot", Some(&json!({"name": "start"})));
+        assert_eq!(taken["ok"], json!(true), "{taken}");
+        assert!(taken["result"]["files"].as_u64().unwrap() >= 1, "{taken}");
+        // The test changes things.
+        fs::write(dir.join("kept.txt"), "after").unwrap();
+        fs::write(dir.join("new.txt"), "new").unwrap();
+        let plugged = api.dispatch(
+            "test.plug",
+            Some(&json!({"name": "Extra Stick", "axes": 2, "buttons": 4, "hats": 0})),
+        );
+        let extra = plugged["result"]["device"].as_str().unwrap().to_owned();
+        let before = config.snapshot();
+        config.restore(Vec::new());
+
+        let back = api.dispatch("test.restore", Some(&json!({"name": "start"})));
+        assert_eq!(back["ok"], json!(true), "{back}");
+        assert_eq!(fs::read_to_string(dir.join("kept.txt")).unwrap(), "before");
+        assert!(!dir.join("new.txt").exists());
+        assert!(config.snapshot() == before, "settings put back");
+        assert!(
+            !engine
+                .sources
+                .devices()
+                .iter()
+                .any(|d| guid_text(&d.device_guid) == extra),
+            "the stick plugged after the snapshot is gone"
+        );
+        let put_back = back["result"]["put_back"].as_array().unwrap();
+        for owner in ["settings", "run", "devices", "outputs"] {
+            assert!(put_back.contains(&json!(owner)), "{back}");
+        }
+        assert!(
+            back["result"]["not_put_back"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("history")),
+            "{back}"
+        );
+        let missing = api.dispatch("test.restore", Some(&json!({"name": "other"})));
+        assert_eq!(missing["code"], json!("not_found"), "{missing}");
+        let bad = api.dispatch("test.snapshot", Some(&json!({"name": "../x"})));
+        assert_eq!(bad["code"], json!("bad_args"), "{bad}");
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// `test.send_input` `kind: key` (13 S60, the approved input.inject): the key reaches the
+    /// input listener the way the keyboard hook's does, with no device. Fails on the old code:
+    /// `key` was not one of the kinds (`bad_args`) and the device was required.
+    #[test]
+    fn send_input_gives_the_listener_a_heard_key_and_mouse_button() {
+        use crate::program_bus::Kind;
+        let (engine, dir) = behaviour_engine("heard", KEY_LOOPBACK);
+        let api = control_api(&engine, "test");
+        let keys: Arc<Mutex<Vec<String>>> = Arc::default();
+        let sink = Arc::clone(&keys);
+        let _keys = engine.program_bus().connect_kind(
+            Kind::Keyboard,
+            Arc::new(move |event| lock(&sink).push(format!("{}", event.identifier))),
+        );
+        let mice: Arc<Mutex<Vec<Event>>> = Arc::default();
+        let sink = Arc::clone(&mice);
+        let _mice = engine.program_bus().connect_kind(
+            Kind::Mouse,
+            Arc::new(move |event| lock(&sink).push(event.clone())),
+        );
+        let key = api.dispatch(
+            "test.send_input",
+            Some(&json!({"kind": "key", "id": 30, "value": true})),
+        );
+        assert_eq!(key["ok"], json!(true), "{key}");
+        assert_eq!(lock(&keys).len(), 1, "{:?}", lock(&keys));
+        assert!(engine.table.key_pressed(30, false));
+        let click = api.dispatch(
+            "test.send_input",
+            Some(&json!({"kind": "mouse", "id": 2, "value": true})),
+        );
+        assert_eq!(click["ok"], json!(true), "{click}");
+        let got = lock(&mice).clone();
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!(got[0].identifier, InputId::Index(2));
+        let bad = api.dispatch(
+            "test.send_input",
+            Some(&json!({"kind": "mouse", "id": 9, "value": true})),
+        );
+        assert_eq!(bad["code"], json!("bad_args"), "{bad}");
+        let no_device = api.dispatch(
+            "test.send_input",
+            Some(&json!({"kind": "button", "id": 1, "value": true})),
+        );
+        assert_eq!(no_device["code"], json!("bad_args"), "{no_device}");
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// `test.read_outputs {since}` (13 S61): `next` marks the lists' ends; with it only what
+    /// came after is answered. Fails on the old code: no `next`, and `since` was `bad_args`.
+    #[test]
+    fn read_outputs_answers_only_what_came_after_the_marker() {
+        let mut answer = json!({
+            "vjoy": {"1": {"changes": [1, 2, 3]}},
+            "xbox": {},
+            "keyboard": ["a", "b"],
+            "mouse": [],
+        });
+        outputs_since(&mut answer, None);
+        assert_eq!(
+            answer["next"],
+            json!({"keyboard": 2, "mouse": 0, "vjoy": {"1": 3}})
+        );
+        assert_eq!(answer["keyboard"], json!(["a", "b"]), "no since: all of it");
+        let mut later = json!({
+            "vjoy": {"1": {"changes": [1, 2, 3, 4]}},
+            "xbox": {},
+            "keyboard": ["a", "b", "c"],
+            "mouse": ["m"],
+        });
+        outputs_since(&mut later, Some(&answer["next"]));
+        assert_eq!(later["keyboard"], json!(["c"]));
+        assert_eq!(later["mouse"], json!(["m"]));
+        assert_eq!(later["vjoy"]["1"]["changes"], json!([4]));
+        // A list shorter than its marker was reset since: all of it is new.
+        let mut reset = json!({"vjoy": {}, "xbox": {}, "keyboard": ["z"], "mouse": []});
+        outputs_since(&mut reset, Some(&later["next"]));
+        assert_eq!(reset["keyboard"], json!(["z"]));
+
+        let (runtime, engine, dir) = runtime_engine("outsince");
+        let api = control_api(&engine, "test");
+        let first = api.dispatch("test.read_outputs", Some(&json!({})));
+        assert!(first["result"]["next"].is_object(), "{first}");
+        let again = api.dispatch(
+            "test.read_outputs",
+            Some(&json!({"since": first["result"]["next"]})),
+        );
+        assert_eq!(again["ok"], json!(true), "{again}");
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// `test.plug {settle: true}` (13 S62): `settled` once the main thread ran what the plug
+    /// queued; without `settle` the answer is as before. Fails on the old code: `settle` was
+    /// an unknown argument (`bad_args`).
+    #[test]
+    fn plug_settles_on_the_main_thread_when_asked() {
+        let (runtime, engine, dir) = runtime_engine("settle");
+        let api = control_api(&engine, "test");
+        let main = engine.main_thread();
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let running = Arc::clone(&stop);
+        // The main thread's loop (the headless program's `main`): runs the queued jobs.
+        let pump = std::thread::spawn(move || {
+            while !running.load(Ordering::SeqCst) {
+                main.wait(Duration::from_millis(20));
+                main.run_pending();
+            }
+        });
+        let plain = api.dispatch(
+            "test.plug",
+            Some(&json!({"name": "Plain", "axes": 1, "buttons": 1, "hats": 0})),
+        );
+        assert!(plain["result"].get("settled").is_none(), "{plain}");
+        let settled = api.dispatch(
+            "test.plug",
+            Some(&json!({"name": "Settled", "axes": 1, "buttons": 1, "hats": 0, "settle": true})),
+        );
+        assert_eq!(settled["result"]["settled"], json!(true), "{settled}");
+        stop.store(true, Ordering::SeqCst);
+        let _ = pump.join();
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
     }
 }
