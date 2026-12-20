@@ -342,7 +342,7 @@ ApplicationWindow {
                 MouseArea {
                     id: _nameArea
                     objectName: "modeNameMenu"
-                    noAction: "A right-click only opens the Find uses menu, whose items hold the actions."
+                    property string noAction: "A right-click only opens the Find uses menu, whose items hold the actions."
                     anchors.fill: parent
                     acceptedButtons: Qt.RightButton
                     onClicked: (mouse) => _root.openModeMenu(name, _nameArea, mouse.x, mouse.y)
