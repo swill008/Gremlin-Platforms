@@ -26,7 +26,8 @@ use super::apply::{
 use super::worker::{coalesce, NoticeSink, Worker, WorkerEvent, WorkerSetup, MAX_PUSHES};
 use super::{events, watch, HostSetup, HostWorld, Loader, PluginHost};
 use crate::profile_host::tests::TempDir;
-use gremlin_core::plugins::{parse_manifest, Request};
+use gremlin_core::plugins::manifest::parse_manifest;
+use gremlin_core::plugins::Request;
 use gremlin_ui::plugins_port::PortEvent;
 use std::collections::VecDeque;
 

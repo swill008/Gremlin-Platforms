@@ -125,7 +125,8 @@ pub(crate) struct PluginHost {
 
 impl Drop for PluginHost {
     fn drop(&mut self) {
-        if let Some(timer) = lock(&self.watch_timer).take() {
+        let timer = lock(&self.watch_timer).take();
+        if let Some(timer) = timer {
             timer.cancel();
         }
     }
@@ -431,7 +432,8 @@ impl PluginHost {
         };
         if targets.is_empty() {
             lock(&self.watches).clear();
-            if let Some(timer) = lock(&self.watch_timer).take() {
+            let timer = lock(&self.watch_timer).take();
+            if let Some(timer) = timer {
                 timer.cancel();
             }
             return;
