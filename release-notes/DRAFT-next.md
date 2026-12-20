@@ -3,7 +3,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 ## What's new in (next version)
 
 
-**You can now keep several configurations for each stick and look inside any of them.** One is active and the rest are stored, so nothing changes on your stick until you choose.
+**You can now keep several configurations for each stick, add support for other programs with plugins, and drive nearly everything from outside the program.** One configuration is active and the rest are stored, so nothing changes on your stick until you choose. The vJoy Viewer now follows your modes, and the program's checks and diagnostics are easier to read.
 
 ### ✨ New Features
 
@@ -41,6 +41,20 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **More for plugin makers.** Plugins can use the program's file dialog, ask Gremlin to watch folders, hear when the profile starts or a device changes, and run a timer. The plugin guide covers each.
 
+- **Nearly every button and menu has a control call.** Other programs and scripts can now do what you do with the mouse. They can drive windows, edit bindings and modes, use Undo, and save and swap configurations. They can also export devices, set up modules and claims, and read live inputs, the log and the trace. Edits made this way show in **History** marked "(by API)". The full list is in `claude/control-api-reference.md`.
+
+- **A test mode for checking the program.** In its test mode the program can plug and unplug test devices, send test input and read what was sent out. Changes can then be tested without touching your real sticks.
+
+- **The vJoy Viewer follows your modes.** It shows the bindings of the mode you are in, with **Change Mode** chips and a hats row. Buttons that move an axis get axis rows. A child mode that sends nothing for a button replaces its parent's, exactly as at run time.
+
+- **A mode pill shows where you are.** The main **Mode** box, the Device Mapping Editor and the Xbox Output View show the current and previous mode. They also say whether it is held and what caused the change.
+
+- **Claim what your bindings use.** The Output View lists outputs your bindings send to but that aren't claimed, with a **Claim** button, and it works while a profile runs. The Home vJoy card says **No output module yet**, or **⚠ n outputs used but not claimed · Claim**.
+
+- **Auto Mapping Tool undo.** The tool lists every vJoy, even one with no output module, and makes the module for you. One run is one entry in **History**, and **Undo this run** takes it back.
+
+- **Choose what goes into Save Diagnostics.** A tick list shows the nine parts with their sizes and the total of what is ticked. **Trace for [2] minutes first, then save** counts down while it records.
+
 ### 🔧 Improvements
 
 - **Everything opens in the pane, not in boxes.** Saving, importing, making active, copying, swapping, changing the vJoy output, tidying and the settings are pages on the right. If you typed something, the program asks before you leave a page.
@@ -57,6 +71,28 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **A tidier button row.** One row runs along the bottom of the details. The main button comes first, the less-used ones go under **More**, and the red one is at the far right.
 
+- **vJoy Viewer.** Button chips read like "v2 30" for a second vJoy, and quick taps show for a moment. The hats row reads "Hat 1".
+
+- **Plugins window.** It opens at 1280 x 980 so every section shows without scrolling.
+
+- **Control API reliability.** A call that waits on the program is no longer counted as a stall. An interrupted call no longer mixes up later answers, and **device.export** won't overwrite a file unless you ask.
+
 ### 🔄 Changed
 
 - **"Saved setup" is now "configuration".** **Save to Device Library…** is now **Save Configuration to Library…**, **Restore to This Stick…** is **Make Active**. Autosaves are now **Autosaved Configurations**, folded under their stick.
+
+### 🐛 Fixes
+
+- **Device Library no longer freezes.** Opening the Device Library could hang the program; it now stays responsive.
+
+- **The Overview tab's name is no longer cut off.** Tab labels show whole at larger scales, and descriptions, the Health page and the plugin lists fit their width.
+
+- **The control API's MCP server starts from the right path**, and a plugin path with slashes is read correctly.
+
+- **Elite snapshots and moves are steadier.** Snapshots number from 1, **Make Active** and moves read the files once, and **Not moved** and clashes are reported correctly.
+
+- **Claim works while a profile is running.** The Output View's **Claim** button is no longer disabled during a Run.
+
+- **A script that can't load stops the Run** instead of running half loaded.
+
+- **Mode changes that change nothing are no longer recorded.**
