@@ -21,7 +21,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler};
 use gremlin_core::sync::lock;
@@ -1023,7 +1023,7 @@ fn perf_latency(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
     let mut missed = 0u64;
     for _ in 0..rounds {
         simulate.insert("value".into(), json!(true));
-        let sent = Instant::now();
+        let sent = gremlin_core::clock::program().monotonic();
         engine.live_simulate(&simulate)?;
         match wait_for_output(engine, &mut cursor, sent, ROUND_LIMIT) {
             Some(took) => samples.push(took.as_secs_f64() * 1000.0),
@@ -1052,7 +1052,7 @@ fn perf_latency(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
         "max_ms": samples.last().map(|x| round3(*x)),
         "samples_ms": samples.iter().map(|x| round3(*x)).collect::<Vec<_>>(),
         "enabled_now": enabled_now,
-        "method": "Real time (Instant) from just before the simulated button press enters at the \
+        "method": "Real time (monotonic clock) from just before the simulated button press enters at the \
                    input module layer (input.simulate) until the first new entry is in the \
                    outputs ring (outputs.recent). Includes the input thread's handling; leaves \
                    out the device, the Windows driver and the receiving program.",
@@ -1069,21 +1069,23 @@ fn perf_latency(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
 fn wait_for_output(
     engine: &Engine,
     cursor: &mut u64,
-    sent: Instant,
+    sent: Duration,
     limit: Duration,
 ) -> Option<Duration> {
+    let clock = gremlin_core::clock::program();
+    let elapsed = || clock.monotonic().saturating_sub(sent);
     loop {
         let read = engine.live_recent_outputs(Some(*cursor), 50, &[], false);
         let found = read["entries"].as_array().is_some_and(|e| !e.is_empty());
         if found {
-            let took = sent.elapsed();
+            let took = elapsed();
             *cursor = read["next"].as_u64().unwrap_or(*cursor);
             return Some(took);
         }
-        if sent.elapsed() >= limit {
+        if elapsed() >= limit {
             return None;
         }
-        std::thread::sleep(Duration::from_micros(200));
+        clock.sleep(Duration::from_micros(200));
     }
 }
 

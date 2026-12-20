@@ -22,7 +22,7 @@
 //! The rules' answers are the window's JSON texts; [`PackPort`] holds them so tests use a fake.
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gremlin_core::control::{
     Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler, LONG_TIMEOUT,
@@ -448,14 +448,15 @@ fn device_export(w: &Arc<World>, args: &Map<String, Value>) -> Result<Value, Cal
         Err(refused_by(&started))
     })?;
     // The export runs on the backend's thread: look at it until it ends or the wait is up.
-    let began = Instant::now();
+    let clock = gremlin_core::clock::program();
+    let began = clock.monotonic();
     loop {
-        std::thread::sleep(w.look_every);
+        clock.sleep(w.look_every);
         let status = on_main(w, |w| Ok(export_status(w)))?;
         if status["running"] == json!(false) {
             return finished(&status, &name, &dest);
         }
-        if began.elapsed() >= w.export_wait {
+        if clock.monotonic().saturating_sub(began) >= w.export_wait {
             return Ok(json!({
                 "ok": true,
                 "started": true,

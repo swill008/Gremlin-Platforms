@@ -183,12 +183,13 @@ pub(crate) fn start(api: &Arc<ControlApi>, mut parts: Parts) {
 /// An idle step: true once no shown file or folder dialog awaits the watch's answer, within
 /// `limit` (real time; the watch ticks every 100 ms).
 fn dialogs_answered(limit: std::time::Duration) -> bool {
-    let end = std::time::Instant::now() + limit;
+    let clock = gremlin_core::clock::program();
+    let end = clock.monotonic() + limit;
     loop {
         if gremlin_ui_shim::window_tools_ffi::dialogs_pending() == 0 {
             return true;
         }
-        if std::time::Instant::now() >= end {
+        if clock.monotonic() >= end {
             return false;
         }
         gremlin_core::sync::Event::new().wait_timeout(std::time::Duration::from_millis(10));

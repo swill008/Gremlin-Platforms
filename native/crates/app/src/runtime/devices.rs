@@ -1099,7 +1099,8 @@ impl HotPlug {
         allow(dead_code, reason = "the control API's devices.rescan (feature qt)")
     )]
     pub(crate) fn rescan_now(&self) -> Rescan {
-        if let Some(timer) = lock(&self.timer).take() {
+        let pending = lock(&self.timer).take();
+        if let Some(timer) = pending {
             timer.cancel();
         }
         let rows = |list: Vec<DeviceInfo>| -> Vec<(String, String)> {

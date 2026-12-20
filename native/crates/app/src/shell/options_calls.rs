@@ -484,7 +484,7 @@ fn count_in(topic: &Topic, words: &[Vec<char>]) -> (usize, Option<usize>) {
         .chain(body.iter())
         .copied()
         .collect();
-    let has = |word: &[char]| both.windows(word.len()).any(|w| w == &word[..]);
+    let has = |word: &[char]| both.windows(word.len()).any(|w| w == word);
     if words.is_empty() || !words.iter().all(|w| !w.is_empty() && has(w)) {
         return (0, None);
     }
