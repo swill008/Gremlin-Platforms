@@ -97,6 +97,8 @@ pub(crate) struct AppViewerOwners {
     world: Arc<dyn ViewerWorld>,
     /// The inputs the last `items` answered, for `item_refs(index)` (`_Rules._items`).
     items: Mutex<Vec<Input>>,
+    /// Where **Claim** is recorded as one entry (None: not recorded).
+    history: Option<Arc<gremlin_core::history::History>>,
 }
 
 impl AppViewerOwners {
@@ -123,7 +125,14 @@ impl AppViewerOwners {
             facts,
             world,
             items: Mutex::new(Vec::new()),
+            history: None,
         }
+    }
+
+    /// Records **Claim** in History as one entry.
+    pub(crate) fn with_history(mut self, history: Option<Arc<gremlin_core::history::History>>) -> Self {
+        self.history = history;
+        self
     }
 
     fn ctx(&self) -> DeviceContext {
@@ -571,6 +580,42 @@ impl ModulePairingPort for AppViewerOwners {
 }
 
 impl ViewerOwners for AppViewerOwners {
+    /// 03 S158: `bound_unclaimed` over the open profile and this vJoy's output module claim
+    /// (no module: nothing claimed).
+    fn not_claimed(&self, vjoy_id: i64) -> Vec<gremlin_core::bound_unclaimed::Unclaimed> {
+        let Ok(id) = u32::try_from(vjoy_id) else {
+            return Vec::new();
+        };
+        let document: Profile = self.profile.with_open(|model| model.document().clone());
+        let claim = (!self.output.vjoy_module_name(id).is_empty()).then(|| self.output.vjoy_claim(id));
+        gremlin_core::bound_unclaimed::bound_unclaimed(&document, vjoy_id, claim.as_ref())
+    }
+
+    /// **Claim** (03 S158, S159), the one step the Output View and the Home card share: the
+    /// claim merge of the Auto Mapping Tool (`mapper_wiring`'s world: the module file read
+    /// fresh, a damaged file refused, the module made when there is none), as one History entry.
+    fn claim_unclaimed(&self, vjoy_id: i64) -> bool {
+        let Ok(id) = u32::try_from(vjoy_id) else {
+            return false;
+        };
+        let list = self.not_claimed(vjoy_id);
+        let Some(world) = crate::mapper_wiring::claim_world() else {
+            return false;
+        };
+        let token = self.history.as_ref().map(|h| {
+            h.begin_group(
+                &format!("Claimed {} outputs on vJoy {vjoy_id}", list.len()),
+                "modules",
+                None,
+            )
+        });
+        let written = gremlin_core::bound_unclaimed::claim_unclaimed(world.as_ref(), id, &list);
+        if let (Some(h), Some(t)) = (&self.history, &token) {
+            h.end_group(t);
+        }
+        written
+    }
+
     /// `_vjoy_ids_by_guid`: a dict by the comparison id, so a repeated id keeps its first
     /// place and its last number.
     fn vjoy_ids_by_guid(&self) -> Vec<(String, i64)> {

@@ -195,6 +195,17 @@ pub trait ViewerBackend: Send + Sync {
     fn runtime_active(&self) -> bool;
     /// `threads.assert_main(what)`: `Some("Type: message")` when it raised (a test's guard).
     fn assert_main(&self, what: &str) -> Option<String>;
+    /// 03 S158: the outputs of this vJoy (its number) that bindings send to and the output
+    /// module does not claim (`bound_unclaimed`; none for 0, a vJoy that isn't listed).
+    fn not_claimed(&self, _vjoy_id: i64) -> Vec<gremlin_core::bound_unclaimed::Unclaimed> {
+        Vec::new()
+    }
+    /// 03 S158, S159: **Claim**, the one step the Output View's button and the Home card's link
+    /// share: the vJoy's output module claims every unclaimed output (the module made first
+    /// when there is none), one History entry. False when nothing was written.
+    fn claim_not_claimed(&self, _vjoy_id: i64) -> bool {
+        false
+    }
 }
 
 pub mod claimed;

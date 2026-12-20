@@ -22,8 +22,6 @@ Item {
     property string guid: ""
     property string deviceName: ""
     property bool showPanel: false
-    // The shared mode notice (PILL's backend object); the header badge shows it (04 S102).
-    property var modeNotice: null
     signal closePanel()
     readonly property bool runtimeActive: !!(backend && backend.gremlinActive)
     readonly property bool showLive: runtimeActive && !!( _live.driven)
@@ -620,7 +618,6 @@ Item {
         height: Style.dp(28)
         ModeBadge {
             objectName: "outputModeBadge"
-            notice: _root.modeNotice
             anchors.verticalCenter: parent.verticalCenter
         }
     }

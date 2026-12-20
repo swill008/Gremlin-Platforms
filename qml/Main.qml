@@ -1005,6 +1005,17 @@ ApplicationWindow {
         cycleModules("dest", step)
     }
 
+    // 03 S159: the Home vJoy card's Claim link runs the same claim step as the Output View's
+    // Claim button (ModuleClaimedInputModel.claimNotClaimed), on the card's vJoy.
+    readonly property ModuleClaimedInputModel _homeClaim: ModuleClaimedInputModel {}
+    function claimUnclaimedForCard(card) {
+        if (!card)
+            return
+        _homeClaim.deviceName = String(card.rawName || card.name || "")
+        _homeClaim.guid = String(card.guid || "")
+        _homeClaim.claimNotClaimed()
+    }
+
     function openOutputViewForCard(card) {
         openDeviceBindingsForCard(card)
     }
@@ -2888,6 +2899,9 @@ ApplicationWindow {
                         openXboxSetup()
                     else
                         openConfigureModule(card.direction === "dest" ? "dest" : "source", card)
+                }
+                onClaimUnclaimedOutputs: function(card) {
+                    claimUnclaimedForCard(card)
                 }
                 onOpenAutoMappingTool: function(card) {
                     Helpers.createComponent("DialogAutoMappingTool.qml", {

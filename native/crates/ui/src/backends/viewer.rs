@@ -64,6 +64,17 @@ pub trait ViewerOwners: ModulePairingPort {
     fn resolve_vjoy(&self, device_name: &str, guid: &str) -> i64;
     /// `shared_state.runtime_active()`.
     fn runtime_active(&self) -> bool;
+    /// 03 S158: the outputs this vJoy's bindings send to that its output module does not
+    /// claim (`bound_unclaimed` over the open profile and the module's claim; no module: none
+    /// claimed).
+    fn not_claimed(&self, _vjoy_id: i64) -> Vec<gremlin_core::bound_unclaimed::Unclaimed> {
+        Vec::new()
+    }
+    /// **Claim** (03 S158, S159): the claim merge writes them, one History entry; the output
+    /// module is made first when the vJoy has none. False when nothing was written.
+    fn claim_unclaimed(&self, _vjoy_id: i64) -> bool {
+        false
+    }
     /// `threads.assert_main(what)`: `Some("Type: message")` when it raised.
     fn assert_main(&self, what: &str) -> Option<String>;
 }
@@ -273,6 +284,14 @@ impl ViewerBackend for RustViewerBackend {
 
     fn vjoy_taps(&self, vjoy_id: i64) -> Vec<(String, i64)> {
         self.owners.vjoy_taps(vjoy_id)
+    }
+
+    fn not_claimed(&self, vjoy_id: i64) -> Vec<gremlin_core::bound_unclaimed::Unclaimed> {
+        self.owners.not_claimed(vjoy_id)
+    }
+
+    fn claim_not_claimed(&self, vjoy_id: i64) -> bool {
+        self.owners.claim_unclaimed(vjoy_id)
     }
 
     fn runtime_active(&self) -> bool {

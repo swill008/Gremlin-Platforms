@@ -140,3 +140,18 @@ def test_the_vjoy_card_with_no_module_and_nothing_sent_is_grey_no_module_yet(
     ui.wait_for(ch.main_title(program), text="No output module yet")
     texts = vjoy_texts(ui, program)
     assert not any(t.startswith("·") for t in texts), texts
+
+
+def test_the_vjoy_cards_claim_link_claims_the_used_outputs(
+    program: Program, ui: Ui, base: None
+) -> None:
+    # 03 S159: Claim on the card runs the Output View's claim step. Fails on the old
+    # program: the link's signal had no handler, so nothing was written.
+    write_vjoy_claim(program, [5])
+    ph.load_profile(program, [(1, "Default", "vjoy", 5)])
+    main = ch.main_title(program)
+    ui.wait_for(main, text="⚠ 1 output used but not claimed")
+    wtools.click(ui, main, "· Claim")
+    ui.wait_for(main, text="⚠ 1 output used but not claimed", gone=True)
+    doc = ch.doc(ph.modules(program) / "vJoy 1" / "module.json")
+    assert 5 in doc["claim"]["buttons"]
