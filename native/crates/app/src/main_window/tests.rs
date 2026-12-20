@@ -164,6 +164,7 @@ fn a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavio
         notices: Arc::clone(&w.notices),
         modes: crate::mode_manager::tests::manager("mainwin-devchange"),
         run_watch: Arc::new(|| {}),
+        shown_name: Arc::new(|_, name| name.to_owned()),
     });
     let link = RustBackendLink::new(MainPorts {
         profile: Arc::new(AppProfile(Arc::clone(&host.host))),

@@ -421,6 +421,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         notices: Arc::clone(&inputs.notices),
         modes: crate::mode_manager::program(inputs.config),
         run_watch: program_run_watch(),
+        shown_name: program_shown_name(),
     });
     let ports = MainPorts {
         profile: Arc::new(AppProfile(Arc::clone(&profile))),
@@ -862,6 +863,16 @@ impl gremlin_ui::tools_window::ToolsBackend for AppTools {
     fn overwrite_used(&self) -> bool {
         self.flag("overwrite-used-inputs")
     }
+}
+
+/// The name the mode pill shows for a device: the user's own name when set, else the
+/// profile's (04 S102; `DeviceAliases::display_name`).
+fn program_shown_name() -> crate::main_run::ShownName {
+    Arc::new(|id, profile_name| {
+        crate::device_names::program_aliases()
+            .and_then(|aliases| aliases.display_name(id, profile_name).ok())
+            .unwrap_or_else(|| profile_name.to_owned())
+    })
 }
 
 /// What the program does after each Run start and stop: the live device states ask again

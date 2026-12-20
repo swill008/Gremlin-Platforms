@@ -60,6 +60,29 @@ pub(crate) fn program() -> Option<Arc<AppInputNames>> {
     PROGRAM.get().cloned()
 }
 
+/// The program's device aliases (the user's own names), made once at start-up.
+static ALIASES: std::sync::OnceLock<Arc<gremlin_core::device_aliases::DeviceAliases>> =
+    std::sync::OnceLock::new();
+
+/// Keeps the program's device aliases (once).
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program builds it (feature qt)")
+)]
+pub(crate) fn set_program_aliases(aliases: Arc<gremlin_core::device_aliases::DeviceAliases>) {
+    let _ = ALIASES.set(aliases);
+}
+
+/// The program's device aliases (None before start-up built them): the mode pill names a
+/// device through them (04 S102).
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program calls it (feature qt)")
+)]
+pub(crate) fn program_aliases() -> Option<Arc<gremlin_core::device_aliases::DeviceAliases>> {
+    ALIASES.get().cloned()
+}
+
 /// The names as the layout pages' port takes them: (device id, input type word, id).
 #[cfg(feature = "qt")]
 pub(crate) fn port(names: &Arc<AppInputNames>) -> crate::layout_pages::InputNamesPort {

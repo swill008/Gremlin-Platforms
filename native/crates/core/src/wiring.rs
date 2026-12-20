@@ -1512,12 +1512,14 @@ pub struct BuildContext<'a> {
 }
 
 impl BuildContext<'_> {
-    /// The device name and input word of the binding being built ("EVO R", "Button 5");
-    /// None for a build hook.
-    pub fn input_names(&self) -> Option<(&str, &str)> {
+    /// The device id, the profile's device name and the input word of the binding being
+    /// built ("{GUID}", "EVO R", "Button 5"); None for a build hook. The id travels so the
+    /// app can show the user's own name for the device (04 S102) without the input thread
+    /// reading aliases.
+    pub fn input_names(&self) -> Option<(&str, &str, &str)> {
         self.source
             .as_ref()
-            .map(|(device, input)| (device.as_str(), input.as_str()))
+            .map(|(id, device, input)| (id.as_str(), device.as_str(), input.as_str()))
     }
 
     /// The Options default macro delay ([`ActionFactory::set_options_macro_delay`]).
@@ -2477,6 +2479,7 @@ impl Wiring {
             let device_guid = normalize_guid(&input.device_id);
             let place = describe_input(profile, &device_guid, input_type, identifier, &input.mode);
             let source = (
+                device_guid.clone(),
                 device_name(profile, &device_guid).to_owned(),
                 mode_notice::input_word(input_type, identifier),
             );
@@ -3905,7 +3908,7 @@ mod tests {
             ("Default", "")
         );
         assert_eq!(start[0].cause, None);
-        assert!(mode_notice::pill_text(&start[0]).is_none());
+        assert!(mode_notice::pill_text(&start[0], &|_, n| n.to_owned()).is_none());
 
         w.process_event(button(1, true));
         let script = w.drain_mode_changes();
@@ -3921,7 +3924,7 @@ mod tests {
         let list = w.drain_mode_changes();
         assert_eq!(list[0].cause, Some(ModeCause::ModeList));
         assert_eq!(
-            mode_notice::pill_text(&list[0]).as_deref(),
+            mode_notice::pill_text(&list[0], &|_, n| n.to_owned()).as_deref(),
             Some("Child → Other · Mode list")
         );
 

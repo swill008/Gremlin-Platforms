@@ -242,7 +242,14 @@ struct WindowEvents {
     waits: Arc<RunWaits>,
     notices: Arc<dyn NoticeHub>,
     run_watch: RunWatch,
+    /// The name the program shows for a device, for the mode pill (04 S102).
+    shown_name: ShownName,
 }
+
+/// The name the program shows for a device, given its id and the profile's name for it: the
+/// user's own name when set, else the profile's (`DeviceAliases::display_name`). Asked where
+/// the pill text is composed, never on the input thread.
+pub(crate) type ShownName = Arc<dyn Fn(&str, &str) -> String + Send + Sync>;
 
 /// Told after each Run start and stop (the program passes the live device states' re-ask).
 pub(crate) type RunWatch = Arc<dyn Fn() + Send + Sync>;
@@ -296,7 +303,7 @@ impl RunEvents for WindowEvents {
         gremlin_ui::mode_notice_model::publish(
             name,
             change.held,
-            &gremlin_core::mode_notice::pill_text(change).unwrap_or_default(),
+            &gremlin_core::mode_notice::pill_text(change, &*self.shown_name).unwrap_or_default(),
         );
     }
 
@@ -352,6 +359,7 @@ pub(crate) struct MainRunParts {
     pub modes: Arc<ModeManager>,
     /// Called on the main thread after each start and stop.
     pub run_watch: RunWatch,
+    pub shown_name: ShownName,
 }
 
 /// `Backend`'s Run, modes and input highlighting over the engine.
@@ -378,6 +386,7 @@ impl MainRun {
                 waits: parts.waits,
                 notices: parts.notices,
                 run_watch: parts.run_watch,
+                shown_name: parts.shown_name,
             }));
             feed = Some(engine.program_bus().connect(
                 Wants {

@@ -92,6 +92,7 @@ pub(crate) fn install_device_names(
         Arc::clone(store) as _,
     );
     let aliases = DeviceAliases::new(port, Arc::clone(notices), Arc::new(QtTurns));
+    device_names::set_program_aliases(Arc::clone(&aliases));
     ProfileHost::set_device_hooks(env, Arc::downgrade(profile), Some(Arc::downgrade(&aliases)));
     // The notice starts here (main thread): it follows the settings from now on.
     if let Err(error) = aliases.watch() {

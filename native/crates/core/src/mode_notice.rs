@@ -30,6 +30,11 @@ pub enum ModeCause {
     /// A Change Mode action: the device and input pressed (or released, for the end of a
     /// temporary change), and the action's label only when the user renamed it.
     Input {
+        /// The device's id, so the app can show the name the program shows for it (the
+        /// user's own name when set); resolved when the pill is composed, never on the
+        /// input thread.
+        device_id: String,
+        /// The profile's name for the device: what shows when the user gave none.
         device: String,
         input: String,
         action_label: Option<String>,
@@ -55,15 +60,21 @@ pub fn header_text(mode: Option<&str>, held: bool) -> String {
     }
 }
 
+/// The name the program shows for a device: given its id and the profile's name for it, the
+/// user's own name when set, else the profile's name (04 S102).
+pub type ShownName<'a> = &'a dyn Fn(&str, &str) -> String;
+
 /// The cause after the pill's "·": "Boost (EVO R Button 5)", "EVO R Button 5", "script",
-/// "Mode list".
-pub fn cause_text(cause: &ModeCause) -> String {
+/// "Mode list". `shown` gives the device's shown name.
+pub fn cause_text(cause: &ModeCause, shown: ShownName<'_>) -> String {
     match cause {
         ModeCause::Input {
+            device_id,
             device,
             input,
             action_label,
         } => {
+            let device = shown(device_id, device);
             let place = if device.is_empty() {
                 input.clone()
             } else {
@@ -80,8 +91,8 @@ pub fn cause_text(cause: &ModeCause) -> String {
 }
 
 /// The pill (S102): "Run → Extra · Boost (EVO R Button 5)". None when no pill shows: no
-/// cause (Run start, Stop) or no previous mode.
-pub fn pill_text(change: &ModeChange) -> Option<String> {
+/// cause (Run start, Stop) or no previous mode. `shown` names the device (see [`ShownName`]).
+pub fn pill_text(change: &ModeChange, shown: ShownName<'_>) -> Option<String> {
     let cause = change.cause.as_ref()?;
     if change.previous.is_empty() {
         return None;
@@ -90,7 +101,7 @@ pub fn pill_text(change: &ModeChange) -> Option<String> {
         "{} → {} · {}",
         change.previous,
         change.mode,
-        cause_text(cause)
+        cause_text(cause, shown)
     ))
 }
 
@@ -122,10 +133,16 @@ mod tests {
 
     fn input(label: Option<&str>) -> ModeCause {
         ModeCause::Input {
+            device_id: "{ID-1}".into(),
             device: "EVO R".into(),
             input: "Button 5".into(),
             action_label: label.map(str::to_owned),
         }
+    }
+
+    /// No alias: the profile's name.
+    fn profile_name(_id: &str, profile: &str) -> String {
+        profile.to_owned()
     }
 
     fn change(previous: &str, mode: &str, cause: Option<ModeCause>) -> ModeChange {
@@ -149,30 +166,77 @@ mod tests {
     fn pill_names_the_cause() {
         let renamed = change("Run", "Extra", Some(input(Some("Boost"))));
         assert_eq!(
-            pill_text(&renamed).as_deref(),
+            pill_text(&renamed, &profile_name).as_deref(),
             Some("Run → Extra · Boost (EVO R Button 5)")
         );
         let plain = change("Run", "Extra", Some(input(None)));
         assert_eq!(
-            pill_text(&plain).as_deref(),
+            pill_text(&plain, &profile_name).as_deref(),
             Some("Run → Extra · EVO R Button 5")
         );
         let script = change("Run", "Extra", Some(ModeCause::Script));
-        assert_eq!(pill_text(&script).as_deref(), Some("Run → Extra · script"));
+        assert_eq!(
+            pill_text(&script, &profile_name).as_deref(),
+            Some("Run → Extra · script")
+        );
         let list = change("Run", "Extra", Some(ModeCause::ModeList));
-        assert_eq!(pill_text(&list).as_deref(), Some("Run → Extra · Mode list"));
+        assert_eq!(
+            pill_text(&list, &profile_name).as_deref(),
+            Some("Run → Extra · Mode list")
+        );
         let release = change("Extra", "Run", Some(input(None)));
         assert_eq!(
-            pill_text(&release).as_deref(),
+            pill_text(&release, &profile_name).as_deref(),
             Some("Extra → Run · EVO R Button 5")
+        );
+    }
+
+    /// 04 S102: the pill's device is the name the program shows: the user's own name when set,
+    /// else the profile's. Fails on the old code: the pill always used the profile's name
+    /// (and `pill_text` took no name resolver, so this does not even compile there).
+    #[test]
+    fn pill_uses_the_users_own_device_name_when_set() {
+        let shown = |id: &str, profile: &str| {
+            if id == "{ID-1}" {
+                "My Stick".to_owned()
+            } else {
+                profile.to_owned()
+            }
+        };
+        let renamed = change("Run", "Extra", Some(input(None)));
+        assert_eq!(
+            pill_text(&renamed, &shown).as_deref(),
+            Some("Run → Extra · My Stick Button 5")
+        );
+        let labelled = change("Run", "Extra", Some(input(Some("Boost"))));
+        assert_eq!(
+            pill_text(&labelled, &shown).as_deref(),
+            Some("Run → Extra · Boost (My Stick Button 5)")
+        );
+        // Another device has no alias: the profile's name.
+        let other = ModeCause::Input {
+            device_id: "{ID-2}".into(),
+            device: "Throttle".into(),
+            input: "Button 1".into(),
+            action_label: None,
+        };
+        assert_eq!(
+            pill_text(&change("Run", "Extra", Some(other)), &shown).as_deref(),
+            Some("Run → Extra · Throttle Button 1")
         );
     }
 
     #[test]
     fn no_pill_at_run_start_or_without_a_cause() {
-        assert_eq!(pill_text(&change("", "Run", None)), None);
-        assert_eq!(pill_text(&change("", "Run", Some(ModeCause::Script))), None);
-        assert_eq!(pill_text(&change("Extra", "Run", None)), None);
+        assert_eq!(pill_text(&change("", "Run", None), &profile_name), None);
+        assert_eq!(
+            pill_text(&change("", "Run", Some(ModeCause::Script)), &profile_name),
+            None
+        );
+        assert_eq!(
+            pill_text(&change("Extra", "Run", None), &profile_name),
+            None
+        );
     }
 
     #[test]

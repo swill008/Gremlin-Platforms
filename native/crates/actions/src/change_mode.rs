@@ -145,11 +145,16 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     })?;
     let mut target_modes = Vec::new();
     collect_targets(element, &mut target_modes)?;
-    let cause = ctx.input_names().map(|(device, input)| ModeCause::Input {
-        device: device.to_owned(),
-        input: input.to_owned(),
-        action_label: mode_notice::renamed_label(property_text(element, "action-label").as_deref()),
-    });
+    let cause = ctx
+        .input_names()
+        .map(|(device_id, device, input)| ModeCause::Input {
+            device_id: device_id.to_owned(),
+            device: device.to_owned(),
+            input: input.to_owned(),
+            action_label: mode_notice::renamed_label(
+                property_text(element, "action-label").as_deref(),
+            ),
+        });
     Ok(Some(Box::new(ChangeMode {
         change_type: ChangeType::lookup(&change_type),
         sequence: SharedModeSequence::new(target_modes.clone()),
@@ -274,10 +279,16 @@ mod tests {
 
     fn pressed(device: &str, input: &str, label: Option<&str>) -> Option<ModeCause> {
         Some(ModeCause::Input {
+            device_id: STICK.to_owned(),
             device: device.to_owned(),
             input: input.to_owned(),
             action_label: label.map(str::to_owned),
         })
+    }
+
+    /// The pill's name for a device when the user has not renamed it: the profile's own.
+    fn profile_name(_id: &str, profile: &str) -> String {
+        profile.to_owned()
     }
 
     fn switch(id: &str, target: &str) -> (String, String) {
@@ -435,14 +446,14 @@ mod tests {
         );
         assert_eq!(c.cause, pressed("EVO R", "Button 5", Some("Boost")));
         assert_eq!(
-            mode_notice::pill_text(c).as_deref(),
+            mode_notice::pill_text(c, &profile_name).as_deref(),
             Some("Default → Parent · Boost (EVO R Button 5)")
         );
         tap(&mut w, 6);
         let c = w.drain_mode_changes().remove(0);
         assert_eq!(c.cause, pressed("EVO R", "Button 6", None));
         assert_eq!(
-            mode_notice::pill_text(&c).as_deref(),
+            mode_notice::pill_text(&c, &profile_name).as_deref(),
             Some("Parent → Independant · EVO R Button 6")
         );
     }
@@ -468,7 +479,7 @@ mod tests {
         );
         assert!(!release.held);
         assert_eq!(
-            mode_notice::pill_text(&release).as_deref(),
+            mode_notice::pill_text(&release, &profile_name).as_deref(),
             Some("Independant → Default · EVO R Button 2")
         );
         assert_eq!(

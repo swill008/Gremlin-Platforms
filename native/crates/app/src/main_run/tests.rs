@@ -115,6 +115,7 @@ impl World {
             run_watch: Arc::new(move || {
                 counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             }),
+            shown_name: Arc::new(|_, name| name.to_owned()),
         });
         window.run.set(Arc::downgrade(&run)).unwrap();
         Self {
@@ -247,6 +248,7 @@ fn stop_before_a_load_is_not_an_error() {
         notices: Arc::clone(&w.notices),
         modes: crate::mode_manager::tests::manager("main-run-none"),
         run_watch: Arc::new(|| {}),
+        shown_name: Arc::new(|_, name| name.to_owned()),
     });
     assert!(!none.is_running());
     assert!(none
@@ -442,6 +444,7 @@ fn the_window_events_hand_a_load_profile_to_the_backends_run_profile() {
         waits: Arc::clone(&w.waits),
         notices: Arc::clone(&w.notices),
         run_watch: Arc::new(|| {}),
+        shown_name: Arc::new(|_, name| name.to_owned()),
     };
     events.run_profile("C:/profiles/other.xml");
     assert_eq!(w.heard(), [r#"run_profile ["C:/profiles/other.xml"]"#]);
