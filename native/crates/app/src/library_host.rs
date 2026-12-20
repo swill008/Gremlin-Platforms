@@ -676,4 +676,4 @@ pub fn bundled(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

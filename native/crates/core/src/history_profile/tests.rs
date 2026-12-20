@@ -244,7 +244,15 @@ fn changes_and_entries_match_python() {
             Arc::new(Host),
             Arc::new(VirtualClock::starting_now()),
         );
-        record_save(&history, path, file_name, before.as_deref(), &after, &rule);
+        record_save(
+            &history,
+            path,
+            file_name,
+            before.as_deref(),
+            &after,
+            &rule,
+            &[],
+        );
         let text = files
             .read_area("profile")
             .map(|d| String::from_utf8(d).unwrap());
@@ -322,4 +330,74 @@ fn python_string_rules() {
     assert_eq!(capitalize("sLIDER"), "Slider");
     assert!(is_uuid("aaaaaaaa-aaaa-4aaa-8aaa-AAAAAAAAAAAA"));
     assert!(!is_uuid("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa"));
+}
+
+/// 13 S7: a save marks the entries of the inputs the control API changed "(by API)" (the
+/// entry's `by` is "api"), whoever saves; another input's entry and the save's own entry keep
+/// no mark. Fails on the old code: `record_save` took no `by_api` and marked an entry only
+/// inside `made_by("api")`.
+#[test]
+fn the_inputs_the_api_changed_are_marked_by_api_whoever_saves() {
+    const DEVICE: &str = "11111111-1111-4111-8111-111111111111";
+    let input = |id: u32| {
+        format!(
+            "<input><device-id>{DEVICE}</device-id><input-type>button</input-type>\
+             <input-id>{id}</input-id><mode>Default</mode></input>"
+        )
+    };
+    let after = format!(
+        "<profile><inputs>{}{}</inputs></profile>",
+        input(3),
+        input(5)
+    );
+    let files = Arc::new(Files::default());
+    let history = History::new(
+        Box::new(SharedFiles(Arc::clone(&files))),
+        Arc::new(Host),
+        Arc::new(VirtualClock::starting_now()),
+    );
+    let by_api = [ModelKey::new(
+        &DEVICE.to_uppercase(),
+        InputType::JoystickButton,
+        3,
+        "Default",
+    )];
+    let rule = |_: &str, _: &str| "Stick".to_owned();
+    record_save(
+        &history,
+        "C:/p/one.xml",
+        "one.xml",
+        Some("<profile><inputs/></profile>"),
+        &after,
+        &rule,
+        &by_api,
+    );
+    let text = files
+        .read_area("profile")
+        .map(|d| String::from_utf8(d).unwrap())
+        .unwrap_or_default();
+    let entries: Vec<(String, Value)> = text
+        .lines()
+        .map(|line| {
+            let entry = crate::pyjson::parse(line).expect("line");
+            (
+                entry["title"].as_str().unwrap().to_owned(),
+                entry["by"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        entries,
+        [
+            (
+                "Added the actions of Stick Button 3 in Default (by API)".to_owned(),
+                Value::from("api")
+            ),
+            (
+                "Added the actions of Stick Button 5 in Default".to_owned(),
+                Value::Null
+            ),
+            ("Saved one.xml (2 inputs)".to_owned(), Value::Null),
+        ]
+    );
 }

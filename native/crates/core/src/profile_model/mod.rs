@@ -406,6 +406,9 @@ type ChangeGuard = Box<dyn Fn() -> ChangeUndo + Send>;
 pub struct Saved {
     pub before: Option<String>,
     pub text: String,
+    /// The inputs the control API changed since the last save: History marks their entries
+    /// "(by API)" whoever saves (13 S7).
+    pub by_api: Vec<InputKey>,
 }
 
 type IdSource = Box<dyn FnMut() -> String + Send>;
@@ -462,6 +465,9 @@ pub struct ProfileModel {
     /// old name ends that name's entry.
     renamed: Vec<(String, String)>,
     mode_steps: modes::ModeSteps,
+    /// The inputs the control API changed since the last save (13 S7); a save hands them
+    /// to History and starts again. A profile opened or made new starts with none.
+    api_changed: Vec<InputKey>,
 }
 
 impl Default for ProfileModel {
@@ -859,6 +865,7 @@ impl ProfileModel {
             next_gen: 1,
             renamed: Vec::new(),
             mode_steps: modes::ModeSteps::default(),
+            api_changed: Vec::new(),
             doc,
         }
     }
@@ -1299,7 +1306,22 @@ impl ProfileModel {
         let before = self.saved_snapshot.clone();
         self.fpath = Some(path.to_path_buf());
         self.set_saved(text.clone());
-        Ok(Saved { before, text })
+        let by_api = std::mem::take(&mut self.api_changed);
+        Ok(Saved {
+            before,
+            text,
+            by_api,
+        })
+    }
+
+    /// The control API changed these inputs: their History entries at the next save are
+    /// marked "(by API)", whoever saves (13 S7). An Undo through the API leaves them marked.
+    pub fn mark_api_changed(&mut self, keys: &[InputKey]) {
+        for key in keys {
+            if !self.api_changed.contains(key) {
+                self.api_changed.push(key.clone());
+            }
+        }
     }
 
     // ---- settings ----------------------------------------------------------------

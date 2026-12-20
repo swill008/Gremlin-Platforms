@@ -280,6 +280,7 @@ fn a_save_while_running_is_recorded_in_history_and_the_run_goes_on() {
             &rig.path.to_string_lossy(),
             Some(&before),
             &rig.host().with_open(|m| m.xml_text()),
+            &[],
         );
     };
     rig.start();

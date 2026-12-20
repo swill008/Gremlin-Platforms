@@ -208,8 +208,9 @@ pub trait ProfileHistory: Send + Sync {
     /// `search_index.note_saved(path)`: Search reads this file's rows again.
     fn note_saved(&self, _path: &str) {}
     /// `history_profile.record_save(path, before, text)`; called only when the text
-    /// changed.
-    fn record_save(&self, path: &str, before: Option<&str>, text: &str);
+    /// changed. `by_api`: the inputs the control API changed since the last save, whose
+    /// entries are marked "(by API)" (13 S7).
+    fn record_save(&self, path: &str, before: Option<&str>, text: &str, by_api: &[InputKey]);
 }
 
 /// The open profile, owned by the main thread's side of the app. Python touches it on
@@ -562,7 +563,7 @@ impl Profiles {
         self.history.note_saved(path);
         if let Some(text) = text_of(bytes) {
             self.history
-                .record_save(path, text_of(&now).as_deref(), &text);
+                .record_save(path, text_of(&now).as_deref(), &text, &[]);
         }
         Ok(())
     }
@@ -665,7 +666,7 @@ impl Profiles {
         self.history.note_saved(path);
         if saved.before.as_deref() != Some(saved.text.as_str()) {
             self.history
-                .record_save(path, saved.before.as_deref(), &saved.text);
+                .record_save(path, saved.before.as_deref(), &saved.text, &saved.by_api);
         }
         log::debug!(target: "system", "SAVE Profile to_xml {path} ok");
         Ok(())
@@ -1061,7 +1062,7 @@ mod tests {
         fn note_saved(&self, path: &str) {
             lock(&self.saved).push(path.to_owned());
         }
-        fn record_save(&self, path: &str, before: Option<&str>, _text: &str) {
+        fn record_save(&self, path: &str, before: Option<&str>, _text: &str, _: &[InputKey]) {
             lock(&self.records).push((path.to_owned(), before.is_some()));
         }
     }

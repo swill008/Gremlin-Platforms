@@ -117,6 +117,43 @@ fn an_edit_is_unsaved_until_saved() {
     assert_eq!(model.fpath(), Some(Path::new("p.xml")));
 }
 
+/// 13 S7: the inputs the control API changed go to the next save (History marks them
+/// "(by API)" whoever saves), once each, and the save forgets them. Fails on the old code:
+/// there was no `mark_api_changed` and `Saved` had no `by_api`.
+#[test]
+fn a_save_hands_over_the_inputs_the_api_changed_and_forgets_them() {
+    let mut model = load(ACTIONS_ALL);
+    let key = InputKey::new(
+        "11111111-1111-4111-8111-111111111111",
+        InputType::JoystickButton,
+        3,
+        "Default",
+    );
+    model.mark_api_changed(&[key.clone()]);
+    model.mark_api_changed(&[key.clone()]);
+    let saved = model
+        .save(Path::new("p.xml"), |_| None, |_, _| Ok(()))
+        .unwrap();
+    assert_eq!(saved.by_api, [key.clone()]);
+    let again = model
+        .save(Path::new("p.xml"), |_| None, |_, _| Ok(()))
+        .unwrap();
+    assert!(again.by_api.is_empty());
+    // A save that fails keeps them for the next one.
+    model.mark_api_changed(&[key.clone()]);
+    assert!(model
+        .save(
+            Path::new("p.xml"),
+            |_| None,
+            |_, _| Err(profile_error("not written"))
+        )
+        .is_err());
+    let saved = model
+        .save(Path::new("p.xml"), |_| None, |_, _| Ok(()))
+        .unwrap();
+    assert_eq!(saved.by_api, [key]);
+}
+
 #[test]
 fn an_edit_undone_is_not_unsaved() {
     let mut model = load(ACTIONS_ALL);

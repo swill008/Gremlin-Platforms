@@ -202,7 +202,13 @@ impl ProfileHistory for TestHistory {
         self.0.push(json!(["note_saved", self.0.shown(path)]));
     }
 
-    fn record_save(&self, path: &str, before: Option<&str>, text: &str) {
+    fn record_save(
+        &self,
+        path: &str,
+        before: Option<&str>,
+        text: &str,
+        _by_api: &[gremlin_core::profile_model::InputKey],
+    ) {
         self.0.push(json!([
             "record_save",
             self.0.shown(path),

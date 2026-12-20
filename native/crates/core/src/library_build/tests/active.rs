@@ -16,7 +16,14 @@ use crate::sync::lock;
 struct NoHistory;
 
 impl ProfileHistory for NoHistory {
-    fn record_save(&self, _path: &str, _before: Option<&str>, _text: &str) {}
+    fn record_save(
+        &self,
+        _path: &str,
+        _before: Option<&str>,
+        _text: &str,
+        _by_api: &[crate::profile_model::InputKey],
+    ) {
+    }
 }
 
 struct Rig {

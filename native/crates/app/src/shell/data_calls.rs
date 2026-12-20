@@ -699,14 +699,22 @@ fn put_back(model: &mut ProfileModel, keys: &[InputKey], before: &[Option<InputS
     }
 }
 
-/// One journal step of a write.
+/// One journal step of a write. The inputs it changed are remembered by the model, so
+/// their History entries are marked "(by API)" whoever saves (13 S7).
 fn step_of(
-    model: &ProfileModel,
+    model: &mut ProfileModel,
     text: String,
     keys: Vec<InputKey>,
     before: Vec<Option<InputSnapshot>>,
 ) -> Step {
     let after = snapshots(model, &keys);
+    let changed: Vec<InputKey> = keys
+        .iter()
+        .zip(before.iter().zip(&after))
+        .filter(|(_, (b, a))| b != a)
+        .map(|(k, _)| k.clone())
+        .collect();
+    model.mark_api_changed(&changed);
     Step {
         profile: model.id(),
         text,

@@ -16,8 +16,10 @@ use std::collections::{BTreeMap, HashMap};
 
 use serde_json::{Map, Value};
 
-use crate::history::History;
+use crate::event::InputType;
+use crate::history::{made_by, History};
 use crate::profile_model::actions::et_tostring;
+use crate::profile_model::{normalize_uuid, InputKey as ModelKey};
 use crate::profile_xml::{Element, Node};
 use crate::references::{axis_long_name, IdKey};
 use crate::stores::history_pack_text;
@@ -445,9 +447,28 @@ fn packed(text: Option<&str>) -> Value {
     Value::Object(side)
 }
 
+/// The control API changed this input since the last save (13 S7).
+fn changed_by_api(change: &Change, by_api: &[ModelKey]) -> bool {
+    if change.kind != "input" || by_api.is_empty() {
+        return false;
+    }
+    let text = |k: &str| change.subject.get(k).and_then(Value::as_str).unwrap_or("");
+    let device = normalize_uuid(text("deviceId"));
+    let kind = InputType::from_name(text("inputType")).ok();
+    let id = text("inputId").trim().parse::<i64>().ok();
+    let mode = text("mode");
+    by_api.iter().any(|k| {
+        k.device_id == device
+            && Some(k.input_type) == kind
+            && Some(k.input_id) == id
+            && k.mode == mode
+    })
+}
+
 /// `_record(path, before_text, after_text)`: the entries of one save, written at once
 /// (`write_now`; runs on History's writer). `path` is `str(Path(path))`, `file_name`
-/// `path.name`.
+/// `path.name`. The entries of the inputs in `by_api` are marked "(by API)" whoever saves
+/// (13 S7); the others keep the save's own mark.
 pub fn record_save(
     history: &History,
     path: &str,
@@ -455,6 +476,7 @@ pub fn record_save(
     before: Option<&str>,
     after: &str,
     name: DeviceNames<'_>,
+    by_api: &[ModelKey],
 ) {
     let found = changes(before, after, name);
     let mut profile = Map::new();
@@ -465,14 +487,21 @@ pub fn record_save(
         for (k, v) in &change.subject {
             subject.insert(k.clone(), v.clone());
         }
-        history.write_now(
-            "profile",
-            &change.title,
-            Value::Object(subject),
-            change.before.clone(),
-            change.after.clone(),
-            &change.kind,
-        );
+        let write = || {
+            history.write_now(
+                "profile",
+                &change.title,
+                Value::Object(subject),
+                change.before.clone(),
+                change.after.clone(),
+                &change.kind,
+            )
+        };
+        if changed_by_api(change, by_api) {
+            made_by("api", write);
+        } else {
+            write();
+        }
     }
     let count = found.iter().filter(|c| c.kind == "input").count();
     let mut parts = Vec::new();

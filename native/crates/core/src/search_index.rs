@@ -1022,7 +1022,14 @@ struct OpenRows {
 struct NoHistory;
 
 impl ProfileHistory for NoHistory {
-    fn record_save(&self, _path: &str, _before: Option<&str>, _text: &str) {}
+    fn record_save(
+        &self,
+        _path: &str,
+        _before: Option<&str>,
+        _text: &str,
+        _by_api: &[crate::profile_model::InputKey],
+    ) {
+    }
 }
 
 /// Rows from every place Search looks; a thread-safe snapshot (`SearchIndex`).
