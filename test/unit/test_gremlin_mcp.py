@@ -75,6 +75,27 @@ _CASES: dict[str, tuple[dict[str, Any], str, dict[str, Any]]] = {
         {"which": "trace", "lines": 5},
     ),
     "gremlin_windows": ({}, "window.list", {}),
+    # The action list (13 S118, S128).
+    "gremlin_actions": (
+        {"window": "Main", "page": "bindings"},
+        "action.list",
+        {"window": "Main", "page": "bindings"},
+    ),
+    "gremlin_action_run": (
+        {
+            "window": "Main",
+            "action": "bindings.select",
+            "args": {"row": 2},
+            "confirm": True,
+        },
+        "action.run",
+        {
+            "window": "Main",
+            "action": "bindings.select",
+            "args": {"row": 2},
+            "confirm": True,
+        },
+    ),
     "gremlin_window_open": (
         {"id": "tools.health"},
         "window.open",
@@ -480,6 +501,7 @@ _READ_ONLY = {
     "gremlin_log",
     "gremlin_windows",
     "gremlin_window_read",
+    "gremlin_actions",
     # batch 1
     "gremlin_program_version",
     "gremlin_program_paths",
@@ -541,6 +563,7 @@ _DESTRUCTIVE = {
     "gremlin_profile_load",
     "gremlin_profile_save",
     "gremlin_run_command",
+    "gremlin_action_run",
     "gremlin_window_press",
     "gremlin_window_type",
     "gremlin_window_key",
@@ -746,6 +769,10 @@ _WAIT_TOOLS: dict[str, tuple[dict[str, Any], str]] = {
     "gremlin_window_open": ({"id": "tools.health"}, "window.open"),
     "gremlin_window_close": ({"window": "Health"}, "window.close"),
     "gremlin_run_command": ({"id": "tools.history"}, "command.run"),
+    "gremlin_action_run": (
+        {"window": "Main", "action": "main.profile.save"},
+        "action.run",
+    ),
     "gremlin_option_set": ({"key": "a/b/c", "value": True}, "option.set"),
     "gremlin_plugins_enable": (
         {"plugin": "elite", "confirm": True},
@@ -888,3 +915,23 @@ def test_the_server_starts_the_way_claude_code_starts_it(
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "ok"
+
+
+def test_the_action_tools_leave_out_the_arguments_not_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """S128: `page`, `args` and `confirm` are sent only when given (a left-out
+    `confirm` must reach the program as absent, so the click's question is
+    asked). Fails on the old server: there were no such tools."""
+    fake = _FakeClient(result={})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    asyncio.run(server.mcp.call_tool("gremlin_actions", {"window": "Health"}))
+    asyncio.run(
+        server.mcp.call_tool(
+            "gremlin_action_run", {"window": "Health", "action": "health.close"}
+        )
+    )
+    assert fake.calls == [
+        ("action.list", {"window": "Health"}),
+        ("action.run", {"window": "Health", "action": "health.close"}),
+    ]
