@@ -237,7 +237,7 @@ Item {
                         Layout.fillWidth: true
                     }
                     AbstractButton {
-                        actionId: "tools.xboxSetup"
+                        property string actionId: "tools.xboxSetup"
                         id: _setupLink
                         objectName: "xboxOpenSetupLink"
                         text: "Open Xbox Setup"
