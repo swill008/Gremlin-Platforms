@@ -40,6 +40,9 @@ struct Fake {
     positions: Mutex<Vec<(i64, f64)>>,
     /// The output module's quick taps, handed out once.
     taps: Mutex<Vec<(String, i64)>>,
+    /// What `not_claimed` answers, and the vJoy numbers `claim_not_claimed` was asked for.
+    unclaimed: Mutex<Vec<gremlin_core::bound_unclaimed::Unclaimed>>,
+    claim_calls: Mutex<Vec<i64>>,
 }
 
 impl ViewerBackend for Fake {
@@ -123,6 +126,15 @@ impl ViewerBackend for Fake {
     }
     fn assert_main(&self, _what: &str) -> Option<String> {
         None
+    }
+    fn not_claimed(&self, _vjoy_id: i64) -> Vec<gremlin_core::bound_unclaimed::Unclaimed> {
+        self.unclaimed.lock().unwrap().clone()
+    }
+    fn claim_not_claimed(&self, vjoy_id: i64) -> bool {
+        self.claim_calls.lock().unwrap().push(vjoy_id);
+        // The claim merge wrote them: nothing is unclaimed after it.
+        self.unclaimed.lock().unwrap().clear();
+        true
     }
 }
 
@@ -1181,4 +1193,41 @@ fn the_axis_model_orders_axes_then_buttons_on_axes_then_hats_with_their_roles() 
     assert_eq!(list.data(0, role("dimmed")), Some(Cell::Bool(false)));
     assert_eq!(list.data(0, role("otherVjoy")), Some(Cell::Bool(false)));
     assert_eq!(list.data(0, role("outVjoy")), Some(Cell::Int(0)));
+}
+
+/// 03 S158: a vJoy's reload fills the not-claimed rows from the backend by its vJoy number;
+/// Claim runs the one claim step for that number and reads the list again. Fails on the old
+/// code: `reload` never read `not_claimed` and there was no `claim_not_claimed` step.
+#[test]
+fn reload_fills_the_not_claimed_rows_and_claim_empties_them() {
+    use gremlin_core::bound_unclaimed::Unclaimed;
+    let fake = Fake::default();
+    fake.resolve.lock().unwrap().insert("vJoy Device 2|G".into(), 2);
+    *fake.unclaimed.lock().unwrap() = vec![Unclaimed {
+        kind: gremlin_core::modules::Kind::Button,
+        index: 5,
+        sent_by: vec!["Stick button 1 (Default)".into()],
+    }];
+    let st = Mutex::new(claimed::ClaimedList::new(1));
+    st.lock().unwrap().set_identity_for_test("G", "vJoy Device 2");
+    let mut sink = |_n: claimed::Note| {};
+    claimed::reload(&st, &fake, &mut sink);
+    assert_eq!(st.lock().unwrap().not_claimed().len(), 1);
+    assert_eq!(st.lock().unwrap().not_claimed()[0].label, "Button 5");
+    assert!(claimed::claim_not_claimed(&st, &fake, &mut sink));
+    assert_eq!(*fake.claim_calls.lock().unwrap(), vec![2]);
+    assert!(st.lock().unwrap().not_claimed().is_empty());
+}
+
+/// A device that is no vJoy (number 0) has no not-claimed rows and Claim asks nobody.
+#[test]
+fn a_device_that_is_no_vjoy_has_no_not_claimed_rows() {
+    let fake = Fake::default();
+    let st = Mutex::new(claimed::ClaimedList::new(1));
+    st.lock().unwrap().set_identity_for_test("G", "Stick");
+    let mut sink = |_n: claimed::Note| {};
+    claimed::reload(&st, &fake, &mut sink);
+    assert!(st.lock().unwrap().not_claimed().is_empty());
+    assert!(!claimed::claim_not_claimed(&st, &fake, &mut sink));
+    assert!(fake.claim_calls.lock().unwrap().is_empty());
 }

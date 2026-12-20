@@ -148,6 +148,37 @@ pub fn claim_with(current: &Claim, unclaimed: &[Unclaimed]) -> Claim {
     out
 }
 
+/// **Claim**, the one step the Output View's button and the Home vJoy card's link share
+/// (03 S158, S159): the vJoy's output module claims every unclaimed output, written through
+/// the existing claim merge (`MapperWorld::write_claim`: the file read fresh, a damaged file
+/// refused). A vJoy with no output module gets its module first (03 S119). False when
+/// nothing was written. The caller wraps it in one History entry.
+pub fn claim_unclaimed(
+    world: &dyn crate::auto_mapping::MapperWorld,
+    vjoy_id: u32,
+    unclaimed: &[Unclaimed],
+) -> bool {
+    if unclaimed.is_empty() {
+        return false;
+    }
+    let Some(mut dest) = world
+        .output_modules()
+        .into_iter()
+        .find(|d| d.vjoy_id == vjoy_id)
+    else {
+        return false;
+    };
+    if !dest.has_module() {
+        match world.make_output_module(&dest) {
+            Some(made) => dest = made,
+            None => return false,
+        }
+    }
+    let mut merged = claim_with(&dest.claim, unclaimed);
+    merged.keys_chosen = false;
+    world.write_claim(&dest, &merged)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -279,5 +310,100 @@ mod tests {
         let list = bound_unclaimed(&profile(), 1, None);
         let after = claim_with(&Claim::default(), &list);
         assert!(after.buttons.contains(&5) && after.axes.contains(&2));
+    }
+
+    /// A world with one vJoy (1) and the files it writes, as the mapper's own fake does.
+    struct FakeWorld {
+        has_module: bool,
+        claim: Claim,
+        written: std::cell::RefCell<Vec<Claim>>,
+        made: std::cell::Cell<u32>,
+    }
+
+    impl crate::auto_mapping::MapperWorld for FakeWorld {
+        fn input_modules(&self) -> Vec<crate::auto_mapping::SourceRow> {
+            Vec::new()
+        }
+        fn output_modules(&self) -> Vec<crate::auto_mapping::DestRow> {
+            vec![crate::auto_mapping::DestRow {
+                slug: "vjoy-1".into(),
+                name: String::new(),
+                path: if self.has_module {
+                    "M/vjoy-1/module.json".into()
+                } else {
+                    std::path::PathBuf::new()
+                },
+                vjoy_id: 1,
+                claim: self.claim.clone(),
+            }]
+        }
+        fn devices_in_folder(&self, _: &std::path::Path) -> Vec<String> {
+            Vec::new()
+        }
+        fn vjoy_limits(&self, _: u32) -> Option<crate::auto_mapping::Limits> {
+            None
+        }
+        fn write_claim(&self, dest: &crate::auto_mapping::DestRow, merged: &Claim) -> bool {
+            assert!(dest.has_module(), "a claim goes only into a made module");
+            self.written.borrow_mut().push(merged.clone());
+            true
+        }
+        fn make_output_module(
+            &self,
+            dest: &crate::auto_mapping::DestRow,
+        ) -> Option<crate::auto_mapping::DestRow> {
+            self.made.set(self.made.get() + 1);
+            Some(crate::auto_mapping::DestRow {
+                path: "M/vjoy-1/module.json".into(),
+                claim: Claim::default(),
+                ..dest.clone()
+            })
+        }
+        fn create_env(&self, _: crate::event::InputType) -> crate::profile_model::CreateEnv {
+            crate::profile_model::CreateEnv::default()
+        }
+    }
+
+    fn world(has_module: bool, claim: Claim) -> FakeWorld {
+        FakeWorld {
+            has_module,
+            claim,
+            written: Default::default(),
+            made: Default::default(),
+        }
+    }
+
+    /// Fails on the old code: no `claim_unclaimed` (nothing connected Claim to the claim merge).
+    #[test]
+    fn claim_unclaimed_writes_what_is_claimed_plus_the_unclaimed_once() {
+        let now = claim(&[1], &[]);
+        let w = world(true, now.clone());
+        let list = bound_unclaimed(&profile(), 1, Some(&now));
+        assert!(claim_unclaimed(&w, 1, &list));
+        let written = w.written.borrow();
+        assert_eq!(written.len(), 1, "one write");
+        assert_eq!(written[0].buttons.iter().copied().collect::<Vec<_>>(), vec![1, 5]);
+        assert!(written[0].axes.contains(&2));
+        assert_eq!(w.made.get(), 0);
+    }
+
+    /// Fails on the old code: no `claim_unclaimed`; a vJoy with no module needs its module made
+    /// first with these claims (03 S159).
+    #[test]
+    fn claim_unclaimed_with_no_module_makes_the_module_first() {
+        let w = world(false, Claim::default());
+        let list = bound_unclaimed(&profile(), 1, None);
+        assert!(claim_unclaimed(&w, 1, &list));
+        assert_eq!(w.made.get(), 1);
+        let written = w.written.borrow();
+        assert_eq!(written.len(), 1);
+        assert!(written[0].buttons.contains(&5) && written[0].axes.contains(&2));
+    }
+
+    #[test]
+    fn claim_unclaimed_with_nothing_unclaimed_writes_nothing() {
+        let w = world(true, Claim::default());
+        assert!(!claim_unclaimed(&w, 1, &[]));
+        assert!(w.written.borrow().is_empty());
     }
 }

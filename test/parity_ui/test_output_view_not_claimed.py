@@ -86,6 +86,11 @@ def test_the_appearance_has_no_button_style_choice(
     # Fails on the old code: the Buttons fold had the Tile / LED + number / Compact choice.
     unclaim_button_five(program)
     main = open_output_view(ui, program)
+    # The panel may be closed (the choice is remembered per device): open it, and see it
+    # open, so the absence below is read from the open Appearance panel, not a closed one.
+    if not ui.find(main, "Output View \u2014 Appearance"):
+        wt.click(ui, main, "outputAppearanceButton")
+    ui.wait_for(main, text="Output View \u2014 Appearance")
     texts = [str(i.get("text", "")) for i in wt.rows(ui, main)]
     for word in ("LED + number", "Compact"):
         assert word not in texts

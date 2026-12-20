@@ -380,6 +380,8 @@ pub mod qobject {
         #[qproperty(QString, guid, READ = get_guid, WRITE = set_guid, NOTIFY = guid_changed)]
         #[qproperty(QString, device_name, READ = get_device_name, WRITE = set_device_name, NOTIFY = device_name_changed)]
         #[qproperty(i32, count, READ = get_count, NOTIFY = count_changed)]
+        #[qproperty(i32, not_claimed_count, READ = get_not_claimed_count, NOTIFY = count_changed)]
+        #[qproperty(QString, not_claimed_title, READ = get_not_claimed_title, NOTIFY = count_changed)]
         type ModuleClaimedInputModel = super::ModuleClaimedInputModelRust;
 
         #[qsignal]
@@ -394,6 +396,8 @@ pub mod qobject {
         fn get_guid(self: &ModuleClaimedInputModel) -> QString;
         fn get_device_name(self: &ModuleClaimedInputModel) -> QString;
         fn get_count(self: &ModuleClaimedInputModel) -> i32;
+        fn get_not_claimed_count(self: &ModuleClaimedInputModel) -> i32;
+        fn get_not_claimed_title(self: &ModuleClaimedInputModel) -> QString;
 
         #[cxx_override]
         fn row_count(self: &ModuleClaimedInputModel, parent: &QModelIndex) -> i32;
@@ -440,6 +444,17 @@ pub mod qobject {
 
         #[qinvokable]
         fn name_at(self: &ModuleClaimedInputModel, row: i32) -> QString;
+
+        /// 03 S158: the greyed "Bound but not claimed" rows.
+        #[qinvokable]
+        fn not_claimed_label_at(self: &ModuleClaimedInputModel, row: i32) -> QString;
+
+        #[qinvokable]
+        fn not_claimed_tip_at(self: &ModuleClaimedInputModel, row: i32) -> QString;
+
+        /// **Claim**: the vJoy's output module claims them all (made first when there is none).
+        #[qinvokable]
+        fn claim_not_claimed(self: Pin<&mut ModuleClaimedInputModel>) -> bool;
     }
 
     #[auto_cxx_name]
@@ -1156,6 +1171,37 @@ impl qobject::ModuleClaimedInputModel {
 
     fn get_count(&self) -> i32 {
         claimed_with(&self.list, |l| l.count() as i32)
+    }
+
+    fn get_not_claimed_count(&self) -> i32 {
+        claimed_with(&self.list, |l| l.not_claimed().len() as i32)
+    }
+
+    fn get_not_claimed_title(&self) -> QString {
+        claimed_with(&self.list, |l| {
+            QString::from(l.not_claimed_title().as_str())
+        })
+    }
+
+    fn not_claimed_label_at(&self, row: i32) -> QString {
+        claimed_with(&self.list, |l| {
+            let at = usize::try_from(row).ok().and_then(|i| l.not_claimed().get(i));
+            QString::from(at.map_or("", |n| n.label.as_str()))
+        })
+    }
+
+    fn not_claimed_tip_at(&self, row: i32) -> QString {
+        claimed_with(&self.list, |l| {
+            let at = usize::try_from(row).ok().and_then(|i| l.not_claimed().get(i));
+            QString::from(at.map_or("", |n| n.tip.as_str()))
+        })
+    }
+
+    fn claim_not_claimed(self: Pin<&mut Self>) -> bool {
+        let Some(be) = backend() else { return false };
+        let list = self.list.clone();
+        let mut me = self;
+        claimed::claim_not_claimed(&list, be.as_ref(), &mut |n| me.as_mut().note(n))
     }
 
     fn has_device(&self) -> bool {

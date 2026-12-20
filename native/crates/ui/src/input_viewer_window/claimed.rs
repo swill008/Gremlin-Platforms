@@ -146,6 +146,13 @@ impl ClaimedList {
             .collect();
     }
 
+    /// A test hook: the device a list follows, without the model's setters.
+    #[cfg(test)]
+    pub fn set_identity_for_test(&mut self, guid: &str, device_name: &str) {
+        self.guid = guid.into();
+        self.device_name = device_name.into();
+    }
+
     pub fn not_claimed(&self) -> &[NotClaimed] {
         &self.not_claimed
     }
@@ -298,8 +305,41 @@ pub fn reload(st: &Mutex<ClaimedList>, be: &dyn ViewerBackend, emit: &mut dyn Fn
             });
         }
     }
+    // 03 S158: the outputs bindings send to that this vJoy's module doesn't claim. No lock is
+    // held while the backend reads the profile; a device that is no vJoy has none (number 0).
+    let vjoy = if name.is_empty() {
+        0
+    } else {
+        be.resolve_vjoy(&name, &guid)
+    };
+    let missing = if vjoy > 0 {
+        be.not_claimed(vjoy)
+    } else {
+        Vec::new()
+    };
+    lock(st).set_not_claimed(&missing);
     emit(Note::EndReset);
+    // The not-claimed properties notify with the count: every reload ends with this signal.
     emit(Note::Count);
+}
+
+/// **Claim** (03 S158, S159): the one claim step; the list is read again after it.
+pub fn claim_not_claimed(
+    st: &Mutex<ClaimedList>,
+    be: &dyn ViewerBackend,
+    emit: &mut dyn FnMut(Note),
+) -> bool {
+    let (name, guid) = {
+        let s = lock(st);
+        (s.device_name.clone(), s.guid.clone())
+    };
+    let vjoy = be.resolve_vjoy(&name, &guid);
+    if vjoy <= 0 {
+        return false;
+    }
+    let written = be.claim_not_claimed(vjoy);
+    reload(st, be, emit);
+    written
 }
 
 pub fn set_guid(

@@ -486,7 +486,8 @@ pub(crate) fn install_viewer(
         Arc::clone(profile),
         engine.program_facts(),
         world,
-    );
+    )
+    .with_history(runtime.history().map(|h| Arc::clone(&h.history)));
     let backend = viewer_owners::install_program(Arc::new(owners));
     // `InputModuleRuntime().event` to the live device states (`viewer_live_forward`): the Device
     // Bindings page's rows tint from them (05 S131). From the pump thread, so queued.
