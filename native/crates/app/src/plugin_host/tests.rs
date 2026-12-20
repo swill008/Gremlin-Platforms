@@ -366,6 +366,35 @@ fn remove_sends_the_folder_to_the_recycle_bin() {
     assert!(rig.host.rows().iter().all(|r| r.id != "gone"));
 }
 
+/// The Plugins window's "Where it is" shows the folder with `\\` only, also when the plugins
+/// folder was given with `/` (GREMLIN_RESOURCE_DIR=E:/...). Fails on the old code: the row
+/// kept the given `/` next to the `\\` the program adds.
+#[test]
+fn the_folder_is_shown_with_backslashes_only() {
+    let dir = TempDir::new("slashes");
+    let user = user(&dir);
+    put_plugin(&user, "slashed", 2000);
+    let given = PathBuf::from(user.display().to_string().replace('\\', "/"));
+    let loader = Arc::new(FakeLoader::default());
+    let host = PluginHost::new(HostSetup {
+        shipped: dir.0.join("shipped"),
+        user: given,
+        test_mode: true,
+        program_version: "2.0.2".to_owned(),
+        loader: Arc::clone(&loader) as Arc<dyn Loader>,
+        clock: Arc::new(SystemClock),
+        world: Arc::new(FakeWorld::default()) as Arc<dyn HostWorld>,
+    });
+    host.start();
+    let row = host
+        .rows()
+        .into_iter()
+        .find(|r| r.id == "slashed")
+        .expect("the plugin is listed");
+    assert!(!row.folder.contains('/'), "{}", row.folder);
+    assert!(row.folder.ends_with("\\slashed"), "{}", row.folder);
+}
+
 // ---- binding requests ---------------------------------------------------------------------
 
 #[derive(Default)]

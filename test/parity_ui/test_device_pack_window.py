@@ -106,7 +106,8 @@ def _home_menu(ui: Ui, program: Program, card: str, entry: str) -> None:
     at = ph.centre(cardrow)
     answer = program.call("window.click", window=main, at=at, button="right")
     ui.transcript.append({"click": main, "at": at, "button": "right", "answer": answer})
-    # The Device submenu, opened when closed, then the entry (the shared card menu reader).
+    # The Device submenu, opened when closed, then the entry (the shared card
+    # menu reader).
     ch.choose(ui, program, entry, submenu="Device")
 
 
@@ -435,14 +436,8 @@ def test_import_onto_existing_merges_after_the_warning_and_restore_puts_it_back(
     text = ph.warning(items)
     assert "Default" in text, text
     assert "Import replaces these on Test Stick:" in text
-    assert (
-        "The actions of Test Stick in Default: 3 here, 2 from the file."
-        in text
-    )
-    assert (
-        "The actions of Test Stick in Combat: 0 here, 1 from the file."
-        in text
-    )
+    assert "The actions of Test Stick in Default: 3 here, 2 from the file." in text
+    assert "The actions of Test Stick in Combat: 0 here, 1 from the file." in text
     assert "Logical Device inputs that don't exist here: Button 9" in text
     assert (
         "The previous module file is kept in the imported folder inside "

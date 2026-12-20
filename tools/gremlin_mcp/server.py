@@ -28,11 +28,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import ConfigDict, Field, model_validator
 
-# gremlin.pipe_wire lives at the repository root; the server may be started
-# from anywhere.
-_ROOT = pathlib.Path(__file__).resolve().parents[2]
-if str(_ROOT) not in sys.path:
-    sys.path.insert(0, str(_ROOT))
+# gremlin.pipe_wire lives in reference/python (the frozen Python copy, since
+# the J3 gate); the server may be started from anywhere.
+_PIPE_WIRE_HOME = pathlib.Path(__file__).resolve().parents[2] / "reference" / "python"
+if str(_PIPE_WIRE_HOME) not in sys.path:
+    sys.path.insert(0, str(_PIPE_WIRE_HOME))
 _HERE = str(pathlib.Path(__file__).resolve().parent)
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)

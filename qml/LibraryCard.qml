@@ -129,6 +129,10 @@ ColumnLayout {
 
     Column {
         Layout.fillWidth: true
+        // A Column is as wide as its widest row, and each row is as wide as the Column: without
+        // this its preferred width was its own width, and a shrinking card never settled (the
+        // window froze in a layout loop, 10 G-LIB-LAYOUT-LOOP).
+        Layout.preferredWidth: 0
         spacing: -1
         Repeater {
             model: _card.rows

@@ -14,13 +14,12 @@ from __future__ import annotations
 
 import pathlib
 import shutil
-import time
 
 import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
 import pytest
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
-from .harness import WAIT_S, Ui, need
+from .harness import Ui, need
 
 _PROFILES = pathlib.Path(__file__).resolve().parents[1] / "behaviour" / "profiles"
 _NO_ANSWER = "Test mode: a file dialog was cancelled; no answer was waiting."

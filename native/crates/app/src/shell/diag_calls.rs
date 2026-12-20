@@ -983,7 +983,8 @@ fn ping(p: &Parts, api: &Weak<ControlApi>, args: &Map<String, Value>) -> Result<
         "window_silent_ms": p.health.as_ref().and_then(|h| h.window_silent()).map(ms),
         "watchdog": {"running": p.health.as_ref().is_some_and(|h| h.watchdog_running())},
         "recent_stalls": stalls,
-        "stacks": "Not kept in memory; log.since {contains: \"Not responding\"} reads them from the system log.",
+        "stacks": "Not kept in memory; the system log has them under its \"Not responding for N s. \
+                   Where every thread is:\" line: log {which: \"system\", lines: 2000} reads the latest.",
     }))
 }
 

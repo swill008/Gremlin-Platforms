@@ -71,3 +71,4 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - `2026-12-19-library-configurations/` — the Device Library read function by function before D-LIB-CONFIGS (core, copy, pack, app, qml, affected files, read-only): start with its README.md (what each file is, the faults found and which are fixed)
 - `2026-12-19-plugins-gripes/` — the user's gripe list from trying program plugins step 1 (all 11 answered and built 2026-12-19): README.md
 - `2026-12-19-plugins-gripes-2/` — the user's second gripe list, from checking the installed plugins build (16 items, built 2026-12-19): README.md
+- `2026-12-20-plugins-base-code-audit.md` — read-only code audit of everything plugins/base adds (7 agents, after the Device Library freeze): 3 high, 18 medium, low items and spec drift; none fixed yet, the user picks

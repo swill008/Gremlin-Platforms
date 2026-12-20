@@ -41,7 +41,9 @@ _FUNCTIONS = (
 def _function(text: str, name: str) -> str:
     start = text.index(f"    function {name}(")
     line = text[start : text.index("\n", start)]
-    return line if line.endswith("}") else text[start : text.index("\n    }\n", start) + 6]
+    return (
+        line if line.endswith("}") else text[start : text.index("\n    }\n", start) + 6]
+    )
 
 
 def _run(steps: str) -> list:
@@ -67,7 +69,7 @@ def _run(steps: str) -> list:
         function toMain(action, key) { log.push(action + " " + key) }
         var hasSel = true, isDevice = false, isActive = false, isAutosave = false
         var details = { kind: "setup", key: "s2", deviceKey: "d1", deviceName: "Stick", guid: "g", module: "m" }
-        """
+        """  # noqa: E501 (QML JavaScript, kept as written)
         + "\n".join(_function(text, name) for name in _FUNCTIONS)
         + "\nvar _lib = { closePage: closePage, toMain: toMain }\n"
         + steps
@@ -90,7 +92,15 @@ def test_leaving_a_changed_page_asks_first(qapp: QtCore.QCoreApplication) -> Non
         log.push(pageKey)
         leavePage()
         log.push(pageKey)
-    """) == ["open copy setup:s2", "open save ", "ask", "save", "open active setup:s2", "active", ""]
+    """) == [
+        "open copy setup:s2",
+        "open save ",
+        "ask",
+        "save",
+        "open active setup:s2",
+        "active",
+        "",
+    ]
 
 
 def test_only_its_own_good_result_closes_a_page(qapp: QtCore.QCoreApplication) -> None:
@@ -106,7 +116,14 @@ def test_only_its_own_good_result_closes_a_page(qapp: QtCore.QCoreApplication) -
         acceptPage()
         _pageResult("copy", true)
         log.push(pageKey)
-    """) == ["open copy setup:s2", "copy", "accept copy", "copyfalse", "accept copy", ""]
+    """) == [
+        "open copy setup:s2",
+        "copy",
+        "accept copy",
+        "copyfalse",
+        "accept copy",
+        "",
+    ]
 
 
 def test_edit_bindings_makes_it_active_first(qapp: QtCore.QCoreApplication) -> None:
@@ -118,13 +135,22 @@ def test_edit_bindings_makes_it_active_first(qapp: QtCore.QCoreApplication) -> N
         leavePage()
         isActive = true
         editBindings()
-    """) == ["open active setup:s2", "accept active", "editBindings d1",
-             "open active setup:s2", "editBindings d1"]
+    """) == [
+        "open active setup:s2",
+        "accept active",
+        "editBindings d1",
+        "open active setup:s2",
+        "editBindings d1",
+    ]
 
 
-def test_save_takes_the_device_or_the_autosaved_one(qapp: QtCore.QCoreApplication) -> None:
+def test_save_takes_the_device_or_the_autosaved_one(
+    qapp: QtCore.QCoreApplication,
+) -> None:
     assert _run("openSave(); isAutosave = true; openSave()") == [
-        "open save device:d1", "open save setup:s2"]
+        "open save device:d1",
+        "open save setup:s2",
+    ]
 
 
 def test_keys_are_off_while_a_page_is_open() -> None:
@@ -135,7 +161,9 @@ def test_keys_are_off_while_a_page_is_open() -> None:
         assert f"sequences: {key}; enabled: !_lib.pageOpen && " in text, key
 
 
-def test_a_file_refused_at_once_leaves_no_page_open(qapp: QtCore.QCoreApplication) -> None:
+def test_a_file_refused_at_once_leaves_no_page_open(
+    qapp: QtCore.QCoreApplication,
+) -> None:
     assert _run("""
         _pages.import = { dirty: false, openFor: function() { closePage() } }
         openPage("import", { url: "x" })
@@ -179,13 +207,17 @@ def _buttons(**state: bool) -> list:
     text = (_QML / "WindowDeviceLibrary.qml").read_text(encoding="utf-8")
     start = text.index("readonly property var detailButtons: {")
     body = text[text.index("{", start) : text.index("\n    }\n", start) + 6]
-    names = ("busy several isSetup isDevice isActive isAutosave builtIn deviceConnected").split()
+    names = (
+        "busy several isSetup isDevice isActive isAutosave builtIn deviceConnected"
+    ).split()
     script = (
-        "var hasSel = true, free = true, stickHere = true, canSave = true, canCopy = true,"
-        " canExport = true, canDelete = true, saveReason = '', stickReason = '', copyReason = '',"
-        " exportReason = '', deleteReason = '', busyReason = '';"
+        "var hasSel = true, free = true, stickHere = true, canSave = true,"
+        " canCopy = true, canExport = true, canDelete = true, saveReason = '',"
+        " stickReason = '', copyReason = '', exportReason = '', deleteReason = '',"
+        " busyReason = '';"
         + "".join(f"var {n} = {json.dumps(state.get(n, False))};" for n in names)
-        + f"(function() {body})().map(b => (b.kind === 'main' ? '*' : '') + b.id).join()"
+        + f"(function() {body})()"
+        + ".map(b => (b.kind === 'main' ? '*' : '') + b.id).join()"
     )
     engine = QtQml.QJSEngine()
     got = cast(QtQml.QJSValue, engine.evaluate(script))
@@ -194,12 +226,29 @@ def _buttons(**state: bool) -> list:
 
 
 def test_the_buttons_of_what_is_selected(qapp: QtCore.QCoreApplication) -> None:
-    assert _buttons(isDevice=True) == ["*save", "editBindings", "copy", "export", "remove"]
+    assert _buttons(isDevice=True) == [
+        "*save",
+        "editBindings",
+        "copy",
+        "export",
+        "remove",
+    ]
     assert _buttons(isDevice=True, deviceConnected=True)[-1] == "clear"
     assert _buttons(isDevice=True, builtIn=True) == ["*save", "editBindings", "export"]
-    assert _buttons(isSetup=True) == ["*active", "editBindings", "copy", "export", "delete"]
+    assert _buttons(isSetup=True) == [
+        "*active",
+        "editBindings",
+        "copy",
+        "export",
+        "delete",
+    ]
     assert _buttons(isSetup=True, isActive=True)[0] == "*save"
     kept = {"isSetup": True, "isAutosave": True}
     assert _buttons(**kept) == ["*active", "editBindings", "save", "export", "delete"]
     # Already active: nothing to make active.
-    assert _buttons(**kept, isActive=True) == ["*save", "editBindings", "export", "delete"]
+    assert _buttons(**kept, isActive=True) == [
+        "*save",
+        "editBindings",
+        "export",
+        "delete",
+    ]

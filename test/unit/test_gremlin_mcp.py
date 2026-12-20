@@ -676,9 +676,12 @@ class _CodedError(Exception):
 
 
 def test_program_exit_tells_the_model_about_busy_and_discard() -> None:
-    # Fails on the old text: it said unsaved changes were "not_ready" and said nothing of
-    # windows (user 2a, 2026-12-19: busy, naming the windows, unless discard).
-    tool = {t.name: t for t in asyncio.run(server.mcp.list_tools())}["gremlin_program_exit"]
+    # Fails on the old text: it said unsaved changes were "not_ready" and said
+    # nothing of windows (user 2a, 2026-12-19: busy, naming the windows, unless
+    # discard).
+    tool = {t.name: t for t in asyncio.run(server.mcp.list_tools())}[
+        "gremlin_program_exit"
+    ]
     assert "busy" in tool.description
     assert "discard" in tool.description
     assert "window" in tool.description
@@ -750,3 +753,29 @@ def test_log_takes_errors_and_a_call_argument_may_be_called_name(
         ("log", {"which": "errors", "lines": 50}),
         ("modes.add", {"name": "Fly"}),
     ]
+
+
+def test_the_server_starts_the_way_claude_code_starts_it(
+    tmp_path: pathlib.Path,
+) -> None:
+    """`.mcp.json` runs `python tools/gremlin_mcp/server.py` with no test
+    paths: the server must find gremlin.pipe_wire (reference/python) by
+    itself. It once looked at the repository root, where the J3 gate removed
+    gremlin/, so every tool failed with "No module named 'gremlin'"."""
+    import subprocess  # noqa: PLC0415
+
+    code = (
+        "import runpy, sys; "
+        f"runpy.run_path({str(_SERVER)!r}, run_name='gremlin_mcp_check'); "
+        "import mcp_ctl_client; print('ok')"
+    )
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", code],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "ok"

@@ -227,6 +227,8 @@ One open, asked 2026-12-19 evening: **should a plugin notice add to Health's red
 
 ## 11. Size and test coverage
 
+- PLG-WHERE-SLASHES (2026-12-20, user: "fix the path slashes"; Spec: 15 S4): the Plugins window's "Where it is" showed a folder given with `/` (GREMLIN_RESOURCE_DIR) with mixed separators; `PluginHost::rows` now shows it with `\` only. Test: `rs:app::plugin_host::tests::the_folder_is_shown_with_backslashes_only`.
+
 Written from the contract (CONTRACT.md section 7); checked against the code at the merge. Each agent writes its own tests; nothing ran under cargo before the batch build.
 
 - `drivers/tests/plugin_abi.rs`: the C interface against its golden file; the loader's refusals (real-mode guard, wrong interface version, a call that times out).

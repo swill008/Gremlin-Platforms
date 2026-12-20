@@ -502,7 +502,9 @@ impl PluginHost {
                     can: f.manifest.can.join("\n"),
                     reads: f.manifest.reads.join("\n"),
                     writes: f.manifest.writes.join("\n"),
-                    folder: f.folder.display().to_string(),
+                    // Shown as Windows shows it: a resource folder given with `/` (an
+                    // environment variable) would otherwise mix both separators.
+                    folder: f.folder.display().to_string().replace('/', "\\"),
                     dll_file: f.manifest.dll.clone(),
                     sha256: f.sha256.clone(),
                     shipped: f.shipped,

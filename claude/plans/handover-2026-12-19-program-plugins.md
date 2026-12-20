@@ -69,3 +69,16 @@ Answers 1a-7a recorded in claude/plans/2026-12-19-control-api/PROPOSAL.md. User:
 6. Page 13 open gaps: 25 "unverified, settle at the build" entries (CTL-B1-*, CTL-B2-*) not yet walked; CTL-B1-SNAPSHOT-SCOPE partly closed (history/library/plugins memory not put back).
 7. The MCP server in older Claude sessions is a stale copy (gremlin_state errored "No module named 'gremlin'"); new sessions get the new server.
 Not done: nothing merged into rust-port; nothing pushed; worktrees g-*, h-*, a-c*, b-d*, b-merge, plg-* still to clean up.
+
+## 2026-12-20 morning: API reference, a Device Library freeze, and a fix batch
+**Done:**
+- API reference (user: "generate the reference from help with a guard test"), commit a0ed2afd3: `claude/control-api-reference.md` (149 calls, test-mode ones too) made by `tools/control_api_reference.py` from `claude/control-api-help.json` (`--refresh` reads `help` from a test-mode copy); guard `test/unit/test_control_api_reference.py` (6). Linked from `claude/README.md`, page 13 sections 2 and 11, the MCP README, and CLAUDE.md rule 6 (refresh before every release).
+- **The installed copy froze at 06:27:12** (PID 42296, Device Library page open, about a minute after the window moved at 06:26:08). Main thread at 100% of one core in a QML layout loop: nested Row/Column layouts and a wrapping Label resizing each other (stack in `%USERPROFILE%\Gremlin Platforms\logs\system.log` from the 06:27:13 "Not responding for 5 s" line). Ended with taskkill on the user's word ("end the task and fix it") at 06:33. Gremlin is NOT running now.
+- **Correction to the morning report's item 7:** the MCP server was not a stale copy. `server.py` put the repository root on sys.path for `gremlin/pipe_wire.py`, which since the J3 gate is only in `reference/python/`, so every session's server failed with "No module named 'gremlin'".
+
+**Fix batch (user: "end the task and fix it, also include the mcp server path fix and lint items"; plus the `program.ping` hint and the Plugins window):**
+- Layout loop: agent LAYOUT (Opus) on `qml/WindowDeviceLibrary.qml` plus a new window test that hangs on the old QML. Status: see the end of this section.
+- MCP path: `server.py` now adds `reference/python`; new test `test_the_server_starts_the_way_claude_code_starts_it` (fails on the old server, passes now; 145 pass).
+- Lint: 0 new ruff items (was 33: long lines in test_control_api_2, test_device_pack_window, test_gremlin_mcp, test_library_window_pages; two unused imports in test_test_tools).
+- `program.ping`'s `stacks` hint said `log.since {contains: "Not responding"}`, which is refused without `after` and would only find the heading line. Now: the stacks are under the "Not responding for N s. Where every thread is:" line; `log {which: "system", lines: 2000}` reads the latest. Rust text change: needs the batch rebuild. S92's own example still names log.since: a spec wording question for the user.
+- Plugins window: no code change needed. At the default 1280x980, "Where it is" shows with room to spare (off-screen check). The user's window opens at 1250x823 because that size is saved in configuration.json ("plugins" window memory). Seen in the check: the "Where it is" path mixes / and \ (`E:/RustBuild/plg-deploy2/res\plugins\elite-dangerous`).

@@ -30,7 +30,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 
 from .harness import idle, need
 
-# -- guessed names (fix here after the build) ---------------------------------------
+# -- guessed names (fix here after the build) ------------------------------------------
 
 OPTION = "global/general/check-for-updates"  # a boolean option, exposed
 TRACE_ROWS = {"window": True}  # trace.set `rows` (study2-diag 1.)
@@ -66,7 +66,7 @@ def refused(program: Program, call: str, /, **args: object) -> ctl.CallError:
     return info.value
 
 
-# -- diagnostics ----------------------------------------------------------------------
+# -- diagnostics -----------------------------------------------------------------------
 
 
 def test_trace_set_then_read_follows_a_running_line_number(program: Program) -> None:
@@ -153,7 +153,7 @@ def test_support_bundle_with_the_profile_needs_confirm(
     assert answer["profile_included"] is True and Path(answer["path"]).is_file(), answer
 
 
-# -- options and Help -----------------------------------------------------------------
+# -- options and Help ------------------------------------------------------------------
 
 
 def test_options_changed_lists_an_option_with_its_default(program: Program) -> None:
@@ -186,7 +186,7 @@ def test_help_search_finds_a_topic_and_help_get_reads_it(program: Program) -> No
     assert refused(program, "help.get", topic="no-such-topic-7f3a").code == "not_found"
 
 
-# -- devices ----------------------------------------------------------------------------
+# -- devices ---------------------------------------------------------------------------
 
 
 def test_claims_list_names_the_test_stick(program: Program) -> None:
@@ -222,7 +222,10 @@ def test_ssm_status_reads_and_ssm_test_runs_in_test_mode(program: Program) -> No
     assert "status" in status, status
     # Screen Saver Mode is off in a fresh test home and its switch is not an Options
     # key (see the next test), so the sequence cannot start: refused, not unknown.
-    assert refused(program, "ssm.test", action=SSM_ACTIONS[0], seconds=60).code == "refused"
+    assert (
+        refused(program, "ssm.test", action=SSM_ACTIONS[0], seconds=60).code
+        == "refused"
+    )
     assert need(program, "ssm.test", action=SSM_ACTIONS[1])["action"] == SSM_ACTIONS[1]
 
 
@@ -262,7 +265,7 @@ def test_calibration_set_stages_and_save_writes(program: Program) -> None:
     assert after["axes"][0]["saved"] is True, after
 
 
-# -- device packs and Library -------------------------------------------------------------
+# -- device packs and Library ----------------------------------------------------------
 
 
 def test_device_export_then_import_preview_changes_nothing(
@@ -275,7 +278,9 @@ def test_device_export_then_import_preview_changes_nothing(
     out = need(program, "device.export", device=PACK_DEVICE, path=str(pack))
     assert pack.is_file() and out["bytes"] > 0, out
     # 13 S105: an existing file is refused without overwrite (the test below checks it).
-    sibling = tmp_path / "StickPlain"  # no .gmap typed: the export window's own ask applies
+    sibling = (
+        tmp_path / "StickPlain"
+    )  # no .gmap typed: the export window's own ask applies
     need(program, "device.export", device=PACK_DEVICE, path=str(sibling))
     assert refused(program, "device.export", device=PACK_DEVICE, path=str(sibling)).code
     unsaved = need(program, "profile.state")["unsaved"]
@@ -305,7 +310,7 @@ def test_library_copy_without_confirm_is_a_preview_or_a_refusal(
     assert need(program, "undo.list").get("library", []) == before
 
 
-# -- profile parts ------------------------------------------------------------------------
+# -- profile parts ---------------------------------------------------------------------
 
 
 def test_profile_settings_set_then_undo(program: Program, profile: Path) -> None:
@@ -378,7 +383,7 @@ def test_scripts_list_reads_and_add_needs_confirm(
     assert err.code in ("refused", "bad_args"), err.code
 
 
-# -- Logical Device and Xbox -----------------------------------------------------------------
+# -- Logical Device and Xbox -----------------------------------------------------------
 
 
 def test_logical_and_xbox_reads_plug_nothing(program: Program) -> None:
@@ -395,7 +400,7 @@ def test_logical_and_xbox_reads_plug_nothing(program: Program) -> None:
     assert refused(program, "xbox.read", pad=99).code == "bad_args"
 
 
-# -- the two closed back doors (6a) --------------------------------------------------------------
+# -- the two closed back doors (6a) ----------------------------------------------------
 
 
 @pytest.mark.skip(
