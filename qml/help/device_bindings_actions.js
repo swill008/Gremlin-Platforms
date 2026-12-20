@@ -319,7 +319,7 @@ function topics() {
                 + "<p>You don't edit bindings here. To change one, open the input device's Device Bindings page.</p>"
                 + _see([
                     "On a vJoy card, you see each output and what sends to it.",
-                    "Below the outputs, a grayed section <b>Bound but not claimed, so not sent</b> lists every output a binding in any mode sends to that the output module doesn't use.",
+                    "Below the outputs, a grayed section <b>Bound but not claimed, so not sent</b> lists outputs a binding sends to, in any mode. The output module doesn't claim them.",
                     "Its <b>Claim</b> button turns those outputs on in the output module, in one step. The section goes away.",
                     "The header shows <b>Mode: [name]</b>, and a note when the mode changes, as in the viewers.",
                     "On the Xbox card, you see one section for each Xbox pad that is on and bound.",
