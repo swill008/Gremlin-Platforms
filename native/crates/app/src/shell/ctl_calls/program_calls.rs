@@ -4,8 +4,10 @@
 //! batch 1).
 //!
 //! The exit is the program's ordinary quit (01: S1-S24: the Run stops, the Device Helper and
-//! everything outside the Run end, History closes), started a moment after the answer is sent,
-//! so the caller gets its reply before the pipe closes. Unsaved profile changes are never lost
+//! everything outside the Run end, History closes), started once the answer has been written
+//! (`ControlApi::after_answer`, 13 S61), so the caller gets its reply before the pipe closes.
+//! Inside `api.batch` the exit may only be the last call (M11), and the quit waits for the
+//! batch's answer. Unsaved profile changes are never lost
 //! silently: the call answers `busy`, naming the profile and every window with unsaved edits,
 //! unless it is given `discard: true`; `save: true` saves the open profile first (the "(by
 //! API)" save) but never other windows' edits. The quit doesn't ask the windows to close (the
@@ -18,15 +20,12 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::UNIX_EPOCH;
 
-use gremlin_core::control::{CallError, Code, PROTOCOL_VERSION};
+use gremlin_core::control::{CallError, Code, ControlApi, PROTOCOL_VERSION};
 use serde_json::{json, Map, Value};
 
 use super::Parts;
-
-/// How long after the answer the quit starts (the reply is written before the pipe closes).
-pub(crate) const EXIT_DELAY: Duration = Duration::from_millis(300);
 
 /// What would be lost by ending the program now.
 #[derive(Clone, Debug, Default)]
@@ -87,11 +86,13 @@ fn flag(args: &Map<String, Value>, key: &str) -> bool {
     args.get(key) == Some(&Value::Bool(true))
 }
 
-/// `program.exit` (`restart` false) and `program.restart` (true).
+/// `program.exit` (`restart` false) and `program.restart` (true); the quit is left to `api`
+/// to start after the answer.
 pub(crate) fn exit(
     p: &Parts,
     args: &Map<String, Value>,
     restart: bool,
+    api: &ControlApi,
 ) -> Result<Value, CallError> {
     let name = if restart {
         "program.restart"
@@ -147,18 +148,17 @@ pub(crate) fn exit(
             json!({"exiting": true, "restart": restart, "saved": saved, "discarded": false}),
         );
     }
-    if restart {
-        prog.restart.store(true, Ordering::SeqCst);
-    }
     ::log::warn!(target: "system", "API: {name}: the program ends now");
     let quit = Arc::clone(&prog.quit);
-    if let Err(error) = gremlin_core::threads::timer("control API exit", EXIT_DELAY, move || quit())
-    {
-        prog.exiting.store(false, Ordering::SeqCst);
-        return Err(CallError::failed(format!(
-            "The quit couldn't start: {error}"
-        )));
-    }
+    let restart_flag = Arc::clone(&prog.restart);
+    // The restart is set with the quit, after the answer: an answer that never goes out
+    // leaves nothing armed (M11).
+    api.after_answer(Box::new(move || {
+        if restart {
+            restart_flag.store(true, Ordering::SeqCst);
+        }
+        quit();
+    }));
     Ok(json!({
         "exiting": true,
         "restart": restart,

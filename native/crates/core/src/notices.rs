@@ -83,10 +83,34 @@ pub enum Topic {
     /// `goToBindingAt(str json)`: a plugin's window asks the main window to show one binding
     /// (15 S19). Not a signal of `gremlin/signal.py`: added for the program plugins.
     GoToBinding,
+    // The program events (13 S62): sent on the hub for the control API's event feed
+    // (`events.tail`), never Qt signals (not in [`Topic::ALL`]; see [`Topic::EVENTS`]). Each
+    // is a [`Notice::Event`] with its data as a JSON object.
+    /// `runStarted`: a Run started (`{profile}`).
+    RunStarted,
+    /// `runStopped`: the Run stopped.
+    RunStopped,
+    /// `devicePlugged`: a device was plugged in (`{guid, name}`).
+    DevicePlugged,
+    /// `deviceUnplugged`: a device was unplugged (`{guid, name}`).
+    DeviceUnplugged,
+    /// `windowOpened`: a window was shown (`{title}`).
+    WindowOpened,
+    /// `windowClosed`: a window was closed or hidden (`{title}`).
+    WindowClosed,
+    /// `pluginEnabled`: a program plugin was turned on (`{id, name}`).
+    PluginEnabled,
+    /// `pluginDisabled`: a program plugin was turned off (`{id, name}`).
+    PluginDisabled,
+    /// `pluginNotAnswering`: a program plugin stopped answering (`{id, name}`).
+    PluginNotAnswering,
+    /// `pluginNotice`: a program plugin showed a notice (`{id, name, text}`).
+    PluginNotice,
 }
 
 impl Topic {
-    /// Every topic, in `gremlin/signal.py` order.
+    /// Every topic the QML `signal` object carries, in `gremlin/signal.py` order (the program
+    /// events, [`Topic::EVENTS`], are not among them).
     pub const ALL: [Topic; 28] = [
         Topic::ReloadCurrentInputItem,
         Topic::InputItemChanged,
@@ -116,6 +140,20 @@ impl Topic {
         Topic::ShowError,
         Topic::ShowNotification,
         Topic::GoToBinding,
+    ];
+
+    /// The program events (13 S62): on the hub for `events.tail` only, never Qt signals.
+    pub const EVENTS: [Topic; 10] = [
+        Topic::RunStarted,
+        Topic::RunStopped,
+        Topic::DevicePlugged,
+        Topic::DeviceUnplugged,
+        Topic::WindowOpened,
+        Topic::WindowClosed,
+        Topic::PluginEnabled,
+        Topic::PluginDisabled,
+        Topic::PluginNotAnswering,
+        Topic::PluginNotice,
     ];
 
     /// The Python signal's name (the QML `signal.<name>` handler).
@@ -149,12 +187,28 @@ impl Topic {
             Topic::ShowError => "showError",
             Topic::ShowNotification => "showNotification",
             Topic::GoToBinding => "goToBindingAt",
+            Topic::RunStarted => "runStarted",
+            Topic::RunStopped => "runStopped",
+            Topic::DevicePlugged => "devicePlugged",
+            Topic::DeviceUnplugged => "deviceUnplugged",
+            Topic::WindowOpened => "windowOpened",
+            Topic::WindowClosed => "windowClosed",
+            Topic::PluginEnabled => "pluginEnabled",
+            Topic::PluginDisabled => "pluginDisabled",
+            Topic::PluginNotAnswering => "pluginNotAnswering",
+            Topic::PluginNotice => "pluginNotice",
         }
     }
 
-    /// The topic of a Python signal name.
+    /// The topic of a Python signal name (a QML `signal` topic; the program events are not
+    /// signals).
     pub fn from_python_name(name: &str) -> Option<Topic> {
         Topic::ALL.into_iter().find(|t| t.python_name() == name)
+    }
+
+    /// Whether the topic is a program event ([`Topic::EVENTS`]).
+    pub fn is_event(self) -> bool {
+        Topic::EVENTS.contains(&self)
     }
 
     /// The one owner allowed to send this topic (the writer-order rule of
@@ -195,6 +249,9 @@ pub enum Notice {
     ShowError { message: String, details: String },
     /// `showNotification(title, text)`.
     ShowNotification { title: String, text: String },
+    /// A program event (13 S62; a topic of [`Topic::EVENTS`]) with its data as JSON object
+    /// text.
+    Event { topic: Topic, data: String },
 }
 
 impl Notice {
@@ -210,23 +267,25 @@ impl Notice {
             Notice::GoToBinding(_) => Topic::GoToBinding,
             Notice::ShowError { .. } => Topic::ShowError,
             Notice::ShowNotification { .. } => Topic::ShowNotification,
+            Notice::Event { topic, .. } => *topic,
         }
     }
 
     /// Whether the topic's Python signal takes no arguments (only those go in
     /// [`Notice::Plain`]).
     pub fn is_plain(topic: Topic) -> bool {
-        !matches!(
-            topic,
-            Topic::InputItemChanged
-                | Topic::SetInputIndex
-                | Topic::ModeRenamed
-                | Topic::ModeDeleted
-                | Topic::OpenOscModuleSetupAt
-                | Topic::GoToBinding
-                | Topic::ShowError
-                | Topic::ShowNotification
-        )
+        !topic.is_event()
+            && !matches!(
+                topic,
+                Topic::InputItemChanged
+                    | Topic::SetInputIndex
+                    | Topic::ModeRenamed
+                    | Topic::ModeDeleted
+                    | Topic::OpenOscModuleSetupAt
+                    | Topic::GoToBinding
+                    | Topic::ShowError
+                    | Topic::ShowNotification
+            )
     }
 }
 
@@ -298,6 +357,17 @@ mod contract_tests {
             assert_eq!(Topic::from_python_name(topic.python_name()), Some(topic));
         }
         assert_eq!(Topic::from_python_name("noSuchSignal"), None);
+        // The program events: own names, not QML signals, not plain (13 S62).
+        for topic in Topic::EVENTS {
+            assert!(seen.insert(topic.python_name()), "{topic:?}");
+            assert!(topic.is_event() && !Topic::ALL.contains(&topic));
+            assert!(!Notice::is_plain(topic));
+            let event = Notice::Event {
+                topic,
+                data: "{}".into(),
+            };
+            assert_eq!(event.topic(), topic);
+        }
     }
 
     #[test]

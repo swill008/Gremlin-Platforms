@@ -11,7 +11,7 @@
 //! `window.type`, `window.screenshot` and `window.read` (with or without details) are
 //! `window_plumbing::tools::call` as well.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -35,51 +35,64 @@ const SCREENSHOT_TIMEOUT: Duration = Duration::from_secs(30);
 pub(crate) fn set_qt_main_runner(api: &ControlApi) {
     api.set_main_runner(Box::new(
         |name: &str, handler: Handler, args: Map<String, Value>, left: Duration| {
-            let main = QtMainThread;
-            if main.is_main() {
-                return handler(&args);
-            }
-            let (send, answer) = mpsc::channel();
-            let started = Arc::new(AtomicBool::new(false));
-            let began = Arc::clone(&started);
-            main.post(Box::new(move || {
-                began.store(true, Ordering::SeqCst);
-                // The caller may have stopped waiting: then nobody reads the answer.
-                let _ = send.send(handler(&args));
-            }));
-            answer
-                .recv_timeout(left)
-                .unwrap_or_else(|_| Err(timeout_error(name, left, started.load(Ordering::SeqCst))))
+            hop(&QtMainThread, left, move || handler(&args))
+                .unwrap_or_else(|started| Err(timeout_error(name, left, started)))
         },
     ));
 }
 
-/// Runs `job` once on Qt's main thread and brings its answer back, waiting at most `left`;
-/// None when it did not run in time. (A hop of `window.wait`: the main thread is free between
-/// two hops.)
-fn on_main<T: Send + 'static>(
+const PENDING: u8 = 0;
+const STARTED: u8 = 1;
+const DROPPED: u8 = 2;
+
+/// Runs `job` once on the main thread and brings its answer back, waiting at most `left`
+/// (at once when called on the main thread). A job the main thread hasn't started when the
+/// caller gives up is dropped, never run late (S28): `Err(false)`. `Err(true)`: it started
+/// and didn't finish in time (it may still finish; nobody reads its answer).
+pub(crate) fn hop<T: Send + 'static>(
+    main: &dyn MainThread,
     left: Duration,
     job: impl FnOnce() -> T + Send + 'static,
-) -> Option<T> {
-    let main = QtMainThread;
+) -> Result<T, bool> {
     if main.is_main() {
-        return Some(job());
+        return Ok(job());
     }
     let (send, answer) = mpsc::channel();
+    let state = Arc::new(AtomicU8::new(PENDING));
+    let mine = Arc::clone(&state);
     main.post(Box::new(move || {
+        // The caller gave up first: the job is dropped.
+        if mine
+            .compare_exchange(PENDING, STARTED, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return;
+        }
         let _ = send.send(job());
     }));
-    answer.recv_timeout(left).ok()
+    if let Ok(value) = answer.recv_timeout(left) {
+        return Ok(value);
+    }
+    let dropped = state
+        .compare_exchange(PENDING, DROPPED, Ordering::SeqCst, Ordering::SeqCst)
+        .is_ok();
+    if dropped {
+        return Err(false);
+    }
+    // It started: it may have just finished.
+    answer.try_recv().map_err(|_| true)
 }
 
 /// One hop's limit: the main thread must pick the look up within this.
 const HOP_LIMIT: Duration = Duration::from_secs(10);
-/// `window.wait`'s call limit: its longest wait plus a hop.
-const WAIT_CALL_TIMEOUT: Duration = Duration::from_secs(41);
+/// `window.wait`'s call limit: its longest wait (13 S59: at most 30 s, one limit covering
+/// everything; each look is clipped to the time left).
+const WAIT_CALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// `window.wait`: looks at the window every few milliseconds, each look one hop to Qt's main
-/// thread, with real-time sleeps between (the program's clock is virtual in test mode). The
-/// handler is not a main-thread call: the Qt thread is never held for the whole wait.
+/// thread within the time left, with real-time sleeps between (the program's clock is virtual
+/// in test mode). The handler is a waiting call, not a main-thread call: neither the Qt thread
+/// nor the API's one-call lock is held for the whole wait (H2, 13 S59).
 fn wait(program: Arc<str>) -> Handler {
     Arc::new(move |args: &Map<String, Value>| {
         let args = Value::Object(args.clone());
@@ -90,21 +103,34 @@ fn wait(program: Arc<str>) -> Handler {
         let waiter = Arc::new(Mutex::new(waiter));
         let clock = SystemClock;
         let began = clock.monotonic();
+        let elapsed = || u64::try_from((clock.monotonic() - began).as_millis()).unwrap_or(u64::MAX);
+        let timed_out = |waited: u64| {
+            let waiter = waiter.lock().unwrap_or_else(PoisonError::into_inner);
+            let e = waiter.timeout_error(waited);
+            CallError::new(e.text, Code::from_text(e.code))
+        };
         loop {
+            let left = look_limit(limit, elapsed());
+            if left.is_zero() {
+                return Err(timed_out(elapsed()));
+            }
             let looking = Arc::clone(&waiter);
-            let look = on_main(HOP_LIMIT, move || {
+            let look = hop(&QtMainThread, left, move || {
                 let mut waiter = looking.lock().unwrap_or_else(PoisonError::into_inner);
                 waiter.poll(&tools::qt::QtSeam)
             });
-            let waited = u64::try_from((clock.monotonic() - began).as_millis()).unwrap_or(u64::MAX);
+            let waited = elapsed();
             match look {
-                Some(Ok(Some(mut answer))) => {
+                Ok(Ok(Some(mut answer))) => {
                     answer["waited_ms"] = json!(waited);
                     return Ok(answer);
                 }
-                Some(Ok(None)) => {}
-                Some(Err(e)) => return Err(CallError::new(e.text, Code::from_text(e.code))),
-                None => {
+                Ok(Ok(None)) => {}
+                Ok(Err(e)) => return Err(CallError::new(e.text, Code::from_text(e.code))),
+                // The look was dropped at the wait's own limit (it never ran, so the waiter is
+                // free): the wait's timeout answer.
+                Err(false) if waited >= limit => return Err(timed_out(waited)),
+                Err(_) => {
                     return Err(CallError::new(
                         "The program's window thread did not answer a look in time.",
                         Code::Timeout,
@@ -112,15 +138,18 @@ fn wait(program: Arc<str>) -> Handler {
                 }
             }
             if waited >= limit {
-                let waiter = waiter.lock().unwrap_or_else(PoisonError::into_inner);
-                let e = waiter.timeout_error(waited);
-                return Err(CallError::new(e.text, Code::from_text(e.code)));
+                return Err(timed_out(waited));
             }
             clock.sleep(Duration::from_millis(
                 tools::WAIT_POLL_MS.min(limit - waited),
             ));
         }
     })
+}
+
+/// One look's limit: the wait's time left, at most a hop's.
+fn look_limit(limit_ms: u64, waited_ms: u64) -> Duration {
+    Duration::from_millis(limit_ms.saturating_sub(waited_ms)).min(HOP_LIMIT)
 }
 
 fn window_arg() -> Arg {
@@ -237,7 +266,8 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, backend
             Arg::new(ArgType::Str)
                 .required()
                 .help("a menu command id from commands"),
-        ),
+        )
+        .wait_flag(),
         open(backend),
     );
     api.register(
@@ -246,7 +276,8 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, backend
             "Closes a window {window} (not the main window).",
             WINDOW_TIMEOUT,
         )
-        .arg("window", window_arg()),
+        .arg("window", window_arg())
+        .wait_flag(),
         tool("window.close", Arc::clone(&program)),
     );
     api.register(
@@ -559,6 +590,7 @@ fn register_batch1(api: &ControlApi, program: &Arc<str>) {
         CallSpec::new(
             "Waits until a window shows an item or text, a popup, or a turned-on item, or an item is gone, or it stays still {window, item?, text?, popup?, enabled?, gone?, stable?, timeout_ms?}.",
         )
+        .waits()
         .timeout(WAIT_CALL_TIMEOUT)
         .arg("window", window_arg())
         .arg("item", opt_str("an objectName or shown text that shows"))
@@ -671,5 +703,61 @@ mod tests {
             .find(|c| c["name"] == "window.screenshot")
             .unwrap();
         assert!(shot["args"].get("item").is_some() && shot["args"].get("margin").is_some());
+    }
+
+    /// Fails on the old code (H2): `window.wait` was registered without `waits()` (it held
+    /// the one-call lock for up to 41 s) and each look waited a whole 10 s hop whatever time
+    /// was left.
+    #[test]
+    fn window_wait_is_a_waiting_call_with_looks_clipped_to_the_time_left() {
+        let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
+        register(&api, "Program", true, 0);
+        assert!(api.is_waiting_call("window.wait"));
+        // M18: window.open and window.close take `wait: true` (13 S64).
+        let help = api.calls_list();
+        for name in ["window.open", "window.close"] {
+            let call = help
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["name"] == name)
+                .unwrap();
+            assert!(call["args"].get("wait").is_some(), "{name}");
+        }
+        assert_eq!(look_limit(30_000, 0), HOP_LIMIT);
+        assert_eq!(look_limit(30_000, 29_900), Duration::from_millis(100));
+        assert_eq!(look_limit(500, 900), Duration::ZERO);
+    }
+
+    /// A main thread that keeps the jobs posted to it until the test runs them.
+    #[derive(Default)]
+    struct Later(Mutex<Vec<Box<dyn FnOnce() + Send>>>);
+
+    impl MainThread for Later {
+        fn is_main(&self) -> bool {
+            false
+        }
+
+        fn post(&self, job: Box<dyn FnOnce() + Send>) {
+            self.0.lock().unwrap().push(job);
+        }
+    }
+
+    /// Fails on the old code (S28): the posted job ran whenever the main thread got to it,
+    /// also after its caller had given up (a late export, a late write).
+    #[test]
+    fn a_hop_the_main_thread_had_not_started_is_dropped() {
+        let main = Later::default();
+        let ran = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let mark = Arc::clone(&ran);
+        let got = hop(&main, Duration::from_millis(20), move || {
+            mark.store(true, Ordering::SeqCst);
+        });
+        assert_eq!(got, Err(false));
+        let jobs: Vec<_> = main.0.lock().unwrap().drain(..).collect();
+        for job in jobs {
+            job();
+        }
+        assert!(!ran.load(Ordering::SeqCst));
     }
 }

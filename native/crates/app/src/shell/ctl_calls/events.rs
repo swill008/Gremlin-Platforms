@@ -2,11 +2,13 @@
 
 //! `events.tail` (13, control API batch 1): what happened in the program, numbered, for a
 //! script to follow. One owner: the ring here, filled by the notice hub's topics (every
-//! [`Topic`], by its Python signal name) and by `log.mark`. The marker idiom is `qt.log`'s
+//! [`Topic`], by its Python signal name: the QML signals and the program events of
+//! [`Topic::EVENTS`], 13 S62: the Run's starts and stops, devices plugged and unplugged,
+//! windows opened and closed, and the plugin events) and by `log.mark`. The marker idiom is `qt.log`'s
 //! (13 S54): each event has a number; `next` is the marker to pass back, `first` the oldest
 //! kept.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -94,9 +96,10 @@ impl Events {
         json!({"events": events, "next": next, "first": s.first})
     }
 
-    /// Follows every notice topic (on the sending thread, so the order is the senders').
+    /// Follows every notice topic and program event (on the sending thread, so the order is
+    /// the senders').
     pub(crate) fn follow(self: &Arc<Self>, hub: &Arc<dyn NoticeHub>) {
-        for topic in Topic::ALL {
+        for topic in Topic::ALL.into_iter().chain(Topic::EVENTS) {
             let ring = Arc::downgrade(self);
             let _id = hub.subscribe(
                 topic,
@@ -123,6 +126,87 @@ fn notice_data(notice: &Notice) -> Value {
         }
         Notice::ShowError { message, details } => json!({"message": message, "details": details}),
         Notice::ShowNotification { title, text } => json!({"title": title, "text": text}),
+        Notice::Event { data, .. } => {
+            serde_json::from_str(data).unwrap_or_else(|_| Value::String(data.clone()))
+        }
+    }
+}
+
+/// Sends a program event (13 S62) on the hub: `data` is its JSON object.
+pub(crate) fn send_event(hub: &dyn NoticeHub, topic: Topic, data: &Value) {
+    hub.send(
+        Notice::Event {
+            topic,
+            data: data.to_string(),
+        },
+        gremlin_core::notices::Origin::Rust,
+    );
+}
+
+/// Devices plugged and unplugged (13 S62): each device-list change is compared with the
+/// list before it.
+pub(crate) struct DeviceWatch {
+    /// guid to name.
+    known: Mutex<BTreeMap<String, String>>,
+}
+
+impl DeviceWatch {
+    pub(crate) fn new(now: Vec<(String, String)>) -> Self {
+        Self {
+            known: Mutex::new(now.into_iter().collect()),
+        }
+    }
+
+    /// Sends `devicePlugged` / `deviceUnplugged` `{guid, name}` for what changed since the
+    /// last list (no lock held while sending).
+    pub(crate) fn changed(&self, hub: &dyn NoticeHub, now: Vec<(String, String)>) {
+        let now: BTreeMap<String, String> = now.into_iter().collect();
+        let before = std::mem::replace(&mut *lock(&self.known), now.clone());
+        for (guid, name) in &before {
+            if !now.contains_key(guid) {
+                send_event(
+                    hub,
+                    Topic::DeviceUnplugged,
+                    &json!({"guid": guid, "name": name}),
+                );
+            }
+        }
+        for (guid, name) in &now {
+            if !before.contains_key(guid) {
+                send_event(
+                    hub,
+                    Topic::DevicePlugged,
+                    &json!({"guid": guid, "name": name}),
+                );
+            }
+        }
+    }
+}
+
+/// Windows opened and closed (13 S62): each look at the shown windows is compared with the
+/// one before it.
+#[derive(Default)]
+pub(crate) struct WindowWatch {
+    /// The shown windows: address to title.
+    shown: Mutex<BTreeMap<usize, String>>,
+}
+
+impl WindowWatch {
+    /// Sends `windowOpened` / `windowClosed` `{title}` for the windows shown now (address,
+    /// title) against the last look (no lock held while sending).
+    pub(crate) fn look(&self, hub: &dyn NoticeHub, now: Vec<(usize, String)>) {
+        let now: BTreeMap<usize, String> = now.into_iter().collect();
+        let before = std::mem::replace(&mut *lock(&self.shown), now.clone());
+        for (ptr, title) in &before {
+            if !now.contains_key(ptr) {
+                send_event(hub, Topic::WindowClosed, &json!({ "title": title }));
+            }
+        }
+        for (ptr, title) in &now {
+            if !before.contains_key(ptr) {
+                send_event(hub, Topic::WindowOpened, &json!({ "title": title }));
+            }
+        }
     }
 }
 
@@ -195,6 +279,66 @@ mod tests {
         assert_eq!(
             notice_data(&Notice::GoToBinding(r#"{"mode": "m"}"#.into())),
             json!({"mode": "m"})
+        );
+    }
+
+    // Fails on the old code (S62): the ring followed only the QML signals' topics, so the
+    // Run's starts and stops, devices, windows and the plugin events never reached it.
+    #[test]
+    fn the_ring_keeps_the_program_events() {
+        use gremlin_core::notices::hub::Hub;
+        use gremlin_core::notices::MainThread;
+        struct Here;
+        impl MainThread for Here {
+            fn is_main(&self) -> bool {
+                true
+            }
+            fn post(&self, job: Box<dyn FnOnce() + Send>) {
+                job();
+            }
+        }
+        let hub: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::new(Here)));
+        let ring = Events::new(Arc::new(SystemClock), 100);
+        ring.follow(&hub);
+        for topic in Topic::EVENTS {
+            send_event(hub.as_ref(), topic, &json!({"id": topic.python_name()}));
+        }
+        let got = ring.since(0, None, 100);
+        let kinds: Vec<&str> = got["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["kind"].as_str().unwrap())
+            .collect();
+        let wanted: Vec<&str> = Topic::EVENTS.iter().map(|t| t.python_name()).collect();
+        assert_eq!(kinds, wanted);
+        assert_eq!(got["events"][0]["data"], json!({"id": "runStarted"}));
+        // Devices and windows: only what changed is told.
+        let devices = DeviceWatch::new(vec![("A".into(), "Stick".into())]);
+        devices.changed(hub.as_ref(), vec![("B".into(), "Pedals".into())]);
+        let windows = WindowWatch::default();
+        windows.look(hub.as_ref(), vec![(1, "Main".into())]);
+        windows.look(
+            hub.as_ref(),
+            vec![(1, "Main".into()), (2, "History".into())],
+        );
+        windows.look(hub.as_ref(), vec![(1, "Main".into())]);
+        let after = got["next"].as_u64().unwrap() as usize;
+        let more: Vec<Value> = ring.since(after, None, 100)["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| json!([e["kind"], e["data"]]))
+            .collect();
+        assert_eq!(
+            more,
+            vec![
+                json!(["deviceUnplugged", {"guid": "A", "name": "Stick"}]),
+                json!(["devicePlugged", {"guid": "B", "name": "Pedals"}]),
+                json!(["windowOpened", {"title": "Main"}]),
+                json!(["windowOpened", {"title": "History"}]),
+                json!(["windowClosed", {"title": "History"}]),
+            ]
         );
     }
 }

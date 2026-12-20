@@ -463,3 +463,28 @@ fn every_start_and_stop_tells_the_run_watch() {
     let _ = w.heard();
     assert_eq!(w.run_changes.load(SeqCst), 2);
 }
+
+/// The control API's event feed hears every Run start and stop (13 S62). The old code sent
+/// no `runStarted` / `runStopped` notice, so `events.tail` never showed a Run.
+#[test]
+fn every_start_and_stop_is_a_program_event() {
+    use gremlin_core::notices::{Delivery, Notice, Topic};
+    let w = World::new("run-events");
+    let heard = Arc::new(Mutex::new(Vec::new()));
+    for topic in [Topic::RunStarted, Topic::RunStopped] {
+        let heard = Arc::clone(&heard);
+        let _ = w.notices.subscribe(
+            topic,
+            Delivery::Direct,
+            Arc::new(move |notice: &Notice| {
+                heard.lock().unwrap().push(notice.topic().python_name());
+            }),
+        );
+    }
+    w.host.host.open_new();
+    w.start("Default").unwrap();
+    let _ = w.heard();
+    w.run.input_call(&InputCommand::Stop).unwrap();
+    let _ = w.heard();
+    assert_eq!(*heard.lock().unwrap(), ["runStarted", "runStopped"]);
+}

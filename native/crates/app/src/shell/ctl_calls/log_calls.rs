@@ -5,18 +5,68 @@
 //! their own).
 //!
 //! A marker is a byte offset into the log file: `log.mark` gives the file's length before it
-//! writes its line, so `log.since {after: mark}` starts with that line. A file shorter than
-//! the marker was started again (rotated): reading starts at its beginning and the answer says
-//! `rotated: true`.
+//! writes its line, so `log.since {after: mark}` starts with that line. The program remembers
+//! which file (by the file's identity, not its name) each marker it handed out was in
+//! ([`Markers`], M12): when the log was rotated since (the old file renamed `<name>.1`, a new
+//! one started), the answer gives the old file's lines after the marker, then the new file's
+//! from its beginning, and says `rotated: true`. A marker the program didn't hand out falls
+//! back to the size: a file shorter than the marker was started again.
 
+use std::collections::VecDeque;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+
+use gremlin_core::sync::lock;
 
 use serde_json::{json, Map, Value};
 
 /// The most bytes one `log.since` reads.
 const READ_MAX: u64 = 4 * 1024 * 1024;
+
+/// The most markers remembered with their file (the oldest are forgotten first).
+const MARKERS_KEPT: usize = 512;
+
+/// A file's identity (`st_ino`, `st_dev`): a rotated log keeps its identity under its new
+/// name, the new file under the old name has another.
+type Identity = (u128, u64);
+
+fn identity(path: &Path) -> Option<Identity> {
+    gremlin_os_win::file_identity::file_identity(path)
+}
+
+/// The file each marker handed out (by `log.mark` or a `log.since` answer's `next`) was in.
+#[derive(Default)]
+pub(crate) struct Markers(Mutex<VecDeque<(PathBuf, u64, Identity)>>);
+
+impl Markers {
+    fn note(&self, path: &Path, marker: u64, id: Option<Identity>) {
+        let Some(id) = id else {
+            return;
+        };
+        let mut kept = lock(&self.0);
+        kept.push_back((path.to_path_buf(), marker, id));
+        while kept.len() > MARKERS_KEPT {
+            kept.pop_front();
+        }
+    }
+
+    fn file_of(&self, path: &Path, marker: u64) -> Option<Identity> {
+        lock(&self.0)
+            .iter()
+            .rev()
+            .find(|(p, m, _)| p == path && *m == marker)
+            .map(|(_, _, id)| *id)
+    }
+}
+
+/// `<path>.1`: where a rotation moves the log (`log_file`'s `numbered`).
+fn rotated_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(".1");
+    PathBuf::from(name)
+}
 
 /// The system log's level names that count as errors.
 const ERROR_LEVELS: [&str; 2] = ["ERROR", "CRITICAL"];
@@ -41,9 +91,10 @@ pub(crate) fn is_error(line: &str) -> bool {
 }
 
 /// `log.mark {text?}`: one line in the system log, and the marker before it.
-pub(crate) fn mark(dir: &Path, count: &AtomicU64, text: &str) -> Value {
+pub(crate) fn mark(dir: &Path, count: &AtomicU64, markers: &Markers, text: &str) -> Value {
     let path = log_path(dir, "system");
     let offset = std::fs::metadata(&path).map_or(0, |m| m.len());
+    markers.note(&path, offset, identity(&path));
     let n = count.fetch_add(1, Ordering::SeqCst) + 1;
     if text.is_empty() {
         ::log::warn!(target: "system", "API: mark {n}");
@@ -53,24 +104,23 @@ pub(crate) fn mark(dir: &Path, count: &AtomicU64, text: &str) -> Value {
     json!({"mark": offset, "n": n, "file": path.display().to_string()})
 }
 
-/// `log.since`: the whole lines written after byte `after` (at most `max_lines`), those
-/// holding `contains` when given; `next` is the marker after the last line read.
-pub(crate) fn since(path: &Path, after: u64, contains: &str, max_lines: usize) -> Value {
-    let file = path.display().to_string();
-    let empty = |next: u64, rotated: bool| json!({"file": file, "lines": [], "next": next, "rotated": rotated, "more": false});
-    let Ok(mut handle) = std::fs::File::open(path) else {
-        return empty(0, false);
-    };
-    let size = handle.metadata().map_or(0, |m| m.len());
-    let rotated = size < after;
-    let start = if rotated { 0 } else { after };
-    if handle.seek(SeekFrom::Start(start)).is_err() {
-        return empty(start, rotated);
-    }
+/// What one read of a log file gave.
+struct Chunk {
+    lines: Vec<Value>,
+    /// The whole lines read (filtered or not).
+    counted: usize,
+    /// The marker after the last whole line read.
+    next: u64,
+    more: bool,
+}
+
+/// The whole lines of `path` from byte `start` on, at most `max_lines` (counted whether
+/// `contains` keeps them or not); None when the file can't be read.
+fn read_from(path: &Path, start: u64, contains: &str, max_lines: usize) -> Option<Chunk> {
+    let mut handle = std::fs::File::open(path).ok()?;
+    handle.seek(SeekFrom::Start(start)).ok()?;
     let mut bytes = Vec::new();
-    if handle.take(READ_MAX).read_to_end(&mut bytes).is_err() {
-        return empty(start, rotated);
-    }
+    handle.take(READ_MAX).read_to_end(&mut bytes).ok()?;
     let mut lines = Vec::new();
     let mut used = 0usize;
     let mut more = false;
@@ -92,23 +142,88 @@ pub(crate) fn since(path: &Path, after: u64, contains: &str, max_lines: usize) -
     if !more && (bytes.len() as u64) >= READ_MAX && used < bytes.len() {
         more = true;
     }
-    json!({
-        "file": file,
-        "lines": lines,
-        "next": start + used as u64,
-        "rotated": rotated,
-        "more": more,
+    Some(Chunk {
+        lines,
+        counted,
+        next: start + used as u64,
+        more,
     })
 }
 
-/// `log {which: "errors"}`: the last `count` error lines of the system log, from its last
-/// `scan` lines, and Qt's own last messages (QML warnings and errors, `qt.log`).
-pub(crate) fn errors(system_tail: Vec<String>, qt_lines: Vec<String>, count: usize) -> Value {
+/// `log.since`: the whole lines written after byte `after` (at most `max_lines`), those
+/// holding `contains` when given; `next` is the marker after the last line read. A log
+/// rotated since the marker was handed out gives the old file's last lines first (M12).
+pub(crate) fn since(
+    markers: &Markers,
+    path: &Path,
+    after: u64,
+    contains: &str,
+    max_lines: usize,
+) -> Value {
+    let file = path.display().to_string();
+    let empty = |next: u64, rotated: bool| json!({"file": file, "lines": [], "next": next, "rotated": rotated, "more": false});
+    let now = identity(path);
+    let size = match std::fs::metadata(path) {
+        Ok(meta) => meta.len(),
+        Err(_) => return empty(0, false),
+    };
+    let was = markers.file_of(path, after);
+    let rotated = match (was, now) {
+        // Another file, or the same file started again (shorter than the marker).
+        (Some(was), Some(now)) => was != now || size < after,
+        _ => size < after,
+    };
+    let mut lines = Vec::new();
+    let mut left = max_lines;
+    let mut more = false;
+    // The rotated file's lines after the marker, when it is the file the marker was in.
+    if rotated {
+        let old = rotated_path(path);
+        if was.is_some() && identity(&old) == was {
+            if let Some(read) = read_from(&old, after, contains, left) {
+                left -= read.counted;
+                more = read.more;
+                lines = read.lines;
+            }
+        }
+    }
+    let start = if rotated { 0 } else { after };
+    let Some(read) = read_from(path, start, contains, left) else {
+        return empty(start, rotated);
+    };
+    lines.extend(read.lines);
+    let next = read.next;
+    markers.note(path, next, now);
+    json!({
+        "file": file,
+        "lines": lines,
+        "next": next,
+        "rotated": rotated,
+        "more": more || read.more,
+    })
+}
+
+/// `log {which: "errors"}` (13 S65): the last `count` error lines of the system log, from
+/// its last `scan` lines; Qt's own last messages (QML warnings and errors, `qt.log`) with the
+/// `qt.log` marker after them (`next`, for `qt.log {after}`); and the Health count (S3; null
+/// before Health is up).
+pub(crate) fn errors(
+    system_tail: Vec<String>,
+    qt_lines: Vec<String>,
+    qt_next: usize,
+    health: Option<i32>,
+    count: usize,
+) -> Value {
     let mut found: Vec<String> = system_tail.into_iter().filter(|l| is_error(l)).collect();
     let skip = found.len().saturating_sub(count);
     let found = found.split_off(skip);
     let skip_qt = qt_lines.len().saturating_sub(count);
-    json!({"lines": found, "qt": qt_lines[skip_qt..].to_vec()})
+    json!({
+        "lines": found,
+        "qt": qt_lines[skip_qt..].to_vec(),
+        "next": qt_next,
+        "health": health,
+    })
 }
 
 /// The checked arguments' text value, "" when not given.
@@ -134,6 +249,8 @@ mod tests {
         let dir = temp("since");
         let path = dir.join("system.log");
         std::fs::write(&path, "one\r\ntwo\nthr").unwrap();
+        let markers = Markers::default();
+        let since = |path: &Path, after, contains, max| since(&markers, path, after, contains, max);
         let got = since(&path, 0, "", 100);
         assert_eq!(got["lines"], json!(["one", "two"]));
         let next = got["next"].as_u64().unwrap();
@@ -171,12 +288,19 @@ mod tests {
             "2026-12-19 20:10:00,003    WARNING API: state -> ok".to_owned(),
             "2026-12-19 20:10:00,004   CRITICAL worse".to_owned(),
         ];
-        let got = errors(tail, vec!["q1".into(), "q2".into()], 1);
+        let got = errors(tail, vec!["q1".into(), "q2".into()], 2, Some(3), 1);
         assert_eq!(
             got["lines"],
             json!(["2026-12-19 20:10:00,004   CRITICAL worse"])
         );
         assert_eq!(got["qt"], json!(["q2"]));
+        // S65: the qt.log marker and the Health count (old code: neither key).
+        assert_eq!(got["next"], 2);
+        assert_eq!(got["health"], 3);
+        assert_eq!(
+            errors(Vec::new(), Vec::new(), 0, None, 1)["health"],
+            Value::Null
+        );
         assert_eq!(
             level_of("2026-12-19 20:10:00,002      ERROR x"),
             Some("ERROR")
@@ -189,10 +313,38 @@ mod tests {
         let dir = temp("mark");
         std::fs::write(dir.join("system.log"), "abc\n").unwrap();
         let count = AtomicU64::new(0);
-        let got = mark(&dir, &count, "here");
+        let markers = Markers::default();
+        let got = mark(&dir, &count, &markers, "here");
         assert_eq!(got["mark"], 4);
         assert_eq!(got["n"], 1);
-        assert_eq!(mark(&dir, &count, "")["n"], 2);
+        assert_eq!(mark(&dir, &count, &markers, "")["n"], 2);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    // Fails on the old code (M12): rotation was found by size only, so a new file that had
+    // already grown past the marker was read from the marker on (a cut line, the start of
+    // the new file and the old file's tail all lost) and `rotated` said false.
+    #[test]
+    fn a_rotation_is_found_by_the_file_and_the_old_tail_comes_first() {
+        let dir = temp("rotate");
+        let path = dir.join("system.log");
+        std::fs::write(&path, "a1\na2\n").unwrap();
+        let markers = Markers::default();
+        let first = since(&markers, &path, 0, "", 100);
+        let next = first["next"].as_u64().unwrap();
+        assert_eq!(next, 6);
+        // More lines, then the log rotates and the new file grows past the marker.
+        std::fs::write(&path, "a1\na2\na3\n").unwrap();
+        std::fs::rename(&path, rotated_path(&path)).unwrap();
+        std::fs::write(&path, "b1-long-line\nb2\n").unwrap();
+        let got = since(&markers, &path, next, "", 100);
+        assert_eq!(got["rotated"], true, "{got}");
+        assert_eq!(got["lines"], json!(["a3", "b1-long-line", "b2"]));
+        assert_eq!(got["next"], 16);
+        // The marker it gave continues in the new file.
+        let got = since(&markers, &path, 16, "", 100);
+        assert_eq!(got["rotated"], false);
+        assert_eq!(got["lines"], json!([]));
         let _ = std::fs::remove_dir_all(dir);
     }
 }

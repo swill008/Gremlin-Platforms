@@ -117,7 +117,9 @@ pub(crate) fn until(api: &ControlApi, args: &Map<String, Value>) -> Result<Value
     let wait = limit(api, seconds(args, DEFAULT_WAIT));
     let mut polls = 0u64;
     loop {
-        let answer = api.poll(what, call_args.as_ref());
+        // Each poll keeps to the wait's own time left, not the 30 s call limit.
+        let left = wait.saturating_sub(clock.monotonic().saturating_sub(start));
+        let answer = api.poll(what, call_args.as_ref(), left);
         polls += 1;
         let last = if answer["ok"] == Value::Bool(true) {
             let found = at_path(&answer["result"], field);

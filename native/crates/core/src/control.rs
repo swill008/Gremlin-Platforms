@@ -6,7 +6,7 @@
 //! (spec 13 S9, S12, S24-S31); the pipe is served by the app. Held to
 //! `test/golden_files/control_answers.json`.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Condvar, Mutex};
@@ -242,11 +242,17 @@ pub type MainRunner = Box<
 >;
 
 /// What a declared `wait: true` runs after its call (`wait.idle`'s rules): bounded by the time
-/// given, real time; its answer (`true` when settled) goes in the call's result as `idle`.
+/// given, real time; its answer (`true` when settled) goes in the call's result as `settled`
+/// (13 S64).
 pub type IdleWaiter = Arc<dyn Fn(Duration) -> Result<Value, CallError> + Send + Sync>;
 
 /// The argument a call declares with [`CallSpec::wait_flag`].
 pub const WAIT_ARG: &str = "wait";
+/// The key a `wait: true` adds to the call's result (13 S64): `false` when the wait ran out.
+pub const SETTLED_KEY: &str = "settled";
+
+/// Work a call leaves for after its answer has been written (`program.exit`'s quit, 13 S61).
+pub type AfterJob = Box<dyn FnOnce() + Send>;
 
 struct Call {
     handler: Handler,
@@ -256,6 +262,7 @@ struct Call {
     args: Vec<(String, Arg)>,
     waits: bool,
     wait_flag: bool,
+    ends_program: bool,
 }
 
 /// What `register` takes besides the name and handler.
@@ -271,6 +278,8 @@ pub struct CallSpec {
     pub reads: bool,
     /// The call takes `wait: true` (S-wait flag): after it, the program settles (`wait.idle`).
     pub wait_flag: bool,
+    /// The call ends the program (`program.exit`): inside `api.batch` only as the last call.
+    pub ends_program: bool,
 }
 
 impl CallSpec {
@@ -283,6 +292,7 @@ impl CallSpec {
             waits: false,
             reads: false,
             wait_flag: false,
+            ends_program: false,
         }
     }
 
@@ -305,7 +315,7 @@ impl CallSpec {
     }
 
     /// Declares the optional `wait` argument: `wait: true` settles the program after the call
-    /// (the idle waiter, without the one-call lock) and adds `idle` to an object result.
+    /// (the idle waiter, without the one-call lock) and adds `settled` to the result (13 S64).
     pub fn wait_flag(mut self) -> Self {
         self.wait_flag = true;
         self.args.push((
@@ -313,6 +323,13 @@ impl CallSpec {
             Arg::new(ArgType::Bool)
                 .help("true: answer once the program has settled after the call (wait.idle)."),
         ));
+        self
+    }
+
+    /// The call ends the program: `api.batch` takes it only as its last call (M11), so no
+    /// call is left to run after the quit has started.
+    pub fn ends_program(mut self) -> Self {
+        self.ends_program = true;
         self
     }
 
@@ -334,6 +351,12 @@ thread_local! {
     static HOLDING: Cell<bool> = const { Cell::new(false) };
     // A batch is running on this thread (a batch inside it is refused).
     static IN_BATCH: Cell<bool> = const { Cell::new(false) };
+    // How deep this thread is in `dispatch` (a batch's calls are one deeper).
+    static DEPTH: Cell<u32> = const { Cell::new(0) };
+    // This thread is answering a served request: the after-answer work waits for `answered`.
+    static SERVING: Cell<bool> = const { Cell::new(false) };
+    // The after-answer work of the answer this thread is giving.
+    static AFTER: RefCell<Vec<AfterJob>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The control API's calls and the way they run.
@@ -343,9 +366,13 @@ pub struct ControlApi {
     freed: Condvar,
     clock: Arc<dyn Clock>,
     allowed: Box<dyn Fn() -> bool + Send + Sync>,
-    main_runner: Mutex<Option<MainRunner>>,
+    // Shared so a call takes a copy and lets the lock go before it waits (H3).
+    main_runner: Mutex<Option<Arc<MainRunner>>>,
     reads: Mutex<BTreeSet<String>>,
     idle_waiter: Mutex<Option<IdleWaiter>>,
+    // After-answer work a handler left (it may run on the main thread); the call's own thread
+    // takes it while it still holds the one-call lock.
+    after: Mutex<Vec<AfterJob>>,
 }
 
 impl ControlApi {
@@ -364,6 +391,7 @@ impl ControlApi {
             main_runner: Mutex::new(None),
             reads: Mutex::new(BTreeSet::new()),
             idle_waiter: Mutex::new(None),
+            after: Mutex::new(Vec::new()),
         });
         let version = program_version.to_string();
         api.register(
@@ -387,7 +415,7 @@ impl ControlApi {
 
     /// Sets how main-thread calls run (without one they run on the calling thread).
     pub fn set_main_runner(&self, runner: MainRunner) {
-        *lock(&self.main_runner) = Some(runner);
+        *lock(&self.main_runner) = Some(Arc::new(runner));
     }
 
     /// Sets what a call's `wait: true` runs after it (`wait.idle`'s rules).
@@ -418,6 +446,7 @@ impl ControlApi {
             args: spec.args,
             waits: spec.waits,
             wait_flag: spec.wait_flag,
+            ends_program: spec.ends_program,
         };
         lock(&self.calls).insert(name.to_string(), Arc::new(call));
     }
@@ -436,7 +465,11 @@ impl ControlApi {
 
     /// Whether `name` is a registered read-only call.
     pub fn is_read(&self, name: &str) -> bool {
-        lock(&self.reads).contains(name) && lock(&self.calls).contains_key(name)
+        // One lock at a time: `mark_reads` takes `calls` then `reads`, so holding `reads`
+        // while taking `calls` here could deadlock against it.
+        let read = lock(&self.reads).contains(name);
+        let known = lock(&self.calls).contains_key(name);
+        read && known
     }
 
     /// Whether `name` is a registered call.
@@ -482,12 +515,32 @@ impl ControlApi {
 
     /// One call as [`dispatch`](Self::dispatch) runs it, without its log line: what a waiting
     /// call (`wait.until`) polls with. The switch, the argument check and the one-call lock
-    /// apply as for any call.
-    pub fn poll(&self, call: &str, args: Option<&Value>) -> Value {
-        self.dispatch_logged(call, args, false)
+    /// apply as for any call; the poll keeps to `limit` (the wait's own time left), not only
+    /// to the polled call's own limit.
+    pub fn poll(&self, call: &str, args: Option<&Value>, limit: Duration) -> Value {
+        let outer = DEADLINE.with(Cell::get);
+        let bound = self.clock.monotonic() + limit;
+        DEADLINE.with(|d| d.set(Some(outer.map_or(bound, |o| o.min(bound)))));
+        let reply = self.dispatch_logged(call, args, false);
+        DEADLINE.with(|d| d.set(outer));
+        reply
     }
 
     fn dispatch_logged(&self, call: &str, args: Option<&Value>, logged: bool) -> Value {
+        DEPTH.with(|d| d.set(d.get() + 1));
+        let reply = self.dispatch_inner(call, args, logged);
+        let depth = DEPTH.with(|d| {
+            d.set(d.get().saturating_sub(1));
+            d.get()
+        });
+        // Not served (a caller in the program): the answer is in the caller's hands now.
+        if depth == 0 && !SERVING.with(Cell::get) {
+            run_after_answer();
+        }
+        reply
+    }
+
+    fn dispatch_inner(&self, call: &str, args: Option<&Value>, logged: bool) -> Value {
         let empty = Value::Object(Map::new());
         let args = match args {
             None | Some(Value::Null) => &empty,
@@ -548,6 +601,11 @@ impl ControlApi {
             work()
         };
         DEADLINE.with(|d| d.set(outer));
+        if HOLDING.with(Cell::get) {
+            // Under the one-call lock the after-answer work is this call's (M11).
+            let jobs = std::mem::take(&mut *lock(&self.after));
+            AFTER.with(|a| a.borrow_mut().extend(jobs));
+        }
         if take && HOLDING.with(Cell::get) {
             HOLDING.with(|h| h.set(false));
             self.release();
@@ -571,8 +629,10 @@ impl ControlApi {
         deadline: Duration,
     ) -> Result<Value, CallError> {
         if entry.main_thread {
-            let runner = lock(&self.main_runner);
-            if let Some(runner) = runner.as_ref() {
+            // A copy of the runner: its lock is let go before the wait (H3), so another
+            // caller's main-thread hop (`program.ping`) never queues behind this one.
+            let runner = lock(&self.main_runner).clone();
+            if let Some(runner) = runner {
                 let left = deadline.saturating_sub(self.clock.monotonic());
                 return runner(name, entry.handler.clone(), checked.clone(), left);
             }
@@ -581,7 +641,9 @@ impl ControlApi {
     }
 
     /// `wait: true` on a call that declares it: the idle waiter runs with the one-call lock let
-    /// go, bounded by the call's time left; its answer is the result's `idle`.
+    /// go, bounded by the call's time left; its answer is the result's `settled` (13 S64). A
+    /// result that isn't an object comes back as `{result, settled}`, so the wait's outcome is
+    /// never lost.
     fn wait_after(
         &self,
         entry: &Call,
@@ -592,22 +654,25 @@ impl ControlApi {
             return Ok(result);
         }
         let waiter = lock(&self.idle_waiter).clone();
-        let idle = match waiter {
+        let settled = match waiter {
             None => Value::Bool(false),
             // The call itself was done: a program that didn't settle in time answers
-            // `idle: false`, not an error.
+            // `settled: false`, not an error.
             Some(waiter) => {
                 let left = self.time_left(DEFAULT_TIMEOUT);
                 self.unlocked(|| waiter(left)).unwrap_or(Value::Bool(false))
             }
         };
-        Ok(match result {
-            Value::Object(mut map) => {
-                map.insert("idle".into(), idle);
-                Value::Object(map)
+        let mut map = match result {
+            Value::Object(map) => map,
+            other => {
+                let mut map = Map::new();
+                map.insert("result".into(), other);
+                map
             }
-            other => other,
-        })
+        };
+        map.insert(SETTLED_KEY.into(), settled);
+        Ok(Value::Object(map))
     }
 
     /// Runs `f` with the one-call lock let go when this thread holds it (1a: a call that waits
@@ -636,13 +701,11 @@ impl ControlApi {
         args: Map<String, Value>,
         limit: Duration,
     ) -> Result<Value, CallError> {
-        let runner = lock(&self.main_runner);
-        match runner.as_ref() {
+        // A copy of the runner, its lock let go before the wait (H3).
+        let runner = lock(&self.main_runner).clone();
+        match runner {
             Some(runner) => runner(name, handler, args, limit),
-            None => {
-                drop(runner);
-                handler(&args)
-            }
+            None => handler(&args),
         }
     }
 
@@ -679,6 +742,15 @@ impl ControlApi {
                 ));
             }
             requests.push((call.to_string(), item.get("args").cloned()));
+        }
+        // A call that ends the program only as the last one (M11): nothing is left to run
+        // once the quit has started.
+        let ends = |call: &str| lock(&self.calls).get(call).is_some_and(|c| c.ends_program);
+        if let Some((call, _)) = requests.iter().rev().skip(1).find(|(call, _)| ends(call)) {
+            return Err(CallError::new(
+                format!("{BATCH_CALL}: {call} can only be the last call."),
+                Code::BadArgs,
+            ));
         }
         if IN_BATCH.with(Cell::get) {
             return Err(CallError::new(
@@ -730,15 +802,37 @@ impl ControlApi {
         self.freed.notify_one();
     }
 
-    /// One request (a frame's JSON object) to its answer.
+    /// One request (a frame's JSON object) to its answer. The server calls
+    /// [`answered`](Self::answered) once it has written the answer (or failed to): the work a
+    /// call left for after its answer (`program.exit`'s quit) runs then.
     pub fn handle_request(&self, request: &Value) -> Value {
-        match request.get("call").and_then(Value::as_str) {
+        let stale = AFTER.with(|a| std::mem::take(&mut *a.borrow_mut()));
+        if !stale.is_empty() {
+            ::log::warn!(target: "system", "API: work left after an unwritten answer was dropped");
+        }
+        SERVING.with(|s| s.set(true));
+        let reply = match request.get("call").and_then(Value::as_str) {
             Some(call) if request.is_object() => self.dispatch(call, request.get("args")),
             _ => error_answer(
                 "A request is {\"call\": name, \"args\": {}}.",
                 Code::BadArgs,
             ),
-        }
+        };
+        SERVING.with(|s| s.set(false));
+        reply
+    }
+
+    /// The answer [`handle_request`](Self::handle_request) gave was written (or couldn't be):
+    /// runs the work its call left for after the answer, on this thread.
+    pub fn answered(&self) {
+        run_after_answer();
+    }
+
+    /// Leaves `job` to run once the running call's answer has been written (13 S61: the
+    /// reply is sent before the quit starts). Called from a handler, on any thread; a call
+    /// made from inside the program runs it as soon as its answer is back with the caller.
+    pub fn after_answer(&self, job: AfterJob) {
+        lock(&self.after).push(job);
     }
 
     /// One request's UTF-8 JSON to its answer's, size checked as the pipe checks a frame.
@@ -757,6 +851,14 @@ impl ControlApi {
         };
         // `json.dumps(reply, ensure_ascii=False)`.
         crate::pyjson::dumps(&reply, &crate::pyjson::Style::DEFAULT.utf8()).into_bytes()
+    }
+}
+
+/// Runs this thread's after-answer work.
+fn run_after_answer() {
+    let jobs = AFTER.with(|a| std::mem::take(&mut *a.borrow_mut()));
+    for job in jobs {
+        job();
     }
 }
 
@@ -1481,7 +1583,7 @@ mod tests {
             Ok(Value::Bool(true))
         }));
         let got = api.dispatch("t.act", Some(&json!({"wait": true})));
-        assert_eq!(got["result"], json!({"done": true, "idle": true}));
+        assert_eq!(got["result"], json!({"done": true, "settled": true}));
         assert_eq!(*lock(&waited), 1);
         let got = api.dispatch("t.act", None);
         assert_eq!(got["result"], json!({"done": true}));
@@ -1510,7 +1612,7 @@ mod tests {
         assert!(api.is_read("t.text"));
         assert!(!api.is_read("no.such"));
         assert!(api.has_call("t.text") && !api.has_call("no.such"));
-        assert_eq!(api.poll("t.read", None)["result"], 7);
+        assert_eq!(api.poll("t.read", None, DEFAULT_TIMEOUT)["result"], 7);
         // A call registered again without `reads` is no longer one.
         api.register(
             "t.read",
@@ -1521,7 +1623,10 @@ mod tests {
         let off = Arc::new(Mutex::new(true));
         let gated = build(off.clone(), "v");
         *lock(&off) = false;
-        assert_eq!(gated.poll("t.text", None)["code"], "refused");
+        assert_eq!(
+            gated.poll("t.text", None, DEFAULT_TIMEOUT)["code"],
+            "refused"
+        );
     }
 
     #[test]
@@ -1530,6 +1635,137 @@ mod tests {
             assert_eq!(Code::from_text(code.as_str()), code);
         }
         assert_eq!(Code::from_text("bogus"), Code::Failed);
+    }
+
+    // Fails on the old code (H3): the runner's lock was held for the whole main-thread wait,
+    // so a second caller's `on_main` hop (`program.ping`) waited for the first call to end:
+    // the first call's gate timed out and it answered "stuck".
+    #[test]
+    fn a_main_thread_wait_does_not_hold_the_runner() {
+        let api = build(Arc::new(Mutex::new(true)), "v");
+        let entered = Arc::new(crate::sync::Event::new());
+        let pinged = Arc::new(crate::sync::Event::new());
+        let (inside, heard) = (entered.clone(), pinged.clone());
+        api.set_main_runner(Box::new(move |name, handler, args, _left| {
+            if name == "t.frozen" {
+                // The window thread is frozen until the other caller's hop got through.
+                inside.set();
+                if !heard.wait_timeout(Duration::from_secs(3)) {
+                    return Ok(json!("stuck"));
+                }
+            }
+            handler(&args)
+        }));
+        api.register(
+            "t.frozen",
+            CallSpec::new("Main thread.").main_thread(),
+            Arc::new(|_| Ok(json!("done"))),
+        );
+        let answer = in_background(&api, "t.frozen", json!({}));
+        assert!(entered.wait_timeout(Duration::from_secs(5)));
+        let ping = api.on_main(
+            "t.ping",
+            Arc::new(|_| Ok(json!("pong"))),
+            Map::new(),
+            Duration::from_secs(1),
+        );
+        assert_eq!(ping.unwrap(), "pong");
+        pinged.set();
+        let first = answer.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(first["result"], "done");
+    }
+
+    fn with_exit(api: &Arc<ControlApi>, quits: &Arc<Mutex<u32>>) {
+        let (weak, count) = (Arc::downgrade(api), quits.clone());
+        api.register(
+            "t.exit",
+            CallSpec::new("Ends the program.").ends_program(),
+            Arc::new(move |_| {
+                let count = count.clone();
+                weak.upgrade().unwrap().after_answer(Box::new(move || {
+                    *lock(&count) += 1;
+                }));
+                Ok(json!({"exiting": true}))
+            }),
+        );
+    }
+
+    // Fails on the old code (M11): `ends_program`, `after_answer` and `answered` didn't exist;
+    // the quit ran on a fixed timer, so a batch's answer could be lost, and an exit in the
+    // middle of a batch let the later calls run while the program was quitting.
+    #[test]
+    fn an_exit_runs_after_its_answer_and_only_last_in_a_batch() {
+        let api = build(Arc::new(Mutex::new(true)), "v");
+        with_batch(&api);
+        let quits = Arc::new(Mutex::new(0));
+        with_exit(&api, &quits);
+        // Served: nothing runs until the server says the answer was written.
+        let got = api.handle_request(&json!({"call": "t.exit"}));
+        assert_eq!(got["result"]["exiting"], true);
+        assert_eq!(*lock(&quits), 0);
+        api.answered();
+        assert_eq!(*lock(&quits), 1);
+        // A caller inside the program: after its answer is back.
+        api.dispatch("t.exit", None);
+        assert_eq!(*lock(&quits), 2);
+        // In a batch: only as the last call, and the quit waits for the batch's answer.
+        let early = json!([{"call": "t.exit"}, {"call": "t.text"}]);
+        let got = api.handle_request(&json!({"call": BATCH_CALL, "args": {"calls": early}}));
+        assert_eq!(got["code"], "bad_args", "{got}");
+        api.answered();
+        assert_eq!(*lock(&quits), 2);
+        let last = json!([{"call": "t.text"}, {"call": "t.exit"}]);
+        let got = api.handle_request(&json!({"call": BATCH_CALL, "args": {"calls": last}}));
+        assert_eq!(
+            got["result"]["results"][1]["result"]["exiting"], true,
+            "{got}"
+        );
+        assert_eq!(*lock(&quits), 2);
+        api.answered();
+        assert_eq!(*lock(&quits), 3);
+    }
+
+    // Fails on the old code (wait.until's bound): a poll kept only to the polled call's own
+    // limit (10 s here), so one slow poll could outlast the wait's own `timeout_s`.
+    #[test]
+    fn a_poll_keeps_to_the_wait_s_time_left() {
+        let api = build(Arc::new(Mutex::new(true)), "v");
+        let seen = Arc::new(Mutex::new(Duration::ZERO));
+        let given = seen.clone();
+        api.set_main_runner(Box::new(move |_name, handler, args, left| {
+            *lock(&given) = left;
+            handler(&args)
+        }));
+        api.register(
+            "t.main_read",
+            CallSpec::new("Reads on the main thread.")
+                .main_thread()
+                .reads(),
+            Arc::new(|_| Ok(json!(1))),
+        );
+        let got = api.poll("t.main_read", None, Duration::from_millis(500));
+        assert_eq!(got["result"], 1);
+        let left = *lock(&seen);
+        assert!(
+            left > Duration::ZERO && left <= Duration::from_millis(500),
+            "{left:?}"
+        );
+    }
+
+    // Fails on the old code (M18): the key was `idle`, and a result that wasn't an object
+    // came back without the wait's outcome.
+    #[test]
+    fn wait_true_reports_settled_on_any_result() {
+        let api = build(Arc::new(Mutex::new(true)), "v");
+        api.register(
+            "t.number",
+            CallSpec::new("Answers a number.").wait_flag(),
+            Arc::new(|_| Ok(json!(5))),
+        );
+        api.set_idle_waiter(Arc::new(|_| Ok(Value::Bool(false))));
+        let got = api.dispatch("t.number", Some(&json!({"wait": true})));
+        assert_eq!(got["result"], json!({"result": 5, "settled": false}));
+        assert_eq!(api.dispatch("t.number", None)["result"], 5);
     }
 }
 
