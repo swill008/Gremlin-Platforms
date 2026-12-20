@@ -406,6 +406,16 @@ test home (not committed); records committed; his unzipped data deleted once the
 build's tests no longer need it. Save Diagnostics with selectable, fuller parts is
 a new feature: to-do 212 (DIAG-EXPORT). The batch is to-do 211 (VIEWER-COMPLAINT).
 
+### Pictures for approval (2026-12-20, `mockups/`)
+
+1-6 mode header and pill (his vJoy Viewer screenshot); 7 Change Mode action named
+"Boost" (his Device Bindings screenshot, user name hidden); 8-10 the Home vJoy card's
+three states and 11 the Output View's not-claimed section with Claim (the user's
+own running 2.0.6, Home and vJoy 1's Output View, captured 2026-12-20); 12 the
+vJoy Viewer card held in Extra with the hats row and the "Mode switches" row
+(his screenshot). Pictures 11 and 12 use example data: the not-claimed buttons
+and the Slider 1 target are drawn to show the idea.
+
 ### What to ask the person for
 
 1. The whole `C:\Users\<user>\Gremlin Platforms\modules` folder, or at least every
