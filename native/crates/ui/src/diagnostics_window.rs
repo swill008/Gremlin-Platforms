@@ -29,8 +29,15 @@ pub trait DiagnosticsBackend: Send + Sync {
     /// `str(to_local_path(url))`.
     fn to_local_path(&self, url: &str) -> String;
     /// `diagnostics.collect(include_profile)`; `None` when it raised (logged as
-    /// "Diagnostics: collect failed").
+    /// "Diagnostics: collect failed"). The control API's `support.bundle` uses this one.
     fn collect(&self, include_profile: bool) -> Option<Plan>;
+    /// Every part of the dialog's tick list with its default tick and size
+    /// (`diagnostics::part_sizes`, 01 S212).
+    fn parts(&self) -> Vec<choice::PartInfo>;
+    /// The plan for the ticked parts only (`diagnostics::write_zip` writes them).
+    fn collect_parts(&self, ticked: &[String]) -> Option<Plan>;
+    /// The tracer, for the trace-first countdown (01 S213).
+    fn trace(&self) -> Arc<dyn choice::TraceControl>;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;
     /// `diagnostics.save(plan, dest)` (on the worker); `None` when it raised.
@@ -54,9 +61,9 @@ pub enum Event {
 pub trait DiagnosticsEnv: Send + Sync {
     /// `to_local_path(url)` as text (an empty path is ".").
     fn to_local_path(&self, url: &str) -> String;
-    /// `diagnostics.collect(include_profile)` on the calling thread; false when it raised
+    /// `diagnostics.collect` for the ticked parts (ids as `DiagPart.id`) on the calling thread; false when it raised
     /// (the backend logs "Diagnostics: collect failed" with the traceback, as Python did).
-    fn collect(&self, include_profile: bool) -> bool;
+    fn collect(&self, ticked: &[String]) -> bool;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;
     /// Starts the worker that writes the collected zip to `dest`; false when the thread could
@@ -108,7 +115,7 @@ impl Diagnostics {
     }
 
     /// Starts writing the zip at `url`; false, starting nothing, while one is being written.
-    pub fn save_async(&mut self, url: &str, include_profile: bool) -> bool {
+    pub fn save_async(&mut self, url: &str, ticked: &[String]) -> bool {
         if self.busy {
             return false;
         }
@@ -124,7 +131,7 @@ impl Diagnostics {
             let at = dest.trim_end_matches(['/', '\\']).len() - name.len();
             dest = format!("{}{name}.zip", &dest[..at]);
         }
-        if !self.env.collect(include_profile) {
+        if !self.env.collect(ticked) {
             let message = self.env.failure_text(&dest);
             self.finish(false, &message);
             return false;
@@ -205,6 +212,11 @@ pub fn debug_mode_active(env: &dyn DebugModeEnv) -> bool {
     }
     normalize_level(env.saved_level().as_deref()) == "ALL"
 }
+
+pub mod choice;
+
+#[cfg(test)]
+mod choice_tests;
 
 #[cfg(test)]
 mod tests;

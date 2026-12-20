@@ -5,9 +5,9 @@
 """Help > Save Diagnostics... and the Debug tab's button (01 S132), through
 the program's own window calls (D-RUST-J-WINDOW-TESTS). The same checks as
 test/unit/test_diagnostics_ui.py, which drives PySide6 inside the process:
-both open the Save Diagnostics window, whose box adds the open profile and
-whose Save... button writes the zip to the file the (test mode) dialog is
-answered with (`test.answer_dialog`, 13 S48).
+both open the Save Diagnostics window, whose tick list (01 S212, picture 20)
+holds the open profile as a part and whose Save... button writes the zip to
+the file the (test mode) dialog is answered with (`test.answer_dialog`, 13 S48).
 
 Not moved (the old test file keeps them):
 - the Save dialog starts on the Desktop (a dialog's start folder is not
@@ -29,7 +29,6 @@ from .harness import Item, Ui, has_text, named
 TITLE = "Save Diagnostics"
 LOG = "Live Log Reader"
 SAVED = "Diagnostics saved to "
-
 
 
 def _commands(program: Program) -> list[dict[str, object]]:
@@ -84,15 +83,70 @@ def test_the_debug_tab_has_the_button(ui: Ui) -> None:
     )
 
 
-def test_help_command_opens_the_window_with_the_profile_box_off(
+# Picture 20 (claude/audits/2026-12-20-vjoy-viewer-complaint/mockups/
+# 20-save-diagnostics.png):
+# the tick list in order, with its default ticks.
+PARTS = [
+    ("Logs (with the trace when there is one)", True),
+    ("Settings", True),
+    ("Devices", True),
+    ("Module files", True),
+    ("Device exports (.gmap, all modes)", True),
+    ("History", True),
+    ("vJoy driver report", True),
+    ("Window screenshots (every open window)", False),
+    ("The open profile", False),
+]
+INTRO = (
+    "This saves one zip to send with a problem report. Tick what goes in it. "
+    "Your user name in folder paths is replaced by <user>."
+)
+TRACE_NOTE = (
+    "Traces the devices ticked on the Trace tab, or every device when none is "
+    "ticked. Do the steps while it counts down."
+)
+
+
+def test_help_command_opens_the_window_like_picture_20(
     program: Program, ui: Ui
 ) -> None:
     ui.open("help.diagnostics", TITLE)
     items = wtools.read(ui, TITLE)
-    box = next(i for i in items if i["text"] == "Include the open profile")
-    assert box["kind"] == "check"
-    assert box["selected"] is False
+    for label, ticked in PARTS:
+        box = next(i for i in items if i["text"] == label)
+        assert box["kind"] == "check", label
+        assert box["selected"] is ticked, label
+    assert named(items, INTRO) is not None
+    assert named(items, TRACE_NOTE) is not None
+    # The trace tick and the two buttons; the old profile box is gone.
+    assert any(i["kind"] == "check" and i["text"] == "Trace for" for i in items)
+    assert any(i["kind"] == "button" and i["text"] == "Save\u2026" for i in items)
+    assert any(i["kind"] == "button" and i["text"] == "Close" for i in items)
+    assert named(items, "Include the open profile") is None
     assert named(items, "does not exist") is None
+    # The total counts the ticked parts only.
+    assert any(str(i.get("text", "")).startswith("About ") for i in items)
+
+
+def test_ticking_a_part_changes_the_total(ui: Ui) -> None:
+    ui.open("help.diagnostics", TITLE)
+    before = next(
+        str(i["text"])
+        for i in wtools.read(ui, TITLE)
+        if str(i.get("text", "")).startswith("About ")
+    )
+    ui.press(TITLE, "Logs (with the trace when there is one)")
+    after = wtools.wait(
+        ui,
+        TITLE,
+        lambda i: any(
+            str(x.get("text", "")).startswith(("About ", "Nothing"))
+            and x["text"] != before
+            for x in i
+        ),
+        "a new total",
+    )
+    assert after
 
 
 def test_debug_button_opens_it_and_saves_the_zip(
@@ -104,8 +158,8 @@ def test_debug_button_opens_it_and_saves_the_zip(
         ui, LOG, lambda i: has_text(i, "Save Diagnostics\u2026"), "the Debug tab"
     )
     ui.press(LOG, "Save Diagnostics\u2026")
-    wtools.wait(ui, TITLE, lambda i: has_text(i, "Include the open profile"), "it")
-    ui.press(TITLE, "Include the open profile")
+    wtools.wait(ui, TITLE, lambda i: has_text(i, "The open profile"), "it")
+    ui.press(TITLE, "The open profile")
     dest = tmp_path / "diag.zip"
     shown = _save_to(program, ui, dest)
     assert shown == f"{SAVED}{dest}."
