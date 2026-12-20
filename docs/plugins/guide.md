@@ -43,6 +43,9 @@ The folder's name and the plugin's `id` must be the same. An id uses lower-case 
   "can": ["One sentence for each thing it can do."],
   "reads": ["%LOCALAPPDATA%\\MyGame\\Bindings"],
   "writes": ["%LOCALAPPDATA%\\MyGame\\Bindings"],
+  "watch": ["%LOCALAPPDATA%\\MyGame\\Bindings"],
+  "tickSeconds": 60,
+  "events": ["running", "devices", "profile"],
   "dll": "my_game.dll",
   "qml": "ui/Main.qml",
   "timeoutMs": 2000
@@ -54,6 +57,9 @@ The folder's name and the plugin's `id` must be the same. An id uses lower-case 
 - `can`: what the plugin can do, one sentence each. The Plugins window shows them.
 - `reads`: the files and folders the plugin reads. List every one. `%VARIABLES%` are allowed. Say nothing here that the plugin doesn't do, and read nothing it doesn't say.
 - `writes`: the files and folders the plugin asks Gremlin to change (see "Changing a game's files" below). List every one, with `%VARIABLES%` as in `reads`; leave it out, or empty, when the plugin changes no files. The Plugins window shows it under "Files it can change", and the question that enables the plugin says "It can change: …".
+- `watch`: folders Gremlin watches for you, `%VARIABLES%` allowed; leave it out when you don't need it (see "Calls Gremlin makes by itself").
+- `tickSeconds`: call `tick` every this many seconds, for a plugin that needs a timer; leave it out for none.
+- `events`: which program events you want to hear: `running`, `devices` and `profile`; leave it out for none.
 - `dll`: a file name in the plugin's folder (no path).
 - `qml`: the window's main file, as a path inside the folder.
 - `timeoutMs`: how long one call may take (2000 if you leave it out, at most 30000).
@@ -101,6 +107,20 @@ Gremlin makes exactly these calls itself. Everything else is between your window
 `dataFolder` is a folder just for your plugin. Keep your own files there, not next to the DLL. `testMode` is true only when Gremlin-Platforms itself is being tested; a plugin can use it to allow methods that must never run for a real user (the Example's `sleep` works only then).
 
 Your window may call any other method name you define. The Example has `echo`, `list_commands` and `make_binding`.
+
+### Calls Gremlin makes by itself
+
+These calls reach your plugin while it is enabled, with its window closed too. Gremlin queues them on your plugin's thread, joins one with an equal one still waiting, doesn't count them as the plugin being busy, and holds each to `timeoutMs`. Your plugin never calls Gremlin back: it answers.
+
+| Method | When | Arguments | Result |
+|---|---|---|---|
+| `files_changed` | A folder in `watch` changed | `{"paths": ["<path>", ...]}` | `{"changed": bool, "notices": [...]}` (both optional) |
+| `tick` | Every `tickSeconds`, when nothing else is queued | `{}` | the same |
+| `event` | A program event you listed in `events` | `{"kind": "running", "running": true}`, `{"kind": "devices", "plugged": [...], "unplugged": [...]}` or `{"kind": "profile"}` | the same |
+
+- **Folder watching.** Every 2 seconds Gremlin looks at the files in each `watch` folder (name, size and modified time). It reports a change only after two looks agree, so a file that is still being written isn't reported half done. A file Gremlin writes for you (see "Changing a game's files") doesn't count as a change.
+- **Events.** `running` means the profile started or stopped. `devices` lists the devices plugged in and out. `profile` means the open profile changed.
+- **Notices.** Any reply may carry `"notices": [{"level": "info", "text": "..."}]`. The level is `info` or `warning`. Gremlin shows the newest as a line at the bottom of the main window, with your plugin's name, and keeps all of them in Health's **Plugins** part until the user dismisses them. Write plain text of one or two sentences (at most 300 characters); nothing is formatted. A notice is not a History entry.
 
 ### Time limits
 
@@ -157,14 +177,16 @@ Your `qml` file is loaded by Gremlin in a context of its own. It sees one object
 - `modes()`, `vjoyDevices()` and `linkedBindings()` list the profile's modes, the vJoy devices and the bindings that carry your plugin's link.
 - `openDataFolder()` opens the plugin's data folder.
 - `applyFiles(planJson)` and `undoFiles()` write and take back files you planned (see "Changing a game's files").
+- `openPath(path)` opens an existing folder in Explorer and replies `{"ok": true}` or `{"ok": false, "text": "..."}`. `pathExists(path)` says whether a path exists, so a button can be greyed out.
 - The signal `profileChanged()` tells you the open profile changed.
 
 ### The shared pieces
 
-`import Gremlin.Shared` and `import Gremlin.Style` give you the same pieces the program's windows use: `SectionHeading` (with `help`), `HelpMark`, `StatePill`, `DangerButton`, `LibraryCard`, `LibraryButtons`, `LibraryWarnings`, `EmptyState`, `IconButton`, `JGText`, `PointerTip`, `FoldingList`, `EscapeCloses` and `ToolWindowMemory`. Use `Style` for colours, spacing (`Style.dp(n)`) and font sizes, so your window follows the user's theme and UI scale. Don't set your own colours.
+`import Gremlin.Shared` and `import Gremlin.Style` give you the same pieces the program's windows use: `SectionHeading` (with `help`), `HelpMark`, `StatePill`, `DangerButton`, `LibraryCard`, `LibraryButtons`, `LibraryWarnings`, `EmptyState`, `IconButton`, `JGText`, `PointerTip`, `FoldingList`, `EscapeCloses` and `ToolWindowMemory` and `FilePicker`. Use `Style` for colours, spacing (`Style.dp(n)`) and font sizes, so your window follows the user's theme and UI scale. Don't set your own colours.
 
 - `ToolWindowMemory { host: _root; name: "plugin-<id>" }` makes the window remember where it was.
 - `EscapeCloses { host: _root }` closes the window with Esc.
+- `FilePicker { mode: "open"; title: qsTr("Import"); nameFilters: ["Keybinds (*.binds)"]; onPicked: (selected) => ... }` is the program's own file dialog. Call `open()`; `picked` gives you the chosen file, and the dialog remembers its folder. Use it instead of asking for a typed path.
 - `FoldingList` shows a long list in folding groups with headings that stay on top, and makes only the rows you can see.
 
 ### The look

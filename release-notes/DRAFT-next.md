@@ -31,6 +31,16 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **A button can point a vJoy hat or move half an axis.** On a button, **Map to vJoy** can set a **Direction** for a hat or use **Button moves the axis to** for an axis. Two neighbouring directions held together give the diagonal.
 
+- **Elite's keybinds are watched in the background.** When Elite saves its keybinds, the plugin reloads them, even with its window closed. If a file changes outside Gremlin, it takes a snapshot, and **Restore** puts one back. You can turn this off in the plugin.
+
+- **Find what's missing in Elite.** The filter "Not bound" lists the commands with nothing bound in the game. **Missing devices** names sticks your keybinds use that aren't plugged in, and explains Elite's error log. **Conflicts** lists controls two commands share.
+
+- **One Hardware section for every keybinds.** It shows which devices the keybinds use, with a drop-down of your own devices for each. **Reset to Default** puts the drop-downs back, and **Apply** moves your own binds with a backup and **Undo**.
+
+- **Plugins can tell you things.** A plugin's notice shows at the bottom of the main window and in a new **Plugins** part of **Health**, until you dismiss it.
+
+- **More for plugin makers.** Plugins can use the program's file dialog, ask Gremlin to watch folders, hear when the profile starts or a device changes, and run a timer. The plugin guide covers each.
+
 ### 🔧 Improvements
 
 - **Everything opens in the pane, not in boxes.** Saving, importing, making active, copying, swapping, changing the vJoy output, tidying and the settings are pages on the right. If you typed something, the program asks before you leave a page.
@@ -38,6 +48,10 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **Clearer Plugins window.** The **Open** button now says **Settings**, and the plugin's details are one box for each part instead of a box for every line. It also shows which files a plugin can change.
 
 - **Elite window.** The setting is now **Elite's Bindings folder**. The header says **Folder found** or **Folder not found**. When the bindings can't be read, the list says **Bindings Not Found**. The new **Check** button in **vJoy Order…** follows what a moved control is bound to.
+
+- **Elite window.** The command list has separate **Keyboard** and **Controller** columns, and mouse buttons go in **Controller**. It opens on **General**, then on the last tab you used. **Compare** says what to pick. **Open Folder** shows each folder in Explorer.
+
+- **Plugins window.** The list is narrower and the details are bullet lists, so all four sections fit without scrolling.
 
 - **A control that is already used.** An amber box names the command and lets you choose **Use Anyway**, **Change Mine** or change the other command.
 
