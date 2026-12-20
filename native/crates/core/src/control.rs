@@ -7,7 +7,7 @@
 //! `test/golden_files/control_answers.json`.
 
 use std::cell::Cell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
@@ -28,6 +28,10 @@ pub const MAX_CONNECTIONS: usize = 4;
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10);
 pub const LONG_TIMEOUT: Duration = Duration::from_secs(30);
 pub const LOG_LINES_MAX: i64 = 2000;
+/// The most calls one `api.batch` runs.
+pub const BATCH_MAX: usize = 50;
+/// The `api.batch` call's name (a batch inside a batch is refused).
+pub const BATCH_CALL: &str = "api.batch";
 
 /// The error code of an answer (S25); clients read it, not the text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -237,12 +241,21 @@ pub type MainRunner = Box<
     dyn Fn(&str, Handler, Map<String, Value>, Duration) -> Result<Value, CallError> + Send + Sync,
 >;
 
+/// What a declared `wait: true` runs after its call (`wait.idle`'s rules): bounded by the time
+/// given, real time; its answer (`true` when settled) goes in the call's result as `idle`.
+pub type IdleWaiter = Arc<dyn Fn(Duration) -> Result<Value, CallError> + Send + Sync>;
+
+/// The argument a call declares with [`CallSpec::wait_flag`].
+pub const WAIT_ARG: &str = "wait";
+
 struct Call {
     handler: Handler,
     main_thread: bool,
     timeout: Duration,
     summary: String,
     args: Vec<(String, Arg)>,
+    waits: bool,
+    wait_flag: bool,
 }
 
 /// What `register` takes besides the name and handler.
@@ -251,6 +264,13 @@ pub struct CallSpec {
     pub timeout: Duration,
     pub summary: String,
     pub args: Vec<(String, Arg)>,
+    /// The call mostly waits (`wait.*`, a plugin's answer): it runs without the one-call lock,
+    /// so other calls go on meanwhile (decision 1a).
+    pub waits: bool,
+    /// The call only reads: `wait.until` may poll it.
+    pub reads: bool,
+    /// The call takes `wait: true` (S-wait flag): after it, the program settles (`wait.idle`).
+    pub wait_flag: bool,
 }
 
 impl CallSpec {
@@ -260,11 +280,39 @@ impl CallSpec {
             timeout: DEFAULT_TIMEOUT,
             summary: summary.to_string(),
             args: Vec::new(),
+            waits: false,
+            reads: false,
+            wait_flag: false,
         }
     }
 
     pub fn main_thread(mut self) -> Self {
         self.main_thread = true;
+        self
+    }
+
+    /// The call mostly waits: it does not hold the one-call lock (1a). Its handler must not
+    /// need other calls kept out (it reads, or calls through [`ControlApi::poll`]).
+    pub fn waits(mut self) -> Self {
+        self.waits = true;
+        self
+    }
+
+    /// The call only reads; `wait.until` may poll it.
+    pub fn reads(mut self) -> Self {
+        self.reads = true;
+        self
+    }
+
+    /// Declares the optional `wait` argument: `wait: true` settles the program after the call
+    /// (the idle waiter, without the one-call lock) and adds `idle` to an object result.
+    pub fn wait_flag(mut self) -> Self {
+        self.wait_flag = true;
+        self.args.push((
+            WAIT_ARG.to_string(),
+            Arg::new(ArgType::Bool)
+                .help("true: answer once the program has settled after the call (wait.idle)."),
+        ));
         self
     }
 
@@ -282,6 +330,10 @@ impl CallSpec {
 thread_local! {
     // The running call's deadline on the clock's monotonic scale.
     static DEADLINE: Cell<Option<Duration>> = const { Cell::new(None) };
+    // This thread holds the one-call lock (a call or a batch is running on it).
+    static HOLDING: Cell<bool> = const { Cell::new(false) };
+    // A batch is running on this thread (a batch inside it is refused).
+    static IN_BATCH: Cell<bool> = const { Cell::new(false) };
 }
 
 /// The control API's calls and the way they run.
@@ -292,6 +344,8 @@ pub struct ControlApi {
     clock: Arc<dyn Clock>,
     allowed: Box<dyn Fn() -> bool + Send + Sync>,
     main_runner: Mutex<Option<MainRunner>>,
+    reads: Mutex<BTreeSet<String>>,
+    idle_waiter: Mutex<Option<IdleWaiter>>,
 }
 
 impl ControlApi {
@@ -308,6 +362,8 @@ impl ControlApi {
             clock,
             allowed: Box::new(allowed),
             main_runner: Mutex::new(None),
+            reads: Mutex::new(BTreeSet::new()),
+            idle_waiter: Mutex::new(None),
         });
         let version = program_version.to_string();
         api.register(
@@ -334,16 +390,63 @@ impl ControlApi {
         *lock(&self.main_runner) = Some(runner);
     }
 
+    /// Sets what a call's `wait: true` runs after it (`wait.idle`'s rules).
+    pub fn set_idle_waiter(&self, waiter: IdleWaiter) {
+        *lock(&self.idle_waiter) = Some(waiter);
+    }
+
+    /// The clock the calls' limits are on (real time in the program, also in test mode).
+    pub fn clock(&self) -> Arc<dyn Clock> {
+        Arc::clone(&self.clock)
+    }
+
     /// Adds a call; a second one with the same name replaces the first.
     pub fn register(&self, name: &str, spec: CallSpec, handler: Handler) {
+        {
+            let mut reads = lock(&self.reads);
+            if spec.reads {
+                reads.insert(name.to_string());
+            } else {
+                reads.remove(name);
+            }
+        }
         let call = Call {
             handler,
             main_thread: spec.main_thread,
             timeout: spec.timeout,
             summary: spec.summary,
             args: spec.args,
+            waits: spec.waits,
+            wait_flag: spec.wait_flag,
         };
         lock(&self.calls).insert(name.to_string(), Arc::new(call));
+    }
+
+    /// Marks calls registered elsewhere as read-only (`wait.until` may poll them); unknown
+    /// names are ignored.
+    pub fn mark_reads(&self, names: &[&str]) {
+        let calls = lock(&self.calls);
+        let mut reads = lock(&self.reads);
+        for name in names {
+            if calls.contains_key(*name) {
+                reads.insert((*name).to_string());
+            }
+        }
+    }
+
+    /// Whether `name` is a registered read-only call.
+    pub fn is_read(&self, name: &str) -> bool {
+        lock(&self.reads).contains(name) && lock(&self.calls).contains_key(name)
+    }
+
+    /// Whether `name` is a registered call.
+    pub fn has_call(&self, name: &str) -> bool {
+        lock(&self.calls).contains_key(name)
+    }
+
+    /// Whether `name` is a registered call that waits (runs without the one-call lock).
+    pub fn is_waiting_call(&self, name: &str) -> bool {
+        lock(&self.calls).get(name).is_some_and(|c| c.waits)
     }
 
     /// Every call, by name: `[{"name", "summary", "args": {name: {...}}}]`.
@@ -374,6 +477,17 @@ impl ControlApi {
     /// Runs one call; returns the answer `{"ok": true, "result"}` or `{"ok": false, "error",
     /// "code"}`. Never fails. With the switch off nothing runs. Logs the call (S8).
     pub fn dispatch(&self, call: &str, args: Option<&Value>) -> Value {
+        self.dispatch_logged(call, args, true)
+    }
+
+    /// One call as [`dispatch`](Self::dispatch) runs it, without its log line: what a waiting
+    /// call (`wait.until`) polls with. The switch, the argument check and the one-call lock
+    /// apply as for any call.
+    pub fn poll(&self, call: &str, args: Option<&Value>) -> Value {
+        self.dispatch_logged(call, args, false)
+    }
+
+    fn dispatch_logged(&self, call: &str, args: Option<&Value>, logged: bool) -> Value {
         let empty = Value::Object(Map::new());
         let args = match args {
             None | Some(Value::Null) => &empty,
@@ -393,34 +507,51 @@ impl ControlApi {
         } else {
             error_answer("The request's args is an object.", Code::BadArgs)
         };
-        if let Some(line) = log_line(call, args, &reply) {
-            ::log::warn!(target: "system", "{line}");
+        if logged {
+            if let Some(line) = log_line(call, args, &reply) {
+                ::log::warn!(target: "system", "{line}");
+            }
         }
         reply
     }
 
+    /// One call: the lock rules are (1a) a call takes the one-call lock unless it waits or
+    /// this thread holds it already (a batch); a waiting call inside a batch runs with the
+    /// batch's lock let go. A call inside a batch keeps to the batch's time.
     fn run(&self, name: &str, entry: &Call, args: &Map<String, Value>) -> Value {
-        let deadline = self.clock.monotonic() + entry.timeout;
+        let outer = DEADLINE.with(Cell::get);
+        let now = self.clock.monotonic();
+        let own = now + entry.timeout;
+        let deadline = outer.map_or(own, |o| own.min(o));
         let checked = match checked_args(name, &entry.args, args) {
             Ok(checked) => checked,
             Err(error) => return error_answer(&error.text, error.code),
         };
-        if !self.acquire(entry.timeout) {
-            return error_answer("Busy with another call; try again.", Code::Busy);
+        let held = HOLDING.with(Cell::get);
+        let take = !entry.waits && !held;
+        if take {
+            if !self.acquire(deadline.saturating_sub(now)) {
+                return error_answer("Busy with another call; try again.", Code::Busy);
+            }
+            HOLDING.with(|h| h.set(true));
         }
         DEADLINE.with(|d| d.set(Some(deadline)));
-        let outcome = catch_unwind(AssertUnwindSafe(|| {
-            if entry.main_thread {
-                let runner = lock(&self.main_runner);
-                if let Some(runner) = runner.as_ref() {
-                    let left = deadline.saturating_sub(self.clock.monotonic());
-                    return runner(name, entry.handler.clone(), checked, left);
-                }
-            }
-            (entry.handler)(&checked)
-        }));
-        DEADLINE.with(|d| d.set(None));
-        self.release();
+        let work = || {
+            catch_unwind(AssertUnwindSafe(|| {
+                let result = self.call_handler(name, entry, &checked, deadline)?;
+                self.wait_after(entry, &checked, result)
+            }))
+        };
+        let outcome = if entry.waits && held {
+            self.unlocked(work)
+        } else {
+            work()
+        };
+        DEADLINE.with(|d| d.set(outer));
+        if take && HOLDING.with(Cell::get) {
+            HOLDING.with(|h| h.set(false));
+            self.release();
+        }
         match outcome {
             Ok(Ok(result)) => ok_answer(result),
             Ok(Err(error)) => error_answer(&error.text, error.code),
@@ -430,6 +561,154 @@ impl ControlApi {
                 error_answer(&format!("Panic: {text}"), Code::Failed)
             }
         }
+    }
+
+    fn call_handler(
+        &self,
+        name: &str,
+        entry: &Call,
+        checked: &Map<String, Value>,
+        deadline: Duration,
+    ) -> Result<Value, CallError> {
+        if entry.main_thread {
+            let runner = lock(&self.main_runner);
+            if let Some(runner) = runner.as_ref() {
+                let left = deadline.saturating_sub(self.clock.monotonic());
+                return runner(name, entry.handler.clone(), checked.clone(), left);
+            }
+        }
+        (entry.handler)(checked)
+    }
+
+    /// `wait: true` on a call that declares it: the idle waiter runs with the one-call lock let
+    /// go, bounded by the call's time left; its answer is the result's `idle`.
+    fn wait_after(
+        &self,
+        entry: &Call,
+        checked: &Map<String, Value>,
+        result: Value,
+    ) -> Result<Value, CallError> {
+        if !entry.wait_flag || checked.get(WAIT_ARG) != Some(&Value::Bool(true)) {
+            return Ok(result);
+        }
+        let waiter = lock(&self.idle_waiter).clone();
+        let idle = match waiter {
+            None => Value::Bool(false),
+            // The call itself was done: a program that didn't settle in time answers
+            // `idle: false`, not an error.
+            Some(waiter) => {
+                let left = self.time_left(DEFAULT_TIMEOUT);
+                self.unlocked(|| waiter(left)).unwrap_or(Value::Bool(false))
+            }
+        };
+        Ok(match result {
+            Value::Object(mut map) => {
+                map.insert("idle".into(), idle);
+                Value::Object(map)
+            }
+            other => other,
+        })
+    }
+
+    /// Runs `f` with the one-call lock let go when this thread holds it (1a: a call that waits
+    /// lets other calls run), then takes it back within the running call's time left. When it
+    /// can't be taken back the thread no longer holds it, and the calls after (a batch's) take
+    /// it each for themselves.
+    pub fn unlocked<T>(&self, f: impl FnOnce() -> T) -> T {
+        if !HOLDING.with(Cell::get) {
+            return f();
+        }
+        HOLDING.with(|h| h.set(false));
+        self.release();
+        let out = f();
+        if self.acquire(self.time_left(DEFAULT_TIMEOUT)) {
+            HOLDING.with(|h| h.set(true));
+        }
+        out
+    }
+
+    /// Runs `handler` on the main thread through the main runner (on this thread without one),
+    /// waiting at most `limit`: a waiting call's short hop to the main thread.
+    pub fn on_main(
+        &self,
+        name: &str,
+        handler: Handler,
+        args: Map<String, Value>,
+        limit: Duration,
+    ) -> Result<Value, CallError> {
+        let runner = lock(&self.main_runner);
+        match runner.as_ref() {
+            Some(runner) => runner(name, handler, args, limit),
+            None => {
+                drop(runner);
+                handler(&args)
+            }
+        }
+    }
+
+    /// `api.batch`: the calls in order on this thread under one hold of the one-call lock
+    /// (taken by the batch call itself), each logged and gated as on its own; a batch inside a
+    /// batch is refused. `{results: [answer...], failed_at?}`; with `stop_on_error` the calls
+    /// after the first error don't run.
+    pub fn batch(&self, calls: &[Value], stop_on_error: bool) -> Result<Value, CallError> {
+        if calls.len() > BATCH_MAX {
+            return Err(CallError::new(
+                format!("{BATCH_CALL} takes at most {BATCH_MAX} calls."),
+                Code::BadArgs,
+            ));
+        }
+        let mut requests = Vec::new();
+        for (i, item) in calls.iter().enumerate() {
+            let call = item
+                .get("call")
+                .and_then(Value::as_str)
+                .filter(|c| !c.is_empty());
+            let Some(call) = call.filter(|_| item.is_object()) else {
+                return Err(CallError::new(
+                    format!(
+                        "{BATCH_CALL}: call {} is {{\"call\": name, \"args\": {{}}}}.",
+                        i + 1
+                    ),
+                    Code::BadArgs,
+                ));
+            };
+            if call == BATCH_CALL {
+                return Err(CallError::new(
+                    format!("{BATCH_CALL} can't hold another {BATCH_CALL}."),
+                    Code::BadArgs,
+                ));
+            }
+            requests.push((call.to_string(), item.get("args").cloned()));
+        }
+        if IN_BATCH.with(Cell::get) {
+            return Err(CallError::new(
+                format!("{BATCH_CALL} can't hold another {BATCH_CALL}."),
+                Code::BadArgs,
+            ));
+        }
+        IN_BATCH.with(|b| b.set(true));
+        let mut results = Vec::new();
+        let mut failed_at = Value::Null;
+        for (i, (call, args)) in requests.iter().enumerate() {
+            let answer = if self.time_left(DEFAULT_TIMEOUT).is_zero() {
+                error_answer(&format!("{BATCH_CALL} ran out of time."), Code::Timeout)
+            } else {
+                self.dispatch(call, args.as_ref())
+            };
+            let bad = answer.get("ok") != Some(&Value::Bool(true));
+            results.push(answer);
+            if bad && failed_at.is_null() {
+                failed_at = Value::from(i);
+                if stop_on_error {
+                    break;
+                }
+            }
+        }
+        IN_BATCH.with(|b| b.set(false));
+        let mut map = Map::new();
+        map.insert("results".into(), Value::Array(results));
+        map.insert("failed_at".into(), failed_at);
+        Ok(Value::Object(map))
     }
 
     /// One call at a time: waits up to `timeout` for the one running.
@@ -1023,6 +1302,226 @@ mod tests {
             timeout_error("t.x", Duration::from_millis(2500), false).text,
             "t.x took over 2.5 s and wasn't done."
         );
+    }
+
+    /// Runs `call` on its own thread; the answer comes on the receiver.
+    fn in_background(
+        api: &Arc<ControlApi>,
+        call: &'static str,
+        args: Value,
+    ) -> std::sync::mpsc::Receiver<Value> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let api = api.clone();
+        let _thread = crate::threads::start(
+            "control test background call",
+            move || {
+                let _ = tx.send(api.dispatch(call, Some(&args)));
+            },
+            None,
+        )
+        .unwrap();
+        rx
+    }
+
+    fn quick(api: &ControlApi) {
+        api.register(
+            "t.quick",
+            CallSpec::new("Quick.").timeout(Duration::from_millis(50)),
+            Arc::new(|_| Ok(json!({"quick": true}))),
+        );
+    }
+
+    // Fails on the old code: there `CallSpec::waits` didn't exist and every call held the one
+    // lock while it waited, so `t.quick` answered `busy` (1a).
+    #[test]
+    fn a_waiting_call_lets_other_calls_run() {
+        let api = build(Arc::new(Mutex::new(true)), "v");
+        quick(&api);
+        let gate = Arc::new(crate::sync::Event::new());
+        let started = Arc::new(crate::sync::Event::new());
+        let (g, st) = (gate.clone(), started.clone());
+        api.register(
+            "t.wait",
+            CallSpec::new("Waits.").waits(),
+            Arc::new(move |_| {
+                st.set();
+                g.wait_timeout(Duration::from_secs(5));
+                Ok(json!("waited"))
+            }),
+        );
+        let answer = in_background(&api, "t.wait", json!({}));
+        assert!(started.wait_timeout(Duration::from_secs(5)));
+        assert_eq!(api.dispatch("t.quick", None)["ok"], true);
+        gate.set();
+        let first = answer.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(first["result"], "waited");
+    }
+
+    // Fails on the old code: `ControlApi::unlocked` didn't exist; a call holding the lock kept
+    // every other call out for its whole wait.
+    #[test]
+    fn a_call_can_let_the_lock_go_while_it_waits() {
+        let api = build(Arc::new(Mutex::new(true)), "v");
+        quick(&api);
+        let gate = Arc::new(crate::sync::Event::new());
+        let started = Arc::new(crate::sync::Event::new());
+        let (g, st) = (gate.clone(), started.clone());
+        let weak = Arc::downgrade(&api);
+        api.register(
+            "t.held",
+            CallSpec::new("Lets the lock go while it waits."),
+            Arc::new(move |_| {
+                let api = weak.upgrade().unwrap();
+                api.unlocked(|| {
+                    st.set();
+                    g.wait_timeout(Duration::from_secs(5));
+                });
+                Ok(json!("done"))
+            }),
+        );
+        let answer = in_background(&api, "t.held", json!({}));
+        assert!(started.wait_timeout(Duration::from_secs(5)));
+        assert_eq!(api.dispatch("t.quick", None)["ok"], true);
+        gate.set();
+        assert_eq!(
+            answer.recv_timeout(Duration::from_secs(5)).unwrap()["result"],
+            "done"
+        );
+        // The lock came back and went again: the next call runs.
+        assert_eq!(api.dispatch("t.quick", None)["ok"], true);
+    }
+
+    fn with_batch(api: &Arc<ControlApi>) {
+        let weak = Arc::downgrade(api);
+        api.register(
+            BATCH_CALL,
+            CallSpec::new("Calls in order.")
+                .timeout(LONG_TIMEOUT)
+                .arg("calls", Arg::new(ArgType::List).required())
+                .arg("stop_on_error", Arg::new(ArgType::Bool)),
+            Arc::new(move |args| {
+                let calls = args["calls"].as_array().cloned().unwrap_or_default();
+                let stop = args.get("stop_on_error") == Some(&Value::Bool(true));
+                weak.upgrade().unwrap().batch(&calls, stop)
+            }),
+        );
+    }
+
+    // Fails on the old code: there was no `api.batch`, and a call made from inside a call
+    // waited for the lock its own thread held (`busy`).
+    #[test]
+    fn a_batch_runs_its_calls_in_order_under_one_hold() {
+        let api = build(Arc::new(Mutex::new(true)), "v");
+        with_batch(&api);
+        let order = Arc::new(Mutex::new(Vec::new()));
+        let seen = order.clone();
+        api.register(
+            "t.note",
+            CallSpec::new("Notes its n.").arg("n", Arg::new(ArgType::Int).required()),
+            Arc::new(move |args| {
+                lock(&seen).push(args["n"].as_i64().unwrap());
+                Ok(args["n"].clone())
+            }),
+        );
+        let calls = json!([
+            {"call": "t.note", "args": {"n": 1}},
+            {"call": "t.fail", "args": {"code": "not_found"}},
+            {"call": "t.note", "args": {"n": 2}},
+            {"call": "no.such"}
+        ]);
+        let got = api.dispatch(BATCH_CALL, Some(&json!({ "calls": calls })));
+        assert_eq!(got["ok"], true, "{got}");
+        let results = got["result"]["results"].as_array().unwrap();
+        assert_eq!(results.len(), 4);
+        assert_eq!(results[0]["result"], 1);
+        assert_eq!(results[1]["code"], "not_found");
+        assert_eq!(results[2]["result"], 2);
+        assert_eq!(results[3]["code"], "unknown_call");
+        assert_eq!(got["result"]["failed_at"], 1);
+        assert_eq!(*lock(&order), vec![1, 2]);
+        // stop_on_error: nothing runs after the first error.
+        let got = api.dispatch(
+            BATCH_CALL,
+            Some(&json!({ "calls": calls, "stop_on_error": true })),
+        );
+        assert_eq!(got["result"]["results"].as_array().unwrap().len(), 2);
+        assert_eq!(*lock(&order), vec![1, 2, 1]);
+        // Nested, too many and malformed are refused before anything runs.
+        for calls in [
+            json!([{"call": "t.note", "args": {"n": 9}}, {"call": BATCH_CALL, "args": {"calls": []}}]),
+            Value::Array(vec![json!({"call": "t.text"}); BATCH_MAX + 1]),
+            json!([{"args": {}}]),
+        ] {
+            let got = api.dispatch(BATCH_CALL, Some(&json!({ "calls": calls })));
+            assert_eq!(got["code"], "bad_args", "{got}");
+        }
+        assert_eq!(*lock(&order), vec![1, 2, 1]);
+        // The lock is free after a batch.
+        assert_eq!(api.dispatch("t.text", None)["ok"], true);
+    }
+
+    // Fails on the old code: `wait_flag` and the idle waiter didn't exist.
+    #[test]
+    fn wait_true_settles_after_the_call_without_the_lock() {
+        let api = build(Arc::new(Mutex::new(true)), "v");
+        quick(&api);
+        api.register(
+            "t.act",
+            CallSpec::new("Acts.").wait_flag(),
+            Arc::new(|_| Ok(json!({"done": true}))),
+        );
+        let waited = Arc::new(Mutex::new(0));
+        let (count, weak) = (waited.clone(), Arc::downgrade(&api));
+        api.set_idle_waiter(Arc::new(move |left| {
+            *lock(&count) += 1;
+            assert!(left > Duration::ZERO);
+            // The waiter runs without the one-call lock: another call gets in.
+            let other = weak.upgrade().unwrap().dispatch("t.quick", None);
+            assert_eq!(other["ok"], true);
+            Ok(Value::Bool(true))
+        }));
+        let got = api.dispatch("t.act", Some(&json!({"wait": true})));
+        assert_eq!(got["result"], json!({"done": true, "idle": true}));
+        assert_eq!(*lock(&waited), 1);
+        let got = api.dispatch("t.act", None);
+        assert_eq!(got["result"], json!({"done": true}));
+        assert_eq!(*lock(&waited), 1);
+        // `wait` is declared, so help lists it, and calls without the flag refuse it.
+        let help = api.calls_list().to_string();
+        assert!(help.contains("\"wait\""));
+        assert_eq!(
+            api.dispatch("t.text", Some(&json!({"wait": true})))["code"],
+            "bad_args"
+        );
+    }
+
+    // Fails on the old code: `reads`, `mark_reads`, `is_read` and `poll` didn't exist.
+    #[test]
+    fn read_calls_are_marked_and_polled() {
+        let api = build(Arc::new(Mutex::new(true)), "v");
+        api.register(
+            "t.read",
+            CallSpec::new("Reads.").reads(),
+            Arc::new(|_| Ok(json!(7))),
+        );
+        assert!(api.is_read("t.read"));
+        assert!(!api.is_read("t.text"));
+        api.mark_reads(&["t.text", "no.such"]);
+        assert!(api.is_read("t.text"));
+        assert!(!api.is_read("no.such"));
+        assert!(api.has_call("t.text") && !api.has_call("no.such"));
+        assert_eq!(api.poll("t.read", None)["result"], 7);
+        // A call registered again without `reads` is no longer one.
+        api.register(
+            "t.read",
+            CallSpec::new("Writes."),
+            Arc::new(|_| Ok(json!(8))),
+        );
+        assert!(!api.is_read("t.read"));
+        let off = Arc::new(Mutex::new(true));
+        let gated = build(off.clone(), "v");
+        *lock(&off) = false;
+        assert_eq!(gated.poll("t.text", None)["code"], "refused");
     }
 
     #[test]

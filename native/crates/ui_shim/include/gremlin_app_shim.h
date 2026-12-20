@@ -35,6 +35,9 @@ bool app_events_turn();
 int app_exec();
 // Asks the event loop to quit once it runs (a queued `quit`).
 void app_quit_later();
+// A queued `QCoreApplication::exit(0)`: the loop ends without closing the windows first (no
+// close question); `aboutToQuit` still comes.
+void app_exit_later();
 // Every top-level window hides and is destroyed.
 void app_hide_and_destroy_windows();
 // `sendPostedEvents(nullptr, QEvent::DeferredDelete)`.

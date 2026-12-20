@@ -7,6 +7,11 @@
 //! `trace.off`, `trace.status`, `log`, `devices`, `profile.save`, and in test mode
 //! `test.answer_dialog` and `test.read_tray`.
 //!
+//! Control API batch 1 (13): `program.exit` / `restart` / `version` / `paths`
+//! (`program_calls`), `events.tail` (`events`), `wait.until` / `wait.idle` and the
+//! `wait: true` settle (`waits`), `api.batch` (`ControlApi::batch`), `log.mark` / `log.since`
+//! and the `log` call's errors view `which: "errors"` (`log_calls`).
+//!
 //! The Options calls sit on the Options window's backend (`gremlin_ui::options_window`), which
 //! is Python's `settings_layout` (the layout, the shown words, `change_setting`); the command
 //! calls go to the main window's `Backend` rules over the menu's command list (`main_commands.js`
@@ -15,6 +20,7 @@
 use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 
 use crate::library_store::{LibraryStore, OutsideDevice};
@@ -25,6 +31,7 @@ use gremlin_core::fingerprint::stored_guid_key;
 use gremlin_core::history::History;
 use gremlin_core::library_copy::StickPort;
 use gremlin_core::modules::DeviceContext;
+use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::pytext;
 use gremlin_ui::backends::options_window::layout;
@@ -85,6 +92,12 @@ pub(crate) struct Parts {
     pub options: Option<Arc<dyn OptionsBackend>>,
     /// The device lists (`devices`); none until the program gives them.
     pub devices: Option<Arc<dyn DeviceSource>>,
+    /// The program's facts and quit (`program.*`); none: those calls answer not ready.
+    pub program: Option<program_calls::ProgramParts>,
+    /// The notice hub `events.tail` follows; none: only `log.mark` events.
+    pub notices: Option<Arc<dyn NoticeHub>>,
+    /// Extra settle steps of `wait.idle` after the main thread's (e.g. the input thread's).
+    pub idle_steps: Vec<waits::IdleStep>,
 }
 
 impl Parts {
@@ -104,7 +117,22 @@ impl Parts {
             test_mode,
             options: options::backend(),
             devices: None,
+            program: None,
+            notices: None,
+            idle_steps: Vec::new(),
         }
+    }
+
+    /// The program's facts and quit (`program.*`).
+    pub(crate) fn with_program(mut self, program: program_calls::ProgramParts) -> Self {
+        self.program = Some(program);
+        self
+    }
+
+    /// The notice hub `events.tail` follows.
+    pub(crate) fn with_notices(mut self, notices: Arc<dyn NoticeHub>) -> Self {
+        self.notices = Some(notices);
+        self
     }
 
     /// The device lists the `devices` call reads.
@@ -139,7 +167,7 @@ fn fault(error: &gremlin_core::error::GremlinError) -> CallError {
 /// The program's start: the calls, and in test mode each QML file or folder dialog takes the
 /// queued answer (13 S48; Python installs the watch when the calls register). On Qt's main
 /// thread once the window is up, before the pipe opens.
-pub(crate) fn start(api: &ControlApi, parts: Parts) {
+pub(crate) fn start(api: &Arc<ControlApi>, parts: Parts) {
     let watch = parts.test_mode;
     register(api, parts);
     if watch {
@@ -148,7 +176,7 @@ pub(crate) fn start(api: &ControlApi, parts: Parts) {
 }
 
 /// Registers the calls.
-pub(crate) fn register(api: &ControlApi, parts: Parts) {
+pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
     let parts = Arc::new(parts);
     let add = |name: &str,
                spec: CallSpec,
@@ -159,29 +187,33 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
     };
     add(
         "commands",
-        main_spec("The main window's menu commands: id, text and group."),
+        main_spec("The main window's menu commands: id, text and group.").reads(),
         |p, _| commands(p),
     );
     add(
         "command.run",
         main_spec("Runs a main window menu command by its id, as the menus do.")
-            .arg("id", text_arg("The menu command id, from 'commands'.")),
+            .arg("id", text_arg("The menu command id, from 'commands'."))
+            .wait_flag(),
         command_run,
     );
     add(
         "devices",
-        main_spec("Devices, plugged in or not."),
+        main_spec("Devices, plugged in or not.").reads(),
         |p, _| devices(p),
     );
     add(
         "profile.save",
         main_spec("Saves the open profile to its file.")
-            .timeout(gremlin_core::control::LONG_TIMEOUT),
+            .timeout(gremlin_core::control::LONG_TIMEOUT)
+            .wait_flag(),
         profile_save,
     );
     add(
         "option.get",
-        main_spec("Reads one Options setting {key}.").arg("key", key_arg()),
+        main_spec("Reads one Options setting {key}.")
+            .arg("key", key_arg())
+            .reads(),
         option_get,
     );
     add(
@@ -191,12 +223,13 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
             .arg(
                 "value",
                 Arg::new(ArgType::Any).required().help("The new value."),
-            ),
+            )
+            .wait_flag(),
         option_set,
     );
     add(
         "options.list",
-        main_spec("Lists every Options setting."),
+        main_spec("Lists every Options setting.").reads(),
         |p, _| options_list(p),
     );
     let category = || {
@@ -214,25 +247,29 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
     );
     add(
         "trace.status",
-        main_spec("Tracing and its categories."),
+        main_spec("Tracing and its categories.").reads(),
         |p, _| Ok(trace_status(p)),
     );
     add(
         "log",
-        CallSpec::new("The last lines of a log {which, lines}.")
-            .arg(
-                "which",
-                Arg::new(ArgType::Str)
-                    .help("The system or trace log.")
-                    .choices(vec![json!("system"), json!("trace")]),
-            )
-            .arg(
-                "lines",
-                Arg::new(ArgType::Int)
-                    .help("How many lines (50 if not given).")
-                    .min(1.0)
-                    .max(gremlin_core::control::LOG_LINES_MAX as f64),
-            ),
+        CallSpec::new(
+            "The last lines of a log {which, lines}; which: \"errors\" gives the system log's \
+             error lines and Qt's last messages (QML warnings and errors).",
+        )
+        .reads()
+        .arg(
+            "which",
+            Arg::new(ArgType::Str)
+                .help("The system or trace log, or errors.")
+                .choices(vec![json!("system"), json!("trace"), json!("errors")]),
+        )
+        .arg(
+            "lines",
+            Arg::new(ArgType::Int)
+                .help("How many lines (50 if not given).")
+                .min(1.0)
+                .max(gremlin_core::control::LOG_LINES_MAX as f64),
+        ),
         log_lines,
     );
     api.register(
@@ -241,6 +278,7 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
             "Qt's own messages (QML warnings, binding loops) since the program started or since \
              a marker {after?}: lines, next, first (13 S54).",
         )
+        .reads()
         .arg(
             "after",
             Arg::new(ArgType::Int)
@@ -255,9 +293,291 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
             Ok(qt_log_since(&super::qt_log::recent(), after))
         }),
     );
+    register_batch_1(api, &parts);
     if parts.test_mode {
         register_test_calls(api);
     }
+}
+
+fn seconds_arg(help: &str) -> Arg {
+    Arg::new(ArgType::Float).min(0.1).max(30.0).help(help)
+}
+
+/// Control API batch 1's calls (13): program, events, waits, batch, log markers.
+fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
+    use gremlin_core::control::{BATCH_CALL, BATCH_MAX, LONG_TIMEOUT};
+    let add = |name: &str,
+               spec: CallSpec,
+               work: fn(&Parts, &Map<String, Value>) -> Result<Value, CallError>| {
+        let parts = Arc::clone(parts);
+        let handler: Handler = Arc::new(move |args| work(&parts, args));
+        api.register(name, spec, handler);
+    };
+    let save_args = |spec: CallSpec| {
+        spec.arg(
+            "save",
+            Arg::new(ArgType::Bool).help("true: save the open profile's changes first."),
+        )
+        .arg(
+            "discard",
+            Arg::new(ArgType::Bool).help("true: end without saving the open profile's changes."),
+        )
+    };
+    add(
+        "program.exit",
+        save_args(main_spec(
+            "Ends the program the ordinary way (the Run stops, the Device Helper closes) after \
+             answering; refused with unsaved changes unless save or discard {save?, discard?}.",
+        )
+        .timeout(LONG_TIMEOUT)),
+        |p, args| program_calls::exit(p, args, false),
+    );
+    add(
+        "program.restart",
+        save_args(
+            main_spec(
+                "Ends the program and starts it again, as program.exit {save?, discard?}; refused \
+             in test mode.",
+            )
+            .timeout(LONG_TIMEOUT),
+        ),
+        |p, args| program_calls::exit(p, args, true),
+    );
+    add(
+        "program.version",
+        CallSpec::new("The program's version, release, commit, build time and API version.")
+            .reads(),
+        |p, _| program_calls::version(p),
+    );
+    add(
+        "program.paths",
+        CallSpec::new(
+            "The program's folders and files: program file, user folder, logs, profiles, ...",
+        )
+        .reads(),
+        |p, _| program_calls::paths(p),
+    );
+
+    // events.tail: the ring follows the notice hub.
+    let ring = events::Events::new(api.clock(), events::RING_SIZE);
+    if let Some(hub) = parts.notices.as_ref() {
+        ring.follow(hub);
+    }
+    let tail_ring = Arc::clone(&ring);
+    api.register(
+        "events.tail",
+        CallSpec::new(
+            "What happened in the program (notices such as profileChanged, modesChanged, log \
+             marks) since a marker {after?, kinds?, limit?}: events, next, first.",
+        )
+        .reads()
+        .arg(
+            "after",
+            Arg::new(ArgType::Int).min(0.0).help(
+                "A marker: the next an earlier answer gave (0 or none: from the oldest kept).",
+            ),
+        )
+        .arg(
+            "kinds",
+            Arg::new(ArgType::List).help("Only these kinds (e.g. [\"profileChanged\"])."),
+        )
+        .arg(
+            "limit",
+            Arg::new(ArgType::Int)
+                .min(1.0)
+                .max(events::RING_SIZE as f64)
+                .help("The most events in the answer (500 if not given)."),
+        ),
+        Arc::new(move |args| Ok(events::tail(&tail_ring, args))),
+    );
+
+    // log.mark / log.since.
+    let marks = Arc::new(AtomicU64::new(0));
+    let mark_ring = Arc::clone(&ring);
+    let logs = parts.logs_dir.clone().unwrap_or_default();
+    api.register(
+        "log.mark",
+        CallSpec::new(
+            "Writes a marker line in the system log {text?}; mark is the marker log.since takes.",
+        )
+        .arg(
+            "text",
+            Arg::new(ArgType::Str)
+                .allow_empty()
+                .help("Words for the marker line."),
+        ),
+        Arc::new(move |args| {
+            let text = log_calls::text_arg(args, "text");
+            let answer = log_calls::mark(&logs, &marks, text);
+            mark_ring.push("mark", json!({"n": answer["n"], "text": text}));
+            Ok(answer)
+        }),
+    );
+    let logs = parts.logs_dir.clone().unwrap_or_default();
+    api.register(
+        "log.since",
+        CallSpec::new(
+            "The whole lines a log got after a marker {after, which?, contains?, lines?}: lines, \
+             next, rotated, more.",
+        )
+        .reads()
+        .arg(
+            "after",
+            Arg::new(ArgType::Int)
+                .required()
+                .min(0.0)
+                .help("A marker: log.mark's mark or an earlier answer's next."),
+        )
+        .arg(
+            "which",
+            Arg::new(ArgType::Str)
+                .help("The system or trace log.")
+                .choices(vec![json!("system"), json!("trace")]),
+        )
+        .arg(
+            "contains",
+            Arg::new(ArgType::Str).help("Only the lines holding this text."),
+        )
+        .arg(
+            "lines",
+            Arg::new(ArgType::Int)
+                .min(1.0)
+                .max(gremlin_core::control::LOG_LINES_MAX as f64)
+                .help("The most lines read (2000 if not given)."),
+        ),
+        Arc::new(move |args| {
+            let which = args
+                .get("which")
+                .and_then(Value::as_str)
+                .unwrap_or("system");
+            let after = args.get("after").and_then(Value::as_u64).unwrap_or(0);
+            let max = args
+                .get("lines")
+                .and_then(Value::as_u64)
+                .map_or(gremlin_core::control::LOG_LINES_MAX as usize, |n| {
+                    usize::try_from(n).unwrap_or(usize::MAX)
+                });
+            Ok(log_calls::since(
+                &log_calls::log_path(&logs, which),
+                after,
+                log_calls::text_arg(args, "contains"),
+                max,
+            ))
+        }),
+    );
+
+    // wait.until / wait.idle: waiting calls (no one-call lock, 1a).
+    let weak = Arc::downgrade(api);
+    api.register(
+        "wait.until",
+        CallSpec::new(
+            "Waits until a read call's field meets a condition {what, field?, equals? | \
+             not_equals? | exists?, args?, timeout_s?}: met, value, waited_ms.",
+        )
+        .waits()
+        .timeout(LONG_TIMEOUT)
+        .arg(
+            "what",
+            text_arg("The read call to poll, e.g. state (help lists the calls)."),
+        )
+        .arg(
+            "field",
+            Arg::new(ArgType::Str)
+                .allow_empty()
+                .help("The field in its answer, dotted (run, windows.0.title); none: all of it."),
+        )
+        .arg(
+            "equals",
+            Arg::new(ArgType::Any).help("Met when the field is this."),
+        )
+        .arg(
+            "not_equals",
+            Arg::new(ArgType::Any).help("Met when the field is not this (or is missing)."),
+        )
+        .arg(
+            "exists",
+            Arg::new(ArgType::Bool).help("Met when the field is there (true) or missing (false)."),
+        )
+        .arg(
+            "args",
+            Arg::new(ArgType::Object).help("The polled call's arguments."),
+        )
+        .arg(
+            "timeout_s",
+            seconds_arg("The longest wait in seconds (10 if not given)."),
+        )
+        .arg(
+            "interval_ms",
+            Arg::new(ArgType::Int)
+                .min(10.0)
+                .max(1000.0)
+                .help("Time between polls (50 ms if not given)."),
+        ),
+        Arc::new(move |args| match weak.upgrade() {
+            Some(api) => waits::until(&api, args),
+            None => Err(failed("The control API has ended.")),
+        }),
+    );
+    let weak = Arc::downgrade(api);
+    let steps = Arc::new(parts.idle_steps.clone());
+    let idle_steps = Arc::clone(&steps);
+    api.register(
+        "wait.idle",
+        CallSpec::new(
+            "Waits until the program has settled (the window's queued work done) {timeout_s?}.",
+        )
+        .waits()
+        .timeout(LONG_TIMEOUT)
+        .arg(
+            "timeout_s",
+            seconds_arg("The longest wait in seconds (10 if not given)."),
+        ),
+        Arc::new(move |args| match weak.upgrade() {
+            Some(api) => waits::idle(&api, &idle_steps, args),
+            None => Err(failed("The control API has ended.")),
+        }),
+    );
+    // `wait: true` on a call runs the same settle.
+    let weak = Arc::downgrade(api);
+    api.set_idle_waiter(Arc::new(move |limit| match weak.upgrade() {
+        Some(api) => Ok(Value::Bool(waits::settle(&api, &steps, limit))),
+        None => Ok(Value::Bool(false)),
+    }));
+
+    // api.batch.
+    let weak = Arc::downgrade(api);
+    api.register(
+        BATCH_CALL,
+        CallSpec::new(&format!(
+            "Runs up to {BATCH_MAX} calls in order with no other caller in between \
+             {{calls: [{{call, args}}], stop_on_error?}}: results, failed_at."
+        ))
+        .timeout(LONG_TIMEOUT)
+        .arg(
+            "calls",
+            Arg::new(ArgType::List)
+                .required()
+                .help("The calls, each {\"call\": name, \"args\": {...}}."),
+        )
+        .arg(
+            "stop_on_error",
+            Arg::new(ArgType::Bool).help("true: the calls after the first error don't run."),
+        ),
+        Arc::new(move |args| {
+            let api = weak
+                .upgrade()
+                .ok_or_else(|| failed("The control API has ended."))?;
+            let calls = args
+                .get("calls")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            api.batch(
+                &calls,
+                args.get("stop_on_error") == Some(&Value::Bool(true)),
+            )
+        }),
+    );
 }
 
 /// `test.answer_dialog` and `test.read_tray` (13 S46, S48; test mode only).
@@ -877,13 +1197,26 @@ fn log_lines(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
         .and_then(Value::as_u64)
         .map_or(50, |n| n as usize);
     let dir = p.logs_dir.clone().unwrap_or_default();
-    let path = if which == "system" {
-        dir.join("system.log")
-    } else {
-        dir.join(gremlin_core::trace::FILE_NAME)
-    };
+    if which == "errors" {
+        // Decision 5a: the errors view of the log call. The error lines among the system log's
+        // last lines (LOG_LINES_MAX of them are scanned) and Qt's last messages.
+        let path = log_calls::log_path(&dir, "system");
+        let scanned = tail(&path, gremlin_core::control::LOG_LINES_MAX as usize);
+        let (qt, _, _) = super::qt_log::recent().since(0);
+        let mut answer = log_calls::errors(scanned, qt, count);
+        answer["file"] = json!(path.display().to_string());
+        return Ok(answer);
+    }
+    let path = log_calls::log_path(&dir, which);
     Ok(json!({"file": path.display().to_string(), "lines": tail(&path, count)}))
 }
+
+mod events;
+mod log_calls;
+mod program_calls;
+mod waits;
+
+pub(crate) use program_calls::ProgramParts;
 
 #[cfg(test)]
 mod tests;

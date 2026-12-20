@@ -46,6 +46,10 @@ pub mod app_shim {
         fn app_exec() -> i32;
         /// A queued `quit`, for a loop that has not started.
         fn app_quit_later();
+        /// A queued `QCoreApplication::exit(0)`: the event loop ends without asking the windows
+        /// to close (no QML close question); `aboutToQuit` and the ordered quit still run. The
+        /// control API's `program.exit` (13), which has checked unsaved changes itself.
+        fn app_exit_later();
         /// Every top-level window hides and is destroyed.
         fn app_hide_and_destroy_windows();
         /// The deferred deletes (`deleteLater`) are done now.
