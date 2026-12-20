@@ -339,3 +339,14 @@ fn the_usual_vjoy_is_the_one_most_top_mode_rows_send_to() {
     assert_eq!(usual_vjoy(&refs, &chain(&["Run"])), 2);
     assert_eq!(usual_vjoy(&[], &chain(&["Run"])), 0);
 }
+
+/// S154: a child mode's binding that sends nothing (kind "") is the target that counts there,
+/// as at run time; the parent's vJoy target doesn't show through. Old code had no such target,
+/// so `target_in` fell through to the parent's.
+#[test]
+fn a_binding_that_sends_nothing_still_replaces_the_parents() {
+    let targets = [target("Run", "button", 1, 6), target("Extra", "", 0, 0)];
+    let found = target_in(&targets, &chain(&["Extra", "Run"])).unwrap();
+    assert_eq!(found.out_kind, "");
+    assert_eq!(target_in(&targets, &chain(&["Run"])).unwrap().vjoy_input, 6);
+}

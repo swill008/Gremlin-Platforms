@@ -78,14 +78,21 @@ pub trait ModulePairingPort: PairingPort {
     fn item_change_mode(&self, _index: usize) -> Option<String> {
         None
     }
+    /// Whether item `index` has a binding with actions in its mode. Such a binding replaces
+    /// the parent mode's for the input, even when it sends nothing to vJoy (the runtime's
+    /// rule, wiring.rs `lookup`).
+    fn item_has_actions(&self, _index: usize) -> bool {
+        true
+    }
 }
 
-/// What one input does toward vJoy in one mode: its first Map to vJoy, else its Change Mode.
+/// What one input does toward vJoy in one mode: its first Map to vJoy, else its Change Mode;
+/// `out_kind` "" is a binding that sends neither (it still replaces the parent mode's).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModeTarget {
     /// The mode of the binding ("" when the port knows no modes).
     pub mode: String,
-    /// The output's kind: "axis", "button", "hat", or "mode" for a Change Mode.
+    /// The output's kind: "axis", "button", "hat", "mode" for a Change Mode, or "" for none.
     pub out_kind: String,
     /// The vJoy number (0 for a Change Mode).
     pub vjoy_id: i64,
@@ -282,7 +289,8 @@ struct Wired {
 }
 
 /// What item `index` (of mode `mode`) does toward vJoy: its first Map to vJoy, else its
-/// Change Mode; `None` for neither.
+/// Change Mode; a target of kind "" for a binding with actions that does neither; `None` for
+/// an item with no actions.
 fn item_target(
     port: &dyn ModulePairingPort,
     index: usize,
@@ -299,12 +307,21 @@ fn item_target(
             word: String::new(),
         }));
     }
-    Ok(port.item_change_mode(index).map(|word| ModeTarget {
+    if let Some(word) = port.item_change_mode(index) {
+        return Ok(Some(ModeTarget {
+            mode: mode.to_owned(),
+            out_kind: OUT_MODE.to_owned(),
+            vjoy_id: 0,
+            vjoy_input: 0,
+            word,
+        }));
+    }
+    Ok(port.item_has_actions(index).then(|| ModeTarget {
         mode: mode.to_owned(),
-        out_kind: OUT_MODE.to_owned(),
+        out_kind: String::new(),
         vjoy_id: 0,
         vjoy_input: 0,
-        word,
+        word: String::new(),
     }))
 }
 
@@ -335,11 +352,14 @@ fn wired_inputs(port: &dyn ModulePairingPort, guid: &str) -> Result<Vec<Wired>> 
             }),
         }
     }
+    // An input that sends nothing to vJoy in any mode isn't wired.
+    wired.retain(|w| w.targets.iter().any(|t| !t.out_kind.is_empty()));
     Ok(wired)
 }
 
 /// The target that counts in a mode whose chain (nearest first) is `chain`: the nearest
-/// mode's own binding, else its parent's (04: inheritance).
+/// mode with its own binding for the input decides, as at run time (wiring.rs `lookup`); a
+/// binding that sends nothing (kind "") still replaces the parent's.
 pub fn target_in<'a>(targets: &'a [ModeTarget], chain: &[String]) -> Option<&'a ModeTarget> {
     chain
         .iter()
@@ -433,7 +453,7 @@ fn pair_row(
         dimmed: true,
         targets: wired.targets.clone(),
     };
-    let Some(target) = active else {
+    let Some(target) = active.filter(|t| !t.out_kind.is_empty()) else {
         return Ok(row);
     };
     row.dimmed = false;
@@ -459,7 +479,14 @@ fn pair_row(
     row.vjoy_label = if dest_claimed && !dest_custom.is_empty() {
         dest_custom
     } else {
-        vjoy_dest_short(port, vjoy_id, kind, vinput).map_err(|r| raised(r.class, &r.text))?
+        let short =
+            vjoy_dest_short(port, vjoy_id, kind, vinput).map_err(|r| raised(r.class, &r.text))?;
+        if kind == 4 {
+            // The hats row reads "vJoy 3 Hat 1" (picture 12); other screens keep "H1".
+            short.replacen(&format!(" H{vinput}"), &format!(" Hat {vinput}"), 1)
+        } else {
+            short
+        }
     };
     row.vjoy_guid = if dest.guid.is_empty() {
         port.vjoy_guid(vjoy_id)
@@ -561,7 +588,7 @@ pub fn sent_vjoys(port: &dyn ModulePairingPort, guid: &str) -> Result<Vec<i64>> 
     let mut found: Vec<i64> = Vec::new();
     for input in wired_inputs(port, guid)? {
         for t in input.targets {
-            if t.out_kind != OUT_MODE && !found.contains(&t.vjoy_id) {
+            if t.out_kind != OUT_MODE && t.vjoy_id != 0 && !found.contains(&t.vjoy_id) {
                 found.push(t.vjoy_id);
             }
         }

@@ -558,6 +558,12 @@ impl ModulePairingPort for AppViewerOwners {
         }
     }
 
+    fn item_has_actions(&self, index: usize) -> bool {
+        lock(&self.items)
+            .get(index)
+            .is_some_and(|item| !item.bindings.is_empty())
+    }
+
     fn item_change_mode(&self, index: usize) -> Option<String> {
         let item = lock(&self.items).get(index).cloned()?;
         self.profile.with_open(|model| {
