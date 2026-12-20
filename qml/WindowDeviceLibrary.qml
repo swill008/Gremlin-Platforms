@@ -62,6 +62,9 @@ ApplicationWindow {
                 _details.wantsLarge = false
         }
     }
+    // program.exit asks this (13 S61): a page with edits not yet sent asks before closing.
+    function hasUnsavedWork() { return pageOpen && page.dirty && !_sent }
+
     onClosing: (close) => {
         if (!pageOpen || !page.dirty || _sent)
             return

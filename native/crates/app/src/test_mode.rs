@@ -1277,6 +1277,12 @@ impl Engine {
     }
 
     /// Ends the input thread (bounded).
+    /// Input events dropped so far (threads.list's `dropped_events`, 13 S91): the pump's queue
+    /// was full or closed, plus events no device route took.
+    pub fn dropped_events(&self) -> u64 {
+        self.pump_wake.dropped() + gremlin_drivers::events::unrouted()
+    }
+
     pub fn shutdown(&self) {
         // TEST-RULES (D-TEST-RULES-FAIL): a test that left the profile, the module files or
         // the Run damaged fails here, with the rule's code.

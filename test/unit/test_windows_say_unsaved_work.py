@@ -31,7 +31,7 @@ COVERED_BY_MAIN = {"DialogDeviceMappingEditor.qml": "function deviceMappingEdito
 # KNOWN GAP (reported 2026-12-20, owner QML): WindowDeviceLibrary asks "Leave this page?"
 # on close but says nothing to program.exit. Remove it from this set when it defines
 # hasUnsavedWork() (the test below then insists on it).
-KNOWN_GAPS = {"WindowDeviceLibrary.qml"}
+KNOWN_GAPS: set[str] = set()
 
 
 def _asking_windows() -> list[str]:
