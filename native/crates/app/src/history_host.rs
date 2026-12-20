@@ -758,6 +758,17 @@ impl HistoryHost for AppHistoryHost {
             .restore_history(entry, which, history.as_ref())
     }
 
+    /// 15 S27: files a plugin changed outside Gremlin's folders go back through the plugin
+    /// host's file writer (its folder check, backup and read-back), never written here.
+    fn restore_plugin_files(
+        &self,
+        entry: &Entry,
+        which: &str,
+        kept: &dyn KeptFiles,
+    ) -> (bool, String) {
+        crate::plugin_host::files::restore_from_history(entry, which, kept)
+    }
+
     fn restore_input(&self, entry: &Entry, side: Option<&Entry>) -> (bool, String) {
         let Some(t) = self.targets() else {
             return (false, STARTING.into());

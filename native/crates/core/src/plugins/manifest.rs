@@ -43,6 +43,10 @@ pub struct Manifest {
     pub can: Vec<String>,
     /// Files and folders it reads, `%VARS%` allowed.
     pub reads: Vec<String>,
+    /// Folders outside Gremlin's own whose files it may change through the host's file
+    /// writer (15 S27; `app/src/plugin_host/files.rs`): absolute, `%VARS%` allowed, no `..`
+    /// and no wildcards. Only files directly in one of them are written.
+    pub writes: Vec<String>,
     /// The DLL's file name in the plugin folder.
     pub dll: String,
     /// The window's QML file, relative to the plugin folder.
@@ -119,6 +123,10 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
     let description = optional_text(obj, "description", MAX_DESCRIPTION)?;
     let can = text_list(obj, "can")?;
     let reads = text_list(obj, "reads")?;
+    let writes = text_list(obj, "writes")?;
+    for folder in &writes {
+        check_write_folder(folder)?;
+    }
     let dll = required_text(obj, "dll", MAX_FILE)?;
     check_relative(&dll, "dll", ".dll")?;
     if dll.contains('/') || dll.contains('\\') {
@@ -143,6 +151,7 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
         description,
         can,
         reads,
+        writes,
         dll,
         qml,
         timeout_ms,
@@ -225,6 +234,31 @@ fn text_list(obj: &serde_json::Map<String, Value>, key: &str) -> Result<Vec<Stri
         }
     }
     Ok(out)
+}
+
+/// A `writes` folder: absolute (a drive or a leading `%VAR%`), no `..`, no wildcards.
+fn check_write_folder(folder: &str) -> Result<(), String> {
+    let bytes = folder.as_bytes();
+    let drive = bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && matches!(bytes[2], b'\\' | b'/');
+    let var = folder.starts_with('%') && folder[1..].find('%').is_some_and(|end| end > 0);
+    if !(drive || var) {
+        return Err(format!(
+            "\"writes\" must name whole folders (a drive or %VARIABLE% first): {folder}"
+        ));
+    }
+    if folder.contains(['*', '?']) {
+        return Err(format!("\"writes\" names folders, no wildcards: {folder}"));
+    }
+    if folder
+        .split(['/', '\\'])
+        .any(|part| part == ".." || part == ".")
+    {
+        return Err(format!("\"writes\" may not use . or ..: {folder}"));
+    }
+    Ok(())
 }
 
 /// A file named by the manifest stays inside the plugin's folder and has the right ending.
