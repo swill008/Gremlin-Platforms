@@ -66,7 +66,7 @@ ApplicationWindow {
 
 /// Runs the window with one dialog kind; the window's title once the loop has ended.
 fn run(kind: &str, answer: Option<&str>, name: &str) -> String {
-    run_probed(kind, answer, name, 300, false).0
+    run_probed(kind, answer, name, 300, false, false).0
 }
 
 /// `run`, with the dialog opened `open_ms` in; with `probe`, a thread reads `dialogs_pending()`
@@ -78,6 +78,7 @@ fn run_probed(
     name: &str,
     open_ms: u32,
     probe: bool,
+    after_exec: bool,
 ) -> (String, usize, usize) {
     let kind = kind.to_owned();
     let answer = answer.map(str::to_owned);
@@ -126,6 +127,16 @@ fn run_probed(
             })
         });
         assert_eq!(app_exec(), 0);
+        if after_exec {
+            // The event loop has ended: a call from another thread gets no answer from the
+            // main thread. It must say 0 within its bound, not wait for ever.
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = tx.send(dialogs_pending());
+            });
+            let got = rx.recv_timeout(std::time::Duration::from_secs(10));
+            assert_eq!(got, Ok(0), "dialogs_pending hung with the loop ended");
+        }
         let (busy, last) = prober.map_or((0, 0), |t| t.join().unwrap());
         let title = serde_json::from_str::<serde_json::Value>(&windows_json())
             .unwrap()
@@ -148,13 +159,22 @@ fn run_probed(
 /// 0.1 s steps from the start), so there is a gap before its next tick to read.
 #[test]
 fn a_shown_dialog_is_pending_until_the_watch_answers_it() {
-    let (title, busy, last) = run_probed("file", None, "pending", 350, true);
+    let (title, busy, last) = run_probed("file", None, "pending", 350, true, false);
     assert_eq!(title, "file rejected");
     assert!(
         busy >= 1,
         "never seen pending while the dialog waited for its answer"
     );
     assert_eq!(last, 0, "still pending after the answer");
+}
+
+/// Audit low: `dialogs_pending` from another thread once the application's event loop has ended
+/// answers 0 within its bound. Fails on the old code: it was a blocking queued call into a main
+/// thread that no longer ran events, so the API thread waited for ever at quit.
+#[test]
+fn dialogs_pending_answers_zero_when_the_loop_has_ended() {
+    let (title, _, _) = run_probed("file", None, "pending-ended", 300, false, true);
+    assert_eq!(title, "file rejected");
 }
 
 #[test]

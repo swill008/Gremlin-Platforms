@@ -93,8 +93,8 @@ bool clipboard_changed_connect(std::size_t sink);
 
 // Program plugins (15 S8): makes a plugin's window from its QML file with a QQmlComponent, in a
 // child context of the engine's root context that sets `plugin` (the bridge QObject at
-// `bridge`) and shadows backend, uiState, signal, windowTrace, memoryRelease and
-// devicePhotoMaker with null. The window is named `placement_name` (`plugin-<id>`), owns its
+// `bridge`) and shadows every property the root context holds (read
+// from `gremlin_root_context::names()` when the window opens) with null. The window is named `placement_name` (`plugin-<id>`), owns its
 // context and the bridge, is shown, and is deleted when it closes; a second call for the same
 // name raises the open window (the new bridge is deleted). False when it could not be made:
 // `errors` then holds each error with its file and line (also the warnings on success).

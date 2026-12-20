@@ -1889,7 +1889,9 @@ impl Waiter {
             .take(WAIT_LAST_TEXTS)
             .collect();
         let met = if self.gone {
-            holds.iter().all(|h| !h)
+            // Nothing named: the window itself must go, and it is still shown here (the
+            // not-shown case returned above), so an empty list is never vacuously met.
+            !holds.is_empty() && holds.iter().all(|h| !h)
         } else {
             holds.iter().all(|h| *h)
         };

@@ -13,7 +13,7 @@ use gremlin_core::config::{Entry, Key};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use serde_json::{json, Map, Value};
 
-use super::snapshots::{is_real_home, valid_name, SnapshotOwner, Taken};
+use super::snapshots::{is_marked_test_home, valid_name, SnapshotOwner, Taken};
 use super::{device_name, guid_text, stick_seed, Engine, RUN_WAIT};
 
 impl Engine {
@@ -55,7 +55,12 @@ impl Engine {
                         Code::BadArgs,
                     )
                 })?,
-                (None, ms) => from_epoch_ms(ms.unwrap_or_default()),
+                (None, ms) => from_epoch_ms(ms.unwrap_or_default()).ok_or_else(|| {
+                    CallError::new(
+                        format!("epoch_ms must be within years 1 to 9999 (got {ms:?})."),
+                        Code::BadArgs,
+                    )
+                })?,
             };
             for c in &clocks {
                 clock::set_wall(*c, at);
@@ -78,7 +83,7 @@ impl Engine {
     fn snapshot_call(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
         let name = args.get("name").and_then(Value::as_str).unwrap_or_default();
         check_name(name)?;
-        self.refuse_real_home()?;
+        self.refuse_unmarked_home()?;
         let (files, bytes) = self
             .snapshots
             .snapshot(name)
@@ -90,7 +95,7 @@ impl Engine {
     fn restore_call(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
         let name = args.get("name").and_then(Value::as_str).unwrap_or_default();
         check_name(name)?;
-        self.refuse_real_home()?;
+        self.refuse_unmarked_home()?;
         let restored = self.snapshots.restore(name).map_err(|e| {
             let code = if e.starts_with("No snapshot") {
                 Code::NotFound
@@ -108,12 +113,13 @@ impl Engine {
         }))
     }
 
-    /// Snapshots work only on a temporary test home, never the account's own folder.
-    fn refuse_real_home(&self) -> Result<(), CallError> {
-        if is_real_home(&self.user_folder) {
+    /// Snapshots work only in a home the test harness marked, never any other folder.
+    fn refuse_unmarked_home(&self) -> Result<(), CallError> {
+        if !is_marked_test_home(&self.user_folder) {
             return Err(CallError::new(
-                "Snapshots work only in a test home (a temporary USERPROFILE), never in your \
-                 own Gremlin Platforms folder.",
+                "Snapshots work only in a test home: a temporary USERPROFILE that the test \
+                 harness marked with gremlin-test-home.marker, never your own Gremlin Platforms \
+                 folder.",
                 Code::Refused,
             ));
         }
@@ -387,14 +393,20 @@ impl SnapshotOwner for OutputsHook {
 
 // ---- Times ------------------------------------------------------------------------------
 
-fn from_epoch_ms(ms: i64) -> SystemTime {
+/// The latest time `test.clock.set` takes: 9999-12-31T23:59:59.999Z, in milliseconds (the
+/// earliest is its negative, year 1). Anything beyond is refused, never an overflow.
+const MAX_EPOCH_MS: i64 = 253_402_300_799_999;
+
+/// None when `ms` is outside years 1 to 9999.
+fn from_epoch_ms(ms: i64) -> Option<SystemTime> {
+    if ms.unsigned_abs() > MAX_EPOCH_MS.unsigned_abs() {
+        return None;
+    }
     let magnitude = Duration::from_millis(ms.unsigned_abs());
     if ms >= 0 {
-        SystemTime::UNIX_EPOCH + magnitude
+        SystemTime::UNIX_EPOCH.checked_add(magnitude)
     } else {
-        SystemTime::UNIX_EPOCH
-            .checked_sub(magnitude)
-            .unwrap_or(SystemTime::UNIX_EPOCH)
+        SystemTime::UNIX_EPOCH.checked_sub(magnitude)
     }
 }
 
@@ -405,15 +417,19 @@ fn epoch_ms_of(t: SystemTime) -> i64 {
     }
 }
 
-/// Days from 1970-01-01 for a civil date (proleptic Gregorian).
-fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+/// Days from 1970-01-01 for a civil date (proleptic Gregorian); None for a year so large the
+/// arithmetic would overflow.
+fn days_from_civil(year: i64, month: i64, day: i64) -> Option<i64> {
+    if !(-1_000_000..=1_000_000).contains(&year) {
+        return None;
+    }
     let y = if month <= 2 { year - 1 } else { year };
     let era = y.div_euclid(400);
     let yoe = y - era * 400;
     let mp = (month + 9) % 12;
     let doy = (153 * mp + 2) / 5 + day - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
+    Some(era * 146_097 + doe - 719_468)
 }
 
 /// `YYYY-MM-DDTHH:MM:SS[.fff](Z|+hh:mm|-hh:mm)`; None for anything else (a zone is needed,
@@ -461,9 +477,10 @@ fn parse_iso(text: &str) -> Option<SystemTime> {
         }
         format!("{fraction:0<3}")[..3].parse().ok()?
     };
-    let secs =
-        days_from_civil(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second - zone_secs;
-    Some(from_epoch_ms(secs.checked_mul(1000)?.checked_add(millis)?))
+    let secs = days_from_civil(year, month, day)?
+        .checked_mul(86_400)?
+        .checked_add(hour * 3600 + minute * 60 + second - zone_secs)?;
+    from_epoch_ms(secs.checked_mul(1000)?.checked_add(millis)?)
 }
 
 /// `t` as UTC `YYYY-MM-DDTHH:MM:SSZ`.

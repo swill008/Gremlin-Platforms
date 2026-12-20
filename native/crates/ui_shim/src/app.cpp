@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The Qt application of the program (see include/gremlin_app_shim.h).
 #include "gremlin_app_shim.h"
+#include "gremlin_root_context.h"
 
 #include <QtCore/QByteArray>
 #include <QtCore/QCoreApplication>
@@ -266,14 +267,14 @@ void engine_set_context_text(std::size_t engine, rust::Str name, rust::Str value
 {
     auto* e = qobject_cast<QQmlEngine*>(reinterpret_cast<QObject*>(engine));
     if (e != nullptr)
-        e->rootContext()->setContextProperty(text(name), text(value));
+        gremlin_root_context::set_root_property(e, text(name), QVariant(text(value)));
 }
 
 void engine_set_context_object(std::size_t engine, rust::Str name, std::size_t object)
 {
     auto* e = qobject_cast<QQmlEngine*>(reinterpret_cast<QObject*>(engine));
     if (e != nullptr)
-        e->rootContext()->setContextProperty(text(name), reinterpret_cast<QObject*>(object));
+        gremlin_root_context::set_root_property(e, text(name), reinterpret_cast<QObject*>(object));
 }
 
 std::size_t engine_root_window(std::size_t engine)
@@ -379,13 +380,13 @@ bool engine_open_plugin_window(std::size_t engine, rust::Str qml_file, std::size
         set_errors(errors, collected);
         return false;
     }
-    // Its own context: the bridge as `plugin`; the program's own objects shadowed with null.
+    // Its own context: every property of the root context shadowed with null (the list is
+    // read now, from what was set on the root context: a program object added later is
+    // hidden too), then the bridge as `plugin`.
     auto* context = new QQmlContext(e->rootContext());
+    for (const QString& hidden : gremlin_root_context::names())
+        context->setContextProperty(hidden, QVariant::fromValue<QObject*>(nullptr));
     context->setContextProperty(QStringLiteral("plugin"), plugin);
-    for (const char* hidden :
-         {"backend", "uiState", "signal", "windowTrace", "memoryRelease", "devicePhotoMaker"})
-        context->setContextProperty(QString::fromLatin1(hidden),
-                                    QVariant::fromValue<QObject*>(nullptr));
     QObject* object = component.create(context);
     if (object == nullptr) {
         for (const QQmlError& error : component.errors())

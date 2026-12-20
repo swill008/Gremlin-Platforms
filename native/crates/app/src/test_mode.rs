@@ -6891,6 +6891,12 @@ pub(crate) mod tests {
             json!({}),
             json!({"iso": "2026-03-07T04:05:59"}),
             json!({"iso": "2026-03-07T04:05:59Z", "epoch_ms": 0}),
+            // Audit lows: out-of-range times are refused, never an overflow panic. Fail on the
+            // old code: `from_epoch_ms` and `parse_iso` used unchecked arithmetic.
+            json!({"epoch_ms": i64::MAX}),
+            json!({"epoch_ms": i64::MIN}),
+            json!({"iso": "9223372036854775807-01-01T00:00:00Z"}),
+            json!({"iso": "99999-01-01T00:00:00Z"}),
         ] {
             let got = api.dispatch("test.clock.set", Some(&bad));
             assert_eq!(got["code"], json!("bad_args"), "{bad} -> {got}");
@@ -6963,6 +6969,19 @@ pub(crate) mod tests {
         let api = control_api(&engine, "test");
         let config = engine.sources.config();
         fs::write(dir.join("kept.txt"), "before").unwrap();
+        // Audit M1/Q4: without the harness's marker in the USERPROFILE root (the folder above
+        // the program folder) both calls are refused. Fails on the old code, which only
+        // compared the folder's name to the account's profile path.
+        let marker = dir
+            .parent()
+            .unwrap()
+            .join(crate::test_mode::snapshots::TEST_HOME_MARKER);
+        let _ = fs::remove_file(&marker);
+        for call in ["test.snapshot", "test.restore"] {
+            let refused = api.dispatch(call, Some(&json!({"name": "start"})));
+            assert_eq!(refused["code"], json!("refused"), "{call}: {refused}");
+        }
+        fs::write(&marker, b"").unwrap();
         let taken = api.dispatch("test.snapshot", Some(&json!({"name": "start"})));
         assert_eq!(taken["ok"], json!(true), "{taken}");
         assert!(taken["result"]["files"].as_u64().unwrap() >= 1, "{taken}");
@@ -7005,6 +7024,7 @@ pub(crate) mod tests {
         assert_eq!(missing["code"], json!("not_found"), "{missing}");
         let bad = api.dispatch("test.snapshot", Some(&json!({"name": "../x"})));
         assert_eq!(bad["code"], json!("bad_args"), "{bad}");
+        let _ = fs::remove_file(&marker);
         runtime.shutdown(Duration::from_secs(2));
         let _ = fs::remove_dir_all(dir);
     }

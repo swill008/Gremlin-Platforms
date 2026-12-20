@@ -61,6 +61,11 @@ def rust_program() -> pathlib.Path:
     )
 
 
+# The file that marks a temporary USERPROFILE as a test home: test.snapshot and test.restore
+# refuse without it (audit M1/Q4; native test_mode/snapshots.rs TEST_HOME_MARKER). The
+# parity_ui harness starts its programs through this class, so both harnesses write it.
+TEST_HOME_MARKER = "gremlin-test-home.marker"
+
 QT_FALLBACK_PLUGINS = pathlib.Path("C:/Qt/6.11.2/msvc2022_64/plugins")
 
 
@@ -186,6 +191,7 @@ class Program:
         # Library's module files for the Test Stick and vJoy 1).
         shutil.copytree(USER_SEED, self.home, dirs_exist_ok=True)
         (self.home / ctl.USER_DATA_FOLDER).mkdir(parents=True, exist_ok=True)
+        (self.home / TEST_HOME_MARKER).write_text("test home\n", encoding="utf-8")
         self._log = open(self.log_path, "w", encoding="utf-8", errors="replace")
         self._tree = proc_tree.popen(
             command, cwd=ROOT, env=program_child_env(self.home, plugins),

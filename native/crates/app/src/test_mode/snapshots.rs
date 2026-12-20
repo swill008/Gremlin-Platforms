@@ -273,22 +273,16 @@ fn copy_entry(from: &Path, to: &Path, count: &mut Count) -> Result<(), String> {
     Ok(())
 }
 
-/// True when `home` is in the account's own profile folder (`%SystemDrive%\Users\<name>`):
-/// a test-mode program started without a temporary USERPROFILE. Snapshots never touch it.
-pub(crate) fn is_real_home(home: &Path) -> bool {
-    let (Some(drive), Some(user)) = (
-        std::env::var_os("SystemDrive"),
-        std::env::var_os("USERNAME"),
-    ) else {
-        return false;
-    };
-    let real = format!(
-        "{}\\Users\\{}",
-        drive.to_string_lossy(),
-        user.to_string_lossy()
-    );
+/// The file the test harnesses create in the temporary USERPROFILE root (the folder that holds
+/// `Gremlin Platforms`). Snapshots work only where it exists (audit M1, Q4).
+pub(crate) const TEST_HOME_MARKER: &str = "gremlin-test-home.marker";
+
+/// True when `home` (the `Gremlin Platforms` folder) sits in a USERPROFILE that a test
+/// harness marked as its own temporary home. Anything else, the account's own profile
+/// included, is never touched by a snapshot or a restore.
+pub(crate) fn is_marked_test_home(home: &Path) -> bool {
     home.parent()
-        .is_some_and(|parent| parent.to_string_lossy().eq_ignore_ascii_case(&real))
+        .is_some_and(|root| root.join(TEST_HOME_MARKER).is_file())
 }
 
 #[cfg(test)]
@@ -445,22 +439,25 @@ mod tests {
         let _ = fs::remove_dir_all(&home);
     }
 
+    /// Audit M1/Q4: only a home whose USERPROFILE root holds the harness's marker file counts
+    /// as a test home. Fails on the old code: it compared the folder's name to the account's
+    /// own profile path as text, so any other real folder (another drive, another name)
+    /// passed, and a marked temporary home had no way to say it was one.
     #[test]
-    fn the_accounts_own_profile_folder_is_a_real_home() {
-        let (Some(drive), Some(user)) = (
-            std::env::var_os("SystemDrive"),
-            std::env::var_os("USERNAME"),
-        ) else {
-            return;
-        };
-        let real = PathBuf::from(format!(
-            "{}\\Users\\{}\\Gremlin Platforms",
-            drive.to_string_lossy(),
-            user.to_string_lossy()
-        ));
-        assert!(is_real_home(&real));
-        assert!(!is_real_home(
-            &std::env::temp_dir().join("t").join("Gremlin Platforms")
-        ));
+    fn only_a_marked_home_is_a_test_home() {
+        let root = temp_home("marker");
+        let home = root.join("Gremlin Platforms");
+        fs::create_dir_all(&home).unwrap();
+        assert!(!is_marked_test_home(&home), "no marker: refused");
+        fs::write(root.join(TEST_HOME_MARKER), b"").unwrap();
+        assert!(is_marked_test_home(&home));
+        // A marker inside the folder itself (not the USERPROFILE root) does not count.
+        let other = temp_home("marker-inner");
+        let inner = other.join("Gremlin Platforms");
+        fs::create_dir_all(&inner).unwrap();
+        fs::write(inner.join(TEST_HOME_MARKER), b"").unwrap();
+        assert!(!is_marked_test_home(&inner));
+        let _ = fs::remove_dir_all(&root);
+        let _ = fs::remove_dir_all(&other);
     }
 }

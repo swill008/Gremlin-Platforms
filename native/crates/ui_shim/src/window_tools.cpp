@@ -11,6 +11,7 @@
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QPointer>
+#include <QtCore/QSemaphore>
 #include <QtCore/QSet>
 #include <QtCore/QThread>
 #include <QtCore/QTimer>
@@ -32,9 +33,12 @@
 #include <QtQuick/QQuickWindow>
 #include <QtWidgets/QApplication>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <map>
+#include <memory>
+#include <unordered_set>
 #include <vector>
 
 QT_BEGIN_NAMESPACE
@@ -541,12 +545,25 @@ struct SavedFade {
 };
 std::vector<SavedFade> g_saved_fades;
 
+// The controls already done (every one in `g_saved_fades`, also those with nothing to take off),
+// so a poll finds a new control by a set lookup, not a scan of the saved list.
+std::unordered_set<QObject*> g_faded;
+
 bool fade_saved(QObject* o)
 {
+    return g_faded.count(o) != 0;
+}
+
+// Forgets the controls that were deleted: their saved state is gone with them, and a new
+// object made at the same address must not be taken for one already done.
+void fades_forget_deleted()
+{
+    g_saved_fades.erase(std::remove_if(g_saved_fades.begin(), g_saved_fades.end(),
+                                       [](const SavedFade& s) { return s.object.isNull(); }),
+                        g_saved_fades.end());
+    g_faded.clear();
     for (const SavedFade& s : g_saved_fades)
-        if (s.object == o)
-            return true;
-    return false;
+        g_faded.insert(s.object.data());
 }
 
 // Qt Controls' own popup enter/exit transitions and scroll bar / scroll indicator fades are
@@ -555,6 +572,7 @@ bool fade_saved(QObject* o)
 // a scroll bar changes state at once. Each control is done once; `fades_restore` puts them back.
 void fades_off(QQuickWindow* w)
 {
+    fades_forget_deleted();
     for (const QPointer<QObject>& p : objects_under(w, "QQuickPopup")) {
         if (p.isNull() || fade_saved(p.data()))
             continue;
@@ -568,20 +586,23 @@ void fades_off(QQuickWindow* w)
             mp.write(p.data(), QVariant(mp.metaType()));
         }
         g_saved_fades.push_back(s);
+        g_faded.insert(p.data());
     }
     for (const char* cls : {"QQuickScrollBar", "QQuickScrollIndicator"}) {
         for (const QPointer<QObject>& p : objects_under(w, cls)) {
             if (p.isNull() || fade_saved(p.data()))
                 continue;
-            QQmlListReference list(p.data(), "transitions");
-            if (!list.isValid())
-                continue;
             SavedFade s;
             s.object = p;
-            for (qsizetype i = 0; i < list.count(); ++i)
-                s.transitions.append(QPointer<QObject>(list.at(i)));
-            list.clear();
+            QQmlListReference list(p.data(), "transitions");
+            if (list.isValid()) {
+                for (qsizetype i = 0; i < list.count(); ++i)
+                    s.transitions.append(QPointer<QObject>(list.at(i)));
+                list.clear();
+            }
+            // Kept even with nothing taken off: it is done, and forgotten when deleted.
             g_saved_fades.push_back(s);
+            g_faded.insert(p.data());
         }
     }
 }
@@ -602,6 +623,7 @@ void fades_restore()
         }
     }
     g_saved_fades.clear();
+    g_faded.clear();
 }
 
 // Test mode: every running QML animation (a Behavior's, a NumberAnimation ...) goes to its end
@@ -800,20 +822,31 @@ void dialog_watch_install()
 }
 
 // wait.idle (13 S63): file dialogs shown that the watch hasn't answered yet; 0 with no watch.
-// Asks the main thread (blocking) when called from another one.
+// Asks the main thread when called from another one, with a bounded wait: 0 when the
+// application is closing, or when the main thread does not answer in time (a blocking queued
+// call would hang the API thread for good once the event loop has stopped).
 std::size_t dialogs_pending()
 {
     QPointer<DialogWatch> watch = DialogWatch::g_watch;
     QCoreApplication* app = QCoreApplication::instance();
-    if (watch.isNull() || app == nullptr)
+    if (watch.isNull() || app == nullptr || QCoreApplication::closingDown())
         return 0;
     if (QThread::currentThread() == app->thread())
         return watch->pending();
-    std::size_t n = 0;
+    struct Answer {
+        std::atomic<std::size_t> n{0};
+        QSemaphore done;
+    };
+    auto answer = std::make_shared<Answer>();
     QMetaObject::invokeMethod(
-        watch.data(), [&n, watch] { n = watch.isNull() ? 0 : watch->pending(); },
-        Qt::BlockingQueuedConnection);
-    return n;
+        watch.data(),
+        [answer, watch] {
+            answer->n = watch.isNull() ? 0 : watch->pending();
+            answer->done.release();
+        },
+        Qt::QueuedConnection);
+    constexpr int kAskMs = 2000;
+    return answer->done.tryAcquire(1, kAskMs) ? answer->n.load() : 0;
 }
 
 // ---- window.close, window.press, window.type, window.screenshot (13 S29) ----------------------

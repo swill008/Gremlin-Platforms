@@ -173,6 +173,12 @@ ApplicationWindow {
             _model.cancelCapture()
     }
 
+    // What program.exit asks every window (window_tools.cpp unsaved_windows_json): the same
+    // question this window's own close asks.
+    function hasUnsavedWork() {
+        return _model.unsaved
+    }
+
     // Closes at once (nothing more to ask).
     function _closeNow() {
         _closeAsked = true

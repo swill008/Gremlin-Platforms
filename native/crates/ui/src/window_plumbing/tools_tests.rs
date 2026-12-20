@@ -1527,7 +1527,12 @@ fn wait_for_a_window_that_opens_later_and_one_that_closes() {
     f.windows[1].visible = false;
     assert_eq!(w2.poll(&f).unwrap_err().code, "not_found");
     // Waiting for the window to go.
+    // Audit M4: with nothing else named it is met only when the window is not shown. Fails on
+    // the old code: the empty list of conditions was vacuously met while the window was shown.
     let mut gone = waiter(json!({"window": "history", "gone": true}));
+    f.windows[1].visible = true;
+    assert!(gone.poll(&f).unwrap().is_none(), "still shown: not gone");
+    f.windows[1].visible = false;
     assert!(gone.poll(&f).unwrap().is_some());
 }
 
