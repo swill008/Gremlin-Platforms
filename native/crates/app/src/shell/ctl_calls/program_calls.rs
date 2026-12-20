@@ -41,8 +41,8 @@ pub(crate) struct Unsaved {
 /// [`ProgramParts::unsaved`] in the program: the profile through the `Backend`, the windows
 /// through their own `hasUnsavedWork()` questions.
 pub(crate) fn real_unsaved(backend: usize) -> Result<Unsaved, CallError> {
-    let profile = super::backend_call_at(backend, "contains_unsaved", &json!([]))?.as_bool()
-        == Some(true);
+    let profile =
+        super::backend_call_at(backend, "contains_unsaved", &json!([]))?.as_bool() == Some(true);
     Ok(Unsaved {
         profile,
         windows: gremlin_ui::window_plumbing::tools::qt::unsaved_windows(),

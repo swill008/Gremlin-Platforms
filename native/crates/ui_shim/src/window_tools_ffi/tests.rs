@@ -66,6 +66,19 @@ ApplicationWindow {
 
 /// Runs the window with one dialog kind; the window's title once the loop has ended.
 fn run(kind: &str, answer: Option<&str>, name: &str) -> String {
+    run_probed(kind, answer, name, 300, false).0
+}
+
+/// `run`, with the dialog opened `open_ms` in; with `probe`, a thread reads `dialogs_pending()`
+/// for 0.6 s and the second answer is how many of its readings were not 0 (and the third, the
+/// last reading).
+fn run_probed(
+    kind: &str,
+    answer: Option<&str>,
+    name: &str,
+    open_ms: u32,
+    probe: bool,
+) -> (String, usize, usize) {
     let kind = kind.to_owned();
     let answer = answer.map(str::to_owned);
     let name = name.to_owned();
@@ -73,7 +86,10 @@ fn run(kind: &str, answer: Option<&str>, name: &str) -> String {
         assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
         let file =
             std::env::temp_dir().join(format!("gremlin-dialog-{}-{name}.qml", std::process::id()));
-        std::fs::write(&file, QML.replace("KIND", &format!("\"{kind}\""))).unwrap();
+        let qml = QML
+            .replace("KIND", &format!("\"{kind}\""))
+            .replace("interval: 300; running", &format!("interval: {open_ms}; running"));
+        std::fs::write(&file, qml).unwrap();
         // The program's own style: its dialogs are what the watch meets.
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
         env_set("QT_QUICK_CONTROLS_STYLE", "GremlinStyle");
@@ -96,7 +112,20 @@ fn run(kind: &str, answer: Option<&str>, name: &str) -> String {
         assert_ne!(window, 0);
         push_dialog_answer(answer);
         dialog_watch_install();
+        let prober = probe.then(|| {
+            std::thread::spawn(|| {
+                let end = std::time::Instant::now() + std::time::Duration::from_millis(600);
+                let (mut busy, mut last) = (0, 0);
+                while std::time::Instant::now() < end {
+                    last = dialogs_pending();
+                    busy += usize::from(last != 0);
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                }
+                (busy, last)
+            })
+        });
         assert_eq!(app_exec(), 0);
+        let (busy, last) = prober.map_or((0, 0), |t| t.join().unwrap());
         let title = serde_json::from_str::<serde_json::Value>(&windows_json())
             .unwrap()
             .as_array()
@@ -108,8 +137,20 @@ fn run(kind: &str, answer: Option<&str>, name: &str) -> String {
         object_delete_later(engine);
         app_send_deferred_deletes();
         let _ = std::fs::remove_file(&file);
-        title
+        (title, busy, last)
     })
+}
+
+/// `wait.idle` waits for a dialog awaiting its answer (13 S63): a shown dialog counts as
+/// pending until the watch's tick answers it, then 0. The old watch had no such count, so
+/// `wait.idle` answered idle before the answer. The dialog opens 0.35 s in (the watch ticks at
+/// 0.1 s steps from the start), so there is a gap before its next tick to read.
+#[test]
+fn a_shown_dialog_is_pending_until_the_watch_answers_it() {
+    let (title, busy, last) = run_probed("file", None, "pending", 350, true);
+    assert_eq!(title, "file rejected");
+    assert!(busy >= 1, "never seen pending while the dialog waited for its answer");
+    assert_eq!(last, 0, "still pending after the answer");
 }
 
 #[test]
@@ -211,7 +252,11 @@ fn run_fades(switch: &[bool]) -> String {
         let engine = engine_create(&vec![theme], &style, &Vec::new());
         assert_ne!(engine, 0);
         let mut errors = String::new();
-        assert_eq!(engine_load(engine, &file.to_string_lossy(), &mut errors), 1, "{errors}");
+        assert_eq!(
+            engine_load(engine, &file.to_string_lossy(), &mut errors),
+            1,
+            "{errors}"
+        );
         let window = engine_root_window(engine);
         assert_ne!(window, 0);
         for off in switch {
@@ -264,8 +309,7 @@ Window {
 "#;
     with_app(|| {
         assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
-        let file =
-            std::env::temp_dir().join(format!("gremlin-unsaved-{}.qml", std::process::id()));
+        let file = std::env::temp_dir().join(format!("gremlin-unsaved-{}.qml", std::process::id()));
         std::fs::write(&file, QML).unwrap();
         let engine = engine_create(&Vec::new(), "", &Vec::new());
         assert_ne!(engine, 0);

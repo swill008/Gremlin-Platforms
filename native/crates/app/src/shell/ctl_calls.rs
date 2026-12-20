@@ -167,11 +167,31 @@ fn fault(error: &gremlin_core::error::GremlinError) -> CallError {
 /// The program's start: the calls, and in test mode each QML file or folder dialog takes the
 /// queued answer (13 S48; Python installs the watch when the calls register). On Qt's main
 /// thread once the window is up, before the pipe opens.
-pub(crate) fn start(api: &Arc<ControlApi>, parts: Parts) {
+pub(crate) fn start(api: &Arc<ControlApi>, mut parts: Parts) {
     let watch = parts.test_mode;
+    if watch {
+        // `wait.idle` also waits for a file dialog still awaiting the watch's answer (13 S63).
+        // First: the answer starts work the other steps then wait for.
+        parts.idle_steps.insert(0, Arc::new(dialogs_answered));
+    }
     register(api, parts);
     if watch {
         gremlin_ui_shim::window_tools_ffi::dialog_watch_install();
+    }
+}
+
+/// An idle step: true once no shown file or folder dialog awaits the watch's answer, within
+/// `limit` (real time; the watch ticks every 100 ms).
+fn dialogs_answered(limit: std::time::Duration) -> bool {
+    let end = std::time::Instant::now() + limit;
+    loop {
+        if gremlin_ui_shim::window_tools_ffi::dialogs_pending() == 0 {
+            return true;
+        }
+        if std::time::Instant::now() >= end {
+            return false;
+        }
+        gremlin_core::sync::Event::new().wait_timeout(std::time::Duration::from_millis(10));
     }
 }
 
@@ -325,12 +345,14 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
     };
     add(
         "program.exit",
-        save_args(main_spec(
-            "Ends the program the ordinary way (the Run stops, the Device Helper closes, the \
+        save_args(
+            main_spec(
+                "Ends the program the ordinary way (the Run stops, the Device Helper closes, the \
              window's place is saved) after answering; busy, naming them, while the profile or a \
              window has unsaved changes, unless discard {save?, discard?}.",
-        )
-        .timeout(LONG_TIMEOUT)),
+            )
+            .timeout(LONG_TIMEOUT),
+        ),
         |p, args| program_calls::exit(p, args, false),
     );
     add(
