@@ -144,6 +144,8 @@ STUB
         property string redoTip
         property string lastChange
         property string undone
+        property string undoActionId
+        property string redoActionId
         signal undo()
         signal redo()
         implicitWidth: 300

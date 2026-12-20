@@ -107,8 +107,14 @@ fn action_run(
     args: &Map<String, Value>,
     test_mode: bool,
 ) -> Result<Value, CallError> {
-    let window = args.get("window").and_then(Value::as_str).unwrap_or_default();
-    let id = args.get("action").and_then(Value::as_str).unwrap_or_default();
+    let window = args
+        .get("window")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let id = args
+        .get("action")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     if !test_mode {
         // 13 S104, S118: the same refusal list as command.run, by the action's id or its text.
         let text = backend
@@ -123,7 +129,10 @@ fn action_run(
             })
             .unwrap_or_default();
         if ctl_calls::is_refused_command(id) || ctl_calls::is_refused_command(&text) {
-            return Err(CallError::new(ctl_calls::DISPLAYS_OFF_REFUSED, Code::Refused));
+            return Err(CallError::new(
+                ctl_calls::DISPLAYS_OFF_REFUSED,
+                Code::Refused,
+            ));
         }
     }
     let answer = backend.call("action_run", &json!([run_request(args)]))?;
@@ -244,14 +253,19 @@ mod tests {
         );
         assert_eq!(code, "not_found");
 
-        let fake = super::tests::fake(Ok(json!({"ran": false, "reason": "Select a device first."})));
+        let fake = super::tests::fake(Ok(
+            json!({"ran": false, "reason": "Select a device first."}),
+        ));
         let api = api_over(&fake, true);
         let got = ok(
             &api,
             "action.run",
             json!({"window": "Device Library", "action": "library.delete", "args": {"row": "x"}}),
         );
-        assert_eq!(got, json!({"ran": false, "reason": "Select a device first."}));
+        assert_eq!(
+            got,
+            json!({"ran": false, "reason": "Select a device first."})
+        );
     }
 
     /// confirm: true reaches the window with the args, `wait` does not; the answered question
@@ -285,14 +299,31 @@ mod tests {
         let fake = fake(Ok(json!({"ran": true})));
         let api = api_over(&fake, false);
         assert_eq!(
-            err(&api, "action.run", json!({"window": "Gremlin", "action": "tools.displaysOff"})),
+            err(
+                &api,
+                "action.run",
+                json!({"window": "Gremlin", "action": "tools.displaysOff"})
+            ),
             "refused"
         );
-        assert!(!fake.called.lock().unwrap().iter().any(|(n, _)| n == "action_run"));
+        assert!(!fake
+            .called
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(n, _)| n == "action_run"));
         // Outside test mode other actions still run.
-        ok(&api, "action.run", json!({"window": "Gremlin", "action": "library.delete", "args": {"row": "x"}}));
+        ok(
+            &api,
+            "action.run",
+            json!({"window": "Gremlin", "action": "library.delete", "args": {"row": "x"}}),
+        );
         let api = api_over(&fake, true);
-        ok(&api, "action.run", json!({"window": "Gremlin", "action": "tools.displaysOff"}));
+        ok(
+            &api,
+            "action.run",
+            json!({"window": "Gremlin", "action": "tools.displaysOff"}),
+        );
         assert!(ctl_calls::is_refused_command("tray.displaysOffNow"));
         assert!(!ctl_calls::is_refused_command("library.delete"));
     }

@@ -1692,15 +1692,25 @@ fn state_tree() -> Value {
     row["selected"] = json!(false);
     let mut combo = n(7, class::COMBO_BOX, "modeBox", None, vec![]);
     combo["value"] = json!("Default");
-    n(0, 0, "", None, vec![named_empty, unnamed_empty, check, act, exempt, row, combo])
+    n(
+        0,
+        0,
+        "",
+        None,
+        vec![named_empty, unnamed_empty, check, act, exempt, row, combo],
+    )
 }
 
 fn read_state(details: bool) -> Vec<Value> {
     let mut f = fake();
     f.tree = state_tree();
-    run(&f, "window.read", json!({"window": "History", "details": details}))
-        .unwrap()
-        .result["items"]
+    run(
+        &f,
+        "window.read",
+        json!({"window": "History", "details": details}),
+    )
+    .unwrap()
+    .result["items"]
         .as_array()
         .unwrap()
         .clone()
@@ -1716,7 +1726,10 @@ fn a_named_text_with_no_text_is_listed_in_both_reads() {
         assert_eq!(named[0]["kind"], "text");
         assert_eq!(named[0]["text"], "");
         let empty_texts = rows.iter().filter(|r| r["kind"] == "text").count();
-        assert_eq!(empty_texts, 1, "the unnamed empty text stays out (details {details})");
+        assert_eq!(
+            empty_texts, 1,
+            "the unnamed empty text stays out (details {details})"
+        );
     }
 }
 
@@ -1753,13 +1766,31 @@ fn rows_give_the_action_and_exempt_in_both_reads() {
 }
 
 fn popup_kinds_tree() -> Value {
-    let mut menu = n(11, class::POPUP, "", None, vec![n(12, 1, "", Some("Copy"), vec![])]);
+    let mut menu = n(
+        11,
+        class::POPUP,
+        "",
+        None,
+        vec![n(12, 1, "", Some("Copy"), vec![])],
+    );
     menu["popup"] = json!("rowMenu");
     menu["popupKind"] = json!("menu");
-    let mut tip = n(13, class::POPUP, "", None, vec![n(14, 16, "", Some("Tip"), vec![])]);
+    let mut tip = n(
+        13,
+        class::POPUP,
+        "",
+        None,
+        vec![n(14, 16, "", Some("Tip"), vec![])],
+    );
     tip["popup"] = json!("tip");
     tip["popupKind"] = json!("tooltip");
-    let mut notice = n(15, class::POPUP, "", None, vec![n(16, 1, "", Some("OK"), vec![])]);
+    let mut notice = n(
+        15,
+        class::POPUP,
+        "",
+        None,
+        vec![n(16, 1, "", Some("OK"), vec![])],
+    );
     notice["popup"] = json!("notice");
     notice["popupKind"] = json!("message");
     let mut plain = n(17, class::POPUP, "", None, vec![]);
@@ -1779,14 +1810,26 @@ fn popups_carry_a_kind_in_the_list_the_popups_and_the_details() {
         .unwrap()
         .iter()
         .filter(|r| r["popup"] == true && r["window"] == "History")
-        .map(|r| (r["title"].as_str().unwrap().into(), r["popupKind"].as_str().unwrap().into()))
+        .map(|r| {
+            (
+                r["title"].as_str().unwrap().into(),
+                r["popupKind"].as_str().unwrap().into(),
+            )
+        })
         .collect();
     assert_eq!(
         kinds,
-        [("rowMenu", "menu"), ("tip", "tooltip"), ("notice", "message"), ("other", "popup")]
-            .map(|(a, b)| (a.to_string(), b.to_string()))
+        [
+            ("rowMenu", "menu"),
+            ("tip", "tooltip"),
+            ("notice", "message"),
+            ("other", "popup")
+        ]
+        .map(|(a, b)| (a.to_string(), b.to_string()))
     );
-    let popups = run(&f, "window.popups", json!({"window": "history"})).unwrap().result;
+    let popups = run(&f, "window.popups", json!({"window": "history"}))
+        .unwrap()
+        .result;
     let got: Vec<&str> = popups["popups"]
         .as_array()
         .unwrap()
@@ -1794,9 +1837,13 @@ fn popups_carry_a_kind_in_the_list_the_popups_and_the_details() {
         .map(|p| p["popupKind"].as_str().unwrap())
         .collect();
     assert_eq!(got, ["menu", "tooltip", "message", "popup"]);
-    let rows = run(&f, "window.read", json!({"window": "History", "details": true}))
-        .unwrap()
-        .result["items"]
+    let rows = run(
+        &f,
+        "window.read",
+        json!({"window": "History", "details": true}),
+    )
+    .unwrap()
+    .result["items"]
         .as_array()
         .unwrap()
         .clone();

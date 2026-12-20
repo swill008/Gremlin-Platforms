@@ -63,26 +63,37 @@ fn four_more_greyed_buttons_say_why() {
     }
 }
 
-/// 86: the keys follow the two buttons' own rules.
+/// 86: the keys follow the two buttons' own rules, and run the window's Undo and Redo actions
+/// (13 S119), which call the mode list's undo and redo.
 #[test]
 fn manage_modes_has_the_undo_and_redo_keys() {
     let text = src(include_str!("../../../../qml/DialogManageModes.qml"));
-    for (on, key, call) in [
+    for (on, key, id, call) in [
         (
             "_undoBar.canUndo",
             "StandardKey.Undo",
+            "modes.undo",
             "modeHierarchy.undo()",
         ),
         (
             "_undoBar.canRedo",
             "StandardKey.Redo",
+            "modes.redo",
             "modeHierarchy.redo()",
         ),
     ] {
         let want = format!(
-            "    Shortcut {{\n        enabled: {on}\n        sequences: [{key}]\n        onActivated: {call}\n    }}"
+            "    Shortcut {{\n        enabled: {on}\n        sequences: [{key}]\n        onActivated: _root._act(\"{id}\")\n    }}"
         );
         assert!(text.contains(&want), "{want}");
+        let action = &text[text
+            .find(&format!("{{ id: \"{id}\""))
+            .unwrap_or_else(|| panic!("the action {id}"))..];
+        let action = &action[..action[1..].find("{ id:").map_or(action.len(), |n| n + 1)];
+        assert!(
+            action.contains(&format!("run: function() {{ {call} }}")),
+            "{action}"
+        );
     }
 }
 

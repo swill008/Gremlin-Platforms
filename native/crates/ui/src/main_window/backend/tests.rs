@@ -1180,7 +1180,11 @@ fn the_action_calls_are_not_ready_before_the_bridge() {
         ..FakeActions::default()
     };
     let e = rules
-        .api_action_list(&mut host, &mut js, Some(&json!({"window": "Device Library"})))
+        .api_action_list(
+            &mut host,
+            &mut js,
+            Some(&json!({"window": "Device Library"})),
+        )
         .unwrap_err();
     assert_eq!(code_of(&e), "not_ready");
     rules.set_action_bridge(true, true);
@@ -1206,16 +1210,26 @@ fn action_list_forwards_the_window_and_page() {
     let (rules, mut js) = actions_answering(records.clone());
     let mut host = plain_host();
     let got = rules
-        .api_action_list(&mut host, &mut js, Some(&json!({"window": " Gremlin ", "page": "home"})))
+        .api_action_list(
+            &mut host,
+            &mut js,
+            Some(&json!({"window": " Gremlin ", "page": "home"})),
+        )
         .unwrap();
     assert_eq!(got, records);
     assert_eq!(
         js.requests,
-        vec![("action_list".to_owned(), json!({"window": "Gremlin", "page": "home"}))]
+        vec![(
+            "action_list".to_owned(),
+            json!({"window": "Gremlin", "page": "home"})
+        )]
     );
     // A disabled action carries its reason (S121).
     assert_eq!(got["actions"][0]["reason"], "Open a profile first.");
-    assert!(host.log.iter().any(|l| l == "assert_main:Backend.api_action_list"));
+    assert!(host
+        .log
+        .iter()
+        .any(|l| l == "assert_main:Backend.api_action_list"));
 }
 
 /// The QML side's {error, code} becomes that call error: an unknown id is not_found with
@@ -1233,7 +1247,10 @@ fn an_unknown_action_is_not_found() {
         )
         .unwrap_err();
     assert_eq!(code_of(&e), "not_found");
-    assert_eq!(e.message, "No action called 'library.nope' in Device Library.");
+    assert_eq!(
+        e.message,
+        "No action called 'library.nope' in Device Library."
+    );
 }
 
 /// Arguments are checked before anything runs (S122): missing window or action, args that
@@ -1273,7 +1290,8 @@ fn action_run_checks_its_arguments_first() {
 /// as given; a question it answered comes back (S121, S123). Old code: no such call.
 #[test]
 fn action_run_answers_disabled_and_confirmed() {
-    let (rules, mut js) = actions_answering(json!({"ran": false, "reason": "Select a device first."}));
+    let (rules, mut js) =
+        actions_answering(json!({"ran": false, "reason": "Select a device first."}));
     let mut host = plain_host();
     let got = rules
         .api_action_run(
@@ -1282,7 +1300,10 @@ fn action_run_answers_disabled_and_confirmed() {
             Some(&json!({"window": "Device Library", "action": "library.delete"})),
         )
         .unwrap();
-    assert_eq!(got, json!({"ran": false, "reason": "Select a device first."}));
+    assert_eq!(
+        got,
+        json!({"ran": false, "reason": "Select a device first."})
+    );
     assert_eq!(
         js.requests[0].1,
         json!({"window": "Device Library", "action": "library.delete", "args": {}, "confirm": false})
@@ -1293,8 +1314,10 @@ fn action_run_answers_disabled_and_confirmed() {
         .api_action_run(
             &mut host,
             &mut js,
-            Some(&json!({"window": "Device Library", "action": "library.delete",
-                         "args": {"row": "EVO R"}, "confirm": true})),
+            Some(
+                &json!({"window": "Device Library", "action": "library.delete",
+                         "args": {"row": "EVO R"}, "confirm": true}),
+            ),
         )
         .unwrap();
     assert_eq!(got["answered"], "Delete EVO R?");

@@ -964,7 +964,10 @@ impl BackendRules {
             _ => result.text.clone(),
         };
         let answer: Value = serde_json::from_str(&text).map_err(|_| {
-            PyError::call_error("The window actions gave an answer that isn't JSON.", "failed")
+            PyError::call_error(
+                "The window actions gave an answer that isn't JSON.",
+                "failed",
+            )
         })?;
         if let Some(error) = answer.get("error").filter(|e| !e.is_null()) {
             let code = answer

@@ -269,7 +269,10 @@ fn property_in(own: &str, key: &str, declared: bool) -> Option<Value> {
         }
         let prefix = own[..at].trim_end();
         let last_two: Vec<&str> = prefix.split_whitespace().rev().take(2).collect();
-        if last_two.len() == 2 && last_two[1] == "property" && !(declared && last_two[0] == "string") {
+        if last_two.len() == 2
+            && last_two[1] == "property"
+            && !(declared && last_two[0] == "string")
+        {
             continue; // `property string actionId: ""` declares it
         }
         if prefix.ends_with("property") {
@@ -326,8 +329,12 @@ fn scan_qml(text: &str) -> Scan {
     let mut local: Vec<String> = Vec::new();
     let mut local_done: Vec<String> = Vec::new();
     for e in all.iter().filter(|e| COUNTED.contains(&e.kind.as_str())) {
-        let Some(name) = e.component.clone() else { continue };
-        let Some(close) = match_brace(masked.as_bytes(), e.open) else { continue };
+        let Some(name) = e.component.clone() else {
+            continue;
+        };
+        let Some(close) = match_brace(masked.as_bytes(), e.open) else {
+            continue;
+        };
         let own = own_text(&masked, e.open, close);
         let set = matches!(property(&own, "actionId"), Some(Value::Binding))
             || matches!(property(&own, "actionId"), Some(Value::Literal(ref id)) if !id.trim().is_empty())
@@ -358,7 +365,8 @@ fn scan_qml(text: &str) -> Scan {
         if link && !HANDLERS.iter().any(|h| property(&own, h).is_some()) {
             continue; // a mouse area that only hovers or tracks does not act
         }
-        if local_done.contains(&el.kind) && property(&own, "actionId").is_none()
+        if local_done.contains(&el.kind)
+            && property(&own, "actionId").is_none()
             && property(&own, "noAction").is_none()
         {
             continue; // its inline component's definition names the action
@@ -504,7 +512,10 @@ fn menu_rows_without_action(text: &str) -> Vec<usize> {
             let forwarded = args.len() >= 4
                 && !last.is_empty()
                 && !matches!(last, "true" | "false" | "null" | "undefined")
-                && last.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_')
+                && last
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_alphabetic() || c == '_')
                 && last.chars().all(|c| c.is_alphanumeric() || c == '_');
             if !forwarded {
                 out.push(line_of(text, at));
@@ -804,9 +815,15 @@ mod scanner {
 
     #[test]
     fn a_link_may_declare_its_action_inline() {
-        assert!(why("Item {\n MouseArea { property string actionId: \"a.b\"; onClicked: x() }\n}").is_empty());
+        assert!(
+            why("Item {\n MouseArea { property string actionId: \"a.b\"; onClicked: x() }\n}")
+                .is_empty()
+        );
         assert!(why("Item {\n TapHandler { property string noAction: \"only shows a tip\"; onTapped: x() }\n}").is_empty());
-        assert_eq!(why("Item {\n MouseArea { property string actionId: \"\"; onClicked: x() }\n}").len(), 1);
+        assert_eq!(
+            why("Item {\n MouseArea { property string actionId: \"\"; onClicked: x() }\n}").len(),
+            1
+        );
     }
 
     /// Fails on the old code: an inline component's definition was taken for a use and its

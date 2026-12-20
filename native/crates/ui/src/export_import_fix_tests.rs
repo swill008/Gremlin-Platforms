@@ -351,8 +351,16 @@ const DEFAULTS: &str = r#"({
 fn window_qml(overrides: &str, script: &str) -> String {
     let text = src(include_str!("../../../../qml/DialogDevicePack.qml"));
     let mut kept = String::new();
+    // The window's own JavaScript files (`import "confirm.js" as Confirm`), from its folder.
+    let mut js_imports = String::new();
     for line in text.lines() {
         let t = line.trim_start();
+        if let Some(rest) = t.strip_prefix("import \"") {
+            if let Some((file, alias)) = rest.split_once('"') {
+                js_imports.push_str(&format!("import \"{}\"{alias}\n", file_url("qml", file)));
+            }
+            continue;
+        }
         if t.starts_with("import ") || t.contains("U.Universal.") {
             continue;
         }
@@ -395,11 +403,32 @@ fn window_qml(overrides: &str, script: &str) -> String {
         .replace("MESSAGELINE", &message_line_stub())
         .replace("FILELINKS", &file_links_stub())
         .replace("SCRIPT", script);
-    let mut out = String::from("import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Layouts\nimport QtQuick.Window\n\n");
+    let mut out = String::from(
+        "import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Layouts\nimport QtQuick.Window\n",
+    );
+    // The window's actions (13 S119) go through the program's own command list.
+    out.push_str(&format!(
+        "import \"{}\" as Commands\n",
+        file_url("theme/Gremlin/Menus", "commands.js")
+    ));
+    out.push_str(&js_imports);
+    out.push('\n');
     out.push_str(&kept[..root]);
     out.push_str(&stubs);
     out.push_str(&kept[root..]);
     out
+}
+
+/// A file of the program (`folder` from the repository root) as a file URL test QML imports.
+fn file_url(folder: &str, file: &str) -> String {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../..")
+        .join(folder)
+        .join(file);
+    let path = std::fs::canonicalize(&path).unwrap_or(path);
+    let text = path.to_string_lossy().replace('\\', "/");
+    let text = text.trim_start_matches("//?/");
+    format!("file:///{}", text.trim_start_matches('/'))
 }
 
 /// Loads the window, runs `script` (which `return`s text) and answers that text. In the parent

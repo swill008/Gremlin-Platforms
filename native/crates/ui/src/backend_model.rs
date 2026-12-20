@@ -755,7 +755,9 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
                         let mut js = InnerActionJs(inner);
                         return match name {
                             "action_list" => {
-                                inner.rules.api_action_list(&mut *host, &mut js, args.get(0))
+                                inner
+                                    .rules
+                                    .api_action_list(&mut *host, &mut js, args.get(0))
                             }
                             "action_run" => {
                                 inner.rules.api_action_run(&mut *host, &mut js, args.get(0))

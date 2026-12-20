@@ -709,7 +709,11 @@ fn backend_call(p: &Parts, name: &str, args: &Value) -> Result<Value, CallError>
 }
 
 /// [`backend_call`] for the `Backend` at `address`.
-pub(crate) fn backend_call_at(address: usize, name: &str, args: &Value) -> Result<Value, CallError> {
+pub(crate) fn backend_call_at(
+    address: usize,
+    name: &str,
+    args: &Value,
+) -> Result<Value, CallError> {
     if address == 0 {
         return Err(CallError::new(
             "The program's window isn't ready yet. Wait a moment, then try again.",

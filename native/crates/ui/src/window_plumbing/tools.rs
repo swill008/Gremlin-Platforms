@@ -69,7 +69,7 @@ pub struct Extra {
     pub open: Option<bool>,
     pub panel_width: Option<f64>,
     /// A popup's own item: its kind, S117 ("menu", "tooltip", "message", "list", "palette" or
-/// "popup"; "" when the item is not a popup's); its
+    /// "popup"; "" when the item is not a popup's); its
     /// parent menu's name and its title.
     pub popup_kind: String,
     pub parent_menu: Option<String>,
@@ -260,7 +260,11 @@ fn popup_kind_of(tree: &Tree, item: &Item, up: &[&Item]) -> String {
 
 /// A popup item's kind, "popup" when the shim named none.
 fn kind_text(e: &Extra) -> String {
-    if e.popup_kind.is_empty() { "popup".into() } else { e.popup_kind.clone() }
+    if e.popup_kind.is_empty() {
+        "popup".into()
+    } else {
+        e.popup_kind.clone()
+    }
 }
 
 /// `window.list` (S53): every titled window, then every popup open in a shown window.
