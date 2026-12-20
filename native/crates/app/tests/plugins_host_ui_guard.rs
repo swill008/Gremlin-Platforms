@@ -43,7 +43,8 @@ fn plugins_window_is_a_narrow_list_with_bullets() {
     }
     assert!(win.contains("Comes with the program\"") && !win.contains("(Comes with the program)"));
     assert!(
-        win.contains("Style.fitHeight(Style.dp(760), Screen)"),
+        win.contains("Style.fitHeight(Style.dp(980), Screen)")
+            && win.contains("Style.fitWidth(Style.dp(1280), Screen)"),
         "all four sections fit"
     );
 }

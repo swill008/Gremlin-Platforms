@@ -35,8 +35,9 @@ ApplicationWindow {
     ToolWindowMemory {
         host: _win
         name: "plugins"
-        defaultWidth: Style.fitWidth(Style.dp(980), Screen)
-        defaultHeight: Style.fitHeight(Style.dp(760), Screen)
+        defaultWidth: Style.fitWidth(Style.dp(1280), Screen)
+        // 1280 x 980: Elite's four sections (about 890 px of details, 60 of buttons) show without scrolling.
+        defaultHeight: Style.fitHeight(Style.dp(980), Screen)
     }
 
     EscapeCloses { host: _win }
