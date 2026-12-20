@@ -18,6 +18,12 @@ pub const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
 pub const DEFAULT_TIMEOUT_MS: u64 = 2000;
 /// The longest a plugin may ask for per call; more is cut to this.
 pub const MAX_TIMEOUT_MS: u64 = 30_000;
+/// The shortest background call period a manifest may ask for (`tickSeconds`).
+pub const MIN_TICK_SECONDS: u64 = 2;
+/// The longest background call period; more is cut to this.
+pub const MAX_TICK_SECONDS: u64 = 3600;
+/// The program events a plugin may ask to hear (`events`).
+pub const EVENT_KINDS: [&str; 3] = ["running", "devices", "profile"];
 
 const MAX_ID: usize = 40;
 const MAX_NAME: usize = 80;
@@ -53,6 +59,16 @@ pub struct Manifest {
     pub qml: String,
     /// Per call, milliseconds: 2000 when the manifest has none, at most 30000.
     pub timeout_ms: u64,
+    /// Folders the host watches while the plugin is on (15, gripe list 2 item 15): the
+    /// plugin gets `files_changed {paths}` when a file directly in one changes. Absolute,
+    /// `%VARS%` allowed, no `..` and no wildcards (as `writes`).
+    pub watch: Vec<String>,
+    /// The background call `tick {}` every this many seconds while the plugin is on (item 9);
+    /// 0: none. Between [`MIN_TICK_SECONDS`] and [`MAX_TICK_SECONDS`].
+    pub tick_seconds: u64,
+    /// The program events the plugin hears as `event {kind, ...}` (item 16): any of
+    /// [`EVENT_KINDS`], each once.
+    pub events: Vec<String>,
 }
 
 /// True for `[a-z0-9-]{1,40}`.
@@ -125,7 +141,36 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
     let reads = text_list(obj, "reads")?;
     let writes = text_list(obj, "writes")?;
     for folder in &writes {
-        check_write_folder(folder)?;
+        check_folder(folder, "writes")?;
+    }
+    let watch = text_list(obj, "watch")?;
+    for folder in &watch {
+        check_folder(folder, "watch")?;
+    }
+    let tick_seconds = match obj.get("tickSeconds") {
+        None | Some(Value::Null) => 0,
+        Some(v) => match v.as_u64() {
+            Some(0) => 0,
+            Some(n) if n < MIN_TICK_SECONDS => {
+                return Err(format!(
+                    "\"tickSeconds\" must be at least {MIN_TICK_SECONDS} (or 0 for none)."
+                ))
+            }
+            Some(n) => n.min(MAX_TICK_SECONDS),
+            None => return Err("\"tickSeconds\" must be a whole number.".to_string()),
+        },
+    };
+    let events = text_list(obj, "events")?;
+    for (at, kind) in events.iter().enumerate() {
+        if !EVENT_KINDS.contains(&kind.as_str()) {
+            return Err(format!(
+                "\"events\" may only name {}: {kind}",
+                EVENT_KINDS.join(", ")
+            ));
+        }
+        if events[..at].contains(kind) {
+            return Err(format!("\"events\" names {kind} twice."));
+        }
     }
     let dll = required_text(obj, "dll", MAX_FILE)?;
     check_relative(&dll, "dll", ".dll")?;
@@ -155,6 +200,9 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
         dll,
         qml,
         timeout_ms,
+        watch,
+        tick_seconds,
+        events,
     })
 }
 
@@ -236,8 +284,9 @@ fn text_list(obj: &serde_json::Map<String, Value>, key: &str) -> Result<Vec<Stri
     Ok(out)
 }
 
-/// A `writes` folder: absolute (a drive or a leading `%VAR%`), no `..`, no wildcards.
-fn check_write_folder(folder: &str) -> Result<(), String> {
+/// A `writes` or `watch` folder (`key`): absolute (a drive or a leading `%VAR%`), no `..`,
+/// no wildcards.
+fn check_folder(folder: &str, key: &str) -> Result<(), String> {
     let bytes = folder.as_bytes();
     let drive = bytes.len() >= 3
         && bytes[0].is_ascii_alphabetic()
@@ -246,17 +295,17 @@ fn check_write_folder(folder: &str) -> Result<(), String> {
     let var = folder.starts_with('%') && folder[1..].find('%').is_some_and(|end| end > 0);
     if !(drive || var) {
         return Err(format!(
-            "\"writes\" must name whole folders (a drive or %VARIABLE% first): {folder}"
+            "\"{key}\" must name whole folders (a drive or %VARIABLE% first): {folder}"
         ));
     }
     if folder.contains(['*', '?']) {
-        return Err(format!("\"writes\" names folders, no wildcards: {folder}"));
+        return Err(format!("\"{key}\" names folders, no wildcards: {folder}"));
     }
     if folder
         .split(['/', '\\'])
         .any(|part| part == ".." || part == ".")
     {
-        return Err(format!("\"writes\" may not use . or ..: {folder}"));
+        return Err(format!("\"{key}\" may not use . or ..: {folder}"));
     }
     Ok(())
 }
@@ -279,4 +328,85 @@ fn check_relative(value: &str, key: &str, ending: &str) -> Result<(), String> {
         return Err(format!("\"{key}\" may not leave the plugin's folder."));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod watch_tick_events_tests {
+    //! `watch`, `tickSeconds` and `events` (gripe list 2 items 9, 15, 16). Each fails on the
+    //! old code: the keys were ignored (no fields, no checks).
+
+    use super::*;
+    use serde_json::json;
+
+    fn with(extra: Value) -> Result<Manifest, String> {
+        let mut value = json!({
+            "interface": 1, "id": "p", "name": "P", "version": "1",
+            "dll": "p.dll", "qml": "ui/Main.qml",
+        });
+        if let (Some(obj), Some(more)) = (value.as_object_mut(), extra.as_object()) {
+            for (k, v) in more {
+                obj.insert(k.clone(), v.clone());
+            }
+        }
+        parse_manifest(&value.to_string())
+    }
+
+    #[test]
+    fn the_three_keys_are_read() {
+        let m = with(json!({
+            "watch": ["%LOCALAPPDATA%\\Game\\Bindings", "D:\\Games\\Binds"],
+            "tickSeconds": 30,
+            "events": ["running", "devices", "profile"],
+        }))
+        .unwrap();
+        assert_eq!(
+            m.watch,
+            ["%LOCALAPPDATA%\\Game\\Bindings", "D:\\Games\\Binds"]
+        );
+        assert_eq!(m.tick_seconds, 30);
+        assert_eq!(m.events, ["running", "devices", "profile"]);
+    }
+
+    #[test]
+    fn missing_keys_mean_none() {
+        let m = with(json!({})).unwrap();
+        assert!(m.watch.is_empty());
+        assert_eq!(m.tick_seconds, 0);
+        assert!(m.events.is_empty());
+        assert_eq!(with(json!({"tickSeconds": 0})).unwrap().tick_seconds, 0);
+    }
+
+    #[test]
+    fn a_bad_watch_folder_is_refused() {
+        for bad in [
+            "Bindings",
+            "C:\\Games\\..\\Windows",
+            "C:\\Games\\*",
+            "relative\\x",
+        ] {
+            let error = with(json!({"watch": [bad]})).unwrap_err();
+            assert!(error.contains("\"watch\""), "{bad}: {error}");
+        }
+    }
+
+    #[test]
+    fn tick_seconds_is_bounded() {
+        assert!(with(json!({"tickSeconds": 1})).is_err());
+        assert!(with(json!({"tickSeconds": "30"})).is_err());
+        assert!(with(json!({"tickSeconds": -5})).is_err());
+        assert_eq!(
+            with(json!({"tickSeconds": 99_999})).unwrap().tick_seconds,
+            MAX_TICK_SECONDS
+        );
+        assert_eq!(with(json!({"tickSeconds": 2})).unwrap().tick_seconds, 2);
+    }
+
+    #[test]
+    fn unknown_or_repeated_events_are_refused() {
+        assert!(with(json!({"events": ["keys"]}))
+            .unwrap_err()
+            .contains("\"events\""));
+        assert!(with(json!({"events": ["running", "running"]})).is_err());
+        assert!(with(json!({"events": "running"})).is_err());
+    }
 }

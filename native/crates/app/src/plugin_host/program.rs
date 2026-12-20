@@ -210,19 +210,7 @@ impl HostWorld for ProgramWorld {
 
     fn devices(&self) -> Value {
         // Every device the driver lists is plugged in now.
-        let list: Vec<Value> = self
-            .listed()
-            .into_iter()
-            .map(|d| {
-                json!({
-                    "guid": d.guid,
-                    "name": d.name,
-                    "vid": d.vendor_id,
-                    "pid": d.product_id,
-                    "plugged": true,
-                })
-            })
-            .collect();
+        let list: Vec<Value> = self.listed().iter().map(device_row).collect();
         Value::Array(list)
     }
 
@@ -252,6 +240,27 @@ impl ProgramWorld {
             .map(|d| d.joystick_devices())
             .unwrap_or_default()
     }
+}
+
+/// One device for a plugin (`HostWorld::devices`): `{guid, name, vid, pid, plugged, isVjoy,
+/// vjoyId?, buttons, axes, hats}`; `vjoyId` only for a vJoy device matched to its number
+/// (the plugins' move check and vJoy twin handling read the counts, gripe list 2 item 12).
+pub(crate) fn device_row(d: &crate::runtime::devices::DeviceInfo) -> Value {
+    let mut row = json!({
+        "guid": d.guid,
+        "name": d.name,
+        "vid": d.vendor_id,
+        "pid": d.product_id,
+        "plugged": true,
+        "isVjoy": d.is_virtual(),
+        "buttons": d.button_count,
+        "axes": d.axes.len(),
+        "hats": d.hat_count,
+    });
+    if d.is_virtual() && d.vjoy_id > 0 {
+        row["vjoyId"] = json!(d.vjoy_id);
+    }
+    row
 }
 
 /// What the program gives the plugin host.
@@ -327,4 +336,49 @@ pub(crate) fn install(parts: PluginParts) -> Arc<PluginHost> {
     );
     host.start();
     host
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::runtime::devices::DeviceInfo;
+
+    fn info(vid: u32, pid: u32, vjoy_id: i32) -> DeviceInfo {
+        DeviceInfo {
+            guid: "G".to_owned(),
+            name: "Dev".to_owned(),
+            vendor_id: vid,
+            product_id: pid,
+            axes: vec![1, 2, 3],
+            axis_lookup: Vec::new(),
+            button_count: 32,
+            hat_count: 1,
+            vjoy_id,
+        }
+    }
+
+    /// Gripe list 2 item 12: a plugin's device list says which device is vJoy, its vJoy
+    /// number and its counts. Fails on the old code: the rows had only guid, name, vid, pid
+    /// and plugged.
+    #[test]
+    fn a_device_row_has_vjoy_and_its_counts() {
+        let vjoy = device_row(&info(0x1234, 0xBEAD, 2));
+        assert_eq!(vjoy["isVjoy"], true);
+        assert_eq!(vjoy["vjoyId"], 2);
+        assert_eq!(
+            (
+                vjoy["buttons"].clone(),
+                vjoy["axes"].clone(),
+                vjoy["hats"].clone()
+            ),
+            (json!(32), json!(3), json!(1))
+        );
+        let unmatched = device_row(&info(0x1234, 0xBEAD, -1));
+        assert!(unmatched.get("vjoyId").is_none());
+        let stick = device_row(&info(0x231D, 0x0136, -1));
+        assert_eq!(stick["isVjoy"], false);
+        assert!(stick.get("vjoyId").is_none());
+        assert_eq!(stick["vid"], 0x231D);
+        assert_eq!(stick["plugged"], true);
+    }
 }

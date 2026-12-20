@@ -10,7 +10,7 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use gremlin_core::clock::SystemClock;
+use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use gremlin_core::event::InputType;
 use gremlin_core::library_profiles::{OpenProfile, OpenSlot};
 use gremlin_core::modules::Kind;
@@ -23,8 +23,12 @@ use super::apply::{
     Applier, ApplyWorld, ClaimPort, BUTTON_END_PROPERTY, HAT_DIRECTION_PROPERTY, LINK_PROPERTY,
     RUNNING,
 };
-use super::{HostSetup, HostWorld, Loader, PluginHost};
+use super::worker::{coalesce, NoticeSink, Worker, WorkerEvent, WorkerSetup, MAX_PUSHES};
+use super::{events, watch, HostSetup, HostWorld, Loader, PluginHost};
 use crate::profile_host::tests::TempDir;
+use gremlin_core::plugins::{parse_manifest, Request};
+use gremlin_ui::plugins_port::PortEvent;
+use std::collections::VecDeque;
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
 /// The longest a test waits for an answer (a bound, not the expected time).
@@ -32,11 +36,16 @@ const WAIT: Duration = Duration::from_secs(10);
 
 // ---- fakes --------------------------------------------------------------------------------
 
-/// A plugin: answers `start`, `stop`, `echo`; `sleep` waits until the test lets it go.
+/// The calls a fake plugin got: (method, args).
+type Calls = Arc<Mutex<Vec<(String, Value)>>>;
+
+/// A plugin: answers `start`, `stop`, `echo`; `sleep` waits until the test lets it go;
+/// `noticed` answers with notices; `nope` answers `unknown_method`. Every call is logged.
 struct FakeLib {
     version: u32,
     release: Arc<Event>,
     shut: Arc<AtomicBool>,
+    calls: Calls,
 }
 
 impl PluginLibrary for FakeLib {
@@ -47,8 +56,26 @@ impl PluginLibrary for FakeLib {
     fn call(&self, request_json: &str) -> Result<String, String> {
         let request: Value = serde_json::from_str(request_json).map_err(|e| e.to_string())?;
         let id = request["id"].as_u64().unwrap_or(0);
-        if request["method"] == "sleep" {
-            let _ = self.release.wait_timeout(WAIT);
+        let method = request["method"].as_str().unwrap_or_default().to_owned();
+        lock(&self.calls).push((method.clone(), request["args"].clone()));
+        match method.as_str() {
+            "sleep" => {
+                let _ = self.release.wait_timeout(WAIT);
+            }
+            "noticed" => {
+                return Ok(json!({"id": id, "ok": true, "result": {"notices": [
+                    {"level": "warning", "text": "Elite saved a file"},
+                    {"level": "info", "text": ""},
+                    {"text": "No level"},
+                ]}})
+                .to_string())
+            }
+            "nope" => {
+                return Ok(json!({"id": id, "ok": false,
+                    "error": {"code": "unknown_method", "text": "No."}})
+                .to_string())
+            }
+            _ => {}
         }
         Ok(json!({"id": id, "ok": true, "result": request["args"]}).to_string())
     }
@@ -63,6 +90,7 @@ struct FakeLoader {
     loads: AtomicUsize,
     release: Arc<Event>,
     shut: Arc<AtomicBool>,
+    calls: Calls,
 }
 
 impl Loader for FakeLoader {
@@ -72,6 +100,7 @@ impl Loader for FakeLoader {
             version: 1,
             release: Arc::clone(&self.release),
             shut: Arc::clone(&self.shut),
+            calls: Arc::clone(&self.calls),
         }))
     }
 }
@@ -82,6 +111,10 @@ struct FakeWorld {
     said: Mutex<Vec<String>>,
     recycled: Mutex<Vec<PathBuf>>,
     went: Mutex<Vec<String>>,
+    /// Devices plugged in besides the stick (the device events' tests).
+    more_devices: Mutex<Vec<Value>>,
+    /// The stick is unplugged.
+    stick_gone: AtomicBool,
 }
 
 impl HostWorld for FakeWorld {
@@ -115,7 +148,12 @@ impl HostWorld for FakeWorld {
         None
     }
     fn devices(&self) -> Value {
-        json!([{"guid": STICK, "name": "Stick", "vid": 0x231D, "pid": 0x0136, "plugged": true}])
+        let mut list = Vec::new();
+        if !self.stick_gone.load(Ordering::SeqCst) {
+            list.push(json!({"guid": STICK, "name": "Stick", "vid": 0x231D, "pid": 0x0136, "plugged": true}));
+        }
+        list.extend(lock(&self.more_devices).iter().cloned());
+        Value::Array(list)
     }
     fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
         guid.eq_ignore_ascii_case(STICK).then_some((0x231D, 0x0136))
@@ -127,13 +165,21 @@ impl HostWorld for FakeWorld {
 
 /// A plugin folder `<user>\<id>` with its manifest, DLL and window file.
 fn put_plugin(user: &Path, id: &str, timeout_ms: u64) -> PathBuf {
+    put_plugin_with(user, id, timeout_ms, json!({}))
+}
+
+/// [`put_plugin`] with more manifest keys (`watch`, `tickSeconds`, `events`).
+fn put_plugin_with(user: &Path, id: &str, timeout_ms: u64, more: Value) -> PathBuf {
     let folder = user.join(id);
     std::fs::create_dir_all(folder.join("ui")).unwrap();
-    let manifest = json!({
+    let mut manifest = json!({
         "interface": 1, "id": id, "name": format!("Plugin {id}"), "version": "1.0.0",
         "maker": "Tests", "dll": format!("{id}.dll"), "qml": "ui/Main.qml",
         "timeoutMs": timeout_ms,
     });
+    for (key, value) in more.as_object().into_iter().flatten() {
+        manifest[key] = value.clone();
+    }
     std::fs::write(folder.join("plugin.json"), manifest.to_string()).unwrap();
     std::fs::write(folder.join(format!("{id}.dll")), b"not a real dll").unwrap();
     std::fs::write(
@@ -168,6 +214,11 @@ fn user(dir: &TempDir) -> PathBuf {
 }
 
 fn rig_with(tag: &str, before: impl FnOnce(&Path)) -> Rig {
+    rig_clocked(tag, Arc::new(SystemClock), before)
+}
+
+/// A rig on `clock` (a `VirtualClock` keeps the folder watch's timer still: the test polls).
+fn rig_clocked(tag: &str, clock: Arc<dyn Clock>, before: impl FnOnce(&Path)) -> Rig {
     let dir = TempDir::new(tag);
     let user = user(&dir);
     std::fs::create_dir_all(&user).unwrap();
@@ -180,7 +231,7 @@ fn rig_with(tag: &str, before: impl FnOnce(&Path)) -> Rig {
         test_mode: true,
         program_version: "2.0.2".to_owned(),
         loader: Arc::clone(&loader) as Arc<dyn Loader>,
-        clock: Arc::new(SystemClock),
+        clock,
         world: Arc::clone(&world) as Arc<dyn HostWorld>,
     });
     host.start();
@@ -812,4 +863,371 @@ fn the_world_lists_devices_with_vid_pid_and_takes_go_to_binding() {
     assert_eq!(world.device_ids(STICK), Some((0x231D, 0x0136)));
     world.go_to_binding("{}");
     assert_eq!(lock(&world.went).len(), 1);
+}
+
+// ---- gripe list 2 items 9, 15, 16: the program's own calls ---------------------------------
+
+/// Waits (bounded) until `check` holds for the fake plugin's calls.
+fn wait_calls(calls: &Calls, what: &str, check: impl Fn(&[(String, Value)]) -> bool) {
+    let mut waited = Duration::ZERO;
+    while !check(&lock(calls)) {
+        assert!(
+            waited < WAIT,
+            "waited too long for {what}: {:?}",
+            lock(calls)
+        );
+        SystemClock.sleep(Duration::from_millis(10));
+        waited += Duration::from_millis(10);
+    }
+}
+
+fn methods(calls: &Calls, method: &str) -> Vec<Value> {
+    lock(calls)
+        .iter()
+        .filter(|(m, _)| m == method)
+        .map(|(_, a)| a.clone())
+        .collect()
+}
+
+/// Everything pushed to the plugin before this has reached it (pushes run in order).
+fn flush(rig: &Rig, id: &str, tag: &str) {
+    let worker = rig.host.worker(id).expect("the plugin is on");
+    assert!(worker.push("marker", json!({"tag": tag})));
+    wait_calls(&rig.loader.calls, "the marker", |c| {
+        c.iter().any(|(m, a)| m == "marker" && a["tag"] == tag)
+    });
+}
+
+/// A worker by itself (no host), its events and notices recorded.
+struct Lone {
+    worker: Arc<Worker>,
+    loader: Arc<FakeLoader>,
+    events: Arc<Mutex<Vec<WorkerEvent>>>,
+    notices: Arc<Mutex<Vec<(String, String, String)>>>,
+    _dir: TempDir,
+}
+
+impl Drop for Lone {
+    fn drop(&mut self) {
+        self.loader.release.set();
+        self.worker.stop();
+    }
+}
+
+fn lone(tag: &str, timeout_ms: u64, tick: Option<Duration>) -> Lone {
+    let dir = TempDir::new(tag);
+    let loader = Arc::new(FakeLoader::default());
+    let events: Arc<Mutex<Vec<WorkerEvent>>> = Arc::default();
+    let notices: Arc<Mutex<Vec<(String, String, String)>>> = Arc::default();
+    let told = Arc::clone(&events);
+    let noted = Arc::clone(&notices);
+    let sink: NoticeSink = Arc::new(move |id: &str, level: &str, text: &str| {
+        lock(&noted).push((id.to_owned(), level.to_owned(), text.to_owned()));
+    });
+    let worker = Worker::start(WorkerSetup {
+        id: "lone".to_owned(),
+        dll: dir.0.join("lone.dll"),
+        timeout: Duration::from_millis(timeout_ms),
+        markers: dir.0.clone(),
+        data_folder: dir.0.join("data"),
+        test_mode: true,
+        program_version: "2.0.2".to_owned(),
+        loader: Arc::clone(&loader) as Arc<dyn Loader>,
+        clock: Arc::new(SystemClock),
+        events: Arc::new(move |_id: &str, event: WorkerEvent| lock(&told).push(event)),
+        tick,
+        notices: sink,
+    })
+    .unwrap();
+    wait_calls(&loader.calls, "start", |c| {
+        c.iter().any(|(m, _)| m == "start")
+    });
+    Lone {
+        worker,
+        loader,
+        events,
+        notices,
+        _dir: dir,
+    }
+}
+
+fn wait_until(what: &str, check: impl Fn() -> bool) {
+    let mut waited = Duration::ZERO;
+    while !check() {
+        assert!(waited < WAIT, "waited too long for {what}");
+        SystemClock.sleep(Duration::from_millis(10));
+        waited += Duration::from_millis(10);
+    }
+}
+
+/// Item 9: `tick {}` comes every interval while nothing else waits; no `tickSeconds`, no
+/// tick. Fails on the old code: the worker only ran the window's calls (no `tick` setup).
+#[test]
+fn a_tick_comes_every_interval_and_never_without_one() {
+    let ticking = lone("tick", 2000, Some(Duration::from_millis(40)));
+    wait_calls(&ticking.loader.calls, "three ticks", |c| {
+        c.iter().filter(|(m, _)| m == "tick").count() >= 3
+    });
+    assert_eq!(methods(&ticking.loader.calls, "tick")[0], json!({}));
+
+    let quiet = lone("no-tick", 2000, None);
+    SystemClock.sleep(Duration::from_millis(150));
+    assert!(quiet.worker.push("marker", json!({})));
+    wait_calls(&quiet.loader.calls, "the marker", |c| {
+        c.iter().any(|(m, _)| m == "marker")
+    });
+    assert!(methods(&quiet.loader.calls, "tick").is_empty());
+}
+
+/// Items 9, 15, 16: a push reaches the plugin, is not counted as busy, and a reply's
+/// notices go to the store with the plugin's id (empty texts dropped, a missing level is
+/// info); a method the plugin doesn't take is no failure. Fails on the old code: there was
+/// no `push` and replies' notices went nowhere.
+#[test]
+fn a_push_is_not_busy_and_replies_hand_their_notices_on() {
+    let lone = lone("push", 2000, None);
+    assert!(lone.worker.push("noticed", json!({})));
+    assert!(!lone.worker.busy());
+    wait_until("the notices", || lock(&lone.notices).len() >= 2);
+    assert_eq!(
+        *lock(&lone.notices),
+        vec![
+            (
+                "lone".to_owned(),
+                "warning".to_owned(),
+                "Elite saved a file".to_owned()
+            ),
+            ("lone".to_owned(), "info".to_owned(), "No level".to_owned()),
+        ]
+    );
+    assert!(lone.worker.push("nope", json!({})));
+    assert!(lone.worker.push("marker", json!({})));
+    wait_calls(&lone.loader.calls, "the marker", |c| {
+        c.iter().any(|(m, _)| m == "marker")
+    });
+    assert!(lone.worker.answering());
+}
+
+/// Items 9, 15, 16: a push has the manifest's time limit: over it, the plugin is not
+/// answering and takes no more pushes. Fails on the old code: no `push`.
+#[test]
+fn a_push_over_its_limit_stops_the_plugin() {
+    let lone = lone("push-limit", 150, None);
+    assert!(lone.worker.push("sleep", json!({})));
+    wait_until("not answering", || !lone.worker.answering());
+    assert!(lock(&lone.events)
+        .iter()
+        .any(|e| matches!(e, WorkerEvent::NotAnswering { step } if step == "sleep")));
+    assert!(!lone.worker.push("tick", json!({})));
+}
+
+/// Items 9, 15, 16: waiting pushes coalesce: one tick; `files_changed` paths merge (capped,
+/// `truncated`); an event replaces a waiting one of its kind; past the cap the oldest go.
+/// Fails on the old code: there was no queue of pushes.
+#[test]
+fn waiting_pushes_coalesce() {
+    let mut q: VecDeque<Request> = VecDeque::new();
+    let r = |m: &str, a: Value| Request::new(0, m, a);
+    coalesce(&mut q, r("tick", json!({})));
+    coalesce(&mut q, r("tick", json!({})));
+    coalesce(&mut q, r("files_changed", json!({"paths": ["a", "b"]})));
+    coalesce(
+        &mut q,
+        r("event", json!({"kind": "running", "running": true})),
+    );
+    coalesce(&mut q, r("event", json!({"kind": "profile"})));
+    coalesce(&mut q, r("files_changed", json!({"paths": ["b", "c"]})));
+    coalesce(
+        &mut q,
+        r("event", json!({"kind": "running", "running": false})),
+    );
+    let shown: Vec<(String, Value)> = q
+        .iter()
+        .map(|r| (r.method.clone(), r.args.clone()))
+        .collect();
+    assert_eq!(
+        shown,
+        vec![
+            ("tick".to_owned(), json!({})),
+            (
+                "files_changed".to_owned(),
+                json!({"paths": ["a", "b", "c"]})
+            ),
+            ("event".to_owned(), json!({"kind": "profile"})),
+            (
+                "event".to_owned(),
+                json!({"kind": "running", "running": false})
+            ),
+        ]
+    );
+
+    let many: Vec<String> = (0..250).map(|n| format!("f{n}")).collect();
+    coalesce(&mut q, r("files_changed", json!({ "paths": many })));
+    let merged = &q[1].args;
+    assert_eq!(merged["paths"].as_array().unwrap().len(), 200);
+    assert_eq!(merged["truncated"], true);
+
+    for n in 0..40 {
+        coalesce(&mut q, r(&format!("other_{n}"), json!({})));
+    }
+    assert_eq!(q.len(), MAX_PUSHES);
+    assert_eq!(q.back().unwrap().method, "other_39");
+}
+
+/// Item 15: a watched folder: the first look is silent; a file changed outside Gremlin is
+/// told as `files_changed {paths}` once two looks agree; Gremlin's own write for the plugin
+/// is not told; a folder made later is watched; a plugin without `watch` hears nothing;
+/// turning off stops it and the timer. Fails on the old code: there was no folder watch
+/// (`watch.rs` is new) and the manifest's `watch` was ignored.
+#[test]
+fn a_watched_folder_tells_the_plugin_of_outside_changes_only() {
+    let base = TempDir::new("watch-folder");
+    let folder = base.0.join("Bindings");
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("Custom.4.1.binds");
+    std::fs::write(&file, b"one").unwrap();
+    let later = base.0.join("Later");
+    let watch_list = json!([folder.display().to_string(), later.display().to_string()]);
+    let rig = rig_clocked("watch", Arc::new(VirtualClock::starting_now()), |user| {
+        put_plugin_with(user, "watcher", 2000, json!({ "watch": watch_list }));
+        put_plugin(user, "plain", 2000);
+    });
+    assert!(rig.host.turn_on("watcher").is_ok());
+    assert!(rig.host.turn_on("plain").is_ok());
+    assert!(lock(&rig.host.watch_timer).is_some());
+    rig.host.poll_watches(); // the baseline
+    rig.host.poll_watches();
+
+    std::fs::write(&file, b"one two").unwrap();
+    rig.host.poll_watches();
+    flush(&rig, "watcher", "after one look");
+    assert!(methods(&rig.loader.calls, "files_changed").is_empty());
+    rig.host.poll_watches();
+    flush(&rig, "watcher", "after two looks");
+    let told = methods(&rig.loader.calls, "files_changed");
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!(told[0]["paths"], json!([file.display().to_string()]));
+
+    // Gremlin writes the file for the plugin: not news.
+    let bytes = std::fs::read(&file).unwrap();
+    let plan = json!({"files": [{
+        "path": file.display().to_string(),
+        "bytes_b64": base64::Engine::encode(
+            &base64::engine::general_purpose::STANDARD,
+            b"written by gremlin, longer",
+        ),
+        "expectHash": super::files::sha256_hex(&bytes),
+    }], "label": "Test write"});
+    let answer: Value = serde_json::from_str(&super::files::apply_files(
+        &rig.host,
+        "watcher",
+        &plan.to_string(),
+    ))
+    .unwrap();
+    assert_eq!(answer["ok"], true, "{answer}");
+    rig.host.poll_watches();
+    rig.host.poll_watches();
+    flush(&rig, "watcher", "after our write");
+    assert_eq!(methods(&rig.loader.calls, "files_changed").len(), 1);
+
+    // A folder that arrives later is watched.
+    std::fs::create_dir_all(&later).unwrap();
+    std::fs::write(later.join("new.binds"), b"x").unwrap();
+    rig.host.poll_watches();
+    rig.host.poll_watches();
+    flush(&rig, "watcher", "after the new folder");
+    flush(&rig, "plain", "plain");
+    // One log for both plugins: two in all means the plugin without `watch` heard nothing.
+    let told = methods(&rig.loader.calls, "files_changed");
+    assert_eq!(told.len(), 2, "{told:?}");
+    assert_eq!(
+        told[1]["paths"],
+        json!([later.join("new.binds").display().to_string()])
+    );
+
+    rig.host.turn_off("watcher");
+    rig.host.turn_off("plain");
+    rig.host.poll_watches();
+    assert!(lock(&rig.host.watches).is_empty());
+    assert!(lock(&rig.host.watch_timer).is_none());
+}
+
+/// Item 15: test mode watches only under the test folder, never a real folder nor one the
+/// manifest also writes (the `files.rs` rule). Fails on the old code: there was no rule.
+#[test]
+fn test_mode_watches_only_under_the_test_folder() {
+    let base = TempDir::new("watch-rule");
+    let inside = base.0.join("in");
+    let written = base.0.join("written");
+    std::fs::create_dir_all(&written).unwrap();
+    let manifest = parse_manifest(
+        &json!({
+            "interface": 1, "id": "w", "name": "W", "version": "1", "dll": "w.dll",
+            "qml": "ui/Main.qml",
+            "watch": [
+                inside.display().to_string(),
+                written.display().to_string(),
+                "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings",
+            ],
+            "writes": [written.display().to_string()],
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let folders = watch::folders_for(true, &manifest).unwrap();
+    assert_eq!(folders, vec![inside]);
+}
+
+/// Item 16: a plugin listing `running` hears it once at start and at each change; listing
+/// `profile` it hears another profile open; listing `devices` it hears what came and went
+/// (the world's list against the one before; nothing when equal); a plugin listing none
+/// hears nothing. Fails on the old code: no program event reached a plugin.
+#[test]
+fn listed_program_events_reach_the_plugin() {
+    let rig = rig_with("events", |user| {
+        put_plugin_with(
+            user,
+            "hearer",
+            2000,
+            json!({"events": ["running", "profile", "devices"]}),
+        );
+        put_plugin(user, "deaf", 2000);
+    });
+    assert!(rig.host.turn_on("hearer").is_ok());
+    assert!(rig.host.turn_on("deaf").is_ok());
+    flush(&rig, "hearer", "started");
+    flush(&rig, "deaf", "started");
+    assert_eq!(
+        methods(&rig.loader.calls, "event"),
+        vec![json!({"kind": "running", "running": false})]
+    );
+
+    events::on_port_event(&rig.host, PortEvent::RunningChanged);
+    events::on_port_event(&rig.host, PortEvent::ProfileChanged);
+    flush(&rig, "hearer", "profile");
+    let throttle = "22222222-2222-4222-8222-222222222222";
+    lock(&rig.world.more_devices)
+        .push(json!({"guid": throttle, "name": "Throttle", "vid": 1, "pid": 2, "plugged": true}));
+    rig.world.stick_gone.store(true, Ordering::SeqCst);
+    rig.host.devices_changed();
+    flush(&rig, "hearer", "devices");
+    rig.host.devices_changed(); // nothing changed: nothing told
+    flush(&rig, "hearer", "devices again");
+    flush(&rig, "deaf", "deaf");
+
+    // At least: another test's port event may reach this host too (the port is global).
+    let heard = methods(&rig.loader.calls, "event");
+    assert!(
+        heard.iter().filter(|e| e["kind"] == "running").count() >= 2,
+        "{heard:?}"
+    );
+    assert!(heard.contains(&json!({"kind": "profile"})), "{heard:?}");
+    let devices: Vec<&Value> = heard.iter().filter(|e| e["kind"] == "devices").collect();
+    assert_eq!(devices.len(), 1, "{heard:?}");
+    assert_eq!(
+        devices[0]["plugged"],
+        json!([{"guid": throttle, "name": "Throttle", "vid": 1, "pid": 2}])
+    );
+    assert_eq!(devices[0]["unplugged"][0]["guid"], STICK);
+    assert_eq!(rig.host.workers_hearing("devices").len(), 1);
 }
