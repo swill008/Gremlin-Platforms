@@ -141,7 +141,7 @@ def _same(
 # A tool's default (log_since's "system", profile_get's "summary") is sent too.
 _CASES.update(
     {
-        "gremlin_program_exit": _same("program.exit", {"save": True}),
+        "gremlin_program_exit": _same("program.exit", {"discard": True}),
         "gremlin_program_restart": _same("program.restart", {"discard": True}),
         "gremlin_program_version": ({}, "program.version", {}),
         "gremlin_program_paths": ({}, "program.paths", {}),
@@ -503,6 +503,15 @@ def test_screenshot_passes_an_item_only_when_given(
 
 class _CodedError(Exception):
     code = "not_found"
+
+
+def test_program_exit_tells_the_model_about_busy_and_discard() -> None:
+    # Fails on the old text: it said unsaved changes were "not_ready" and said nothing of
+    # windows (user 2a, 2026-12-19: busy, naming the windows, unless discard).
+    tool = {t.name: t for t in asyncio.run(server.mcp.list_tools())}["gremlin_program_exit"]
+    assert "busy" in tool.description
+    assert "discard" in tool.description
+    assert "window" in tool.description
 
 
 def test_an_error_carries_the_programs_text_and_code(

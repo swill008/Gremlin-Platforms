@@ -626,7 +626,11 @@ def gremlin_program_exit(
         bool | None, Field(description="Save the open profile first.")
     ] = None,
     discard: Annotated[
-        bool | None, Field(description="Quit without saving unsaved changes.")
+        bool | None,
+        Field(
+            description="Quit without saving or asking, losing any unsaved "
+            "changes in the profile and in tool windows."
+        ),
     ] = None,
     force: Annotated[
         bool | None, Field(description="Quit even if the Run is busy.")
@@ -634,9 +638,10 @@ def gremlin_program_exit(
 ) -> str:
     """Quit the program (the ordinary quit: the Run stops, the Device Helper
     closes). It answers first and quits a moment later, so the answer is
-    the last one this program gives. With unsaved changes it is refused
-    (not_ready) unless save or discard is given; save on an Untitled
-    profile is not_ready."""
+    the last one this program gives. While the profile or a window has
+    unsaved edits it answers busy, naming them, unless discard is true;
+    save saves the profile only (not a window's edits, so those still make
+    it busy); save on an Untitled profile is not_ready."""
     return _call("program.exit", save=save, discard=discard, force=force)
 
 

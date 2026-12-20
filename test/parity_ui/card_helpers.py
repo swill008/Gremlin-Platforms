@@ -61,10 +61,31 @@ def card_texts(ui: Ui, program: Program, name: str) -> list[str]:
     ]
 
 
+def _row(item: Item, popup_name: str) -> Item:
+    """One `window.popups` row as the helpers read it: the program gives a
+    sub menu's head with its clean text and `submenu` / `open`, so its
+    mark (▸ closed, ▾ open) is put back for `open_submenu`."""
+    text = str(item.get("text", ""))
+    if item.get("submenu"):
+        text = f"{'\u25be' if item.get('open') else '\u25b8'} {text}"
+    kind = "check" if "checked" in item else "button"
+    x, y, width, height = item.get("rect") or [0, 0, 0, 0]
+    return {
+        **item,
+        "text": text,
+        "kind": kind,
+        "popup": popup_name,
+        "x": x,
+        "y": y,
+        "width": width,
+        "height": height,
+    }
+
+
 def popup(ui: Ui, program: Program) -> list[Item]:
     """The open menu's rows (`window.popups`): text, position and size."""
     return [
-        {**i, "kind": "item", "popup": p.get("name", "popup")}
+        _row(i, str(p.get("name", "popup")))
         for p in ui.popups()
         for i in p.get("items", [])
         if not i.get("separator")

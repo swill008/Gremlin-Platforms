@@ -698,7 +698,7 @@ class PC:
 
     def start_run(self) -> None:
         need(self.p, "profile.save")
-        need(self.p, "run.start", wait=True)
+        need(self.p, "run.start")
         assert self.p.call("state").get("run"), "the run did not start"
         idle(self.p)
         self.p.call("test.reset")

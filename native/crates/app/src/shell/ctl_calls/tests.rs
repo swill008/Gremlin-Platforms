@@ -18,6 +18,7 @@ use gremlin_ui::backends::options_window::{
     ProcessList, RowOption, RustOptionsWindowBackend, StartupEntry,
 };
 
+use super::program_calls::Unsaved;
 use super::*;
 use crate::runtime::main_jobs::MainJobs;
 

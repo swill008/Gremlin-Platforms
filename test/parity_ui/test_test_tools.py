@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import pathlib
 import shutil
+import time
 
 import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
 import pytest
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
-from .harness import Ui, need
+from .harness import WAIT_S, Ui, need
 
 _PROFILES = pathlib.Path(__file__).resolve().parents[1] / "behaviour" / "profiles"
 _NO_ANSWER = "Test mode: a file dialog was cancelled; no answer was waiting."
@@ -54,14 +55,20 @@ def test_a_file_dialog_takes_the_queued_answer_or_is_cancelled(
     program: Program, ui: Ui, tmp_path: pathlib.Path
 ) -> None:
     # `ui` closes any window left open afterwards.
+    # The dialog scanner answers on its next tick (100 ms), which `wait: true`
+    # does not wait for: poll the log for the line, bounded.
     need(program, "command.run", id="file.load", wait=True)
-    assert _log_has(program, _NO_ANSWER), "no cancelled-dialog line"
+    deadline = time.monotonic() + WAIT_S
+    while not _log_has(program, _NO_ANSWER):
+        assert time.monotonic() < deadline, "no cancelled-dialog line"
+        time.sleep(0.1)
     profile = tmp_path / "Answered.xml"
     shutil.copy(_PROFILES / "amore_load_profile.xml", profile)
     assert program.call("test.answer_dialog", path=str(profile)) == {
         "answer": str(profile)
     }
     need(program, "command.run", id="file.load", wait=True)
+    need(program, "wait.until", what="state", field="profile", not_equals="")
     assert "Answered" in str(program.call("state").get("profile")), program.call(
         "state"
     )

@@ -1222,7 +1222,7 @@ mod log_calls;
 mod program_calls;
 mod waits;
 
-pub(crate) use program_calls::{real_unsaved, ProgramParts, Unsaved};
+pub(crate) use program_calls::{real_unsaved, ProgramParts};
 
 #[cfg(test)]
 mod tests;

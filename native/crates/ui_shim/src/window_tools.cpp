@@ -24,6 +24,7 @@
 #include <QtGui/QWindow>
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQml/QQmlContext>
+#include <QtQml/QQmlListReference>
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
@@ -530,11 +531,83 @@ QList<QPointer<QObject>> objects_under(QQuickWindow* w, const char* cls)
     return out;
 }
 
+// What test mode took off a popup or scroll bar, to put back when animations run again.
+struct SavedFade {
+    QPointer<QObject> object;
+    QVariant enter, exit;                      // a popup's transitions
+    QList<QPointer<QObject>> transitions;      // a scroll bar's or indicator's
+};
+std::vector<SavedFade> g_saved_fades;
+
+bool fade_saved(QObject* o)
+{
+    for (const SavedFade& s : g_saved_fades)
+        if (s.object == o)
+            return true;
+    return false;
+}
+
+// Qt Controls' own popup enter/exit transitions and scroll bar / scroll indicator fades are
+// Transition objects, not running animation objects, so `complete()` cannot finish them: they
+// are taken off the controls (user 3a, 2026-12-19). A popup then opens and closes in one step,
+// a scroll bar changes state at once. Each control is done once; `fades_restore` puts them back.
+void fades_off(QQuickWindow* w)
+{
+    for (const QPointer<QObject>& p : objects_under(w, "QQuickPopup")) {
+        if (p.isNull() || fade_saved(p.data()))
+            continue;
+        SavedFade s;
+        s.object = p;
+        s.enter = p->property("enter");
+        s.exit = p->property("exit");
+        // A null of the property's own pointer type (a plain null QObject* is refused).
+        for (const char* name : {"enter", "exit"}) {
+            const QMetaProperty mp = p->metaObject()->property(p->metaObject()->indexOfProperty(name));
+            mp.write(p.data(), QVariant(mp.metaType()));
+        }
+        g_saved_fades.push_back(s);
+    }
+    for (const char* cls : {"QQuickScrollBar", "QQuickScrollIndicator"}) {
+        for (const QPointer<QObject>& p : objects_under(w, cls)) {
+            if (p.isNull() || fade_saved(p.data()))
+                continue;
+            QQmlListReference list(p.data(), "transitions");
+            if (!list.isValid())
+                continue;
+            SavedFade s;
+            s.object = p;
+            for (qsizetype i = 0; i < list.count(); ++i)
+                s.transitions.append(QPointer<QObject>(list.at(i)));
+            list.clear();
+            g_saved_fades.push_back(s);
+        }
+    }
+}
+
+void fades_restore()
+{
+    for (SavedFade& s : g_saved_fades) {
+        if (s.object.isNull())
+            continue;
+        if (s.object->inherits("QQuickPopup")) {
+            s.object->setProperty("enter", s.enter);
+            s.object->setProperty("exit", s.exit);
+        } else {
+            QQmlListReference list(s.object.data(), "transitions");
+            for (const QPointer<QObject>& t : s.transitions)
+                if (!t.isNull())
+                    list.append(t.data());
+        }
+    }
+    g_saved_fades.clear();
+}
+
 // Test mode: every running QML animation (a Behavior's, a NumberAnimation ...) goes to its end
-// values at once, as `complete()` does; an endless one (an indicator) is left running.
-// Qt Controls' own popup and scroll bar transitions are not QML animation objects and stay.
+// values at once, as `complete()` does; an endless one (an indicator) is left running. The
+// popup and scroll bar transitions of Qt Controls come off (`fades_off`).
 void finish_animations(QQuickWindow* w)
 {
+    fades_off(w);
     for (const QPointer<QObject>& animation : objects_under(w, "QQuickAbstractAnimation")) {
         if (animation.isNull() || !animation->property("running").toBool())
             continue;
@@ -948,6 +1021,8 @@ rust::String window_source(std::size_t window)
 void animations_set(bool off)
 {
     g_animations_off.store(off);
+    if (!off)
+        fades_restore();
     // Qt's own effects (menu, combo and tooltip fades) follow the switch (user 3a, 2026-12-19).
     for (const Qt::UIEffect e : {Qt::UI_AnimateMenu, Qt::UI_FadeMenu, Qt::UI_AnimateCombo,
                                  Qt::UI_AnimateTooltip, Qt::UI_FadeTooltip})
