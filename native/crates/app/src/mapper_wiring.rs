@@ -35,6 +35,15 @@ pub(crate) trait MapperPort: Send + Sync {
         dests: &[String],
         options: &Options,
     ) -> Result<String, String>;
+    /// Whether the last run can still be taken back (08 S97): its History entry is there, can
+    /// be restored to before and has not been yet.
+    fn can_undo(&self) -> bool {
+        false
+    }
+    /// The last run's History entry, Restore to before this change; the answer line.
+    fn undo(&self) -> Result<String, String> {
+        Err("There is no run to undo.".to_owned())
+    }
 }
 
 /// Where the program's mapper is put once the runtime is up; the Tools dialog's backend asks it.
@@ -57,6 +66,21 @@ impl MapperSlot {
         let port = lock(&self.0).clone();
         match port {
             Some(port) => port.run(sources, dests, options),
+            None => Err("RuntimeError: the program's open profile is not available".to_owned()),
+        }
+    }
+
+    /// The result's Undo this run button is on (08 S97).
+    pub(crate) fn can_undo(&self) -> bool {
+        let port = lock(&self.0).clone();
+        port.is_some_and(|port| port.can_undo())
+    }
+
+    /// Takes the last run back (08 S97).
+    pub(crate) fn undo(&self) -> Result<String, String> {
+        let port = lock(&self.0).clone();
+        match port {
+            Some(port) => port.undo(),
             None => Err("RuntimeError: the program's open profile is not available".to_owned()),
         }
     }
@@ -295,6 +319,8 @@ pub(crate) struct AppMapper {
     world: AppMapperWorld,
     /// Where a run is recorded as one group entry (08 S97, S140); none: not recorded.
     history: Option<Arc<History>>,
+    /// The marker of the last run's group entry (`run` in the entry), for Undo this run.
+    last_run: Mutex<Option<String>>,
 }
 
 impl AppMapper {
@@ -303,6 +329,7 @@ impl AppMapper {
             profile,
             world,
             history: None,
+            last_run: Mutex::new(None),
         }
     }
 
@@ -354,7 +381,16 @@ impl MapperPort for AppMapper {
         };
         // One run is one History group entry (08 S140): the claims the output module store
         // writes and the inputs recorded below are its parts. Titled once the count is known.
-        let token = history.begin_group("Auto Mapping Tool", "profile", None);
+        // The entry carries a marker of its own, so Undo this run finds it again (08 S97).
+        let marker = format!(
+            "run-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        );
+        let mut extra = gremlin_core::history::Entry::new();
+        extra.insert("run".into(), marker.clone().into());
+        let token = history.begin_group("Auto Mapping Tool", "profile", Some(extra));
         let outcome = self.profile.with_open(|model| {
             auto_mapping::generate_recorded(model, &self.world, sources, dests, options)
         });
@@ -364,7 +400,32 @@ impl MapperPort for AppMapper {
             line
         });
         history.end_group(&token);
+        if answer.is_ok() {
+            *lock(&self.last_run) = Some(marker);
+        }
         answer
+    }
+
+    fn can_undo(&self) -> bool {
+        let Some(history) = &self.history else {
+            return false;
+        };
+        let run = lock(&self.last_run).clone();
+        run.is_some_and(|run| history.can_undo_run(&run))
+    }
+
+    fn undo(&self) -> Result<String, String> {
+        let (Some(history), Some(run)) = (&self.history, lock(&self.last_run).clone()) else {
+            return Err("There is no run to undo.".to_owned());
+        };
+        // History's own Restore to before this change: the run's inputs, the claims it added
+        // and the module it made, in one step.
+        let result = history.undo_run(&run);
+        if result.ok {
+            Ok("Run undone. Every input and claim it changed is back as it was.".to_owned())
+        } else {
+            Err(result.message)
+        }
     }
 }
 

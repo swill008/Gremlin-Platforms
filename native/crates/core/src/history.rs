@@ -479,6 +479,9 @@ pub enum Cleanup {
     Done,
 }
 
+/// An input of a profile: device id, input type, input id, mode.
+pub type RunKey = (String, String, String, String);
+
 /// The History store.
 pub struct History {
     files: Box<dyn HistoryFiles>,
@@ -511,7 +514,7 @@ pub struct History {
     apply_now: Mutex<HashMap<(String, String, String), ApplyNow>>,
     /// Inputs an Auto Mapping Tool run recorded as its group entry, by profile path: the next
     /// save of that profile writes no per-input entry for them (08 S140).
-    run_marks: Mutex<HashMap<String, HashSet<(String, String, String, String)>>>,
+    run_marks: Mutex<HashMap<String, HashMap<RunKey, Value>>>,
 }
 
 /// What the window shows for an entry (`describe`), without the row diff.
@@ -797,18 +800,63 @@ impl History {
         }
     }
 
-    /// Notes inputs of the profile at `path` (device id, input type, input id, mode) whose
-    /// changes a group entry already holds; [`Self::take_run_marks`] hands them to the save.
-    pub fn mark_run_inputs(&self, path: &str, keys: Vec<(String, String, String, String)>) {
+    /// Notes inputs of the profile at `path` whose changes a group entry already holds, each
+    /// with the actions the run left on it; [`Self::take_run_marks`] hands them to the save,
+    /// which skips an input only while it still has those actions (an input edited again
+    /// after the run is a change of its own).
+    pub fn mark_run_inputs(&self, path: &str, marks: Vec<(RunKey, Value)>) {
         lock(&self.run_marks)
             .entry(path.to_string())
             .or_default()
-            .extend(keys);
+            .extend(marks);
     }
 
     /// The inputs [`Self::mark_run_inputs`] noted for `path`, cleared by the call.
-    pub fn take_run_marks(&self, path: &str) -> HashSet<(String, String, String, String)> {
+    pub fn take_run_marks(&self, path: &str) -> HashMap<RunKey, Value> {
         lock(&self.run_marks).remove(path).unwrap_or_default()
+    }
+
+    /// The group entry an Auto Mapping Tool run wrote: the one begun with `run` in its extra.
+    /// Written by History's writer, so the queue is flushed first.
+    pub fn run_entry(&self, run: &str) -> Option<Entry> {
+        self.flush();
+        self.entries(Some("profile"))
+            .into_iter()
+            .find(|e| e.get("run").and_then(Value::as_str) == Some(run))
+    }
+
+    /// Whether the run's entry can still be taken back: it is in History, can be restored to
+    /// before, and no Restore to before it has been made yet (here or in the History window).
+    pub fn can_undo_run(&self, run: &str) -> bool {
+        let Some(entry) = self.run_entry(run) else {
+            return false;
+        };
+        let id = str_of(&entry, "id").to_string();
+        if !self.describe(&entry).can_restore_before {
+            return false;
+        }
+        !self.entries(None).iter().any(|e| {
+            str_of(e, "of") == id && str_of(e, "restore") == "before"
+        })
+    }
+
+    /// Takes the run back: the entry's Restore to before this change (08 S97).
+    pub fn undo_run(&self, run: &str) -> RestoreResult {
+        if !self.can_undo_run(run) {
+            return RestoreResult {
+                ok: false,
+                message: "This run can't be undone anymore.".into(),
+                ask: false,
+            };
+        }
+        match self.run_entry(run) {
+            Some(entry) => self.restore(str_of(&entry, "id"), "before", true),
+            None => RestoreResult {
+                ok: false,
+                message: "This run can't be undone anymore.".into(),
+                ask: false,
+            },
+        }
     }
 
     /// The open group is no longer a restore's (a Restore that failed).

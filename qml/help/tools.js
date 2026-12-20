@@ -113,7 +113,9 @@ function topics() {
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>The new actions aren't saved yet. To take them back, reload the profile without saving.</li>"
+                + "<li>Each run is one entry in <b>Tools › History</b>. To take it back, click <b>Undo this run</b> in the result.</li>"
+                + "<li>The button does the same as <b>Restore to before this change</b> on that entry, and greys out once used.</li>"
+                + "<li>The new actions are in the open profile until you save it.</li>"
                 + "<li>If the Mode box shows a different mode from the one the actions went into, the result tells you.</li>"
                 + "<li>The tool fills only the outputs the output module uses. It lists each skipped control with the reason.<ul>"
                 + "<li>The reason is that the output module doesn't use the control, the vJoy device lacks it, or another input in this mode already uses it.</li>"
@@ -1337,7 +1339,7 @@ function topics() {
             id: "tools-q-undo-auto-mapping-tool",
             section: "Common questions",
             title: "How do I take back what the Auto Mapping Tool made?",
-            body: "<p>The actions aren't saved yet, so reload the profile without saving. See <a href=\"topic:tools-auto-mapping-tool\">Create actions with the Auto Mapping Tool</a>.</p>",
+            body: "<p>Click <b>Undo this run</b> in the tool's result. It puts back every input and claim the run changed. See <a href=\"topic:tools-auto-mapping-tool\">Create actions with the Auto Mapping Tool</a>.</p>",
             related: ["tools-auto-mapping-tool"]
         },
         {
