@@ -18,6 +18,9 @@ positional arguments:
     log              shows the last lines of the system or trace log
     windows          lists the program's windows
     window           opens, closes, reads or screenshots a window, or acts in it
+    program          quits or restarts the program; shows its version or paths
+    plugins          lists the plugins
+    wait             waits until the program is idle or something is true
     call             makes any call by name, with args as a JSON object
     help             shows this help, which lists the commands and what they do
 

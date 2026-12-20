@@ -130,6 +130,141 @@ _CASES: dict[str, tuple[dict[str, Any], str, dict[str, Any]]] = {
 }
 
 
+def _same(
+    name: str, args: dict[str, Any]
+) -> tuple[dict[str, Any], str, dict[str, Any]]:
+    """A tool whose arguments reach the call unchanged."""
+    return (args, name, args)
+
+
+# Control API batch 1 (13 S60 onwards): tool -> (arguments, call, arguments sent).
+# A tool's default (log_since's "system", profile_get's "summary") is sent too.
+_CASES.update(
+    {
+        "gremlin_program_exit": _same("program.exit", {"save": True}),
+        "gremlin_program_restart": _same("program.restart", {"discard": True}),
+        "gremlin_program_version": ({}, "program.version", {}),
+        "gremlin_program_paths": ({}, "program.paths", {}),
+        "gremlin_events_tail": _same(
+            "events.tail", {"after": 5, "kinds": ["run"], "limit": 10}
+        ),
+        "gremlin_wait_until": _same(
+            "wait.until",
+            {"what": "state", "field": "run", "equals": "running", "timeout_s": 5.0},
+        ),
+        "gremlin_wait_idle": _same("wait.idle", {"timeout_s": 2.0}),
+        "gremlin_api_batch": _same(
+            "api.batch",
+            {"calls": [{"call": "state", "args": {}}], "stop_on_error": True},
+        ),
+        "gremlin_log_mark": _same("log.mark", {"text": "step 1"}),
+        "gremlin_log_since": (
+            {"after": 7},
+            "log.since",
+            {"after": 7, "which": "system"},
+        ),
+        "gremlin_plugins_list": ({}, "plugins.list", {}),
+        "gremlin_plugins_enable": _same(
+            "plugins.enable", {"id": "elite", "confirm": True}
+        ),
+        "gremlin_plugins_disable": _same("plugins.disable", {"id": "elite"}),
+        "gremlin_plugins_call": _same(
+            "plugins.call", {"id": "elite", "method": "plan", "args": {"a": 1}}
+        ),
+        "gremlin_plugins_notices": ({}, "plugins.notices", {}),
+        "gremlin_plugins_dismiss": _same("plugins.dismiss", {"id": "n1"}),
+        "gremlin_plugins_snapshots": _same("plugins.snapshots", {"id": "elite"}),
+        "gremlin_plugins_events": _same("plugins.events", {"id": "elite", "after": 3}),
+        "gremlin_profile_state": ({}, "profile.state", {}),
+        "gremlin_profile_get": ({}, "profile.get", {"part": "summary"}),
+        "gremlin_profile_export": _same(
+            "profile.export", {"path": "C:/p/copy.xml", "overwrite": True}
+        ),
+        "gremlin_profile_import": (
+            {"path": "C:/p/o.xml"},
+            "profile.import",
+            {"path": "C:/p/o.xml", "mode": "merge"},
+        ),
+        "gremlin_undo": _same("undo", {"scope": "modes"}),
+        "gremlin_redo": ({}, "redo", {}),
+        "gremlin_undo_list": ({}, "undo.list", {}),
+        "gremlin_bindings_list": _same(
+            "bindings.list",
+            {"device": "Stick", "input": {"type": "button", "id": 3}, "limit": 20},
+        ),
+        "gremlin_bindings_get": _same("bindings.get", {"id": "abc"}),
+        "gremlin_bindings_add": _same(
+            "bindings.add",
+            {
+                "device": "Stick",
+                "input": {"type": "button", "id": 3},
+                "action": {"type": "map-to-vjoy", "settings": {"vjoy-input-id": 5}},
+                "preview": True,
+            },
+        ),
+        "gremlin_bindings_set": _same(
+            "bindings.set", {"id": "abc", "settings": {"vjoy-input-id": 6}}
+        ),
+        "gremlin_bindings_remove": _same("bindings.remove", {"id": "abc"}),
+        "gremlin_bindings_move": _same("bindings.move", {"id": "abc", "to": 0}),
+        "gremlin_actions_types": _same(
+            "actions.types", {"input": "axis", "details": True}
+        ),
+        "gremlin_modes_list": ({}, "modes.list", {}),
+        "gremlin_modes_switch": _same("modes.switch", {"mode": "Flight"}),
+        "gremlin_health_list": _same("health.list", {"check": "notFound"}),
+        "gremlin_history_list": _same("history.list", {"area": "profile", "limit": 5}),
+        "gremlin_history_restore": (
+            {"id": "h1"},
+            "history.restore",
+            {"id": "h1", "which": "before"},
+        ),
+        "gremlin_search_query": _same(
+            "search.query", {"query": "vjoy", "source": "all", "regex": True}
+        ),
+        "gremlin_library_list": _same("library.list", {"search": "stick"}),
+        "gremlin_library_get": _same("library.get", {"key": "k", "part": "plan"}),
+        "gremlin_library_apply": _same(
+            "library.apply", {"key": "k", "edits": "drop", "confirm": True}
+        ),
+        "gremlin_modules_get": _same("modules.get", {"device": "Stick"}),
+        "gremlin_settings_get": _same("settings.get", {"prefix": "global/control"}),
+        "gremlin_settings_flush": ({}, "settings.flush", {}),
+        "gremlin_drivers_status": ({}, "drivers.status", {}),
+        "gremlin_osc_send": _same(
+            "osc.send",
+            {"target": "t1", "address": "/x/y", "args": [{"type": "f", "value": 0.5}]},
+        ),
+        "gremlin_osc_recent": _same("osc.recent", {"after": 2, "direction": "in"}),
+        "gremlin_vjoy_read": _same("vjoy.read", {"vjoy": 1}),
+        "gremlin_inputs_read": _same("inputs.read", {"device": "Stick"}),
+        "gremlin_outputs_recent": _same(
+            "outputs.recent", {"after": 4, "kinds": ["vjoy", "keyboard"]}
+        ),
+        "gremlin_outputs_held": ({}, "outputs.held", {}),
+        "gremlin_outputs_release_all": _same("outputs.release_all", {"confirm": True}),
+        "gremlin_input_simulate": _same(
+            "input.simulate",
+            {"device": "Stick", "kind": "button", "id": 3, "value": True},
+        ),
+        "gremlin_run_pause": ({}, "run.pause", {}),
+        "gremlin_run_resume": ({}, "run.resume", {}),
+        "gremlin_window_popups": ({}, "window.popups", {}),
+        "gremlin_menu_read": _same("menu.read", {"window": "Health"}),
+        "gremlin_window_errors": _same("window.errors", {"since": 3, "clear": True}),
+        "gremlin_window_wait": _same(
+            "window.wait",
+            {"window": "Health", "item": "closeButton", "timeout_ms": 2000},
+        ),
+        "gremlin_window_find": _same("window.find", {"window": "Health", "text": "ok"}),
+        "gremlin_window_scroll": _same(
+            "window.scroll", {"window": "Health", "to": "bottom"}
+        ),
+        "gremlin_window_close_all": ({}, "window.close_all", {}),
+    }
+)
+
+
 class _FakeClient:
     def __init__(self, result: Any = None, error: Exception | None = None) -> None:  # noqa: ANN401
         self.calls: list[tuple[str, dict[str, Any]]] = []
@@ -213,6 +348,41 @@ _READ_ONLY = {
     "gremlin_log",
     "gremlin_windows",
     "gremlin_window_read",
+    # batch 1
+    "gremlin_program_version",
+    "gremlin_program_paths",
+    "gremlin_events_tail",
+    "gremlin_wait_until",
+    "gremlin_wait_idle",
+    "gremlin_log_since",
+    "gremlin_plugins_list",
+    "gremlin_plugins_notices",
+    "gremlin_plugins_snapshots",
+    "gremlin_plugins_events",
+    "gremlin_profile_state",
+    "gremlin_profile_get",
+    "gremlin_undo_list",
+    "gremlin_bindings_list",
+    "gremlin_bindings_get",
+    "gremlin_actions_types",
+    "gremlin_modes_list",
+    "gremlin_health_list",
+    "gremlin_history_list",
+    "gremlin_search_query",
+    "gremlin_library_list",
+    "gremlin_library_get",
+    "gremlin_modules_get",
+    "gremlin_settings_get",
+    "gremlin_drivers_status",
+    "gremlin_osc_recent",
+    "gremlin_vjoy_read",
+    "gremlin_inputs_read",
+    "gremlin_outputs_held",
+    "gremlin_window_popups",
+    "gremlin_menu_read",
+    "gremlin_window_errors",
+    "gremlin_window_wait",
+    "gremlin_window_find",
 }
 _DESTRUCTIVE = {
     "gremlin_profile_load",
@@ -224,6 +394,25 @@ _DESTRUCTIVE = {
     "gremlin_window_click",
     "gremlin_window_drag",
     "gremlin_window_set",
+    # batch 1
+    "gremlin_program_exit",
+    "gremlin_program_restart",
+    "gremlin_api_batch",
+    "gremlin_plugins_enable",
+    "gremlin_plugins_call",
+    "gremlin_profile_export",
+    "gremlin_profile_import",
+    "gremlin_undo",
+    "gremlin_redo",
+    "gremlin_bindings_add",
+    "gremlin_bindings_set",
+    "gremlin_bindings_remove",
+    "gremlin_bindings_move",
+    "gremlin_history_restore",
+    "gremlin_library_apply",
+    "gremlin_outputs_release_all",
+    "gremlin_input_simulate",
+    "gremlin_window_close_all",
 }
 
 
@@ -292,6 +481,24 @@ def test_screenshot_returns_the_picture_and_the_saved_file(
     assert json.loads(text.text) == answer
     assert image.type == "image" and image.mime_type == "image/png"
     assert base64.b64decode(image.data) == data
+
+
+def test_screenshot_passes_an_item_only_when_given(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    png = tmp_path / "i.png"
+    png.write_bytes(bytes([0x89]) + b"PNG fake")
+    fake = _FakeClient(result={"path": str(png)})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    base = {"window": "Health", "path": str(png)}
+    asyncio.run(server.mcp.call_tool("gremlin_window_screenshot", base))
+    asyncio.run(
+        server.mcp.call_tool("gremlin_window_screenshot", {**base, "item": "okButton"})
+    )
+    assert fake.calls == [
+        ("window.screenshot", base),
+        ("window.screenshot", {**base, "item": "okButton"}),
+    ]
 
 
 class _CodedError(Exception):

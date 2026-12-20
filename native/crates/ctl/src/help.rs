@@ -23,6 +23,9 @@ positional arguments:
     log              shows the last lines of the system or trace log
     windows          lists the program's windows
     window           opens, closes, reads or screenshots a window, or acts in it
+    program          quits or restarts the program; shows its version or paths
+    plugins          lists the plugins
+    wait             waits until the program is idle or something is true
     call             makes any call by name, with args as a JSON object
     help             shows this help, which lists the commands and what they do
 
@@ -168,6 +171,42 @@ options:
   -h, --help            show this help message and exit
 "#;
 
+pub const HELP_PROGRAM: &str = r#"usage: gremlin-ctl program [-h] {exit,restart,version,paths} [{save,discard}]
+
+quits or restarts the program; shows its version or paths
+
+positional arguments:
+  {exit,restart,version,paths}
+  {save,discard}        exit and restart: save or discard unsaved changes
+
+options:
+  -h, --help            show this help message and exit
+"#;
+
+pub const HELP_PLUGINS: &str = r#"usage: gremlin-ctl plugins [-h] {list}
+
+lists the plugins
+
+positional arguments:
+  {list}
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_WAIT: &str = r#"usage: gremlin-ctl wait [-h] {until,idle} [rest ...]
+
+waits until the program is idle or something is true
+
+positional arguments:
+  {until,idle}
+  rest          until: state FIELD VALUE [SECONDS]; event KIND [SECONDS]; window
+                TITLE shown|gone [SECONDS]; idle: [SECONDS]
+
+options:
+  -h, --help    show this help message and exit
+"#;
+
 pub const HELP_CALL: &str = r#"usage: gremlin-ctl call [-h] name [args]
 
 makes any call by name, with args as a JSON object
@@ -189,7 +228,7 @@ options:
 "#;
 
 /// (command, its help text), in the order of the Python parser.
-pub const SUB_HELP: [(&str, &str); 14] = [
+pub const SUB_HELP: [(&str, &str); 17] = [
     ("state", HELP_STATE),
     ("devices", HELP_DEVICES),
     ("run", HELP_RUN),
@@ -202,6 +241,9 @@ pub const SUB_HELP: [(&str, &str); 14] = [
     ("log", HELP_LOG),
     ("windows", HELP_WINDOWS),
     ("window", HELP_WINDOW),
+    ("program", HELP_PROGRAM),
+    ("plugins", HELP_PLUGINS),
+    ("wait", HELP_WAIT),
     ("call", HELP_CALL),
     ("help", HELP_HELP),
 ];

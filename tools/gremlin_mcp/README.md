@@ -50,5 +50,67 @@ One tool per API call. Each returns the call's result as JSON text.
 | gremlin_window_drag | window.drag | window, start and end (sent as from and to), button (optional) |
 | gremlin_window_resize | window.resize | window, width, height |
 | gremlin_window_set | window.set | window, item, value |
+| gremlin_program_exit | program.exit | save, discard, force (all optional) |
+| gremlin_program_restart | program.restart | save, discard (all optional) |
+| gremlin_program_version | program.version |  |
+| gremlin_program_paths | program.paths |  |
+| gremlin_events_tail | events.tail | after, kinds, limit (all optional) |
+| gremlin_wait_until | wait.until | what, field, equals, kind, after, title, visible, timeout_s |
+| gremlin_wait_idle | wait.idle | timeout_s (all optional) |
+| gremlin_api_batch | api.batch | calls, stop_on_error |
+| gremlin_log_mark | log.mark | text (all optional) |
+| gremlin_log_since | log.since | after, which, limit (all optional) |
+| gremlin_plugins_list | plugins.list |  |
+| gremlin_plugins_enable | plugins.enable | id, confirm |
+| gremlin_plugins_disable | plugins.disable | id |
+| gremlin_plugins_call | plugins.call | id, method, args |
+| gremlin_plugins_notices | plugins.notices |  |
+| gremlin_plugins_dismiss | plugins.dismiss | id (all optional) |
+| gremlin_plugins_snapshots | plugins.snapshots | id (all optional) |
+| gremlin_plugins_events | plugins.events | id, after (all optional) |
+| gremlin_profile_state | profile.state |  |
+| gremlin_profile_get | profile.get | part, keep_unfinished (all optional) |
+| gremlin_profile_export | profile.export | path, overwrite |
+| gremlin_profile_import | profile.import | path, mode, discard |
+| gremlin_undo | undo | scope (all optional) |
+| gremlin_redo | redo | scope (all optional) |
+| gremlin_undo_list | undo.list |  |
+| gremlin_bindings_list | bindings.list | device, mode, input, limit, offset (all optional) |
+| gremlin_bindings_get | bindings.get | id |
+| gremlin_bindings_add | bindings.add | device, input, action, mode, note, replace, preview |
+| gremlin_bindings_set | bindings.set | id, settings, note, treat_as, confirm |
+| gremlin_bindings_remove | bindings.remove | id |
+| gremlin_bindings_move | bindings.move | id, to, parent, selector |
+| gremlin_actions_types | actions.types | input, details (all optional) |
+| gremlin_modes_list | modes.list |  |
+| gremlin_modes_switch | modes.switch | mode |
+| gremlin_health_list | health.list | check, limit (all optional) |
+| gremlin_history_list | history.list | area, limit, offset, since (all optional) |
+| gremlin_history_restore | history.restore | id, which, outside_ok |
+| gremlin_search_query | search.query | query, source, case, word, regex, limit |
+| gremlin_library_list | library.list | search (all optional) |
+| gremlin_library_get | library.get | key, part, choices |
+| gremlin_library_apply | library.apply | key, edits, choices, confirm |
+| gremlin_modules_get | modules.get | device (all optional) |
+| gremlin_settings_get | settings.get | key, prefix (all optional) |
+| gremlin_settings_flush | settings.flush |  |
+| gremlin_drivers_status | drivers.status |  |
+| gremlin_osc_send | osc.send | target, address, args |
+| gremlin_osc_recent | osc.recent | after, limit, direction (all optional) |
+| gremlin_vjoy_read | vjoy.read | vjoy (all optional) |
+| gremlin_inputs_read | inputs.read | device |
+| gremlin_outputs_recent | outputs.recent | after, limit, kinds, clear (all optional) |
+| gremlin_outputs_held | outputs.held |  |
+| gremlin_outputs_release_all | outputs.release_all | confirm (all optional) |
+| gremlin_input_simulate | input.simulate | device, kind, id, value |
+| gremlin_run_pause | run.pause |  |
+| gremlin_run_resume | run.resume |  |
+| gremlin_window_popups | window.popups |  |
+| gremlin_menu_read | menu.read | window (all optional) |
+| gremlin_window_errors | window.errors | window, since, clear (all optional) |
+| gremlin_window_wait | window.wait | window, item, text, enabled, visible, gone, stable, popup, timeout_ms |
+| gremlin_window_find | window.find | window, item, text |
+| gremlin_window_scroll | window.scroll | window, item, to, target, by |
+| gremlin_window_close_all | window.close_all |  |
 
 Tests: `test/unit/test_gremlin_mcp.py`.
