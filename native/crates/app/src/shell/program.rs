@@ -195,7 +195,14 @@ impl AppProgram {
             scaling_off,
             launch_highdpi: std::env::var(HIGHDPI_VARIABLE).ok(),
             no_hooks: false,
-            clock: Arc::new(SystemClock),
+            // Test mode's program clock: real time whose wall reading `test.clock.set` moves
+            // (13 S58), so saved dates and History follow it.
+            clock: if mode == Mode::Test {
+                Arc::new(gremlin_core::clock::ShiftedClock::new(Arc::new(SystemClock)))
+                    as Arc<dyn Clock>
+            } else {
+                Arc::new(SystemClock) as Arc<dyn Clock>
+            },
             main_jobs: Arc::new(MainJobs::default()),
             config: None,
             folders: None,
