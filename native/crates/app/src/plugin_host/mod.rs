@@ -16,6 +16,7 @@
 //! notices go to the notices store ([`notices`]).
 
 pub(crate) mod apply;
+pub(crate) mod call_log;
 pub(crate) mod events;
 // B3 (CONTRACT): `facts::control_facts`; B1: `files::{apply_files, undo_files, can_undo}`.
 pub(crate) mod facts;
