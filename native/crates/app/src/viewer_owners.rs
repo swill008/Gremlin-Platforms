@@ -268,7 +268,6 @@ fn ref_row(r: &Ref) -> RefRow {
         own: usage.own,
         action_tag: usage.action_tag.clone(),
         target,
-        xbox_labelled: false,
     }
 }
 

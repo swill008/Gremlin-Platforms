@@ -41,7 +41,6 @@ fn ref_row(row: &Json) -> RefRow {
         own: row[1].as_bool().unwrap(),
         action_tag: row[2].as_str().unwrap().to_owned(),
         target: row[3].as_array().unwrap().clone(),
-        xbox_labelled: row[4].as_bool().unwrap(),
     }
 }
 
@@ -218,19 +217,6 @@ fn replay(scenario: &Json) -> Vec<Json> {
         let kind = op[0].as_str().unwrap();
         let args = &op.as_array().unwrap()[1..];
         match kind {
-            "mapped_rows" => call(kind, args, &|| {
-                let rows = mapped_rows(&port, op[1].as_str().unwrap(), op[2].as_i64().unwrap())
-                    .map_err(|e| e.to_string())?;
-                Ok(Json::Array(
-                    rows.into_iter()
-                        .map(|r| {
-                            json!({"identifier": r.identifier, "label": r.label,
-                                   "vjoyId": r.vjoy_id, "vjoyInput": r.vjoy_input,
-                                   "vjoyLabel": r.vjoy_label, "vjoyGuid": r.vjoy_guid})
-                        })
-                        .collect(),
-                ))
-            }),
             "device_label" => call(kind, args, &|| {
                 Ok(json!(port.device_name(op[1].as_str().unwrap())))
             }),
@@ -239,11 +225,6 @@ fn replay(scenario: &Json) -> Vec<Json> {
             }),
             "vjoy_guid" => call(kind, args, &|| {
                 Ok(json!(port.vjoy_guid(op[1].as_i64().unwrap())))
-            }),
-            "labels" => call(kind, args, &|| {
-                labels_of(&port, &refs_of(&op[1]))
-                    .map(|l| json!(l))
-                    .map_err(|e| e.to_string())
             }),
             "maps" => call(kind, args, &|| {
                 maps_of(&refs_of(&op[1]))
@@ -378,87 +359,4 @@ fn race_workers_notifying_while_the_main_thread_runs_the_loop_send_at_least_once
     }
     turns.run();
     assert!(*sent.lock().unwrap() >= 1);
-}
-
-/// A port whose `vjoy_module_name` raises on the second call: the steps after it do not run.
-struct Failing {
-    inner: FakePort,
-    calls: Mutex<usize>,
-}
-
-impl DestFacts for Failing {
-    fn vjoy_module_name(&self, vjoy_id: i64) -> String {
-        *self.calls.lock().unwrap() += 1;
-        self.inner.vjoy_module_name(vjoy_id)
-    }
-    fn vjoy_claim(&self, vjoy_id: i64) -> Json {
-        self.inner.vjoy_claim(vjoy_id)
-    }
-}
-
-impl PairingPort for Failing {
-    fn items(&self, guid: &str) -> Result<Vec<ItemRow>> {
-        self.inner.items(guid)
-    }
-    fn item_refs(&self, index: usize) -> Result<Vec<RefRow>> {
-        self.inner.item_refs(index)
-    }
-    fn vjoy_guid(&self, id: i64) -> String {
-        self.inner.vjoy_guid(id)
-    }
-    fn init_device_name(&self, uid: &str) -> Result<String> {
-        self.inner.init_device_name(uid)
-    }
-    fn device_name(&self, guid: &str) -> String {
-        self.inner.device_name(guid)
-    }
-    fn failed(&self) -> bool {
-        *self.calls.lock().unwrap() >= 2
-    }
-}
-
-#[test]
-fn a_fact_that_raises_stops_the_labels_at_that_ref() {
-    let golden: Vec<Json> = serde_json::from_str(GOLDEN).unwrap();
-    let events = Arc::new(Mutex::new(Vec::<Json>::new()));
-    let port = Failing {
-        inner: FakePort {
-            world: golden[0]["world"].clone(),
-            events: Arc::clone(&events),
-            held: Mutex::default(),
-        },
-        calls: Mutex::new(0),
-    };
-    let rows = json!([
-        [
-            "sends-output",
-            true,
-            "map-to-vjoy",
-            ["vjoy", 1, 3, 1],
-            false
-        ],
-        [
-            "sends-output",
-            true,
-            "map-to-vjoy",
-            ["vjoy", 1, 3, 5],
-            false
-        ],
-        [
-            "sends-output",
-            true,
-            "map-to-vjoy",
-            ["vjoy", 1, 3, 6],
-            false
-        ]
-    ]);
-    let refs: Vec<RefRow> = rows.as_array().unwrap().iter().map(ref_row).collect();
-    assert!(labels_of(&port, &refs).is_err());
-    let asked = events
-        .lock()
-        .unwrap()
-        .iter()
-        .filter(|e| e[1] == "module_name")
-        .count();
-    assert_eq!(asked, 2, "the third ref's facts are not asked");
 }

@@ -807,7 +807,6 @@ fn a_map_to_xbox_target_is_never_labelled_and_a_valid_one_logs_nothing() {
             target: Target::Xbox(1, value.to_owned()),
         };
         let row = ref_row(&r);
-        assert!(!row.xbox_labelled, "{value}");
         assert_eq!(row.target, vec![json!("xbox"), json!(1), json!(value)]);
     }
 }

@@ -302,12 +302,6 @@ pub fn xbox_dest_short(pad: i64, target: &str) -> String {
     xbox_dest_text(pad, &value)
 }
 
-/// [`xbox_dest_short`] for a target that already has a label: Python doesn't ask
-/// `XboxTarget.from_string` then, so nothing is made or logged.
-pub fn xbox_dest_labelled(pad: i64, target: &str) -> String {
-    xbox_dest_text(pad, &crate::pytext::lower(target))
-}
-
 fn xbox_dest_text(pad: i64, value: &str) -> String {
     let short = match xbox_short_name(value) {
         Some(s) => s.to_owned(),

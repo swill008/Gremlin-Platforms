@@ -19,10 +19,10 @@ makes outside itself, its results, the notices it sends and the log lines, in or
 and the Rust test (core/src/pairing/tests.rs) replays the same scenarios. Never run with the
 real data folder.
 
-A scenario is {"name", "app", "world", "ops"}. Ops: "mapped_rows" (guid, input type),
-"device_label" (guid), "device_name" (guid), "labels" / "maps" / "map_refs" (a list of ref
-rows [role, own, tag, target, labelled]), "watch", "notify", "emit" (a signal name),
-"vjoy_guid" (id).
+A scenario is {"name", "app", "world", "ops"}. Ops: "device_label" (guid), "device_name"
+(guid), "maps" / "map_refs" (a list of ref rows [role, own, tag, target, labelled]), "watch",
+"notify", "emit" (a signal name), "vjoy_guid" (id). ("mapped_rows" and "labels" were dropped
+with their Rust owners once the viewer batch made them unused; the golden lost their events.)
 """
 
 from __future__ import annotations
@@ -111,14 +111,6 @@ WORLD = {
 }
 
 ROWS = [
-    ["mapped_rows", STICK, 2],
-    ["mapped_rows", STICK, 3],
-    ["mapped_rows", STICK, 4],
-    ["mapped_rows", STICK, 1],
-    ["mapped_rows", "{" + STICK.upper() + "}", 2],
-    ["mapped_rows", KEYS, 3],
-    ["mapped_rows", UNKNOWN, 2],
-    ["mapped_rows", "not an id", 2],
     ["device_label", STICK],
     ["device_label", KEYS],
     ["device_label", PAD],
@@ -135,7 +127,7 @@ ROWS = [
 
 SCENARIOS = [
     {
-        "name": "rows, labels and names over an open profile",
+        "name": "names over an open profile",
         "app": False,
         "world": WORLD,
         "ops": ROWS,
@@ -144,16 +136,16 @@ SCENARIOS = [
         "name": "no profile open",
         "app": False,
         "world": dict(WORLD, profile=None),
-        "ops": [["mapped_rows", STICK, 2], ["device_label", STICK]],
+        "ops": [["device_label", STICK]],
     },
     {
         "name": "the vJoy list cannot be read",
         "app": False,
         "world": dict(WORLD, vjoy_guids=None),
-        "ops": [["mapped_rows", STICK, 2], ["vjoy_guid", 1]],
+        "ops": [["vjoy_guid", 1]],
     },
     {
-        "name": "refs: the sends of Map actions only, their maps and labels",
+        "name": "refs: the sends of Map actions only, their maps",
         "app": False,
         "world": WORLD,
         "ops": [
@@ -168,20 +160,6 @@ SCENARIOS = [
                 ],
             ],
             ["maps", [vjoy(1, 3, 1), xbox(2, "b"), vjoy(2, 1, 7)]],
-            [
-                "labels",
-                [
-                    vjoy(1, 3, 1),
-                    xbox(2, "b"),
-                    vjoy(2, 1, 7),
-                    vjoy(1, 99, 7),
-                    vjoy("x", 3, 7),
-                    xbox("y", "b"),
-                    xbox(1, "unknown thing"),
-                    xbox(1, "LEFT-TRIGGER"),
-                    xbox(1, ""),
-                ],
-            ],
             ["maps", [vjoy(1, 99, 1)]],
         ],
     },
@@ -386,23 +364,15 @@ def run_scenario(module: ModuleType) -> list:
     try:
         for op in scenario["ops"]:
             kind, args = op[0], op[1:]
-            if kind == "mapped_rows":
-                call(
-                    kind,
-                    lambda a=args: module._mapped_rows(a[0], InputType(a[1])),
-                    *args,
-                )
-            elif kind == "device_label":
+            if kind == "device_label":
                 call(kind, lambda a=args: module.device_label(a[0]), *args)
             elif kind == "device_name":
                 call(kind, lambda a=args: module.device_name(a[0]), *args)
             elif kind == "vjoy_guid":
                 call(kind, lambda a=args: module._vjoy_guid(a[0]), *args)
-            elif kind in ("labels", "maps", "map_refs"):
+            elif kind in ("maps", "map_refs"):
                 refs = [make_ref(r) for r in args[0]]
-                if kind == "labels":
-                    call(kind, lambda r=refs: module._labels_of(r), args[0])
-                elif kind == "maps":
+                if kind == "maps":
                     call(
                         kind,
                         lambda r=refs: [

@@ -19,9 +19,7 @@ use std::sync::{Arc, Weak};
 use serde_json::Value as Json;
 
 use crate::burst::{Burst, Turns};
-use crate::dest_text::{
-    axis_short, int_of, vjoy_dest_short, xbox_dest_labelled, xbox_dest_short, DestFacts, PyRaise,
-};
+use crate::dest_text::{int_of, DestFacts, PyRaise};
 use crate::device_aliases::{id_upper, python_uuid};
 use crate::error::Result;
 use crate::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
@@ -35,9 +33,6 @@ pub struct RefRow {
     pub action_tag: String,
     /// `("vjoy", id, input type, control)` or `("xbox", pad, target)`.
     pub target: Vec<Json>,
-    /// An Xbox target that already has a label (an `XboxTarget` rather than text): Python
-    /// asks `XboxTarget.from_string` (and logs its error) only for a bare text.
-    pub xbox_labelled: bool,
 }
 
 /// One input of the open profile: its `input_type` (an `InputType` value) and `input_id`.
@@ -50,17 +45,6 @@ pub struct ItemRow {
 /// A Map to vJoy / Map to Xbox the refs hold: (vJoy id or pad, input type, control); the
 /// type is `None` for an Xbox pad.
 pub type Mapping = (Json, Option<i64>, i64);
-
-/// One row of an input type's mapped list (`_mapped_rows`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MappedRow {
-    pub identifier: i64,
-    pub label: String,
-    pub vjoy_id: i64,
-    pub vjoy_input: i64,
-    pub vjoy_label: String,
-    pub vjoy_guid: String,
-}
 
 /// What pairing reads outside itself.
 pub trait PairingPort: DestFacts + Send + Sync {
@@ -78,11 +62,6 @@ pub trait PairingPort: DestFacts + Send + Sync {
     fn device_name(&self, guid: &str) -> String;
     /// The failure the owner just handled (Python caught it) is not raised to the caller.
     fn handled(&self) {}
-    /// Whether a call of the port (or of its `DestFacts`) raised: the facts have no way to
-    /// answer with an error, so the steps check this after each one.
-    fn failed(&self) -> bool {
-        false
-    }
 }
 
 /// `_MAP_TAGS`.
@@ -138,67 +117,13 @@ fn input_type(value: Option<&Json>) -> std::result::Result<i64, PyRaise> {
     }
 }
 
-/// `_labels_of`: short destination labels of the Map to vJoy / Map to Xbox actions; a
-/// target Python can't read (`TypeError`, `ValueError`) gives none.
-pub fn labels_of(port: &dyn PairingPort, refs: &[RefRow]) -> Result<Vec<String>> {
-    let facts: &dyn DestFacts = port;
-    let mut labels = Vec::new();
-    for index in map_refs(refs) {
-        let row = &refs[index];
-        let target = &row.target;
-        let number = |at: usize| -> Option<i64> {
-            target
-                .get(at)
-                .and_then(|v| int_of(v).ok().flatten())
-                .and_then(|n| i64::try_from(n).ok())
-        };
-        let text = if target.first().and_then(Json::as_str) == Some("vjoy") {
-            let (Some(id), Some(control)) = (number(1), number(3)) else {
-                continue;
-            };
-            let Ok(kind) = input_type(target.get(2)) else {
-                continue;
-            };
-            match vjoy_dest_short(facts, id, kind, control) {
-                Ok(text) => text,
-                Err(_) => continue,
-            }
-        } else {
-            let Some(pad) = number(1) else {
-                continue;
-            };
-            let value = match target.get(2) {
-                Some(Json::String(s)) => s.clone(),
-                Some(Json::Null) | None => String::new(),
-                Some(other) => crate::py_repr::value_str(other),
-            };
-            if row.xbox_labelled {
-                xbox_dest_labelled(pad, &value)
-            } else {
-                xbox_dest_short(pad, &value)
-            }
-        };
-        // A fact that raised stops the steps after it, as the exception did.
-        if port.failed() {
-            return Err(crate::error::GremlinError::Gremlin(
-                // UNLOGGED: Rust-only: Python lets the hook's own exception propagate.
-                crate::error::ErrorText::unlogged("a hook raised"),
-            ));
-        }
-        if !text.is_empty() {
-            labels.push(text);
-        }
-    }
-    Ok(labels)
-}
-
 /// `_guid(value)`: a device id as the lower-case dashed text, `None` when it is not one.
 pub fn guid_text(value: &str) -> Option<String> {
     python_uuid(crate::pytext::strip(value).trim_matches(|c| c == '{' || c == '}'))
         .map(crate::device_aliases::uuid_text)
 }
 
-/// What `mapped_rows` needs of Python's `int(item.input_id)`: an `int` or a number string.
+/// An input id or vJoy id as `int(value)` reads it (an `int` or a number string); `None` when it is neither.
 pub(crate) fn identifier_of(value: &Json) -> Option<i64> {
     int_of(value)
         .ok()
@@ -279,62 +204,6 @@ pub fn device_name(port: &dyn PairingPort, guid: &str) -> String {
             hardware
         }
     }
-}
-
-/// `_mapped_rows(guid, input_type)`: the inputs of one type that drive a vJoy or Xbox control,
-/// one row per input, sorted by input, vJoy device and control.
-pub fn mapped_rows(port: &dyn PairingPort, guid: &str, input_type: i64) -> Result<Vec<MappedRow>> {
-    let items = port.items(guid)?;
-    let mut rows: Vec<MappedRow> = Vec::new();
-    let mut seen: Vec<i64> = Vec::new();
-    for (index, item) in items.iter().enumerate() {
-        if item.input_type != Some(input_type) {
-            continue;
-        }
-        let Some(identifier) = identifier_of(&item.input_id) else {
-            continue;
-        };
-        let refs = port.item_refs(index)?;
-        let dests = labels_of(port, &refs)?;
-        let vjoy_maps: Vec<Mapping> = match maps_of(&refs) {
-            Ok(maps) => maps.into_iter().filter(|m| m.1.is_some()).collect(),
-            Err(raise) => {
-                return Err(crate::error::GremlinError::Gremlin(
-                    // UNLOGGED: `raise.class` is a Python builtin exception, not a GremlinError.
-                    crate::error::ErrorText::unlogged(format!("{}: {}", raise.class, raise.text)),
-                ));
-            }
-        };
-        if dests.is_empty() && vjoy_maps.is_empty() {
-            continue;
-        }
-        if seen.contains(&identifier) {
-            continue;
-        }
-        seen.push(identifier);
-        let src = match input_type {
-            2 => axis_short(identifier),
-            4 => format!("H{identifier}"),
-            _ => identifier.to_string(),
-        };
-        let (vjoy_id, vjoy_input) = vjoy_maps
-            .first()
-            .map_or((0, 0), |m| (identifier_of(&m.0).unwrap_or(0), m.2));
-        rows.push(MappedRow {
-            identifier,
-            label: src,
-            vjoy_id,
-            vjoy_input,
-            vjoy_label: dests.join(" + "),
-            vjoy_guid: if vjoy_id != 0 {
-                port.vjoy_guid(vjoy_id)
-            } else {
-                String::new()
-            },
-        });
-    }
-    rows.sort_by_key(|r| (r.identifier, r.vjoy_id, r.vjoy_input));
-    Ok(rows)
 }
 
 /// The id of a device as the lower-case dashed text (`str(uid)`), for the facade.
