@@ -37,7 +37,7 @@ fn n(id: u64, classes: u32, name: &str, text: Option<&str>, children: Vec<Value>
         "id": id, "classes": classes, "objectName": name, "text": text,
         "readOnly": false, "checkable": false, "checked": false, "enabled": true,
         "placeholder": null, "x": id * 10, "y": 5, "width": 40, "height": 20,
-        "focus": false, "color": "", "selected": false, "tooltip": "", "value": null,
+        "focus": false, "color": "", "tooltip": "", "value": null,
         "children": children,
     })
 }
@@ -928,12 +928,12 @@ fn window_read_without_details_is_the_plain_rows() {
     let rows = done.result["items"].as_array().unwrap();
     assert_eq!(
         rows[0],
-        json!({"kind": "button", "name": "", "text": "Apply", "enabled": true})
+        json!({"kind": "button", "name": "", "text": "Apply", "enabled": true, "action": ""})
     );
     let field = rows.iter().find(|r| r["kind"] == "field").unwrap();
     assert_eq!(
         field,
-        &json!({"kind": "field", "name": "count", "text": "3", "enabled": true, "placeholder": ""})
+        &json!({"kind": "field", "name": "count", "text": "3", "enabled": true, "placeholder": "", "action": ""})
     );
     let flagged = run(
         &f,
@@ -1008,7 +1008,7 @@ fn window_list_names_each_open_popup_in_a_shown_window() {
         json!([
             {"title": "Main", "visible": true, "popup": false},
             {"title": "History", "visible": false, "popup": false},
-            {"title": "rowMenu", "visible": true, "popup": true, "window": "Main"},
+            {"title": "rowMenu", "visible": true, "popup": true, "window": "Main", "popupKind": "popup"},
         ])
     );
     // A popup without a name is "popup"; a hidden window's popups are not listed.
@@ -1052,7 +1052,7 @@ fn menu_tree() -> Value {
         vec![n(21, 1, "", Some("OK"), vec![])],
     );
     dialog["popup"] = json!("saveDialog");
-    dialog["popupKind"] = json!("dialog");
+    dialog["popupKind"] = json!("message");
     n(0, 0, "", None, vec![popup, dialog])
 }
 
@@ -1064,10 +1064,10 @@ fn popups_lists_each_open_popup_with_its_entries() {
     let popups = done.result["popups"].as_array().unwrap();
     assert_eq!(popups.len(), 2);
     assert_eq!(popups[0]["name"], "rowMenu");
-    assert_eq!(popups[0]["kind"], "menu");
+    assert_eq!(popups[0]["popupKind"], "menu");
     assert_eq!(popups[0]["window"], "History");
     assert_eq!(popups[0]["title"], "Row");
-    assert_eq!(popups[1]["kind"], "dialog");
+    assert_eq!(popups[1]["popupKind"], "message");
     let items = popups[0]["items"].as_array().unwrap();
     let texts: Vec<&str> = items.iter().map(|i| i["text"].as_str().unwrap()).collect();
     assert_eq!(texts, ["Copy", "Delete", "", "More", "Move to"]);
@@ -1672,4 +1672,146 @@ fn window_errors_filters_by_window_component_since_and_the_allow_list() {
             .code,
         "bad_args"
     );
+}
+
+// ---- S115-S117, S127 (to-do 214) ---------------------------------------------------------
+
+/// A window with a named empty text, an unnamed empty text, a check, a button with an action
+/// and one that is exempt, a list row and a combo box.
+fn state_tree() -> Value {
+    let named_empty = n(1, 16, "modeBadge", Some(""), vec![]);
+    let unnamed_empty = n(2, 16, "", Some(""), vec![]);
+    let mut check = n(3, 1, "autoLoad", Some("Auto load"), vec![]);
+    check["checkable"] = json!(true);
+    check["checked"] = json!(true);
+    let mut act = n(4, 1, "save", Some("Save"), vec![]);
+    act["actionId"] = json!("profile.save");
+    let mut exempt = n(5, 1, "hint", Some("?"), vec![]);
+    exempt["noAction"] = json!("Only shows a tooltip.");
+    let mut row = n(6, 0, "entry", None, vec![]);
+    row["selected"] = json!(false);
+    let mut combo = n(7, class::COMBO_BOX, "modeBox", None, vec![]);
+    combo["value"] = json!("Default");
+    n(0, 0, "", None, vec![named_empty, unnamed_empty, check, act, exempt, row, combo])
+}
+
+fn read_state(details: bool) -> Vec<Value> {
+    let mut f = fake();
+    f.tree = state_tree();
+    run(&f, "window.read", json!({"window": "History", "details": details}))
+        .unwrap()
+        .result["items"]
+        .as_array()
+        .unwrap()
+        .clone()
+}
+
+/// S115. Fails on the old code: a text row with no text was dropped even when named.
+#[test]
+fn a_named_text_with_no_text_is_listed_in_both_reads() {
+    for details in [false, true] {
+        let rows = read_state(details);
+        let named: Vec<_> = rows.iter().filter(|r| r["name"] == "modeBadge").collect();
+        assert_eq!(named.len(), 1, "details {details}");
+        assert_eq!(named[0]["kind"], "text");
+        assert_eq!(named[0]["text"], "");
+        let empty_texts = rows.iter().filter(|r| r["kind"] == "text").count();
+        assert_eq!(empty_texts, 1, "the unnamed empty text stays out (details {details})");
+    }
+}
+
+/// S116. Fails on the old code: every details row carried `selected` (false on a check) and
+/// every plain-less item carried a null `value`.
+#[test]
+fn each_row_gives_only_the_state_fields_of_its_type() {
+    let rows = read_state(true);
+    let by = |name: &str| rows.iter().find(|r| r["name"] == name).unwrap().clone();
+    let check = by("autoLoad");
+    assert_eq!(check["checked"], json!(true));
+    assert!(check.get("selected").is_none());
+    assert!(check.get("value").is_none());
+    assert!(check.get("placeholder").is_none());
+    let button = by("save");
+    assert!(button.get("checked").is_none() && button.get("selected").is_none());
+    assert_eq!(by("entry")["selected"], json!(false));
+    assert_eq!(by("modeBox")["value"], json!("Default"));
+    assert!(by("modeBox").get("checked").is_none());
+}
+
+/// S127. Fails on the old code: rows had no `action` or `exempt`.
+#[test]
+fn rows_give_the_action_and_exempt_in_both_reads() {
+    for details in [false, true] {
+        let rows = read_state(details);
+        let by = |name: &str| rows.iter().find(|r| r["name"] == name).unwrap().clone();
+        assert_eq!(by("save")["action"], json!("profile.save"));
+        assert!(by("save").get("exempt").is_none());
+        assert_eq!(by("autoLoad")["action"], json!(""));
+        assert_eq!(by("hint")["exempt"], json!(true));
+        assert_eq!(by("hint")["action"], json!(""));
+    }
+}
+
+fn popup_kinds_tree() -> Value {
+    let mut menu = n(11, class::POPUP, "", None, vec![n(12, 1, "", Some("Copy"), vec![])]);
+    menu["popup"] = json!("rowMenu");
+    menu["popupKind"] = json!("menu");
+    let mut tip = n(13, class::POPUP, "", None, vec![n(14, 16, "", Some("Tip"), vec![])]);
+    tip["popup"] = json!("tip");
+    tip["popupKind"] = json!("tooltip");
+    let mut notice = n(15, class::POPUP, "", None, vec![n(16, 1, "", Some("OK"), vec![])]);
+    notice["popup"] = json!("notice");
+    notice["popupKind"] = json!("message");
+    let mut plain = n(17, class::POPUP, "", None, vec![]);
+    plain["popup"] = json!("other");
+    n(0, 0, "", None, vec![menu, tip, notice, plain])
+}
+
+/// S117. Fails on the old code: `window.list` popup rows had no kind, `window.popups` called
+/// a message box "dialog" and a tooltip "popup", and details rows had no `popupKind`.
+#[test]
+fn popups_carry_a_kind_in_the_list_the_popups_and_the_details() {
+    let mut f = fake();
+    f.tree = popup_kinds_tree();
+    let list = run(&f, "window.list", json!({})).unwrap().result;
+    let kinds: Vec<(String, String)> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["popup"] == true && r["window"] == "History")
+        .map(|r| (r["title"].as_str().unwrap().into(), r["popupKind"].as_str().unwrap().into()))
+        .collect();
+    assert_eq!(
+        kinds,
+        [("rowMenu", "menu"), ("tip", "tooltip"), ("notice", "message"), ("other", "popup")]
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+    );
+    let popups = run(&f, "window.popups", json!({"window": "history"})).unwrap().result;
+    let got: Vec<&str> = popups["popups"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["popupKind"].as_str().unwrap())
+        .collect();
+    assert_eq!(got, ["menu", "tooltip", "message", "popup"]);
+    let rows = run(&f, "window.read", json!({"window": "History", "details": true}))
+        .unwrap()
+        .result["items"]
+        .as_array()
+        .unwrap()
+        .clone();
+    let ok = rows.iter().find(|r| r["text"] == "OK").unwrap();
+    assert_eq!(ok["popup"], json!("notice"));
+    assert_eq!(ok["popupKind"], json!("message"));
+}
+
+/// S117. Fails on the old code: `window.wait {popup}` matched a popup's name only.
+#[test]
+fn wait_for_a_popup_by_its_kind() {
+    let mut f = fake();
+    f.tree = popup_kinds_tree();
+    let mut w = waiter(json!({"window": "main", "popup": "message"}));
+    assert!(looks(&mut w, &f, 1).is_some());
+    let mut w = waiter(json!({"window": "main", "popup": "palette"}));
+    assert!(looks(&mut w, &f, 1).is_none());
 }
