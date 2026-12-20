@@ -449,10 +449,10 @@ and the Slider 1 target are drawn to show the idea.
 - Picture 12 is his EVO R card with Extra held, faithful to the export. Picture 16
   adds an invented row (B7 → Slider 2) to show question 10 c). Picture 17 is his
   EVO R card while EVO L button 5 holds Power: buttons that go to the other vJoy
-  are labelled "2·30" (vJoy 2, button 30), a new idea to approve (question 11).
+  are labelled "v2 30" (vJoy 2, button 30; first drawn as "2·30", which read as a clock time), a new idea to approve (question 11).
 
 11. **A button chip whose output is on another vJoy than the card's usual one.**
-    a) (recommended) The partner names the vJoy, "2·30", whenever the card sends
+    a) (recommended) The partner names the vJoy, "v2 30", whenever the card sends
     to more than one vJoy (picture 17). b) Number only, as today ("30").
 
 ### What to ask the person for
