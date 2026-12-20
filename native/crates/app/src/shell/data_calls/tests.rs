@@ -943,7 +943,7 @@ fn an_api_edit_is_marked_by_api_whoever_saves() {
     );
     desk.with(|m| m.remove_binding(&by_hand, 0)).unwrap();
     let (second, entries) = save("history-2");
-    assert_eq!(second.by_api, [by_api.clone()]);
+    assert_eq!(second.by_api, std::slice::from_ref(&by_api));
     let marked = |button: &str| {
         entries
             .iter()
