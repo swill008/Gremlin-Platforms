@@ -712,14 +712,24 @@ Rectangle {
     // greyed and its tooltip says why (03 S88, S150). Every other item is the
     // connected card's and is made with MenuModel.action directly.
     function _needsDevice(text, run, enabled, opts) {
-        if (_card.connected)
-            return MenuModel.action(text, run, enabled, opts)
         var o = {}
         for (var k in (opts || {}))
             o[k] = opts[k]
-        o.tip = _card.notConnectedWhy
-        o.shownOff = true
-        return MenuModel.action(text, run, false, o)
+        if (!_card.connected) {
+            o.tip = _card.notConnectedWhy
+            o.shownOff = true
+        }
+        return _row(text, run, _card.connected ? enabled : false, o)
+    }
+
+    // A row of the card's menu: the Home page's home.card.menu action runs any of them by
+    // its shown text (13 S119, S124), so each row names that action.
+    function _row(text, run, enabled, opts) {
+        var o = {}
+        for (var k in (opts || {}))
+            o[k] = opts[k]
+        o.actionId = "home.card.menu"
+        return MenuModel.action(text, run, enabled, o)
     }
 
     // Sensitivity… for the whole device (05 S126, S155): input module cards of a
@@ -742,28 +752,28 @@ Rectangle {
         // or swap (03 Q7).
         var logical = tab === "logical" || slug === "logical"
         return MenuModel.menu("card", cardName || rawName || "Device", [
-            MenuModel.action(dest ? "Output View" : "Open Device Bindings",
+            _row(dest ? "Output View" : "Open Device Bindings",
                          function() { dest ? _card.openOutputView() : _card.openDeviceBindings() }),
-            MenuModel.action("Device Mapping Editor", function() { _card.openDeviceMappingEditor() }),
-            MenuModel.action("Hide Card", function() { _card.ignoreDevice() })
+            _row("Device Mapping Editor", function() { _card.openDeviceMappingEditor() }),
+            _row("Hide Card", function() { _card.ignoreDevice() })
         ], [
             MenuModel.section("module", "Module", [
                 // The Xbox output claims nothing; the Keyboard and OSC have
                 // no axes to calibrate.
-                (xbox || logical) ? null : MenuModel.action("Module Setup…",
+                (xbox || logical) ? null : _row("Module Setup…",
                                  function() { _card.configureModule() }),
                 // Xbox Setup (D-XBOX-PADS): the ViGEmBus check and how many
                 // pads are on; Main opens it for the Xbox card's
                 // configureModule.
-                !xbox ? null : MenuModel.action("Xbox Setup…",
+                !xbox ? null : _row("Xbox Setup…",
                                  function() { _card.configureModule() }),
                 // Sensitivity for the whole device, from the card (the row menu's
                 // stays): the same window with the device's axes listed.
                 !_card._sensitivityOffered() ? null
-                    : MenuModel.action("Sensitivity…",
+                    : _row("Sensitivity…",
                                        function() { SensitivityOpen.forDevice(_card.guid, _card.cardName || _card.rawName) }),
                 (notStick || xbox || logical) ? null
-                    : MenuModel.action("Auto Mapping Tool", function() { _card.openAutoMappingTool() }),
+                    : _row("Auto Mapping Tool", function() { _card.openAutoMappingTool() }),
                 (dest || notStick || logical) ? null
                     : _needsDevice("Calibration", function() { _card.openCalibration() })
             ]),
@@ -774,59 +784,59 @@ Rectangle {
                     : _needsDevice("Device Information", function() { _card.openDeviceInformation() }),
                 // Search (D-01-SEARCH-INDEX) on every binding of this device,
                 // in every profile: device:"<name>".
-                MenuModel.action("Search this device", function() { _card.searchDevice() })
+                _row("Search this device", function() { _card.searchDevice() })
             ]),
             MenuModel.section("cards", "Cards", [
-                MenuModel.action("Stack Selected Cards", function() { _card.stackSelectedCards() }, _card.canStackSelected),
-                MenuModel.action("Hide Selected Cards", function() { _card.hideSelectedCards() }, _card.canActOnSelected),
-                MenuModel.action("Reset Size of Selected Cards", function() { _card.resetSelectedSizes() }, _card.canActOnSelected),
-                MenuModel.action("Unstack", function() { _card.unstackCard() }, stacked),
-                MenuModel.action("Unstack All", function() { _card.unstackAllCards() }, stacked),
-                MenuModel.action("Reset Size", function() { _card.resetSize() }),
-                MenuModel.action("Reset All Card Sizes", function() { _card.resetAllSizes() })
+                _row("Stack Selected Cards", function() { _card.stackSelectedCards() }, _card.canStackSelected),
+                _row("Hide Selected Cards", function() { _card.hideSelectedCards() }, _card.canActOnSelected),
+                _row("Reset Size of Selected Cards", function() { _card.resetSelectedSizes() }, _card.canActOnSelected),
+                _row("Unstack", function() { _card.unstackCard() }, stacked),
+                _row("Unstack All", function() { _card.unstackAllCards() }, stacked),
+                _row("Reset Size", function() { _card.resetSize() }),
+                _row("Reset All Card Sizes", function() { _card.resetAllSizes() })
             ]),
             MenuModel.section("device", "Device", [
                 _card.damaged === "" ? null
-                    : MenuModel.action("Start Fresh…", function() { _card.startFresh() }),
+                    : _row("Start Fresh…", function() { _card.startFresh() }),
                 // Any input device, the internal inputs too (10 S6, S75).
                 (dest || xbox) ? null
-                    : MenuModel.action("Save Configuration to Library…", function() { _card.openDeviceLibrary("save") }),
+                    : _row("Save Configuration to Library…", function() { _card.openDeviceLibrary("save") }),
                 // Not on output (vJoy, Xbox), Keyboard, OSC or Logical Device
                 // cards (03 S88, 09 S31): they open the Device Library.
                 (dest || xbox || notStick || logical) ? null
-                    : MenuModel.action("Copy Setup to Another Stick…", function() { _card.openDeviceLibrary("copy") }),
+                    : _row("Copy Setup to Another Stick…", function() { _card.openDeviceLibrary("copy") }),
                 (dest || xbox || notStick || logical) ? null
                     : _needsDevice("Swap with Another Stick…", function() { _card.openDeviceLibrary("swap") }),
                 (dest || xbox || notStick || logical) ? null
-                    : MenuModel.action("Change vJoy Output…", function() { _card.openDeviceLibrary("output") }),
+                    : _row("Change vJoy Output…", function() { _card.openDeviceLibrary("output") }),
                 // The Logical Device's card picture (03 S88, D-03-LD-IMAGE),
                 // unchanged: its bottom background picture.
                 !logical ? null
-                    : MenuModel.action(_card.photo ? "Change Device Image…" : "Add Device Image…",
+                    : _row(_card.photo ? "Change Device Image…" : "Add Device Image…",
                                        function() { _card.addImage() }),
                 (!logical || !_card.photo) ? null
-                    : MenuModel.action("Remove Device Image", function() { _card.removeImage() }),
+                    : _row("Remove Device Image", function() { _card.removeImage() }),
                 // An input module's Device Image (D-03-DEVICE-IMAGE): only
                 // the uploaded image is removable here, not the generated
                 // picture. Output cards keep theirs as they are. A card needs
                 // a readable module file to hold one; the Keyboard's and OSC's
                 // is made by Add Image when there is none (03 S88, gripe 48).
                 (dest || xbox || logical) ? null
-                    : MenuModel.action(_card.hasImage ? "Change Device Image…" : "Add Device Image…",
+                    : _row(_card.hasImage ? "Change Device Image…" : "Add Device Image…",
                                        function() { _card.addImage() },
                                        (_card.isModule || notStick) && _card.damaged === ""),
                 (dest || xbox || logical || !_card.hasImage) ? null
-                    : MenuModel.action("Remove Device Image", function() { _card.removeImage() },
+                    : _row("Remove Device Image", function() { _card.removeImage() },
                                        _card.damaged === ""),
                 // 08 S111 (D-FIXLIST-B2): open the Export / Import Device
                 // window on that tab with this device (Export only once it
                 // has a module file).
-                MenuModel.action("Export Device…", function() { _card.exportDevice() }, _card.isModule),
-                MenuModel.action("Import Device…", function() { _card.importDevice() }),
-                MenuModel.action("Reset Card Layout", function() { _card.clearSettings() }),
+                _row("Export Device…", function() { _card.exportDevice() }, _card.isModule),
+                _row("Import Device…", function() { _card.importDevice() }),
+                _row("Reset Card Layout", function() { _card.clearSettings() }),
                 // Output module files are never deleted (03 Q18).
                 dest ? null
-                    : MenuModel.action("Delete Device", function() { _card.deleteDevice() }, true, { danger: true })
+                    : _row("Delete Device", function() { _card.deleteDevice() }, true, { danger: true })
             ])
         ], [
             // Home's Undo / Redo (D-FIXLIST-B1 10), as the Device Mapping Editor's menus.

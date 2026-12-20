@@ -549,20 +549,17 @@ function searchTextOf(textOrQuery) {
 }
 
 // The Find uses… row; off without something to search for.
-// act (optional): { owner, id, args }: the row runs that declared action
-// (Commands.runOwn) and carries its id, so the click and the API agree
-// (13 S119); the card, chip or row's own code declares the action.
+// act: { owner, id, args, run? }: the row runs that declared action (Commands.runOwn, or
+// act.run(id, args) for a card with no window token of its own) and carries its id, so
+// the click and the API agree (13 S119); the card, chip or row's own code declares it.
 function findUsesItem(textOrQuery, act) {
     var text = searchTextOf(textOrQuery)
-    if (act && act.id)
-        return _M().action("Find uses…", function() {
-            // A card with no window token of its own runs it through its host (act.run).
-            if (typeof act.run === "function")
-                act.run(act.id, act.args || {})
-            else
-                _C().runOwn(act.owner, act.id, act.args || {})
-        }, text.length > 0, { actionId: act.id })
-    return _M().action("Find uses…", function() { openSearch(text) }, text.length > 0)
+    return _M().action("Find uses…", function() {
+        if (typeof act.run === "function")
+            act.run(act.id, act.args || {})
+        else
+            _C().runOwn(act.owner, act.id, act.args || {})
+    }, text.length > 0, { actionId: act.id })
 }
 
 // A menu of only Find uses…, for the views without a row menu of their own

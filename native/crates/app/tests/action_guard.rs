@@ -385,6 +385,81 @@ fn scan_qml(text: &str) -> Scan {
     scan
 }
 
+/// Right-click menu rows built in code (13 S127; MenuModel, `theme/Gremlin/Menus/menu_model.js`):
+/// the lines of `MenuModel.action / toggle / pick / number / entry(...)` calls (also through
+/// `_M()` or `M`) whose arguments name no `actionId` and no `noAction`. A call whose last
+/// argument is a bare name (a helper forwarding its caller's options) is not checked here.
+fn menu_rows_without_action(text: &str) -> Vec<usize> {
+    let masked = mask_comments(text);
+    let b = masked.as_bytes();
+    let mut out = Vec::new();
+    for verb in ["action", "toggle", "pick", "number", "entry"] {
+        let needle = format!(".{verb}(");
+        let mut from = 0;
+        while let Some(p) = masked[from..].find(&needle) {
+            let at = from + p;
+            from = at + needle.len();
+            let head = masked[..at].trim_end();
+            let ok_host = head.ends_with("MenuModel")
+                || head.ends_with("_M()")
+                || (head.ends_with('M')
+                    && !head[..head.len() - 1]
+                        .chars()
+                        .next_back()
+                        .is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.'));
+            if !ok_host {
+                continue;
+            }
+            // The call's arguments, split at top-level commas (strings skipped).
+            let mut depth = 1usize;
+            let mut i = from;
+            let mut args = vec![String::new()];
+            while i < b.len() && depth > 0 {
+                let c = b[i];
+                if matches!(c, b'"' | b'\'' | b'`') {
+                    let end = string_end(b, i);
+                    if let Some(last) = args.last_mut() {
+                        last.push_str(&masked[i..end]);
+                    }
+                    i = end;
+                    continue;
+                }
+                match c {
+                    b'(' | b'{' | b'[' => depth += 1,
+                    b')' | b'}' | b']' => depth -= 1,
+                    b',' if depth == 1 => {
+                        args.push(String::new());
+                        i += 1;
+                        continue;
+                    }
+                    _ => {}
+                }
+                if depth > 0 {
+                    if let Some(last) = args.last_mut() {
+                        last.push(c as char);
+                    }
+                }
+                i += 1;
+            }
+            let all = args.concat();
+            if all.contains("actionId") || all.contains("noAction") {
+                continue;
+            }
+            let last = args.last().map(|a| a.trim()).unwrap_or("");
+            let forwarded = args.len() >= 4
+                && !last.is_empty()
+                && !matches!(last, "true" | "false" | "null" | "undefined")
+                && last.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_')
+                && last.chars().all(|c| c.is_alphanumeric() || c == '_');
+            if !forwarded {
+                out.push(line_of(text, at));
+            }
+        }
+    }
+    out.sort_unstable();
+    out
+}
+
 /// S120: `<window>.<verb>[.<object>]`, every part lower camelCase (`^[a-z][A-Za-z0-9]*$`), at
 /// least two parts.
 fn id_matches_pattern(id: &str) -> bool {
@@ -527,6 +602,31 @@ fn every_acting_control_has_an_action_or_a_reason() {
     );
 }
 
+/// Fails on the old code: a right-click menu row built in code named no action, so the
+/// menu's row gave `window.read` no `action` (SWEEP item 2).
+#[test]
+fn every_menu_row_built_in_code_names_its_action() {
+    let mut bad = Vec::new();
+    for ext in ["qml", "js"] {
+        for f in files(ext) {
+            if f.file_name().is_some_and(|n| n == "menu_model.js") {
+                continue; // the builders themselves
+            }
+            let text = fs::read_to_string(&f).unwrap_or_default();
+            for line in menu_rows_without_action(&text) {
+                bad.push(format!("{}:{line}", shown(&f)));
+            }
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "{} right-click menu row(s) built in code name no action (opts.actionId) and no \
+         noAction (13 S127):\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+}
+
 #[test]
 fn every_literal_action_id_follows_the_pattern() {
     let mut bad = Vec::new();
@@ -659,6 +759,16 @@ mod scanner {
         assert!(d.is_empty());
         let g = why("component Grip: MouseArea { onPressed: x() }\nGrip { }");
         assert_eq!(g, vec!["MouseArea no actionId and no noAction".to_owned()]);
+    }
+
+    #[test]
+    fn a_menu_row_built_in_code_names_its_action_or_forwards_options() {
+        let t = "var a = MenuModel.action(\"X\", function() { go(1, 2) }, true)\n\
+                 var b = MenuModel.action(\"Y\", run, true, { actionId: \"w.y\" })\n\
+                 var c = _M().toggle(\"Z\", on, run, true)\n\
+                 var d = MenuModel.action(text, run, enabled, opts)\n\
+                 var e = foo.action(\"Q\", run)\n";
+        assert_eq!(menu_rows_without_action(t), vec![1, 3]);
     }
 
     #[test]

@@ -95,6 +95,19 @@ Item {
         }
         return out
     }
+    // Runs the row of a menu model (MenuModel) called text, as its click does.
+    function _runMenuItem(model, text) {
+        var rows = (model.quick || []).slice()
+        for (var i = 0; i < (model.sections || []).length; ++i)
+            rows = rows.concat(model.sections[i].items || [])
+        rows = rows.filter(function(r) { return r.kind === "action" || r.kind === "toggle" })
+        var row = Commands.matchRow(rows, text, function(r) { return String(r.text) })
+        if (!row.enabled)
+            return { error: "'" + row.text + "' can't be used now." + (row.tip ? " " + row.tip : ""),
+                     code: "not_ready" }
+        row.run()
+        return {}
+    }
     function _declareActions() {
         var main = Helpers.mainWindow()
         if (!main)
@@ -103,7 +116,16 @@ Item {
                        about: "The card's shown name.", choices: _cardNames }
         function needCard(a) { return _cardNamed(a.row) !== null }
         function noCard() { return "No card on Home has that name." }
+        var itemArg = { name: "item", type: "string", required: true,
+                        about: "The menu item's shown text, e.g. Hide Card." }
         main.declarePageActions("home", [
+            // The right-click menus of a card and of Home's empty space (S124): an item by
+            // its shown text, as a click on it does.
+            { id: "home.card.menu", text: "Card menu item", page: "home", args: [rowArg, itemArg],
+              enabled: needCard, reason: noCard,
+              run: function(a) { return _runMenuItem(_cardNamed(a.row).menuModel(), a.item) } },
+            { id: "home.menu", text: "Home menu item", page: "home", args: [itemArg],
+              run: function(a) { return _runMenuItem(emptyMenuModel(), a.item) } },
             { id: "home.compactView.set", text: "Compact view", page: "home",
               args: [ { name: "on", type: "bool", required: false,
                         about: "True to turn it on; left out, it flips." } ],
@@ -1422,8 +1444,9 @@ Item {
             MenuModel.action("Unhide All Cards", function() {
                 if (_page.model)
                     _page.model.unignoreAll()
-            }, !!(_page.model && _page.model.hiddenList().length)),
-            MenuModel.action("Reset All Card Sizes", function() { _page.resetAllCardSizes() })
+            }, !!(_page.model && _page.model.hiddenList().length), { actionId: "home.menu" }),
+            MenuModel.action("Reset All Card Sizes", function() { _page.resetAllCardSizes() }, true,
+                             { actionId: "home.menu" })
         ], [
             // Opens to list each hidden card; clicking one unhides it.
             MenuModel.section("hidden", "Hidden Cards", _page.hiddenCardRows()),
@@ -1449,7 +1472,7 @@ Item {
             return MenuModel.action(card.name, function() {
                 if (_page.model)
                     _page.model.unignoreSlug(card.slug)
-            })
+            }, true, { actionId: "home.menu" })
         })
     }
 
