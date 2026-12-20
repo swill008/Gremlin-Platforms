@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import Gremlin.Backend
+import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 
@@ -43,8 +44,65 @@ ApplicationWindow {
         requestActivate()
     }
 
+    // | The window's actions (13 S118-S127), declared while it is shown.
+    property string _actions: ""
+    function act(id, args) { return Commands.runOwn(_actions, id, args || ({})) }
+    function _names() {
+        var names = []
+        for (var i = 0; i < _m.rowCount; i++) {
+            var r = _m.rowAt(i)
+            names.push(String(r.name || r.windowsName || ""))
+        }
+        return names
+    }
+    function _declare() {
+        _actions = Commands.openWindow(_win, "resetDevices")
+        Commands.defineActions(_actions, [
+            { id: "resetDevices.tick", text: "Tick", args: [
+                  { name: "row", type: "string", required: true, about: "The device's shown name.", choices: _names },
+                  { name: "ticked", type: "bool", required: false, about: "On or off; without it the tick flips." }],
+              enabled: function() { return !_m.running && !_m.done },
+              reason: function() { return _m.running ? "Resetting is going on." : "The reset is done." },
+              checked: function() { return _m.tickedCount > 0 },
+              run: function(a) {
+                  var want = String(a.row).toLowerCase()
+                  var hits = []
+                  for (var i = 0; i < _m.rowCount; i++) {
+                      var r = _m.rowAt(i)
+                      if (String(r.name || r.windowsName || "").toLowerCase() === want)
+                          hits.push(i)
+                  }
+                  if (hits.length === 0)
+                      return { error: "No device called '" + a.row + "'.", code: "not_found" }
+                  if (hits.length > 1)
+                      return { error: "More than one device is called '" + a.row + "'.", code: "bad_args" }
+                  var now = !!_m.rowAt(hits[0]).ticked
+                  _m.setTicked(hits[0], a.ticked === undefined ? !now : a.ticked === true)
+                  return {}
+              } },
+            { id: "resetDevices.reset", text: "Reset Devices", args: [], destructive: true, undoable: false,
+              enabled: function() { return _m.tickedCount > 0 && !_m.running && !_m.done },
+              reason: function() { return _m.done ? "The reset is done." : (_m.running ? "Resetting is going on." : "Tick a device first.") },
+              run: function() { _m.startReset(); return {} } },
+            { id: "resetDevices.cancel", text: "Cancel", args: [], enabled: function() { return !_m.running && !_m.done },
+              reason: function() { return _m.running ? "Resetting is going on." : "The reset is done." },
+              run: function() { _win.close(); return {} } },
+            { id: "resetDevices.close", text: "Close", args: [], enabled: function() { return _m.done },
+              reason: function() { return "The reset is not done yet." },
+              run: function() { _win.close(); return {} } }
+        ])
+    }
+
     // Stop following device changes once the window is closed.
-    onVisibleChanged: if (!visible) _m.detach()
+    onVisibleChanged: {
+        if (visible) {
+            _declare()
+        } else {
+            _m.detach()
+            Commands.closeWindow(_actions)
+        }
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
 
     EscapeCloses { host: _win }
 
@@ -201,11 +259,12 @@ ApplicationWindow {
 
                             CheckBox {
                                 objectName: "resetDevicesTick"
+                                actionId: "resetDevices.tick"
                                 Layout.preferredWidth: Style.dp(30)
                                 padding: 0
                                 checked: !!row.ticked
                                 enabled: !_m.running && !_m.done
-                                onToggled: _m.setTicked(index, checked)
+                                onToggled: _win.act(actionId, { row: String(row.name || row.windowsName || ""), ticked: checked })
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -317,23 +376,26 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
             Button {
                 objectName: "resetDevicesCancel"
+                actionId: "resetDevices.cancel"
                 visible: !_m.done
                 enabled: !_m.running
                 text: "Cancel"
-                onClicked: _win.close()
+                onClicked: _win.act(actionId)
             }
             DangerButton {
                 objectName: "resetDevicesReset"
+                actionId: "resetDevices.reset"
                 visible: !_m.done
                 enabled: _m.tickedCount > 0 && !_m.running
                 text: "Reset " + _m.tickedCount + (_m.tickedCount === 1 ? " Device" : " Devices")
-                onClicked: _m.startReset()
+                onClicked: _win.act(actionId)
             }
             Button {
                 objectName: "resetDevicesClose"
+                actionId: "resetDevices.close"
                 visible: _m.done
                 text: "Close"
-                onClicked: _win.close()
+                onClicked: _win.act(actionId)
             }
         }
     }

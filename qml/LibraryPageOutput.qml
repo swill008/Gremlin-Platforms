@@ -190,6 +190,7 @@ Item {
                 visible: ((_page.other || {}).text || "").length > 0
                 spacing: 0
                 CheckBox {
+                    noAction: "A value choice read when the page is accepted."
                     id: _swapOther
                     objectName: "libraryOutputSwapOther"
                     Layout.alignment: Qt.AlignTop
@@ -206,6 +207,7 @@ Item {
                     text: _swapOther.label
                     color: Style.fg
                     MouseArea {
+                        property string noAction: "Its label toggles the check box beside it."
                         anchors.fill: parent
                         onClicked: { _swapOther.toggle(); _swapOther.toggled() }
                     }
@@ -227,6 +229,8 @@ Item {
         }
     }
 
+    // library.profiles.tickAll (the window declares it, it asks the open page).
+    function profilesTickAll() { _profiles.tickAll() }
     Component.onCompleted: {
         other = {}
         moves = {}

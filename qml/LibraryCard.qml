@@ -7,6 +7,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -66,6 +67,8 @@ ColumnLayout {
         property string pill: ""
         property string tone: "soft"
         property string link: ""
+        // The action the link runs (the window names it for a link's `what`).
+        property string linkAction: ""
         signal linkClicked()
 
         implicitHeight: Style.dp(30)
@@ -112,6 +115,7 @@ ColumnLayout {
                 color: Style.link
                 MouseArea {
                     id: _linkMouse
+                    property string actionId: _row.linkAction
                     anchors.fill: parent
                     anchors.margins: -Style.dp(4)
                     hoverEnabled: true
@@ -147,6 +151,7 @@ ColumnLayout {
                 pill: String(modelData.pill || "")
                 tone: String(modelData.tone || "soft")
                 link: String(modelData.link || "")
+                linkAction: Window.window && Window.window.linkAction ? Window.window.linkAction(String(modelData.what || "")) : ""
                 onLinkClicked: _card.linkClicked(modelData)
             }
         }

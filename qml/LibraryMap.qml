@@ -8,6 +8,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Backend
 import Gremlin.Style
@@ -169,9 +170,10 @@ ColumnLayout {
         Item { visible: !_view.narrow; Layout.fillWidth: true }
         Button {
             objectName: "libraryMapLarger"
+            actionId: "library.map.larger"
             Layout.alignment: Qt.AlignRight
             text: _view.large ? "Make Smaller" : "Open Larger"
-            onClicked: _view.sizeClicked()
+            onClicked: Window.window.act(actionId)
         }
     }
 

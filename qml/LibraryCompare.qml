@@ -155,6 +155,7 @@ ColumnLayout {
             }
         }
         CheckBox {
+            noAction: "A value choice read when the page is accepted."
             id: _only
             objectName: "libraryOnlyDifferent"
             Layout.columnSpan: _view.narrow ? 2 : 1

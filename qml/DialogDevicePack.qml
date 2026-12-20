@@ -9,6 +9,7 @@ import QtQuick.Window
 
 import Gremlin.Backend
 import Gremlin.Device
+import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
@@ -934,8 +935,73 @@ ApplicationWindow {
         refreshExport()
     }
 
+    // | The window's actions (13 S118-S127): its buttons, tabs, folds and the questions' answers.
+    property string _actions: ""
+    function act(id, args) { return Commands.runOwn(_actions, id, args || ({})) }
+    // The export button's click: read again, check, then ask for the file name.
+    function startExportClick() {
+        // What is there now: read again before the name is asked.
+        _win.refreshAll()
+        var why = _win.exportReason()
+        if (why.length) {
+            _win.say(why, true)
+            return
+        }
+        // The twin's own name (and the Home name) in the file name.
+        _hw.setDeviceGuid(_win.exportDeviceGuid())
+        _save.currentFile = _win.exportHint(_win.exportDeviceName())
+        _save.open()
+    }
+    function _act(id, text, rule, why, fn, extra) {
+        var spec = { id: id, text: text, args: [], enabled: rule,
+                     reason: function() { return rule() ? "" : (typeof why === "function" ? why() : why) },
+                     run: function() { fn(); return {} } }
+        for (var k in (extra || {}))
+            spec[k] = extra[k]
+        return spec
+    }
+    function _declare() {
+        _actions = Commands.openWindow(_win, "devicePack")
+        var always = function() { return true }
+        Commands.defineActions(_actions, [
+            _act("devicePack.tab.export", "Export", always, "", function() { _pages.currentIndex = 0 },
+                 { checked: function() { return _pages.currentIndex === 0 } }),
+            _act("devicePack.tab.import", "Import", always, "", function() { _pages.currentIndex = 1 },
+                 { checked: function() { return _pages.currentIndex === 1 } }),
+            _act("devicePack.export", "Export…", function() { return exportReason().length === 0 },
+                 function() { return exportReason() }, startExportClick),
+            _act("devicePack.showFolder", "Show Folder", function() { return exportFolder.length > 0 },
+                 "Nothing has been exported yet.", function() { _hw.showFolder(exportFolder) }),
+            _act("devicePack.chooseFile", "Choose File…", always, "", function() { _pick.open() }),
+            _act("devicePack.target.new", "As a new device", always, "", function() { setTarget("new") },
+                 { checked: function() { return importTarget === "new" } }),
+            _act("devicePack.target.existing", "Onto an existing device", always, "", function() { setTarget("existing") },
+                 { checked: function() { return importTarget === "existing" } }),
+            _act("devicePack.openAll", "Open All", function() { return sections.length > 0 }, "Open a file first.",
+                 function() { setAll(true) }),
+            _act("devicePack.closeAll", "Close All", function() { return sections.length > 0 }, "Open a file first.",
+                 function() { setAll(false) }),
+            { id: "devicePack.toggleFold", text: "Open or close", args: [{ name: "row", type: "string", required: true,
+                about: "The section's or row's key, as the list shows it." }],
+              enabled: always, reason: function() { return "" },
+              run: function(a) { toggleFold(String(a.row)); return {} } },
+            // Opens the question below (_warn): answered with the two warn actions.
+            _act("devicePack.import", "Import", function() { return importReason().length === 0 },
+                 function() { return importReason() }, askImport),
+            _act("devicePack.restoreImport", "Restore Import", function() { return canUndo && !running && !_importing },
+                 "There is no import to restore.", undoImport),
+            _act("devicePack.warn.cancel", "Cancel", function() { return _warn.visible }, "No question is open.",
+                 function() { _warn.close() }),
+            _act("devicePack.warn.confirm", "Import", function() { return _warn.visible && !_importing },
+                 "No question is open.", function() { _warn.close(); runImport() },
+                 { destructive: true, undoable: true })
+        ])
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
+
     // Opened with {mode: "import"} (Tools, Home card): on the Import tab.
     Component.onCompleted: {
+        _declare()
         packInfo = {}
         checks = {}
         targets = {}
@@ -953,6 +1019,7 @@ ApplicationWindow {
     }
     // Closing keeps the last import: Restore Import is no longer offered.
     onClosing: {
+        Commands.closeWindow(_actions)
         _hw.keepPackImport()
         // The preview pictures in %TEMP% go with the window.
         _hw.dropPackPreview()
@@ -1097,6 +1164,7 @@ ApplicationWindow {
                 color: Style.fg
             }
             CheckBox {
+                noAction: "A tick that chooses what goes in the file."
                 id: _createLogical
                 objectName: "packCreateLogical"
                 visible: ((_win.preview || {}).missingLogical || []).length > 0
@@ -1105,26 +1173,26 @@ ApplicationWindow {
             RowLayout {
                 Item { Layout.fillWidth: true }
                 Button {
+                    actionId: "devicePack.warn.cancel"
                     text: "Cancel"
-                    onClicked: _warn.close()
+                    onClicked: _win.act(actionId)
                 }
                 // The one go-ahead button, for both targets.
                 Button {
                     objectName: "packReplace"
+                    actionId: "devicePack.warn.confirm"
                     text: _win.importTarget === "new" ? "Import" : "Replace"
                     enabled: !_win._importing
                     highlighted: true
                     U.Universal.accent: _win.importTarget === "new" ? Style.accent : Style.danger
-                    onClicked: {
-                        _warn.close()
-                        runImport()
-                    }
+                    onClicked: _win.act(actionId)
                 }
             }
         }
     }
 
     component PackMark: CheckBox {
+        noAction: "A tick that chooses what goes in the file."
         property var section
         tristate: true
         checkState: {
@@ -1171,8 +1239,8 @@ ApplicationWindow {
                 if (mode === "export")
                     refreshExport()
             }
-            TabButton { text: "Export"; width: implicitWidth }
-            TabButton { text: "Import"; width: implicitWidth }
+            TabButton { actionId: "devicePack.tab.export"; text: "Export"; width: implicitWidth; onClicked: _win.act(actionId) }
+            TabButton { actionId: "devicePack.tab.import"; text: "Import"; width: implicitWidth; onClicked: _win.act(actionId) }
         }
 
         StackLayout {
@@ -1296,6 +1364,7 @@ ApplicationWindow {
                                     Repeater {
                                         model: exportModes
                                         delegate: CheckBox {
+                                            noAction: "A tick that chooses what goes in the file."
                                             required property var modelData
                                             objectName: "exportMode:" + modelData.name
                                             text: modelData.name + " (" + modelData.count + ")"
@@ -1338,25 +1407,14 @@ ApplicationWindow {
                         Button {
                             id: _exportButton
                             objectName: "packExportButton"
+                            actionId: "devicePack.export"
                             text: "Export…"
                             font.pixelSize: Style.dp(18)
                             implicitHeight: Style.dp(44)
                             implicitWidth: Style.dp(160)
                             // One at a time (08 S107).
                             enabled: _win.exportReason().length === 0
-                            onClicked: {
-                                // What is there now: read again before the name is asked.
-                                _win.refreshAll()
-                                var why = _win.exportReason()
-                                if (why.length) {
-                                    _win.say(why, true)
-                                    return
-                                }
-                                // The twin's own name (and the Home name) in the file name.
-                                _hw.setDeviceGuid(_win.exportDeviceGuid())
-                                _save.currentFile = _win.exportHint(_win.exportDeviceName())
-                                _save.open()
-                            }
+                            onClicked: _win.act(actionId)
                         }
                         DisabledReason { target: _exportButton; reason: _win.exportReason() }
                         Label {
@@ -1369,9 +1427,10 @@ ApplicationWindow {
                         }
                         Button {
                             objectName: "packShowFolder"
+                            actionId: "devicePack.showFolder"
                             text: "Show Folder"
                             visible: exportFolder.length > 0
-                            onClicked: _hw.showFolder(exportFolder)
+                            onClicked: _win.act(actionId)
                         }
                         Item { Layout.fillHeight: true }
                     }
@@ -1384,10 +1443,9 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Button {
                         objectName: "packChooseFile"
+                        actionId: "devicePack.chooseFile"
                         text: "Choose File…"
-                        onClicked: {
-                            _pick.open()
-                        }
+                        onClicked: _win.act(actionId)
                     }
                     Item { Layout.fillWidth: true }
                 }
@@ -1478,15 +1536,17 @@ ApplicationWindow {
                     spacing: Style.dp(16)
                     RadioButton {
                         objectName: "packTargetNew"
+                        actionId: "devicePack.target.new"
                         text: "As a new device"
                         checked: _win.importTarget === "new"
-                        onClicked: _win.setTarget("new")
+                        onClicked: _win.act(actionId)
                     }
                     RadioButton {
                         objectName: "packTargetExisting"
+                        actionId: "devicePack.target.existing"
                         text: "Onto an existing device"
                         checked: _win.importTarget === "existing"
-                        onClicked: _win.setTarget("existing")
+                        onClicked: _win.act(actionId)
                     }
                     Item { Layout.fillWidth: true }
                 }
@@ -1541,15 +1601,17 @@ ApplicationWindow {
                     spacing: Style.dp(8)
                     Button {
                         id: _openAll
+                        actionId: "devicePack.openAll"
                         text: "Open All"
                         enabled: sections.length > 0
-                        onClicked: setAll(true)
+                        onClicked: _win.act(actionId)
                     }
                     Button {
                         id: _closeAll
+                        actionId: "devicePack.closeAll"
                         text: "Close All"
                         enabled: sections.length > 0
-                        onClicked: setAll(false)
+                        onClicked: _win.act(actionId)
                     }
                     DisabledReason { target: _openAll; reason: "Open a file first." }
                     DisabledReason { target: _closeAll; reason: "Open a file first." }
@@ -1614,9 +1676,10 @@ ApplicationWindow {
                                                 }
                                             }
                                             MouseArea {
+                                                property string actionId: "devicePack.toggleFold"
                                                 anchors.fill: parent
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: _win.toggleFold(sectionKey)
+                                                onClicked: _win.act(actionId, { row: sectionKey })
                                             }
                                         }
                                     }
@@ -1658,6 +1721,7 @@ ApplicationWindow {
                                                     anchors.rightMargin: Style.dp(8)
                                                     spacing: Style.dp(6)
                                                     CheckBox {
+                                                        noAction: "A tick that chooses what goes in the file."
                                                         checked: {
                                                             var rev = _win.tickRev
                                                             return _win.checks[modelData.id] === true
@@ -1690,9 +1754,10 @@ ApplicationWindow {
                                                             }
                                                         }
                                                         MouseArea {
+                                                            property string actionId: "devicePack.toggleFold"
                                                             anchors.fill: parent
                                                             cursorShape: Qt.PointingHandCursor
-                                                            onClicked: _win.toggleFold(rowKey)
+                                                            onClicked: _win.act(actionId, { row: rowKey })
                                                         }
                                                     }
                                                 }
@@ -1736,19 +1801,21 @@ ApplicationWindow {
                     Button {
                         id: _importButton
                         objectName: "packImport"
+                        actionId: "devicePack.import"
                         text: "Import"
                         enabled: _win.importReason().length === 0
-                        onClicked: askImport()
+                        onClicked: _win.act(actionId)
                     }
                     DisabledReason { target: _importButton; reason: _win.importReason() }
                     Button {
                         id: _undoButton
                         objectName: "packUndo"
+                        actionId: "devicePack.restoreImport"
                         text: "Restore Import"
                         visible: canUndo
                         // The profile is not edited while it runs (04 S49).
                         enabled: !_win.running && !_win._importing
-                        onClicked: undoImport()
+                        onClicked: _win.act(actionId)
                     }
                     DisabledReason {
                         target: _undoButton

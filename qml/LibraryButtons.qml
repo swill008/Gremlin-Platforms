@@ -9,12 +9,15 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Menus
 import Gremlin.Style
 
 Item {
     id: _bar
+    // The action each button id runs (the window gives them: library.save, ...).
+    readonly property var actionIds: Window.window && Window.window._buttonActions ? Window.window._buttonActions : ({})
 
     // [{id, text, kind: "main" | "plain" | "danger", enabled, tip}]: tip says why a greyed one
     // is greyed. At most one danger.
@@ -79,6 +82,7 @@ Item {
                 Button {
                     id: _button
                     objectName: "libraryButton_" + (_slot.entry.id || "")
+                    actionId: _bar.actionIds[_slot.entry.id] || ""
                     anchors.fill: parent
                     text: _slot.entry.text || ""
                     highlighted: _slot.entry.kind === "main"
@@ -96,6 +100,7 @@ Item {
         Button {
             id: _more
             objectName: "libraryButton_more"
+            noAction: "Only opens the menu of the other buttons, which have actions."
             visible: _bar._under.length > 0
             height: _bar.height
             leftPadding: Style.dp(12)
@@ -118,6 +123,7 @@ Item {
     DangerButton {
         id: _redButton
         objectName: "libraryButton_" + (_bar._red ? _bar._red.id : "")
+        actionId: _bar._red ? (_bar.actionIds[_bar._red.id] || "") : ""
         visible: _bar._red !== null
         anchors.right: parent.right
         width: Math.min(implicitWidth, _bar.width * 0.5)

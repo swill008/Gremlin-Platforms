@@ -90,6 +90,7 @@ Item {
                 required property int index
                 width: ListView.view.width - Style.dp(14)
                 CheckBox {
+                    noAction: "A value choice read when the page is accepted."
                     Layout.fillWidth: true
                     text: modelData.label
                     checked: modelData.checked

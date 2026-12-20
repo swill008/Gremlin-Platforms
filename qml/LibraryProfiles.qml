@@ -11,6 +11,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -23,6 +24,12 @@ ColumnLayout {
     // The ticks changed (by the user, or from "Tick All").
     signal changed()
     // The notes for the profiles that can't be read (10 S34).
+    // Ticks every profile that can be read (10 S34); library.profiles.tickAll runs it.
+    function tickAll() {
+        // A profile that can't be read stays unticked (10 S34).
+        _root.profiles = _root.profiles.map(p => Object.assign({}, p, { checked: p.problem.length === 0 }))
+        _root.changed()
+    }
     readonly property var notes: profiles.filter(p => p.problem.length > 0)
                                          .map(p => p.name + " can't be read, so it stays as it is.")
 
@@ -54,19 +61,17 @@ ColumnLayout {
         Label { text: _root.heading; color: Style.fgSoft; Layout.fillWidth: true }
         Button {
             objectName: "libraryProfilesTickAll"
+            actionId: "library.profiles.tickAll"
             text: "Tick All"
             flat: true
             font.pixelSize: Style.dp(12)
-            onClicked: {
-                // A profile that can't be read stays unticked (10 S34).
-                _root.profiles = _root.profiles.map(p => Object.assign({}, p, { checked: p.problem.length === 0 }))
-                _root.changed()
-            }
+            onClicked: Window.window.act(actionId)
         }
     }
     Repeater {
         model: _root.profiles
         delegate: CheckBox {
+            noAction: "A value choice read when the page is accepted."
             required property var modelData
             required property int index
             Layout.fillWidth: true

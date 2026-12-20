@@ -214,6 +214,7 @@ Item {
                 Repeater {
                     model: _page.lib ? _page.lib.partList : []
                     delegate: CheckBox {
+                        noAction: "A value choice read when the page is accepted."
                         required property var modelData
                         objectName: "libraryCopyPart_" + modelData.key
                         text: modelData.label
@@ -277,6 +278,7 @@ Item {
                             Repeater {
                                 model: _page.modes
                                 delegate: CheckBox {
+                                    noAction: "A value choice read when the page is accepted."
                                     required property var modelData
                                     required property int index
                                     objectName: "libraryCopyMode:" + modelData.name
@@ -350,6 +352,8 @@ Item {
         }
     }
 
+    // library.profiles.tickAll (the window declares it, it asks the open page).
+    function profilesTickAll() { _profiles.tickAll() }
     Component.onCompleted: {
         parts = {}
     }
