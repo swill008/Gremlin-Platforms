@@ -57,6 +57,16 @@ fn rig(
     Arc<Mutex<u32>>,
 ) {
     let w = world(tag);
+    // Snapshots work only in a home the harness marked (audit M1/Q4): the marker sits in the
+    // folder above the program folder.
+    std::fs::write(
+        w.dir
+            .parent()
+            .unwrap()
+            .join(crate::test_mode::snapshots::TEST_HOME_MARKER),
+        b"",
+    )
+    .unwrap();
     let engine = Arc::clone(w.runtime.engine().unwrap());
     let window = Arc::new(FakeWindow::default());
     let closes = Arc::new(Mutex::new(0_u32));
