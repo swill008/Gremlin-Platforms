@@ -105,7 +105,7 @@ pub fn sign_of_control(control: &Value) -> Option<String> {
 }
 
 /// The sign of one bound slot of the keybinds.
-fn sign_of_slot(
+pub(crate) fn sign_of_slot(
     slot: &Slot,
     name: &'static str,
     order: &VjoyOrder,
@@ -113,6 +113,14 @@ fn sign_of_slot(
 ) -> Option<String> {
     if let Ok(plan) = offer::plan_slot(slot, name, order) {
         return sign_of_actions(&plan.actions());
+    }
+    // A mouse button (the conflict list compares them; "Already used" never asks about one).
+    if slot.control.device == "Mouse" {
+        let mut sign = format!("mouse:{}", slot.control.key);
+        for m in &slot.modifiers {
+            sign.push_str(&format!("+{}:{}", m.device, m.key));
+        }
+        return Some(sign);
     }
     // A stick of the file: by VID and PID (no modifier support: Elite stick combinations are rare).
     let c = &slot.control;
@@ -131,7 +139,13 @@ fn sign_of_slot(
     Some(format!("stick:{vid}{pid}:{kind}:{id}:{direction}:{half}"))
 }
 
-fn area_shown(area: &str) -> String {
+/// Can two commands of these areas be active together? General is heard everywhere, so it
+/// overlaps every area; an empty area means "any". Used by "Already used" and the conflict list.
+pub(crate) fn overlap(a: &str, b: &str) -> bool {
+    a.is_empty() || b.is_empty() || a == b || a == "general" || b == "general"
+}
+
+pub(crate) fn area_shown(area: &str) -> String {
     AREAS
         .iter()
         .find(|(id, _)| *id == area)
@@ -159,9 +173,7 @@ pub fn in_use(
             continue;
         }
         let info = table.info(&cmd.id);
-        let overlaps =
-            area.is_empty() || info.area == area || info.area == "general" || area == "general";
-        if !overlaps {
+        if !overlap(area, &info.area) {
             continue;
         }
         for (name, slot) in cmd.bound_slots() {

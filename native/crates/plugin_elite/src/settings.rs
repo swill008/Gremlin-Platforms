@@ -14,13 +14,32 @@ const FILE_NAME: &str = "settings.json";
 pub const START_PRESET_FILE: &str = "StartPreset.4.start";
 
 /// The stored settings.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
     /// Elite's Bindings folder (`Options\Bindings`); None = the standard folder.
     pub bindings_folder: Option<PathBuf>,
     /// The Game folder typed by the user (holds `Products`); None = found automatically.
     pub game_folder: Option<PathBuf>,
+    /// Watch Elite's keybinds in the background while the plugin is enabled (gripe 2 item 9);
+    /// ON unless the user switches it off.
+    pub watch: bool,
+    /// The commands tab the window last used ("general", "ship", ...); "" = none yet.
+    pub last_tab: String,
 }
+
+impl Default for Settings {
+    fn default() -> Settings {
+        Settings {
+            bindings_folder: None,
+            game_folder: None,
+            watch: true,
+            last_tab: String::new(),
+        }
+    }
+}
+
+/// The longest `lastTab` kept.
+const MAX_TAB_LEN: usize = 40;
 
 /// `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options\Bindings`.
 pub fn standard_folder() -> PathBuf {
@@ -51,6 +70,13 @@ impl Settings {
         Settings {
             bindings_folder: path_of("bindingsFolder"),
             game_folder: path_of("gameFolder"),
+            watch: root.get("watch").and_then(Value::as_bool).unwrap_or(true),
+            last_tab: root
+                .get("lastTab")
+                .and_then(Value::as_str)
+                .filter(|t| tab_ok(t))
+                .unwrap_or("")
+                .to_string(),
         }
     }
 
@@ -59,10 +85,20 @@ impl Settings {
         let text = serde_json::to_string_pretty(&json!({
             "bindingsFolder": self.bindings_folder.as_ref().map(|p| p.to_string_lossy().to_string()),
             "gameFolder": self.game_folder.as_ref().map(|p| p.to_string_lossy().to_string()),
+            "watch": self.watch,
+            "lastTab": self.last_tab,
         }))
         .map_err(|e| e.to_string())?;
         write_atomic(&data.join(FILE_NAME), &text)
     }
+}
+
+/// A tab name the window may keep: letters, digits, '-' and '_', at most 40 characters.
+fn tab_ok(tab: &str) -> bool {
+    tab.len() <= MAX_TAB_LEN
+        && tab
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 /// An error with its code and shown text (the dispatcher turns it into a reply error).
@@ -92,6 +128,11 @@ impl Ctx<'_> {
     /// May the plugin read this folder (see [`folder_allowed`])?
     pub fn allowed(&self, folder: &Path) -> bool {
         folder_allowed(folder, self.test_mode, self.test_dir)
+    }
+
+    /// Is watching Elite's keybinds in the background on (the `watch` setting, default true)?
+    pub fn watch_on(&self) -> bool {
+        self.stored().watch
     }
 
     fn stored(&self) -> Settings {
@@ -238,11 +279,14 @@ fn path_text(p: &Path) -> String {
 
 /// The `settings` reply: `bindingsFolder`, `standardFolder`, `found` (the folder exists),
 /// `bindingsFound` (and `StartPreset.4.start` is in it), `bindingsProblem` (why not, or ""),
-/// `gameFolder` (typed, or ""), `detectedGame`, `detectedFrom`, `gameFound`.
+/// `gameFolder` (typed, or ""), `detectedGame`, `detectedFrom`, `gameFound`, `watch` (default
+/// true), `lastTab` ("" until the window keeps one).
 pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
     let folder = bindings_folder(ctx);
     let check = bindings_check(folder.as_deref());
-    let typed = ctx.stored().game_folder;
+    let stored = ctx.stored();
+    let (watch, last_tab) = (stored.watch, stored.last_tab);
+    let typed = stored.game_folder;
     let (detected, from) = match game_folder::find(effective(ctx, machine)) {
         Some((p, from)) => (path_text(&p), from),
         None => (String::new(), ""),
@@ -258,6 +302,8 @@ pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
         "detectedGame": detected,
         "detectedFrom": from,
         "gameFound": game_found,
+        "watch": watch,
+        "lastTab": last_tab,
     })
 }
 
@@ -266,6 +312,7 @@ pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
 /// `not_a_game_folder` (a Game folder with no `Products\*\ControlSchemes`), `save_failed`.
 pub fn apply_settings(ctx: &Ctx, args: &Value) -> Result<(), SettingsError> {
     let mut stored = ctx.stored();
+    apply_window_keys(&mut stored, args)?;
     for key in ["bindingsFolder", "gameFolder"] {
         let Some(text) = args.get(key).and_then(Value::as_str) else {
             continue;
@@ -303,6 +350,39 @@ pub fn apply_settings(ctx: &Ctx, args: &Value) -> Result<(), SettingsError> {
             format!("The settings could not be saved ({e})."),
         )
     })
+}
+
+/// Applies `watch` (a boolean) and `lastTab` (see [`tab_ok`]; empty clears) when given.
+/// Error `bad_value` for any other kind of value.
+fn apply_window_keys(stored: &mut Settings, args: &Value) -> Result<(), SettingsError> {
+    if let Some(v) = args.get("watch") {
+        stored.watch = v
+            .as_bool()
+            .ok_or_else(|| serr("bad_value", "watch must be true or false."))?;
+    }
+    if let Some(v) = args.get("lastTab") {
+        let tab = v
+            .as_str()
+            .filter(|t| tab_ok(t))
+            .ok_or_else(|| serr("bad_value", "lastTab must be a short tab name."))?;
+        stored.last_tab = tab.to_string();
+    }
+    Ok(())
+}
+
+/// `save_settings {watch?, lastTab?}`: keeps only those two keys, touching no folder and
+/// reading nothing again (the window calls it on every tab change). Replies with the kept
+/// `{watch, lastTab}`. Errors: `bad_value`, `save_failed`.
+pub fn save_settings(ctx: &Ctx, args: &Value) -> Result<Value, SettingsError> {
+    let mut stored = ctx.stored();
+    apply_window_keys(&mut stored, args)?;
+    stored.save(ctx.data).map_err(|e| {
+        serr(
+            "save_failed",
+            format!("The settings could not be saved ({e})."),
+        )
+    })?;
+    Ok(json!({"watch": stored.watch, "lastTab": stored.last_tab}))
 }
 
 /// True when `path` is inside `root` (both resolved, so `..` and links don't fool it).
