@@ -235,3 +235,22 @@ fn dropping_the_dialog_mid_countdown_restores_too() {
     }
     assert_eq!(t.state(), (false, vec![], vec![true, false]));
 }
+
+/// Fails on the old code: the list had no "sizes not yet known" state, so the window had to
+/// wait for the exports to be built before it could open.
+#[test]
+fn sizes_show_dots_until_they_arrive_then_the_real_numbers() {
+    let zeroed: Vec<PartInfo> = picture_parts()
+        .into_iter()
+        .map(|mut p| {
+            p.bytes = 0;
+            p
+        })
+        .collect();
+    let mut c = Choice::unsized_parts(zeroed);
+    assert_eq!(c.total_text(), "About ...");
+    assert!(c.parts_json().contains("\"size\":\"...\""), "{}", c.parts_json());
+    c.set_sizes(&[("logs".to_owned(), 5 * 1024), ("nosuch".to_owned(), 9)]);
+    assert!(c.parts_json().contains("5 KB"), "{}", c.parts_json());
+    assert_ne!(c.total_text(), "About ...");
+}

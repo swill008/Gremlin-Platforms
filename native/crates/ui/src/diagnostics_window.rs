@@ -31,9 +31,13 @@ pub trait DiagnosticsBackend: Send + Sync {
     /// `diagnostics.collect(include_profile)`; `None` when it raised (logged as
     /// "Diagnostics: collect failed"). The control API's `support.bundle` uses this one.
     fn collect(&self, include_profile: bool) -> Option<Plan>;
-    /// Every part of the dialog's tick list with its default tick and size
-    /// (`diagnostics::part_sizes`, 01 S212).
+    /// Every part of the dialog's tick list with its label and default tick, sizes 0 (quick:
+    /// the window shows "..." for the sizes until [`DiagnosticsBackend::sizes`] answers).
     fn parts(&self) -> Vec<choice::PartInfo>;
+    /// What each part adds to the zip (`diagnostics::part_sizes`, 01 S212), as (part id,
+    /// bytes). Slow (it builds the device exports to size them): call it off the window's
+    /// thread.
+    fn sizes(&self) -> Vec<(String, u64)>;
     /// The plan for the ticked parts only (`diagnostics::write_zip` writes them).
     fn collect_parts(&self, ticked: &[String]) -> Option<Plan>;
     /// The tracer, for the trace-first countdown (01 S213).

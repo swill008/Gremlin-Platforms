@@ -83,6 +83,18 @@ impl DiagnosticsBackend for FakeBundle {
             ..Default::default()
         }))
     }
+    fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::choice::PartInfo> {
+        Vec::new()
+    }
+    fn sizes(&self) -> Vec<(String, u64)> {
+        Vec::new()
+    }
+    fn collect_parts(&self, _ticked: &[String]) -> Option<Plan> {
+        None
+    }
+    fn trace(&self) -> Arc<dyn gremlin_ui::diagnostics_window::choice::TraceControl> {
+        unreachable!("support.bundle never traces")
+    }
     fn failure_text(&self, dest: &str) -> String {
         format!("Diagnostics not saved. {dest}")
     }
@@ -611,6 +623,18 @@ fn support_bundle_makes_its_folder_only_after_collecting() {
         fn collect(&self, _include_profile: bool) -> Option<Plan> {
             None
         }
+        fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::choice::PartInfo> {
+            Vec::new()
+        }
+        fn sizes(&self) -> Vec<(String, u64)> {
+            Vec::new()
+        }
+        fn collect_parts(&self, _ticked: &[String]) -> Option<Plan> {
+            None
+        }
+        fn trace(&self) -> Arc<dyn gremlin_ui::diagnostics_window::choice::TraceControl> {
+            unreachable!("support.bundle never traces")
+        }
         fn failure_text(&self, dest: &str) -> String {
             dest.to_owned()
         }
@@ -716,4 +740,21 @@ fn whatsnew_lists_and_gets_the_shipped_notes() {
     assert_eq!(code(&missing), "not_found");
     let bad = api.dispatch("whatsnew.get", Some(&json!({"version": "..\\x"})));
     assert_eq!(code(&bad), "bad_args");
+}
+
+/// Fails on the old code: `zip_files` listed only the text entries, so a bundle's file list
+/// left out the .gmap exports and the window pictures it held.
+#[test]
+fn the_bundle_file_list_names_the_exports_and_pictures_too() {
+    let plan: Plan = Box::new(gremlin_os_win::diagnostics::Plan {
+        versions: json!({"program": "test"}),
+        devices: json!([]),
+        exports: vec![("Stick".to_owned(), Ok(vec![1, 2, 3]))],
+        screenshots: vec![("Main".to_owned(), Ok(vec![4]))],
+        ..Default::default()
+    });
+    let files = super::zip_files(&plan);
+    assert!(files.contains(&"versions.json".to_owned()), "{files:?}");
+    assert!(files.contains(&"exports/Stick.gmap".to_owned()), "{files:?}");
+    assert!(files.contains(&"screenshots/Main.png".to_owned()), "{files:?}");
 }

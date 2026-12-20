@@ -8,7 +8,7 @@
 //! are D-J3-DIAG-VERSIONS (Qt and the embedded Python; no PySide6).
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock, Weak};
+use std::sync::{Arc, Weak};
 use std::time::Duration;
 
 use gremlin_core::device_pack::{ExportWorld, PackExport};
@@ -24,6 +24,7 @@ use gremlin_ui::main_thread_qt::QtMainThread;
 use gremlin_ui::window_plumbing::tools::{qt::QtSeam, Seam};
 use serde_json::{Map, Value};
 
+use crate::pack_owners::AppPackOwners;
 use crate::runtime::devices::{DeviceInfo, DeviceList};
 use crate::test_mode::Engine;
 
@@ -38,16 +39,6 @@ pub(crate) fn window_state() -> WindowStateFn {
             .state_text()
             .ok_or_else(|| PyError::new("RuntimeError", "window trace not installed"))
     })
-}
-
-/// The device exports: set once at start by whoever owns the Device Pack owners.
-pub(crate) type ExportsFn = Arc<dyn Fn() -> Vec<Item> + Send + Sync>;
-
-static EXPORTS: OnceLock<ExportsFn> = OnceLock::new();
-
-/// Gives Save Diagnostics the device exports (`exports_of` over the program's pack owners).
-pub(crate) fn install_exports(exports: ExportsFn) {
-    let _ = EXPORTS.set(exports);
 }
 
 /// How long the main thread gets to take the window pictures (or count the windows).
@@ -181,6 +172,8 @@ pub(crate) struct ProgramDiagSource {
     pub engine: Weak<Engine>,
     pub window_state: WindowStateFn,
     pub version: String,
+    /// The Library's Export / Import Device owners: the device exports are built over them.
+    pub pack_owners: Arc<AppPackOwners>,
 }
 
 /// `versions()`'s facts (D-J3-DIAG-VERSIONS: the Qt version, and the embedded Python's under
@@ -286,7 +279,7 @@ impl DiagSource for ProgramDiagSource {
     }
 
     fn device_exports(&self) -> Vec<Item> {
-        EXPORTS.get().map(|exports| exports()).unwrap_or_default()
+        exports_of(self.pack_owners.as_ref())
     }
 
     fn history_files(&self) -> Vec<(String, String)> {

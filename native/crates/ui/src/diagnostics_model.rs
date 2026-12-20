@@ -211,7 +211,17 @@ impl cxx_qt::Initialize for qobject::Diagnostics {
         let Some(backend) = backend() else {
             return;
         };
-        self.as_mut().rust_mut().choice = Some(Choice::new(backend.parts()));
+        self.as_mut().rust_mut().choice = Some(Choice::unsized_parts(backend.parts()));
+        // The sizes build the device exports: worked out off this thread, shown on arrival.
+        let sized = backend.clone();
+        let handle = self.qt_thread();
+        let _ = start_worker(
+            "Diagnostics sizes",
+            Box::new(move || {
+                let sizes = sized.sizes();
+                let _ = handle.queue(move |model| model.sizes_arrived(&sizes));
+            }),
+        );
         let env = ModelEnv {
             backend,
             plan: Mutex::new(None),
@@ -397,6 +407,13 @@ impl qobject::Diagnostics {
         };
         self.deliver();
         started
+    }
+
+    fn sizes_arrived(mut self: Pin<&mut Self>, sizes: &[(String, u64)]) {
+        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
+            c.set_sizes(sizes);
+        }
+        self.choice_changed();
     }
 
     fn finish(mut self: Pin<&mut Self>, ok: bool, message: &str) {

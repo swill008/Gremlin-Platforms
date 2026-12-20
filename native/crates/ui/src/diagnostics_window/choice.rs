@@ -120,6 +120,8 @@ impl Drop for TraceRun {
 /// The dialog's state: ticks, the trace-first box and the countdown.
 pub struct Choice {
     parts: Vec<PartInfo>,
+    /// The sizes are known (they are worked out off the window's thread and arrive later).
+    sized: bool,
     trace_first: bool,
     minutes: u32,
     run: Option<TraceRun>,
@@ -130,11 +132,30 @@ impl Choice {
     pub fn new(parts: Vec<PartInfo>) -> Choice {
         Choice {
             parts,
+            sized: true,
             trace_first: false,
             minutes: DEFAULT_MINUTES,
             run: None,
             pending: String::new(),
         }
+    }
+
+    /// The list before its sizes are known: each size shows "..." until [`Choice::set_sizes`].
+    pub fn unsized_parts(parts: Vec<PartInfo>) -> Choice {
+        Choice {
+            sized: false,
+            ..Choice::new(parts)
+        }
+    }
+
+    /// The sizes that arrived, as (part id, bytes); an id that is not in the list is ignored.
+    pub fn set_sizes(&mut self, sizes: &[(String, u64)]) {
+        for (id, bytes) in sizes {
+            if let Some(part) = self.parts.iter_mut().find(|p| &p.id == id) {
+                part.bytes = *bytes;
+            }
+        }
+        self.sized = true;
     }
 
     pub fn parts(&self) -> &[PartInfo] {
@@ -198,6 +219,9 @@ impl Choice {
         if self.ticked_ids().is_empty() {
             return "Nothing ticked".into();
         }
+        if !self.sized {
+            return "About ...".into();
+        }
         format!("About {}", bytes_text(self.total_bytes()))
     }
 
@@ -216,7 +240,7 @@ impl Choice {
                     "id": p.id,
                     "label": p.label,
                     "ticked": p.ticked,
-                    "size": size_text(&p.id, p.bytes),
+                    "size": if self.sized { size_text(&p.id, p.bytes) } else { "...".to_owned() },
                 })
             })
             .collect();

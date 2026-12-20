@@ -488,6 +488,49 @@ impl AppProgram {
         self.main_window = Some(window);
     }
 
+    /// Save Diagnostics (01 S126-S132, S212, S213): the program's facts and its device exports
+    /// (the Library's pack owners), this PC's names and Desktop, and the tracer for the
+    /// trace-first countdown.
+    fn install_diagnostics(
+        &self,
+        runtime: &Runtime,
+        pack_owners: Arc<crate::pack_owners::AppPackOwners>,
+    ) {
+        let (Some(engine), Some(devices), Some(folders)) =
+            (runtime.engine(), runtime.devices(), self.folders.as_ref())
+        else {
+            return;
+        };
+        let source = crate::diag_source::ProgramDiagSource {
+            logs: folders.logs_dir(),
+            settings: self.user_folder.join("configuration.json"),
+            tester: crate::diag_source::tester_dir(Path::new(&folders.data_folder())),
+            modules: self.user_folder.join("modules"),
+            devices: Arc::clone(devices),
+            engine: Arc::downgrade(engine),
+            window_state: crate::diag_source::window_state(),
+            version: self.version.clone(),
+            pack_owners,
+        };
+        let targets = Arc::new(crate::trace_targets::ProgramTraceTargets::new(
+            Arc::clone(devices),
+            engine,
+        ));
+        backends::diagnostics::install(Arc::new(
+            backends::diagnostics::RustDiagnosticsBackend::new(
+                Arc::new(source),
+                Arc::new(backends::diagnostics::SystemHost::new(Arc::new(
+                    app_shim::desktop_location,
+                ))),
+                Arc::clone(&self.clock),
+                Arc::new(backends::diagnostics::TracerControl::new(
+                    trace::global().clone(),
+                    targets,
+                )),
+            ),
+        ));
+    }
+
     /// The screens' Rust backends (Python `install_defaults`), before any QML loads. Each one
     /// joins as J3 step 3 reaches it (`claude/plans/rust-port-j3-assembly.md` section 4).
     fn install_screens(
@@ -569,30 +612,6 @@ impl AppProgram {
                 )),
                 Arc::clone(&self.clock),
             )));
-        }
-        // Save Diagnostics (01 S126-S132): the program's facts, this PC's names and Desktop.
-        if let (Some(engine), Some(devices), Some(folders)) =
-            (runtime.engine(), runtime.devices(), self.folders.as_ref())
-        {
-            let source = crate::diag_source::ProgramDiagSource {
-                logs: folders.logs_dir(),
-                settings: self.user_folder.join("configuration.json"),
-                tester: crate::diag_source::tester_dir(Path::new(&folders.data_folder())),
-                modules: self.user_folder.join("modules"),
-                devices: Arc::clone(devices),
-                engine: Arc::downgrade(engine),
-                window_state: crate::diag_source::window_state(),
-                version: self.version.clone(),
-            };
-            backends::diagnostics::install(Arc::new(
-                backends::diagnostics::RustDiagnosticsBackend::new(
-                    Arc::new(source),
-                    Arc::new(backends::diagnostics::SystemHost::new(Arc::new(
-                        app_shim::desktop_location,
-                    ))),
-                    Arc::clone(&self.clock),
-                ),
-            ));
         }
         // Red debug mode (01 S125): the frame follows the Live feed, tracing and the level.
         if let Some(feed) = crate::logs::feed() {
@@ -807,6 +826,8 @@ impl AppProgram {
             }
             if let Some(library) = library {
                 let _ = self.library_store.set(Arc::clone(&library.store));
+                // Save Diagnostics reads the device exports through the Library's pack owners.
+                self.install_diagnostics(runtime, Arc::clone(&library.pack_owners));
                 let _ = self
                     .library_owners
                     .set(Arc::clone(&library.library_owners) as _);
