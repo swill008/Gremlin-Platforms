@@ -412,7 +412,7 @@ a new feature: to-do 212 (DIAG-EXPORT). The batch is to-do 211 (VIEWER-COMPLAINT
 "Boost" (his Device Bindings screenshot, user name hidden); 8-10 the Home vJoy card's
 three states and 11 the Output View's not-claimed section with Claim (the user's
 own running 2.0.6, Home and vJoy 1's Output View, captured 2026-12-20); 12 the
-vJoy Viewer card held in Extra with the hats row and the "Mode switches" row
+vJoy Viewer card held in Extra with the hats row and button 5 in its place in the button list (partner "Extra"; user 2026-12-20: "the button 5 is not shown in the list like the rest")
 (his screenshot). Pictures 11 and 12 use example data: the not-claimed buttons
 and the Slider 1 target are drawn to show the idea.
 
