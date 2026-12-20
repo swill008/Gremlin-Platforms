@@ -651,6 +651,7 @@ dependencies = [
 name = "gremlin_app"
 version = "0.0.0"
 dependencies = [
+ "base64",
  "getrandom",
  "gremlin_actions",
  "gremlin_core",
@@ -758,6 +759,7 @@ version = "0.0.0"
 dependencies = [
  "roxmltree",
  "serde_json",
+ "windows",
 ]
 
 [[package]]
