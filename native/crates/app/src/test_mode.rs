@@ -1279,6 +1279,10 @@ impl Engine {
     /// Ends the input thread (bounded).
     /// Input events dropped so far (threads.list's `dropped_events`, 13 S91): the pump's queue
     /// was full or closed, plus events no device route took.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "threads.list reads it; the Qt program runs the shell (feature qt)")
+    )]
     pub fn dropped_events(&self) -> u64 {
         self.pump_wake.dropped() + gremlin_drivers::events::unrouted()
     }

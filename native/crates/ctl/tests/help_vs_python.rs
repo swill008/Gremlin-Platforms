@@ -197,7 +197,7 @@ fn usage_errors_match_python() {
     );
     wrong(
         &["trace", "status", "foo"],
-        "usage: gremlin-ctl trace [-h] {on,off,status} [category]\n",
+        "usage: gremlin-ctl trace [-h] {on,off,status,read} [category]\n",
         "trace status takes no category",
     );
     wrong(
