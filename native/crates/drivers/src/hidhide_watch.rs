@@ -431,6 +431,15 @@ impl HidHideWatch {
         lock(&self.inner.run).running
     }
 
+    /// Runs `f` while no check of the watch is under way. The driver allows one opener at a
+    /// time, so any other read of the program's own driver (the control API's `hidhide.state`)
+    /// takes the watch's check lock first; `None` when a check kept it past `timeout`. `f` must
+    /// not call [`check`](Self::check).
+    pub fn while_idle<T>(&self, timeout: Duration, f: impl FnOnce() -> T) -> Option<T> {
+        let _guard = self.inner.check_lock.acquire(timeout)?;
+        Some(f())
+    }
+
     /// `last_state()`: the state the watch read last (`None` before its first read).
     pub fn last_state(&self) -> Option<HidHideState> {
         lock(&self.inner.data).last.clone()

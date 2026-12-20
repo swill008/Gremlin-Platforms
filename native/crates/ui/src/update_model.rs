@@ -179,6 +179,11 @@ impl qobject::UpdateModel {
                 latest_version: st.latest_version(),
                 can_install: st.can_install(),
                 received: st.received,
+                total: st
+                    .release
+                    .as_ref()
+                    .and_then(|r| r.setup.as_ref())
+                    .map_or(0, |setup| setup.size),
                 failed_version: st.failed_version.clone(),
                 error: st.error.clone(),
             });

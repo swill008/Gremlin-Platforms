@@ -77,6 +77,10 @@ impl EditState for ProgramState {
     fn run_active(&self) -> bool {
         self.engine.run_active()
     }
+
+    fn window_up(&self) -> bool {
+        self.backend != 0
+    }
 }
 
 /// Health's results and the plugins' notices.

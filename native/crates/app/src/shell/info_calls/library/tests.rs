@@ -94,6 +94,10 @@ impl EditState for State {
     fn run_active(&self) -> bool {
         self.0.load(Ordering::SeqCst)
     }
+
+    fn window_up(&self) -> bool {
+        true
+    }
 }
 
 fn api_of(lib: &Arc<FakeLibrary>, running: bool) -> Arc<ControlApi> {
@@ -179,6 +183,51 @@ fn save_checks_the_device_and_the_profile_file_and_reports_a_cut_name() {
     let long = "n".repeat(60);
     let r = api.dispatch("library.save", Some(&json!({"device": "d1", "name": long})));
     assert_eq!(result(&r)["name_cut"], json!(true));
+}
+
+/// A path that isn't a saved profile (a text file, a folder, an .xml that isn't a profile) is
+/// refused by save, copy and swap before anything is called. On the old code save took any
+/// existing file and copy/swap took any text.
+#[test]
+fn only_real_profile_files_are_taken() {
+    let dir = std::env::temp_dir().join(format!("gremlin-libprof-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let text = dir.join("notes.txt");
+    std::fs::write(&text, "<profile/>").unwrap();
+    let other = dir.join("other.xml");
+    std::fs::write(&other, "<settings/>").unwrap();
+    let real = dir.join("real.xml");
+    std::fs::write(&real, "<?xml version=\"1.0\"?>\n<profile version=\"1\"/>").unwrap();
+    let lib = FakeLibrary::new(json!(null));
+    let api = api_of(&lib, false);
+    for bad in [&text, &other, &dir] {
+        let path = bad.to_string_lossy().into_owned();
+        let save = api.dispatch(
+            "library.save",
+            Some(&json!({"device": "d1", "profile": path})),
+        );
+        assert!(["refused", "not_found"].contains(&code(&save)), "{path}");
+        let copy = api.dispatch(
+            "library.copy",
+            Some(&json!({"source": "s1", "target": "d2", "confirm": true, "profiles": [path]})),
+        );
+        assert!(["refused", "not_found"].contains(&code(&copy)), "{path}");
+        let swap = api.dispatch(
+            "library.swap",
+            Some(&json!({"first": "d1", "second": "d2", "confirm": true, "profiles": [path]})),
+        );
+        assert!(["refused", "not_found"].contains(&code(&swap)), "{path}");
+    }
+    let names = lib.names();
+    for call in ["save_configuration", "copy", "swap"] {
+        assert!(!names.contains(&call.to_owned()), "{call} ran");
+    }
+    let ok = api.dispatch(
+        "library.copy",
+        Some(&json!({"source": "s1", "target": "d2", "confirm": true,
+                     "profiles": [real.to_string_lossy()]})),
+    );
+    assert_eq!(result(&ok)["applied"], json!(true), "{ok}");
 }
 
 #[test]

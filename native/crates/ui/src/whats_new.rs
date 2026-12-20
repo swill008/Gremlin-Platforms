@@ -90,6 +90,20 @@ pub fn banner_versions(notes_dir: &Path, last: &str, current: &str) -> Vec<Strin
     versions_between(notes_dir, last, current)
 }
 
+static BANNER: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+
+/// Records which versions the "Updated" banner covered at start-up, for the control API's
+/// `whatsnew.list` (the model is a Qt object; this copy can be read from any thread). Only the
+/// first call counts: the banner is decided once, at start, and nowhere else.
+pub fn publish_banner(versions: &[String]) {
+    let _ = BANNER.set(versions.to_vec());
+}
+
+/// The versions the banner covered at start-up; `None` before the banner was decided.
+pub fn banner_snapshot() -> Option<Vec<String>> {
+    BANNER.get().cloned()
+}
+
 /// The notes file of one version with Python's newline handling; "" when missing or
 /// unreadable.
 pub fn read_notes(notes_dir: &Path, version: &str) -> String {

@@ -165,6 +165,8 @@ pub struct StatusSnapshot {
     pub latest_version: String,
     pub can_install: bool,
     pub received: u64,
+    /// The offered setup file's size in bytes; 0 when no size is known.
+    pub total: u64,
     /// The version of the last update that did not finish, "" when none.
     pub failed_version: String,
     pub error: String,
@@ -781,6 +783,7 @@ mod tests {
             latest_version: "2.0.9".to_owned(),
             can_install: true,
             received: 12,
+            total: 300,
             failed_version: String::new(),
             error: String::new(),
         };
