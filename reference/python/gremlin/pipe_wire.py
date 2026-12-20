@@ -240,6 +240,7 @@ _ERROR_OPERATION_ABORTED = 995
 _ERROR_IO_INCOMPLETE = 996
 _ERROR_IO_PENDING = 997
 _ERROR_SEM_TIMEOUT = 121
+_ERROR_NOT_FOUND = 1168
 _CLOSED_ERRORS = frozenset({
     _ERROR_BROKEN_PIPE, _ERROR_NO_DATA, _ERROR_PIPE_NOT_CONNECTED,
     _ERROR_OPERATION_ABORTED,
@@ -492,6 +493,33 @@ class Connection:
         ov = _OVERLAPPED()
         ov.hEvent = event
         _ResetEvent(event)
+        try:
+            return self._io_posted(write, ov, event, buf, nbytes, deadline)
+        except PipeError:
+            raise
+        except BaseException:
+            # Interrupted (Ctrl-C, a test's stall watch) with the I/O still
+            # posted: stop it and close, or the next read would queue behind
+            # it and the interrupted call's late answer be read as the next.
+            self._abandon(ov, event, buf)
+            raise
+
+    def _abandon(self, ov: _OVERLAPPED, event: int, buf: object) -> None:
+        """Cancels an interrupted I/O, keeps its memory if the kernel may
+        still write to it, and closes the connection."""
+        if (_CancelIoEx(self._h, ctypes.byref(ov))
+                or ctypes.get_last_error() != _ERROR_NOT_FOUND):
+            _WaitForSingleObject(event, _CANCEL_WAIT_MS)
+        done = _DWORD(0)
+        if (not _GetOverlappedResult(self._h, ctypes.byref(ov),
+                                     ctypes.byref(done), False)
+                and ctypes.get_last_error() == _ERROR_IO_INCOMPLETE):
+            _leaked.append((ov, buf))
+        self.close()
+
+    def _io_posted(self, write: bool, ov: _OVERLAPPED, event: int,
+                   buf: object, nbytes: int,
+                   deadline: float | None) -> tuple[int, str]:
         op = _WriteFile if write else _ReadFile
         how = "io"
         if not op(self._h, buf, nbytes, None, ctypes.byref(ov)):
