@@ -620,17 +620,32 @@ fn vjoy_button(vjoy: u32, id: u32) -> Value {
 fn targets_follow_a_control_to_its_vjoy_outputs() {
     let desk = desk();
     let one = json!([vjoy_button(2, 5)]);
-    assert!(desk.applier.add("elite-dangerous", &request(5, false, one)).undo);
+    assert!(
+        desk.applier
+            .add("elite-dangerous", &request(5, false, one))
+            .undo
+    );
     let answer = desk.applier.targets(&heard(5), "");
     assert_eq!(answer["ok"], true, "{answer}");
-    assert_eq!(answer["targets"], json!([{"vjoy": 2, "kind": "button", "id": 5}]));
+    assert_eq!(
+        answer["targets"],
+        json!([{"vjoy": 2, "kind": "button", "id": 5}])
+    );
 
-    assert!(desk.applier.add("elite-dangerous", &request(6, false, keyboard())).undo);
+    assert!(
+        desk.applier
+            .add("elite-dangerous", &request(6, false, keyboard()))
+            .undo
+    );
     assert_eq!(desk.applier.targets(&heard(6), "")["targets"], json!([]));
     assert_eq!(desk.applier.targets(&heard(9), "")["targets"], json!([]));
 
     let both = json!([vjoy_button(1, 3), vjoy_button(2, 4)]);
-    assert!(desk.applier.add("elite-dangerous", &request(7, false, both)).undo);
+    assert!(
+        desk.applier
+            .add("elite-dangerous", &request(7, false, both))
+            .undo
+    );
     let targets = desk.applier.targets(&heard(7), "Default")["targets"].clone();
     assert_eq!(targets.as_array().unwrap().len(), 2, "{targets}");
 }
@@ -640,7 +655,14 @@ fn targets_follow_a_control_to_its_vjoy_outputs() {
 #[test]
 fn targets_refuse_an_unknown_mode_and_work_while_running() {
     let desk = desk();
-    assert!(desk.applier.add("elite-dangerous", &request(5, false, json!([vjoy_button(1, 5)]))).undo);
+    assert!(
+        desk.applier
+            .add(
+                "elite-dangerous",
+                &request(5, false, json!([vjoy_button(1, 5)]))
+            )
+            .undo
+    );
     let refused = desk.applier.targets(&heard(5), "Nowhere");
     assert_eq!(refused["ok"], false);
     assert!(refused["refused"].as_str().unwrap().contains("Nowhere"));
@@ -661,7 +683,14 @@ fn targets_fall_back_to_the_parent_mode_as_the_engine_does() {
         model.add_mode("Landing").unwrap();
         model.set_parent("Landing", Some("Default")).unwrap();
     }
-    assert!(desk.applier.add("elite-dangerous", &request(5, false, json!([vjoy_button(1, 5)]))).undo);
+    assert!(
+        desk.applier
+            .add(
+                "elite-dangerous",
+                &request(5, false, json!([vjoy_button(1, 5)]))
+            )
+            .undo
+    );
     let child = desk.applier.targets(&heard(5), "Landing");
     assert_eq!(child["fromMode"], "Default", "{child}");
     assert_eq!(child["targets"][0]["id"], 5);
@@ -675,7 +704,10 @@ fn targets_fall_back_to_the_parent_mode_as_the_engine_does() {
     assert!(desk.applier.add("elite-dangerous", &own).undo);
     let child = desk.applier.targets(&heard(5), "Landing");
     assert_eq!(child["fromMode"], "Landing", "{child}");
-    assert_eq!(child["targets"], json!([{"vjoy": 2, "kind": "button", "id": 8}]));
+    assert_eq!(
+        child["targets"],
+        json!([{"vjoy": 2, "kind": "button", "id": 8}])
+    );
 }
 
 /// 15 G8: Find uses lists the bindings linked to a command with their binding index; Go to
@@ -683,8 +715,16 @@ fn targets_fall_back_to_the_parent_mode_as_the_engine_does() {
 #[test]
 fn find_uses_lists_the_commands_bindings_with_their_index() {
     let desk = desk();
-    assert!(desk.applier.add("elite-dangerous", &request(5, false, keyboard())).undo);
-    assert!(desk.applier.add("elite-dangerous", &request(5, false, keyboard())).undo);
+    assert!(
+        desk.applier
+            .add("elite-dangerous", &request(5, false, keyboard()))
+            .undo
+    );
+    assert!(
+        desk.applier
+            .add("elite-dangerous", &request(5, false, keyboard()))
+            .undo
+    );
     let uses = desk.applier.uses("elite-dangerous", "LandingGearToggle");
     let rows = uses["bindings"].as_array().unwrap();
     assert_eq!(rows.len(), 2, "{uses}");
@@ -695,7 +735,10 @@ fn find_uses_lists_the_commands_bindings_with_their_index() {
     assert_eq!(rows[0]["inputId"], 5);
     let none = desk.applier.uses("elite-dangerous", "Other");
     assert_eq!(none["bindings"], json!([]));
-    assert_eq!(desk.applier.uses("someone-else", "LandingGearToggle")["bindings"], json!([]));
+    assert_eq!(
+        desk.applier.uses("someone-else", "LandingGearToggle")["bindings"],
+        json!([])
+    );
 }
 
 /// 15 G8: Remove Binding takes away only the plugin's linked bindings for that command (the
@@ -709,8 +752,14 @@ fn remove_takes_only_the_linked_bindings_and_undo_puts_them_back() {
         let mut guard = lock(&desk.slot.profile);
         guard.as_mut().unwrap().add_binding(&key(5));
     }
-    assert!(desk.applier.add("elite-dangerous", &request(5, false, keyboard())).undo);
-    with_model(&desk, |m| assert_eq!(m.input(&key(5)).unwrap().bindings.len(), 2));
+    assert!(
+        desk.applier
+            .add("elite-dangerous", &request(5, false, keyboard()))
+            .undo
+    );
+    with_model(&desk, |m| {
+        assert_eq!(m.input(&key(5)).unwrap().bindings.len(), 2)
+    });
 
     desk.running.store(true, Ordering::SeqCst);
     let refused = desk.applier.remove("elite-dangerous", "LandingGearToggle");
@@ -718,7 +767,10 @@ fn remove_takes_only_the_linked_bindings_and_undo_puts_them_back() {
     assert_eq!(refused["text"], RUNNING);
     desk.running.store(false, Ordering::SeqCst);
 
-    assert_eq!(desk.applier.remove("someone-else", "LandingGearToggle")["ok"], false);
+    assert_eq!(
+        desk.applier.remove("someone-else", "LandingGearToggle")["ok"],
+        false
+    );
     let done = desk.applier.remove("elite-dangerous", "LandingGearToggle");
     assert_eq!(done["ok"], true, "{done}");
     assert_eq!(done["removed"], 1);
@@ -728,11 +780,16 @@ fn remove_takes_only_the_linked_bindings_and_undo_puts_them_back() {
         let root = m.action(&input.bindings[0].root_action).unwrap();
         assert_eq!(prop(root, LINK_PROPERTY), None);
     });
-    assert_eq!(desk.applier.uses("elite-dangerous", "LandingGearToggle")["bindings"], json!([]));
+    assert_eq!(
+        desk.applier.uses("elite-dangerous", "LandingGearToggle")["bindings"],
+        json!([])
+    );
 
     assert!(desk.applier.can_undo("elite-dangerous"));
     assert_eq!(desk.applier.undo("elite-dangerous")["ok"], true);
-    with_model(&desk, |m| assert_eq!(m.input(&key(5)).unwrap().bindings.len(), 2));
+    with_model(&desk, |m| {
+        assert_eq!(m.input(&key(5)).unwrap().bindings.len(), 2)
+    });
     assert_eq!(
         desk.applier.uses("elite-dangerous", "LandingGearToggle")["bindings"]
             .as_array()

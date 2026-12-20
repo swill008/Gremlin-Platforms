@@ -128,10 +128,19 @@ fn steam_game_in_the_second_library_is_found() {
     let lib2_text = lib2.to_string_lossy().replace('\\', "\\\\");
     write(
         &steam.join("steamapps").join("libraryfolders.vdf"),
-        &format!("\"libraryfolders\"\n{{\n\t\"1\"\n\t{{\n\t\t\"path\"\t\t\"{lib2_text}\"\n\t}}\n}}"),
+        &format!(
+            "\"libraryfolders\"\n{{\n\t\"1\"\n\t{{\n\t\t\"path\"\t\t\"{lib2_text}\"\n\t}}\n}}"
+        ),
     );
-    let game = lib2.join("steamapps").join("common").join("Elite Dangerous");
-    make_game(&game, &["elite-dangerous-odyssey-64"], &["elite-dangerous-odyssey-64"]);
+    let game = lib2
+        .join("steamapps")
+        .join("common")
+        .join("Elite Dangerous");
+    make_game(
+        &game,
+        &["elite-dangerous-odyssey-64"],
+        &["elite-dangerous-odyssey-64"],
+    );
     let (found, from) = game_folder::find(&steam_fake(&steam)).expect("found");
     assert_eq!(found, game);
     assert_eq!(from, "Steam");
@@ -147,7 +156,10 @@ fn steam_path_falls_back_to_the_machine_key_and_the_acf_install_dir() {
         &steam.join("steamapps").join("appmanifest_359320.acf"),
         "\"AppState\"\n{\n\t\"appid\"\t\t\"359320\"\n\t\"installdir\"\t\t\"Elite Odd Name\"\n}",
     );
-    let game = steam.join("steamapps").join("common").join("Elite Odd Name");
+    let game = steam
+        .join("steamapps")
+        .join("common")
+        .join("Elite Odd Name");
     make_game(&game, &["p"], &["p"]);
     let fake = Fake::default().reg(
         Hive::LocalMachine,
@@ -170,7 +182,11 @@ fn epic_manifest_install_location_is_found_and_bad_items_are_skipped() {
     let soundtrack = base.join("Epic Games").join("EliteSoundtrack");
     fs::create_dir_all(&soundtrack).unwrap();
     let game = base.join("Epic Games").join("EliteDangerous");
-    make_game(&game, &["elite-dangerous-odyssey-64"], &["elite-dangerous-odyssey-64"]);
+    make_game(
+        &game,
+        &["elite-dangerous-odyssey-64"],
+        &["elite-dangerous-odyssey-64"],
+    );
     let item = |loc: &Path| json!({"InstallLocation": loc.to_string_lossy()}).to_string();
     write(&manifests.join("a.item"), &item(&soundtrack));
     write(&manifests.join("b.item"), "{ this is damaged");
@@ -189,20 +205,34 @@ fn epic_manifest_install_location_is_found_and_bad_items_are_skipped() {
 fn frontier_uninstall_key_and_products_folder_are_found() {
     let base = root("frontier");
     let launcher = base.join("Frontier").join("EDLaunch");
-    make_game(&launcher, &["elite-dangerous-odyssey-64"], &["elite-dangerous-odyssey-64"]);
+    make_game(
+        &launcher,
+        &["elite-dangerous-odyssey-64"],
+        &["elite-dangerous-odyssey-64"],
+    );
     let fake = Fake::default().reg(
         Hive::LocalMachine,
         game_folder::FRONTIER_UNINSTALL_KEY,
         game_folder::FRONTIER_UNINSTALL_VALUE,
         &launcher.to_string_lossy(),
     );
-    assert_eq!(game_folder::find(&fake).unwrap(), (launcher, "Frontier launcher"));
+    assert_eq!(
+        game_folder::find(&fake).unwrap(),
+        (launcher, "Frontier launcher")
+    );
 
     let local = base.join("Local");
     let products = local.join("Frontier_Developments");
-    make_game(&products, &["elite-dangerous-odyssey-64"], &["elite-dangerous-odyssey-64"]);
+    make_game(
+        &products,
+        &["elite-dangerous-odyssey-64"],
+        &["elite-dangerous-odyssey-64"],
+    );
     let fake = Fake::default().env("LOCALAPPDATA", &local);
-    assert_eq!(game_folder::find(&fake).unwrap(), (products, "Frontier products"));
+    assert_eq!(
+        game_folder::find(&fake).unwrap(),
+        (products, "Frontier products")
+    );
 }
 
 #[test]
@@ -219,16 +249,32 @@ fn products_without_control_schemes_do_not_count_and_every_product_is_searched()
     );
     // the folder may be given as Products, as one product, or as ControlSchemes itself
     let schemes = second.join("Products").join("b").join("ControlSchemes");
-    assert_eq!(game_folder::schemes_dirs(&second.join("Products")), vec![schemes.clone()]);
-    assert_eq!(game_folder::schemes_dirs(&second.join("Products").join("b")), vec![schemes.clone()]);
+    assert_eq!(
+        game_folder::schemes_dirs(&second.join("Products")),
+        vec![schemes.clone()]
+    );
+    assert_eq!(
+        game_folder::schemes_dirs(&second.join("Products").join("b")),
+        vec![schemes.clone()]
+    );
     assert_eq!(game_folder::schemes_dirs(&schemes), vec![schemes]);
     // a candidate without ControlSchemes is skipped for the next one
     let steam = base.join("Steam");
-    make_game(&steam.join("steamapps").join("common").join("Elite Dangerous"), &["a"], &[]);
+    make_game(
+        &steam
+            .join("steamapps")
+            .join("common")
+            .join("Elite Dangerous"),
+        &["a"],
+        &[],
+    );
     let launcher = base.join("Frontier").join("EDLaunch");
     make_game(&launcher, &["a"], &["a"]);
     let fake = steam_fake(&steam).env("ProgramFiles(x86)", &base);
-    assert_eq!(game_folder::find(&fake).unwrap(), (launcher, "Frontier launcher"));
+    assert_eq!(
+        game_folder::find(&fake).unwrap(),
+        (launcher, "Frontier launcher")
+    );
 }
 
 fn ctx<'a>(data: &'a Path, test_mode: bool, test_dir: Option<&'a Path>) -> Ctx<'a> {
@@ -253,9 +299,18 @@ fn set_settings_game_folder_rules_and_reply() {
     let c = ctx(&data, true, Some(&base));
 
     let code = |args| settings::apply_settings(&c, &args).unwrap_err().code;
-    assert_eq!(code(json!({"gameFolder": base.join("nope").to_string_lossy()})), "not_found");
-    assert_eq!(code(json!({"gameFolder": outside.to_string_lossy()})), "refused");
-    assert_eq!(code(json!({"gameFolder": empty.to_string_lossy()})), "not_a_game_folder");
+    assert_eq!(
+        code(json!({"gameFolder": base.join("nope").to_string_lossy()})),
+        "not_found"
+    );
+    assert_eq!(
+        code(json!({"gameFolder": outside.to_string_lossy()})),
+        "refused"
+    );
+    assert_eq!(
+        code(json!({"gameFolder": empty.to_string_lossy()})),
+        "not_a_game_folder"
+    );
 
     settings::apply_settings(&c, &json!({"gameFolder": game.to_string_lossy()})).unwrap();
     let reply = settings::settings_reply(&c, &EmptyMachine);
@@ -273,7 +328,10 @@ fn typed_game_folder_wins_over_detection_and_empty_shows_the_detected_one() {
     let data = base.join("data");
     fs::create_dir_all(&data).unwrap();
     let steam = base.join("Steam");
-    let detected = steam.join("steamapps").join("common").join("Elite Dangerous");
+    let detected = steam
+        .join("steamapps")
+        .join("common")
+        .join("Elite Dangerous");
     make_game(&detected, &["p"], &["p"]);
     let typed = base.join("Mine");
     make_game(&typed, &["q"], &["q"]);
@@ -284,7 +342,10 @@ fn typed_game_folder_wins_over_detection_and_empty_shows_the_detected_one() {
     assert_eq!(reply["detectedGame"], json!(detected.to_string_lossy()));
     assert_eq!(reply["detectedFrom"], json!("Steam"));
     assert_eq!(reply["gameFolder"], json!(""));
-    assert!(matches!(settings::game_state(&c, &fake), GameState::Detected { .. }));
+    assert!(matches!(
+        settings::game_state(&c, &fake),
+        GameState::Detected { .. }
+    ));
 
     settings::apply_settings(&c, &json!({"gameFolder": typed.to_string_lossy()})).unwrap();
     assert_eq!(
@@ -303,7 +364,14 @@ fn test_mode_never_reads_the_machine() {
     let data = base.join("data");
     fs::create_dir_all(&data).unwrap();
     let steam = base.join("Steam");
-    make_game(&steam.join("steamapps").join("common").join("Elite Dangerous"), &["p"], &["p"]);
+    make_game(
+        &steam
+            .join("steamapps")
+            .join("common")
+            .join("Elite Dangerous"),
+        &["p"],
+        &["p"],
+    );
     let fake = steam_fake(&steam);
     let c = ctx(&data, true, Some(&base));
     let reply = settings::settings_reply(&c, &fake);
@@ -319,11 +387,20 @@ fn missing_preset_errors_name_the_real_cause() {
     let data = base.join("data");
     fs::create_dir_all(&data).unwrap();
     let c = ctx(&data, false, None);
-    let err = |m: &dyn Machine| settings::missing_preset_error("KeyboardMouseOnly", "On Foot", &c, m).code;
+    let err = |m: &dyn Machine| {
+        settings::missing_preset_error("KeyboardMouseOnly", "On Foot", &c, m).code
+    };
     assert_eq!(err(&Fake::default()), "game_not_found");
 
     let steam = base.join("Steam");
-    make_game(&steam.join("steamapps").join("common").join("Elite Dangerous"), &["p"], &["p"]);
+    make_game(
+        &steam
+            .join("steamapps")
+            .join("common")
+            .join("Elite Dangerous"),
+        &["p"],
+        &["p"],
+    );
     assert_eq!(err(&steam_fake(&steam)), "preset_missing_in_game");
 
     let gone = base.join("Gone");
@@ -338,23 +415,37 @@ fn bindings_check_codes_and_found_follow_the_result() {
     let base = root("bindings");
     let data = base.join("data");
     fs::create_dir_all(&data).unwrap();
-    assert_eq!(settings::bindings_check(None).unwrap_err().code, "no_folder");
     assert_eq!(
-        settings::bindings_check(Some(&base.join("missing"))).unwrap_err().code,
+        settings::bindings_check(None).unwrap_err().code,
+        "no_folder"
+    );
+    assert_eq!(
+        settings::bindings_check(Some(&base.join("missing")))
+            .unwrap_err()
+            .code,
         "bindings_folder_missing"
     );
     let folder = base.join("Bindings");
     fs::create_dir_all(&folder).unwrap();
-    assert_eq!(settings::bindings_check(Some(&folder)).unwrap_err().code, "no_start_preset");
+    assert_eq!(
+        settings::bindings_check(Some(&folder)).unwrap_err().code,
+        "no_start_preset"
+    );
 
     let c = ctx(&data, true, Some(&base));
     settings::apply_settings(&c, &json!({"bindingsFolder": folder.to_string_lossy()})).unwrap();
     let reply = settings::settings_reply(&c, &EmptyMachine);
     assert_eq!(reply["found"], json!(true));
     assert_eq!(reply["bindingsFound"], json!(false));
-    assert!(reply["bindingsProblem"].as_str().unwrap().contains("StartPreset.4.start"));
+    assert!(reply["bindingsProblem"]
+        .as_str()
+        .unwrap()
+        .contains("StartPreset.4.start"));
 
-    write(&folder.join("StartPreset.4.start"), "Custom\nCustom\nCustom\nCustom");
+    write(
+        &folder.join("StartPreset.4.start"),
+        "Custom\nCustom\nCustom\nCustom",
+    );
     let reply = settings::settings_reply(&c, &EmptyMachine);
     assert_eq!(reply["bindingsFound"], json!(true));
     assert_eq!(reply["bindingsProblem"], json!(""));

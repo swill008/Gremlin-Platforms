@@ -939,7 +939,14 @@ fn link_property(value: &str) -> String {
 
 /// One root bound to a button, with `link` as its `plugin-command` property when given, and
 /// one Map to Keyboard (Left Control) or Map to vJoy (vJoy 1 button 7) under it.
-fn bound(id: &str, device: &str, button: u32, mode: &str, link: &str, vjoy: bool) -> (String, String) {
+fn bound(
+    id: &str,
+    device: &str,
+    button: u32,
+    mode: &str,
+    link: &str,
+    vjoy: bool,
+) -> (String, String) {
     let child = format!("{id}-child");
     let input = format!(
         "<input><device-id>{device}</device-id><input-type>button</input-type><mode>{mode}</mode>\
@@ -1023,7 +1030,9 @@ fn a_row_carries_its_bindings_plugin_link() {
     let own = |button: i64, mode: &str, device: &str| {
         rows.iter()
             .find(|r| {
-                is_button(r, button) && r.mode == mode && guid_key(&r.device_guid) == guid_key(device)
+                is_button(r, button)
+                    && r.mode == mode
+                    && guid_key(&r.device_guid) == guid_key(device)
             })
             .unwrap_or_else(|| panic!("no row for button {button} in {mode}"))
     };
@@ -1068,7 +1077,10 @@ fn a_row_carries_the_sticks_vendor_and_product_id_when_the_program_knew_them() {
         .filter(|r| guid_key(&r.device_guid) == guid_key(OTHER))
         .collect();
     assert!(!other.is_empty());
-    assert!(other.iter().all(|r| r.vid_pid.is_none()), "unknown stays None");
+    assert!(
+        other.iter().all(|r| r.vid_pid.is_none()),
+        "unknown stays None"
+    );
 }
 
 #[test]
@@ -1089,7 +1101,10 @@ fn rows_from_a_file_carry_its_modified_time_and_the_open_profile_none() {
     assert!(index.wait(LONG));
     let rows = index.rows();
     assert!(!rows.is_empty());
-    assert!(rows.iter().all(|r| r.stamp_ms == Some(modified)), "{rows:?}");
+    assert!(
+        rows.iter().all(|r| r.stamp_ms == Some(modified)),
+        "{rows:?}"
+    );
     assert!(
         rows.iter().any(|r| r.link.is_some()),
         "the file's rows carry the link too"
@@ -1145,7 +1160,12 @@ fn facts_group_a_sticks_controls_by_what_they_send_where_and_how_recently() {
     facts.set_ids(STICK, (0x231D, 0x0200));
     // The same linked profile found in two places, the second newer, plus a configuration
     // of the stick that is plugged in by now but was indexed when it was not.
-    let mut rows = with_stamp(rows_of(&linked_profile(), &*facts), "profile", "Combat", 1_000);
+    let mut rows = with_stamp(
+        rows_of(&linked_profile(), &*facts),
+        "profile",
+        "Combat",
+        1_000,
+    );
     rows.extend(with_stamp(
         rows_of(&linked_profile(), &*facts),
         "profile",
@@ -1153,7 +1173,12 @@ fn facts_group_a_sticks_controls_by_what_they_send_where_and_how_recently() {
         5_000,
     ));
     let late = Hooked::new("partly");
-    let mut config = with_stamp(rows_of(&linked_profile(), &*late), "library", "Stick configuration", 3_000);
+    let mut config = with_stamp(
+        rows_of(&linked_profile(), &*late),
+        "library",
+        "Stick configuration",
+        3_000,
+    );
     assert!(config.iter().all(|r| r.vid_pid.is_none()));
     config.retain(|r| guid_key(&r.device_guid) == guid_key(STICK));
     rows.extend(config);
@@ -1175,14 +1200,24 @@ fn facts_group_a_sticks_controls_by_what_they_send_where_and_how_recently() {
             )
         })
         .collect();
-    assert_eq!(ids, vec![("button".to_owned(), 5), ("button".to_owned(), 6)]);
+    assert_eq!(
+        ids,
+        vec![("button".to_owned(), 5), ("button".to_owned(), 6)]
+    );
 
     let five = &controls[0];
     assert_eq!(five["count"], 3);
     assert_eq!(five["newest"], 5_000);
     let uses = five["uses"].as_array().unwrap();
-    let names: Vec<&str> = uses.iter().map(|u| u["sourceName"].as_str().unwrap()).collect();
-    assert_eq!(names, ["Mining", "Stick configuration", "Combat"], "newest first");
+    let names: Vec<&str> = uses
+        .iter()
+        .map(|u| u["sourceName"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        ["Mining", "Stick configuration", "Combat"],
+        "newest first"
+    );
     assert_eq!(uses[0]["link"], "elite-dangerous:HeatSink");
     assert_eq!(uses[0]["mode"], "Default");
     assert_eq!(uses[0]["stamp"], 5_000);

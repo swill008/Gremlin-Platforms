@@ -623,7 +623,10 @@ mod tests {
         assert_eq!(stick["vid"], 0x231D);
         assert_eq!(stick["pid"], 0x0200);
         let none = pressed_json_with(&heard("button", None), &facts(None));
-        assert!(none.get("vid").is_none() && none.get("pid").is_none(), "{none}");
+        assert!(
+            none.get("vid").is_none() && none.get("pid").is_none(),
+            "{none}"
+        );
     }
 
     /// G8: `pressControl(kinds)` takes a JSON array or a comma list, drops unknown names and

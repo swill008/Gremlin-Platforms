@@ -65,8 +65,7 @@ pub const STEAM_USER_KEY: &str = r"Software\Valve\Steam";
 pub const STEAM_USER_VALUE: &str = "SteamPath";
 pub const STEAM_MACHINE_KEY: &str = r"SOFTWARE\Valve\Steam";
 pub const STEAM_MACHINE_VALUE: &str = "InstallPath";
-pub const FRONTIER_UNINSTALL_KEY: &str =
-    r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{696F8871-C91D-4CB1-825D-36BE18065575}_is1";
+pub const FRONTIER_UNINSTALL_KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{696F8871-C91D-4CB1-825D-36BE18065575}_is1";
 pub const FRONTIER_UNINSTALL_VALUE: &str = "InstallLocation";
 /// Steam's app number for Elite Dangerous.
 pub const STEAM_APP_ID: &str = "359320";
@@ -289,7 +288,8 @@ pub fn epic_install_locations(manifests: &Path) -> Vec<PathBuf> {
         .iter()
         .filter_map(|f| {
             let text = read_text_limited(f, MAX_ITEM).ok()?;
-            let v: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
+            let v: serde_json::Value =
+                serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
             let s = v.get("InstallLocation")?.as_str()?.trim();
             (!s.is_empty()).then_some(PathBuf::from(s))
         })
@@ -304,9 +304,8 @@ mod real {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{
-        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER,
-        HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_EXPAND_SZ, REG_SZ,
-        REG_VALUE_TYPE,
+        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE,
+        KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_EXPAND_SZ, REG_SZ, REG_VALUE_TYPE,
     };
 
     fn wide(text: &str) -> Vec<u16> {
@@ -344,7 +343,13 @@ mod real {
         let mut handle = HKEY::default();
         // SAFETY: opens a key for reading; `handle` is closed by `Key`.
         let rc = unsafe {
-            RegOpenKeyExW(root, PCWSTR(key_w.as_ptr()), None, KEY_READ | view, &mut handle)
+            RegOpenKeyExW(
+                root,
+                PCWSTR(key_w.as_ptr()),
+                None,
+                KEY_READ | view,
+                &mut handle,
+            )
         };
         if rc != ERROR_SUCCESS {
             return None;

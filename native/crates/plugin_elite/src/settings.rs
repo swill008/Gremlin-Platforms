@@ -142,7 +142,10 @@ pub fn bindings_check(folder: Option<&Path>) -> Result<PathBuf, SettingsError> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GameState {
     /// The typed Game folder, valid.
-    Typed { folder: PathBuf, schemes: Vec<PathBuf> },
+    Typed {
+        folder: PathBuf,
+        schemes: Vec<PathBuf>,
+    },
     /// A Game folder is typed but has no `Products\*\ControlSchemes` (moved or uninstalled).
     TypedInvalid(PathBuf),
     /// Found automatically.
