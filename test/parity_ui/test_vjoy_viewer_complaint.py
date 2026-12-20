@@ -398,6 +398,10 @@ def test_vjoy_1_without_a_module_and_nothing_sending_is_grey_no_output_module_ye
     original = path.read_text(encoding="utf-8")
     path.unlink()
     try:
+        # A file removed outside the program is not noticed by the cards (03 S127); the
+        # module files notice is what makes them read it again; loading the profile does that.
+        program.call("profile.load", path=str(rig.profile))
+        program.call("run.start")
         ui_clean.wait_for(ch.main_title(program), text="No output module yet")
         assert not any(
             t.startswith("\u00b7") for t in ch.card_texts(ui_clean, program, "vJoy 1")
