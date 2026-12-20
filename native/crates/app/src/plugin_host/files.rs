@@ -335,12 +335,16 @@ fn backup_order(name: &str) -> (String, u64) {
     )
 }
 
+/// A file about to change: its path, its bytes now (None when it doesn't exist yet) and
+/// their SHA-256 hex.
+type Before = (PathBuf, Option<Vec<u8>>, Option<String>);
+
 /// Makes the backup: a copy of each file that is there, read back, and `backup.json`.
 fn make_backup(
     host: &PluginHost,
     id: &str,
     label: &str,
-    files: &[(PathBuf, Option<Vec<u8>>, Option<String>)],
+    files: &[Before],
 ) -> Result<PathBuf, String> {
     let clock = &*host.setup.clock;
     let backups = data_folder(&host.setup.user, id).join(BACKUPS);
@@ -503,7 +507,7 @@ fn write_set(
         }
         plan.push((path, current, change.new));
     }
-    let listed: Vec<(PathBuf, Option<Vec<u8>>, Option<String>)> = plan
+    let listed: Vec<Before> = plan
         .iter()
         .map(|(p, before, new)| (p.clone(), before.clone(), new.as_deref().map(sha256_hex)))
         .collect();
