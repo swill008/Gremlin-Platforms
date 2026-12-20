@@ -958,7 +958,17 @@ mod tests {
         vjoy.acquire(4).unwrap();
         assert_eq!(vjoy.state(4).unwrap().axes.len(), 4);
         assert_eq!(vjoy.state(3).unwrap().hats.len(), 0);
-        for bad in ["", "1:8:128", "0:8:8:1", "17:8:8:1", "1:9:8:1", "1:8:129:1", "1:8:8:5", "1:8:8:1,1:8:8:1", "a:8:8:1"] {
+        for bad in [
+            "",
+            "1:8:128",
+            "0:8:8:1",
+            "17:8:8:1",
+            "1:9:8:1",
+            "1:8:129:1",
+            "1:8:8:5",
+            "1:8:8:1,1:8:8:1",
+            "a:8:8:1",
+        ] {
             assert!(VJoySpec::parse_list(bad).is_err(), "{bad}");
         }
     }
