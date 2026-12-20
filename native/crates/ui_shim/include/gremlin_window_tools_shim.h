@@ -99,5 +99,9 @@ rust::String window_source(std::size_t window);
 // test.animations: while `off`, each walk of a window's items first finishes its running QML
 // animations (endless ones excepted).
 void animations_set(bool off);
+// help.get / help.search (13, 12a): the Help book (qml/help/index.js under `qml_root`) loaded
+// through a throwaway QML engine as JSON {"chapters", "topics", "plain"} (plain: each topic's
+// visible text, from help_search.js); {"error": text} when it did not load. Main thread.
+rust::String help_book_json(rust::Str qml_root);
 
 }  // namespace gremlin_window_tools
