@@ -22,7 +22,7 @@ Safety: all need "Allow control from other programs"; changes keep Undo and neve
 ## Correction after the analysis (2026-12-19)
 The spec (page 13) already has a test-mode family: test.answer_dialog, test.clipboard, test.fire_timers, test.osc_loopback, test.plug, test.plug_keyboard, test.unplug, test.read_outputs, test.read_tray, test.reset, test.send_input, test.set_driver, test.set_scans, test.set_windows, test.step_clock. So the approved input.inject, device.fake_add/remove, dialog.answer and the test half of outputs.recent are served by test.send_input, test.plug/unplug, test.answer_dialog and test.read_outputs (extended where needed), not new names.
 
-## Analysis: further gaps (gaps-map1.md, gaps-map2.md, gaps-tests.md), for the user's pick
+## Analysis: further gaps (gaps-map1.md, gaps-map2.md, gaps-tests.md): ALL approved 2026-12-19 (user: "add everything, approved plus tier 1 and tier 2"); built after gripe list 2, likely in two batches (Tier 1 with the approved list first, then Tier 2)
 Tier 1 (the analysis's top items across all three):
 - Bindings write side: bindings.add / set / remove / move, actions.types (what action kinds exist and their fields).
 - Live inputs: inputs.read (a device's current axis, button, hat values).
