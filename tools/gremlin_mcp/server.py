@@ -937,14 +937,18 @@ def gremlin_profile_state() -> str:
 @_tool(_READ)
 def gremlin_profile_get(
     part: Annotated[
-        Literal["summary", "xml"],
-        Field(description="Which part (default summary)."),
+        Literal["summary", "xml", "settings", "scripts"],
+        Field(
+            description="Which part: summary (default), xml, settings (the "
+            "profile's settings) or scripts."
+        ),
     ] = "summary",
     keep_unfinished: Annotated[
         bool | None, Field(description="Keep unfinished actions in the xml part.")
     ] = None,
 ) -> str:
-    """The open profile as the program holds it (not the file on disk). A
+    """The open profile as the program holds it (not the file on disk); part
+    settings and scripts answer those parts. A
     profile too large for one answer is too_large: use gremlin_profile_export."""
     return _call("profile.get", part=part, keep_unfinished=keep_unfinished)
 
@@ -995,7 +999,8 @@ def gremlin_undo(
 
 @_tool(_DESTRUCTIVE)
 def gremlin_redo(scope: _Scope = None) -> str:
-    """Redo what gremlin_undo undid in a scope (the API history by default)."""
+    """Redo what gremlin_undo undid in a scope (the API history by default).
+    The answer says unticked or ticked when the step changed a vJoy claim."""
     return _call("redo", scope=scope)
 
 
@@ -1081,11 +1086,10 @@ def gremlin_bindings_set(
     ] = None,
     note: Annotated[str | None, Field(description="A new note.")] = None,
     treat_as: Annotated[
-        str | None,
+        Literal["button", "axis", "hat"] | None,
         Field(
-            description="Change what the input is treated as (the Treat as "
-            "choice: button, axis, hat); this removes the input's actions, so "
-            "it needs confirm true."
+            description="Change what the input is treated as: button, axis or "
+            "hat. It needs confirm true only when actions would be removed."
         ),
     ] = None,
     confirm: _Confirm = None,
@@ -1093,8 +1097,8 @@ def gremlin_bindings_set(
 ) -> str:
     """Change an action's settings, or a binding's Note (undoable with
     gremlin_undo), or (treat_as) what its input is treated as. Changing
-    treat_as removes the input's actions, so it is refused unless confirm is
-    true. With wait true the answer also has settled."""
+    treat_as is refused unless confirm is true when actions would be removed.
+    With wait true the answer also has settled."""
     return _call(
         "bindings.set",
         id=id,
@@ -1154,7 +1158,7 @@ def gremlin_actions_types(
 @_tool(_READ)
 def gremlin_modes_list() -> str:
     """The profile's modes with their parents and binding counts, the
-    current mode and the next undo and redo."""
+    current mode, the startup mode (startup) and the next undo and redo."""
     return _call("modes.list")
 
 
@@ -2159,8 +2163,8 @@ def gremlin_scripts_set(
         str | None, Field(description="A script file to add (runs its code).")
     ] = None,
     rename: Annotated[
-        dict[str, Any] | None,
-        Field(description='{"path": .., "name": .., "new_name": ..}.'),
+        str | None,
+        Field(description="A new name for the script chosen by script."),
     ] = None,
     remove: Annotated[
         dict[str, Any] | None, Field(description='{"path": .., "name": ..}.')
@@ -2169,7 +2173,8 @@ def gremlin_scripts_set(
 ) -> str:
     """Change script variables, or add, rename or remove a script. add and
     remove need confirm true (add runs the file's code; remove drops its saved
-    values and has no Undo). Refused while the profile runs."""
+    values and has no Undo). rename gives the script chosen by script a new
+    name. Refused while the profile runs."""
     return _call(
         "scripts.set",
         script=script,

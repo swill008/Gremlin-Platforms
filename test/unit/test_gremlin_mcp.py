@@ -819,6 +819,41 @@ def test_bindings_set_takes_treat_as_with_confirm(
     assert {"treat_as", "confirm"} <= set(props)
 
 
+def test_data_names_scripts_rename_profile_parts_treat_as_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """DATA's final names: scripts.set rename is a string, profile.get takes
+    settings and scripts, treat_as is button, axis or hat."""
+    fake = _FakeClient(result={})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    for tool, args in [
+        ("gremlin_scripts_set", {"script": 0, "rename": "Fly"}),
+        ("gremlin_profile_get", {"part": "settings"}),
+        ("gremlin_profile_get", {"part": "scripts"}),
+        ("gremlin_bindings_set", {"id": "a", "treat_as": "hat"}),
+    ]:
+        asyncio.run(server.mcp.call_tool(tool, args))
+    with pytest.raises(ToolError):
+        asyncio.run(
+            server.mcp.call_tool("gremlin_bindings_set", {"id": "a", "treat_as": "key"})
+        )
+    with pytest.raises(ToolError):
+        asyncio.run(
+            server.mcp.call_tool(
+                "gremlin_scripts_set", {"script": 0, "rename": {"name": "x"}}
+            )
+        )
+    assert [c[0] for c in fake.calls] == [
+        "scripts.set",
+        "profile.get",
+        "profile.get",
+        "bindings.set",
+    ]
+    assert fake.calls[0][1]["rename"] == "Fly"
+    assert fake.calls[1][1]["part"] == "settings"
+    assert fake.calls[3][1]["treat_as"] == "hat"
+
+
 def test_log_takes_errors_and_a_call_argument_may_be_called_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
