@@ -549,8 +549,10 @@ fn selection_text(args: &Map<String, Value>) -> Result<String, CallError> {
 
 fn device_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
     let path = text_arg(args, "path");
-    if path.is_empty() {
-        return Err(bad("Give path: the .gmap file's full path."));
+    if path.is_empty() || !is_absolute(path) {
+        return Err(bad(
+            "Give path: the .gmap file's full path, such as C:\\Exports\\stick.gmap.",
+        ));
     }
     let device = text_arg(args, "device");
     let selection = selection_text(args)?;

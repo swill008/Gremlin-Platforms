@@ -10,9 +10,12 @@
 //! - `profile.settings {set}` is one API Undo step holding the settings before and after.
 //! - Mode edits are Manage Modes' own steps (`undo {scope: modes}`); a rename or delete is
 //!   carried into the API journal's steps ([`Journal::follow_mode`], [`Journal::forget_mode`]).
-//! - `scripts.set` is not journalled: its reply carries each variable's old value. `add`
-//!   runs the file's top-level code, `remove` drops the script's saved values: both need
-//!   `confirm: true` (2a).
+//! - `scripts.set` `set`, `add` and `rename` are API Undo steps (S111), played back through the
+//!   Scripts list ([`Replay`]); `remove` is not (the answer says so). `add` runs the file's
+//!   top-level code, `remove` drops the script's saved values: both need `confirm: true` (2a).
+//!   Like every write, they are refused while an action pane has edits not applied.
+//! - `scripts.list {wait_started}` waits on the API's thread in short steps and reads on the
+//!   main thread (M10): the window thread never waits for a script to start.
 
 use std::time::Duration;
 
@@ -21,11 +24,14 @@ use gremlin_core::profile_model::{Settings, LAST_ACTIVE};
 use gremlin_core::script_list::{Class, Handle, ScriptView, Value as ScriptValue};
 
 use super::*;
+use crate::api_journal::Replay;
 
 /// How long `scripts.list {wait_started}` waits for scripts that are still starting.
 const START_WAIT: Duration = Duration::from_secs(5);
+/// One step of that wait: the API's thread looks again at the call's time left after each.
+const START_STEP: Duration = Duration::from_millis(100);
 
-pub(super) fn register(api: &ControlApi, world: &Arc<World>) {
+pub(super) fn register(api: &Arc<ControlApi>, world: &Arc<World>) {
     let reg = |name: &str,
                spec: CallSpec,
                f: fn(&World, &Map<String, Value>) -> Result<Value, CallError>| {
@@ -41,7 +47,11 @@ pub(super) fn register(api: &ControlApi, world: &Arc<World>) {
             ),
         profile_settings,
     );
-    reg(
+    // Not a main-thread call: the wait stays on the API's thread, the read hops to the main
+    // thread (M10). It holds no one-call lock while it waits.
+    let w = Arc::clone(world);
+    let weak = Arc::downgrade(api);
+    api.register(
         "scripts.list",
         CallSpec::new("The open profile's scripts and their variables.")
             .arg(
@@ -49,12 +59,13 @@ pub(super) fn register(api: &ControlApi, world: &Arc<World>) {
                 Arg::new(ArgType::Bool)
                     .help("Wait (up to 5 s) for scripts that are still starting."),
             )
+            .waits()
             .reads(),
-        scripts_list,
+        Arc::new(move |args| scripts_list(&weak, &w, args)),
     );
     reg(
         "scripts.set",
-        CallSpec::new("Sets script variables {script, set: {name: value}}, or one of add {path} (runs the file's top-level code), remove {path, name}; add and remove need confirm: true.")
+        CallSpec::new("Sets script variables {script, set: {name: value}}, renames a script {script, rename}, or one of add {path} (runs the file's top-level code), remove {path, name}; add and remove need confirm: true. set, rename and add are API Undo steps; remove is not.")
             .arg(
                 "script",
                 Arg::new(ArgType::Any).help("For set: the script's index, or {path, name}."),
@@ -62,6 +73,10 @@ pub(super) fn register(api: &ControlApi, world: &Arc<World>) {
             .arg(
                 "set",
                 Arg::new(ArgType::Object).help("{variable name: value}: bool, int, float, string, mode or selection variables."),
+            )
+            .arg(
+                "rename",
+                Arg::new(ArgType::Str).help("The script's new name (script names it)."),
             )
             .arg("add", Arg::new(ArgType::Str).help("A script file's full path."))
             .arg(
@@ -127,7 +142,7 @@ fn settings_json(
     })
 }
 
-fn settings_now(w: &World) -> Result<Value, CallError> {
+pub(super) fn settings_now(w: &World) -> Result<Value, CallError> {
     // The program's answers are asked with the profile let go.
     let (options, devices) = ((w.options_macro_delay)(), (w.vjoy_axes)());
     with_model(w, |m| {
@@ -293,6 +308,7 @@ fn profile_settings(w: &World, args: &Map<String, Value>) -> Result<Value, CallE
                 text,
                 inputs: Vec::new(),
                 settings: Some((before, after)),
+                replay: None,
             }),
             clamped,
         ))
@@ -375,17 +391,40 @@ fn script_json(
     })
 }
 
-/// `scripts.list`.
-fn scripts_list(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
+/// The scripts as `scripts.list` and `profile.get {part: scripts}` answer them (main thread).
+pub(super) fn scripts_now(w: &World) -> Result<Value, CallError> {
     let list = the_list(w)?;
     with_model(w, |_| Ok(()))?;
-    if flag(args, "wait_started") {
-        let _ = list.wait_started(START_WAIT);
-    }
     let scripts: Vec<Value> = (0..list.script_count())
         .filter_map(|i| list.script(i).map(|v| script_json(&list, i, &v)))
         .collect();
     Ok(json!({"count": scripts.len(), "scripts": scripts}))
+}
+
+/// `scripts.list` (on the API's thread): `wait_started` waits here in short steps, within
+/// [`START_WAIT`] and the call's time left; the read is one hop to the main thread.
+fn scripts_list(
+    api: &Weak<ControlApi>,
+    w: &Arc<World>,
+    args: &Map<String, Value>,
+) -> Result<Value, CallError> {
+    let api = api
+        .upgrade()
+        .ok_or_else(|| not_ready("The control API is closing."))?;
+    if flag(args, "wait_started") {
+        let list = the_list(w)?;
+        let clock = api.clock();
+        let start = clock.monotonic();
+        let wait = api.time_left(START_WAIT).min(START_WAIT);
+        while clock.monotonic().saturating_sub(start) < wait {
+            if list.wait_started(START_STEP) {
+                break;
+            }
+        }
+    }
+    let world = Arc::clone(w);
+    let read: gremlin_core::control::Handler = Arc::new(move |_| scripts_now(&world));
+    api.on_main("scripts.list", read, Map::new(), api.time_left(START_WAIT))
 }
 
 fn same_path(a: &str, b: &str) -> bool {
@@ -429,14 +468,47 @@ fn find_script(
 }
 
 /// `scripts.set` needs a profile that isn't running (the owner would answer "ok" and do
-/// nothing).
-fn scripts_edit_check(w: &World) -> Result<(), CallError> {
+/// nothing) and no action pane with edits not applied (S58 (4), S111). The profile's id.
+fn scripts_edit_check(w: &World) -> Result<u64, CallError> {
+    pane_check(w)?;
     with_model(w, |m| {
         if m.edits_locked() {
             return Err(not_ready(RUNNING));
         }
-        Ok(())
+        Ok(m.id())
     })
+}
+
+/// The script with this file and name now (handles change when a script starts again).
+fn script_named(
+    list: &gremlin_core::script_list::ScriptList,
+    path: &str,
+    name: &str,
+) -> Result<ScriptView, String> {
+    (0..list.script_count())
+        .filter_map(|i| list.script(i))
+        .find(|v| same_path(&v.path, path) && v.name == name)
+        .ok_or_else(|| format!("The script '{name}' isn't in the profile any more."))
+}
+
+/// A journal step of a script change, played back through the Scripts list.
+fn script_step(
+    w: &World,
+    profile: u64,
+    text: String,
+    replay: impl Fn(bool) -> Result<(), String> + Send + Sync + 'static,
+) -> String {
+    follow_profile(w);
+    finish_step(
+        w,
+        Step {
+            profile,
+            text,
+            inputs: Vec::new(),
+            settings: None,
+            replay: Some(Replay(Arc::new(replay))),
+        },
+    )
 }
 
 /// A JSON value for a variable of `class`; the reason when it doesn't fit.
@@ -495,12 +567,12 @@ fn need_confirm(args: &Map<String, Value>, what: &str) -> Result<(), CallError> 
 
 /// `scripts.set`.
 fn scripts_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
-    let given = ["set", "add", "remove"]
+    let given = ["set", "add", "remove", "rename"]
         .iter()
         .filter(|k| args.contains_key(**k))
         .count();
     if given != 1 {
-        return Err(bad("Give exactly one of set, add, remove."));
+        return Err(bad("Give exactly one of set, add, remove, rename."));
     }
     let list = the_list(w)?;
     if let Some(path) = args.get("add") {
@@ -508,6 +580,9 @@ fn scripts_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError>
     }
     if let Some(spec) = args.get("remove") {
         return scripts_remove(w, &list, args, spec);
+    }
+    if let Some(name) = args.get("rename") {
+        return scripts_rename(w, &list, args, name.as_str().unwrap_or_default());
     }
     let set = args
         .get("set")
@@ -517,7 +592,7 @@ fn scripts_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError>
     let spec = args
         .get("script")
         .ok_or_else(|| bad("Name the script: script: <index> or {path, name}."))?;
-    scripts_edit_check(w)?;
+    let profile = scripts_edit_check(w)?;
     let (_, view) = find_script(&list, spec)?;
     if view.starting {
         return Err(not_ready(
@@ -562,6 +637,8 @@ fn scripts_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError>
     }
     let mut changed: Vec<Value> = Vec::new();
     let mut done: Vec<(Handle, Option<ScriptValue>)> = Vec::new();
+    // (variable, before, after) for the journal step.
+    let mut kept: Vec<(String, Option<ScriptValue>, Option<ScriptValue>)> = Vec::new();
     for (handle, name, value) in plan {
         let before = list.value(handle).ok();
         if let Err(e) = list.set_value(handle, value) {
@@ -579,15 +656,104 @@ fn scripts_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError>
             "before": before.as_ref().map(script_value_json),
             "after": after.as_ref().map(script_value_json),
         }));
+        kept.push((name, before.clone(), after));
         done.push((handle, before));
     }
-    w.open.announce();
+    let (path, script) = (view.path.clone(), view.name.clone());
+    let player = list.clone();
+    let text = script_step(
+        w,
+        profile,
+        format!("Set the variables of the script '{}'", view.name),
+        move |back| {
+            let now = script_named(&player, &path, &script)?;
+            let order: Box<dyn Iterator<Item = _>> = if back {
+                Box::new(kept.iter().rev())
+            } else {
+                Box::new(kept.iter())
+            };
+            for (name, before, after) in order {
+                let Some(value) = (if back { before } else { after }).clone() else {
+                    continue;
+                };
+                let handle = now
+                    .variables
+                    .iter()
+                    .copied()
+                    .find(|h| player.info(*h).is_ok_and(|i| i.1 == *name))
+                    .ok_or_else(|| format!("The script has no variable '{name}' any more."))?;
+                player
+                    .set_value(handle, value)
+                    .map_err(|e| format!("{}: {}", e.class, e.text))?;
+            }
+            Ok(())
+        },
+    );
     ::log::info!(target: "system", "API: script '{}' variables set", view.name);
     Ok(json!({
         "ok": true,
         "script": {"path": view.path, "name": view.name},
         "changed": changed,
-        "undo": false,
+        "undo": true,
+        "text": text,
+    }))
+}
+
+/// `scripts.set {script, rename}`: through the Scripts list's own rename; a name another
+/// script of the same file has is `refused` (the owner would keep the old name silently).
+fn scripts_rename(
+    w: &World,
+    list: &gremlin_core::script_list::ScriptList,
+    args: &Map<String, Value>,
+    new: &str,
+) -> Result<Value, CallError> {
+    let new = new.trim().to_owned();
+    if new.is_empty() {
+        return Err(bad("rename is the script's new name."));
+    }
+    let spec = args
+        .get("script")
+        .ok_or_else(|| bad("Name the script: script: <index> or {path, name}."))?;
+    let profile = scripts_edit_check(w)?;
+    let (_, view) = find_script(list, spec)?;
+    if view.name == new {
+        return Err(bad(format!("The script is called '{new}' already.")));
+    }
+    if script_named(list, &view.path, &new).is_ok() {
+        return Err(CallError::new(
+            format!("Another script of '{}' is called '{new}'.", view.path),
+            Code::Refused,
+        ));
+    }
+    list.rename_script(&view.path, &view.name, &new)
+        .map_err(|e| py_fail(&e))?;
+    if script_named(list, &view.path, &new).is_err() {
+        return Err(CallError::failed("The script was not renamed."));
+    }
+    let (path, old) = (view.path.clone(), view.name.clone());
+    let (player, renamed) = (list.clone(), new.clone());
+    let text = script_step(
+        w,
+        profile,
+        format!("Rename the script '{old}' to '{new}'"),
+        move |back| {
+            let (from, to) = if back {
+                (&renamed, &old)
+            } else {
+                (&old, &renamed)
+            };
+            player
+                .rename_script(&path, from, to)
+                .map_err(|e| format!("{}: {}", e.class, e.text))?;
+            script_named(&player, &path, to).map(|_| ())
+        },
+    );
+    ::log::info!(target: "system", "API: script '{}' renamed '{new}'", view.name);
+    Ok(json!({
+        "ok": true,
+        "script": {"path": view.path, "name": new, "old": view.name},
+        "undo": true,
+        "text": text,
     }))
 }
 
@@ -607,26 +773,53 @@ fn scripts_add(
     if !Path::new(path).is_file() {
         return Err(not_found(format!("There is no script file '{path}'.")));
     }
-    scripts_edit_check(w)?;
-    let names = |list: &gremlin_core::script_list::ScriptList| -> Vec<(String, String)> {
-        (0..list.script_count())
-            .filter_map(|i| list.script(i).map(|v| (v.path, v.name)))
-            .collect()
-    };
-    let before = names(list);
+    let profile = scripts_edit_check(w)?;
+    let before = script_names(list);
     list.add_script(path).map_err(|e| py_fail(&e))?;
-    let added = names(list).into_iter().find(|n| !before.contains(n));
+    let added = script_names(list).into_iter().find(|n| !before.contains(n));
     let Some((added_path, added_name)) = added else {
         return Err(CallError::failed("The script was not added."));
     };
-    w.open.announce();
+    // Undo removes it; Redo adds the file again (its code runs again, as the confirmed add
+    // did) under the same name.
+    let (player, file, name) = (list.clone(), added_path.clone(), added_name.clone());
+    let text = script_step(
+        w,
+        profile,
+        format!("Add the script '{added_name}'"),
+        move |back| {
+            let fail = |e: gremlin_core::script_list::PyFail| format!("{}: {}", e.class, e.text);
+            if back {
+                script_named(&player, &file, &name)?;
+                return player.remove_script(&file, &name).map_err(fail);
+            }
+            let had = script_names(&player);
+            player.add_script(&file).map_err(fail)?;
+            let (_, made) = script_names(&player)
+                .into_iter()
+                .find(|n| !had.contains(n))
+                .ok_or_else(|| "The script was not added.".to_owned())?;
+            if made != name {
+                player.rename_script(&file, &made, &name).map_err(fail)?;
+            }
+            Ok(())
+        },
+    );
     ::log::info!(target: "system", "API: script '{added_name}' added from {added_path}");
     Ok(json!({
         "ok": true,
         "added": {"path": added_path, "name": added_name},
         "starting": true,
-        "undo": false,
+        "undo": true,
+        "text": text,
     }))
+}
+
+/// Every script as (file, name).
+fn script_names(list: &gremlin_core::script_list::ScriptList) -> Vec<(String, String)> {
+    (0..list.script_count())
+        .filter_map(|i| list.script(i).map(|v| (v.path, v.name)))
+        .collect()
 }
 
 fn scripts_remove(
@@ -646,6 +839,7 @@ fn scripts_remove(
     scripts_edit_check(w)?;
     list.remove_script(&view.path, &view.name)
         .map_err(|e| py_fail(&e))?;
+    // Not journalled (S111): a removal has no Undo, and the answer says so.
     w.open.announce();
     ::log::info!(target: "system", "API: script '{}' removed", view.name);
     Ok(json!({
@@ -703,11 +897,20 @@ fn modes_add(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
             _ => Ok(()),
         }
     })?;
-    (w.modes_edit)(ModeOp::Add {
+    if let Err(reason) = (w.modes_edit)(ModeOp::Add {
         name: name.clone(),
         parent: parent.clone(),
-    })
-    .map_err(mode_failure)?;
+    }) {
+        // The mode was made but its parent couldn't be set: the add is taken back (its one
+        // Manage Modes step), so a failed call leaves nothing behind.
+        let made = with_model(w, |m| Ok(m.mode_exists(&name))).unwrap_or(false);
+        if made {
+            if let Err(why) = (w.modes_replay)(true) {
+                ::log::warn!(target: "system", "API: the mode '{name}' couldn't be taken back: {why}");
+            }
+        }
+        return Err(mode_failure(reason));
+    }
     let modes = with_model(w, |m| {
         if !m.mode_exists(&name) {
             return Err(CallError::failed("The mode was not added."));

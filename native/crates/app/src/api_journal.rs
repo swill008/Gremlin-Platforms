@@ -14,8 +14,11 @@
 //! - A step may also hold the profile's settings as they were before and after
 //!   (`profile.settings`, answer 4 of batch 2); a mode renamed or deleted through the API
 //!   carries into the steps ([`Journal::follow_mode`], [`Journal::forget_mode`]).
+//! - A step may also carry its own play-back ([`Replay`]) for a change kept outside the
+//!   profile's inputs and settings (`scripts.set`: a script's variables, a script added or
+//!   renamed); it runs after the profile's checks, with the profile let go.
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::profile_model::modes::rename_mode_in_copy;
@@ -39,6 +42,18 @@ pub(crate) struct Touched {
     pub after: Option<InputSnapshot>,
 }
 
+/// A step's own play-back: `true` takes the change back, `false` puts it back again. Runs
+/// with the profile let go (the owner it calls lends the profile itself); the reason when
+/// it couldn't.
+#[derive(Clone)]
+pub(crate) struct Replay(pub Arc<dyn Fn(bool) -> Result<(), String> + Send + Sync>);
+
+impl std::fmt::Debug for Replay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Replay")
+    }
+}
+
 /// One change made through the API.
 #[derive(Debug, Clone)]
 pub(crate) struct Step {
@@ -49,6 +64,8 @@ pub(crate) struct Step {
     pub inputs: Vec<Touched>,
     /// The profile's settings (before, after) when the step changed them.
     pub settings: Option<(Settings, Settings)>,
+    /// A change outside the inputs and settings, played by its owner.
+    pub replay: Option<Replay>,
 }
 
 #[derive(Default)]
@@ -136,6 +153,9 @@ impl Journal {
                 })
             };
         });
+        // A change kept outside the profile's inputs (a script) is played by its owner, with
+        // the profile let go.
+        let outcome = outcome.and_then(|()| step.replay.as_ref().map_or(Ok(()), |r| (r.0)(back)));
         match outcome {
             Ok(()) => {
                 open.announce();
@@ -259,6 +279,7 @@ mod tests {
             text: format!("Add a binding to button {id}"),
             inputs: vec![Touched { key, before, after }],
             settings: None,
+            replay: None,
         });
     }
 
@@ -332,6 +353,7 @@ mod tests {
             text: "Change the profile's settings (macro delay)".to_owned(),
             inputs: Vec::new(),
             settings: Some((before, after)),
+            replay: None,
         });
     }
 
@@ -377,6 +399,7 @@ mod tests {
                 after: Some(kept),
             }],
             settings: Some((settings.clone(), settings)),
+            replay: None,
         });
         journal.follow_mode("Flight", "Air");
         {
@@ -393,5 +416,35 @@ mod tests {
         assert_eq!(journal.texts().0.len(), 1);
         journal.forget_mode("Air");
         assert!(journal.texts().0.is_empty());
+    }
+
+    /// A step's own play-back runs on Undo (true) and Redo (false), after the profile's
+    /// checks; while running it isn't run and the step is kept. Fails on the old code: a
+    /// step had no `replay` (scripts.set wasn't journalled, S111).
+    #[test]
+    fn a_replay_step_plays_back_and_forth() {
+        let running = Arc::new(AtomicBool::new(false));
+        let slot = slot(&running);
+        let journal = Journal::default();
+        let played = Arc::new(Mutex::new(Vec::new()));
+        let seen = Arc::clone(&played);
+        let profile = lock(&slot.profile).as_ref().unwrap().id();
+        journal.push(Step {
+            profile,
+            text: "Set script variables".to_owned(),
+            inputs: Vec::new(),
+            settings: None,
+            replay: Some(Replay(Arc::new(move |back| {
+                lock(&seen).push(back);
+                Ok(())
+            }))),
+        });
+        running.store(true, Ordering::SeqCst);
+        assert_eq!(journal.undo(&slot).unwrap_err(), RUNNING);
+        assert!(lock(&played).is_empty());
+        running.store(false, Ordering::SeqCst);
+        journal.undo(&slot).unwrap();
+        journal.redo(&slot).unwrap();
+        assert_eq!(*lock(&played), [true, false]);
     }
 }
