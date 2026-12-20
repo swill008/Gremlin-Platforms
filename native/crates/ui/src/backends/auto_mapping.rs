@@ -10,7 +10,8 @@
 //!   ids match (braces, dashes and case ignored), and that is transitive; of each group the
 //!   module whose folder is the device's own folder is kept, else the first; sorted by name
 //!   (Python's `lower()`, stable);
-//! - **output modules**: the vJoy output modules, one per vJoy device, in vJoy number order.
+//! - **output modules**: the vJoy output modules in vJoy number order, and every other vJoy
+//!   device the driver lists as "vJoy N (no output module)", so none is missing (03 S119).
 //!
 //! The registry (the module files, the claims) and the module store's folder lookup are the
 //! [`ModuleRegistry`] port: the app implements it over `gremlin_core::modules` and the store
@@ -36,6 +37,11 @@ pub trait ModuleRegistry: Send + Sync {
     fn device_dir(&self, name: &str, guid: &str) -> PathBuf;
     /// `output.vjoy_modules()`: the vJoy output modules by vJoy number, read fresh.
     fn vjoy_modules(&self) -> Result<Vec<(u32, Module)>, String>;
+    /// The vJoy devices the device list has, (vJoy number, device id), also those with no
+    /// output module (03 S119). Default: none, so only the modules show.
+    fn listed_vjoy(&self) -> Vec<(u32, String)> {
+        Vec::new()
+    }
     /// Whether the module's device is plugged in (its bound id or folder id is in the live
     /// device list); a module with no id (Keyboard, OSC) is built in and counts as plugged in.
     fn connected(&self, module: &Module) -> bool;
@@ -43,6 +49,26 @@ pub trait ModuleRegistry: Send + Sync {
 
 /// What a list row's name ends in when its device is not plugged in (D-OFFLINE-EDIT).
 const NOT_CONNECTED: &str = " (Not connected)";
+
+/// What a vJoy device with no output module is called in the list (03 S119).
+pub fn no_module_name(vjoy_id: u32) -> String {
+    format!("vJoy {vjoy_id} (no output module)")
+}
+
+/// The list's stand-in for a vJoy with no output module: no folder, so the mapper knows to make
+/// the module when a run needs it ([`Module::dir`] empty).
+fn no_module(vjoy_id: u32, guid: &str) -> Module {
+    Module {
+        slug: format!("vjoy-{vjoy_id}-no-module"),
+        dir: PathBuf::new(),
+        name: no_module_name(vjoy_id),
+        bound_guid: guid.to_owned(),
+        direction: gremlin_core::modules::Direction::Dest,
+        claim: gremlin_core::modules::Claim::default(),
+        calibration: std::collections::BTreeMap::new(),
+        folder_id: String::new(),
+    }
+}
 
 /// One module as `_row` makes it, with the fields the lists and the collapse use.
 struct Row {
@@ -187,12 +213,18 @@ impl RustAutoMappingBackend {
     }
 
     /// `auto_mapping_tool.output_modules()` with the whole module: the vJoy output modules by
-    /// vJoy number.
+    /// vJoy number, and a stand-in (empty [`Module::dir`]) for each listed vJoy with none
+    /// (03 S119).
     ///
     /// # Errors
     /// The text of the exception the output module's read raised.
     pub fn output_module_rows(&self) -> Result<Vec<(u32, Module)>, String> {
         let mut found = self.registry.vjoy_modules()?;
+        for (id, guid) in self.registry.listed_vjoy() {
+            if id != 0 && !found.iter().any(|(have, _)| *have == id) {
+                found.push((id, no_module(id, &guid)));
+            }
+        }
         found.sort_by_key(|(id, _)| *id);
         Ok(found)
     }
@@ -229,9 +261,8 @@ impl AutoMappingBackend for RustAutoMappingBackend {
                     .collect())
             }
             Kind::Output => {
-                let mut found = self.registry.vjoy_modules()?;
-                found.sort_by_key(|(id, _)| *id);
-                Ok(found
+                Ok(self
+                    .output_module_rows()?
                     .iter()
                     .map(|(id, module)| raw_of(&row_of(module, *id)))
                     .collect())

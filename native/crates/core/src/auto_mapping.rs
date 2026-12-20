@@ -9,6 +9,10 @@
 //! profile (the module lists, the vJoy driver, the output module's file, the plugged-in
 //! devices, the first vJoy output a new action takes) is the [`MapperWorld`] port.
 //!
+//! One run is one History group entry (08 S97, S140): [`generate_recorded`] also gives the
+//! [`RunRecord`] (every input the run touched, as it was before and after) that the app
+//! writes as that entry; the claims it adds are the output module store's own entries.
+//!
 //! Edits go through the profile's own edit lock (04 S49): while a Run is going nothing is
 //! changed and [`generate`] returns the lock's error.
 
@@ -19,13 +23,11 @@ use crate::action_write::property_node;
 use crate::event::InputType;
 use crate::modules::{Claim, Kind};
 use crate::profile_model::{
-    normalize_uuid, CreateEnv, InputKey, ItemRef, ProfileModel, VjoyInput, EDIT_REFUSED_TEXT,
+    normalize_uuid, CreateEnv, InputKey, InputSnapshot, ItemRef, ProfileModel, VjoyInput,
+    EDIT_REFUSED_TEXT,
 };
 use crate::profile_xml::{Element, Node};
 
-/// After Create 1:1 Actions changed the open profile (08 S97).
-pub const NOT_SAVED_NOTE: &str = "The new actions are in the open profile and not saved yet. \
-Use File › Save Profile to keep them, or load the profile again to undo.";
 const NOT_CLAIMED: &str = "not claimed by the output module";
 const USED: &str = "already used by another input in this mode";
 
@@ -67,6 +69,14 @@ pub struct DestRow {
     pub claim: Claim,
 }
 
+impl DestRow {
+    /// False for a vJoy device that has no output module yet (03 S119): the row only names
+    /// the device and the world makes the module when a run needs it.
+    pub fn has_module(&self) -> bool {
+        !self.path.as_os_str().is_empty()
+    }
+}
+
 /// What the vJoy driver gives a device (`output.vjoy_driver_ids`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Limits {
@@ -89,6 +99,11 @@ pub trait MapperWorld {
     /// `merge_claim_into_output`'s write: puts `merged` into the output module's file as it is
     /// now. False when it was not written (damaged, or a write error).
     fn write_claim(&self, dest: &DestRow, merged: &Claim) -> bool;
+    /// Makes the output module of a vJoy that has none (03 S119) and gives its row (its claim
+    /// empty); `None` when it could not be made.
+    fn make_output_module(&self, _dest: &DestRow) -> Option<DestRow> {
+        None
+    }
     /// What a new action of this behaviour reads of the program (`ProfileHost::create_env`).
     fn create_env(&self, behavior: InputType) -> CreateEnv;
 }
@@ -217,12 +232,21 @@ fn set_property(action: &mut Element, name: &str, xml_type: &str, text: &str) {
 struct Run {
     created: usize,
     retained: usize,
-    /// Overwrite removed actions, even where none could be made after.
-    removed_actions: bool,
+    /// Each input the run touched, as it was before (first touch), in the order touched.
+    touched: Vec<(InputKey, Option<InputSnapshot>)>,
     skipped: BTreeMap<(String, String, String), Vec<u32>>,
 }
 
 impl Run {
+    /// Keeps what `key` holds now, before the run changes it (once per input).
+    fn touch(&mut self, model: &ProfileModel, key: &InputKey) {
+        if self.touched.iter().any(|(k, _)| k == key) {
+            return;
+        }
+        self.touched
+            .push((key.clone(), model.input_snapshot_keeping_empty(key)));
+    }
+
     fn skip(&mut self, dest: &DestRow, kind: &str, reason: &str, hid: u32) {
         let name = if dest.name.is_empty() {
             format!("vJoy {}", dest.vjoy_id)
@@ -265,13 +289,6 @@ impl Run {
             options.mode
         )]
     }
-
-    fn not_saved_note(&self) -> Vec<String> {
-        if self.created == 0 && !self.removed_actions {
-            return Vec::new();
-        }
-        vec![NOT_SAVED_NOTE.to_owned()]
-    }
 }
 
 /// `_create_new_mapping`: a Map to vJoy action on the input, in its own library (GL-102). False:
@@ -300,6 +317,35 @@ fn create_mapping(
     model.insert_action(&root, "actions", None, &action).is_ok()
 }
 
+/// One input a run touched, as it was before and after (None: not in the profile).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TouchedInput {
+    pub key: InputKey,
+    pub before: Option<InputSnapshot>,
+    pub after: Option<InputSnapshot>,
+}
+
+/// What one run changed (08 S140): written by the app as one History group entry.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct RunRecord {
+    pub mode: String,
+    /// Actions made.
+    pub created: usize,
+    /// The inputs the run changed (an input left as it was is not here).
+    pub inputs: Vec<TouchedInput>,
+}
+
+impl RunRecord {
+    /// The group entry's title (08 S140).
+    pub fn title(&self) -> String {
+        let actions = if self.created == 1 { "action" } else { "actions" };
+        format!(
+            "Auto Mapping Tool: made {} {actions} in {}",
+            self.created, self.mode
+        )
+    }
+}
+
 /// `generate_module_mappings`: the result line the dialog shows. `Err` is the edit lock's text
 /// while a Run is going (nothing is changed).
 ///
@@ -312,6 +358,20 @@ pub fn generate(
     dest_slugs: &[String],
     options: &Options,
 ) -> Result<String, String> {
+    generate_recorded(model, world, source_slugs, dest_slugs, options).map(|(line, _)| line)
+}
+
+/// [`generate`] with what the run changed (08 S97, S140), for the History group entry.
+///
+/// # Errors
+/// The profile is running (04 S49).
+pub fn generate_recorded(
+    model: &mut ProfileModel,
+    world: &dyn MapperWorld,
+    source_slugs: &[String],
+    dest_slugs: &[String],
+    options: &Options,
+) -> Result<(String, RunRecord), String> {
     let sources: Vec<SourceRow> = world
         .input_modules()
         .into_iter()
@@ -323,10 +383,10 @@ pub fn generate(
         .filter(|row| dest_slugs.contains(&row.slug))
         .collect();
     if sources.is_empty() {
-        return Ok("No input module selected".to_owned());
+        return Ok(("No input module selected".to_owned(), RunRecord::default()));
     }
     if dests.is_empty() {
-        return Ok("No output module selected".to_owned());
+        return Ok(("No output module selected".to_owned(), RunRecord::default()));
     }
     if model.refuse_edit() {
         return Err(EDIT_REFUSED_TEXT.to_owned());
@@ -378,6 +438,26 @@ pub fn generate(
             }
             continue;
         };
+        // 03 S119: a vJoy with no output module gets its module first; the claims "Also claim
+        // the matching outputs" adds then go into it.
+        if !dests[dest_at].has_module() {
+            match world.make_output_module(&dests[dest_at]) {
+                Some(made) => dests[dest_at] = made,
+                None => {
+                    let none = format!("vJoy {vjoy_id} has no output module and one could not be made");
+                    for (kind, name) in [
+                        (Kind::Axis, "axis"),
+                        (Kind::Button, "button"),
+                        (Kind::Hat, "hat"),
+                    ] {
+                        for hid in source.claim.ids(kind) {
+                            run.skip(&dests[dest_at], name, &none, hid);
+                        }
+                    }
+                    continue;
+                }
+            }
+        }
         if options.claim_outputs {
             let merged = merged_claim(&dests[dest_at].claim, &source.claim);
             if world.write_claim(&dests[dest_at], &merged) {
@@ -408,6 +488,7 @@ pub fn generate(
                     continue;
                 }
                 let key = InputKey::new(&device, input_type, i64::from(hid), &options.mode);
+                run.touch(model, &key);
                 let existing = model.get_or_create_input(&key).bindings.len();
                 let target = VjoyInput {
                     vjoy_id: i64::from(vjoy_id),
@@ -420,9 +501,6 @@ pub fn generate(
                         .input(&key)
                         .map(|i| i.bindings.iter().map(|b| b.root_action.clone()).collect())
                         .unwrap_or_default();
-                    if existing > 0 {
-                        run.removed_actions = true;
-                    }
                     for index in (0..existing).rev() {
                         let _ = model.remove_binding(&key, index);
                     }
@@ -448,7 +526,23 @@ pub fn generate(
             }
         }
     }
-    Ok(report(&run, &unpaired, options))
+    let record = RunRecord {
+        mode: options.mode.clone(),
+        created: run.created,
+        inputs: run
+            .touched
+            .iter()
+            .filter_map(|(key, before)| {
+                let after = model.input_snapshot_keeping_empty(key);
+                (after != *before).then(|| TouchedInput {
+                    key: key.clone(),
+                    before: before.clone(),
+                    after,
+                })
+            })
+            .collect(),
+    };
+    Ok((report(&run, &unpaired, options), record))
 }
 
 /// The result line: the first part, what was skipped, the outputs left out and the note.
@@ -486,7 +580,6 @@ fn report(run: &Run, unpaired: &[String], options: &Options) -> String {
         .into_iter()
         .chain(run.skipped_report())
         .chain(left_out)
-        .chain(run.not_saved_note())
         .collect::<Vec<_>>()
         .join(" ")
 }

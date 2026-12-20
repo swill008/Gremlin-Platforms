@@ -401,3 +401,85 @@ fn the_inputs_the_api_changed_are_marked_by_api_whoever_saves() {
         ]
     );
 }
+
+/// 08 S97, S140: an Auto Mapping Tool run is one group entry holding each input it changed
+/// (both Restores offered), and the next save of the profile writes only its "Saved" entry for
+/// those inputs, not a second entry per input. Fails on the old code: `record_run`,
+/// `set_group_title` and the run marks do not exist, and a save wrote one entry per input.
+#[test]
+fn an_auto_mapping_run_is_one_group_entry_and_the_save_does_not_repeat_it() {
+    const DEVICE: &str = "11111111-1111-4111-8111-111111111111";
+    let input = |id: u32| {
+        format!(
+            "<input><device-id>{DEVICE}</device-id><input-type>button</input-type>\
+             <input-id>{id}</input-id><mode>Default</mode></input>"
+        )
+    };
+    let after = format!(
+        "<profile><inputs>{}{}</inputs></profile>",
+        input(3),
+        input(5)
+    );
+    let files = Arc::new(Files::default());
+    let history = History::new(
+        Box::new(SharedFiles(Arc::clone(&files))),
+        Arc::new(Host),
+        Arc::new(VirtualClock::starting_now()),
+    );
+    let rule = |_: &str, _: &str| "Stick".to_owned();
+    let snap = |id: u32| InputSnapshot {
+        input: input(id),
+        actions: vec!["<action/>".to_owned()],
+    };
+    let run: Vec<RunInput> = [3, 5]
+        .into_iter()
+        .map(|id| RunInput {
+            device_id: DEVICE.to_uppercase(),
+            input_type: "button".into(),
+            input_id: id.to_string(),
+            mode: "Default".into(),
+            before: None,
+            after: Some(snap(id)),
+        })
+        .collect();
+    let token = history.begin_group("", "profile", None);
+    record_run(&history, "C:/p/one.xml", "one.xml", &run, &rule);
+    history.set_group_title(&token, "Auto Mapping Tool: made 2 actions in Default");
+    history.end_group(&token);
+    history.flush();
+    record_save(
+        &history,
+        "C:/p/one.xml",
+        "one.xml",
+        Some("<profile><inputs/></profile>"),
+        &after,
+        &rule,
+        &[],
+    );
+    let text = files
+        .read_area("profile")
+        .map(|d| String::from_utf8(d).unwrap())
+        .unwrap_or_default();
+    let entries: Vec<(String, String, usize)> = text
+        .lines()
+        .map(|line| {
+            let entry = crate::pyjson::parse(line).expect("line");
+            (
+                entry["title"].as_str().unwrap().to_owned(),
+                entry["kind"].as_str().unwrap().to_owned(),
+                entry["subject"]["parts"].as_array().map_or(0, Vec::len),
+            )
+        })
+        .collect();
+    assert_eq!(
+        entries,
+        [
+            (
+                "Auto Mapping Tool: made 2 actions in Default".to_owned(),
+                "group".to_owned(),
+                2
+            ),
+            ("Saved one.xml".to_owned(), "profile".to_owned(), 0),
+        ]
+    );
+}

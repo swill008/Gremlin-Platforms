@@ -257,7 +257,7 @@ ApplicationWindow {
                         text: "Overwrite used inputs is on. This removes every action already on the selected "
                             + "inputs in that mode, macros included, and replaces them "
                             + "with new ones.",
-                        note: "Nothing is saved yet. To undo this, reload the profile without saving.",
+                        note: "To undo this, open History and use Restore to before this change on the Auto Mapping Tool entry.",
                         action: "Replace Actions",
                         onAccept: function() {
                             _mapper._question = null

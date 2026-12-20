@@ -244,3 +244,62 @@ fn a_notice_sent_from_a_worker_thread_reaches_the_lists_on_the_main_thread() {
     assert_eq!(main.run_pending(), 1);
     assert_eq!(sink.0.load(Ordering::SeqCst), 1);
 }
+
+/// The fake with the driver's listed vJoy devices (03 S119).
+struct WithListed(FakeRegistry, Vec<(u32, String)>);
+
+impl ModuleRegistry for WithListed {
+    fn inputs(&self) -> Result<Vec<Module>, String> {
+        self.0.inputs()
+    }
+    fn device_dir(&self, name: &str, guid: &str) -> PathBuf {
+        self.0.device_dir(name, guid)
+    }
+    fn vjoy_modules(&self) -> Result<Vec<(u32, Module)>, String> {
+        self.0.vjoy_modules()
+    }
+    fn listed_vjoy(&self) -> Vec<(u32, String)> {
+        self.1.clone()
+    }
+    fn connected(&self, module: &Module) -> bool {
+        self.0.connected(module)
+    }
+}
+
+/// 03 S119: the output list shows every vJoy device the driver lists; one with no output
+/// module reads "vJoy 1 (no output module)" and its row has no folder (the mapper makes the
+/// module when a run needs it). Fails on the old code: only vJoy devices that had a module
+/// file were listed, so vJoy 1 was missing.
+#[test]
+fn the_output_list_has_every_vjoy_also_one_with_no_module() {
+    let vjoy2 = Module {
+        slug: "vjoy-device-2".into(),
+        dir: PathBuf::from("M/vjoy-device-2"),
+        name: "vJoy Device 2".into(),
+        bound_guid: "g2".into(),
+        direction: Direction::Dest,
+        claim: Claim::default(),
+        calibration: BTreeMap::new(),
+        folder_id: String::new(),
+    };
+    let registry = WithListed(
+        FakeRegistry {
+            inputs: Ok(Vec::new()),
+            own: BTreeMap::new(),
+            vjoy: Ok(vec![(2, vjoy2)]),
+            gone: Vec::new(),
+        },
+        vec![(1, "g1".to_owned()), (2, "g2".to_owned())],
+    );
+    let backend = RustAutoMappingBackend::new(Arc::new(registry));
+    let names: Vec<String> = backend
+        .modules(Kind::Output)
+        .unwrap()
+        .into_iter()
+        .map(|row| row.name)
+        .collect();
+    assert_eq!(names, ["vJoy 1 (no output module)", "vJoy Device 2"]);
+    let rows = backend.output_module_rows().unwrap();
+    assert!(rows[0].1.dir.as_os_str().is_empty(), "vJoy 1 has no folder");
+    assert!(!rows[1].1.dir.as_os_str().is_empty());
+}

@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use gremlin_actions::validity::rules;
 use gremlin_core::auto_mapping::{
-    generate, DestRow, Limits, MapperWorld, Options, SourceRow, NOT_SAVED_NOTE,
+    generate, generate_recorded, DestRow, Limits, MapperWorld, Options, SourceRow,
 };
 use gremlin_core::event::InputType;
 use gremlin_core::modules::Claim;
@@ -26,6 +26,9 @@ use gremlin_core::profile_model::{
 use gremlin_core::profile_xml::{Element, Node};
 use serde_json::Value;
 
+/// Python's closing note; 08 S97 (D-08-AUTOMAP-ONE-STEP) drops it from the Rust result line.
+const PYTHON_NOT_SAVED_NOTE: &str = " The new actions are in the open profile and not saved yet. \
+Use File › Save Profile to keep them, or load the profile again to undo.";
 const GOLDEN: &str = include_str!("testdata/auto_mapping.json");
 const EMPTY: &str = "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode>\
      <macro-default-delay>0.05</macro-default-delay></settings>\
@@ -311,7 +314,8 @@ fn the_mapper_matches_the_python_mapper_case_by_case() {
             .as_str()
             .unwrap()
             .replace("Made 1 actions", "Made 1 action")
-            .replace("1 inputs kept their actions", "1 input kept its actions");
+            .replace("1 inputs kept their actions", "1 input kept its actions")
+            .replace(PYTHON_NOT_SAVED_NOTE, "");
         assert_eq!(report, python_line, "{name}: the result line");
         // The actions made: those now sending that were not before (an overwritten one that is
         // made again is in both).
@@ -349,14 +353,6 @@ fn the_mapper_matches_the_python_mapper_case_by_case() {
             expected["written"],
             "{name}: the claims written"
         );
-        assert_eq!(
-            report.contains(NOT_SAVED_NOTE),
-            expected["report"]
-                .as_str()
-                .unwrap()
-                .contains(NOT_SAVED_NOTE),
-            "{name}: the not-saved note"
-        );
     }
 }
 
@@ -382,4 +378,96 @@ fn a_running_profile_is_not_changed() {
     assert_eq!(answer, Err(EDIT_REFUSED_TEXT.to_owned()));
     assert_eq!(model.inputs().count(), 0, "no input was made");
     assert!(world.written.borrow().is_empty(), "no claim was written");
+}
+
+/// A world whose vJoy outputs have no output module yet; the module is made when a run needs it.
+struct Bare<'a> {
+    inner: &'a World,
+    made: RefCell<Vec<u32>>,
+}
+
+impl MapperWorld for Bare<'_> {
+    fn input_modules(&self) -> Vec<SourceRow> {
+        self.inner.input_modules()
+    }
+    fn output_modules(&self) -> Vec<DestRow> {
+        self.inner
+            .output_modules()
+            .into_iter()
+            .map(|d| DestRow {
+                path: std::path::PathBuf::new(),
+                claim: Claim::default(),
+                ..d
+            })
+            .collect()
+    }
+    fn devices_in_folder(&self, dir: &Path) -> Vec<String> {
+        self.inner.devices_in_folder(dir)
+    }
+    fn vjoy_limits(&self, vjoy_id: u32) -> Option<Limits> {
+        self.inner.vjoy_limits(vjoy_id)
+    }
+    fn write_claim(&self, dest: &DestRow, merged: &Claim) -> bool {
+        assert!(dest.has_module(), "a claim goes only into a made module");
+        self.inner.write_claim(dest, merged)
+    }
+    fn make_output_module(&self, dest: &DestRow) -> Option<DestRow> {
+        self.made.borrow_mut().push(dest.vjoy_id);
+        Some(DestRow {
+            path: format!("M/{}/module.json", dest.slug).into(),
+            ..dest.clone()
+        })
+    }
+    fn create_env(&self, behavior: InputType) -> CreateEnv {
+        self.inner.create_env(behavior)
+    }
+}
+
+/// 03 S119 / 08 S140: generating onto a vJoy with no output module makes the module first,
+/// puts the claims "Also claim the matching outputs" adds into it, and the run's record holds
+/// every input it made, before (none) and after. Fails on the old code: no `has_module`, no
+/// `make_output_module`, no `generate_recorded`.
+#[test]
+fn a_vjoy_with_no_module_gets_its_module_and_the_run_is_recorded() {
+    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    let case = golden["cases"][0].clone();
+    let world = World {
+        case: case.clone(),
+        written: RefCell::new(Vec::new()),
+    };
+    let bare = Bare {
+        inner: &world,
+        made: RefCell::new(Vec::new()),
+    };
+    let mut model = new_model();
+    let options = Options {
+        claim_outputs: true,
+        ..options_of(&case)
+    };
+    let (line, record) = generate_recorded(
+        &mut model,
+        &bare,
+        &slugs(&case["select"][0]),
+        &slugs(&case["select"][1]),
+        &options,
+    )
+    .unwrap();
+    assert!(!bare.made.borrow().is_empty(), "the module was made first");
+    assert!(!world.written.borrow().is_empty(), "the claims went into it");
+    assert!(record.created > 0, "{line}");
+    assert_eq!(record.inputs.len(), record.created);
+    assert!(record
+        .inputs
+        .iter()
+        .all(|t| t.before.is_none() && t.after.is_some()));
+    assert_eq!(
+        record.title(),
+        format!(
+            "Auto Mapping Tool: made {} {} in {}",
+            record.created,
+            if record.created == 1 { "action" } else { "actions" },
+            options.mode
+        )
+    );
+    assert!(!line.contains("not saved yet"), "{line}");
 }

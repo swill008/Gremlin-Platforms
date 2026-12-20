@@ -351,6 +351,15 @@ impl ModuleRegistry for AppModules {
         Ok((self.vjoy_modules)())
     }
 
+    /// The vJoy devices of the live device list (03 S119).
+    fn listed_vjoy(&self) -> Vec<(u32, String)> {
+        (self.context)()
+            .vjoys
+            .into_iter()
+            .map(|d| (d.vjoy_id, d.guid))
+            .collect()
+    }
+
     /// The module's id (bound or folder) is in the live device list; no id: built in.
     fn connected(&self, module: &Module) -> bool {
         let keys: Vec<String> = [&module.bound_guid, &module.folder_id]

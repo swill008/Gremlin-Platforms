@@ -7,13 +7,15 @@
 //! Tools dialog's `run_mapper` calls ([`MapperSlot`], filled once the runtime is up).
 
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use gremlin_core::auto_mapping::{self, DestRow, Limits, MapperWorld, Options, SourceRow};
 use gremlin_core::event::InputType;
 use gremlin_core::modules::{Claim, Kind, Module, MODULE_FILE};
-use gremlin_core::owners::ModuleStoreOwner;
+use gremlin_core::history::History;
+use gremlin_core::history_profile::{record_run, RunInput};
+use gremlin_core::owners::{Doc, ModuleStoreOwner};
 use gremlin_core::profile_model::CreateEnv;
 use gremlin_core::pytext;
 use gremlin_core::sync::lock;
@@ -174,14 +176,57 @@ impl MapperWorld for AppMapperWorld {
             Vec::new()
         });
         rows.into_iter()
-            .map(|(vjoy_id, m)| DestRow {
-                path: m.dir.join(MODULE_FILE),
-                slug: m.slug,
-                name: m.name,
-                vjoy_id,
-                claim: m.claim,
+            .map(|(vjoy_id, m)| {
+                // A vJoy with no output module has no folder (03 S119): no file, no name.
+                let made = !m.dir.as_os_str().is_empty();
+                DestRow {
+                    path: if made {
+                        m.dir.join(MODULE_FILE)
+                    } else {
+                        PathBuf::new()
+                    },
+                    slug: m.slug,
+                    name: if made { m.name } else { String::new() },
+                    vjoy_id,
+                    claim: m.claim,
+                }
             })
             .collect()
+    }
+
+    /// 03 S119: the output module of a listed vJoy that has none, made as the Xbox pads' are
+    /// (its folder, then `device`, `direction` and the bound id).
+    fn make_output_module(&self, dest: &DestRow) -> Option<DestRow> {
+        let guid = self
+            .registry
+            .listed_vjoy()
+            .into_iter()
+            .find(|(id, _)| *id == dest.vjoy_id)
+            .map(|(_, guid)| guid)?;
+        let name = format!("vJoy Device {}", dest.vjoy_id);
+        let dir = self.store.ensure_device_dir(&name, &guid).ok()?;
+        let path = dir.join(MODULE_FILE);
+        let mut made = |doc: &mut Doc| {
+            doc.entry("kind")
+                .or_insert_with(|| "control.hardware".into());
+            doc.insert("device".to_owned(), name.clone().into());
+            doc.insert("direction".to_owned(), "dest".into());
+            doc.insert("boundGuidLocal".to_owned(), guid.clone().into());
+            true
+        };
+        let written = self
+            .store
+            .update_path(&path, &mut made, "Auto Mapping Tool", true);
+        matches!(written, Ok(true)).then(|| DestRow {
+            slug: dir
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            name,
+            path,
+            vjoy_id: dest.vjoy_id,
+            claim: Claim::default(),
+        })
     }
 
     /// The plugged-in devices whose own folder is `dir` (`store.device_dir(name, guid)`).
@@ -248,11 +293,50 @@ fn claim_json(claim: &Claim) -> Value {
 pub(crate) struct AppMapper {
     profile: Arc<ProfileHost>,
     world: AppMapperWorld,
+    /// Where a run is recorded as one group entry (08 S97, S140); none: not recorded.
+    history: Option<Arc<History>>,
 }
 
 impl AppMapper {
     pub(crate) fn new(profile: Arc<ProfileHost>, world: AppMapperWorld) -> Self {
-        Self { profile, world }
+        Self {
+            profile,
+            world,
+            history: None,
+        }
+    }
+
+    pub(crate) fn with_history(mut self, history: Option<Arc<History>>) -> Self {
+        self.history = history;
+        self
+    }
+
+    /// The run's inputs as the parts of the open group (08 S140): each input as it was before
+    /// and after, so Restore to before and to after put them back into the open profile.
+    fn record(&self, history: &History, record: &auto_mapping::RunRecord) {
+        let path = self
+            .profile
+            .profile_path()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let file_name = Path::new(&path)
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let inputs: Vec<RunInput> = record
+            .inputs
+            .iter()
+            .map(|t| RunInput {
+                device_id: t.key.device_id.clone(),
+                input_type: t.key.input_type.name().to_owned(),
+                input_id: t.key.input_id.to_string(),
+                mode: t.key.mode.clone(),
+                before: t.before.clone(),
+                after: t.after.clone(),
+            })
+            .collect();
+        let names = |id: &str, held: &str| self.profile.device_name(id, held);
+        record_run(history, &path, &file_name, &inputs, &names);
     }
 }
 
@@ -263,8 +347,24 @@ impl MapperPort for AppMapper {
         dests: &[String],
         options: &Options,
     ) -> Result<String, String> {
-        self.profile
-            .with_open(|model| auto_mapping::generate(model, &self.world, sources, dests, options))
+        let Some(history) = &self.history else {
+            return self.profile.with_open(|model| {
+                auto_mapping::generate(model, &self.world, sources, dests, options)
+            });
+        };
+        // One run is one History group entry (08 S140): the claims the output module store
+        // writes and the inputs recorded below are its parts. Titled once the count is known.
+        let token = history.begin_group("Auto Mapping Tool", "profile", None);
+        let outcome = self.profile.with_open(|model| {
+            auto_mapping::generate_recorded(model, &self.world, sources, dests, options)
+        });
+        let answer = outcome.map(|(line, record)| {
+            self.record(history, &record);
+            history.set_group_title(&token, &record.title());
+            line
+        });
+        history.end_group(&token);
+        answer
     }
 }
 
@@ -274,6 +374,8 @@ pub(crate) struct MapperInputs {
     pub registry: Arc<dyn ModuleRegistry>,
     pub store: Arc<dyn ModuleStoreOwner>,
     pub facts: Arc<dyn MapperFacts>,
+    /// Where a run is recorded (None: not).
+    pub history: Option<Arc<History>>,
 }
 
 /// Fills the program's slot: the Tools dialog's Create 1:1 Actions maps in the open profile.
@@ -283,6 +385,7 @@ pub(crate) fn install_program(inputs: MapperInputs) {
         registry,
         store,
         facts,
+        history,
     } = inputs;
     let for_env = Arc::clone(&profile);
     let create_env: Arc<dyn Fn(InputType) -> CreateEnv + Send + Sync> =
@@ -303,7 +406,9 @@ pub(crate) fn install_program(inputs: MapperInputs) {
         facts,
         create_env,
     };
-    program_slot().install(Arc::new(AppMapper::new(profile, world)));
+    program_slot().install(Arc::new(
+        AppMapper::new(profile, world).with_history(history),
+    ));
 }
 
 fn claim_world_slot() -> &'static Mutex<Option<Arc<AppMapperWorld>>> {

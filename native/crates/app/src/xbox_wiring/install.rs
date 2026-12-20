@@ -129,6 +129,7 @@ pub(crate) fn install_program(
         )) as Arc<dyn ModuleRegistry>,
         store: Arc::clone(store) as Arc<dyn ModuleStoreOwner>,
         facts: Arc::new(ProgramFacts::new(engine, runtime.devices().cloned())),
+        history: Some(Arc::clone(&history.history)),
     });
     Some(install(XboxInputs {
         profile,
