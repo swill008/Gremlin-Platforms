@@ -562,6 +562,8 @@ fn device_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallErro
     if done["ok"] != json!(true) {
         return Err(refused_by(&done));
     }
+    // The import changed the open profile outside the API journal: its steps no longer apply.
+    super::data_calls::forget_api_steps();
     let mut out = done.as_object().cloned().unwrap_or_default();
     out.insert("applied".into(), json!(true));
     out.insert(

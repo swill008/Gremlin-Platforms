@@ -255,7 +255,6 @@ mod tests {
     use gremlin_core::clock::{Clock, SystemClock};
     use gremlin_core::event::{InputType, InputValue};
     use gremlin_drivers::abi::XusbReport;
-    use gremlin_drivers::xbox_output::XboxOutput;
 
     fn api(engine: &Arc<Engine>) -> Arc<ControlApi> {
         let api = ControlApi::new(Arc::new(SystemClock) as Arc<dyn Clock>, || true, "test");
