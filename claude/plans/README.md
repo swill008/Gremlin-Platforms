@@ -60,7 +60,7 @@
 | `2026-12-18-edit-unplugged-devices-plan.md` | BUILT 2026-12-18 (D-OFFLINE-EDIT), in 2.0.6: audit and plan for editing a device's bindings, ticks and map while it isn't plugged in |
 | `2026-12-18-sharing-devices/` | APPROVED 2026-12-18 (D-SHARE-DEVICES), built the same day, in 2.0.6: PLAN.md (the user's answers), CONTRACT.md (who owns which files, rules for the agents) and the eight pictures of the approved screens |
 | `handover-2026-12-18-sharing-devices.md` | Handover after a compaction: where editing unplugged devices, sharing devices and the 2.0.6 release stand |
-| `handover-2026-12-19-library-configurations.md` | Newest handover: Library configurations, where the work stopped and what is left |
+| `handover-2026-12-19-library-configurations.md` | Handover: Library configurations, where the work stopped and what is left |
 | `2026-12-19-library-configurations/` | BUILT 2026-12-19 (D-LIB-CONFIGS): PLAN.md (the user's answers), CONTRACT.md (data, signatures, who owns which files, rules for the agents) and the nine pictures of the approved look |
 | `sensitivity-on-cards-and-disconnected-cards.md` | Plan 2026-12-11, approved and built 2026-12-13 (D-NF2-BUILD; gaps closed after the user tried the installed build): Sensitivity… from the input module card (whole controller) and disconnected device cards with a show/hide filter; open questions 1-6, effort |
 | `steam-controller-design.md` | Design 2026-11-06 (not approved): Steam Controller (2026) as an input device. **Dropped 2026-12-11, not built** (user: the Steam Controller "will be a dropped feature"); kept as a record only |
@@ -106,6 +106,6 @@
 - `export-import-fixes-contract.md` — decisions, data shapes and file owners for the Export / Import Device fixes of 2026-12-17
 - `handover-2026-12-17-export-import.md` — how the Export / Import Device fixes were finished (done 2026-12-17)
 - `2026-12-17-copy-undo-names-plan.md` — the three faults left: the modes of Copy to Another Stick, Undo after Save Profile As, two sticks with one name; done 2026-12-17
-- `2026-12-19-program-plugins/` — study for to-do 205, plugins that read other programs' keybinds (Elite Dangerous first); design, spec, build contract and code study; step 1 built 2026-12-19 on branch plugins/base (not merged), step 2 waits for the in-game checks
-- `handover-2026-12-19-program-plugins.md` — where the program plugins stand and what comes next
-- `2026-12-19-control-api/` — control API additions, all approved as the next batch (not built)
+- `2026-12-19-program-plugins/` — study for to-do 205, plugins that read other programs' keybinds (Elite Dangerous first); design, spec, build contract and code study; step 1, step 2, Rebind in Elite and gripe lists 1 and 2 (`gripes/`, `gripes2/`) built 2026-12-19 on branch plugins/base (not merged into rust-port); the in-game checks (PLG-INGAME) are still to do
+- `handover-2026-12-19-program-plugins.md` — NEWEST handover: where the program plugins and the control API batches 1 and 2 stand and what comes next
+- `2026-12-19-control-api/` — control API batches 1 and 2 (page 13 S58-S113), BUILT and merged on plugins/base 2026-12-19 (D-CONTROL-API-1, D-CONTROL-API-2): PROPOSAL.md (the user's answers), CONTRACT-1.md and CONTRACT-2.md (who owns which files), the studies (`study-*.md`, `study2-*.md`) and the gap lists (`gaps-*.md`)

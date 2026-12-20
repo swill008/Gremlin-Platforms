@@ -19,7 +19,7 @@ Run by hand (it waits for an MCP client on stdin):
 
 ## Tools
 
-One tool per API call. Each returns the call's result as JSON text.
+One tool per API call (127 tools, counted by `@_tool` in `server.py`). Each returns the call's result as JSON text.
 
 | Tool | API call | Arguments |
 |---|---|---|
@@ -42,7 +42,7 @@ One tool per API call. Each returns the call's result as JSON text.
 | gremlin_window_open | window.open | id |
 | gremlin_window_close | window.close | window |
 | gremlin_window_read | window.read | window, details (optional) |
-| gremlin_window_screenshot | window.screenshot | window, path (made absolute) |
+| gremlin_window_screenshot | window.screenshot | window, path (made absolute), item (optional) |
 | gremlin_window_press | window.press | window, button |
 | gremlin_window_type | window.type | window, field, text |
 | gremlin_window_key | window.key | window, keys, item (optional) |
@@ -166,5 +166,4 @@ every call that needs `confirm: true`); the guard
 `native/crates/app/tests/control_api_guard.rs` fails when one is missing. A
 call without its own tool is still reachable as `gremlin-ctl call <name>
 [json]`. Argument names follow the calls' own CallSpecs; the batch 2 rows were
-written from the batch 2 studies before the calls were merged and are rechecked
-at the merge.
+were rechecked against the real CallSpecs at the merge (2026-12-19).
