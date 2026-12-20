@@ -63,9 +63,7 @@ fn help_mark_is_the_only_question_mark() {
                     line.match_indices(lit)
                         .any(|(at, _)| line[..at].trim_end().ends_with(':'))
                 });
-            // DialogSearch.qml's "How to search" button opens a rich popup (prefix list built from
-            // the model) that a HelpMark's one-tip text cannot hold; kept until the user decides.
-            if draws_mark && name != "HelpMark.qml" && name != "DialogSearch.qml" {
+            if draws_mark && name != "HelpMark.qml" {
                 found.push(format!("{}: {}", file.display(), line.trim()));
             }
         }
@@ -303,7 +301,7 @@ fn press_popup_closes_on_escape_and_menu_uses_the_shared_one() {
         "CommandMenu must be the program's shared ContextMenu"
     );
     for row in [
-        "Bind Control",
+        "Map to Control",
         "Find uses",
         "Go to Binding",
         "Remove Binding",

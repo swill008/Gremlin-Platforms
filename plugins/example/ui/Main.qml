@@ -48,28 +48,47 @@ ApplicationWindow {
     Connections {
         target: plugin
         function onControlPressed(json) {
-            _root.pressed = JSON.parse(json)
+            var control = _root.parse(json)
+            if (control === null)
+                return
+            _root.pressed = control
             _root.binding = null
             _root.status = ""
         }
         function onPressRefused(text) { _root.status = text }
         function onAnswered(requestId, replyJson) {
-            var reply = JSON.parse(replyJson)
+            var reply = _root.parse(replyJson)
+            if (reply === null)
+                return
             if (requestId === _root._listId) {
-                if (reply.ok)
-                    _root.commands = reply.result.groups[0].commands
-                else
-                    _root.status = reply.error.text
+                if (reply.ok && reply.result && reply.result.groups && reply.result.groups.length > 0)
+                    _root.commands = reply.result.groups[0].commands || []
+                else if (!reply.ok)
+                    _root.status = _root.errorText(reply)
             } else if (requestId === _root._makeId) {
                 if (!reply.ok) {
-                    _root.status = reply.error.text
+                    _root.status = _root.errorText(reply)
                     return
                 }
                 _root.binding = reply.result
-                var preview = JSON.parse(plugin.previewBindings(JSON.stringify(reply.result)))
-                _root.status = preview.refused !== "" ? preview.refused : ""
+                var preview = _root.parse(plugin.previewBindings(JSON.stringify(reply.result)))
+                _root.status = preview !== null && preview.refused ? preview.refused : ""
             }
         }
+    }
+
+    // JSON text from the plugin or Gremlin as an object, or null (with a message) when it is not JSON.
+    function parse(text) {
+        try {
+            return JSON.parse(text)
+        } catch (e) {
+            _root.status = qsTr("The answer could not be read.")
+            return null
+        }
+    }
+
+    function errorText(reply) {
+        return reply.error && reply.error.text ? reply.error.text : qsTr("The plugin could not do that.")
     }
 
     function controlText(c) {
@@ -172,8 +191,9 @@ ApplicationWindow {
                     visible: _root.binding !== null
                     text: qsTr("Add")
                     onClicked: {
-                        var answer = JSON.parse(plugin.addBindings(JSON.stringify(_root.binding)))
-                        _root.status = answer.ok ? qsTr("Added.") : answer.refused
+                        var answer = _root.parse(plugin.addBindings(JSON.stringify(_root.binding)))
+                        if (answer !== null)
+                            _root.status = answer.ok ? qsTr("Added.") : (answer.refused || qsTr("Not added."))
                         _root.binding = null
                     }
                 }

@@ -497,6 +497,7 @@ ApplicationWindow {
                 anchors.fill: parent
                 anchors.margins: Style.dp(8)
                 clip: true
+                contentWidth: availableWidth
                 ColumnLayout {
                     id: _pluginsColumn
                     width: parent.width

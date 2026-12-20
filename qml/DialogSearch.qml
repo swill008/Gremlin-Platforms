@@ -291,7 +291,7 @@ ApplicationWindow {
         if (_rowMenu.visible) { _rowMenu.close(); return }
         if (_targetBox.visible) { _targetBox.close(); return }
         if (_openMessage.visible) { _openMessage.close(); return }
-        if (_help.visible) { _help.close(); return }
+        if (_helpButton.popupOpen) { _helpButton.closePopup(); return }
         if (_unreadablePopup.visible) { _unreadablePopup.close(); return }
         if (_suggest.visible) { _suggest.close(); _suggestDismissed = true; return }
         if (listening) { _model.stopListen(); return }
@@ -472,15 +472,11 @@ ApplicationWindow {
                 onToggled: { _model.regex = checked; checked = Qt.binding(() => !!_model.regex) }
                 ToolTip.text: "Regular expression"
             }
-            Button {
+            HelpMark {
                 id: _helpButton
                 objectName: "searchHelp"
-                text: "?"
-                focusPolicy: Qt.NoFocus
-                implicitWidth: Style.dp(32)
-                ToolTip.visible: hovered
-                ToolTip.text: "How to search"
-                onClicked: _help.visible ? _help.close() : _help.open()
+                text: "How to search"
+                richContent: _helpContent
             }
         }
 
@@ -897,17 +893,10 @@ ApplicationWindow {
         }
     }
 
-    // ? : prefixes, toggles and keys.
-    Popup {
-        id: _help
-        objectName: "searchHelpPopup"
-        parent: _helpButton
-        y: _helpButton.height + Style.dp(4)
-        x: _helpButton.width - width
-        width: Style.dp(440)
-        padding: Style.dp(12)
-        background: Rectangle { color: Style.menuBg; border.color: Style.menuLine; radius: Style.dp(4) }
-        contentItem: ColumnLayout {
+    // ? : prefixes, toggles and keys (the content of the "?" mark's popup).
+    Component {
+        id: _helpContent
+        ColumnLayout {
             spacing: Style.dp(6)
             Label {
                 Layout.fillWidth: true

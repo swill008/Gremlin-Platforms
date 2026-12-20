@@ -7,6 +7,11 @@
 // a guard test fails on any other.
 //
 //   HelpMark { text: "What this section is for and what to do." }
+//
+// A mark whose help is more than a tip (a list built from the model, say) gives `richContent`:
+// a click, Space or Enter then opens a popup with that content instead of the tip.
+//
+//   HelpMark { richContent: Component { Label { text: "..." } } }
 
 import QtQuick
 import QtQuick.Controls
@@ -18,11 +23,16 @@ Item {
 
     // One to three short sentences.
     property string text: ""
+    // A popup's content in place of the tip (see above), and its width.
+    property Component richContent: null
+    property real popupWidth: Style.dp(440)
+    readonly property bool popupOpen: _rich.visible
+    function closePopup() { _rich.close() }
 
     implicitWidth: Style.dp(18)
     implicitHeight: Style.dp(18)
     activeFocusOnTab: true
-    visible: text.length > 0
+    visible: text.length > 0 || richContent !== null
 
     Accessible.role: Accessible.Button
     Accessible.name: "Help"
@@ -30,9 +40,15 @@ Item {
 
     // Space or Enter pins the tip, so a keyboard user can read it without the pointer.
     property bool _pinned: false
-    Keys.onSpacePressed: _pinned = !_pinned
-    Keys.onReturnPressed: _pinned = !_pinned
-    Keys.onEnterPressed: _pinned = !_pinned
+    function _activate() {
+        if (richContent !== null)
+            _rich.visible ? _rich.close() : _rich.open()
+        else
+            _pinned = !_pinned
+    }
+    Keys.onSpacePressed: _activate()
+    Keys.onReturnPressed: _activate()
+    Keys.onEnterPressed: _activate()
     onActiveFocusChanged: if (!activeFocus) _pinned = false
 
     Rectangle {
@@ -54,6 +70,29 @@ Item {
     HoverHandler {
         id: _hover
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+    }
+
+    TapHandler {
+        enabled: _root.richContent !== null
+        onTapped: _root._activate()
+    }
+
+    Popup {
+        id: _rich
+        parent: _root
+        y: _root.height + Style.dp(4)
+        x: _root.width - width
+        width: _root.popupWidth
+        padding: Style.dp(12)
+        // A press on the mark itself is its own toggle, not "outside".
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+        background: Rectangle { color: Style.menuBg; border.color: Style.menuLine; radius: Style.dp(4) }
+        contentItem: Loader {
+            id: _content
+            sourceComponent: _root.richContent
+            // The content is as wide as the popup, so its labels wrap.
+            onLoaded: item.width = Qt.binding(() => _content.width)
+        }
     }
 
     ToolTip {

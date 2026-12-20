@@ -75,7 +75,7 @@ function topics() {
                 ])
                 + _good([
                     "<b>Elite's Bindings folder</b> is a setting of the plugin. It is the standard folder at first. <b>Folder found</b> sits on its row.",
-                    "<b>Open Folder</b> at the end of the <b>Elite's Bindings folder</b> row and the <b>Game folder</b> row opens that folder in Explorer. It is greyed out when the folder doesn't exist.",
+                    "<b>Open Folder</b> at the end of the <b>Elite's Bindings folder</b> row and the <b>Game folder</b> row opens that folder in Explorer. It is grayed out when the folder doesn't exist.",
                     "<b>Game folder</b> is where Elite is installed. Gremlin finds it in your Steam libraries, Epic and the Frontier launcher. A folder you type wins, and an empty box shows the folder it found in grey.",
                     "Each tab reads its own keybinds file. Elite's <b>StartPreset</b> file says which one.",
                     "The list is long, so only the rows you can see are drawn. The group headings stay while you scroll."
@@ -203,7 +203,8 @@ function topics() {
                     "<b>Snapshots</b>: a list of saved copies of Elite's keybinds files, with the date."
                 ])
                 + _good([
-                    "Gremlin takes a snapshot only when a keybinds file changes outside Gremlin. The last 30 are kept.",
+                    "Gremlin takes a snapshot only when a keybinds file changes outside Gremlin. A change counts only once the file is complete and stays the same for two checks in a row.",
+                    "The first copy Gremlin kept of each file is never removed. 30 copies are kept in all.",
                     "<b>Restore</b> keeps a backup first, and <b>Undo</b> puts things back.",
                     "The red number on the <b>Health</b> button counts bindings only. Plugin notices are not in it."
                 ]),
