@@ -50,7 +50,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 
 from . import pack_helpers as ph
 from . import wtools
-from .harness import POLL_S, WAIT_S, Item, Ui, has_text, named, texts
+from .harness import POLL_S, WAIT_S, Item, Ui, has_text, named, need, texts
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "native" / "crates" / "plugin_elite" / "tests" / "fixtures"
@@ -138,8 +138,8 @@ class Rig:
 
     def saved_profile(self) -> str:
         """The open profile saved, and its file read back."""
-        self.program.call("profile.save")
-        return self.profile.read_text(encoding="utf-8")
+        need(self.program, "profile.save")
+        return str(need(self.program, "profile.get", part="xml")["xml"])
 
 
 def wait_until(
@@ -751,21 +751,14 @@ def test_the_plugins_list_right_click_menu(rig: Rig) -> None:
     Failed on the old build: the list had no menu (objectName pluginMenu)."""
     open_plugins(rig)
     wtools.click(rig.ui, PLUGINS, "pluginRow_elite-dangerous", button="right")
-    items = rig.wait(
-        PLUGINS,
-        lambda i: bool(wtools.popup_texts(i)),
-        "the plugin's right-click menu",
-    )
-    shown = wtools.popup_texts(items)
+    rig.ui.wait_for(PLUGINS, stable=True)
+    shown = rig.ui.popup_texts()
     for want in ("Settings", "Open Plugin's Folder", "Remove\u2026"):
         assert want in shown, shown
     assert "Disable" in shown or "Enable" in shown, shown
     wtools.key(rig.ui, PLUGINS, "Escape")
-    rig.wait(
-        PLUGINS,
-        lambda i: not wtools.popup_texts(i),
-        "the menu closed",
-    )
+    rig.ui.wait_for(PLUGINS, stable=True)
+    assert not rig.ui.popups(), "the menu stayed open after Esc"
 
 
 def test_the_folder_chip_and_list_follow_what_the_read_found(rig: Rig) -> None:

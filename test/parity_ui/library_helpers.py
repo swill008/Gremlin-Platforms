@@ -12,17 +12,15 @@ strings below: if a test fails on a name, correct it here."""
 
 from __future__ import annotations
 
-import json
 import re
 import time
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import wtools
-from .harness import POLL_S, WAIT_S, Item, Ui
+from .harness import POLL_S, WAIT_S, Item, Ui, need
 
 LIBRARY = "Device Library"
 # What each pane button under More says (S80), to find it in the open menu.
@@ -41,15 +39,19 @@ EDITED = "edited since saved"
 SEPARATE = "A separate device"
 
 
-def library_path(program: Program) -> Path:
-    return program.home / "Gremlin Platforms" / "device library" / "library.json"
-
-
 def records(program: Program) -> list[dict[str, Any]]:
-    path = library_path(program)
-    if not path.is_file():
-        return []
-    return list(json.loads(path.read_text(encoding="utf-8-sig"))["devices"])
+    """The Library's device records, from `library.list` (not the file in the
+    data folder: the Rust port may store it another way). A setup's `name`
+    and a device's `active` setup are filled in from `title` and the setup's
+    `active` flag when the call words them so."""
+    devices = list(need(program, "library.list")["devices"])
+    for dev in devices:
+        for setup in dev.get("setups", []):
+            setup.setdefault("name", setup.get("title"))
+        if not isinstance(dev.get("active"), dict):
+            on = [s["key"] for s in dev.get("setups", []) if s.get("active")]
+            dev["active"] = {"setup": on[0]} if on else {}
+    return devices
 
 
 def norm_id(text: str) -> str:

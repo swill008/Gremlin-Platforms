@@ -24,7 +24,6 @@ claude/plans/rust-port-window-tests.md, section 5e.
 from __future__ import annotations
 
 import pathlib
-import time
 from collections.abc import Iterator
 
 import pytest
@@ -35,7 +34,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 
 from . import ssm_helpers as ss
 from . import wtools
-from .harness import Ui
+from .harness import Ui, need
 
 
 @pytest.fixture
@@ -71,7 +70,8 @@ def _fakes_only(ui: Ui) -> None:
 def test_tools_item_sits_in_the_bottom_group_and_opens_the_window(ui: Ui) -> None:
     main = ss.main_title(ui)
     wtools.click(ui, main, "Tools")
-    popup = wtools.popup_texts(wtools.read(ui, main))
+    ui.wait_for(main, text=ss.MENU_ITEM)
+    popup = ui.popup_texts()
     assert popup[-5:] == [
         "OSC Monitor",
         ss.MENU_ITEM,
@@ -259,9 +259,10 @@ def test_the_typed_waits_and_switches_carry_over_a_restart(
     ss.click(ui, "ssmOffOn")
     ss.click(ui, "ssmEnabled")
     ss.settle(ui, lambda s: s["enabled"] and s["off_wait_s"] == 420, "the settings")
-    # The settings file is written a second after the last change (the program is ended
-    # without a quit here, as a crash would end it).
-    time.sleep(1.5)
+    # The settings file is written a second after the last change; flush
+    # writes it now (the program is ended without a quit here, as a crash
+    # would end it).
+    need(program, "settings.flush")
     ss.restart(program)
     ui2 = Ui(program)
     assert ss.mode(ui2)["enabled"] is True and ss.mode(ui2)["off_wait_s"] == 420

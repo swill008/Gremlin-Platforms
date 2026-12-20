@@ -13,7 +13,6 @@ the card's outline colour or a folder's files stays in those files
 
 from __future__ import annotations
 
-import time
 from collections.abc import Iterator
 
 import pytest
@@ -25,7 +24,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import wtools
-from .harness import POLL_S, WAIT_S, Ui
+from .harness import Ui
 
 
 @pytest.fixture
@@ -52,10 +51,12 @@ def line_of(ui: Ui, program: Program) -> str:
 
 
 def wait_line(ui: Ui, program: Program, want: str) -> None:
-    deadline = time.monotonic() + WAIT_S
-    while line_of(ui, program) != want:
-        assert time.monotonic() < deadline, f"card line {line_of(ui, program)!r}"
-        time.sleep(POLL_S)
+    main = ch.main_title(program)
+    if want:
+        ui.wait_for(main, text=want)
+    else:
+        ui.idle()  # no line to wait for: the program's work is over, then read
+    assert line_of(ui, program) == want, f"card line {line_of(ui, program)!r}"
 
 
 def test_the_source_card_counts_bindings_it_cant_send_in_words(
@@ -83,10 +84,8 @@ def test_the_card_menu_has_export_and_import_device(
     wtools.key(ui, ch.main_title(program), "Esc")
     # No module file yet: nothing to export, an item that can't be used
     # isn't shown.
-    deadline = time.monotonic() + WAIT_S
-    while ch.popup(ui, program):
-        assert time.monotonic() < deadline, "menu stays open"
-        time.sleep(POLL_S)
+    ui.wait_for(ch.main_title(program), stable=True)
+    assert not ch.popup(ui, program), "menu stays open"
     ch.open_menu(ui, program, "Keyboard")
     ch.open_submenu(ui, program, "Device")
     unsaved = [str(i["text"]) for i in ch.popup(ui, program)]

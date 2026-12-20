@@ -20,6 +20,7 @@ import pytest
 from . import library_helpers as lh
 from . import pack_helpers as ph
 from . import wtools
+from .harness import idle, next_second
 from .library_helpers import LIBRARY, wait_until
 from .test_library_configurations import (
     buttons_now,
@@ -85,7 +86,7 @@ def empty_then_edited(pc: PC, dev: str) -> tuple[str, str]:
     saved, "Empty" active; then bindings are made (button 41): the stick is
     edited. Returns the keys of Other and Empty."""
     lh.save_configuration(pc.ui, "Other")
-    time.sleep(1.1)
+    next_second(pc.p)
     rewire(pc, none=True)
     lh.save_configuration(pc.ui, "Empty")
     rec = rec_of(pc)
@@ -165,7 +166,7 @@ def test_3_undo_then_redo_of_make_active_with_new_makes_one_edited_one(
     wait_until("Empty active again", lambda: lh.active_key(rec_of(pc)) == empty, 30.0)
     pc.ui.press(LIBRARY, "undoBarRedo")
     wait_until("Other active", lambda: lh.active_key(rec_of(pc)) == other, 30.0)
-    time.sleep(1.0)
+    idle(pc.p)
     assert edited_names(pc) == ["Empty (edited)"], names(pc)
 
 
@@ -266,7 +267,7 @@ def test_6_the_save_page_never_drops_the_bindings_pressed_at_once(
     assert len(first) == 1
     assert holds_bindings(pc, first[0]["key"]), first
     # 'No bindings'.
-    time.sleep(1.1)
+    next_second(pc.p)
     lh.press_button(ui, "save")
     lh.wait_page(ui, "save")
     lh.wait_shown(ui, "Bindings ·", "the page says it holds bindings")
@@ -339,5 +340,5 @@ def test_8_the_bindings_tab_keeps_its_place_after_a_refresh(
     before = list_texts(pc)
     # A change of the open profile refreshes the Library.
     reload(pc, (*many, 101))
-    time.sleep(2.0)
+    idle(pc.p)
     assert list_texts(pc) == before, (before, list_texts(pc))

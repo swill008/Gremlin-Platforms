@@ -16,7 +16,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
     Program,
 )
 
-from .harness import Ui
+from .harness import Ui, exit_program
 
 
 @pytest.fixture(scope="module")
@@ -29,7 +29,9 @@ def program(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
             pytest.skip(str(e))
         yield started
     finally:
-        started.stop()
+        if started.client is not None:
+            exit_program(started)  # the program ends itself; stop() then only
+        started.stop()  # reaps the process and the output files
 
 
 @pytest.fixture

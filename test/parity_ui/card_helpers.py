@@ -10,7 +10,6 @@ imports the program's code."""
 from __future__ import annotations
 
 import json
-import time
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +17,7 @@ from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import window_tools as wt
 from . import wtools
-from .harness import POLL_S, WAIT_S, Item, Ui
+from .harness import Item, Ui
 
 
 def main_title(program: Program) -> str:
@@ -42,13 +41,11 @@ def cards(ui: Ui, program: Program) -> dict[str, Item]:
 
 
 def wait_card(ui: Ui, program: Program, name: str) -> Item:
-    deadline = time.monotonic() + WAIT_S
-    while True:
-        found = cards(ui, program)
-        if name in found:
-            return found[name]
-        assert time.monotonic() < deadline, f"no Home card '{name}': {list(found)}"
-        time.sleep(POLL_S)
+    main = main_title(program)
+    ui.wait_for(main, text=name)
+    found = cards(ui, program)
+    assert name in found, f"no Home card '{name}': {list(found)}"
+    return found[name]
 
 
 def card_texts(ui: Ui, program: Program, name: str) -> list[str]:
@@ -65,9 +62,13 @@ def card_texts(ui: Ui, program: Program, name: str) -> list[str]:
 
 
 def popup(ui: Ui, program: Program) -> list[Item]:
-    """The open menu's rows (S42's `popup`)."""
-    main = main_title(program)
-    return [i for i in wt.rows(ui, main, record=False) if i.get("popup")]
+    """The open menu's rows (`window.popups`): text, position and size."""
+    return [
+        {**i, "kind": "item", "popup": p.get("name", "popup")}
+        for p in ui.popups()
+        for i in p.get("items", [])
+        if not i.get("separator")
+    ]
 
 
 def open_menu(ui: Ui, program: Program, name: str) -> list[Item]:
@@ -75,13 +76,10 @@ def open_menu(ui: Ui, program: Program, name: str) -> list[Item]:
     main = main_title(program)
     card = wait_card(ui, program, name)
     wtools.click(ui, main, wtools.centre(card), button="right")
-    deadline = time.monotonic() + WAIT_S
-    while True:
-        rows = popup(ui, program)
-        if rows:
-            return rows
-        assert time.monotonic() < deadline, f"no menu for '{name}'"
-        time.sleep(POLL_S)
+    ui.wait_for(main, stable=True)
+    rows = popup(ui, program)
+    assert rows, f"no menu for '{name}'"
+    return rows
 
 
 def menu_texts(rows: list[Item]) -> list[str]:
@@ -93,20 +91,17 @@ def menu_texts(rows: list[Item]) -> list[str]:
 def open_submenu(ui: Ui, program: Program, submenu: str) -> None:
     """Opens the heading `submenu` of the open menu (▸ closed, ▾ open)."""
     main = main_title(program)
-    deadline = time.monotonic() + WAIT_S
-    while True:
-        heads = [
-            i
-            for i in popup(ui, program)
-            if i["text"][2:] == submenu and i["text"][:1] in "▸▾"
-        ]
-        if heads:
-            break
-        assert time.monotonic() < deadline, f"no '{submenu}' submenu"
-        time.sleep(POLL_S)
+    ui.wait_for(main, stable=True)
+    heads = [
+        i
+        for i in popup(ui, program)
+        if i["text"][2:] == submenu and i["text"][:1] in "▸▾"
+    ]
+    assert heads, f"no '{submenu}' submenu"
     if heads[0]["text"].startswith("▸"):
         wtools.click(ui, main, wtools.centre(heads[0]))
-        time.sleep(0.5)
+        # The submenu's rows are shown (the heading turns to ▾): no sleep.
+        ui.wait_for(main, text=f"\u25be {submenu}", stable=True)
 
 
 def choose(ui: Ui, program: Program, entry: str, submenu: str = "") -> None:
@@ -115,13 +110,9 @@ def choose(ui: Ui, program: Program, entry: str, submenu: str = "") -> None:
     main = main_title(program)
     if submenu:
         open_submenu(ui, program, submenu)
-    deadline = time.monotonic() + WAIT_S
-    while True:
-        row = next((i for i in popup(ui, program) if i["text"] == entry), None)
-        if row:
-            break
-        assert time.monotonic() < deadline, f"no menu entry {entry!r}"
-        time.sleep(POLL_S)
+    ui.wait_for(main, text=entry)
+    row = next((i for i in popup(ui, program) if i["text"] == entry), None)
+    assert row, f"no menu entry {entry!r}"
     wtools.click(ui, main, wtools.centre(row))
 
 

@@ -14,6 +14,8 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]
+
 from .harness import POLL_S, WAIT_S, Item, Ui, normal
 
 Point = list[float]
@@ -21,12 +23,12 @@ Point = list[float]
 
 def read(ui: Ui, title: str) -> list[Item]:
     """The window's rows with S42's details (geometry, colour, popup, ...)."""
-    return list(ui.program.call("window.read", window=title, details=True)["items"])
+    return list(ui.call("window.read", window=title, details=True)["items"])
 
 
 def geometry(ui: Ui, title: str) -> dict[str, int]:
     """The window's own x, y, width and height."""
-    return dict(ui.program.call("window.read", window=title, details=True)["geometry"])
+    return dict(ui.call("window.read", window=title, details=True)["geometry"])
 
 
 def wait(
@@ -39,6 +41,8 @@ def wait(
     """`Ui.wait` for a read with details; the last read goes in the
     transcript (kinds, names and texts only: positions and colours differ
     between programs' builds)."""
+    # The window first, through the program's own wait (no polling for it).
+    ui.wait_for(title, timeout_s=timeout_s)
     deadline = time.monotonic() + timeout_s
     items: list[Item] = []
     while True:
@@ -58,9 +62,9 @@ def wait(
                     }
                 )
                 return items
-        except Exception as e:  # noqa: BLE001 - the window is not up yet, or
+        except ctl.CallError as e:  # the window closed since the wait, or
             # a dialog with the window's own title is open for a moment
-            if "No window" not in str(e) and "windows match" not in str(e):
+            if e.code != "not_found" and "windows match" not in str(e):
                 raise
         if time.monotonic() >= deadline:
             raise AssertionError(
@@ -93,7 +97,7 @@ def key(ui: Ui, title: str, keys: str, item: str | None = None) -> dict[str, Any
     args: dict[str, Any] = {"window": title, "keys": keys}
     if item is not None:
         args["item"] = item
-    answer = ui.program.call("window.key", **args)
+    answer = ui.call("window.key", **args)
     _log(ui, {"key": title, "keys": keys, "item": item, "answer": answer})
     return dict(answer)
 
@@ -101,7 +105,7 @@ def key(ui: Ui, title: str, keys: str, item: str | None = None) -> dict[str, Any
 def click(
     ui: Ui, title: str, at: str | Point, button: str = "left", count: int = 1
 ) -> None:
-    answer = ui.program.call(
+    answer = ui.call(
         "window.click", window=title, at=at, button=button, count=count
     )
     shown = at if isinstance(at, str) else "point"
@@ -110,42 +114,38 @@ def click(
 
 
 def click_when_still(ui: Ui, title: str, name: str) -> None:
-    """Clicks a row that has only just appeared: waits until three reads in a
-    row find it in the same place, as a person would see it, then clicks."""
-    places: list[tuple[Any, Any]] = []
-
-    def still(items: list[Item]) -> bool:
-        found = named_all(items, name)
-        places.append((found[0]["x"], found[0]["y"]) if found else (None, None))
-        time.sleep(0.1)
-        return bool(found) and len(places) > 2 and len(set(places[-3:])) == 1
-
-    wait(ui, title, still, f"'{name}' to stay in its place")
+    """Clicks a row that has only just appeared: waits (`window.wait`) until
+    it is shown and two reads in a row find the window the same, as a person
+    would see it, then clicks."""
+    ui.wait_for(title, item=name, stable=True)
     click(ui, title, name)
 
 
 def drag(ui: Ui, title: str, start: str | Point, end: str | Point) -> None:
-    ui.program.call("window.drag", window=title, **{"from": start, "to": end})
+    ui.call("window.drag", window=title, **{"from": start, "to": end})
     _log(ui, {"drag": title})
 
 
 def resize(ui: Ui, title: str, width: int, height: int) -> dict[str, int]:
-    answer = ui.program.call("window.resize", window=title, width=width, height=height)
+    answer = ui.call("window.resize", window=title, width=width, height=height)
     _log(ui, {"resize": title, "width": width, "height": height})
     return dict(answer)
 
 
 def set_value(ui: Ui, title: str, item: str, value: Any) -> Any:  # noqa: ANN401
-    answer = ui.program.call("window.set", window=title, item=item, value=value)
+    answer = ui.call("window.set", window=title, item=item, value=value)
     _log(ui, {"set": title, "item": item, "value": value, "answer": answer})
     return answer["value"]
 
 
-def popup_texts(items: list[Item]) -> list[str]:
-    """The shown texts of the open menu or popup (S42's `popup`), without
-    the menu's own container row."""
-    return [
-        str(i.get("text", ""))
-        for i in items
-        if i.get("popup") and i.get("kind") != "item"
-    ]
+def popup_texts(ui: Ui) -> list[str]:
+    """The shown texts of the open menus and popups (`window.popups`), in
+    order; empty when none is open."""
+    return ui.popup_texts()
+
+
+def wait_popup(ui: Ui, title: str, row: str) -> list[str]:
+    """Waits (`window.wait`) for a menu or popup showing the row `row` and
+    returns all its rows' texts (`window.popups`)."""
+    ui.wait_for(title, text=row)
+    return ui.popup_texts()

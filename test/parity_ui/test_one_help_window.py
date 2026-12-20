@@ -20,13 +20,11 @@ Not moved (a tool is missing; the case stays in the old test file):
 
 from __future__ import annotations
 
-import time
-
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import help_view as hv
 from . import wtools
-from .harness import WAIT_S, Item, Ui
+from .harness import Item, Ui
 
 LIBRARY = "Device Library"
 LIBRARY_HELP = "Help \u2014 Device Library"
@@ -35,10 +33,9 @@ EDITOR_HELP = "Help \u2014 Device Mapping Editor"
 
 def _one_help(ui: Ui, title: str, what: str) -> list[Item]:
     """Waits for exactly one Help window, titled `title`, with its list."""
-    deadline = time.monotonic() + WAIT_S
-    while hv.help_titles(ui) != [title]:
-        assert time.monotonic() < deadline, f"{what}: {hv.help_titles(ui)}"
-        time.sleep(0.1)
+    ui.wait_for(title)
+    ui.idle()
+    assert hv.help_titles(ui) == [title], f"{what}: {hv.help_titles(ui)}"
     return wtools.wait(ui, title, lambda i: bool(hv.chapters(i)), f"the list of {what}")
 
 
@@ -73,14 +70,11 @@ def _only(ui: Ui, chapter: str) -> list[Item]:
 
 
 def _open_editor(program: Program, ui: Ui) -> str:
-    program.call("window.open", id="tools.deviceMappingEditor")
-    deadline = time.monotonic() + WAIT_S
-    while True:
-        found = [t for t in ui.titles() if t.startswith("Device Mapping Editor")]
-        if found:
-            return found[0]
-        assert time.monotonic() < deadline, ui.titles()
-        time.sleep(0.1)
+    ui.call("window.open", id="tools.deviceMappingEditor")
+    ui.idle()
+    found = [t for t in ui.titles() if t.startswith("Device Mapping Editor")]
+    assert found, ui.titles()
+    return found[0]
 
 
 def _close_in_order(ui: Ui, *titles: str) -> None:
@@ -93,22 +87,15 @@ def _close_in_order(ui: Ui, *titles: str) -> None:
         if title not in ui.titles():
             continue
         ui.close(title)
-        deadline = time.monotonic() + WAIT_S
-        while title in ui.titles():
-            assert time.monotonic() < deadline, f"'{title}' did not close"
-            time.sleep(0.1)
+        ui.wait_for(title, gone=True)
 
 
 def _help_menu(ui: Ui, window: str) -> list[str]:
     """The texts of the window's Help menu, opened and read."""
     ui.press(window, "Help")
-    items = wtools.wait(
-        ui,
-        window,
-        lambda i: bool(wtools.popup_texts(i)),
-        f"the Help menu of '{window}'",
-    )
-    shown = wtools.popup_texts(items)
+    ui.wait_for(window, stable=True)
+    shown = ui.popup_texts()
+    assert shown, f"the Help menu of '{window}' showed no rows"
     wtools.key(ui, window, "Esc")
     return shown
 
