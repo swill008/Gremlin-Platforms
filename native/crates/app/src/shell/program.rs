@@ -1364,6 +1364,21 @@ impl Program for AppProgram {
                 super::live_calls::register(api, engine);
                 // Control API batch 2: device packs (device.export, device.import).
                 super::pack_calls::register(api, Arc::clone(engine));
+                // Control API batch 2: trace, perf, threads, ping, the support bundle,
+                // updates and What's New.
+                super::diag_calls::register(
+                    api,
+                    super::diag_calls::Parts::program(
+                        Arc::clone(engine),
+                        runtime.devices().map(Arc::clone),
+                        self.watchdog.as_ref().map(crate::watchdog::Wired::watchdog),
+                        &self.root,
+                        &self.version,
+                        self.user_folder.clone(),
+                        self.user_profile.clone(),
+                        self.test_mode(),
+                    ),
+                );
             }
             // Control API batch 2: options.changed, help.get, help.search.
             super::options_calls::register(

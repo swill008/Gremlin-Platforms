@@ -27,6 +27,8 @@ pub(crate) mod ctl_calls;
 #[cfg(feature = "qt")]
 pub(crate) mod data_calls; // control API batch 1: profile, bindings, modes and Undo calls
 #[cfg(feature = "qt")]
+pub(crate) mod diag_calls; // control API batch 2: trace, perf, threads, ping, support bundle, updates, What's New
+#[cfg(feature = "qt")]
 pub(crate) mod info_calls; // control API batch 1: health, history, search, library, modules, settings, drivers, OSC
 #[cfg(feature = "qt")]
 pub(crate) mod live_calls; // CTL-LIVE (control API batch 1): vjoy.read, inputs.read, outputs.*, input.simulate, run.pause
