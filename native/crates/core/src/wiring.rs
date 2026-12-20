@@ -2902,6 +2902,7 @@ impl Dispatch {
             None
         };
         let current = self.modes.current().to_owned();
+        let held_before = self.modes_held();
         let changed = match request {
             Request::Cause(cause) => {
                 self.pending_cause = Some(cause);
@@ -2944,8 +2945,17 @@ impl Dispatch {
         if changed {
             let new = self.modes.current().to_owned();
             self.fire_mode_watchers(&current, &new);
-            self.note_mode_change(current, cause);
+            // A request that leaves the mode and its held mark as they were makes no
+            // record, so no pill (04 S101, user 2026-12-20: answer a).
+            if new != current || self.modes_held() != held_before {
+                self.note_mode_change(current, cause);
+            }
         }
+    }
+
+    /// The mode the program is in is a temporary one (the top of the mode stack).
+    fn modes_held(&self) -> bool {
+        self.modes.stack().last().is_some_and(|m| m.is_temporary)
     }
 
     /// The record of the change just made to the current mode (04 S101). Held while the mode
@@ -2955,7 +2965,7 @@ impl Dispatch {
         self.mode_changes.push(mode_notice::ModeChange {
             mode: self.modes.current().to_owned(),
             previous,
-            held: self.modes.stack().last().is_some_and(|m| m.is_temporary),
+            held: self.modes_held(),
             cause,
             at_ms: mode_notice::now_ms(),
         });

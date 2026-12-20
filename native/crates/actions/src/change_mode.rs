@@ -323,6 +323,29 @@ mod tests {
         assert_eq!(modes_of(w.drain_mode_changes()), ["Parent"]);
     }
 
+    /// 04 S101 (user 2026-12-20): a Switch on press and release makes one record, not two.
+    /// On the old code the release switched to the mode it was already in and made a second
+    /// record ("Parent" twice).
+    #[test]
+    fn a_switch_on_both_makes_one_record() {
+        let s = change("s", "Switch", "both", &["Parent"]);
+        let mut w = wiring_of(&[(1, s, "s")], &ALL);
+        w.drain_mode_changes();
+        w.process_event(ev(1, true));
+        w.process_event(ev(1, false));
+        assert_eq!(modes_of(w.drain_mode_changes()), ["Parent"]);
+    }
+
+    /// 04 S101: a Switch to the mode the program is in makes no record (old code: one).
+    #[test]
+    fn a_switch_to_the_current_mode_makes_no_record() {
+        let (s, sid) = switch("s", "Default");
+        let mut w = wiring_of(&[(1, s, &sid)], &ALL);
+        w.drain_mode_changes();
+        w.process_event(ev(1, true));
+        assert!(w.drain_mode_changes().is_empty());
+    }
+
     /// Mirrors test_change_mode.py `test_switch_to_the_current_mode_changes_nothing`.
     #[test]
     fn switch_to_the_current_mode_changes_nothing() {
