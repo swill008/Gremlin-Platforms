@@ -2510,6 +2510,14 @@ ApplicationWindow {
                         }
                     }
 
+                    // The mode as 04 S102 shows it (header, "(held)", pill).
+                    ModeBadge {
+                        id: _modeBadge
+                        objectName: "mainModeBadge"
+                        Layout.rightMargin: Style.dp(10)
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+
                     Rectangle {
                         id: _modeBarDivider
                         objectName: "modeBarDivider"

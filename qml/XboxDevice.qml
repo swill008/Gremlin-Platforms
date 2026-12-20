@@ -156,6 +156,12 @@ Item {
                 width: _scroll.availableWidth - Style.dp(16)
                 spacing: Style.dp(8)
 
+                // The mode as 04 S102 shows it (header, "(held)", pill).
+                ModeBadge {
+                    objectName: "xboxModeBadge"
+                    Layout.fillWidth: true
+                }
+
                 // Only when the driver is missing: the pads can't be sent.
                 RowLayout {
                     objectName: "xboxDriverMissingRow"
