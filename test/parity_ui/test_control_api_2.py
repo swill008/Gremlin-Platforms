@@ -274,7 +274,7 @@ def test_device_export_then_import_preview_changes_nothing(
     pack = tmp_path / "Stick.gmap"
     out = need(program, "device.export", device=PACK_DEVICE, path=str(pack))
     assert pack.is_file() and out["bytes"] > 0, out
-    # 13 S105: an existing file is refused without overwrite (see the xfail test below).
+    # 13 S105: an existing file is refused without overwrite (the test below checks it).
     sibling = tmp_path / "StickPlain"  # no .gmap typed: the export window's own ask applies
     need(program, "device.export", device=PACK_DEVICE, path=str(sibling))
     assert refused(program, "device.export", device=PACK_DEVICE, path=str(sibling)).code
