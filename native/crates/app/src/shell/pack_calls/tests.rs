@@ -153,6 +153,14 @@ fn result(answer: &Value) -> &Value {
 const DEST: &str = "C:\\Exports\\stick";
 #[cfg(not(windows))]
 const DEST: &str = "/exports/stick";
+#[cfg(windows)]
+const SRC: &str = "C:\\p\\x.gmap";
+#[cfg(not(windows))]
+const SRC: &str = "/p/x.gmap";
+#[cfg(windows)]
+const GONE: &str = "C:\\none.gmap";
+#[cfg(not(windows))]
+const GONE: &str = "/none.gmap";
 
 #[test]
 fn export_is_busy_while_the_export_window_is_open_and_starts_nothing() {
@@ -286,7 +294,7 @@ fn import_without_confirm_is_a_preview_and_changes_nothing() {
     let r = rig();
     let a = r.api.dispatch(
         "device.import",
-        Some(&json!({"path": "C:\\p\\x.gmap", "device": "Test Stick", "target": "new"})),
+        Some(&json!({"path": SRC, "device": "Test Stick", "target": "new"})),
     );
     assert_eq!(result(&a)["applied"], json!(false));
     assert_eq!(result(&a)["plan"]["counts"]["bindings"], json!(3));
@@ -301,7 +309,7 @@ fn import_with_confirm_imports_and_says_how_to_undo() {
     let r = rig();
     let a = r.api.dispatch(
         "device.import",
-        Some(&json!({"path": "C:\\p\\x.gmap", "device": "Test Stick", "target": "G1", "confirm": true})),
+        Some(&json!({"path": SRC, "device": "Test Stick", "target": "G1", "confirm": true})),
     );
     assert_eq!(result(&a)["applied"], json!(true));
     assert!(result(&a)["undo"].as_str().unwrap().contains("scope pack"));
@@ -316,7 +324,7 @@ fn import_is_not_ready_while_a_profile_runs_and_writes_nothing() {
     r.running.store(true, Ordering::SeqCst);
     let a = r.api.dispatch(
         "device.import",
-        Some(&json!({"path": "C:\\p\\x.gmap", "confirm": true})),
+        Some(&json!({"path": SRC, "confirm": true})),
     );
     assert_eq!(code(&a), "not_ready");
     assert!(!r.fake.did("import"));
@@ -326,7 +334,7 @@ fn import_is_not_ready_while_a_profile_runs_and_writes_nothing() {
         r#"{"ok": false, "error": "The profile is running."}"#.into();
     let b = r.api.dispatch(
         "device.import",
-        Some(&json!({"path": "C:\\p\\x.gmap", "confirm": true})),
+        Some(&json!({"path": SRC, "confirm": true})),
     );
     assert_eq!(code(&b), "not_ready");
 }
@@ -336,7 +344,7 @@ fn import_checks_the_selection_and_maps_a_missing_file_to_not_found() {
     let r = rig();
     let bad_items = r.api.dispatch(
         "device.import",
-        Some(&json!({"path": "C:\\p\\x.gmap", "selection": {"items": "all"}})),
+        Some(&json!({"path": SRC, "selection": {"items": "all"}})),
     );
     assert_eq!(code(&bad_items), "bad_args");
     assert!(!r.fake.did("preview_import"));
@@ -344,9 +352,26 @@ fn import_checks_the_selection_and_maps_a_missing_file_to_not_found() {
         r#"{"ok": false, "error": "The program couldn't find that file. Check the file name and try again."}"#.into();
     let gone = r.api.dispatch(
         "device.import",
-        Some(&json!({"path": "C:\\none.gmap", "confirm": true})),
+        Some(&json!({"path": GONE, "confirm": true})),
     );
     assert_eq!(code(&gone), "not_found");
+}
+
+/// device.import reads a file by its full path only (S30): a relative one is `bad_args` and
+/// the rules are never asked. Fails on the old code: any non-empty path went to the rules.
+#[test]
+fn import_needs_a_full_path() {
+    let r = rig();
+    for args in [
+        json!({"path": "x.gmap"}),
+        json!({"path": "x.gmap", "confirm": true}),
+    ] {
+        assert_eq!(
+            code(&r.api.dispatch("device.import", Some(&args))),
+            "bad_args"
+        );
+    }
+    assert!(!r.fake.did("preview_import") && !r.fake.did("import"));
 }
 
 #[test]

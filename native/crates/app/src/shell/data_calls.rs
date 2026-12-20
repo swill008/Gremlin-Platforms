@@ -8,7 +8,9 @@
 //! the JSON.
 //!
 //! - Every call here reads or edits the open profile, so every one runs on the main thread
-//!   (S9, S28): the API's listener never waits on the profile's lock.
+//!   (S9, S28): the API's listener never waits on the profile's lock. The one exception is
+//!   `scripts.list {wait_started}`: it waits on the API's thread and reads on the main
+//!   thread (M10).
 //! - Writes refuse, in this order, as the pages do: no profile; the profile runs (04 S49);
 //!   an action pane has edits not applied (05 S31-S34) or holds the input; an unknown
 //!   binding, input or mode; a bad value. They never load, save or discard the profile:
@@ -21,7 +23,7 @@
 //! - A binding's id is its root action's id; actions are flat in batch 1 (answer 6a): an
 //!   action type that holds other actions is refused.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
 
 use gremlin_core::binding_summary::{action_name, binding_note};
@@ -68,10 +70,24 @@ pub(crate) struct LibraryUndo {
 type Query<T> = Arc<dyn Fn() -> T + Send + Sync>;
 /// A plugin's Undo by id.
 type PluginUndo = Arc<dyn Fn(&str) -> Option<Value> + Send + Sync>;
+/// The Device Pack import's Restore: (a Run is going, force).
+type PackUndo = Arc<dyn Fn(bool, bool) -> Result<Value, CallError> + Send + Sync>;
 /// What a new action of a type reads.
 type EnvFor = Arc<dyn Fn(&str, InputType) -> CreateEnv + Send + Sync>;
 /// Writes a file safely; the reason when it couldn't.
 type WriteFile = Arc<dyn Fn(&Path, &[u8]) -> Result<(), String> + Send + Sync>;
+/// Unticks an output in its vJoy output module's file; false when it couldn't be written.
+type Unclaim = Arc<dyn Fn(u32, Kind, u32) -> bool + Send + Sync>;
+
+/// An output the API ticked in a vJoy output module (`bindings.add`), in a profile: the
+/// API's Undo unticks it when no binding uses it any more, its Redo ticks it again (Q10).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct ApiTick {
+    pub profile: u64,
+    pub vjoy: u32,
+    pub kind: Kind,
+    pub id: u32,
+}
 
 /// A mode edit asked of Manage Modes' own owner (batch 2): the name is already cleaned and
 /// the call has checked it, so the owner has no silent refusal left to hide.
@@ -99,6 +115,13 @@ type ModesEdit = Arc<dyn Fn(ModeOp) -> Result<(), String> + Send + Sync>;
 pub(crate) struct World {
     pub open: Arc<dyn OpenProfile>,
     pub claims: Arc<dyn ClaimPort>,
+    /// Unticks an output the API ticked (Q10).
+    pub unclaim: Unclaim,
+    /// The outputs the API ticked (Q10).
+    pub api_ticks: Mutex<Vec<ApiTick>>,
+    /// Folders `profile.export` never writes into, each with its name: the program's own
+    /// folder and the Gremlin Platforms user folder (S69, Q5).
+    pub guarded_folders: Query<Vec<(&'static str, PathBuf)>>,
     /// What a new action of a type reads (`ProfileHost::create_env_for`).
     pub env_for: EnvFor,
     /// What a profile load needs (`ProfileHost::load_context`).
@@ -126,6 +149,8 @@ pub(crate) struct World {
     pub library: Query<Option<LibraryUndo>>,
     /// A plugin's Undo (`plugins_port`): `{ok, text}`; None without a plugin host.
     pub plugin_undo: PluginUndo,
+    /// The Device Pack import's Restore (`pack_calls::undo_import`): (running, force).
+    pub pack_undo: PackUndo,
     /// The program has a vJoy output (Map to vJoy can be made).
     pub vjoy_output: Query<bool>,
     pub journal: Arc<Journal>,
@@ -239,22 +264,74 @@ fn program_modes_edit(op: ModeOp) -> Result<(), String> {
         return Err(RUNNING.to_owned());
     }
     let hierarchy = ModeHierarchy;
-    let made = match &op {
-        ModeOp::Add { name, parent } => hierarchy.new_mode(&*port, name).and_then(|mut outs| {
-            if let Some(parent) = parent {
-                outs.extend(hierarchy.set_parent(&*port, name, parent)?);
+    let send = |outs: Vec<Out>| {
+        for out in outs {
+            if let Out::Notice(notice) = out {
+                port.send(notice);
             }
-            Ok(outs)
-        }),
+        }
+    };
+    // The new mode's step is told before its parent is set: a parent that fails leaves a
+    // mode the pages know of, which `modes.add` then takes back (one Manage Modes Undo).
+    let made = match &op {
+        ModeOp::Add { name, parent } => {
+            send(hierarchy.new_mode(&*port, name).map_err(|e| e.text)?);
+            match parent {
+                Some(parent) => hierarchy.set_parent(&*port, name, parent),
+                None => Ok(Vec::new()),
+            }
+        }
         ModeOp::Rename { old, new } => hierarchy.rename_mode(&*port, old, new),
         ModeOp::Remove { name } => hierarchy.delete_mode(&*port, name),
     };
-    for out in made.map_err(|e| e.text)? {
-        if let Out::Notice(notice) = out {
-            port.send(notice);
-        }
-    }
+    send(made.map_err(|e| e.text)?);
     Ok(())
+}
+
+/// Unticks an output in vJoy `vjoy`'s output module file, as `ProgramClaims::claim` ticks
+/// it (the module file as it is now, less the one output).
+fn program_unclaim(vjoy: u32, kind: Kind, id: u32) -> bool {
+    use gremlin_core::auto_mapping::MapperWorld;
+    let Some(world) = crate::mapper_wiring::claim_world() else {
+        return false;
+    };
+    let Some(dest) = world
+        .output_modules()
+        .into_iter()
+        .find(|d| d.vjoy_id == vjoy)
+    else {
+        return false;
+    };
+    let mut claim = dest.claim.clone();
+    let set = match kind {
+        Kind::Button => &mut claim.buttons,
+        Kind::Axis => &mut claim.axes,
+        Kind::Hat => &mut claim.hats,
+        Kind::Key => return false,
+    };
+    if !set.remove(&id) {
+        return true;
+    }
+    world.write_claim(&dest, &claim)
+}
+
+/// The program's own folder (where the running program file is) and
+/// `%USERPROFILE%\Gremlin Platforms`.
+fn program_guarded_folders() -> Vec<(&'static str, PathBuf)> {
+    let mut out = Vec::new();
+    if let Some(dir) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf))
+    {
+        out.push(("the program's own folder", dir));
+    }
+    if let Some(home) = std::env::var_os("USERPROFILE") {
+        out.push((
+            "the Gremlin Platforms folder",
+            PathBuf::from(home).join(gremlin_core::data_folder::USER_DATA_FOLDER),
+        ));
+    }
+    out
 }
 
 fn nothing_in_modes(back: bool) -> String {
@@ -265,7 +342,7 @@ fn nothing_in_modes(back: bool) -> String {
 }
 
 /// Registers the calls over the running program (C1 calls this beside `profile_calls`).
-pub(crate) fn register(api: &ControlApi, engine: Arc<Engine>, backend: usize) {
+pub(crate) fn register(api: &Arc<ControlApi>, engine: Arc<Engine>, backend: usize) {
     let window: Option<Arc<dyn Window>> =
         (backend != 0).then(|| Arc::new(BackendObject(backend)) as Arc<dyn Window>);
     let journal = Arc::new(Journal::default());
@@ -276,6 +353,9 @@ pub(crate) fn register(api: &ControlApi, engine: Arc<Engine>, backend: usize) {
     let world = World {
         open: Arc::new(ProgramOpen),
         claims: Arc::new(crate::plugin_host::program::ProgramClaims),
+        unclaim: Arc::new(program_unclaim),
+        api_ticks: Mutex::new(Vec::new()),
+        guarded_folders: Arc::new(program_guarded_folders),
         env_for: Arc::new(|tag: &str, behavior: InputType| {
             program_profile().map_or_else(CreateEnv::default, |h| h.create_env_for(tag, behavior))
         }),
@@ -310,6 +390,7 @@ pub(crate) fn register(api: &ControlApi, engine: Arc<Engine>, backend: usize) {
             let port = gremlin_ui::plugins_port::port()?;
             serde_json::from_str(&port.undo(plugin)).ok()
         }),
+        pack_undo: Arc::new(super::pack_calls::undo_import),
         vjoy_output: Arc::new(move || !vjoy.output_vjoy_ids().is_empty()),
         journal,
     };
@@ -317,7 +398,7 @@ pub(crate) fn register(api: &ControlApi, engine: Arc<Engine>, backend: usize) {
 }
 
 /// The calls over any world (the tests').
-pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
+pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     let str_arg = |help: &str| Arg::new(ArgType::Str).help(help);
     let reg = |name: &str,
                spec: CallSpec,
@@ -333,11 +414,15 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
     );
     reg(
         "profile.get",
-        CallSpec::new("The open profile as the pages see it: a summary, or its text {part: xml}.")
+        CallSpec::new("The open profile as the pages see it: a summary, its text {part: xml}, its settings or its scripts.")
             .arg(
                 "part",
-                str_arg("What to give: summary (default) or xml.")
-                    .choices(vec![json!("summary"), json!("xml")]),
+                str_arg("What to give: summary (default), xml, settings or scripts.").choices(vec![
+                    json!("summary"),
+                    json!("xml"),
+                    json!("settings"),
+                    json!("scripts"),
+                ]),
             )
             .arg(
                 "keep_unfinished",
@@ -348,7 +433,7 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
     );
     reg(
         "profile.export",
-        CallSpec::new("Writes a copy of the open profile to a file {path}; the open profile, its unsaved state and History stay as they are.")
+        CallSpec::new("Writes a copy of the open profile to a file {path}; the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file.")
             .arg("path", str_arg("The copy's full path.").required())
             .arg("overwrite", Arg::new(ArgType::Bool).help("Replace a file that is there.")),
         profile_export,
@@ -360,7 +445,7 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
             .arg("path", str_arg("The other profile's full path.").required())
             .arg(
                 "mode",
-                str_arg("merge (default: refused when an input has bindings in both) or replace_inputs.")
+                str_arg("merge (default: an input with bindings in both is left out) or replace_inputs.")
                     .choices(vec![json!("merge"), json!("replace_inputs")]),
             ),
         profile_import,
@@ -448,13 +533,14 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
             )
             .arg("behavior", str_arg("button: an axis works as a button."))
             .arg("note", str_arg("The binding's Note."))
-            .arg("replace", Arg::new(ArgType::Bool).help("The input's other bindings go.")),
+            .arg("replace", Arg::new(ArgType::Bool).help("The input's other bindings go."))
+            .wait_flag(),
         bindings_add,
     );
     reg(
         "bindings.set",
         CallSpec::new(
-            "Changes an action's settings {id, settings} or a binding's Note; Undo takes it back.",
+            "Changes an action's settings {id, settings}, or a binding's Note or Treat as {id, note, treat_as}; Undo takes it back.",
         )
         .arg(
             "id",
@@ -469,13 +555,24 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
             Arg::new(ArgType::Str)
                 .allow_empty()
                 .help("The binding's Note."),
-        ),
+        )
+        .arg(
+            "treat_as",
+            str_arg("The binding's Treat as: button, axis or hat (an axis or hat can work as a button); it removes the binding's actions, so that needs confirm: true.")
+                .choices(vec![json!("button"), json!("axis"), json!("hat")]),
+        )
+        .arg(
+            "confirm",
+            Arg::new(ArgType::Bool).help("Needed by a treat_as that removes actions."),
+        )
+        .wait_flag(),
         bindings_set,
     );
     reg(
         "bindings.remove",
         CallSpec::new("Removes a binding {id}; Undo puts it back.")
-            .arg("id", str_arg("The binding's id.").required()),
+            .arg("id", str_arg("The binding's id.").required())
+            .wait_flag(),
         bindings_remove,
     );
     reg(
@@ -484,7 +581,8 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
             .arg("id", str_arg("The binding's or the action's id.").required())
             .arg("to", Arg::new(ArgType::Int).required().min(0.0).help("The new place, from 0."))
             .arg("parent", str_arg("For an action: its parent action's id."))
-            .arg("selector", str_arg("For an action: the parent's list (default actions).")),
+            .arg("selector", str_arg("For an action: the parent's list (default actions)."))
+            .wait_flag(),
         bindings_move,
     );
     reg(
@@ -500,14 +598,16 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
     );
     reg(
         "modes.list",
-        CallSpec::new("The open profile's modes, the one shown and the Run's.").reads(),
+        CallSpec::new("The open profile's modes, the one shown, the Run's and the Startup Mode.")
+            .reads(),
         modes_list,
     );
     parts::register(api, &world);
     reg(
         "modes.switch",
         CallSpec::new("Shows (and while running, switches the Run to) a mode {mode}.")
-            .arg("mode", str_arg("The mode's name.").required()),
+            .arg("mode", str_arg("The mode's name.").required())
+            .wait_flag(),
         modes_switch,
     );
 }
@@ -617,6 +717,7 @@ fn step_of(
             .map(|((key, before), after)| Touched { key, before, after })
             .collect(),
         settings: None,
+        replay: None,
     }
 }
 
@@ -869,6 +970,12 @@ fn profile_state(w: &World, _args: &Map<String, Value>) -> Result<Value, CallErr
 fn profile_get(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
     let part = text_arg(args, "part").unwrap_or("summary");
     let keep = flag(args, "keep_unfinished");
+    // These two are read through their owners, which lend the profile themselves (S68).
+    match part {
+        "settings" => return parts::settings_now(w),
+        "scripts" => return parts::scripts_now(w),
+        _ => {}
+    }
     with_model(w, |model| {
         if part == "xml" {
             let xml = if keep {
@@ -927,6 +1034,20 @@ fn profile_export(w: &World, args: &Map<String, Value>) -> Result<Value, CallErr
     if !path.is_absolute() {
         return Err(bad("Give the full path."));
     }
+    // S69, Q5: never into the program's own files.
+    let target = folded(path);
+    if let Some((what, _)) = (w.guarded_folders)()
+        .into_iter()
+        .find(|(_, dir)| target.starts_with(folded(dir)))
+    {
+        return Err(CallError::new(
+            format!(
+                "'{}' is inside {what}; profile.export writes copies elsewhere.",
+                path.display()
+            ),
+            Code::Refused,
+        ));
+    }
     if path.exists() && !flag(args, "overwrite") {
         return Err(CallError::new(
             format!(
@@ -937,6 +1058,13 @@ fn profile_export(w: &World, args: &Map<String, Value>) -> Result<Value, CallErr
         ));
     }
     let (text, devices) = with_model(w, |model| {
+        // Writing over the open profile's own file would be a Save without History.
+        if model.fpath().is_some_and(|own| folded(own) == target) {
+            return Err(CallError::new(
+                "That is the open profile's own file; profile.save saves it.",
+                Code::Refused,
+            ));
+        }
         Ok((model.xml_text(), model.document().devices.len()))
     })?;
     // As a Save writes it: UTF-8 with a byte order mark.
@@ -952,9 +1080,16 @@ fn profile_export(w: &World, args: &Map<String, Value>) -> Result<Value, CallErr
     Ok(json!({"path": path.display().to_string(), "bytes": bytes.len(), "devices": devices}))
 }
 
-/// `profile.import` (answer 8a): another profile's bindings added to the open one, as one
-/// API Undo step. An input with bindings in both is refused (merge) or replaced
-/// (replace_inputs); a mode the open profile lacks is left out and named, never made.
+/// A path as one spelling: full, backslashes, lower case (Windows paths ignore case).
+fn folded(path: &Path) -> PathBuf {
+    let full = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    PathBuf::from(full.display().to_string().replace('/', "\\").to_lowercase())
+}
+
+/// `profile.import` (answer 8a, S69): another profile's bindings added to the open one, as
+/// one API Undo step. An input with bindings in both is left out (merge) or replaced
+/// (replace_inputs); a mode or a device the open profile lacks is left out, never made. Each
+/// one left out says why.
 fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
     let path = Path::new(text_arg(args, "path").unwrap_or_default());
     if !path.is_absolute() {
@@ -979,14 +1114,15 @@ fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallErr
                 path.display()
             ))
         })?;
-    // (key, the input and its actions)
-    let incoming: Vec<(InputKey, InputSnapshot)> = other
+    // (key, the input and its actions, the device's name in the file)
+    let incoming: Vec<(InputKey, InputSnapshot, String)> = other
         .inputs()
         .filter(|i| !i.bindings.is_empty())
         .filter_map(|i| {
             let key = InputKey::of(i);
             let snap = other.input_snapshot(&key)?;
-            Some((key, snap))
+            let name = device_name(&other, &key.device_id);
+            Some((key, snap, name))
         })
         .collect();
     pane_check(w)?;
@@ -994,40 +1130,51 @@ fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallErr
     let file = path.display().to_string();
     let (answer, step) = with_model(w, |model| {
         let mut left_out = Vec::new();
-        let mut clashes = Vec::new();
-        let mut take: Vec<&(InputKey, InputSnapshot)> = Vec::new();
+        let mut replaced = 0;
+        let mut take: Vec<&(InputKey, InputSnapshot, String)> = Vec::new();
         for item in &incoming {
-            let key = &item.0;
-            if !model.mode_exists(&key.mode) {
-                left_out.push(json!({
+            let (key, _, name) = item;
+            let why = if !model.mode_exists(&key.mode) {
+                Some(format!("The mode '{}' isn't in the profile.", key.mode))
+            } else if !has_device(model, &key.device_id) {
+                let shown = if name.is_empty() {
+                    &key.device_id
+                } else {
+                    name
+                };
+                Some(format!("The device '{shown}' isn't in the profile."))
+            } else if model.input(key).is_some_and(|i| !i.bindings.is_empty()) {
+                if replace {
+                    replaced += 1;
+                    None
+                } else {
+                    Some(
+                        "It has bindings in the open profile too; mode: replace_inputs replaces them."
+                            .to_owned(),
+                    )
+                }
+            } else {
+                None
+            };
+            match why {
+                Some(why) => left_out.push(json!({
                     "input": key.descriptor(),
+                    "device": key.device_id,
                     "mode": key.mode,
-                    "why": format!("The mode '{}' isn't in the profile.", key.mode),
-                }));
-                continue;
+                    "why": why,
+                })),
+                None => take.push(item),
             }
-            if model.input(key).is_some_and(|i| !i.bindings.is_empty()) {
-                clashes.push(key.clone());
-            }
-            take.push(item);
-        }
-        if !clashes.is_empty() && !replace {
-            let names: Vec<String> = clashes
-                .iter()
-                .map(|k| format!("{} in {}", k.descriptor(), k.mode))
-                .collect();
-            return Err(CallError::new(
-                format!(
-                    "These inputs have bindings in both profiles: {}. Give mode: replace_inputs to replace them.",
-                    names.join("; ")
-                ),
-                Code::Refused,
-            ));
         }
         let keys: Vec<InputKey> = take.iter().map(|t| t.0.clone()).collect();
         edit_check(model, &keys)?;
         let before = snapshots(model, &keys);
-        for (key, snap) in &take {
+        let library_before: std::collections::HashSet<String> = model
+            .library()
+            .iter()
+            .filter_map(|a| a.attribute("id").map(str::to_owned))
+            .collect();
+        for (key, snap, _) in &take {
             // The device's name is filled in at the next Save (as for any new input), so
             // Undo puts the profile back exactly.
             let done = (|| {
@@ -1043,20 +1190,29 @@ fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallErr
             })();
             if let Err(e) = done {
                 put_back(model, &keys, &before);
+                // Library actions the failed import added go too (none is used now).
+                let added: Vec<String> = model
+                    .library()
+                    .iter()
+                    .filter_map(|a| a.attribute("id"))
+                    .filter(|id| !library_before.contains(*id))
+                    .map(str::to_owned)
+                    .collect();
+                model.release(&added);
                 return Err(CallError::failed(format!(
                     "The bindings of '{file}' couldn't be added: {e}"
                 )));
             }
         }
-        let added = keys.len() - clashes.len();
+        let added = keys.len() - replaced;
         let text = format!("Import the bindings of {file}");
         let step = step_of(model, text, keys, before);
         Ok((
             json!({
                 "added": added,
-                "replaced": clashes.len(),
+                "replaced": replaced,
                 "left_out": left_out,
-                "undo": true,
+                "undo": !step.inputs.is_empty(),
             }),
             step,
         ))
@@ -1065,6 +1221,19 @@ fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallErr
         finish_step(w, step);
     }
     Ok(answer)
+}
+
+/// The open profile has the device: inputs of it, or its name in the device list.
+fn has_device(model: &ProfileModel, device: &str) -> bool {
+    model
+        .device_order()
+        .iter()
+        .any(|d| d.eq_ignore_ascii_case(device))
+        || model
+            .document()
+            .devices
+            .iter()
+            .any(|d| d.device_id.eq_ignore_ascii_case(device))
 }
 
 // ---- Undo ------------------------------------------------------------------------------
@@ -1139,7 +1308,11 @@ fn replay(w: &World, args: &Map<String, Value>, back: bool) -> Result<Value, Cal
                     Code::Refused,
                 ));
             }
-            super::pack_calls::undo_import((w.running)(), flag(args, "force"))
+            let undone = (w.pack_undo)((w.running)(), flag(args, "force"))?;
+            // Restore Import changed bindings and modes the API's steps hold: they all go,
+            // as after the import itself.
+            w.journal.forget_all();
+            Ok(undone)
         }
         "search" => Err(CallError::new(
             "Search's Undo belongs to its window.",
@@ -1154,6 +1327,7 @@ fn replay(w: &World, args: &Map<String, Value>, back: bool) -> Result<Value, Cal
             }
             .map_err(refused)?;
             ::log::info!(target: "system", "API: {word}: {text}");
+            let (unticked, ticked) = follow_ticks(w);
             let (undo, redo) = w.journal.texts();
             Ok(json!({
                 "ok": true,
@@ -1161,9 +1335,67 @@ fn replay(w: &World, args: &Map<String, Value>, back: bool) -> Result<Value, Cal
                 "text": format!("{word}: {text}"),
                 "remaining_undo": undo.len(),
                 "remaining_redo": redo.len(),
+                "unticked": unticked,
+                "ticked": ticked,
             }))
         }
     }
+}
+
+/// After the API's Undo or Redo (Q10): an output the API ticked is unticked when no binding
+/// of the open profile maps to it any more, and ticked again when one does (a Redo). The
+/// outputs (un)ticked, as "vJoy 1 Button 5". The module files are written with the profile
+/// let go.
+fn follow_ticks(w: &World) -> (Vec<String>, Vec<String>) {
+    let mut current = None;
+    w.open.with(&mut |model| current = model.map(|m| m.id()));
+    let ticks: Vec<ApiTick> = {
+        let mut held = lock(&w.api_ticks);
+        held.retain(|t| Some(t.profile) == current);
+        held.clone()
+    };
+    if ticks.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    let used: Vec<bool> = with_model(w, |model| {
+        Ok(ticks
+            .iter()
+            .map(|t| maps_to(model, t.vjoy, t.kind, t.id))
+            .collect())
+    })
+    .unwrap_or_default();
+    let (mut unticked, mut ticked) = (Vec::new(), Vec::new());
+    for (t, used) in ticks.iter().zip(used) {
+        let name = format!("vJoy {} {} {}", t.vjoy, output_word(t.kind), t.id);
+        match (used, w.claims.claimed(t.vjoy, t.kind, t.id)) {
+            (false, Some(true)) => {
+                if (w.unclaim)(t.vjoy, t.kind, t.id) {
+                    unticked.push(name);
+                } else {
+                    ::log::warn!(target: "system", "API: {name} could not be unticked in its output module");
+                }
+            }
+            (true, Some(false)) => {
+                if w.claims.claim(t.vjoy, t.kind, t.id) {
+                    ticked.push(name);
+                } else {
+                    ::log::warn!(target: "system", "API: {name} could not be ticked in its output module");
+                }
+            }
+            _ => {}
+        }
+    }
+    (unticked, ticked)
+}
+
+/// A binding of the profile maps to this vJoy output.
+fn maps_to(model: &ProfileModel, vjoy: u32, kind: Kind, id: u32) -> bool {
+    model.library().iter().any(|action| {
+        vjoy_output_of(action) == Some((vjoy, kind, id))
+            && action
+                .attribute("id")
+                .is_some_and(|a| !model.users_of(a).is_empty())
+    })
 }
 
 /// `undo.list`.
@@ -1593,6 +1825,16 @@ fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value, CallError
     if let Some((vjoy, kind, id)) = tick {
         if claims.claim(vjoy, kind, id) {
             ticked.push(format!("vJoy {vjoy} {} {id}", output_word(kind)));
+            let tick = ApiTick {
+                profile: step.profile,
+                vjoy,
+                kind,
+                id,
+            };
+            let mut held = lock(&w.api_ticks);
+            if !held.contains(&tick) {
+                held.push(tick);
+            }
         } else {
             ::log::warn!(target: "system", "API: vJoy {vjoy} {} {id} could not be ticked in its output module", kind.name());
         }
@@ -1602,7 +1844,28 @@ fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value, CallError
     Ok(answer)
 }
 
-/// `bindings.set`: an action's settings, or a binding's Note.
+/// The behaviour a binding of `key`'s input may be treated as (`treat_as`): the input's own
+/// type, or a button for an axis or a hat (04 S69); a key's binding has no Treat as.
+fn treat_as_for(key: &InputKey, name: &str) -> Result<InputType, CallError> {
+    let wanted = input_type_of(name)?;
+    let own = key.input_type;
+    let fits = match own {
+        InputType::JoystickAxis | InputType::JoystickHat => {
+            wanted == own || wanted == InputType::JoystickButton
+        }
+        InputType::JoystickButton => wanted == own,
+        _ => false,
+    };
+    if !fits {
+        return Err(bad(format!(
+            "A binding of a {} can't be treated as '{name}' (an axis or a hat can be treated as a button).",
+            own.name()
+        )));
+    }
+    Ok(wanted)
+}
+
+/// `bindings.set`: an action's settings, or a binding's Note or Treat as.
 fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
     let id = text_arg(args, "id").unwrap_or_default().to_owned();
     let settings = args
@@ -1611,8 +1874,10 @@ fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError
         .cloned()
         .unwrap_or_default();
     let note = text_arg(args, "note").map(str::to_owned);
-    if settings.is_empty() && note.is_none() {
-        return Err(bad("Give settings or a note."));
+    let treat_as = text_arg(args, "treat_as").map(str::to_owned);
+    let confirm = flag(args, "confirm");
+    if settings.is_empty() && note.is_none() && treat_as.is_none() {
+        return Err(bad("Give settings, a note or treat_as."));
     }
     pane_check(w)?;
     follow_profile(w);
@@ -1626,8 +1891,10 @@ fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError
             return Err(unknown_binding(&id));
         }
         let is_root = action.attribute("type") == Some("root");
-        if note.is_some() && !is_root {
-            return Err(bad("A Note belongs to a binding: give the binding's id."));
+        if (note.is_some() || treat_as.is_some()) && !is_root {
+            return Err(bad(
+                "A Note and Treat as belong to a binding: give the binding's id.",
+            ));
         }
         if is_root && !settings.is_empty() {
             return Err(bad(
@@ -1635,9 +1902,43 @@ fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError
             ));
         }
         edit_check(model, &keys)?;
+        // Treat as (04 S69-S70): checked, and confirmed when it removes actions, before
+        // anything changes.
+        let behavior = match &treat_as {
+            None => None,
+            Some(name) => {
+                let (key, index) = find_binding(model, &id).ok_or_else(|| unknown_binding(&id))?;
+                let wanted = treat_as_for(&key, name)?;
+                let now = model
+                    .input(&key)
+                    .and_then(|i| i.bindings.get(index))
+                    .and_then(|b| InputType::from_name(&b.behavior).ok());
+                if now == Some(wanted) {
+                    None
+                } else {
+                    let actions = model.container(&id, "actions").map_or(0, |c| c.len());
+                    if actions > 0 && !confirm {
+                        return Err(CallError::new(
+                            format!(
+                                "Treating the binding as '{name}' removes its {actions} action(s); it needs confirm: true."
+                            ),
+                            Code::Refused,
+                        ));
+                    }
+                    Some((key, index, wanted))
+                }
+            }
+        };
         let before = snapshots(model, &keys);
         let was_valid = !unfinished(model, &action);
         let mut changed = Vec::new();
+        if let Some((key, index, wanted)) = &behavior {
+            if let Err(e) = model.set_behavior(key, *index, *wanted) {
+                put_back(model, &keys, &before);
+                return Err(CallError::failed(e.to_string()));
+            }
+            changed.push("treat_as".to_owned());
+        }
         if let Some(note) = &note {
             model.edit_action(&id, |a| set_property(a, "action-label", "string", note));
             changed.push("note".to_owned());
@@ -1793,7 +2094,7 @@ fn bindings_move(w: &World, args: &Map<String, Value>) -> Result<Value, CallErro
 
 /// `modes.list`.
 fn modes_list(w: &World, _args: &Map<String, Value>) -> Result<Value, CallError> {
-    let (modes, first, undo, redo) = with_model(w, |m| {
+    let (modes, first, startup, undo, redo) = with_model(w, |m| {
         let modes: Vec<Value> = m
             .mode_list()
             .iter()
@@ -1808,6 +2109,7 @@ fn modes_list(w: &World, _args: &Map<String, Value>) -> Result<Value, CallError>
         Ok((
             modes,
             m.first_mode(),
+            m.settings().startup_mode.clone(),
             m.mode_undo_label().map(str::to_owned),
             m.mode_redo_label().map(str::to_owned),
         ))
@@ -1816,6 +2118,7 @@ fn modes_list(w: &World, _args: &Map<String, Value>) -> Result<Value, CallError>
         "modes": modes,
         "current": shown_mode(w).unwrap_or(first),
         "run_mode": (w.run_mode)(),
+        "startup": startup,
         "undo": undo,
         "redo": redo,
     }))

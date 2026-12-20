@@ -9,6 +9,7 @@
 
 use std::path::Path;
 use std::sync::atomic::Ordering;
+use std::time::Duration;
 
 use gremlin_core::error::GremlinError;
 use gremlin_core::event::InputType;
@@ -20,7 +21,7 @@ use gremlin_core::script_list::{
     Declared, KeyFromCode, LogicalRefs, OscRefs, ScriptLoader, ScriptProfile, Shape,
 };
 
-use super::tests::{desk, keyboard_add, Desk, STICK};
+use super::tests::{desk, desk_with, keyboard_add, Desk, STICK};
 use super::*;
 
 // ---- a script list over the desk's profile, with no interpreter ---------------------------
@@ -33,11 +34,35 @@ impl ScriptProfile for SlotProfile {
     }
 }
 
-/// Every script file declares the same three variables.
-struct FakeLoader;
+/// Holds script starts until it opens (bounded: 10 s at most).
+#[derive(Default)]
+pub(super) struct Gate {
+    open: Mutex<bool>,
+    opened: std::sync::Condvar,
+}
+
+impl Gate {
+    pub(super) fn open(&self) {
+        *lock(&self.open) = true;
+        self.opened.notify_all();
+    }
+
+    fn wait(&self) {
+        let held = lock(&self.open);
+        let _ = self
+            .opened
+            .wait_timeout_while(held, Duration::from_secs(10), |open| !*open);
+    }
+}
+
+/// Every script file declares the same variables (after the gate, when there is one).
+struct FakeLoader(Option<Arc<Gate>>);
 
 impl ScriptLoader for FakeLoader {
     fn declare(&self, _: &Path) -> Result<Vec<Declared>, String> {
+        if let Some(gate) = &self.0 {
+            gate.wait();
+        }
         let declared = |name: &str, shape: Shape| Declared {
             name: name.to_owned(),
             description: format!("The {name}"),
@@ -118,10 +143,10 @@ impl KeyFromCode for NoKeys {
 }
 
 /// The Scripts page's list over the desk's profile (`tests::desk` puts it in the world).
-pub(super) fn script_list(slot: &Arc<OpenSlot>) -> ScriptList {
+pub(super) fn script_list(slot: &Arc<OpenSlot>, gate: Option<Arc<Gate>>) -> ScriptList {
     ScriptList::new(
         Arc::new(SlotProfile(Arc::clone(slot))),
-        Arc::new(FakeLoader),
+        Arc::new(FakeLoader(gate)),
         Arc::new(NoLogical),
         Arc::new(NoOsc),
         Arc::new(NoKeys),
@@ -685,4 +710,150 @@ fn a_binding_step_and_a_settings_step_undo_in_order() {
     assert_eq!(desk.xml(), with_binding);
     desk.ok("undo", json!({}));
     assert_eq!(desk.xml(), text);
+}
+
+// ---- audit fixes (2026-12-20) ---------------------------------------------------------
+
+/// M10: `scripts.list {wait_started}` waits on the API's thread; the main thread only reads.
+/// A main runner that times each hop sees no hop as long as the wait. Fails on the old code:
+/// the call ran on the main thread whole, so its one hop held the wait (about 300 ms here).
+#[test]
+fn scripts_list_waits_off_the_main_thread() {
+    let gate = Arc::new(Gate::default());
+    let desk = desk_with(Some(Arc::clone(&gate)));
+    let path = script_file(&desk);
+    desk.ok("scripts.set", json!({"add": path, "confirm": true}));
+    let longest = Arc::new(Mutex::new(Duration::ZERO));
+    let seen = Arc::clone(&longest);
+    let clock = gremlin_core::clock::SystemClock;
+    desk.api.set_main_runner(Box::new(
+        move |_: &str,
+              handler: gremlin_core::control::Handler,
+              args: Map<String, Value>,
+              _: Duration| {
+            use gremlin_core::clock::Clock;
+            let start = clock.monotonic();
+            let out = handler(&args);
+            let took = clock.monotonic().saturating_sub(start);
+            let mut most = lock(&seen);
+            *most = (*most).max(took);
+            out
+        },
+    ));
+    let opener = Arc::clone(&gate);
+    let started = gremlin_core::threads::start(
+        "open the gate",
+        move || {
+            use gremlin_core::clock::Clock;
+            gremlin_core::clock::SystemClock.sleep(Duration::from_millis(300));
+            opener.open();
+        },
+        None,
+    );
+    assert!(started.is_ok());
+    let listed = desk.ok("scripts.list", json!({"wait_started": true}));
+    assert_eq!(listed["scripts"][0]["starting"], false, "{listed}");
+    assert!(
+        *lock(&longest) < Duration::from_millis(250),
+        "a main-thread hop took {:?}",
+        *lock(&longest)
+    );
+}
+
+/// S111: set, add and rename are API Undo steps (the answer says `undo: true`); Undo and Redo
+/// play them back through the Scripts list. Fails on the old code: `undo: false`, no
+/// journal step (undo was refused: nothing of the API's), and no `rename`.
+#[test]
+fn scripts_set_add_and_rename_are_undone() {
+    let desk = desk();
+    let path = script_file(&desk);
+    let added = desk.ok("scripts.set", json!({"add": path, "confirm": true}));
+    assert_eq!(added["undo"], true);
+    let name = added["added"]["name"].as_str().unwrap().to_owned();
+    desk.ok("scripts.list", json!({"wait_started": true}));
+
+    let set = desk.ok("scripts.set", json!({"script": 0, "set": {"Count": 5}}));
+    assert_eq!(set["undo"], true);
+    let count = |desk: &Desk| -> Value {
+        desk.ok("scripts.list", json!({}))["scripts"][0]["variables"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|v| v["name"] == "Count")
+            .unwrap()["value"]
+            .clone()
+    };
+    assert_eq!(count(&desk), 5);
+    desk.ok("undo", json!({}));
+    assert_eq!(count(&desk), 1);
+    desk.ok("redo", json!({}));
+    assert_eq!(count(&desk), 5);
+
+    let renamed = desk.ok("scripts.set", json!({"script": 0, "rename": "Lights"}));
+    assert_eq!(renamed["undo"], true);
+    assert_eq!(
+        desk.ok("scripts.list", json!({}))["scripts"][0]["name"],
+        "Lights"
+    );
+    desk.ok("undo", json!({}));
+    assert_eq!(
+        desk.ok("scripts.list", json!({}))["scripts"][0]["name"],
+        name.as_str()
+    );
+
+    // Undo the variables, then the add: the profile is as it was.
+    desk.ok("undo", json!({}));
+    desk.ok("undo", json!({}));
+    assert_eq!(desk.ok("scripts.list", json!({}))["count"], 0);
+}
+
+/// S111: a name another script of the same file has is `refused` for rename; an empty one is
+/// `bad_args`. Fails on the old code: `rename` was an unknown argument (bad_args for both).
+#[test]
+fn scripts_rename_refuses_a_taken_name() {
+    let desk = desk();
+    let path = script_file(&desk);
+    desk.ok("scripts.set", json!({"add": path, "confirm": true}));
+    desk.ok("scripts.set", json!({"add": path, "confirm": true}));
+    desk.ok("scripts.list", json!({"wait_started": true}));
+    let list = desk.ok("scripts.list", json!({}));
+    let second = list["scripts"][1]["name"].clone();
+    assert_eq!(
+        desk.code("scripts.set", json!({"script": 0, "rename": second})),
+        "refused"
+    );
+    assert_eq!(
+        desk.code("scripts.set", json!({"script": 0, "rename": "  "})),
+        "bad_args"
+    );
+}
+
+/// S111, S58 (4): scripts.set is refused while an action pane has edits not applied. Fails on
+/// the old code: only a Run was checked, so the add went through.
+#[test]
+fn scripts_set_is_refused_with_a_pane_open() {
+    let desk = desk();
+    let path = script_file(&desk);
+    desk.pane.store(true, Ordering::SeqCst);
+    assert_eq!(
+        desk.code("scripts.set", json!({"add": path, "confirm": true})),
+        "not_ready"
+    );
+    desk.pane.store(false, Ordering::SeqCst);
+    assert_eq!(desk.ok("scripts.list", json!({}))["count"], 0);
+}
+
+/// modes.add with a parent that can't be set leaves nothing behind: the new mode is taken
+/// back. Fails on the old code: the mode stayed (at the top) while the call failed.
+#[test]
+fn modes_add_with_a_failing_parent_takes_the_mode_back() {
+    let desk = desk();
+    let before = desk.xml();
+    desk.parent_fails.store(true, Ordering::SeqCst);
+    assert_eq!(
+        desk.code("modes.add", json!({"name": "Cargo", "parent": "Flight"})),
+        "failed"
+    );
+    assert!(!desk.with(|m| m.mode_exists("Cargo")));
+    assert_eq!(desk.xml(), before);
 }

@@ -8,7 +8,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
 use std::collections::BTreeSet;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use gremlin_core::clock::SystemClock;
 use gremlin_core::library_profiles::OpenSlot;
@@ -67,6 +67,10 @@ pub(super) struct Desk {
     pub(super) pane: Arc<AtomicBool>,
     window: Arc<FakeWindow>,
     vjoy: Arc<AtomicBool>,
+    /// Setting a new mode's parent fails (a `modes.add` that fails half way).
+    pub(super) parent_fails: Arc<AtomicBool>,
+    /// How many times the Device Pack's Restore was asked.
+    pack_undos: Arc<AtomicUsize>,
     pub(super) dir: TempDir,
 }
 
@@ -78,6 +82,21 @@ fn rules_context() -> LoadContext {
 }
 
 pub(super) fn desk() -> Desk {
+    desk_with(None)
+}
+
+/// A desk whose script files start only once `gate` opens (None: at once).
+pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
+    let dir = TempDir::new("data-calls");
+    let guarded = vec![
+        ("the program's own folder", dir.0.join("Program")),
+        (
+            "the Gremlin Platforms folder",
+            dir.0.join("Gremlin Platforms"),
+        ),
+    ];
+    let parent_fails = Arc::new(AtomicBool::new(false));
+    let pack_undos = Arc::new(AtomicUsize::new(0));
     let running = Arc::new(AtomicBool::new(false));
     let mut model = ProfileModel::new();
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
@@ -101,11 +120,20 @@ pub(super) fn desk() -> Desk {
     let (run, pane_flag, vjoy_flag) = (Arc::clone(&running), Arc::clone(&pane), Arc::clone(&vjoy));
     let open = Arc::clone(&slot);
     let editing = Arc::clone(&slot);
-    let scripts = super::parts_tests::script_list(&slot);
+    let scripts = super::parts_tests::script_list(&slot, gate);
     let listed = scripts.clone();
+    let unticking = Arc::clone(&claims);
+    let fails = Arc::clone(&parent_fails);
+    let undos = Arc::clone(&pack_undos);
     let world = World {
         open: Arc::clone(&slot) as Arc<dyn OpenProfile>,
         claims: Arc::clone(&claims) as Arc<dyn ClaimPort>,
+        unclaim: Arc::new(move |vjoy, kind, id| {
+            lock(&unticking.claimed).remove(&(vjoy, kind.name(), id));
+            true
+        }),
+        api_ticks: Mutex::new(Vec::new()),
+        guarded_folders: Arc::new(move || guarded.clone()),
         env_for: Arc::new(|_: &str, _: InputType| CreateEnv {
             vjoy_first: Some((1, Some(1))),
             ..CreateEnv::default()
@@ -144,6 +172,9 @@ pub(super) fn desk() -> Desk {
             match op {
                 ModeOp::Add { name, parent } => {
                     edit(model, ModeEdit::Add { name: name.clone() })?;
+                    if parent.is_some() && fails.load(Ordering::SeqCst) {
+                        return Err("The parent couldn't be set.".to_owned());
+                    }
                     match parent {
                         Some(parent) => edit(
                             model,
@@ -165,6 +196,10 @@ pub(super) fn desk() -> Desk {
         scripts: Arc::new(move || Some(listed.clone())),
         library: Arc::new(|| None),
         plugin_undo: Arc::new(|_: &str| None),
+        pack_undo: Arc::new(move |_, _| {
+            undos.fetch_add(1, Ordering::SeqCst);
+            Ok(json!({"ok": true, "scope": "pack", "text": "Undid: device import"}))
+        }),
         vjoy_output: Arc::new(move || vjoy_flag.load(Ordering::SeqCst)),
         journal: Arc::new(Journal::default()),
     };
@@ -177,7 +212,9 @@ pub(super) fn desk() -> Desk {
         pane,
         window,
         vjoy,
-        dir: TempDir::new("data-calls"),
+        parent_fails,
+        pack_undos,
+        dir,
     }
 }
 
@@ -458,13 +495,25 @@ fn export_and_import() {
         "bad_args"
     );
 
-    // Import into a profile that has the same input: refused, then replaced.
+    // Import into a profile that has the same input: left out with its reason (S69), then
+    // replaced.
     let copy = path.display().to_string();
-    assert_eq!(
-        desk.code("profile.import", json!({"path": copy})),
-        "refused"
-    );
     let before = desk.xml();
+    let merged = desk.ok("profile.import", json!({"path": copy}));
+    assert_eq!(merged["added"], 0);
+    assert_eq!(merged["undo"], false);
+    assert!(
+        merged["left_out"][0]["why"]
+            .as_str()
+            .unwrap()
+            .contains("replace_inputs"),
+        "{merged}"
+    );
+    assert_eq!(
+        desk.xml(),
+        before,
+        "a merge that leaves all out changes nothing"
+    );
     let replaced = desk.ok(
         "profile.import",
         json!({"path": copy, "mode": "replace_inputs"}),
@@ -634,4 +683,204 @@ fn profile_get_and_state() {
     assert_eq!(state["mode"], "Default");
     assert_eq!(state["title_star"], true);
     assert_eq!(state["edit_locked"], false);
+}
+
+/// S69, Q5 (M2): profile.export never writes into the program's own folder, the Gremlin
+/// Platforms folder or onto the open profile's own file (a Save without History), whatever
+/// the spelling. Fails on the old code: only a relative path and an existing file without
+/// overwrite were refused, so each of these was written.
+#[test]
+fn export_refuses_the_programs_own_files() {
+    let desk = desk();
+    desk.ok("bindings.add", keyboard_add(3));
+    let own = desk.dir.0.join("mine.xml");
+    std::fs::write(&own, "old").unwrap();
+    desk.with(|m| m.set_fpath(Some(own.clone())));
+    for path in [
+        desk.dir.0.join("Program").join("copy.xml"),
+        desk.dir
+            .0
+            .join("gremlin platforms")
+            .join("profiles")
+            .join("copy.xml"),
+        desk.dir
+            .0
+            .join("Gremlin Platforms")
+            .join("..")
+            .join("Program")
+            .join("x.xml"),
+        PathBuf::from(own.display().to_string().to_uppercase()),
+    ] {
+        assert_eq!(
+            desk.code(
+                "profile.export",
+                json!({"path": path.display().to_string(), "overwrite": true}),
+            ),
+            "refused",
+            "{}",
+            path.display()
+        );
+    }
+    assert_eq!(std::fs::read_to_string(&own).unwrap(), "old");
+    // Beside them is fine.
+    desk.ok(
+        "profile.export",
+        json!({"path": desk.dir.0.join("Programs.xml").display().to_string()}),
+    );
+}
+
+/// S69: a device the open profile lacks is left out with its reason, never added. Fails on
+/// the old code: the input was added (added: 1).
+#[test]
+fn import_leaves_out_a_missing_device() {
+    let desk = desk();
+    desk.ok("bindings.add", keyboard_add(3));
+    let path = desk.dir.0.join("stick.xml");
+    desk.ok(
+        "profile.export",
+        json!({"path": path.display().to_string()}),
+    );
+    let other = desk();
+    let before = other.xml();
+    let answer = other.ok(
+        "profile.import",
+        json!({"path": path.display().to_string()}),
+    );
+    assert_eq!(answer["added"], 0);
+    assert!(answer["left_out"][0]["why"]
+        .as_str()
+        .unwrap()
+        .contains("isn't in the profile"));
+    assert_eq!(other.xml(), before);
+}
+
+/// Q10: the API's Undo unticks a vJoy output that bindings.add ticked once nothing uses it,
+/// and Redo ticks it again; an output another binding still uses stays ticked. Fails on the
+/// old code: Undo never unticked (the claim stayed in the module file).
+#[test]
+fn undo_unticks_a_claim_the_api_ticked() {
+    let desk = desk();
+    let vjoy7 = json!({"device": STICK, "input": {"type": "button", "id": 1},
+                       "action": {"type": "map-to-vjoy", "settings": {"vjoy-input-id": 7}}});
+    desk.ok("bindings.add", vjoy7);
+    assert!(lock(&desk.claims.claimed).contains(&(1, "button", 7)));
+    let undone = desk.ok("undo", json!({}));
+    assert_eq!(undone["unticked"], json!(["vJoy 1 Button 7"]));
+    assert!(!lock(&desk.claims.claimed).contains(&(1, "button", 7)));
+    let redone = desk.ok("redo", json!({}));
+    assert_eq!(redone["ticked"], json!(["vJoy 1 Button 7"]));
+    assert!(lock(&desk.claims.claimed).contains(&(1, "button", 7)));
+    // A second binding to the same output: undoing it leaves the claim (the first uses it).
+    desk.ok(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "button", "id": 2},
+               "action": {"type": "map-to-vjoy", "settings": {"vjoy-input-id": 7}}}),
+    );
+    let undone = desk.ok("undo", json!({}));
+    assert_eq!(undone["unticked"], json!([]));
+    assert!(lock(&desk.claims.claimed).contains(&(1, "button", 7)));
+}
+
+/// S73: modes.list answers the Startup Mode. Fails on the old code: no `startup` key.
+#[test]
+fn modes_list_answers_the_startup_mode() {
+    let desk = desk();
+    desk.ok(
+        "profile.settings",
+        json!({"set": {"startup_mode": "Flight"}}),
+    );
+    assert_eq!(desk.ok("modes.list", json!({}))["startup"], "Flight");
+}
+
+/// S68: profile.get answers the settings and scripts parts as profile.settings and
+/// scripts.list do. Fails on the old code: `part` allowed only summary and xml (bad_args).
+#[test]
+fn profile_get_settings_and_scripts_parts() {
+    let desk = desk();
+    let settings = desk.ok("profile.get", json!({"part": "settings"}));
+    assert_eq!(settings, desk.ok("profile.settings", json!({})));
+    let scripts = desk.ok("profile.get", json!({"part": "scripts"}));
+    assert_eq!(scripts["count"], 0);
+}
+
+/// S72: bindings.set {treat_as} changes a binding's Treat as through the pages' rule; it
+/// removes the binding's actions, so that needs confirm: true; Undo puts it back; a type the
+/// input can't be treated as is bad_args. Fails on the old code: `treat_as` was an unknown
+/// argument (bad_args) and nothing changed.
+#[test]
+fn treat_as_needs_confirm_and_undoes() {
+    let desk = desk();
+    let added = desk.ok(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "axis", "id": 1},
+               "action": {"type": "map-to-vjoy"}}),
+    );
+    let id = added["id"].clone();
+    let before = desk.xml();
+    assert_eq!(
+        desk.code("bindings.set", json!({"id": id, "treat_as": "button"})),
+        "refused"
+    );
+    assert_eq!(desk.xml(), before);
+    assert_eq!(
+        desk.code(
+            "bindings.set",
+            json!({"id": id, "treat_as": "hat", "confirm": true})
+        ),
+        "bad_args"
+    );
+    let done = desk.ok(
+        "bindings.set",
+        json!({"id": id, "treat_as": "button", "confirm": true}),
+    );
+    assert_eq!(done["changed"], json!(["treat_as"]));
+    let row = desk.ok("bindings.get", json!({"id": id}));
+    assert_eq!(row["behavior"], "button");
+    assert_eq!(row["actions"], json!([]));
+    desk.ok("undo", json!({}));
+    assert_eq!(desk.xml(), before);
+}
+
+/// S64: bindings.add / set / remove / move and modes.switch take `wait`. Fails on the old
+/// code: `wait` was an unknown argument (bad_args).
+#[test]
+fn binding_writes_and_modes_switch_take_wait() {
+    let desk = desk();
+    let added = desk.call("bindings.add", {
+        let mut args = keyboard_add(3);
+        args["wait"] = json!(true);
+        args
+    });
+    assert_eq!(added["ok"], true, "{added}");
+    let id = added["result"]["id"].clone();
+    for (name, args) in [
+        ("bindings.set", json!({"id": id, "note": "x", "wait": true})),
+        ("bindings.move", json!({"id": id, "to": 0, "wait": true})),
+        ("modes.switch", json!({"mode": "Flight", "wait": true})),
+        ("bindings.remove", json!({"id": id, "wait": true})),
+    ] {
+        let answer = desk.call(name, args);
+        assert_eq!(answer["ok"], true, "{name}: {answer}");
+    }
+}
+
+/// Undo with scope pack (Restore Import) changes bindings the API's steps hold: they all go.
+/// Fails on the old code: the API's steps stayed and could put back a stale input.
+#[test]
+fn pack_undo_forgets_the_api_steps() {
+    let desk = desk();
+    desk.ok("bindings.add", keyboard_add(3));
+    assert_eq!(
+        desk.ok("undo.list", json!({}))["api"]["undo"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    desk.ok("undo", json!({"scope": "pack"}));
+    assert_eq!(desk.pack_undos.load(Ordering::SeqCst), 1);
+    assert!(desk.ok("undo.list", json!({}))["api"]["undo"]
+        .as_array()
+        .unwrap()
+        .is_empty());
 }
