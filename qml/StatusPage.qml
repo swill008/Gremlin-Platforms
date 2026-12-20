@@ -653,9 +653,12 @@ Item {
         card.openDeviceMappingEditor.connect(function() { _page.openDeviceMappingEditor(_page.pack(card)) })
         card.openOutputView.connect(function() { _page.openOutputView(_page.pack(card)) })
         card.onConfigureModule.connect(function() { _page.configureModule(_page.pack(card)) })
-        // The vJoy card's links (03 S159): Set up opens Module Setup (it makes the vJoy's output
-        // module); Claim is the Output View's Claim, answered by the window that owns it.
-        card.setUpOutput.connect(function() { _page.configureModule(_page.pack(card)) })
+        // 03 S159: Set up makes the output module (with what the profile sends to) first, then
+        // opens Module Setup for it.
+        card.setUpOutput.connect(function() {
+            _page.claimUnclaimedOutputs(_page.pack(card))
+            _page.configureModule(_page.pack(card))
+        })
         card.claimUnclaimed.connect(function() { _page.claimUnclaimedOutputs(_page.pack(card)) })
         card.onOpenAutoMappingTool.connect(function() { _page.openAutoMappingTool(_page.pack(card)) })
         card.onOpenPairing.connect(function() { _page.openPairing(_page.pack(card)) })

@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 use std::time::Duration;
 
-use gremlin_core::device_pack::{ExportWorld, PackExport};
+use gremlin_core::device_pack::PackExport;
 use gremlin_core::device_zip;
 use gremlin_core::modules::read_modules;
 use gremlin_core::profile_xml;

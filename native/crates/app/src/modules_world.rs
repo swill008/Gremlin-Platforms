@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, Weak};
 use gremlin_core::activity_log::{self, ActivityLog};
 use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::event::InputType;
+use gremlin_core::health::Facts as _;
 use gremlin_core::module_file_io::ModuleFileDamaged;
 use gremlin_core::modules::{dest_last_change, guid_key, vjoy_id_from_name, Claim, Kind};
 use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
