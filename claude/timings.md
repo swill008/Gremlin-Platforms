@@ -2968,3 +2968,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-20 | Python unit suite on the merge (under load from the Rust run) | quick tests | ~2 min | 2 min 14 s, 1969 pass, 5 fail (3 stale reference, 1 Help sentence, 1 guard-scanner catch) | 07:32-07:34 |
 | 2026-12-20 | Audit fixes: Rust rerun after 7 fixes (fmt, clippy x2, 64 groups) + API reference refresh | full test run | ~15 min | ~3 min (warm) | 07:43-07:46 |
 | 2026-12-20 | Window suite + behaviour tests on fx/merge, then behaviour alone | full window run | 10-15 min | 8 min 14 s + 42 s | 07:47-07:57 |
+| 2026-12-20 | Lead: diagnostics complaint study (vJoy Viewer, Output View, Change Mode, Auto Mapping Tool vJoy 1), audit README and plan | review / read-only study | 5-10 min | ~5 min | 07:51-07:56 |
+| 2026-12-20 | Lead: complaint follow-ups (his exports read, pill code check, 7 mock-ups on his screenshots, questions 1-8c recorded, to-do 211-212) | review / read-only study + mock-ups | no timing data for mock-ups; rough guess 10 min | ~80 min of conversation, lead work a few min per step | 07:56-09:17 |
