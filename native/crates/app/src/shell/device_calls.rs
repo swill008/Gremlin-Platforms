@@ -1170,7 +1170,7 @@ fn ssm_test(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
     }
     if action != "cancel" && !mode.running() {
         return Err(CallError::new(
-            "Screen Saver Mode is off. Switch it on first (option.set global/screen-saver-mode/enabled).",
+            "Screen Saver Mode is off. Switch it on first: window.open tools.screenSaverMode, then window.click \"Screen Saver Mode\" ssmEnabled (its switch is not an Options setting, so option.set cannot reach it).",
             Code::Refused,
         ));
     }
@@ -1799,6 +1799,12 @@ mod tests {
         assert!(status["status"].is_object());
         let off = api.dispatch("ssm.test", Some(&json!({"action": "start"})));
         assert_eq!(code(&off), "refused", "{off}");
+        // The refusal names the route that works (the window's switch), never option.set.
+        let text = off["error"].to_string();
+        assert!(
+            text.contains("window.click") && !text.contains("option.set global"),
+            "{off}"
+        );
         engine.screen_saver().mode().apply(&SsmSettings {
             enabled: true,
             ..SsmSettings::default()

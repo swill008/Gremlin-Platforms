@@ -37,7 +37,7 @@ TRACE_ROWS = {"window": True}  # trace.set `rows` (study2-diag 1.)
 PING_MAIN_KEY = "main"  # program.ping reply: {main: {answered, ms}}
 BUNDLE_FILES_KEY = "files"  # support.bundle reply: names in the zip
 PROFILE_IN_ZIP = "profile"  # a zip name containing this means a profile
-SSM_KEY = "global/screen-saver-mode/enabled"  # Screen Saver Mode's switch option
+SSM_TITLE = "Screen Saver Mode"  # its window; the switch is `ssmEnabled`
 SSM_ACTIONS = ("start", "cancel")  # ssm.test `action`
 PACK_DEVICE = STICK  # device.export `device`
 NEW_MODE = "Batch Two Mode"
@@ -221,26 +221,24 @@ def test_ssm_status_reads_and_ssm_test_runs_in_test_mode(program: Program) -> No
     status = need(program, "ssm.status")
     assert "status" in status, status
     # Screen Saver Mode is off in a fresh test home and its switch is not an Options
-    # key (see the xfail test below), so the sequence cannot start: refused, not unknown.
+    # key (see the next test), so the sequence cannot start: refused, not unknown.
     assert refused(program, "ssm.test", action=SSM_ACTIONS[0], seconds=60).code == "refused"
     assert need(program, "ssm.test", action=SSM_ACTIONS[1])["action"] == SSM_ACTIONS[1]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="PROGRAM GAP vs 13 S103: ssm.test's refusal says to switch Screen Saver Mode "
-    "on with option.set, but 'global/screen-saver-mode/enabled' is not on any Options "
-    "page (option_keys walks the Options pages only), so option.set is not_found and the "
-    "API cannot start the test.",
-)
-def test_ssm_test_runs_after_option_set_switches_it_on(program: Program) -> None:
-    need(program, "option.set", key=SSM_KEY, value=True)
+def test_ssm_test_runs_after_the_window_switch_turns_it_on(program: Program) -> None:
+    """Screen Saver Mode's switch is not an Options setting (13 S19), so
+    ssm.test's refusal names the window's own switch; clicking it makes the
+    test start."""
+    assert "window.click" in str(refused(program, "ssm.test", action=SSM_ACTIONS[0]))
+    need(program, "window.open", id="tools.screenSaverMode")
+    need(program, "window.click", window=SSM_TITLE, at="ssmEnabled")
     try:
         started = need(program, "ssm.test", action=SSM_ACTIONS[0], seconds=60)
         assert started["action"] == SSM_ACTIONS[0], started
         need(program, "ssm.test", action=SSM_ACTIONS[1])
     finally:
-        need(program, "option.set", key=SSM_KEY, value=False)
+        need(program, "window.click", window=SSM_TITLE, at="ssmEnabled")
 
 
 def test_calibration_set_stages_and_save_writes(program: Program) -> None:
@@ -286,12 +284,6 @@ def test_device_export_then_import_preview_changes_nothing(
     assert need(program, "profile.state")["unsaved"] == unsaved
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="PROGRAM BUG vs 13 S105: ui device_pack_window::pack_dest asks to replace "
-    "only when it had to add .gmap (dest != typed), so a typed .gmap path that exists "
-    "is silently overwritten instead of refused.",
-)
 def test_device_export_refuses_an_existing_gmap_path(
     program: Program, tmp_path: Path
 ) -> None:
