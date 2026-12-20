@@ -6,7 +6,10 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Controls.Universal as U
 
+import Gremlin.Menus
 import Gremlin.Style
+
+import "confirm.js" as Confirm
 
 Popup {
     id: _root
@@ -21,6 +24,14 @@ Popup {
     property bool holdOpen: false
     // Fill color for the confirm button. Empty keeps the normal look.
     property string confirmColor: ""
+
+    // 13 S117: a box with a message or question; its buttons are the window's actions
+    // message.save / message.discard / message.yes / message.ok / message.cancel while it
+    // is open (S123). The control API's confirm: true answers a question without opening
+    // it: Save for Save / Discard (the safe choice), Yes otherwise; Discard only when the
+    // caller asked for it (Confirm.autoYes(host, "discard")).
+    readonly property string popupKind: "message"
+    property string _messageOwner: ""
 
     signal confirmed()
     signal cancelled()
@@ -47,7 +58,7 @@ Popup {
         cancelText = "Cancel"
         destructive = false
         holdOpen = true
-        open()
+        _openOrAnswer()
     }
 
     function confirm(title, message, acceptLabel) {
@@ -63,7 +74,7 @@ Popup {
         cancelText = "Cancel"
         destructive = false
         holdOpen = true
-        open()
+        _openOrAnswer()
     }
 
     // confirm() with its follow-up as functions: onYes runs after the
@@ -104,8 +115,84 @@ Popup {
         cancelText = "Cancel"
         destructive = true
         holdOpen = true
-        open()
+        _openOrAnswer()
     }
+
+    // A question opens, unless the control API armed its answer (13 S123): then it is
+    // answered at once, as its button would, and nothing opens.
+    function _openOrAnswer() {
+        var answer = Confirm.takeAutoYes(titleText)
+        if (!answer.length) {
+            open()
+            return
+        }
+        if (answer === "discard" && discardText.length) {
+            discarded()
+            discardChosen()
+        } else if (_mode === "ask") {
+            saveChosen()
+        } else {
+            confirmed()
+        }
+    }
+
+    function _pickCancel() {
+        close()
+    }
+
+    function _pickMiddle() {
+        _choice = "discard"
+        close()
+        Qt.callLater(function() {
+            _root.discarded()
+            _root.discardChosen()
+        })
+    }
+
+    function _pickConfirm() {
+        var mode = _mode
+        if (mode === "ask")
+            _choice = "save"
+        else if (mode === "result")
+            _choice = "ack"
+        else
+            _choice = "confirm"
+        close()
+        Qt.callLater(function() {
+            if (mode === "ask")
+                _root.saveChosen()
+            else if (mode === "result")
+                _root.acknowledged()
+            else
+                _root.confirmed()
+        })
+    }
+
+    readonly property string _confirmActionId: _mode === "ask" ? "message.save"
+        : _mode === "result" ? "message.ok" : "message.yes"
+
+    function _declareActions() {
+        var specs = [ { id: _confirmActionId, text: confirmText,
+                        run: function() { _root._pickConfirm() } } ]
+        if (discardText.length)
+            specs.push({ id: "message.discard", text: discardText,
+                         run: function() { _root._pickMiddle() } })
+        if (cancelText.length)
+            specs.push({ id: "message.cancel", text: cancelText,
+                         run: function() { _root._pickCancel() } })
+        _messageOwner = Commands.defineMessage(_body.Window.window, specs)
+        if (_mode !== "result")
+            Confirm.noteOpen(_root, _body, titleText)
+    }
+
+    function _forgetActions() {
+        if (_messageOwner.length)
+            Commands.removeOwner(_messageOwner)
+        _messageOwner = ""
+        Confirm.noteClosed(_root)
+    }
+
+    onOpened: _declareActions()
 
     function announce(ok, message) {
         _onYes = null
@@ -171,6 +258,7 @@ Popup {
     padding: Style.dp(16)
 
     onClosed: {
+        _forgetActions()
         _restoreWindow()
         var choice = _choice
         var mode = _mode
@@ -220,46 +308,25 @@ Popup {
             spacing: Style.dp(8)
 
             Button {
+                actionId: "message.cancel"
                 visible: _root.cancelText.length > 0
                 text: _root.cancelText
-                onClicked: _root.close()
+                onClicked: _root._pickCancel()
             }
 
             Button {
+                actionId: "message.discard"
                 visible: _root.discardText.length > 0
                 text: _root.discardText
-                onClicked: {
-                    _root._choice = "discard"
-                    _root.close()
-                    Qt.callLater(function() {
-                        _root.discarded()
-                        _root.discardChosen()
-                    })
-                }
+                onClicked: _root._pickMiddle()
             }
 
             Button {
+                actionId: _root._confirmActionId
                 text: _root.confirmText
                 highlighted: !_root.destructive || _root.confirmColor.length > 0
                 U.Universal.accent: _root.confirmColor.length > 0 ? _root.confirmColor : _root.U.Universal.accent
-                onClicked: {
-                    var mode = _root._mode
-                    if (mode === "ask")
-                        _root._choice = "save"
-                    else if (mode === "result")
-                        _root._choice = "ack"
-                    else
-                        _root._choice = "confirm"
-                    _root.close()
-                    Qt.callLater(function() {
-                        if (mode === "ask")
-                            _root.saveChosen()
-                        else if (mode === "result")
-                            _root.acknowledged()
-                        else
-                            _root.confirmed()
-                    })
-                }
+                onClicked: _root._pickConfirm()
             }
         }
     }

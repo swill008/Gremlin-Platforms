@@ -12,6 +12,11 @@ import Gremlin.Style
 T.MenuItem {
     id: control
 
+    // 13 S119, S127: the action this control runs (its window's action list), or
+    // why it has none. window.read rows give it as "action" (and "exempt").
+    property string actionId: ""
+    property string noAction: ""
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,

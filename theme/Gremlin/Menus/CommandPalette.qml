@@ -12,6 +12,8 @@ import "commands.js" as Commands
 // Enter to run, Esc to close.
 T.Popup {
     id: _palette
+    // 13 S117: the popup's kind for window.list, window.popups and details rows.
+    readonly property string popupKind: "palette"
 
     property var results: []
     property int pick: 0

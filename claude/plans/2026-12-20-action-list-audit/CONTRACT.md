@@ -100,3 +100,67 @@ Both exist. WINFIX's box is real: when a profile loads, `native/crates/ui/src/ma
 2. `action.list {window, page}` shows the page first (the page form of answer 1's "opens a closed window first"); without `page` it lists the window's actions and the page shown now.
 3. Value controls (fields, combo boxes, spin boxes, sliders, tab bars) keep `window.set` / `window.type` and are not in the guard; an action is declared for one only when its change does more than set the value (open question 1 in the report).
 4. Exemptions live on the control (`noAction: "<reason>"`), not in a list in the test.
+
+## As built: ACTCORE (2026-12-20)
+
+Names as in section 1, with these additions and differences:
+
+1. **Bridge functions take one JSON argument.** The Backend's C++ JavaScript call passes one
+   argument, so `ActionBridge.apiActionList(requestJson)` gets `{"window", "page"}` and
+   `apiActionRun(requestJson)` gets `{"window", "action", "args", "confirm"}`; both answer JSON
+   text. Main.qml's lines are unchanged: `import "action_bridge.js" as ActionBridge`,
+   `backend.setActionBridge(ActionBridge.apiActionList, ActionBridge.apiActionRun)`,
+   `_actions = Commands.openWindow(_root, "main")`.
+2. **Rust rules take the JavaScript side as a parameter:** `api_action_list(host, js, args)`,
+   `api_action_run(host, js, args)`, `action_bridge(js)`, with `trait ActionJs` in
+   `main_window/backend.rs`; `backend_model.rs` handles `action_list` / `action_run` /
+   `action_bridge` in `call_inner` over the two functions it keeps (no `BackendHost` change, so
+   no other host files change). `BackendRules::api_calls()` stays at two: it is only the golden
+   replay of Python's registrations; the real registration is `shell/action_calls.rs`.
+3. **`action_calls::register(api, backend_address, test_mode)`** (not `parts`: `Parts` is
+   moved into `ctl_calls::start`); `shell/mod.rs` gains the module line. `ctl_calls`:
+   `is_refused_command` (was `is_displays_off_command`), `DISPLAYS_OFF_REFUSED` and
+   `backend_call_at` are `pub(crate)`.
+4. **Extra `commands.js` functions:** `tokenOf(win)`, `defineMessage(win, specs)` (a message
+   box's actions, owner `token/message`), `fail(code, sentence)` and
+   `matchRow(items, wanted, nameOf, keyOf)` (S124 row matching that throws not_found /
+   bad_args), `setWindowOpener(fn)` (the window registry hands over `fn(name) -> bool`
+   opening a closed window by its title; until it does, `action.list` on a closed window is
+   not_found), `setQuestions(q)`, `countActions(owner)`.
+5. **A run may answer a bad row** by throwing `Commands.fail(code, sentence)` or returning
+   `{error: sentence, code}` (B5's shape); both become that error code.
+6. **Optional `visible` on an action** (function or bool): listed as `visible` when declared.
+   A window's own menu item for one of its actions sets `actionId` with its own `shown` /
+   `enabled` bindings and calls `runOwn`; `ThemedMenuItem { command: }` is only for the main
+   menu's commands (its `refresh()` reads `Commands.get`, which holds no window actions).
+7. **Pages:** `action.list {page}` calls the window's `showPage(pageKey)` (a function on the
+   Window object, B1 adds it to Main.qml; `false` means no such page). A window without it
+   answers bad_args "has no pages".
+8. **Main menu commands** are listed as the main window's records (owners `main` and
+   `plugins`, as `_apiCommandList`); a command may add `destructive`, `undoable` and `reason`
+   to its spec in `main_commands.js`.
+9. **Questions (confirm.js):** `autoYes(host, answer)` arms one answer (`"yes"` or
+   `"discard"`) for the synchronous run of one action (not per window: the run is
+   synchronous, so a question asked during it is its own); `takeAutoYes(title)`,
+   `takeAnswered()`, `clearAutoYes()`, `seq()`, `openSince(mark)`, `openTitle(host)`,
+   `noteOpen(box, host, title)`, `noteClosed(box)`. An auto-answered question runs its Yes
+   follow-up synchronously, before `action.run` answers. `runAction` answers `answered:
+   "<title>"` with confirm (Rust logs "API: action.run <window> <id> confirm: true, answered
+   Yes: <title>") and `asked: "<title>"` without. **A window's own question box** (not
+   `Confirm.ask`, e.g. Device Pack's `_warn`) joins in the same way: before opening, `var a =
+   Confirm.takeAutoYes(title)`; "yes"/"discard" means answer it now; otherwise open it and call
+   `Confirm.noteOpen(box, host, title)` / `Confirm.noteClosed(box)`.
+10. **DismissibleDialog:** `confirm: true` answers Save on Save / Discard (lead's decision),
+    Yes otherwise; Discard only with an action argument `answer: "discard"` declared by the
+    action (runAction passes it to `autoYes`), or by running `message.discard` after `asked`.
+    Its actions: `message.save` (ask) / `message.yes` (confirm, choose) / `message.ok`
+    (result), `message.discard`, `message.cancel`. ConfirmDialog: `message.yes`,
+    `message.cancel`. ErrorDialog: `message.ok`, `message.copyDetails`. TextInputDialog:
+    `message.ok {text?}`, `message.cancel`, `message.option`.
+11. **Not built here (not in ACTCORE's files):** `actionId` / `noAction` on
+    `theme/Gremlin/Menus/ThemedMenuItem.qml` (root `T.MenuItem`) and `DropdownRow.qml` (root
+    `T.ItemDelegate`): they don't derive from the style controls, so they need the two
+    properties too; `MenuModel.action(..., opts.actionId)`; `LibraryButtons` copying
+    `item.actionId`. The acting controls inside the shared components `SearchBox`,
+    `SidePanel`, `FileLinks`, `ConfigGroup`, `HelpMark`, `EscapeCloses` have no `actionId` /
+    `noAction` yet.

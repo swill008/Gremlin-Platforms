@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 
+import Gremlin.Menus
 import Gremlin.Style
 
 Popup {
@@ -23,6 +24,43 @@ Popup {
             + (hintText.length > 0 ? _hint.implicitHeight + Style.dp(6) : 0)
 
     signal accepted(string value)
+
+    // 13 S117: a box that asks for a text; OK (with the text), Cancel and its option
+    // are the actions message.ok, message.cancel and message.option of the window it
+    // shows in while it is open (S123).
+    readonly property string popupKind: "message"
+    property string _messageOwner: ""
+
+    function _declareActions() {
+        var specs = [
+            { id: "message.ok", text: "OK",
+              args: [ { name: "text", type: "string", required: false,
+                        about: "The text to enter first (as typed into the field)." } ],
+              enabled: function(a) { return a && a.text !== undefined ? true : _button.enabled },
+              reason: function() { return _root.errorText.length ? _root.errorText
+                                                                 : "Enter a usable text first." },
+              run: function(a) {
+                  if (a && a.text !== undefined)
+                      _input.text = String(a.text)
+                  _root._accept()
+                  return _root.opened ? { error: _root.errorText.length ? _root.errorText
+                                                                        : "That text can't be used.",
+                                          code: "bad_args" } : undefined
+              } },
+            { id: "message.cancel", text: "Cancel", run: function() { _root.close() } }
+        ]
+        if (_root.showOption)
+            specs.push({ id: "message.option", text: _root.optionText,
+                         checked: function() { return _option.checked },
+                         run: function() { _option.toggle(); _root.optionChecked = _option.checked } })
+        _messageOwner = Commands.defineMessage(_body.Window.window, specs)
+    }
+
+    onClosed: {
+        if (_messageOwner.length)
+            Commands.removeOwner(_messageOwner)
+        _messageOwner = ""
+    }
     property string text : "New text"
     property string heading: ""
     property string lastAccepted: ""
@@ -94,6 +132,7 @@ Popup {
             _input.selectAll()
         }
         _check()
+        _declareActions()
     }
 
     onTextChanged: {
@@ -104,6 +143,7 @@ Popup {
     }
 
     contentItem: ColumnLayout {
+        id: _body
         spacing: Style.dp(6)
 
         Label {
@@ -123,6 +163,7 @@ Popup {
                 focus: true
 
                 TapHandler {
+                    property string noAction: "Part of the text field: set its text with message.ok or window.type."
                     onTapped: {
                         if (_root.clearOnClick && !_root._clearedOnClick) {
                             _input.text = ""
@@ -145,6 +186,7 @@ Popup {
 
             Button {
                 id: _button
+                actionId: "message.ok"
 
                 text: "OK"
 
@@ -174,6 +216,7 @@ Popup {
 
         CheckBox {
             id: _option
+            actionId: "message.option"
             visible: _root.showOption
             text: _root.optionText
             Layout.fillWidth: true

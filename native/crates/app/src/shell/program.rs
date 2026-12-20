@@ -1395,6 +1395,8 @@ impl Program for AppProgram {
             // CTL-WIN: the Backend's address for `window.open`.
             let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
             window_calls::register(api, &self.program_title(), self.test_mode(), backend);
+            // 13 S118: the one action list (action.list / action.run), next to command.run.
+            super::action_calls::register(api, backend, self.test_mode());
             let mut parts = super::ctl_calls::Parts::new(
                 Arc::clone(&config) as _,
                 self.history.clone(),
