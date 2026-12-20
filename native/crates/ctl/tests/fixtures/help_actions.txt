@@ -1,0 +1,10 @@
+usage: gremlin-ctl actions [-h] window [page]
+
+lists the actions of a window
+
+positional arguments:
+  window      the window's shown title
+  page        show this page first, then list it
+
+options:
+  -h, --help  show this help message and exit

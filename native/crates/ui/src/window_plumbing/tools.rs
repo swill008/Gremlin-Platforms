@@ -53,7 +53,11 @@ pub struct Extra {
     pub height: i64,
     pub focus: bool,
     pub color: String,
-    pub selected: bool,
+    /// `None` when the item cannot be the selected one (S116).
+    pub selected: Option<bool>,
+    /// The item's `actionId` and whether it set `noAction` (S127).
+    pub action: String,
+    pub exempt: bool,
     pub tooltip: String,
     /// The popup's name when this is a popup's own item.
     pub popup: Option<String>,
@@ -64,7 +68,8 @@ pub struct Extra {
     /// A side panel's `open` and `panelWidth`, for an item that declares both (S52).
     pub open: Option<bool>,
     pub panel_width: Option<f64>,
-    /// A popup's own item: "menu" (a QQuickMenu), "dialog" (a QQuickDialog) or "" (other); its
+    /// A popup's own item: its kind, S117 ("menu", "tooltip", "message", "list", "palette" or
+/// "popup"; "" when the item is not a popup's); its
     /// parent menu's name and its title.
     pub popup_kind: String,
     pub parent_menu: Option<String>,
@@ -102,7 +107,9 @@ fn node(v: &Value, extra: &mut Vec<Extra>) -> Item {
         height: int(&v["height"]),
         focus: v["focus"].as_bool().unwrap_or(false),
         color: v["color"].as_str().unwrap_or("").to_owned(),
-        selected: v["selected"].as_bool().unwrap_or(false),
+        selected: v["selected"].as_bool(),
+        action: v["actionId"].as_str().unwrap_or("").to_owned(),
+        exempt: v["noAction"].as_str().is_some_and(|r| !r.is_empty()),
         tooltip: v["tooltip"].as_str().unwrap_or("").to_owned(),
         popup: text("popup"),
         value: v["value"].clone(),
@@ -128,6 +135,8 @@ fn node(v: &Value, extra: &mut Vec<Extra>) -> Item {
         checked: v["checked"].as_bool().unwrap_or(false),
         enabled: v["enabled"].as_bool().unwrap_or(false),
         placeholder: text("placeholder"),
+        action_id: v["actionId"].as_str().unwrap_or("").to_owned(),
+        no_action: v["noAction"].as_str().unwrap_or("").to_owned(),
         children: v["children"]
             .as_array()
             .map(|c| c.iter().map(|n| node(n, extra)).collect())
@@ -240,6 +249,20 @@ fn popup_of(tree: &Tree, item: &Item, up: &[&Item]) -> String {
         .unwrap_or_default()
 }
 
+/// The kind (S117) of the popup an item is in: its own or its nearest ancestor's popup item.
+fn popup_kind_of(tree: &Tree, item: &Item, up: &[&Item]) -> String {
+    std::iter::once(item)
+        .chain(up.iter().rev().copied())
+        .find(|it| it.classes & class::POPUP != 0)
+        .map(|it| kind_text(&tree.extra(it.id)))
+        .unwrap_or_default()
+}
+
+/// A popup item's kind, "popup" when the shim named none.
+fn kind_text(e: &Extra) -> String {
+    if e.popup_kind.is_empty() { "popup".into() } else { e.popup_kind.clone() }
+}
+
 /// `window.list` (S53): every titled window, then every popup open in a shown window.
 pub fn list_call(seam: &dyn Seam) -> Value {
     let wins = seam.windows();
@@ -269,6 +292,7 @@ pub fn list_call(seam: &dyn Seam) -> Value {
                 let name = tree.extra(it.id).popup.unwrap_or_else(|| "popup".into());
                 rows.push(json!({
                     "title": name, "visible": true, "popup": true, "window": w.title,
+                    "popupKind": kind_text(&tree.extra(it.id)),
                 }));
             }
         }
@@ -291,11 +315,19 @@ fn detail_row(tree: &Tree, item: &Item, up: &[&Item], kind: &str, base: Option<c
             if let Some(p) = r.placeholder {
                 row.insert("placeholder".into(), json!(p));
             }
+            row.insert("action".into(), json!(r.action));
+            if r.exempt {
+                row.insert("exempt".into(), json!(true));
+            }
         }
         None => {
             row.insert("name".into(), json!(cw::name(item, up)));
             row.insert("text".into(), json!(cw::text_inside(item)));
             row.insert("enabled".into(), json!(item.enabled));
+            row.insert("action".into(), json!(item.action_id));
+            if !item.no_action.is_empty() {
+                row.insert("exempt".into(), json!(true));
+            }
         }
     }
     row.insert("x".into(), json!(e.x));
@@ -304,10 +336,18 @@ fn detail_row(tree: &Tree, item: &Item, up: &[&Item], kind: &str, base: Option<c
     row.insert("height".into(), json!(e.height));
     row.insert("focus".into(), json!(e.focus));
     row.insert("color".into(), json!(e.color));
-    row.insert("selected".into(), json!(e.selected));
+    if let Some(selected) = e.selected {
+        row.insert("selected".into(), json!(selected));
+    }
     row.insert("tooltip".into(), json!(e.tooltip));
-    row.insert("popup".into(), json!(popup_of(tree, item, up)));
-    row.insert("value".into(), e.value);
+    let popup = popup_of(tree, item, up);
+    if !popup.is_empty() {
+        row.insert("popupKind".into(), json!(popup_kind_of(tree, item, up)));
+    }
+    row.insert("popup".into(), json!(popup));
+    if !e.value.is_null() {
+        row.insert("value".into(), e.value);
+    }
     row.insert("visible".into(), json!(e.visible));
     row.insert("opacity".into(), json!(e.opacity));
     if let (Some(open), Some(width)) = (e.open, e.panel_width) {
@@ -325,7 +365,7 @@ pub fn detail_rows(tree: &Tree) -> Vec<Value> {
     while let Some((it, up)) = stack.pop() {
         if let Some(k) = cw::kind(it) {
             let r = cw::row(it, &up, k);
-            if k != Kind::Text || !r.text.is_empty() {
+            if cw::listed(it, &r) {
                 rows.push(detail_row(tree, it, &up, k.as_str(), Some(r)));
             }
             if k != Kind::Text {
@@ -1217,6 +1257,10 @@ fn read_plain_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done,
             if let Some(placeholder) = r.placeholder {
                 row.insert("placeholder".into(), json!(placeholder));
             }
+            row.insert("action".into(), json!(r.action));
+            if r.exempt {
+                row.insert("exempt".into(), json!(true));
+            }
             Value::Object(row)
         })
         .collect();
@@ -1382,7 +1426,7 @@ fn popup_list(seam: &dyn Seam, only: Option<&WinInfo>) -> Vec<Value> {
             out.push(json!({
                 "name": e.popup.clone().unwrap_or_else(|| "popup".into()),
                 "window": w.title,
-                "kind": if e.popup_kind.is_empty() { "popup" } else { e.popup_kind.as_str() },
+                "popupKind": kind_text(&e),
                 "title": e.popup_title,
                 "parent": e.parent_menu,
                 "rect": rect_of(&e),
@@ -1413,7 +1457,7 @@ fn popups_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, Cal
 
 /// A custom QML menu has no `QQuickMenu`: a popup named like a menu counts as one.
 fn is_menu(popup: &Value) -> bool {
-    popup["kind"] == "menu"
+    popup["popupKind"] == "menu"
         || popup["name"]
             .as_str()
             .is_some_and(|n| n.to_lowercase().contains("menu"))
@@ -1876,10 +1920,13 @@ impl Waiter {
         }
         if let Some(name) = &self.popup {
             let low = pytext::casefold(name);
+            // The popup's name or its kind (S117) matches.
             holds.push(all.iter().any(|(it, _)| {
-                it.classes & class::POPUP != 0
-                    && pytext::casefold(&tree.extra(it.id).popup.unwrap_or_else(|| "popup".into()))
-                        == low
+                it.classes & class::POPUP != 0 && {
+                    let e = tree.extra(it.id);
+                    pytext::casefold(&e.popup.clone().unwrap_or_else(|| "popup".into())) == low
+                        || pytext::casefold(&kind_text(&e)) == low
+                }
             }));
         }
         self.last = shown

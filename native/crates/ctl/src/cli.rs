@@ -29,7 +29,7 @@ pub const EXIT_NOT_RUNNING: i32 = 4;
 pub const LOG_LINES_MAX: i64 = 2000;
 
 /// (command, its one-line help), the order of `gremlin-ctl help`.
-pub const COMMANDS: [(&str, &str); 20] = [
+pub const COMMANDS: [(&str, &str); 22] = [
     (
         "state",
         "shows the program version, profile, mode, tracing, Health and Screen Saver Mode",
@@ -39,6 +39,8 @@ pub const COMMANDS: [(&str, &str); 20] = [
     ("profile", "loads or saves the profile"),
     ("commands", "lists the menu command ids and names"),
     ("run-command", "runs a menu command by its id"),
+    ("actions", "lists the actions of a window"),
+    ("action", "runs one action of a window, with no click"),
     ("option", "reads or changes an Options setting"),
     ("options", "lists the Options settings"),
     ("trace", "turns tracing on or off, or shows it"),
@@ -86,6 +88,12 @@ fn positionals(command: &str) -> &'static [Pos] {
             ("file", &[], false, false),
         ],
         "run-command" => &[("id", &[], true, false)],
+        "actions" => &[("window", &[], true, false), ("page", &[], false, false)],
+        "action" => &[
+            ("window", &[], true, false),
+            ("id", &[], true, false),
+            ("args", &[], false, false),
+        ],
         "option" => &[
             ("action", &["get", "set"], true, false),
             ("key", &[], true, false),
@@ -158,6 +166,8 @@ pub struct Args {
     /// The command's positionals, in order (`rest` flattened at the end).
     pub values: Vec<String>,
     pub lines: i64,
+    /// `action ... --confirm`: answers a destructive action's question Yes.
+    pub confirm: bool,
 }
 
 /// What a command line parsed to.
@@ -358,6 +368,8 @@ fn parse_sub(
     let spec = positionals(command);
     let sub_longs: &[&'static str] = if command == "log" {
         &["--help", "--lines"]
+    } else if command == "action" {
+        &["--help", "--confirm"]
     } else {
         &["--help"]
     };
@@ -399,6 +411,7 @@ fn parse_sub(
             }
             match match_long(word, sub_longs) {
                 Some(("--help", None)) => return Ok(Some(help)),
+                Some(("--confirm", None)) => args.confirm = true,
                 Some(("--lines", attached)) => {
                     let value = match attached {
                         Some(v) => v.to_string(),
@@ -705,6 +718,34 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
                 ("lines", Value::from(args.lines)),
             ]),
         ),
+        "actions" => {
+            // `actions WINDOW [PAGE]`: the window's action list (13 S118, S128).
+            let mut call_args = obj(&[("window", text(get(0).unwrap_or("")))]);
+            if let Some(page) = get(1) {
+                call_args.insert("page".into(), text(page));
+            }
+            ("action.list".into(), call_args)
+        }
+        "action" => {
+            // `action WINDOW ID [JSON] [--confirm]`: runs one action (13 S118, S128).
+            let mut call_args = obj(&[
+                ("window", text(get(0).unwrap_or(""))),
+                ("action", text(get(1).unwrap_or(""))),
+            ]);
+            if let Some(raw) = get(2).filter(|a| !a.is_empty()) {
+                let shape = "action args must be a JSON object, e.g. {\"row\": 2}";
+                match gremlin_core::pyjson::parse(raw) {
+                    Ok(Value::Object(map)) => {
+                        call_args.insert("args".into(), Value::Object(map));
+                    }
+                    _ => return Err(UsageError(shape.into())),
+                }
+            }
+            if args.confirm {
+                call_args.insert("confirm".into(), Value::Bool(true));
+            }
+            ("action.run".into(), call_args)
+        }
         "windows" => ("window.list".into(), Map::new()),
         "window" => {
             let action = get(0).unwrap_or("");

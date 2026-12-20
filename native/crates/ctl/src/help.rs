@@ -17,6 +17,8 @@ positional arguments:
     profile          loads or saves the profile
     commands         lists the menu command ids and names
     run-command      runs a menu command by its id
+    actions          lists the actions of a window
+    action           runs one action of a window, with no click
     option           reads or changes an Options setting
     options          lists the Options settings
     trace            turns tracing on or off, or shows it
@@ -98,6 +100,32 @@ positional arguments:
 
 options:
   -h, --help  show this help message and exit
+"#;
+
+pub const HELP_ACTIONS: &str = r#"usage: gremlin-ctl actions [-h] window [page]
+
+lists the actions of a window
+
+positional arguments:
+  window      the window's shown title
+  page        show this page first, then list it
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_ACTION: &str = r#"usage: gremlin-ctl action [-h] [--confirm] window id [args]
+
+runs one action of a window, with no click
+
+positional arguments:
+  window      the window's shown title
+  id          an action id from 'gremlin-ctl actions WINDOW'
+  args        the action's arguments, as a JSON object
+
+options:
+  -h, --help  show this help message and exit
+  --confirm   answer Yes to the question a destructive action asks
 "#;
 
 pub const HELP_OPTION: &str = r#"usage: gremlin-ctl option [-h] {get,set} key [value]
@@ -268,13 +296,15 @@ options:
 "#;
 
 /// (command, its help text), in the order of the Python parser.
-pub const SUB_HELP: [(&str, &str); 20] = [
+pub const SUB_HELP: [(&str, &str); 22] = [
     ("state", HELP_STATE),
     ("devices", HELP_DEVICES),
     ("run", HELP_RUN),
     ("profile", HELP_PROFILE),
     ("commands", HELP_COMMANDS),
     ("run-command", HELP_RUN_COMMAND),
+    ("actions", HELP_ACTIONS),
+    ("action", HELP_ACTION),
     ("option", HELP_OPTION),
     ("options", HELP_OPTIONS),
     ("trace", HELP_TRACE),

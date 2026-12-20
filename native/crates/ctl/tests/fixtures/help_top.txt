@@ -12,6 +12,8 @@ positional arguments:
     profile          loads or saves the profile
     commands         lists the menu command ids and names
     run-command      runs a menu command by its id
+    actions          lists the actions of a window
+    action           runs one action of a window, with no click
     option           reads or changes an Options setting
     options          lists the Options settings
     trace            turns tracing on or off, or shows it

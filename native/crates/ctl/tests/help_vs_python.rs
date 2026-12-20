@@ -41,6 +41,8 @@ fn every_command_help_matches_python() {
         "profile",
         "commands",
         "run-command",
+        "actions",
+        "action",
         "option",
         "options",
         "trace",
@@ -86,7 +88,7 @@ fn help_json_lists_the_commands() {
     let (code, out, _) = run(&["help", "--json"]);
     assert_eq!(code, EXIT_OK);
     assert!(out.starts_with("[\n  {\n    \"command\": \"state\",\n    \"help\": \"shows the program version, profile, mode, tracing, Health and Screen Saver Mode\"\n  },\n  {\n    \"command\": \"devices\","));
-    assert_eq!(out.matches("\"command\"").count(), 20);
+    assert_eq!(out.matches("\"command\"").count(), 22);
 }
 
 const TOP_USAGE: &str = "usage: gremlin-ctl [-h] [--json] [--timeout TIMEOUT] COMMAND ...\n";
@@ -108,7 +110,7 @@ fn wrong(args: &[&str], usage: &str, message: &str) {
 
 #[test]
 fn usage_errors_match_python() {
-    let choices = "'state', 'devices', 'run', 'profile', 'commands', 'run-command', 'option', 'options', 'trace', 'log', 'windows', 'window', 'program', 'plugins', 'wait', 'batch', 'support', 'ping', 'call', 'help'";
+    let choices = "'state', 'devices', 'run', 'profile', 'commands', 'run-command', 'actions', 'action', 'option', 'options', 'trace', 'log', 'windows', 'window', 'program', 'plugins', 'wait', 'batch', 'support', 'ping', 'call', 'help'";
     wrong(
         &["bogus"],
         TOP_USAGE,
@@ -230,7 +232,7 @@ fn json_mode_writes_the_error_as_json_too() {
     assert!(err.starts_with(TOP_USAGE));
     assert_eq!(
         out,
-        "{\"ok\": false, \"code\": \"bad_args\", \"error\": \"argument COMMAND: invalid choice: 'bogus' (choose from 'state', 'devices', 'run', 'profile', 'commands', 'run-command', 'option', 'options', 'trace', 'log', 'windows', 'window', 'program', 'plugins', 'wait', 'batch', 'support', 'ping', 'call', 'help')\", \"exit\": 2}\n"
+        "{\"ok\": false, \"code\": \"bad_args\", \"error\": \"argument COMMAND: invalid choice: 'bogus' (choose from 'state', 'devices', 'run', 'profile', 'commands', 'run-command', 'actions', 'action', 'option', 'options', 'trace', 'log', 'windows', 'window', 'program', 'plugins', 'wait', 'batch', 'support', 'ping', 'call', 'help')\", \"exit\": 2}\n"
     );
     // --json after the command counts as well.
     let (code, out, _) = run(&["run", "foo", "--json"]);

@@ -35,6 +35,10 @@ pub struct Item {
     pub enabled: bool,
     /// `property("placeholderText")` when it is a string.
     pub placeholder: Option<String>,
+    /// The item's `actionId` property (S127), "" for none.
+    pub action_id: String,
+    /// The item's `noAction` property: why it has no action (S127), "" for none.
+    pub no_action: String,
     pub children: Vec<Item>,
 }
 
@@ -171,6 +175,9 @@ pub struct Row {
     pub enabled: bool,
     pub checked: Option<bool>,
     pub placeholder: Option<String>,
+    /// The control's `actionId` ("" when none; S127) and whether it set `noAction` (S127).
+    pub action: String,
+    pub exempt: bool,
 }
 
 /// One `window.read` row of `item` (its ancestors `up`) as `kind`.
@@ -186,7 +193,15 @@ pub fn row(item: &Item, up: &[&Item], kind: Kind) -> Row {
         enabled: item.enabled,
         checked: (kind == Kind::Check).then_some(item.checked),
         placeholder: (kind == Kind::Field).then(|| plain(item.placeholder.as_deref())),
+        action: item.action_id.clone(),
+        exempt: !item.no_action.is_empty(),
     }
+}
+
+/// Whether a row of `kind` is listed (S115): a text row needs text or an objectName; every
+/// other kind is always listed.
+pub fn listed(item: &Item, row: &Row) -> bool {
+    row.kind != Kind::Text || !row.text.is_empty() || !item.object_name.is_empty()
 }
 
 /// `read_items`: the shown text, buttons, checks and fields in item order; text inside a
@@ -197,7 +212,7 @@ pub fn read_items(root: &Item) -> Vec<Row> {
     while let Some((it, up)) = stack.pop() {
         if let Some(k) = kind(it) {
             let r = row(it, &up, k);
-            if k != Kind::Text || !r.text.is_empty() {
+            if listed(it, &r) {
                 rows.push(r);
             }
             if k != Kind::Text {

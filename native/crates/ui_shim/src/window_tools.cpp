@@ -138,16 +138,47 @@ QObject* attached(const QQuickItem* item, const char* cls)
     return nullptr;
 }
 
-bool selected_of(const QQuickItem* item)
+// S116: whether the item can be the selected one: it declares `selected` or `highlighted`,
+// is a tab button or sits in a list view. `applies` is false for any other item.
+bool selected_of(const QQuickItem* item, bool* applies)
 {
+    *applies = true;
     for (const char* name : {"selected", "highlighted"}) {
         const QVariant v = item->property(name);
         if (v.metaType().id() == QMetaType::Bool)
             return v.toBool();
     }
+    if (item->inherits("QQuickTabButton"))
+        return item->property("checked").toBool();
     if (QObject* view = attached(item, "QQuickItemViewAttached"))
         return view->property("isCurrentItem").toBool();
+    *applies = false;
     return false;
+}
+
+// S127: a QML string property (actionId, noAction), "" when the item has none.
+QString string_property(const QQuickItem* item, const char* name)
+{
+    const QVariant v = item->property(name);
+    return v.metaType().id() == QMetaType::QString ? v.toString() : QString();
+}
+
+// S117: the kind of a popup: from its Qt class, else its own `popupKind` property, else "popup".
+QString popup_kind_of(const QObject* popup)
+{
+    if (popup->inherits("QQuickMenu"))
+        return QStringLiteral("menu");
+    if (popup->inherits("QQuickToolTip"))
+        return QStringLiteral("tooltip");
+    if (popup->inherits("QQuickDialog"))
+        return QStringLiteral("message");
+    const QObject* owner = popup->parent();
+    if (owner != nullptr && owner->inherits("QQuickComboBox"))
+        return QStringLiteral("list");
+    const QVariant own = popup->property("popupKind");
+    if (own.metaType().id() == QMetaType::QString && !own.toString().isEmpty())
+        return own.toString();
+    return QStringLiteral("popup");
 }
 
 QString tooltip_of(const QQuickItem* item)
@@ -225,7 +256,12 @@ QJsonValue node(QQuickItem* item)
     o.insert(QStringLiteral("height"), std::round(r.height()));
     o.insert(QStringLiteral("focus"), item->hasActiveFocus());
     o.insert(QStringLiteral("color"), colour_of(item));
-    o.insert(QStringLiteral("selected"), selected_of(item));
+    bool selected_applies = false;
+    const bool selected = selected_of(item, &selected_applies);
+    if (selected_applies)
+        o.insert(QStringLiteral("selected"), selected);
+    o.insert(QStringLiteral("actionId"), string_property(item, "actionId"));
+    o.insert(QStringLiteral("noAction"), string_property(item, "noAction"));
     o.insert(QStringLiteral("tooltip"), tooltip_of(item));
     o.insert(QStringLiteral("visible"), item->isVisible());
     o.insert(QStringLiteral("opacity"), item->opacity());
@@ -242,10 +278,7 @@ QJsonValue node(QQuickItem* item)
         o.insert(QStringLiteral("popup"), name.isEmpty() ? QStringLiteral("popup") : name);
         if (popup != nullptr) {
             const bool is_menu = popup->inherits("QQuickMenu");
-            o.insert(QStringLiteral("popupKind"),
-                     is_menu ? QStringLiteral("menu")
-                             : (popup->inherits("QQuickDialog") ? QStringLiteral("dialog")
-                                                                : QString()));
+            o.insert(QStringLiteral("popupKind"), popup_kind_of(popup));
             if (is_menu) {
                 o.insert(QStringLiteral("popupTitle"), popup->property("title").toString());
                 const QObject* parent_menu = popup->property("parentMenu").value<QObject*>();

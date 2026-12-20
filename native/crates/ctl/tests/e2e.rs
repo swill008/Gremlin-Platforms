@@ -740,3 +740,66 @@ fn call_reaches_a_batch_1_call_by_name() {
         json!({"call": "plugins.list", "args": {}})
     );
 }
+
+/// Fails on the old code: `actions` and `action` were not commands (usage error, exit 2).
+#[test]
+fn the_action_words_make_action_list_and_action_run_calls() {
+    let server = serve(None, None);
+    for (words, call, args) in [
+        (
+            vec!["actions", "Health"],
+            "action.list",
+            json!({"window": "Health"}),
+        ),
+        (
+            vec!["actions", "Main", "bindings"],
+            "action.list",
+            json!({"window": "Main", "page": "bindings"}),
+        ),
+        (
+            vec!["action", "Main", "main.profile.save"],
+            "action.run",
+            json!({"window": "Main", "action": "main.profile.save"}),
+        ),
+        (
+            vec!["action", "Main", "bindings.select", r#"{"row": 2}"#],
+            "action.run",
+            json!({"window": "Main", "action": "bindings.select", "args": {"row": 2}}),
+        ),
+        (
+            vec!["action", "--confirm", "Options", "options.reset"],
+            "action.run",
+            json!({"window": "Options", "action": "options.reset", "confirm": true}),
+        ),
+        (
+            vec!["action", "Options", "options.reset", "--confirm"],
+            "action.run",
+            json!({"window": "Options", "action": "options.reset", "confirm": true}),
+        ),
+    ] {
+        assert_eq!(
+            sent(&server, &words),
+            json!({"call": call, "args": args}),
+            "{words:?}"
+        );
+    }
+}
+
+/// Fails on the old code: the words did not exist (exit 2 for every line, so the missing-word
+/// lines would pass; the bad-JSON line is the one that proves the check, since only the new code
+/// reaches it with exit 2 and nothing sent for the right reason: `--confirm` on `actions` is
+/// refused too).
+#[test]
+fn the_action_words_refuse_bad_arguments_with_exit_2() {
+    let server = serve(None, None);
+    for words in [
+        vec!["actions"],
+        vec!["action", "Main"],
+        vec!["action", "Main", "x", "[1]"],
+        vec!["action", "Main", "x", "nope"],
+        vec!["actions", "Main", "--confirm"],
+    ] {
+        let (code, out, _) = server.run(&words);
+        assert_eq!((code, out.as_str()), (EXIT_USAGE, ""), "{words:?}");
+    }
+}

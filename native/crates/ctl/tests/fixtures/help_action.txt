@@ -1,0 +1,12 @@
+usage: gremlin-ctl action [-h] [--confirm] window id [args]
+
+runs one action of a window, with no click
+
+positional arguments:
+  window      the window's shown title
+  id          an action id from 'gremlin-ctl actions WINDOW'
+  args        the action's arguments, as a JSON object
+
+options:
+  -h, --help  show this help message and exit
+  --confirm   answer Yes to the question a destructive action asks
