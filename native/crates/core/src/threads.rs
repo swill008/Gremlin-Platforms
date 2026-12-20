@@ -101,6 +101,17 @@ impl TimerHandle {
     }
 }
 
+/// One running thread or clock timer, as `Registry::list` shows it (control API `threads.list`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ThreadInfo {
+    /// The name without the [`PREFIX`].
+    pub name: String,
+    /// A test clock timer, not a thread of its own.
+    pub timer: bool,
+    /// Still running (a thread that ended is not listed; this is true for every row).
+    pub alive: bool,
+}
+
 #[derive(Clone)]
 struct Entry {
     id: u64,
@@ -273,6 +284,32 @@ impl Registry {
         names
     }
 
+    /// The threads and test clock timers still running, sorted by name, each with its kind
+    /// (the names [`running`](Self::running) gives, as data).
+    pub fn list(&self) -> Vec<ThreadInfo> {
+        let mut out: Vec<ThreadInfo> = lock(&self.live)
+            .iter()
+            .filter(|e| !e.done.is_set())
+            .map(|e| ThreadInfo {
+                name: e.name.strip_prefix(PREFIX).unwrap_or(&e.name).to_owned(),
+                timer: false,
+                alive: true,
+            })
+            .collect();
+        out.extend(
+            lock(&self.clock_timers)
+                .iter()
+                .filter(|t| t.is_alive())
+                .map(|t| ThreadInfo {
+                    name: t.name().strip_prefix(PREFIX).unwrap_or(t.name()).to_owned(),
+                    timer: true,
+                    alive: true,
+                }),
+        );
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        out
+    }
+
     /// Asks every thread to stop and waits up to `timeout` in all. Returns the names of
     /// those still running (they are logged too).
     pub fn shutdown(&self, timeout: Duration) -> Vec<String> {
@@ -349,6 +386,11 @@ pub fn started() -> u64 {
     GLOBAL.started()
 }
 
+/// [`Registry::list`] on the program's list.
+pub fn list() -> Vec<ThreadInfo> {
+    GLOBAL.list()
+}
+
 /// [`Registry::running`] on the program's list.
 pub fn running() -> Vec<String> {
     GLOBAL.running()
@@ -373,6 +415,37 @@ mod tests {
     }
 
     const LONG: Duration = Duration::from_secs(5);
+
+    // Fails on the old code: the list only had names (`running`), no data per thread.
+    #[test]
+    fn list_gives_each_running_thread_as_data() {
+        let reg = registry();
+        assert!(reg.list().is_empty());
+        let release = Arc::new(Event::new());
+        let handle = reg
+            .start(
+                "worker",
+                {
+                    let r = Arc::clone(&release);
+                    move || {
+                        r.wait_timeout(LONG);
+                    }
+                },
+                Some(stop_on(&release)),
+            )
+            .unwrap();
+        assert_eq!(
+            reg.list(),
+            vec![ThreadInfo {
+                name: "worker".to_owned(),
+                timer: false,
+                alive: true
+            }]
+        );
+        release.set();
+        assert!(handle.wait(LONG));
+        assert!(reg.list().is_empty(), "an ended thread is not listed");
+    }
 
     #[test]
     fn a_thread_is_named_and_listed_while_it_runs() {

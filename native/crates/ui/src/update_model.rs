@@ -173,6 +173,15 @@ impl qobject::UpdateModel {
             let mut rust = self.as_mut().rust_mut();
             let rust = &mut *rust;
             let st = &rust.st;
+            // The control API's `updates.status` reads this copy from any thread.
+            crate::update::publish_status(crate::update::StatusSnapshot {
+                phase: st.phase.name().to_owned(),
+                latest_version: st.latest_version(),
+                can_install: st.can_install(),
+                received: st.received,
+                failed_version: st.failed_version.clone(),
+                error: st.error.clone(),
+            });
             changed |= set(&mut rust.state, st.phase.name());
             changed |= set(&mut rust.error_text, &st.error);
             changed |= set(&mut rust.latest_version, &st.latest_version());

@@ -7,6 +7,8 @@
 //!
 //! This file only declares the calls and checks their arguments; each forwards to the engine,
 //! which owns the data (`test_mode/live.rs`). Safety classes: the reads are plain;
+//! `logical.read`, `xbox.pads` and `xbox.read` (batch 2) only read what the Logical Device's
+//! rows and the output module keep (they never probe the ViGEm bus or plug a pad).
 //! `outputs.recent` switches its ring on at the first call (and says so); `outputs.release_all`
 //! needs `confirm: true` outside test mode; `input.simulate` needs a Run and never reaches
 //! hardware (it enters at the input module layer); `run.pause` / `run.resume` need a Run.
@@ -73,6 +75,48 @@ pub(crate) fn register(api: &ControlApi, engine: &Arc<Engine>) {
                 args.get("device")
                     .and_then(Value::as_str)
                     .unwrap_or_default(),
+            )
+        },
+    );
+    add(
+        "logical.read",
+        CallSpec::new(
+            "The Logical Device's controls with their values now (axis a number, button true \
+             or false, hat [x, y]); read only.",
+        )
+        .arg(
+            "control",
+            Arg::new(ArgType::Str).help("One control's uid or label; none: every control."),
+        ),
+        |e, args| e.live_logical_read(args.get("control").and_then(Value::as_str)),
+    );
+    add(
+        "xbox.pads",
+        CallSpec::new(
+            "The Xbox pads the program sends to: each pad's name, whether it is plugged in now \
+             and its XInput slot. Never probes the ViGEm bus or plugs a pad.",
+        ),
+        |e, _| Ok(e.live_xbox_pads()),
+    );
+    add(
+        "xbox.read",
+        CallSpec::new(
+            "A pad's last report as the program sent it (buttons, D-pad, sticks, triggers, raw \
+             fields); a pad not plugged in reports plugged false. Never plugs a pad.",
+        )
+        .arg(
+            "pad",
+            Arg::new(ArgType::Int)
+                .help("The pad's number (default 1).")
+                .min(1.0)
+                .max(4.0),
+        ),
+        |e, args| {
+            e.live_xbox_read(
+                args.get("pad")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| u32::try_from(n).ok())
+                    .unwrap_or(1),
             )
         },
     );
@@ -209,6 +253,8 @@ mod tests {
 
     use crate::test_mode::tests::{behaviour_engine, KEY_LOOPBACK};
     use gremlin_core::clock::{Clock, SystemClock};
+    use gremlin_core::event::{InputType, InputValue};
+    use gremlin_drivers::abi::XusbReport;
 
     fn api(engine: &Arc<Engine>) -> Arc<ControlApi> {
         let api = ControlApi::new(Arc::new(SystemClock) as Arc<dyn Clock>, || true, "test");
@@ -226,6 +272,9 @@ mod tests {
         for name in [
             "vjoy.read",
             "inputs.read",
+            "logical.read",
+            "xbox.pads",
+            "xbox.read",
             "outputs.recent",
             "outputs.held",
             "outputs.release_all",
@@ -266,6 +315,103 @@ mod tests {
             Some(&json!({"device": "Test Stick", "kind": "button", "id": 1, "value": true})),
         );
         assert_eq!(simulate["code"], json!("not_ready"), "{simulate}");
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// `logical.read` lists the Logical Device's controls with the values the Run's device
+    /// holds, one control by label, and refuses a control that is not there. Without the
+    /// call (the old code) every answer is `unknown_call`.
+    #[test]
+    fn logical_read_shows_the_controls_and_their_values() {
+        let (engine, dir) = behaviour_engine("live-logical", KEY_LOOPBACK);
+        let api = api(&engine);
+        engine
+            .logical_now()
+            .update(InputType::JoystickButton, 1, InputValue::Button(true));
+        engine
+            .logical_now()
+            .update(InputType::JoystickAxis, 2, InputValue::Axis(0.5));
+        let all = api.dispatch("logical.read", None);
+        assert_eq!(all["ok"], json!(true), "{all}");
+        let controls = all["result"]["controls"].as_array().unwrap().clone();
+        assert_eq!(all["result"]["count"], json!(controls.len()), "{all}");
+        let value_of = |label: &str| {
+            controls
+                .iter()
+                .find(|c| c["label"] == json!(label))
+                .unwrap_or_else(|| panic!("{label} in {all}"))["value"]
+                .clone()
+        };
+        assert_eq!(value_of("Button 1"), json!(true));
+        assert_eq!(value_of("Button 2"), json!(false));
+        assert_eq!(value_of("Axis 2"), json!(0.5));
+        assert_eq!(value_of("Axis 1"), json!(0.0));
+        let one = api.dispatch("logical.read", Some(&json!({"control": "Button 1"})));
+        assert_eq!(one["result"]["count"], json!(1), "{one}");
+        let missing = api.dispatch("logical.read", Some(&json!({"control": "Nope"})));
+        assert_eq!(missing["code"], json!("not_found"), "{missing}");
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// `xbox.pads` lists pad 1 unplugged; `xbox.read` of it says so and shows no values;
+    /// once the bus holds a report (the fake pad plugged by the test), `xbox.read` decodes
+    /// the buttons, D-pad, sticks and triggers; neither call plugs a pad or changes what is
+    /// plugged. A pad number out of range is `bad_args`. On the old code every call is
+    /// `unknown_call`.
+    #[test]
+    fn xbox_calls_read_the_pads_and_never_plug_one() {
+        let (engine, dir) = behaviour_engine("live-xbox", KEY_LOOPBACK);
+        let api = api(&engine);
+        let bus = engine.xbox_bus();
+        let before = bus.read().len();
+        let pads = api.dispatch("xbox.pads", None);
+        assert_eq!(pads["ok"], json!(true), "{pads}");
+        assert_eq!(pads["result"]["pads"][0]["pad"], json!(1), "{pads}");
+        assert_eq!(pads["result"]["pads"][0]["plugged"], json!(false), "{pads}");
+        let none = api.dispatch("xbox.read", Some(&json!({"pad": 1})));
+        assert_eq!(
+            none["result"],
+            json!({"pad": 1, "plugged": false}),
+            "{none}"
+        );
+        let default = api.dispatch("xbox.read", None);
+        assert_eq!(default["result"]["pad"], json!(1), "{default}");
+        assert_eq!(bus.read().len(), before, "reading plugged nothing");
+        assert!(bus.report(1).is_none(), "pad 1 is still not plugged in");
+        let bad = api.dispatch("xbox.read", Some(&json!({"pad": 5})));
+        assert_eq!(bad["code"], json!("bad_args"), "{bad}");
+        bus.update(
+            1,
+            XusbReport {
+                w_buttons: 0x1000 | 0x0100 | 0x0008 | 0x0001,
+                b_left_trigger: 255,
+                b_right_trigger: 0,
+                s_thumb_lx: 32767,
+                s_thumb_ly: -32767,
+                s_thumb_rx: 0,
+                s_thumb_ry: 0,
+            },
+        )
+        .unwrap();
+        let pads = api.dispatch("xbox.pads", None);
+        assert_eq!(pads["result"]["pads"][0]["plugged"], json!(true), "{pads}");
+        let read = api.dispatch("xbox.read", Some(&json!({"pad": 1})));
+        let r = &read["result"];
+        assert_eq!(r["plugged"], json!(true), "{read}");
+        assert_eq!(r["buttons"], json!(["LeftShoulder", "A"]), "{read}");
+        assert_eq!(r["dpad"], json!([1, 1]), "{read}");
+        assert_eq!(r["left_stick"], json!([1.0, -1.0]), "{read}");
+        assert_eq!(r["left_trigger"], json!(1.0), "{read}");
+        assert_eq!(r["raw"]["wButtons"], json!(0x1109), "{read}");
+        let other = api.dispatch("xbox.read", Some(&json!({"pad": 2})));
+        assert_eq!(other["result"]["plugged"], json!(false), "{other}");
+        assert_eq!(
+            bus.read().len(),
+            before + 1,
+            "only the test's own pad is in"
+        );
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }

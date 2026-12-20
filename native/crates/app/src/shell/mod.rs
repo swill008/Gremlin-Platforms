@@ -27,9 +27,17 @@ pub(crate) mod ctl_calls;
 #[cfg(feature = "qt")]
 pub(crate) mod data_calls; // control API batch 1: profile, bindings, modes and Undo calls
 #[cfg(feature = "qt")]
+pub(crate) mod device_calls; // control API batch 2: claims, module.set, calibration, HidHide state, devices, Screen Saver Mode
+#[cfg(feature = "qt")]
+pub(crate) mod diag_calls; // control API batch 2: trace, perf, threads, ping, support bundle, updates, What's New
+#[cfg(feature = "qt")]
 pub(crate) mod info_calls; // control API batch 1: health, history, search, library, modules, settings, drivers, OSC
 #[cfg(feature = "qt")]
 pub(crate) mod live_calls; // CTL-LIVE (control API batch 1): vjoy.read, inputs.read, outputs.*, input.simulate, run.pause
+#[cfg(feature = "qt")]
+pub(crate) mod options_calls; // control API batch 2: options.changed, help.get, help.search
+#[cfg(feature = "qt")]
+pub(crate) mod pack_calls; // control API batch 2: device.export, device.import (undo scope pack)
 #[cfg(feature = "qt")]
 pub(crate) mod plugin_calls; // control API batch 1: the plugins.* calls
 #[cfg(feature = "qt")]

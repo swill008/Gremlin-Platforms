@@ -13,7 +13,11 @@
 //!   an action pane has edits not applied (05 S31-S34) or holds the input; an unknown
 //!   binding, input or mode; a bad value. They never load, save or discard the profile:
 //!   the profile is then unsaved, and History records the change at the next Save.
-//! - Each binding write is one step of the API's own Undo (`undo` / `redo`, scope "api").
+//! - Each binding write is one step of the API's own Undo (`undo` / `redo`, scope "api");
+//!   so is a `profile.settings` change (batch 2). Mode edits are Manage Modes' own steps
+//!   (scope "modes"); scope "pack" is the Device Pack import's one Undo (`pack_calls`).
+//! - Batch 2's `profile.settings`, `scripts.*` and `modes.add / rename / remove` are in
+//!   `data_calls/parts.rs`.
 //! - A binding's id is its root action's id; actions are flat in batch 1 (answer 6a): an
 //!   action type that holds other actions is refused.
 
@@ -30,6 +34,7 @@ use gremlin_core::profile_model::{
     default_virtual_button, CreateEnv, InputKey, InputSnapshot, LoadContext, ProfileModel,
 };
 use gremlin_core::profile_xml::{Element, Input, Node};
+use gremlin_core::script_list::ScriptList;
 use gremlin_core::sync::lock;
 use gremlin_core::usages::walk_actions;
 use serde_json::{json, Map, Value};
@@ -68,6 +73,28 @@ type EnvFor = Arc<dyn Fn(&str, InputType) -> CreateEnv + Send + Sync>;
 /// Writes a file safely; the reason when it couldn't.
 type WriteFile = Arc<dyn Fn(&Path, &[u8]) -> Result<(), String> + Send + Sync>;
 
+/// A mode edit asked of Manage Modes' own owner (batch 2): the name is already cleaned and
+/// the call has checked it, so the owner has no silent refusal left to hide.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ModeOp {
+    /// A new top-level mode, then moved under `parent` (a second Manage Modes step).
+    Add {
+        name: String,
+        parent: Option<String>,
+    },
+    Rename {
+        old: String,
+        new: String,
+    },
+    Remove {
+        name: String,
+    },
+}
+
+/// Makes a mode edit as Manage Modes does (`ModeHierarchy`): the Undo step, the running mode,
+/// the editor and the pages follow. The reason when it couldn't.
+type ModesEdit = Arc<dyn Fn(ModeOp) -> Result<(), String> + Send + Sync>;
+
 /// What the calls read and ask of the program.
 pub(crate) struct World {
     pub open: Arc<dyn OpenProfile>,
@@ -88,6 +115,14 @@ pub(crate) struct World {
     pub pane_dirty: Query<bool>,
     /// Manage Modes' Undo (true) or Redo (false): the step's label, or why not.
     pub modes_replay: Arc<dyn Fn(bool) -> Result<String, String> + Send + Sync>,
+    /// Manage Modes' edits (`modes.add` / `rename` / `remove`).
+    pub modes_edit: ModesEdit,
+    /// Options > Action > Macro > Default delay (what a profile that follows Options uses).
+    pub options_macro_delay: Query<f64>,
+    /// The vJoy devices and their axes, as the vJoy output module lists them.
+    pub vjoy_axes: Query<Vec<(i64, Vec<i64>)>>,
+    /// The Scripts page's list (None outside the program).
+    pub scripts: Query<Option<ScriptList>>,
     pub library: Query<Option<LibraryUndo>>,
     /// A plugin's Undo (`plugins_port`): `{ok, text}`; None without a plugin host.
     pub plugin_undo: PluginUndo,
@@ -100,6 +135,8 @@ pub(crate) struct World {
 
 static PROGRAM_PROFILE: Mutex<Option<Weak<ProfileHost>>> = Mutex::new(None);
 static PROGRAM_LIBRARY: Mutex<Option<LibraryUndo>> = Mutex::new(None);
+static PROGRAM_SCRIPTS: Mutex<Option<ScriptList>> = Mutex::new(None);
+static PROGRAM_JOURNAL: Mutex<Option<Arc<Journal>>> = Mutex::new(None);
 
 /// The program's one open profile's owner, as it is made (`search_health::install_program`).
 pub(crate) fn set_program_profile(host: &Arc<ProfileHost>) {
@@ -109,6 +146,20 @@ pub(crate) fn set_program_profile(host: &Arc<ProfileHost>) {
 /// The Device Library's Undo, as its owners are made (`library_wiring`).
 pub(crate) fn set_program_library(library: LibraryUndo) {
     *lock(&PROGRAM_LIBRARY) = Some(library);
+}
+
+/// The Scripts page's list (a clone of the handle), as `scripts_wiring::install_program`
+/// makes it.
+pub(crate) fn set_program_scripts(list: ScriptList) {
+    *lock(&PROGRAM_SCRIPTS) = Some(list);
+}
+
+/// A change outside the API's journal (a confirmed Device Pack import) may have changed the
+/// bindings and modes its steps hold: they all go, as when another profile is opened.
+pub(crate) fn forget_api_steps() {
+    if let Some(journal) = lock(&PROGRAM_JOURNAL).as_ref() {
+        journal.forget_all();
+    }
 }
 
 fn program_profile() -> Option<Arc<ProfileHost>> {
@@ -176,6 +227,36 @@ fn program_modes_replay(back: bool) -> Result<String, String> {
     failed.map_or(Ok(label), Err)
 }
 
+/// A mode edit through the pages' own mode model (`ModeHierarchy`), as `program_modes_replay`
+/// plays Undo: the running mode, the editor and the pages follow its notices.
+fn program_modes_edit(op: ModeOp) -> Result<(), String> {
+    use gremlin_ui::profile_qml::modes::ModeHierarchy;
+    use gremlin_ui::profile_qml::Out;
+    let Some(port) = gremlin_ui::profile_qml::port() else {
+        return Err(NO_PROFILE.to_owned());
+    };
+    if port.editing_locked() {
+        return Err(RUNNING.to_owned());
+    }
+    let hierarchy = ModeHierarchy;
+    let made = match &op {
+        ModeOp::Add { name, parent } => hierarchy.new_mode(&*port, name).and_then(|mut outs| {
+            if let Some(parent) = parent {
+                outs.extend(hierarchy.set_parent(&*port, name, parent)?);
+            }
+            Ok(outs)
+        }),
+        ModeOp::Rename { old, new } => hierarchy.rename_mode(&*port, old, new),
+        ModeOp::Remove { name } => hierarchy.delete_mode(&*port, name),
+    };
+    for out in made.map_err(|e| e.text)? {
+        if let Out::Notice(notice) = out {
+            port.send(notice);
+        }
+    }
+    Ok(())
+}
+
 fn nothing_in_modes(back: bool) -> String {
     format!(
         "Manage Modes has nothing to {}.",
@@ -188,6 +269,7 @@ pub(crate) fn register(api: &ControlApi, engine: Arc<Engine>, backend: usize) {
     let window: Option<Arc<dyn Window>> =
         (backend != 0).then(|| Arc::new(BackendObject(backend)) as Arc<dyn Window>);
     let journal = Arc::new(Journal::default());
+    *lock(&PROGRAM_JOURNAL) = Some(Arc::clone(&journal));
     let running = Arc::clone(&engine);
     let run_mode = Arc::clone(&engine);
     let vjoy = Arc::clone(&engine);
@@ -215,6 +297,14 @@ pub(crate) fn register(api: &ControlApi, engine: Arc<Engine>, backend: usize) {
         }),
         pane_dirty: Arc::new(gremlin_ui::plugins_port::pane_has_changes),
         modes_replay: Arc::new(program_modes_replay),
+        modes_edit: Arc::new(program_modes_edit),
+        options_macro_delay: Arc::new(|| {
+            gremlin_ui::profile_qml::port().map_or(0.05, |p| p.options_macro_delay())
+        }),
+        vjoy_axes: Arc::new(|| {
+            gremlin_ui::profile_qml::port().map_or_else(Vec::new, |p| p.vjoy_axes())
+        }),
+        scripts: Arc::new(|| lock(&PROGRAM_SCRIPTS).clone()),
         library: Arc::new(|| lock(&PROGRAM_LIBRARY).clone()),
         plugin_undo: Arc::new(|plugin: &str| {
             let port = gremlin_ui::plugins_port::port()?;
@@ -276,12 +366,13 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
         profile_import,
     );
     let scope = || {
-        str_arg("Whose Undo: api (default, the API's own changes), modes, library, plugin, search.")
+        str_arg("Whose Undo: api (default, the API's own changes), modes, library, plugin, pack (the last Device Pack import), search.")
             .choices(vec![
                 json!("api"),
                 json!("modes"),
                 json!("library"),
                 json!("plugin"),
+                json!("pack"),
                 json!("search"),
             ])
     };
@@ -289,7 +380,12 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
         "undo",
         CallSpec::new("Takes back the newest change of a scope {scope}.")
             .arg("scope", scope())
-            .arg("plugin", str_arg("scope plugin: the plugin's id.")),
+            .arg("plugin", str_arg("scope plugin: the plugin's id."))
+            .arg(
+                "force",
+                Arg::new(ArgType::Bool)
+                    .help("scope pack: undo even if the device changed after the import."),
+            ),
         undo,
     );
     reg(
@@ -407,6 +503,7 @@ pub(crate) fn register_over(api: &ControlApi, world: Arc<World>) {
         CallSpec::new("The open profile's modes, the one shown and the Run's.").reads(),
         modes_list,
     );
+    parts::register(api, &world);
     reg(
         "modes.switch",
         CallSpec::new("Shows (and while running, switches the Run to) a mode {mode}.")
@@ -519,6 +616,7 @@ fn step_of(
             .zip(after)
             .map(|((key, before), after)| Touched { key, before, after })
             .collect(),
+        settings: None,
     }
 }
 
@@ -1034,6 +1132,15 @@ fn replay(w: &World, args: &Map<String, Value>, back: bool) -> Result<Value, Cal
             }
             Ok(json!({"ok": true, "scope": "plugin", "text": text}))
         }
+        "pack" => {
+            if !back {
+                return Err(CallError::new(
+                    "A device import has Undo only, no Redo.",
+                    Code::Refused,
+                ));
+            }
+            super::pack_calls::undo_import((w.running)(), flag(args, "force"))
+        }
         "search" => Err(CallError::new(
             "Search's Undo belongs to its window.",
             Code::Refused,
@@ -1078,6 +1185,7 @@ fn undo_list(w: &World, _args: &Map<String, Value>) -> Result<Value, CallError> 
         "api": {"undo": undo, "redo": redo},
         "modes": modes,
         "library": library,
+        "pack": super::pack_calls::undo_state(),
     }))
 }
 
@@ -1742,5 +1850,9 @@ fn modes_switch(w: &World, args: &Map<String, Value>) -> Result<Value, CallError
     }))
 }
 
+mod parts;
+
+#[cfg(test)]
+mod parts_tests;
 #[cfg(test)]
 mod tests;

@@ -230,6 +230,8 @@ pub(crate) fn install_program(parts: ScriptsWiringParts<'_>) {
         Arc::new(gremlin_ui::input_identifier_model::QtIdentifiers),
     );
     gremlin_ui::backends::scripts::install(&backend);
+    // The control API's `scripts.*` calls read and edit the same list.
+    crate::shell::data_calls::set_program_scripts(list.clone());
     // The profile open now (a new one, or one the shell already read) starts its scripts.
     list.reload();
     // The subscription lives as long as the hub (the program).

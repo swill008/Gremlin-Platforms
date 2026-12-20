@@ -82,6 +82,8 @@ pub mod ffi {
         fn animations_set(off: bool);
         /// Whether any of Qt's own menu, combo or tooltip effects is on.
         fn ui_effects_enabled() -> bool;
+        /// `help.get` / `help.search`: the Help book as JSON, `{"error"}` when it did not load.
+        fn help_book_json(qml_root: &str) -> String;
     }
 
     extern "Rust" {
@@ -92,10 +94,11 @@ pub mod ffi {
 }
 
 pub use ffi::{
-    activate, animations_set, ui_effects_enabled, click_held, clipboard_set_text, clipboard_text, close_window,
-    dialog_watch_install, dialogs_pending, field_text, finish_edit, fire_timers, focus_item, focused_id, folder_of,
-    grab_window, grab_window_rect, hold_item, items_json, key, menu_read, mouse, platform_name,
-    resize, scroll_item, set_text, set_value, type_keys, unsaved_windows_json, window_geometry,
+    activate, animations_set, click_held, clipboard_set_text, clipboard_text, close_window,
+    dialog_watch_install, dialogs_pending, field_text, finish_edit, fire_timers, focus_item,
+    focused_id, folder_of, grab_window, grab_window_rect, help_book_json, hold_item, items_json,
+    key, menu_read, mouse, platform_name, resize, scroll_item, set_text, set_value, type_keys,
+    ui_effects_enabled, unsaved_windows_json, window_geometry,
     window_source, windows_json,
 };
 

@@ -1,0 +1,545 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The diagnostics calls over fakes: a real tracer and thread list, fake devices, beats,
+//! Save Diagnostics backend and update state. Every test fails on the old code (the calls, or
+//! the owner function they stand on, did not exist).
+
+use std::collections::HashMap;
+use std::fs;
+
+use gremlin_core::clock::{Clock, SystemClock};
+use gremlin_core::control::timeout_error;
+use gremlin_core::sync::Event;
+use gremlin_core::threads::stop_on;
+use gremlin_core::trace_response::Part;
+use gremlin_ui::trace_window::Device;
+
+use super::*;
+
+const STICK: &str = "11111111-2222-3333-4444-555555555555";
+const OTHER: &str = "99999999-2222-3333-4444-555555555555";
+
+struct FakeTargets;
+
+impl TraceTargets for FakeTargets {
+    fn connected_devices(&self) -> Vec<Device> {
+        vec![Device {
+            uid: STICK.to_owned(),
+            name: "Test Stick".to_owned(),
+            axes: vec![(1, "X".to_owned())],
+            buttons: 2,
+            hats: 1,
+        }]
+    }
+
+    fn targets(&self, _device: &str) -> HashMap<(String, i32), String> {
+        HashMap::from([(("button".to_owned(), 1), "\u{2192} vJoy 1 B1".to_owned())])
+    }
+}
+
+struct FakeHealth {
+    running: bool,
+}
+
+impl HealthPort for FakeHealth {
+    fn input(&self) -> Option<InputBeat> {
+        Some(InputBeat {
+            running: self.running,
+            silent: Duration::from_millis(120),
+        })
+    }
+    fn window_silent(&self) -> Option<Duration> {
+        Some(Duration::from_millis(40))
+    }
+    fn watchdog_running(&self) -> bool {
+        true
+    }
+    fn input_answers(&self, _limit: Duration) -> bool {
+        true
+    }
+}
+
+/// A Save Diagnostics backend that writes a small file where the zip would go.
+struct FakeBundle;
+
+impl DiagnosticsBackend for FakeBundle {
+    fn to_local_path(&self, url: &str) -> String {
+        url.to_owned()
+    }
+    fn collect(&self, include_profile: bool) -> Option<Plan> {
+        Some(Box::new(gremlin_os_win::diagnostics::Plan {
+            versions: json!({"program": "test"}),
+            devices: json!([]),
+            profile_text: include_profile.then(|| "<profile/>".to_owned()),
+            ..Default::default()
+        }))
+    }
+    fn failure_text(&self, dest: &str) -> String {
+        format!("Diagnostics not saved. {dest}")
+    }
+    fn save(&self, _plan: Plan, dest: &str) -> Option<(bool, String)> {
+        fs::write(dest, b"zip").ok()?;
+        Some((true, format!("Diagnostics saved to {dest}.")))
+    }
+    fn desktop_folder(&self) -> String {
+        String::new()
+    }
+    fn default_file(&self) -> String {
+        "C:\\Users\\x\\Desktop\\Gremlin-Platforms diagnostics 2026-12-19 2032.zip".to_owned()
+    }
+    fn log_start_failed(&self, _error: &str) {}
+}
+
+struct FakeUpdates;
+
+impl UpdatesPort for FakeUpdates {
+    fn facts(&self) -> Option<UpdateFacts> {
+        Some(UpdateFacts {
+            version: "2.0.6".to_owned(),
+            install_kind: "installed".to_owned(),
+            offline: true,
+            check_on_start: true,
+            skipped_version: "2.0.7".to_owned(),
+            last_run_version: "2.0.5".to_owned(),
+            pending: (String::new(), String::new()),
+            feed: String::new(),
+            updates_dir: "E:\\updates".to_owned(),
+            window: Some(StatusSnapshot {
+                phase: "available".to_owned(),
+                latest_version: "2.0.9".to_owned(),
+                can_install: true,
+                received: 5,
+                failed_version: String::new(),
+                error: String::new(),
+            }),
+            found: vec![("2.0.9".to_owned(), Some("2026-12-01".to_owned()))],
+        })
+    }
+}
+
+fn temp_dir(tag: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("gremlin-diag-calls-{tag}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn registry() -> &'static Registry {
+    Box::leak(Box::new(Registry::new()))
+}
+
+fn parts(tag: &str) -> Parts {
+    let dir = temp_dir(tag);
+    let notes = dir.join("release-notes");
+    fs::create_dir_all(&notes).unwrap();
+    fs::write(
+        notes.join("2.0.6.md"),
+        "## What's new in 2.0.6\n\nReleased 2026-12-19\n\n- Something new.\n",
+    )
+    .unwrap();
+    fs::write(
+        notes.join("2.0.5.md"),
+        "## What's new in 2.0.5\n\n- Older.\n",
+    )
+    .unwrap();
+    Parts {
+        tracer: Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None),
+        targets: Some(Arc::new(FakeTargets)),
+        health: Some(Arc::new(FakeHealth { running: true })),
+        engine: None,
+        threads: registry(),
+        bundle: Arc::new(|| Some(Arc::new(FakeBundle) as Arc<dyn DiagnosticsBackend>)),
+        updates: Arc::new(FakeUpdates),
+        notes_dir: notes,
+        version: "2.0.6".to_owned(),
+        data_dir: dir.join("Gremlin Platforms"),
+        home: dir,
+        test_mode: true,
+    }
+}
+
+fn api_of(parts: Parts) -> Arc<ControlApi> {
+    let api = ControlApi::new(Arc::new(SystemClock) as Arc<dyn Clock>, || true, "test");
+    register(&api, parts);
+    api
+}
+
+fn result(answer: &Value) -> &Value {
+    assert_eq!(answer["ok"], json!(true), "{answer}");
+    &answer["result"]
+}
+
+fn code(answer: &Value) -> &str {
+    assert_eq!(answer["ok"], json!(false), "{answer}");
+    answer["code"].as_str().unwrap()
+}
+
+/// Every call is registered and listed by help; without the registration each is
+/// `unknown_call` (the old code).
+#[test]
+fn the_diagnostics_calls_are_registered() {
+    let names = [
+        "trace.read",
+        "trace.set",
+        "trace.controls",
+        "perf.response",
+        "perf.latency",
+        "threads.list",
+        "program.ping",
+        "support.bundle",
+        "updates.status",
+        "whatsnew.list",
+        "whatsnew.get",
+    ];
+    let blank = ControlApi::new(Arc::new(SystemClock) as Arc<dyn Clock>, || true, "test");
+    for name in names {
+        assert_eq!(
+            blank.dispatch(name, None)["code"],
+            json!("unknown_call"),
+            "{name}"
+        );
+    }
+    let api = api_of(parts("registered"));
+    let help = api.dispatch("help", None).to_string();
+    for name in names {
+        assert!(help.contains(name), "{name} is listed by help");
+        assert!(api.has_call(name), "{name}");
+    }
+    for name in [
+        "trace.read",
+        "perf.response",
+        "threads.list",
+        "updates.status",
+        "whatsnew.list",
+    ] {
+        assert!(
+            api.is_read(name),
+            "{name} only reads (wait.until may poll it)"
+        );
+    }
+    assert!(!api.is_read("trace.set"));
+}
+
+/// trace.read follows the ring by running number and filters like the tab; a bad point is
+/// `bad_args`. The old code had no number to follow and no call.
+#[test]
+fn trace_read_follows_the_ring_by_number() {
+    let p = parts("trace-read");
+    p.tracer.set_enabled(true);
+    let tracer = p.tracer.clone();
+    let api2 = api_of(p);
+    let first = api2.dispatch("trace.read", None);
+    assert_eq!(result(&first)["tracing"], json!(true));
+    // The first line of a day also writes a date line: get that out of the way.
+    tracer.event("warm up");
+    let base = tracer.added();
+    tracer.event("one");
+    tracer.event("two apples");
+    tracer.warn(trace::TIMING, "", "slow thing");
+    let all = api2.dispatch("trace.read", Some(&json!({"after": base})));
+    let lines = result(&all)["lines"].as_array().unwrap();
+    assert_eq!(lines.len(), 3, "{all}");
+    assert_eq!(lines[0]["detail"], json!("one"));
+    assert_eq!(lines[0]["n"].as_u64().unwrap(), base + 1);
+    let next = result(&all)["next"].as_u64().unwrap();
+    assert_eq!(next, tracer.added());
+    // Read on: nothing new.
+    let again = api2.dispatch("trace.read", Some(&json!({"after": next})));
+    assert_eq!(result(&again)["lines"], json!([]));
+    // Filters.
+    let find = api2.dispatch(
+        "trace.read",
+        Some(&json!({"after": base, "find": "APPLES"})),
+    );
+    assert_eq!(result(&find)["lines"].as_array().unwrap().len(), 1);
+    let warn = api2.dispatch(
+        "trace.read",
+        Some(&json!({"after": base, "warnings": true})),
+    );
+    assert_eq!(result(&warn)["lines"][0]["point"], json!("TIMING"));
+    let points = api2.dispatch(
+        "trace.read",
+        Some(&json!({"after": base, "points": ["EVENT"]})),
+    );
+    assert_eq!(result(&points)["lines"].as_array().unwrap().len(), 2);
+    let limited = api2.dispatch("trace.read", Some(&json!({"after": base, "limit": 1})));
+    assert_eq!(result(&limited)["next"].as_u64().unwrap(), base + 1);
+    let bad = api2.dispatch("trace.read", Some(&json!({"points": ["NOPE"]})));
+    assert_eq!(code(&bad), "bad_args");
+    // A Clear View keeps the cursor.
+    tracer.clear_view();
+    tracer.event("three");
+    let after_clear = api2.dispatch("trace.read", Some(&json!({"after": next})));
+    assert_eq!(result(&after_clear)["lines"][0]["detail"], json!("three"));
+}
+
+/// trace.set ticks controls and rows, shows them in trace.controls, refuses a bad part
+/// without applying any part, and uses the program's own range texts.
+#[test]
+fn trace_set_ticks_and_reads_back_all_or_nothing() {
+    let p = parts("trace-set");
+    let tracer = p.tracer.clone();
+    let api = api_of(p);
+    let before = api.dispatch("trace.controls", None);
+    let device = &result(&before)["devices"][0];
+    assert_eq!(device["name"], json!("Test Stick"));
+    assert_eq!(device["buttons"].as_array().unwrap().len(), 2);
+    assert_eq!(device["buttons"][0]["goes_to"], json!("\u{2192} vJoy 1 B1"));
+    assert_eq!(device["buttons"][0]["ticked"], json!(false));
+    let set = api.dispatch(
+        "trace.set",
+        Some(&json!({
+            "controls": [{"device": STICK, "kind": "button", "id": 1, "on": true}],
+            "rows": {"window": true},
+            "axis_rate": 5,
+        })),
+    );
+    let device = &result(&set)["devices"][0];
+    assert_eq!(device["buttons"][0]["ticked"], json!(true));
+    assert_eq!(device["buttons"][1]["ticked"], json!(false));
+    assert_eq!(result(&set)["rows"]["window"], json!(true));
+    assert_eq!(result(&set)["axis_rate"], json!(5.0));
+    assert!(tracer.window_ticked());
+    assert!(!tracer.enabled(), "trace.set never switches tracing on");
+    // One bad part: nothing at all is applied.
+    let bad = api.dispatch(
+        "trace.set",
+        Some(&json!({"devices": {STICK: true}, "rows": {"timing": true}, "max_mb": 5000})),
+    );
+    assert_eq!(code(&bad), "bad_args");
+    assert_eq!(bad["error"], json!(gremlin_core::trace::MAX_MB_TEXT));
+    assert!(!tracer.timing_ticked());
+    assert!(!tracer.device_ticks(trace::parse_uuid(STICK).unwrap()).all);
+    let rate = api.dispatch("trace.set", Some(&json!({"axis_rate": 99})));
+    assert_eq!(rate["error"], json!(gremlin_core::trace::AXIS_RATE_TEXT));
+    let row = api.dispatch("trace.set", Some(&json!({"rows": {"nope": true}})));
+    assert_eq!(code(&row), "bad_args");
+    assert!(row["error"].as_str().unwrap().contains("window"));
+    let missing = api.dispatch("trace.set", Some(&json!({"devices": {OTHER: true}})));
+    assert_eq!(code(&missing), "not_found");
+    let text = api.dispatch("trace.set", Some(&json!({"devices": {"not-a-guid": true}})));
+    assert_eq!(code(&text), "bad_args");
+    let kind = api.dispatch(
+        "trace.set",
+        Some(&json!({"controls": [{"device": STICK, "kind": "knob", "id": 1, "on": true}]})),
+    );
+    assert_eq!(code(&kind), "bad_args");
+    // Ticking a whole device shows on every control.
+    let all = api.dispatch("trace.set", Some(&json!({"devices": {STICK: true}})));
+    assert_eq!(result(&all)["devices"][0]["all"], json!(true));
+}
+
+/// perf.response says when nothing is measured, and shows the RESPONSE lines once a part is
+/// ticked and tracing is on.
+#[test]
+fn perf_response_says_whether_it_measures() {
+    let p = parts("perf-response");
+    let tracer = p.tracer.clone();
+    let api = api_of(p);
+    let idle = api.dispatch("perf.response", None);
+    assert_eq!(result(&idle)["measuring"], json!(false));
+    assert!(result(&idle)["note"].is_string());
+    assert_eq!(result(&idle)["slow_ms"], json!(100));
+    assert_eq!(result(&idle)["freeze_ms"], json!(500));
+    api.dispatch(
+        "trace.set",
+        Some(&json!({"rows": {"response-times": true}})),
+    );
+    tracer.set_enabled(true);
+    tracer.event("not a response line");
+    tracer.response_line(Some(Part::Devices), "Device scan took 130 ms", false);
+    let on = api.dispatch("perf.response", None);
+    assert_eq!(result(&on)["measuring"], json!(true));
+    let steps = result(&on)["steps"].as_array().unwrap();
+    assert!(!steps.is_empty(), "{on}");
+    assert!(steps.iter().all(|s| s["point"] == json!("RESPONSE")));
+    assert!(steps
+        .iter()
+        .any(|s| s["detail"].as_str().unwrap().contains("130 ms")));
+}
+
+/// threads.list shows live threads as data with the two beats; an ended thread is gone.
+#[test]
+fn threads_list_shows_threads_and_beats() {
+    let mut p = parts("threads");
+    let reg = registry();
+    p.threads = reg;
+    let release = Arc::new(Event::new());
+    let handle = reg
+        .start(
+            "test worker",
+            {
+                let release = Arc::clone(&release);
+                move || {
+                    release.wait_timeout(Duration::from_secs(5));
+                }
+            },
+            Some(stop_on(&release)),
+        )
+        .unwrap();
+    let api = api_of(p);
+    let answer = api.dispatch("threads.list", None);
+    let list = result(&answer);
+    assert_eq!(list["threads"][0]["name"], json!("test worker"));
+    assert_eq!(list["threads"][0]["kind"], json!("thread"));
+    assert_eq!(list["count"], json!(1));
+    assert_eq!(list["input"]["running"], json!(true));
+    assert_eq!(list["input"]["silent_ms"], json!(120));
+    assert_eq!(list["window"]["silent_ms"], json!(40));
+    assert_eq!(list["watchdog"]["running"], json!(true));
+    release.set();
+    assert!(handle.wait(Duration::from_secs(5)));
+    let after = api.dispatch("threads.list", None);
+    assert_eq!(result(&after)["count"], json!(0));
+}
+
+/// program.ping answers even when the main thread does not (the old code had no way to tell a
+/// busy program from a dead API).
+#[test]
+fn program_ping_answers_for_a_frozen_main_thread() {
+    let api = api_of(parts("ping"));
+    let ok = api.dispatch("program.ping", None);
+    assert_eq!(result(&ok)["main"]["answered"], json!(true), "{ok}");
+    assert_eq!(result(&ok)["input"]["answered"], json!(true));
+    assert_eq!(result(&ok)["window_silent_ms"], json!(40));
+    api.set_main_runner(Box::new(|name, _handler, _args, limit| {
+        Err(timeout_error(name, limit, false))
+    }));
+    let frozen = api.dispatch("program.ping", Some(&json!({"timeout_s": 0.1})));
+    assert_eq!(result(&frozen)["ok"], json!(true), "{frozen}");
+    assert_eq!(result(&frozen)["main"]["answered"], json!(false));
+    assert!(result(&frozen)["main"]["waited_ms"].is_u64());
+}
+
+/// perf.latency needs a Run (and the engine); without one it is `not_ready`, never a guess.
+#[test]
+fn perf_latency_needs_a_run() {
+    let api = api_of(parts("latency"));
+    let none = api.dispatch(
+        "perf.latency",
+        Some(&json!({"device": "Test Stick", "id": 1})),
+    );
+    assert_eq!(code(&none), "not_ready", "{none}");
+    let bad = api.dispatch(
+        "perf.latency",
+        Some(&json!({"device": "Test Stick", "id": 0})),
+    );
+    assert_eq!(code(&bad), "bad_args");
+}
+
+/// support.bundle writes into the data folder's diagnostics folder, never over a file, never
+/// with a profile unless confirmed, and refuses a name that is a path.
+#[test]
+fn support_bundle_writes_one_zip_safely() {
+    let p = parts("bundle");
+    let folder = p.data_dir.join("diagnostics");
+    let api = api_of(p);
+    let made = api.dispatch("support.bundle", None);
+    let made = result(&made);
+    let path = PathBuf::from(made["path"].as_str().unwrap());
+    assert!(path.starts_with(&folder), "{path:?}");
+    assert!(path.exists());
+    assert!(path
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .starts_with("Gremlin-Platforms diagnostics"));
+    assert_eq!(made["profile_included"], json!(false));
+    assert!(made["files"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("versions.json")));
+    assert!(!made["files"].to_string().contains("profile/"));
+    // Never over an existing file.
+    let again = api.dispatch("support.bundle", None);
+    assert_eq!(code(&again), "refused");
+    let named = api.dispatch("support.bundle", Some(&json!({"name": "mine.zip"})));
+    assert_eq!(result(&named)["profile_included"], json!(false));
+    // The profile needs confirm.
+    let ask = api.dispatch(
+        "support.bundle",
+        Some(&json!({"name": "p.zip", "include_profile": true})),
+    );
+    assert_eq!(code(&ask), "refused");
+    assert!(!folder.join("p.zip").exists());
+    let with = api.dispatch(
+        "support.bundle",
+        Some(&json!({"name": "p.zip", "include_profile": true, "confirm": true})),
+    );
+    assert_eq!(result(&with)["profile_included"], json!(true));
+    assert!(result(&with)["files"]
+        .to_string()
+        .contains("profile/profile.xml"));
+    // A name is a name, not a path.
+    for name in ["..\\x.zip", "a/b.zip", "C:\\x.zip", "notzip.txt"] {
+        let bad = api.dispatch("support.bundle", Some(&json!({"name": name})));
+        assert_eq!(code(&bad), "bad_args", "{name}");
+    }
+}
+
+/// In test mode the zip goes only below the test home.
+#[test]
+fn support_bundle_stays_inside_the_test_home() {
+    let mut p = parts("bundle-home");
+    p.home = p.data_dir.join("elsewhere");
+    let api = api_of(p);
+    let refused = api.dispatch("support.bundle", None);
+    assert_eq!(code(&refused), "refused");
+}
+
+/// updates.status reads the state without asking anyone.
+#[test]
+fn updates_status_reads_without_checking() {
+    let api = api_of(parts("updates"));
+    let answer = api.dispatch("updates.status", None);
+    let status = result(&answer);
+    assert_eq!(status["version"], json!("2.0.6"));
+    assert_eq!(status["offline"], json!(true));
+    assert_eq!(status["phase"], json!("available"));
+    assert_eq!(status["latest_version"], json!("2.0.9"));
+    assert_eq!(status["newer"], json!(true));
+    assert_eq!(status["skipped_version"], json!("2.0.7"));
+    assert_eq!(status["feed"], json!("default"));
+    assert_eq!(status["found"][0]["version"], json!("2.0.9"));
+    assert!(status["not_provided"]
+        .to_string()
+        .contains("updates.install"));
+    for name in ["updates.check", "updates.install", "updates.download"] {
+        assert!(!api.has_call(name), "{name} is not provided");
+    }
+}
+
+/// whatsnew.list / get over a notes folder; a missing folder is an empty list.
+#[test]
+fn whatsnew_lists_and_gets_the_shipped_notes() {
+    let p = parts("whatsnew");
+    let empty = {
+        let mut other = parts("whatsnew-none");
+        other.notes_dir = other.home.join("no-such-folder");
+        api_of(other)
+    };
+    let none = empty.dispatch("whatsnew.list", None);
+    assert_eq!(result(&none)["versions"], json!([]));
+    let api = api_of(p);
+    let list = api.dispatch("whatsnew.list", None);
+    let list = result(&list);
+    assert_eq!(list["current"], json!("2.0.6"));
+    assert_eq!(list["versions"][0]["version"], json!("2.0.6"));
+    assert_eq!(list["versions"][0]["date"], json!("2026-12-19"));
+    assert_eq!(list["versions"][0]["installed"], json!(true));
+    assert_eq!(list["versions"][1]["version"], json!("2.0.5"));
+    let page = api.dispatch("whatsnew.list", Some(&json!({"limit": 1, "offset": 1})));
+    assert_eq!(result(&page)["versions"][0]["version"], json!("2.0.5"));
+    let got = api.dispatch(
+        "whatsnew.get",
+        Some(&json!({"version": "2.0.6", "html": true})),
+    );
+    let got = result(&got);
+    assert!(got["text"].as_str().unwrap().contains("Something new"));
+    assert!(got["html"].as_str().unwrap().contains("Something new"));
+    let missing = api.dispatch("whatsnew.get", Some(&json!({"version": "1.0.0"})));
+    assert_eq!(code(&missing), "not_found");
+    let bad = api.dispatch("whatsnew.get", Some(&json!({"version": "..\\x"})));
+    assert_eq!(code(&bad), "bad_args");
+}

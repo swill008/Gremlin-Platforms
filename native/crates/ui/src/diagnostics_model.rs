@@ -77,6 +77,12 @@ pub fn set_backend(backend: Arc<dyn DiagnosticsBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
+/// The installed backend (the control API's `support.bundle` writes the same zip); `None`
+/// before the program installs one.
+pub fn installed_backend() -> Option<Arc<dyn DiagnosticsBackend>> {
+    backend()
+}
+
 fn backend() -> Option<Arc<dyn DiagnosticsBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }

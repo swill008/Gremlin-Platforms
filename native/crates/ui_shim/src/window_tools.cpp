@@ -24,6 +24,7 @@
 #include <QtGui/QMouseEvent>
 #include <QtGui/QWindow>
 #include <QtQml/QQmlApplicationEngine>
+#include <QtQml/QQmlComponent>
 #include <QtQml/QQmlContext>
 #include <QtQml/QQmlListReference>
 #include <QtQml/QQmlEngine>
@@ -1068,6 +1069,43 @@ bool ui_effects_enabled()
     // Off-screen Qt's theme reports every effect off whatever is asked, so this is what was
     // asked of Qt at the last animations_set, not Qt's own answer.
     return !g_effects_asked_off.load();
+}
+
+rust::String help_book_json(rust::Str qml_root)
+{
+    // The Help book is QML code (qml/help/index.js, 01 S128): a throwaway engine imports it the
+    // way the Help window does, and the loader hands back the whole book as one JSON text.
+    // help_search.js decodes each body to its visible text, so the entity rules stay in one place.
+    const QDir root(qtext(qml_root));
+    const QString index = QUrl::fromLocalFile(root.filePath(QStringLiteral("help/index.js"))).toString();
+    const QString search = QUrl::fromLocalFile(root.filePath(QStringLiteral("help_search.js"))).toString();
+    const QString loader =
+        QStringLiteral("import QtQml\nimport \"%1\" as Book\nimport \"%2\" as Search\n"
+                       "QtObject {\n"
+                       "    property string json: {\n"
+                       "        var topics = Book.topics(\"\")\n"
+                       "        return JSON.stringify({chapters: Book.chapters(), topics: topics,\n"
+                       "            plain: topics.map(function (t) { return Search.plain(t.body) })})\n"
+                       "    }\n"
+                       "}\n")
+            .arg(index, search);
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData(loader.toUtf8(), QUrl::fromLocalFile(root.filePath(QStringLiteral("help_loader.qml"))));
+    QObject* object = component.create();
+    if (object == nullptr) {
+        QJsonObject error;
+        error.insert(QStringLiteral("error"), component.errorString());
+        return compact(error);
+    }
+    const QString json = object->property("json").toString();
+    delete object;
+    if (json.isEmpty()) {
+        QJsonObject error;
+        error.insert(QStringLiteral("error"), QStringLiteral("the Help book did not load"));
+        return compact(error);
+    }
+    return rtext(json);
 }
 
 }  // namespace gremlin_window_tools

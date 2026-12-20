@@ -155,6 +155,33 @@ pub fn on_found_releases_changed(f: Box<dyn Fn() + Send + Sync>) {
     FOUND.on_changed(Arc::from(f));
 }
 
+/// Where the Update window is, published for the control API's `updates.status` (the model
+/// is a Qt object on the main thread; this copy can be read from any thread).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StatusSnapshot {
+    /// The window's phase name (`Phase::name`).
+    pub phase: String,
+    /// The offered version, "" when none.
+    pub latest_version: String,
+    pub can_install: bool,
+    pub received: u64,
+    /// The version of the last update that did not finish, "" when none.
+    pub failed_version: String,
+    pub error: String,
+}
+
+static STATUS: Mutex<Option<StatusSnapshot>> = Mutex::new(None);
+
+/// The Update model's state after each change (written by the model's sync).
+pub fn publish_status(snapshot: StatusSnapshot) {
+    *STATUS.lock().unwrap_or_else(|e| e.into_inner()) = Some(snapshot);
+}
+
+/// The last published Update window state; `None` before the model exists.
+pub fn status_snapshot() -> Option<StatusSnapshot> {
+    STATUS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
 /// The verified installer waiting for the program to end (it outlives the QML engine:
 /// `main()` starts it after the event loop returned).
 #[derive(Default)]
@@ -744,6 +771,22 @@ mod tests {
 
     /// The install state is process-wide: tests that touch it take turns.
     static TURN: Mutex<()> = Mutex::new(());
+
+    /// Fails on the old code: the window's phase was only inside the Qt model, so nothing
+    /// outside the main thread could read it (`updates.status`).
+    #[test]
+    fn the_window_state_is_published_for_other_threads() {
+        let snapshot = StatusSnapshot {
+            phase: "available".to_owned(),
+            latest_version: "2.0.9".to_owned(),
+            can_install: true,
+            received: 12,
+            failed_version: String::new(),
+            error: String::new(),
+        };
+        publish_status(snapshot.clone());
+        assert_eq!(status_snapshot(), Some(snapshot));
+    }
 
     const DIGEST: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 

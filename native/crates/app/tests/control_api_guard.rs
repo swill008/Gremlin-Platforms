@@ -96,6 +96,55 @@ const BATCH_1_CALLS: &[&str] = &[
     "window.close_all",
 ];
 
+/// The calls control API batch 2 adds (CONTRACT-2.md), by owner. None is a `test.*` call: even
+/// `ssm.test` (registered in test mode only) has an MCP tool, as `osc.send` does.
+const BATCH_2_CALLS: &[&str] = &[
+    // D1
+    "trace.read",
+    "trace.set",
+    "trace.controls",
+    "perf.response",
+    "perf.latency",
+    "threads.list",
+    "program.ping",
+    "support.bundle",
+    "updates.status",
+    "whatsnew.list",
+    "whatsnew.get",
+    // D2
+    "options.changed",
+    "help.get",
+    "help.search",
+    // D3
+    "claims.list",
+    "module.set",
+    "calibration.get",
+    "calibration.set",
+    "calibration.save",
+    "hidhide.state",
+    "devices.info",
+    "devices.rescan",
+    "ssm.status",
+    "ssm.test",
+    // D4
+    "device.export",
+    "device.import",
+    "library.save",
+    "library.copy",
+    "library.swap",
+    // D5
+    "profile.settings",
+    "scripts.list",
+    "scripts.set",
+    "modes.add",
+    "modes.rename",
+    "modes.remove",
+    // D6
+    "logical.read",
+    "xbox.pads",
+    "xbox.read",
+];
+
 fn is_name_char(c: char) -> bool {
     c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.'
 }
@@ -109,7 +158,7 @@ fn code_of(text: &str) -> String {
 }
 
 /// Call names registered in one source: `.register("name", <spec>` and `add("name", <spec>`
-/// (the registration helpers of the shell files). The name must be followed by a comma and a
+/// (the registration helpers of the shell files; `reg(` is the data and device files' local helper). The name must be followed by a comma and a
 /// non-string, so `config.register("section", "group", ...)` is not taken for a call.
 fn registered_in(source: &str) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
@@ -117,12 +166,12 @@ fn registered_in(source: &str) -> BTreeSet<String> {
         return found;
     }
     let code = code_of(source);
-    for opener in [".register(", "add("] {
+    for opener in [".register(", "add(", "reg("] {
         let mut from = 0;
         while let Some(at) = code[from..].find(opener) {
             let start = from + at;
             from = start + opener.len();
-            if opener == "add(" {
+            if opener != ".register(" {
                 let before = code[..start].chars().next_back();
                 if before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.') {
                     continue;
@@ -155,6 +204,11 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
+        let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+        // Test modules register throwaway calls of their own; they are not the program's.
+        if stem == "tests" || stem.ends_with("_tests") {
+            continue;
+        }
         if path.is_dir() {
             rust_files(&path, out);
         } else if path.extension().is_some_and(|e| e == "rs") {
@@ -362,6 +416,33 @@ fn the_batch_1_calls_are_registered_documented_and_in_the_mcp_server() {
     let no_tool: Vec<&&str> = BATCH_1_CALLS
         .iter()
         .filter(|c| !c.starts_with("test.") && !tools.contains(**c))
+        .collect();
+    assert!(
+        not_registered.is_empty(),
+        "not registered: {not_registered:?}"
+    );
+    assert!(not_on_page.is_empty(), "not on page 13: {not_on_page:?}");
+    assert!(no_tool.is_empty(), "no MCP tool: {no_tool:?}");
+}
+
+/// Fails on the code before batch 2 (none of these calls exist there): the whole batch is
+/// registered, on the page and in the MCP server.
+#[test]
+fn the_batch_2_calls_are_registered_documented_and_in_the_mcp_server() {
+    let calls = registered_calls();
+    let page = page();
+    let tools = mcp_calls(&server());
+    let not_registered: Vec<&&str> = BATCH_2_CALLS
+        .iter()
+        .filter(|c| !calls.contains(**c))
+        .collect();
+    let not_on_page: Vec<&&str> = BATCH_2_CALLS
+        .iter()
+        .filter(|c| !named_in(&page, c))
+        .collect();
+    let no_tool: Vec<&&str> = BATCH_2_CALLS
+        .iter()
+        .filter(|c| !tools.contains(**c))
         .collect();
     assert!(
         not_registered.is_empty(),

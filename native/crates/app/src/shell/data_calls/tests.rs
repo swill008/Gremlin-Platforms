@@ -17,7 +17,7 @@ use gremlin_core::profile_model::ModeEdit;
 use super::*;
 use crate::profile_host::tests::TempDir;
 
-const STICK: &str = "11111111-1111-4111-8111-111111111111";
+pub(super) const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
 #[derive(Default)]
 struct FakeClaims {
@@ -59,15 +59,15 @@ impl Window for FakeWindow {
     }
 }
 
-struct Desk {
-    api: Arc<ControlApi>,
-    slot: Arc<OpenSlot>,
+pub(super) struct Desk {
+    pub(super) api: Arc<ControlApi>,
+    pub(super) slot: Arc<OpenSlot>,
     claims: Arc<FakeClaims>,
-    running: Arc<AtomicBool>,
-    pane: Arc<AtomicBool>,
+    pub(super) running: Arc<AtomicBool>,
+    pub(super) pane: Arc<AtomicBool>,
     window: Arc<FakeWindow>,
     vjoy: Arc<AtomicBool>,
-    dir: TempDir,
+    pub(super) dir: TempDir,
 }
 
 fn rules_context() -> LoadContext {
@@ -77,7 +77,7 @@ fn rules_context() -> LoadContext {
     }
 }
 
-fn desk() -> Desk {
+pub(super) fn desk() -> Desk {
     let running = Arc::new(AtomicBool::new(false));
     let mut model = ProfileModel::new();
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
@@ -100,6 +100,9 @@ fn desk() -> Desk {
     let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
     let (run, pane_flag, vjoy_flag) = (Arc::clone(&running), Arc::clone(&pane), Arc::clone(&vjoy));
     let open = Arc::clone(&slot);
+    let editing = Arc::clone(&slot);
+    let scripts = super::parts_tests::script_list(&slot);
+    let listed = scripts.clone();
     let world = World {
         open: Arc::clone(&slot) as Arc<dyn OpenProfile>,
         claims: Arc::clone(&claims) as Arc<dyn ClaimPort>,
@@ -129,6 +132,37 @@ fn desk() -> Desk {
                 None => Err(nothing_in_modes(back)),
             }
         }),
+        modes_edit: Arc::new(move |op| {
+            let mut guard = lock(&editing.profile);
+            let model = guard.as_mut().ok_or(NO_PROFILE.to_owned())?;
+            let edit = |model: &mut ProfileModel, edit: ModeEdit| {
+                model
+                    .edit_modes(&edit)
+                    .map(|_| ())
+                    .map_err(|e| e.to_string())
+            };
+            match op {
+                ModeOp::Add { name, parent } => {
+                    edit(model, ModeEdit::Add { name: name.clone() })?;
+                    match parent {
+                        Some(parent) => edit(
+                            model,
+                            ModeEdit::Parent {
+                                mode: name,
+                                parent,
+                                order: None,
+                            },
+                        ),
+                        None => Ok(()),
+                    }
+                }
+                ModeOp::Rename { old, new } => edit(model, ModeEdit::Rename { old, new }),
+                ModeOp::Remove { name } => edit(model, ModeEdit::Delete { name, led_to: None }),
+            }
+        }),
+        options_macro_delay: Arc::new(|| 0.05),
+        vjoy_axes: Arc::new(|| vec![(1, vec![1, 2, 3])]),
+        scripts: Arc::new(move || Some(listed.clone())),
         library: Arc::new(|| None),
         plugin_undo: Arc::new(|_: &str| None),
         vjoy_output: Arc::new(move || vjoy_flag.load(Ordering::SeqCst)),
@@ -148,34 +182,34 @@ fn desk() -> Desk {
 }
 
 impl Desk {
-    fn call(&self, name: &str, args: Value) -> Value {
+    pub(super) fn call(&self, name: &str, args: Value) -> Value {
         self.api.dispatch(name, Some(&args))
     }
 
     /// The call's result; panics with the error when it failed.
-    fn ok(&self, name: &str, args: Value) -> Value {
+    pub(super) fn ok(&self, name: &str, args: Value) -> Value {
         let answer = self.call(name, args);
         assert_eq!(answer["ok"], true, "{name}: {answer}");
         answer["result"].clone()
     }
 
     /// The call's error code.
-    fn code(&self, name: &str, args: Value) -> String {
+    pub(super) fn code(&self, name: &str, args: Value) -> String {
         let answer = self.call(name, args);
         assert_eq!(answer["ok"], false, "{name} should fail: {answer}");
         answer["code"].as_str().unwrap().to_owned()
     }
 
-    fn xml(&self) -> String {
+    pub(super) fn xml(&self) -> String {
         lock(&self.slot.profile).as_ref().unwrap().xml_text()
     }
 
-    fn with<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
+    pub(super) fn with<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
         f(lock(&self.slot.profile).as_mut().unwrap())
     }
 }
 
-fn keyboard_add(id: i64) -> Value {
+pub(super) fn keyboard_add(id: i64) -> Value {
     json!({
         "device": STICK,
         "input": {"type": "button", "id": id},

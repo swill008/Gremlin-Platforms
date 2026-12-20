@@ -20,7 +20,9 @@
 )]
 
 use gremlin_core::wiring::Request;
-use gremlin_drivers::abi::JoystickInputData;
+use gremlin_drivers::abi::{JoystickInputData, XusbReport};
+use gremlin_drivers::xbox_output::MAX_PADS;
+use gremlin_drivers::xbox_pad::{DPAD_DOWN, DPAD_LEFT, DPAD_RIGHT, DPAD_UP};
 
 use super::*;
 
@@ -31,6 +33,66 @@ const RECENT_PAGE: usize = 500;
 /// lets go of keys the user's own program may be waiting on).
 pub(crate) fn release_needs_confirm(test_mode: bool, confirm: bool) -> bool {
     !test_mode && !confirm
+}
+
+/// An input value as the live reads show it.
+fn input_value_json(value: &InputValue) -> Value {
+    match value {
+        InputValue::Axis(v) => json!(v),
+        InputValue::Button(b) => json!(b),
+        InputValue::Hat(d) => {
+            let (x, y) = d.xy();
+            json!([x, y])
+        }
+    }
+}
+
+/// The buttons of an Xbox report other than the D-pad, by bit.
+const XBOX_BUTTONS: [(&str, u16); 11] = [
+    ("Start", 0x0010),
+    ("Back", 0x0020),
+    ("LeftThumb", 0x0040),
+    ("RightThumb", 0x0080),
+    ("LeftShoulder", 0x0100),
+    ("RightShoulder", 0x0200),
+    ("Guide", 0x0400),
+    ("A", 0x1000),
+    ("B", 0x2000),
+    ("X", 0x4000),
+    ("Y", 0x8000),
+];
+
+/// One pad's report decoded (`xbox.read`): the buttons down, the D-pad as `[x, y]`, the
+/// sticks -1 to 1 (up is +1) and the triggers 0 to 1, with the raw fields beside them.
+fn xbox_report_json(pad: u32, report: &XusbReport) -> Value {
+    let bit = |mask: u16| report.w_buttons & mask != 0;
+    let axis = |v: i16| (f64::from(v) / 32767.0).clamp(-1.0, 1.0);
+    let dpad_x = i8::from(bit(DPAD_RIGHT)) - i8::from(bit(DPAD_LEFT));
+    let dpad_y = i8::from(bit(DPAD_UP)) - i8::from(bit(DPAD_DOWN));
+    let buttons: Vec<&str> = XBOX_BUTTONS
+        .iter()
+        .filter(|(_, mask)| bit(*mask))
+        .map(|(name, _)| *name)
+        .collect();
+    json!({
+        "pad": pad,
+        "plugged": true,
+        "buttons": buttons,
+        "dpad": [dpad_x, dpad_y],
+        "left_stick": [axis(report.s_thumb_lx), axis(report.s_thumb_ly)],
+        "right_stick": [axis(report.s_thumb_rx), axis(report.s_thumb_ry)],
+        "left_trigger": f64::from(report.b_left_trigger) / 255.0,
+        "right_trigger": f64::from(report.b_right_trigger) / 255.0,
+        "raw": {
+            "wButtons": report.w_buttons,
+            "bLeftTrigger": report.b_left_trigger,
+            "bRightTrigger": report.b_right_trigger,
+            "sThumbLX": report.s_thumb_lx,
+            "sThumbLY": report.s_thumb_ly,
+            "sThumbRX": report.s_thumb_rx,
+            "sThumbRY": report.s_thumb_ry,
+        },
+    })
 }
 
 impl Engine {
@@ -143,6 +205,93 @@ impl Engine {
             "hats": hats,
             "switched": switched,
         }))
+    }
+
+    /// `logical.read`: the Logical Device's controls with their values now (one control by
+    /// uid or label with `control`). Values read as `inputs.read` shows them: an axis a
+    /// number, a button true or false, a hat `[x, y]`. Read only; the rows' owner keeps the
+    /// values (before the program's rows stand, the file's controls at rest).
+    pub(crate) fn live_logical_read(&self, control: Option<&str>) -> Result<Value, CallError> {
+        let mut controls: Vec<Value> = match self.logical_rows.get() {
+            Some(rows) => rows
+                .ordered()
+                .into_iter()
+                .map(|row| {
+                    let mut item = row.to_json();
+                    item["name"] = json!(row.row_title());
+                    item["value"] = rows
+                        .value(gremlin_core::logical_rows::Ref::Ident(row.ident()))
+                        .map_or(Value::Null, |v| input_value_json(&v));
+                    item
+                })
+                .collect(),
+            None => self
+                .logical
+                .controls()
+                .iter()
+                .map(|c| {
+                    json!({
+                        "uid": c.uid,
+                        "type": c.input_type.name(),
+                        "id": c.id,
+                        "label": self.logical.choice_label(c.input_type, c.id),
+                        "value": self
+                            .logical
+                            .value(c.input_type, c.id)
+                            .map_or(Value::Null, |v| input_value_json(&v)),
+                    })
+                })
+                .collect(),
+        };
+        if let Some(key) = control {
+            controls.retain(|c| c["uid"] == json!(key) || c["label"] == json!(key));
+            if controls.is_empty() {
+                return Err(CallError::new(
+                    format!(
+                        "No Logical Device control {key:?} (logical.read without control lists them)."
+                    ),
+                    Code::NotFound,
+                ));
+            }
+        }
+        Ok(json!({"count": controls.len(), "controls": controls}))
+    }
+
+    /// `xbox.pads`: the pads the output module sends to (1 to the highest with its own Xbox
+    /// output module; pad 1 always), each with its name, whether it is plugged in now and
+    /// the XInput slot the bus gave it. Never probes the bus and never plugs a pad.
+    pub(crate) fn live_xbox_pads(&self) -> Value {
+        let plugged = self.output.plugged_xbox_pads();
+        let pads: Vec<Value> = self
+            .output
+            .xbox_pads_on()
+            .into_iter()
+            .map(|pad| {
+                json!({
+                    "pad": pad,
+                    "label": self.output.xbox_pad_label(pad),
+                    "plugged": plugged.contains(&pad),
+                    "slot": self.output.xbox_slot(pad),
+                })
+            })
+            .collect();
+        json!({"count": pads.len(), "pads": pads})
+    }
+
+    /// `xbox.read`: a pad's last report as the program sent it. A pad not plugged in
+    /// reports `plugged: false` and no values (asking does not plug it in). Reads the bus's
+    /// kept report only.
+    pub(crate) fn live_xbox_read(&self, pad: u32) -> Result<Value, CallError> {
+        if !(1..=MAX_PADS).contains(&pad) {
+            return Err(CallError::new(
+                format!("pad is 1 to {MAX_PADS}, got {pad}."),
+                Code::BadArgs,
+            ));
+        }
+        let Some(report) = self.xbox.report(pad) else {
+            return Ok(json!({"pad": pad, "plugged": false}));
+        };
+        Ok(xbox_report_json(pad, &report))
     }
 
     /// `outputs.recent`: the ring of recent outputs (13 S68). The first call switches the

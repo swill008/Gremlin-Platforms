@@ -150,7 +150,14 @@ _CASES.update(
         ),
         "gremlin_wait_until": _same(
             "wait.until",
-            {"what": "state", "field": "run", "equals": "running", "timeout_s": 5.0},
+            {
+                "what": "state",
+                "field": "run",
+                "equals": "running",
+                "args": {},
+                "timeout_s": 5.0,
+                "interval_ms": 100,
+            },
         ),
         "gremlin_wait_idle": _same("wait.idle", {"timeout_s": 2.0}),
         "gremlin_api_batch": _same(
@@ -159,22 +166,24 @@ _CASES.update(
         ),
         "gremlin_log_mark": _same("log.mark", {"text": "step 1"}),
         "gremlin_log_since": (
-            {"after": 7},
+            {"after": 7, "contains": "API:", "lines": 20},
             "log.since",
-            {"after": 7, "which": "system"},
+            {"after": 7, "which": "system", "contains": "API:", "lines": 20},
         ),
         "gremlin_plugins_list": ({}, "plugins.list", {}),
         "gremlin_plugins_enable": _same(
-            "plugins.enable", {"id": "elite", "confirm": True}
+            "plugins.enable", {"plugin": "elite", "confirm": True}
         ),
-        "gremlin_plugins_disable": _same("plugins.disable", {"id": "elite"}),
+        "gremlin_plugins_disable": _same("plugins.disable", {"plugin": "elite"}),
         "gremlin_plugins_call": _same(
-            "plugins.call", {"id": "elite", "method": "plan", "args": {"a": 1}}
+            "plugins.call", {"plugin": "elite", "method": "plan", "args": {"a": 1}}
         ),
-        "gremlin_plugins_notices": ({}, "plugins.notices", {}),
-        "gremlin_plugins_dismiss": _same("plugins.dismiss", {"id": "n1"}),
-        "gremlin_plugins_snapshots": _same("plugins.snapshots", {"id": "elite"}),
-        "gremlin_plugins_events": _same("plugins.events", {"id": "elite", "after": 3}),
+        "gremlin_plugins_notices": _same("plugins.notices", {"plugin": "elite"}),
+        "gremlin_plugins_dismiss": _same("plugins.dismiss", {"id": 4}),
+        "gremlin_plugins_snapshots": _same("plugins.snapshots", {"plugin": "elite"}),
+        "gremlin_plugins_events": _same(
+            "plugins.events", {"plugin": "elite", "limit": 3}
+        ),
         "gremlin_profile_state": ({}, "profile.state", {}),
         "gremlin_profile_get": ({}, "profile.get", {"part": "summary"}),
         "gremlin_profile_export": _same(
@@ -185,7 +194,7 @@ _CASES.update(
             "profile.import",
             {"path": "C:/p/o.xml", "mode": "merge"},
         ),
-        "gremlin_undo": _same("undo", {"scope": "modes"}),
+        "gremlin_undo": _same("undo", {"scope": "plugin", "plugin": "elite"}),
         "gremlin_redo": ({}, "redo", {}),
         "gremlin_undo_list": ({}, "undo.list", {}),
         "gremlin_bindings_list": _same(
@@ -199,7 +208,7 @@ _CASES.update(
                 "device": "Stick",
                 "input": {"type": "button", "id": 3},
                 "action": {"type": "map-to-vjoy", "settings": {"vjoy-input-id": 5}},
-                "preview": True,
+                "behavior": "button",
             },
         ),
         "gremlin_bindings_set": _same(
@@ -215,9 +224,9 @@ _CASES.update(
         "gremlin_health_list": _same("health.list", {"check": "notFound"}),
         "gremlin_history_list": _same("history.list", {"area": "profile", "limit": 5}),
         "gremlin_history_restore": (
-            {"id": "h1"},
+            {"id": "h1", "discard": True},
             "history.restore",
-            {"id": "h1", "which": "before"},
+            {"id": "h1", "which": "before", "discard": True},
         ),
         "gremlin_search_query": _same(
             "search.query", {"query": "vjoy", "source": "all", "regex": True}
@@ -230,7 +239,7 @@ _CASES.update(
         "gremlin_modules_get": _same("modules.get", {"device": "Stick"}),
         "gremlin_settings_get": _same("settings.get", {"prefix": "global/control"}),
         "gremlin_settings_flush": ({}, "settings.flush", {}),
-        "gremlin_drivers_status": ({}, "drivers.status", {}),
+        "gremlin_drivers_status": _same("drivers.status", {"devices": False}),
         "gremlin_osc_send": _same(
             "osc.send",
             {"target": "t1", "address": "/x/y", "args": [{"type": "f", "value": 0.5}]},
@@ -239,28 +248,150 @@ _CASES.update(
         "gremlin_vjoy_read": _same("vjoy.read", {"vjoy": 1}),
         "gremlin_inputs_read": _same("inputs.read", {"device": "Stick"}),
         "gremlin_outputs_recent": _same(
-            "outputs.recent", {"after": 4, "kinds": ["vjoy", "keyboard"]}
+            "outputs.recent", {"after": 4, "kinds": ["vjoy", "xbox", "keyboard"]}
         ),
         "gremlin_outputs_held": ({}, "outputs.held", {}),
         "gremlin_outputs_release_all": _same("outputs.release_all", {"confirm": True}),
         "gremlin_input_simulate": _same(
             "input.simulate",
-            {"device": "Stick", "kind": "button", "id": 3, "value": True},
+            {"device": "Stick", "kind": "hat", "id": 3, "value": [0, 1]},
         ),
         "gremlin_run_pause": ({}, "run.pause", {}),
         "gremlin_run_resume": ({}, "run.resume", {}),
         "gremlin_window_popups": ({}, "window.popups", {}),
-        "gremlin_menu_read": _same("menu.read", {"window": "Health"}),
-        "gremlin_window_errors": _same("window.errors", {"since": 3, "clear": True}),
+        "gremlin_menu_read": _same("menu.read", {"window": "Health", "menu": "m"}),
+        "gremlin_window_errors": _same(
+            "window.errors",
+            {"since": 3, "clear": True, "all": True, "component": "X", "allow": ["a"]},
+        ),
         "gremlin_window_wait": _same(
             "window.wait",
             {"window": "Health", "item": "closeButton", "timeout_ms": 2000},
         ),
-        "gremlin_window_find": _same("window.find", {"window": "Health", "text": "ok"}),
+        "gremlin_window_find": _same(
+            "window.find", {"window": "Health", "item": "ok", "by": "text", "limit": 5}
+        ),
         "gremlin_window_scroll": _same(
             "window.scroll", {"window": "Health", "to": "bottom"}
         ),
         "gremlin_window_close_all": ({}, "window.close_all", {}),
+    }
+)
+
+# Control API batch 2 (13 S85 onwards): argument names from the batch 2 studies;
+# recheck against the CallSpecs at the merge.
+_CASES.update(
+    {
+        "gremlin_trace_read": _same(
+            "trace.read",
+            {
+                "after": 3,
+                "points": ["RESPONSE"],
+                "find": "x",
+                "warnings": True,
+                "limit": 9,
+            },
+        ),
+        "gremlin_trace_set": _same(
+            "trace.set", {"rows": {"hidhide": True}, "max_mb": 5.0, "keep_on": True}
+        ),
+        "gremlin_trace_controls": _same("trace.controls", {"device": "Stick"}),
+        "gremlin_perf_response": ({}, "perf.response", {}),
+        "gremlin_perf_latency": _same(
+            "perf.latency",
+            {
+                "device": "Stick",
+                "kind": "button",
+                "id": 1,
+                "value": True,
+                "count": 5,
+                "confirm": True,
+            },
+        ),
+        "gremlin_threads_list": ({}, "threads.list", {}),
+        "gremlin_program_ping": _same("program.ping", {"timeout_s": 3.0}),
+        "gremlin_support_bundle": _same(
+            "support.bundle",
+            {"path": "C:/d/x.zip", "include_profile": True, "confirm": True},
+        ),
+        "gremlin_updates_status": ({}, "updates.status", {}),
+        "gremlin_whatsnew_list": _same("whatsnew.list", {"limit": 5, "offset": 1}),
+        "gremlin_whatsnew_get": _same(
+            "whatsnew.get", {"version": "2.0.6", "html": True}
+        ),
+        "gremlin_options_changed": _same(
+            "options.changed", {"section": "global", "include_hidden": True}
+        ),
+        "gremlin_help_get": _same("help.get", {"topic": "plugins", "html": True}),
+        "gremlin_help_search": _same(
+            "help.search", {"text": "vjoy", "chapter": "devices", "limit": 5}
+        ),
+        "gremlin_claims_list": _same(
+            "claims.list",
+            {
+                "device": "Stick",
+                "kind": "input",
+                "check": {"device": "Stick", "type": "axis", "id": 1},
+            },
+        ),
+        "gremlin_module_set": _same(
+            "module.set",
+            {
+                "device": "Stick",
+                "claims": {"axes": [1]},
+                "mode": "add",
+                "names": {"1": ""},
+            },
+        ),
+        "gremlin_calibration_get": _same(
+            "calibration.get", {"device": "Stick", "axis": 1}
+        ),
+        "gremlin_calibration_set": _same(
+            "calibration.set",
+            {"device": "Stick", "axis": 1, "low": -100, "high": 100, "save": True},
+        ),
+        "gremlin_calibration_save": _same("calibration.save", {"device": "Stick"}),
+        "gremlin_hidhide_state": _same("hidhide.state", {"devices": True}),
+        "gremlin_devices_info": _same("devices.info", {"device": "Stick"}),
+        "gremlin_devices_rescan": _same("devices.rescan", {"settle": True}),
+        "gremlin_ssm_status": ({}, "ssm.status", {}),
+        "gremlin_ssm_test": _same("ssm.test", {"action": "start", "seconds": 5}),
+        "gremlin_device_export": _same(
+            "device.export", {"device": "Stick", "path": "C:/p/x.gmap", "peek": True}
+        ),
+        "gremlin_device_import": _same(
+            "device.import", {"path": "C:/p/x.gmap", "target": "new", "confirm": True}
+        ),
+        "gremlin_library_save": _same(
+            "library.save", {"device": "k", "name": "n", "profile": "none"}
+        ),
+        "gremlin_library_copy": _same(
+            "library.copy",
+            {
+                "source": "a",
+                "target": "b",
+                "parts": ["setup", "bindings"],
+                "confirm": True,
+            },
+        ),
+        "gremlin_library_swap": _same(
+            "library.swap", {"first": "a", "second": "b", "confirm": True}
+        ),
+        "gremlin_profile_settings": _same(
+            "profile.settings", {"set": {"startup_mode": "Default"}}
+        ),
+        "gremlin_scripts_list": ({}, "scripts.list", {}),
+        "gremlin_scripts_set": _same("scripts.set", {"script": 0, "set": {"speed": 3}}),
+        "gremlin_modes_add": _same(
+            "modes.add", {"name": "Flight", "parent": "Default"}
+        ),
+        "gremlin_modes_rename": _same(
+            "modes.rename", {"mode": "Flight", "name": "Fly"}
+        ),
+        "gremlin_modes_remove": _same("modes.remove", {"mode": "Fly", "confirm": True}),
+        "gremlin_logical_read": _same("logical.read", {"control": "x", "kind": "axis"}),
+        "gremlin_xbox_pads": ({}, "xbox.pads", {}),
+        "gremlin_xbox_read": _same("xbox.read", {"pad": 1}),
     }
 )
 
@@ -272,7 +403,7 @@ class _FakeClient:
         self._result = result
         self._error = error
 
-    def call(self, name: str, **args: Any) -> Any:  # noqa: ANN401
+    def call(self, name: str, /, **args: Any) -> Any:  # noqa: ANN401
         self.calls.append((name, args))
         if self._error is not None:
             raise self._error
@@ -329,6 +460,7 @@ def test_default_connect_uses_the_pipe_client(
     """With no program (no endpoint file) the real client's message comes
     back as the tool error."""
     import mcp_ctl_client as client  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
+
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.setenv(client.ENDPOINT_ENV, str(tmp_path / "missing.json"))
     with pytest.raises(ToolError) as info:
@@ -383,6 +515,27 @@ _READ_ONLY = {
     "gremlin_window_errors",
     "gremlin_window_wait",
     "gremlin_window_find",
+    # batch 2
+    "gremlin_trace_read",
+    "gremlin_trace_controls",
+    "gremlin_perf_response",
+    "gremlin_threads_list",
+    "gremlin_program_ping",
+    "gremlin_updates_status",
+    "gremlin_whatsnew_list",
+    "gremlin_whatsnew_get",
+    "gremlin_options_changed",
+    "gremlin_help_get",
+    "gremlin_help_search",
+    "gremlin_claims_list",
+    "gremlin_calibration_get",
+    "gremlin_hidhide_state",
+    "gremlin_devices_info",
+    "gremlin_ssm_status",
+    "gremlin_scripts_list",
+    "gremlin_logical_read",
+    "gremlin_xbox_pads",
+    "gremlin_xbox_read",
 }
 _DESTRUCTIVE = {
     "gremlin_profile_load",
@@ -413,6 +566,23 @@ _DESTRUCTIVE = {
     "gremlin_outputs_release_all",
     "gremlin_input_simulate",
     "gremlin_window_close_all",
+    # batch 2
+    "gremlin_perf_latency",
+    "gremlin_support_bundle",
+    "gremlin_module_set",
+    "gremlin_calibration_set",
+    "gremlin_calibration_save",
+    "gremlin_ssm_test",
+    "gremlin_device_export",
+    "gremlin_device_import",
+    "gremlin_library_save",
+    "gremlin_library_copy",
+    "gremlin_library_swap",
+    "gremlin_profile_settings",
+    "gremlin_scripts_set",
+    "gremlin_modes_add",
+    "gremlin_modes_rename",
+    "gremlin_modes_remove",
 }
 
 
@@ -544,3 +714,39 @@ def test_an_error_reaches_the_model_as_an_is_error_result(
 def test_no_help_or_call_tool() -> None:
     """S10: MCP's own tool list is the help."""
     assert not {"gremlin_help", "gremlin_call"} & set(_tools())
+
+
+def test_arguments_the_calls_do_not_take_are_refused_before_the_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Batch 1's tools were written before the calls; the real CallSpecs have no
+    program.exit force, no profile.import discard, no bindings.add preview and
+    no plugin id (it is `plugin`). The program answers bad_args for those, so
+    the tools must not offer them."""
+    fake = _FakeClient(result={})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    for tool, args in [
+        ("gremlin_program_exit", {"force": True}),
+        ("gremlin_profile_import", {"path": "C:/p.xml", "discard": True}),
+        ("gremlin_bindings_set", {"id": "a", "confirm": True}),
+        ("gremlin_plugins_enable", {"id": "elite"}),
+        ("gremlin_window_wait", {"window": "H", "visible": True}),
+    ]:
+        with pytest.raises(ToolError):
+            asyncio.run(server.mcp.call_tool(tool, args))
+    assert fake.calls == []
+
+
+def test_log_takes_errors_and_a_call_argument_may_be_called_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`log` has which=errors; modes.add has an argument `name`, which must not
+    collide with the call's own name in the client call."""
+    fake = _FakeClient(result={})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    asyncio.run(server.mcp.call_tool("gremlin_log", {"which": "errors"}))
+    asyncio.run(server.mcp.call_tool("gremlin_modes_add", {"name": "Fly"}))
+    assert fake.calls == [
+        ("log", {"which": "errors", "lines": 50}),
+        ("modes.add", {"name": "Fly"}),
+    ]

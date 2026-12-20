@@ -108,5 +108,9 @@ rust::String window_source(std::size_t window);
 void animations_set(bool off);
 // True while any of Qt's own menu, combo or tooltip effects is on (off with animations_set(true)).
 bool ui_effects_enabled();
+// help.get / help.search (13, 12a): the Help book (qml/help/index.js under `qml_root`) loaded
+// through a throwaway QML engine as JSON {"chapters", "topics", "plain"} (plain: each topic's
+// visible text, from help_search.js); {"error": text} when it did not load. Main thread.
+rust::String help_book_json(rust::Str qml_root);
 
 }  // namespace gremlin_window_tools

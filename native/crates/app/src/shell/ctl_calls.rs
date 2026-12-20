@@ -325,7 +325,7 @@ fn seconds_arg(help: &str) -> Arg {
 
 /// Control API batch 1's calls (13): program, events, waits, batch, log markers.
 fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
-    use gremlin_core::control::{BATCH_CALL, BATCH_MAX, LONG_TIMEOUT};
+    use gremlin_core::control::{BATCH_MAX, LONG_TIMEOUT};
     let add = |name: &str,
                spec: CallSpec,
                work: fn(&Parts, &Map<String, Value>) -> Result<Value, CallError>| {
@@ -569,8 +569,9 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
 
     // api.batch.
     let weak = Arc::downgrade(api);
+    // The literal (`BATCH_CALL`) so the control API guard reads the name from this file.
     api.register(
-        BATCH_CALL,
+        "api.batch",
         CallSpec::new(&format!(
             "Runs up to {BATCH_MAX} calls in order with no other caller in between \
              {{calls: [{{call, args}}], stop_on_error?}}: results, failed_at."
@@ -711,7 +712,38 @@ fn commands(p: &Parts) -> Result<Value, CallError> {
 }
 
 fn command_run(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
+    if !p.test_mode {
+        // 6a (control API batch 2): the tray's "Turn displays off now" switches the user's real
+        // monitors off, so it is not run through the API outside test mode.
+        let id = args.get("id").and_then(Value::as_str).unwrap_or_default();
+        let text = commands(p)
+            .ok()
+            .and_then(|rows| {
+                rows.as_array()?
+                    .iter()
+                    .find(|row| row["id"].as_str() == Some(id))
+                    .and_then(|row| row["text"].as_str().map(str::to_owned))
+            })
+            .unwrap_or_default();
+        if is_displays_off_command(id) || is_displays_off_command(&text) {
+            return Err(CallError::new(DISPLAYS_OFF_REFUSED, Code::Refused));
+        }
+    }
     backend_call(p, "api_command_run", &json!([Value::Object(args.clone())]))
+}
+
+/// What `command.run` says about the command that turns the real displays off (6a).
+const DISPLAYS_OFF_REFUSED: &str =
+    "Turning the displays off switches off the real monitors, so it runs in test mode only.";
+
+/// A command id or text that means "Turn displays off now": letters and digits only, any case.
+fn is_displays_off_command(name: &str) -> bool {
+    let plain: String = name
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect::<String>()
+        .to_lowercase();
+    plain.contains("displaysoff") || plain.contains("displayoff")
 }
 
 fn profile_save(p: &Parts, _args: &Map<String, Value>) -> Result<Value, CallError> {
@@ -852,7 +884,7 @@ fn key_text(key: &Key) -> String {
 
 /// `_option_keys`: the settings Options shows that are stored settings: key -> (sidebar
 /// section, group title), in Options' order.
-fn option_keys(p: &Parts, b: &dyn OptionsBackend) -> Vec<(Key, (String, String))> {
+pub(super) fn option_keys(p: &Parts, b: &dyn OptionsBackend) -> Vec<(Key, (String, String))> {
     let mut found: Vec<(Key, (String, String))> = Vec::new();
     for section in b.sections() {
         for group in section.groups.unwrap_or_default() {
@@ -957,13 +989,30 @@ fn shown_setting(
     props: &Map<String, Value>,
 ) -> Result<Value, CallError> {
     if (key.0.as_str(), key.1.as_str(), key.2.as_str()) == START_WITH_WINDOWS {
-        return Ok(json_of(&b.entry_value(key, EntryRole::Value)));
+        return Ok(live_value(b, key));
     }
     let stored = p
         .config
         .value(&key.0, &key.1, &key.2)
         .map_err(|e| fault(&e))?;
-    Ok(match stored {
+    Ok(shown_value(Some(b), key, props, stored))
+}
+
+/// A live setting's value as Options reads it (Start with Windows: Windows' own list).
+pub(super) fn live_value(b: &dyn OptionsBackend, key: &Key) -> Value {
+    json_of(&b.entry_value(key, EntryRole::Value))
+}
+
+/// A stored value (the setting's own or its registered default) as Options shows it: a choice
+/// in its shown words, a path as text; a hat as the Options backend words it (its name
+/// without one).
+pub(super) fn shown_value(
+    b: Option<&dyn OptionsBackend>,
+    key: &Key,
+    props: &Map<String, Value>,
+    stored: Setting,
+) -> Value {
+    match stored {
         Setting::Bool(v) => json!(v),
         Setting::Int(v) => json!(v),
         Setting::Float(v) => json!(v),
@@ -973,8 +1022,11 @@ fn shown_setting(
             json!(if text == "." && !folder { "" } else { &text })
         }
         Setting::Json(v) => v,
-        Setting::Hat(_) => json_of(&b.entry_value(key, EntryRole::Value)),
-    })
+        Setting::Hat(h) => b.map_or_else(
+            || json!(h.name()),
+            |b| json_of(&b.entry_value(key, EntryRole::Value)),
+        ),
+    }
 }
 
 /// A selection's choices in the words Options shows.
@@ -1093,7 +1145,34 @@ fn converted(p: &Parts, key: &Key, value: &Value) -> Result<options::Value, Call
     }
 }
 
+/// Whether `key` is HidHide's saved setup (6a): the "display/hidhide" settings (the cloak, the
+/// list mode, the hidden devices, the programs, "controls HidHide") and "HidHide on start".
+/// The program applies these to the real driver, so the API does not change them outside test
+/// mode (the places the HidHide window remembers for itself stay open).
+fn is_hidhide_setup(key: &str) -> bool {
+    const PLACES: [&str; 4] = [
+        "window-width",
+        "window-height",
+        "split-ratio",
+        "pane-splits",
+    ];
+    let parts: Vec<&str> = key.split('/').map(str::trim).collect();
+    match parts.as_slice() {
+        ["display", "hidhide", name] => !PLACES.contains(name),
+        ["global", "general", "hidhide-on-start"] => true,
+        _ => false,
+    }
+}
+
 fn option_set(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
+    if !p.test_mode && is_hidhide_setup(args.get("key").and_then(Value::as_str).unwrap_or_default())
+    {
+        return Err(CallError::new(
+            "HidHide's saved setup changes what the real driver hides from your games, so it is \
+             changed in the HidHide window only.",
+            Code::Refused,
+        ));
+    }
     let b = options_backend(p)?;
     let (key, place) = parse_key(p, &*b, args)?;
     if (key.0.as_str(), key.1.as_str(), key.2.as_str()) == SWITCH_KEY {
