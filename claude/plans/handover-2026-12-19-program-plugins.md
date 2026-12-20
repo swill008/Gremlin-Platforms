@@ -1,4 +1,4 @@
-# Handover: program plugins (2026-12-19, updated about 16:30)
+# Handover: program plugins (2026-12-19, updated 18:45)
 
 ## State
 - Step 1 is BUILT on branch `plugins/base` (worktree `E:\RustBuild\wt\plg-merge`), cut from rust-port after the Library configurations merge. Local only: not merged into rust-port, not pushed, not installed. Built and deployed to `E:\RustBuild\plg-deploy` (app + res) for tests only.
@@ -27,3 +27,11 @@ PLG-INGAME, PLG-STEP2, PLG-HELPTXT, PLG-AREA-GUESS, PLG-MODE; note PLG-GEN-BRIDG
 
 ## Clean-up after the merge
 Agent worktrees `E:\RustBuild\wt\plg-*` (ffi, core, host, qml, elite, eliteui, example, vjoy, link, docs, fix, e2e) and their `plg/*` branches; `plg-merge` once merged; the `E:\RustBuild\wt\plugins-study` worktree and `plan/program-plugins` (already merged into rust-port); the download folder `E:\RustBuild\dl-eliteintel`.
+
+## Evening 2026-12-19: gripes 1-11, step 2 and Rebind in Elite built and INSTALLED
+- The user tried step 1 and made a gripe list (`claude/audits/2026-12-19-plugins-gripes/README.md`, 11 items, all answered), asked for research (detection, wording, how tools write Elite's keybinds: `research/`), then "do all of the plan" with Elite key editing ("as long as you have a backup its fine").
+- Plan: `claude/plans/2026-12-19-program-plugins/gripes/` (studies, ANSWERS.md, CONTRACT.md, pictures/). Spec: page 15 S1-S29 (S28 Rebind in Elite, S29 menus and the press popup), 01 S209 (Search rows carry neutral plugin facts); decisions D-PLUGINS-GRIPES-1, D-PLUGINS-STEP2-MAIN-WINDOW, D-PLUGINS-WRITE-OWN-FILE.
+- Built by 14 agents (13 branches g/*, merged into plugins/base) plus lead fixes. Checks: every Rust test, fmt, clippy over every crate; Python 1,852; window tests 192 (4 xfail as before; the 5 plugin window failures were test reads, fixed in 8d12f854c).
+- INSTALLED on the user's PC at 18:43 on the user's word ("when done, install it on my pc so I can test it. close my gremlin first."): installer E:\RustBuild\plg-deploy2\Gremlin-Platforms-R2-2.0.6-Setup.exe (version kept 2.0.6), data backup E:\RustBuild\backup-2026-12-19-plugins (775 files). Not merged into rust-port, not pushed.
+- Waiting for the user: the in-game test (PLG-INGAME: Rebind and Make Active write Elite's files after a backup; stick names PLG-STICK-NAMES; whether Elite rewrites the file PLG-ELITE-REWRITE; button numbers from 1, mouse 4/5); then the merge into rust-port.
+- Clean-up later: worktrees E:\RustBuild\wt\g-* and plg-*, their branches, E:\RustBuild\plg-deploy (old test copy), E:\RustBuild\dl-eliteintel.
