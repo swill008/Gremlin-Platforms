@@ -178,3 +178,77 @@ function commandList() {
           run: function() { openTool("DialogAbout.qml") } }
     ]
 }
+
+// The main window's actions that are not menu commands (13 S119-S121): the
+// toolbar's Run / Stop and vJoy Viewer toggles, the page title's device steps
+// and list, the Recent and device-list menu items, Appearance. A control that
+// does what a menu command does uses that command's id instead. Declared by
+// Main.qml's declareMainActions() under the window's own owner.
+function actionList() {
+    function _dest() { return configDirection === "dest" }
+    function _steps() { return (_dest() ? destModuleCount : sourceModuleCount) > 1 }
+    function _recent() {
+        var list = backend ? backend.recentProfiles : []
+        var out = []
+        for (var i = 0; i < list.length; ++i)
+            out.push(fileNameOf(list[i]))
+        return out
+    }
+    function _recentPath(name) {
+        var list = backend ? backend.recentProfiles : []
+        for (var i = 0; i < list.length; ++i) {
+            if (String(fileNameOf(list[i])).toLowerCase() === String(name).toLowerCase())
+                return list[i]
+        }
+        return ""
+    }
+    function _devices() { return _deviceChoices.map(function(e) { return e.label }) }
+    return [
+        { id: "main.toggleRun", text: backend && backend.gremlinActive ? "Stop" : "Run",
+          enabled: function() { return !!backend },
+          reason: function() { return "The program is not ready yet." },
+          run: function() { toggleRun() } },
+        { id: "main.vjoyViewer.toggle", text: "vJoy Viewer",
+          run: function() { toggleVjoyViewer() } },
+        { id: "main.outputAppearance.toggle", text: "Appearance…",
+          enabled: function() { return _dest() },
+          reason: function() { return "Open an output module first." },
+          run: function() { toggleOutputAppearance() } },
+        { id: "main.module.previous", text: "Previous module",
+          enabled: _steps,
+          reason: function() { return "There is no other module to step to." },
+          run: function() { _dest() ? cycleOutput(-1) : cycleDeviceBindings(-1) } },
+        { id: "main.module.next", text: "Next module",
+          enabled: _steps,
+          reason: function() { return "There is no other module to step to." },
+          run: function() { _dest() ? cycleOutput(1) : cycleDeviceBindings(1) } },
+        { id: "main.device.list", text: "Devices",
+          enabled: function() { return deviceListOffered },
+          reason: function() { return "Open a device page first." },
+          run: function() { openDeviceList() } },
+        { id: "main.device.choose", text: "Choose device",
+          args: [ { name: "row", type: "choice", required: true,
+                    about: "The device's shown name, as the device list shows it.",
+                    choices: function() { openDeviceListData(); return _devices() } } ],
+          enabled: function() { return deviceListOffered },
+          reason: function() { return "Open a device page first." },
+          run: function(args) { chooseDeviceByName(args.row) } },
+        { id: "main.whatsNewBanner.open", text: "What's New",
+          enabled: function() { return _whatsNewBanner.shown },
+          reason: function() { return "The What's New banner is not showing." },
+          run: function() {
+              if (whatsNew)
+                  whatsNew.showBannerNotes()
+              _whatsNewBanner.openNotes()
+          } },
+        { id: "main.whatsNewBanner.dismiss", text: "Close What's New banner",
+          enabled: function() { return _whatsNewBanner.shown },
+          reason: function() { return "The What's New banner is not showing." },
+          run: function() { if (whatsNew) whatsNew.dismissBanner() } },
+        { id: "main.recent.load", text: "Recent profile",
+          args: [ { name: "row", type: "choice", required: true,
+                    about: "The profile's file name, as the Recent menu shows it.",
+                    choices: _recent } ],
+          run: function(args) { loadRecent(_recentPath(args.row)) } }
+    ]
+}

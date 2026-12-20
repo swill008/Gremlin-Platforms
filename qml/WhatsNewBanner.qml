@@ -164,12 +164,13 @@ Item {
                     color: _linkHover.hovered ? Style.onGold : Style.fgStrong
                     font.pixelSize: Style.fontSize
                 }
-                TapHandler { onTapped: _link.activate() }
+                TapHandler { property string actionId: "main.whatsNewBanner.open"; onTapped: _link.activate() }
                 HoverHandler { id: _linkHover; cursorShape: Qt.PointingHandCursor }
             }
 
             ToolButton {
                 objectName: "whatsNewBannerClose"
+                actionId: "main.whatsNewBanner.dismiss"
                 text: "✕"
                 font.pixelSize: Style.fontSize
                 Accessible.name: qsTr("Close")

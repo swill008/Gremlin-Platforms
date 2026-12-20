@@ -243,6 +243,8 @@ Rectangle {
         // The header: click to fold or open the section.
         AbstractButton {
             id: _heading
+            // Folds or opens the section (xboxView.pad.toggle, declared by the page).
+            property string actionId: "xboxView.pad.toggle"
             objectName: "xboxPadHeading" + _root.padId
             Layout.fillWidth: true
             topPadding: _root._groupPad("Top")

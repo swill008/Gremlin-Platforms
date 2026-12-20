@@ -105,6 +105,7 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
+                property string actionId: "outputView.appearance.section.toggle"
                 onClicked: fold.toggled(!fold.open)
             }
         }
@@ -549,7 +550,118 @@ Item {
         rebuild()
     }
 
-    Component.onCompleted: reloadView()
+    Component.onCompleted: {
+        reloadView()
+        _declareActions()
+    }
+    Component.onDestruction: {
+        var main = Helpers.mainWindow()
+        if (main)
+            main.removePageActions("outputView")
+    }
+
+    // The Output View's actions (13 S119, S121, S125): the Appearance panel's
+    // buttons and the fold headers. A click runs the same action.
+    function runAction(id, args) {
+        var main = Helpers.mainWindow()
+        return main ? main.runOwnAction(id, args) : undefined
+    }
+    function _declareActions() {
+        var main = Helpers.mainWindow()
+        if (!main)
+            return
+        var panel = function() { return _root.showPanel }
+        var panelWhy = function() { return "Open Appearance first." }
+        var colorTargets = ["screen", "live", "meter", "press"]
+        var targetArg = { name: "target", type: "choice", required: true,
+                          about: "Which colour.", choices: function() { return colorTargets } }
+        var sections = ["Screen", "Layout", "Pads", "Meters", "Buttons", "Colors"]
+        function sectionOpen(t) {
+            return { Screen: openScreen, Layout: openLayout, Pads: openPads,
+                     Meters: openMeters, Buttons: openButtons, Colors: openColors }[t]
+        }
+        main.declarePageActions("outputView", [
+            { id: "outputView.claim", text: "Claim", page: "outputView",
+              enabled: function() { return !!_claimed && _claimed.notClaimedCount > 0 },
+              reason: function() { return "Nothing is left to claim." },
+              run: function() { _claimed.claimNotClaimed() } },
+            { id: "outputView.appearance.close", text: "Close Appearance", page: "outputView",
+              enabled: panel, reason: panelWhy,
+              run: function() { _root.requestClose() } },
+            { id: "outputView.appearance.openAll", text: "Open All", page: "outputView",
+              enabled: panel, reason: panelWhy, run: function() { setAllSections(true) } },
+            { id: "outputView.appearance.closeAll", text: "Close All", page: "outputView",
+              enabled: panel, reason: panelWhy, run: function() { setAllSections(false) } },
+            { id: "outputView.appearance.section.toggle", text: "Fold or open a section",
+              page: "outputView",
+              args: [ { name: "row", type: "choice", required: true,
+                        about: "The section's shown title.", choices: function() { return sections } } ],
+              enabled: panel, reason: panelWhy,
+              run: function(a) {
+                  var key = { Screen: "openScreen", Layout: "openLayout", Pads: "openPads",
+                              Meters: "openMeters", Buttons: "openButtons", Colors: "openColors" }[a.row]
+                  if (key)
+                      _root[key] = !_root[key]
+              } },
+            { id: "outputView.appearance.color.choose", text: "Choose colour", page: "outputView",
+              args: [targetArg], enabled: panel, reason: panelWhy,
+              run: function(a) {
+                  var cur = { screen: colorScreen, live: colorLive, meter: colorMeter, press: colorPress }[a.target]
+                  _colorTarget = a.target
+                  _colorDlg.selectedColor = (a.target === "screen" && cur === "#00000000") ? Style.bgPage : cur
+                  _colorDlg.open()
+              } },
+            { id: "outputView.appearance.color.reset", text: "Clear or Default colour", page: "outputView",
+              args: [targetArg],
+              enabled: function(a) {
+                  if (!_root.showPanel) return false
+                  return { screen: colorScreen !== "#00000000", live: colorLiveSet.length > 0,
+                           meter: colorMeterSet.length > 0, press: colorPressSet.length > 0 }[a.target]
+              },
+              reason: function() { return "That colour is already the default." },
+              run: function(a) {
+                  if (a.target === "screen") colorScreen = "#00000000"
+                  else if (a.target === "live") colorLiveSet = ""
+                  else if (a.target === "meter") colorMeterSet = ""
+                  else colorPressSet = ""
+              } },
+            { id: "outputView.appearance.image.choose", text: "Choose image", page: "outputView",
+              enabled: panel, reason: panelWhy, run: function() { _screenImageDlg.open() } },
+            { id: "outputView.appearance.image.clear", text: "Clear image", page: "outputView",
+              enabled: function() { return _root.showPanel && screenImage.length > 0 },
+              reason: function() { return "There is no image to clear." },
+              run: function() { screenImage = "" } },
+            { id: "outputView.appearance.reset", text: "Reset Appearance", page: "outputView",
+              enabled: panel, reason: panelWhy, run: function() { resetView() } },
+            { id: "outputView.appearance.copyFrom", text: "Copy Appearance from…", page: "outputView",
+              args: [ { name: "source", type: "choice", required: false,
+                        about: "The other output module to copy from; left out, the menu opens.",
+                        choices: function() {
+                            refreshCopySources()
+                            var out = []
+                            for (var i = 0; i < _copySources.count; ++i)
+                                out.push(String(_copySources.get(i).label))
+                            return out
+                        } } ],
+              enabled: panel, reason: panelWhy,
+              run: function(a) {
+                  refreshCopySources()
+                  if (a && a.source) {
+                      for (var i = 0; i < _copySources.count; ++i) {
+                          var src = _copySources.get(i)
+                          if (String(src.label).toLowerCase() === String(a.source).toLowerCase()) {
+                              _root.copyViewFrom(src.name, src.guid)
+                              return
+                          }
+                      }
+                      return
+                  }
+                  _copyMenu.openBelow(_copyButton)
+              } },
+            { id: "outputView.appearance.save", text: "Save Appearance", page: "outputView",
+              enabled: panel, reason: panelWhy, run: function() { saveView() } }
+        ])
+    }
     onGuidChanged: reloadView()
     onDeviceNameChanged: reloadView()
 
@@ -872,8 +984,9 @@ Item {
                                 }
                                 Button {
                                     objectName: "claimNotClaimed"
+                                    actionId: "outputView.claim"
                                     text: "Claim"
-                                    onClicked: _claimed.claimNotClaimed()
+                                    onClicked: _root.runAction("outputView.claim")
                                     PointerTip { text: "Claim these outputs on the output module so they are sent." }
                                 }
                             }
@@ -930,15 +1043,18 @@ Item {
                         Layout.fillWidth: true
                     }
                     Button {
+                        actionId: "outputView.appearance.close"
                         text: "×"
                         implicitWidth: Style.dp(28)
-                        onClicked: _root.requestClose()
+                        onClicked: _root.runAction("outputView.appearance.close")
                     }
                 }
                 RowLayout {
                     spacing: Style.dp(8)
-                    Button { text: "Open All"; onClicked: setAllSections(true) }
-                    Button { text: "Close All"; onClicked: setAllSections(false) }
+                    Button { actionId: "outputView.appearance.openAll"; text: "Open All"
+                             onClicked: _root.runAction("outputView.appearance.openAll") }
+                    Button { actionId: "outputView.appearance.closeAll"; text: "Close All"
+                             onClicked: _root.runAction("outputView.appearance.closeAll") }
                     Item { Layout.fillWidth: true }
                 }
 
@@ -958,13 +1074,10 @@ Item {
                                 Layout.fillWidth: true
                                 Label { text: "Color"; color: Style.fg; Layout.preferredWidth: Style.dp(110) }
                                 Button {
+                                    actionId: "outputView.appearance.color.choose"
                                     Layout.fillWidth: true
                                     text: colorScreen === "#00000000" ? "None" : "Choose…"
-                                    onClicked: {
-                                        _colorTarget = "screen"
-                                        _colorDlg.selectedColor = colorScreen === "#00000000" ? Style.bgPage : colorScreen
-                                        _colorDlg.open()
-                                    }
+                                    onClicked: _root.runAction("outputView.appearance.color.choose", {target: "screen"})
                                     background: Rectangle {
                                         color: colorScreen === "#00000000" ? Style.bgRaised : colorScreen
                                         border.color: Style.line
@@ -979,23 +1092,26 @@ Item {
                                     }
                                 }
                                 Button {
+                                    actionId: "outputView.appearance.color.reset"
                                     text: "Clear"
                                     enabled: colorScreen !== "#00000000"
-                                    onClicked: colorScreen = "#00000000"
+                                    onClicked: _root.runAction("outputView.appearance.color.reset", {target: "screen"})
                                 }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
                                 Label { text: "Image"; color: Style.fg; Layout.preferredWidth: Style.dp(110) }
                                 Button {
+                                    actionId: "outputView.appearance.image.choose"
                                     Layout.fillWidth: true
                                     text: screenImage.length ? "Change…" : "Choose…"
-                                    onClicked: _screenImageDlg.open()
+                                    onClicked: _root.runAction("outputView.appearance.image.choose")
                                 }
                                 Button {
+                                    actionId: "outputView.appearance.image.clear"
                                     text: "Clear"
                                     enabled: screenImage.length > 0
-                                    onClicked: screenImage = ""
+                                    onClicked: _root.runAction("outputView.appearance.image.clear")
                                 }
                             }
                             Label {
@@ -1134,9 +1250,10 @@ Item {
                         RowLayout {
                             Label { text: "Live"; color: Style.fg; Layout.preferredWidth: Style.dp(70) }
                             Button {
+                                actionId: "outputView.appearance.color.choose"
                                 Layout.fillWidth: true
                                 text: "Choose…"
-                                onClicked: { _colorTarget = "live"; _colorDlg.selectedColor = colorLive; _colorDlg.open() }
+                                onClicked: _root.runAction("outputView.appearance.color.choose", {target: "live"})
                                 background: Rectangle {
                                     color: colorLive
                                     border.color: Style.line
@@ -1153,17 +1270,19 @@ Item {
                             }
                             // Back to the colour that follows Dark mode.
                             Button {
+                                actionId: "outputView.appearance.color.reset"
                                 text: "Default"
                                 enabled: colorLiveSet.length > 0
-                                onClicked: colorLiveSet = ""
+                                onClicked: _root.runAction("outputView.appearance.color.reset", {target: "live"})
                             }
                         }
                         RowLayout {
                             Label { text: "Meter"; color: Style.fg; Layout.preferredWidth: Style.dp(70) }
                             Button {
+                                actionId: "outputView.appearance.color.choose"
                                 Layout.fillWidth: true
                                 text: "Choose…"
-                                onClicked: { _colorTarget = "meter"; _colorDlg.selectedColor = colorMeter; _colorDlg.open() }
+                                onClicked: _root.runAction("outputView.appearance.color.choose", {target: "meter"})
                                 background: Rectangle {
                                     color: colorMeter
                                     border.color: Style.line
@@ -1180,17 +1299,19 @@ Item {
                             }
                             // Back to the colour that follows Dark mode.
                             Button {
+                                actionId: "outputView.appearance.color.reset"
                                 text: "Default"
                                 enabled: colorMeterSet.length > 0
-                                onClicked: colorMeterSet = ""
+                                onClicked: _root.runAction("outputView.appearance.color.reset", {target: "meter"})
                             }
                         }
                         RowLayout {
                             Label { text: "Press"; color: Style.fg; Layout.preferredWidth: Style.dp(70) }
                             Button {
+                                actionId: "outputView.appearance.color.choose"
                                 Layout.fillWidth: true
                                 text: "Choose…"
-                                onClicked: { _colorTarget = "press"; _colorDlg.selectedColor = colorPress; _colorDlg.open() }
+                                onClicked: _root.runAction("outputView.appearance.color.choose", {target: "press"})
                                 background: Rectangle {
                                     color: colorPress
                                     border.color: Style.line
@@ -1207,9 +1328,10 @@ Item {
                             }
                             // Back to the colour that follows Dark mode.
                             Button {
+                                actionId: "outputView.appearance.color.reset"
                                 text: "Default"
                                 enabled: colorPressSet.length > 0
-                                onClicked: colorPressSet = ""
+                                onClicked: _root.runAction("outputView.appearance.color.reset", {target: "press"})
                             }
                         }
                         }
@@ -1221,8 +1343,9 @@ Item {
                     Button {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.dp(44)
+                        actionId: "outputView.appearance.reset"
                         text: "Reset\nAppearance"
-                        onClicked: resetView()
+                        onClicked: _root.runAction("outputView.appearance.reset")
                         contentItem: Text {
                             text: parent.text
                             color: Style.onColor
@@ -1239,13 +1362,11 @@ Item {
                     }
                     Button {
                         id: _copyButton
+                        actionId: "outputView.appearance.copyFrom"
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.dp(44)
                         text: "Copy Appearance\nfrom…"
-                        onClicked: {
-                            refreshCopySources()
-                            _copyMenu.openBelow(_copyButton)
-                        }
+                        onClicked: _root.runAction("outputView.appearance.copyFrom")
                         contentItem: Text {
                             text: parent.text
                             color: Style.fgStrong
@@ -1257,9 +1378,10 @@ Item {
                     Button {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.dp(44)
+                        actionId: "outputView.appearance.save"
                         text: "Save\nAppearance"
                         highlighted: true
-                        onClicked: saveView()
+                        onClicked: _root.runAction("outputView.appearance.save")
                         contentItem: Text {
                             text: parent.text
                             color: Style.onColor

@@ -73,11 +73,13 @@ Rectangle {
             spacing: Style.dp(4)
             Button {
                 objectName: "xboxOpenDrivers"
+                actionId: "xboxSetup.openDrivers"
                 text: "Open Drivers"
                 onClicked: _check.driversRequested()
             }
             Button {
                 objectName: "xboxTestDriver"
+                actionId: "xboxSetup.testDriver"
                 text: "Test ViGEmBus"
                 onClicked: _status.openGameControllers()
             }
