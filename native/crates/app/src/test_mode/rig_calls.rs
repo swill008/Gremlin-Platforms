@@ -327,7 +327,7 @@ impl SnapshotOwner for DevicesHook {
     }
 
     fn take(&self) -> Result<Taken, String> {
-        Ok(Box::new(Self::sticks(&engine_of(&self.0)?)))
+        Ok(Box::new(Self::sticks(&*engine_of(&self.0)?)))
     }
 
     fn put_back(&self, taken: &Taken) -> Result<(), String> {

@@ -198,8 +198,9 @@ impl AppProgram {
             // Test mode's program clock: real time whose wall reading `test.clock.set` moves
             // (13 S58), so saved dates and History follow it.
             clock: if mode == Mode::Test {
-                Arc::new(gremlin_core::clock::ShiftedClock::new(Arc::new(SystemClock)))
-                    as Arc<dyn Clock>
+                Arc::new(gremlin_core::clock::ShiftedClock::new(Arc::new(
+                    SystemClock,
+                ))) as Arc<dyn Clock>
             } else {
                 Arc::new(SystemClock) as Arc<dyn Clock>
             },

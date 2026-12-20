@@ -7,7 +7,7 @@
 use gremlin_core::control::{CallError, Code};
 use serde_json::{json, Map, Value};
 
-use super::{bad_args, not_ready, str_arg, flag, LibraryPort, Parts};
+use super::{bad_args, flag, not_ready, str_arg, LibraryPort, Parts};
 
 fn port(p: &Parts) -> Result<&dyn LibraryPort, CallError> {
     p.library.as_deref().ok_or_else(not_ready)
@@ -61,7 +61,10 @@ pub(super) fn library_list(p: &Parts, args: &Map<String, Value>) -> Result<Value
 pub(super) fn library_get(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
     let port = port(p)?;
     let key = str_arg(args, "key");
-    let part = args.get("part").and_then(Value::as_str).unwrap_or("contents");
+    let part = args
+        .get("part")
+        .and_then(Value::as_str)
+        .unwrap_or("contents");
     match part {
         "contents" | "edited" | "inputs" => ask(port, part, vec![json!(key)]),
         _ => {

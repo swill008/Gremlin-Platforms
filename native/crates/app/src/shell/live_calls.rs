@@ -210,7 +210,7 @@ mod tests {
     use crate::test_mode::tests::{behaviour_engine, KEY_LOOPBACK};
     use gremlin_core::clock::{Clock, SystemClock};
 
-    fn api(engine: &Arc<Engine>) -> ControlApi {
+    fn api(engine: &Arc<Engine>) -> Arc<ControlApi> {
         let api = ControlApi::new(Arc::new(SystemClock) as Arc<dyn Clock>, || true, "test");
         register(&api, engine);
         api

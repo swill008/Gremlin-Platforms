@@ -47,8 +47,9 @@ impl Parts {
         parts.health = Some(Arc::new(ProgramHealth));
         parts.history = history.map(|h| Arc::new(ProgramHistory(h)) as Arc<dyn HistoryPort>);
         parts.search = Some(Arc::new(ProgramSearch));
-        parts.library = library
-            .map(|owners| Arc::new(ProgramLibrary(RustLibraryBackend::new(owners))) as Arc<dyn LibraryPort>);
+        parts.library = library.map(|owners| {
+            Arc::new(ProgramLibrary(RustLibraryBackend::new(owners))) as Arc<dyn LibraryPort>
+        });
         parts.modules_dir = modules_dir;
         parts.drivers = Some(Arc::new(ProgramDrivers));
         parts.osc = Some(Arc::new(ProgramOsc(engine)));
@@ -244,8 +245,7 @@ impl OscPort for ProgramOsc {
         if OscSender::send(&mut host, request) {
             Ok(())
         } else {
-            Err(OscSender::refusal(&host)
-                .unwrap_or_else(|| "The message wasn't sent.".to_owned()))
+            Err(OscSender::refusal(&host).unwrap_or_else(|| "The message wasn't sent.".to_owned()))
         }
     }
 }

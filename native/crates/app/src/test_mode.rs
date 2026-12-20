@@ -468,6 +468,7 @@ impl HotPlugSink for EngineHotPlug {
     }
 }
 
+mod live; // CTL-LIVE (control API batch 1): vjoy.read, inputs.read, outputs.*, input.simulate, run.pause
 #[cfg_attr(
     not(feature = "qt"),
     allow(
@@ -476,7 +477,6 @@ impl HotPlugSink for EngineHotPlug {
     )
 )]
 pub(crate) mod main_run; // ENGINE-RUN (J3): the engine's side of the main window's Run
-mod live; // CTL-LIVE (control API batch 1): vjoy.read, inputs.read, outputs.*, input.simulate, run.pause
 mod rig_calls; // CONTROL-API-1: test.clock.set, test.snapshot / test.restore (13 S58, S59)
 mod run_log; // LOG (J3): what a Run start and stop write to the logs (06 S190, 01 S184)
 mod screens;
@@ -2259,11 +2259,10 @@ impl Engine {
         self.screen_saver.joystick_event(&event);
         // Likewise the input listener (Record Inputs, Search's Listen).
         self.listen.emit_joystick(&event);
-        if !self.modules.forward_joystick(
-            &event.device_guid,
-            event.event_type,
-            &event.identifier,
-        ) {
+        if !self
+            .modules
+            .forward_joystick(&event.device_guid, event.event_type, &event.identifier)
+        {
             return;
         }
         self.tell_module_listeners(&event);

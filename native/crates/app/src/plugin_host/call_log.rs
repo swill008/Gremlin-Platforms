@@ -73,7 +73,10 @@ pub(crate) fn record(entry: Entry) {
 pub(crate) fn recent(plugin: Option<&str>, limit: usize) -> Vec<Entry> {
     let log = lock(&LOG);
     let mut all: Vec<Entry> = match plugin {
-        Some(id) => log.get(id).map(|l| l.iter().cloned().collect()).unwrap_or_default(),
+        Some(id) => log
+            .get(id)
+            .map(|l| l.iter().cloned().collect())
+            .unwrap_or_default(),
         None => log.values().flat_map(|l| l.iter().cloned()).collect(),
     };
     all.sort_by_key(|e| e.at_ms);
@@ -110,7 +113,10 @@ mod tests {
         assert_eq!(a.len(), PER_PLUGIN, "bounded");
         assert_eq!(a[0].request_id, 20, "the oldest went");
         assert_eq!(recent(Some("log-a"), 3).len(), 3);
-        assert_eq!(recent(Some("log-a"), 3)[2].request_id, PER_PLUGIN as u64 + 19);
+        assert_eq!(
+            recent(Some("log-a"), 3)[2].request_id,
+            PER_PLUGIN as u64 + 19
+        );
         assert_eq!(recent(Some("log-b"), 10).len(), 1);
         assert!(recent(Some("log-none"), 10).is_empty());
     }

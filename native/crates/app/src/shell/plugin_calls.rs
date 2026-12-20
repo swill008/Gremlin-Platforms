@@ -58,9 +58,8 @@ pub(crate) trait Plugins: Send + Sync {
 struct Live;
 
 fn installed() -> Result<Arc<dyn plugins_port::PluginsPort>, CallError> {
-    plugins_port::port().ok_or_else(|| {
-        CallError::new("The plugins are not available yet.", Code::NotReady)
-    })
+    plugins_port::port()
+        .ok_or_else(|| CallError::new("The plugins are not available yet.", Code::NotReady))
 }
 
 impl Plugins for Live {
@@ -215,7 +214,9 @@ pub(crate) fn reply_result(plugin: &str, method: &str, reply: &str) -> Result<Va
         }));
     }
     let code = reply["error"]["code"].as_str().unwrap_or("failed");
-    let text = reply["error"]["text"].as_str().unwrap_or("The plugin could not do this.");
+    let text = reply["error"]["text"]
+        .as_str()
+        .unwrap_or("The plugin could not do this.");
     let api_code = match code {
         "timeout" => Code::Timeout,
         "off" | "not_answering" => Code::NotReady,
@@ -237,7 +238,10 @@ fn call_plugin(
     let row = find_row(plugins, id)?;
     if row.state != "on" {
         return Err(CallError::new(
-            format!("{} is {}; enable it first (plugins.enable).", row.name, row.state),
+            format!(
+                "{} is {}; enable it first (plugins.enable).",
+                row.name, row.state
+            ),
             Code::NotReady,
         ));
     }
@@ -326,16 +330,19 @@ pub(crate) fn register(api: &ControlApi) {
 
 /// The same over any host (the tests').
 pub(crate) fn register_over(api: &ControlApi, plugins: Arc<dyn Plugins>) {
-    let add = |name: &str,
-               spec: CallSpec,
-               work: fn(&dyn Plugins, &Map<String, Value>) -> Result<Value, CallError>| {
-        let plugins = Arc::clone(&plugins);
-        let handler: Handler = Arc::new(move |args| work(&*plugins, args));
-        api.register(name, spec, handler);
-    };
+    let add =
+        |name: &str,
+         spec: CallSpec,
+         work: fn(&dyn Plugins, &Map<String, Value>) -> Result<Value, CallError>| {
+            let plugins = Arc::clone(&plugins);
+            let handler: Handler = Arc::new(move |args| work(&*plugins, args));
+            api.register(name, spec, handler);
+        };
     add(
         "plugins.list",
-        CallSpec::new("Every plugin found: id, name, version, state and what it can do, reads and writes."),
+        CallSpec::new(
+            "Every plugin found: id, name, version, state and what it can do, reads and writes.",
+        ),
         |p, _| list(p),
     );
     add(
@@ -367,8 +374,14 @@ pub(crate) fn register_over(api: &ControlApi, plugins: Arc<dyn Plugins>) {
         )
         .timeout(CALL_LIMIT)
         .arg("plugin", plugin_arg("The plugin's id (plugins.list)."))
-        .arg("method", plugin_arg("The method name (lowercase, digits, _)."))
-        .arg("args", Arg::new(ArgType::Object).help("The method's arguments (none: {}).")),
+        .arg(
+            "method",
+            plugin_arg("The method name (lowercase, digits, _)."),
+        )
+        .arg(
+            "args",
+            Arg::new(ArgType::Object).help("The method's arguments (none: {})."),
+        ),
         call,
     );
     add(
@@ -548,7 +561,10 @@ mod tests {
         let api = api_over(&fake);
         let (code, text) = err(&api, "plugins.enable", json!({"plugin": "off1"}));
         assert_eq!(code, "refused");
-        assert!(text.contains("confirm: true") && text.contains("off1.dll"), "{text}");
+        assert!(
+            text.contains("confirm: true") && text.contains("off1.dll"),
+            "{text}"
+        );
         let (code, _) = err(
             &api,
             "plugins.enable",
@@ -557,13 +573,25 @@ mod tests {
         assert_eq!(code, "refused");
         assert!(lock(&fake.turned_on).is_empty(), "nothing turned on yet");
 
-        let done = ok(&api, "plugins.enable", json!({"plugin": "off1", "confirm": true}));
+        let done = ok(
+            &api,
+            "plugins.enable",
+            json!({"plugin": "off1", "confirm": true}),
+        );
         assert_eq!(done["state"], "on");
         assert_eq!(*lock(&fake.turned_on), vec!["off1".to_owned()]);
         // On already: answers without another turn-on.
         ok(&api, "plugins.enable", json!({"plugin": "on1"}));
         assert_eq!(lock(&fake.turned_on).len(), 1);
-        assert_eq!(err(&api, "plugins.enable", json!({"plugin": "nope", "confirm": true})).0, "not_found");
+        assert_eq!(
+            err(
+                &api,
+                "plugins.enable",
+                json!({"plugin": "nope", "confirm": true})
+            )
+            .0,
+            "not_found"
+        );
     }
 
     #[test]
@@ -571,7 +599,10 @@ mod tests {
         let api = api_over(&Fake::new(None));
         let r = ok(&api, "plugins.disable", json!({"plugin": "on1"}));
         assert_eq!(r["state"], "off");
-        assert_eq!(err(&api, "plugins.disable", json!({"plugin": "zzz"})).0, "not_found");
+        assert_eq!(
+            err(&api, "plugins.disable", json!({"plugin": "zzz"})).0,
+            "not_found"
+        );
     }
 
     /// Fails on the old code: no `plugins.call`. A disabled plugin is `not_ready`.
@@ -589,16 +620,34 @@ mod tests {
         assert_eq!(lock(&fake.called)[0].1, "echo");
         assert_eq!(lock(&fake.called)[0].2, r#"{"a":1}"#);
 
-        let (code, text) = err(&api, "plugins.call", json!({"plugin": "off1", "method": "echo"}));
+        let (code, text) = err(
+            &api,
+            "plugins.call",
+            json!({"plugin": "off1", "method": "echo"}),
+        );
         assert_eq!(code, "not_ready");
         assert!(text.contains("enable it first"), "{text}");
-        assert_eq!(lock(&fake.called).len(), 1, "the disabled plugin got nothing");
         assert_eq!(
-            err(&api, "plugins.call", json!({"plugin": "on1", "method": "Bad Name"})).0,
+            lock(&fake.called).len(),
+            1,
+            "the disabled plugin got nothing"
+        );
+        assert_eq!(
+            err(
+                &api,
+                "plugins.call",
+                json!({"plugin": "on1", "method": "Bad Name"})
+            )
+            .0,
             "bad_args"
         );
         assert_eq!(
-            err(&api, "plugins.call", json!({"plugin": "on1", "method": "echo", "args": 5})).0,
+            err(
+                &api,
+                "plugins.call",
+                json!({"plugin": "on1", "method": "echo", "args": 5})
+            )
+            .0,
             "bad_args"
         );
     }
@@ -609,7 +658,11 @@ mod tests {
     fn a_file_plan_is_returned_not_applied() {
         let plan = r#"{"id":$ID,"ok":true,"result":{"files":[{"path":"x","bytes_b64":"","expectHash":""}],"label":"l"}}"#;
         let api = api_over(&Fake::new(Some(plan)));
-        let r = ok(&api, "plugins.call", json!({"plugin": "on1", "method": "restore_plan"}));
+        let r = ok(
+            &api,
+            "plugins.call",
+            json!({"plugin": "on1", "method": "restore_plan"}),
+        );
         assert_eq!(r["filePlan"], true);
         assert_eq!(r["applied"], false);
         assert_eq!(r["result"]["files"][0]["path"], "x");
@@ -635,8 +688,14 @@ mod tests {
         let n = ok(&api, "plugins.notices", json!({}));
         assert_eq!(n["notices"][0]["text"], "A stick is missing");
         assert_eq!(n["notices"][0]["level"], "warning");
-        assert_eq!(ok(&api, "plugins.notices", json!({"plugin": "other"}))["notices"], json!([]));
-        assert_eq!(err(&api, "plugins.dismiss", json!({"id": 99})).0, "not_found");
+        assert_eq!(
+            ok(&api, "plugins.notices", json!({"plugin": "other"}))["notices"],
+            json!([])
+        );
+        assert_eq!(
+            err(&api, "plugins.dismiss", json!({"id": 99})).0,
+            "not_found"
+        );
         ok(&api, "plugins.dismiss", json!({"id": 7}));
         assert_eq!(ok(&api, "plugins.notices", json!({}))["notices"], json!([]));
     }
@@ -673,7 +732,10 @@ mod tests {
         assert_eq!(list.len(), 2);
         assert_eq!(list[1]["requestId"], 2);
         assert_eq!(list[1]["kind"], "push");
-        assert_eq!(err(&api, "plugins.events", json!({"plugin": "zzz"})).0, "not_found");
+        assert_eq!(
+            err(&api, "plugins.events", json!({"plugin": "zzz"})).0,
+            "not_found"
+        );
     }
 
     /// With the switch off nothing runs (13 S8): the plugin calls are behind it like the rest.
@@ -682,8 +744,14 @@ mod tests {
         let api = api_over(&Fake::new(None));
         let help = api.dispatch("help", None).to_string();
         for name in [
-            "plugins.list", "plugins.enable", "plugins.disable", "plugins.call",
-            "plugins.notices", "plugins.dismiss", "plugins.snapshots", "plugins.events",
+            "plugins.list",
+            "plugins.enable",
+            "plugins.disable",
+            "plugins.call",
+            "plugins.notices",
+            "plugins.dismiss",
+            "plugins.snapshots",
+            "plugins.events",
         ] {
             assert!(help.contains(name), "{name} missing from help");
         }

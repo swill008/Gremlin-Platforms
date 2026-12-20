@@ -9,18 +9,24 @@
 
 #[cfg(feature = "qt")]
 mod activity; // J3: when the activity log's lines reach logs.txt
+mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store
 #[cfg_attr(
     not(feature = "qt"),
-    allow(dead_code, reason = "the control API's binding calls run in the Qt program (feature qt)")
+    allow(
+        dead_code,
+        reason = "the control API's binding calls run in the Qt program (feature qt)"
+    )
 )]
 mod api_journal; // control API batch 1: the API's own Undo and Redo of its binding changes
+mod axis_refresh;
 #[cfg_attr(
     not(feature = "qt"),
-    allow(dead_code, reason = "the plugin Applier and the control API build in the Qt program (feature qt)")
+    allow(
+        dead_code,
+        reason = "the plugin Applier and the control API build in the Qt program (feature qt)"
+    )
 )]
 mod binding_builder; // 15 S9, control API batch 1: the one maker of a new binding (plugin Applier, bindings.add)
-mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store
-mod axis_refresh;
 #[cfg(feature = "qt")]
 mod context; // the program's mode (normal or test)
 #[cfg(feature = "qt")]

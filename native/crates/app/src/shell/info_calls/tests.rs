@@ -25,10 +25,28 @@ fn config(dir: &std::path::Path) -> Arc<Config> {
         Arc::new(SystemClock) as Arc<dyn Clock>,
     ));
     config
-        .register("global", "general", "shown", PropertyType::Bool, Setting::Bool(true), "Shown.", Map::new(), true)
+        .register(
+            "global",
+            "general",
+            "shown",
+            PropertyType::Bool,
+            Setting::Bool(true),
+            "Shown.",
+            Map::new(),
+            true,
+        )
         .unwrap();
     config
-        .register("global", "general", "hidden", PropertyType::Int, Setting::Int(7), "Hidden.", Map::new(), false)
+        .register(
+            "global",
+            "general",
+            "hidden",
+            PropertyType::Int,
+            Setting::Int(7),
+            "Hidden.",
+            Map::new(),
+            false,
+        )
         .unwrap();
     config
 }
@@ -63,11 +81,17 @@ impl HealthPort for FakeHealth {
             vec![
                 HealthRow {
                     binding: json!({"input": "Button 1"}),
-                    checks: vec![HealthCheck { check: "notFound".into(), why: "vJoy 3 Button 5 is not set up".into() }],
+                    checks: vec![HealthCheck {
+                        check: "notFound".into(),
+                        why: "vJoy 3 Button 5 is not set up".into(),
+                    }],
                 },
                 HealthRow {
                     binding: json!({"input": "Button 2"}),
-                    checks: vec![HealthCheck { check: "noBindings".into(), why: String::new() }],
+                    checks: vec![HealthCheck {
+                        check: "noBindings".into(),
+                        why: String::new(),
+                    }],
                 },
             ]
         })
@@ -87,7 +111,10 @@ fn health_list_has_findings_and_plugin_notices_as_their_own_part() {
     let r = result(&all);
     assert_eq!(r["count"], json!(2));
     assert_eq!(r["by_check"]["notFound"], json!(1));
-    assert_eq!(r["rows"][0]["checks"][0]["label"], json!("Binding output not found"));
+    assert_eq!(
+        r["rows"][0]["checks"][0]["label"],
+        json!("Binding output not found")
+    );
     assert_eq!(r["plugins"][0]["text"], json!("A stick is missing"));
     let one = api.dispatch("health.list", Some(&json!({"check": "notFound"})));
     assert_eq!(result(&one)["count"], json!(1));
@@ -96,7 +123,10 @@ fn health_list_has_findings_and_plugin_notices_as_their_own_part() {
 #[test]
 fn health_list_is_not_ready_while_search_reads_never_an_empty_list() {
     let mut p = parts("health-wait", false);
-    p.health = Some(Arc::new(FakeHealth(Err(CallError::new("Search is still reading.", Code::NotReady)))));
+    p.health = Some(Arc::new(FakeHealth(Err(CallError::new(
+        "Search is still reading.",
+        Code::NotReady,
+    )))));
     let api = api_of(p);
     assert_eq!(code(&api.dispatch("health.list", None)), "not_ready");
 }
@@ -138,12 +168,21 @@ impl HistoryPort for FakeHistory {
     }
 
     fn describe(&self, _entry: &Entry) -> EntryFacts {
-        EntryFacts { when: "19:47".into(), can_restore_before: true, can_restore_after: false, danger: false }
+        EntryFacts {
+            when: "19:47".into(),
+            can_restore_before: true,
+            can_restore_after: false,
+            danger: false,
+        }
     }
 
     fn restore(&self, id: &str, which: &str, _outside_ok: bool) -> RestoreResult {
         self.restored.lock().unwrap().push(format!("{id}:{which}"));
-        RestoreResult { ok: !self.ask, message: "Restored.".into(), ask: self.ask }
+        RestoreResult {
+            ok: !self.ask,
+            message: "Restored.".into(),
+            ask: self.ask,
+        }
     }
 }
 
@@ -165,13 +204,22 @@ fn history_parts(tag: &str, ask: bool) -> (Parts, Arc<FakeHistory>, Arc<FakeStat
     let history = Arc::new(FakeHistory {
         entries: vec![
             entry("a", 300.0, "profile", "input", json!({})),
-            entry("b", 200.0, "settings", "settings", json!({"before": {"global/control/allow-other-programs": false}})),
+            entry(
+                "b",
+                200.0,
+                "settings",
+                "settings",
+                json!({"before": {"global/control/allow-other-programs": false}}),
+            ),
             entry("c", 100.0, "modules", "module", json!({})),
         ],
         restored: Mutex::new(Vec::new()),
         ask,
     });
-    let state = Arc::new(FakeState { unsaved: AtomicBool::new(false), running: AtomicBool::new(false) });
+    let state = Arc::new(FakeState {
+        unsaved: AtomicBool::new(false),
+        running: AtomicBool::new(false),
+    });
     let mut p = parts(tag, false);
     p.history = Some(history.clone());
     p.state = Some(state.clone());
@@ -198,7 +246,10 @@ fn history_restore_refuses_an_entry_that_touches_the_control_switch() {
     let api = api_of(p);
     let r = api.dispatch("history.restore", Some(&json!({"id": "b"})));
     assert_eq!(code(&r), "refused");
-    assert!(history.restored.lock().unwrap().is_empty(), "nothing was put back");
+    assert!(
+        history.restored.lock().unwrap().is_empty(),
+        "nothing was put back"
+    );
 }
 
 #[test]
@@ -206,20 +257,35 @@ fn history_restore_into_the_open_profile_waits_for_discard_when_unsaved() {
     let (p, history, state) = history_parts("hist-unsaved", false);
     let api = api_of(p);
     state.unsaved.store(true, Ordering::SeqCst);
-    assert_eq!(code(&api.dispatch("history.restore", Some(&json!({"id": "a"})))), "not_ready");
+    assert_eq!(
+        code(&api.dispatch("history.restore", Some(&json!({"id": "a"})))),
+        "not_ready"
+    );
     assert!(history.restored.lock().unwrap().is_empty());
-    let ok = api.dispatch("history.restore", Some(&json!({"id": "a", "which": "after", "discard": true})));
+    let ok = api.dispatch(
+        "history.restore",
+        Some(&json!({"id": "a", "which": "after", "discard": true})),
+    );
     assert_eq!(result(&ok)["ok"], json!(true));
     assert_eq!(history.restored.lock().unwrap().as_slice(), ["a:after"]);
     state.running.store(true, Ordering::SeqCst);
-    assert_eq!(code(&api.dispatch("history.restore", Some(&json!({"id": "a", "discard": true})))), "not_ready");
+    assert_eq!(
+        code(&api.dispatch(
+            "history.restore",
+            Some(&json!({"id": "a", "discard": true}))
+        )),
+        "not_ready"
+    );
 }
 
 #[test]
 fn history_restore_unknown_entry_and_outside_question() {
     let (p, _, _) = history_parts("hist-unknown", true);
     let api = api_of(p);
-    assert_eq!(code(&api.dispatch("history.restore", Some(&json!({"id": "zzz"})))), "not_found");
+    assert_eq!(
+        code(&api.dispatch("history.restore", Some(&json!({"id": "zzz"})))),
+        "not_found"
+    );
     // The owner asks about a folder: the answer is a refusal that names `outside_ok`.
     let asked = api.dispatch("history.restore", Some(&json!({"id": "c"})));
     assert_eq!(code(&asked), "refused");
@@ -246,7 +312,12 @@ impl SearchPort for FakeSearch {
                 row("profile", "p.xml", "Map to vJoy 1 Button 1"),
                 row("profile", "q.xml", "Hello"),
             ],
-            status: IndexStatus { state: "ready".into(), done: 3, total: 3, unreadable: Vec::new() },
+            status: IndexStatus {
+                state: "ready".into(),
+                done: 3,
+                total: 3,
+                unreadable: Vec::new(),
+            },
             labels: Box::new(NoLabels),
         })
     }
@@ -258,10 +329,17 @@ fn search_query_matches_rows_and_the_open_profile_stands_for_its_file() {
     p.search = Some(Arc::new(FakeSearch));
     let api = api_of(p);
     let r = api.dispatch("search.query", Some(&json!({"query": "vjoy"})));
-    assert_eq!(result(&r)["count"], json!(1), "the saved copy of the open file is left out: {r}");
+    assert_eq!(
+        result(&r)["count"],
+        json!(1),
+        "the saved copy of the open file is left out: {r}"
+    );
     assert_eq!(result(&r)["rows"][0]["source"], json!("open"));
     assert_eq!(result(&r)["status"], json!("ready"));
-    let profile = api.dispatch("search.query", Some(&json!({"query": "vjoy", "source": "profile"})));
+    let profile = api.dispatch(
+        "search.query",
+        Some(&json!({"query": "vjoy", "source": "profile"})),
+    );
     assert_eq!(result(&profile)["count"], json!(1));
     let bad = api.dispatch("search.query", Some(&json!({"query": "(", "regex": true})));
     assert_eq!(code(&bad), "bad_args");
@@ -287,7 +365,9 @@ impl LibraryPort for FakeLibrary {
             }]),
             "settings" => json!({"keep": 5, "default_parts": [], "folder": "C:/lib"}),
             "size_bytes" => json!(1234),
-            "plan_active" => json!({"ok": true, "edited": if self.edited { json!({"setup": "s1"}) } else { Value::Null }}),
+            "plan_active" => {
+                json!({"ok": true, "edited": if self.edited { json!({"setup": "s1"}) } else { Value::Null }})
+            }
             "make_active" => json!({"ok": true, "changed": ["p.xml"]}),
             _ => json!({"ok": true}),
         })
@@ -297,7 +377,10 @@ impl LibraryPort for FakeLibrary {
 #[test]
 fn library_list_has_the_records_with_their_configurations_and_the_active_one() {
     let mut p = parts("lib-list", false);
-    p.library = Some(Arc::new(FakeLibrary { calls: Mutex::new(Vec::new()), edited: false }));
+    p.library = Some(Arc::new(FakeLibrary {
+        calls: Mutex::new(Vec::new()),
+        edited: false,
+    }));
     let api = api_of(p);
     let r = api.dispatch("library.list", None);
     let device = &result(&r)["devices"][0];
@@ -311,17 +394,32 @@ fn library_list_has_the_records_with_their_configurations_and_the_active_one() {
 #[test]
 fn library_apply_needs_confirm_and_a_choice_about_edits() {
     let mut p = parts("lib-apply", false);
-    let lib = Arc::new(FakeLibrary { calls: Mutex::new(Vec::new()), edited: true });
+    let lib = Arc::new(FakeLibrary {
+        calls: Mutex::new(Vec::new()),
+        edited: true,
+    });
     p.library = Some(lib.clone());
     let api = api_of(p);
-    let no = api.dispatch("library.apply", Some(&json!({"key": "s2", "confirm": false})));
+    let no = api.dispatch(
+        "library.apply",
+        Some(&json!({"key": "s2", "confirm": false})),
+    );
     assert_eq!(code(&no), "refused");
     assert!(!lib.calls.lock().unwrap().iter().any(|c| c == "make_active"));
-    let edits = api.dispatch("library.apply", Some(&json!({"key": "s2", "confirm": true})));
+    let edits = api.dispatch(
+        "library.apply",
+        Some(&json!({"key": "s2", "confirm": true})),
+    );
     assert_eq!(code(&edits), "bad_args");
-    let done = api.dispatch("library.apply", Some(&json!({"key": "s2", "confirm": true, "edits": "new"})));
+    let done = api.dispatch(
+        "library.apply",
+        Some(&json!({"key": "s2", "confirm": true, "edits": "new"})),
+    );
     assert_eq!(result(&done)["changed"][0], json!("p.xml"));
-    assert_eq!(lib.calls.lock().unwrap().as_slice(), ["plan_active", "plan_active", "make_active"]);
+    assert_eq!(
+        lib.calls.lock().unwrap().as_slice(),
+        ["plan_active", "plan_active", "make_active"]
+    );
 }
 
 // --- modules, settings, drivers ------------------------------------------------------------------
@@ -344,32 +442,59 @@ fn modules_get_reads_the_module_files() {
     assert_eq!(module["claims"]["axes"], json!([1, 2]));
     assert_eq!(module["claims"]["buttons"], json!([1, 2, 3]));
     assert_eq!(module["kind"], json!("input"));
-    assert_eq!(code(&api.dispatch("modules.get", Some(&json!({"device": "nope"})))), "not_found");
+    assert_eq!(
+        code(&api.dispatch("modules.get", Some(&json!({"device": "nope"})))),
+        "not_found"
+    );
 }
 
 #[test]
 fn settings_get_reads_exposed_and_hidden_settings_and_flush_answers() {
     let api = api_of(parts("settings", false));
-    let shown = api.dispatch("settings.get", Some(&json!({"key": "global/general/shown"})));
+    let shown = api.dispatch(
+        "settings.get",
+        Some(&json!({"key": "global/general/shown"})),
+    );
     assert_eq!(result(&shown)["value"], json!(true));
     assert_eq!(result(&shown)["exposed"], json!(true));
-    let hidden = api.dispatch("settings.get", Some(&json!({"key": "global/general/hidden"})));
+    let hidden = api.dispatch(
+        "settings.get",
+        Some(&json!({"key": "global/general/hidden"})),
+    );
     assert_eq!(result(&hidden)["value"], json!(7));
     assert_eq!(result(&hidden)["exposed"], json!(false));
-    assert_eq!(code(&api.dispatch("settings.get", Some(&json!({"key": "global/general/none"})))), "not_found");
+    assert_eq!(
+        code(&api.dispatch("settings.get", Some(&json!({"key": "global/general/none"})))),
+        "not_found"
+    );
     let listed = api.dispatch("settings.get", Some(&json!({"prefix": "global/general"})));
-    assert_eq!(result(&listed)["settings"].as_array().unwrap().len(), 1, "only the exposed one is listed");
-    assert_eq!(result(&api.dispatch("settings.flush", None))["flushed"], json!(true));
+    assert_eq!(
+        result(&listed)["settings"].as_array().unwrap().len(),
+        1,
+        "only the exposed one is listed"
+    );
+    assert_eq!(
+        result(&api.dispatch("settings.flush", None))["flushed"],
+        json!(true)
+    );
 }
 
 struct FakeDrivers;
 
 impl DriversPort for FakeDrivers {
     fn versions(&self) -> Result<Vec<(String, String)>, String> {
-        Ok(vec![("vjoy".into(), "2.2.2.0".into()), ("hidhide".into(), String::new())])
+        Ok(vec![
+            ("vjoy".into(), "2.2.2.0".into()),
+            ("hidhide".into(), String::new()),
+        ])
     }
     fn vjoy_devices(&self) -> Result<Vec<VJoyDevice>, String> {
-        Ok(vec![VJoyDevice::new(1, &["x".to_owned(), "y".to_owned()], 32, 1)])
+        Ok(vec![VJoyDevice::new(
+            1,
+            &["x".to_owned(), "y".to_owned()],
+            32,
+            1,
+        )])
     }
 }
 
@@ -421,7 +546,9 @@ impl OscPort for FakeOsc {
 
 #[test]
 fn osc_recent_has_markers_and_osc_send_exists_in_test_mode_only() {
-    let osc = Arc::new(FakeOsc { sent: Mutex::new(Vec::new()) });
+    let osc = Arc::new(FakeOsc {
+        sent: Mutex::new(Vec::new()),
+    });
     let mut normal = parts("osc-normal", false);
     normal.osc = Some(osc.clone());
     let api = api_of(normal);
@@ -446,6 +573,15 @@ fn osc_recent_has_markers_and_osc_send_exists_in_test_mode_only() {
     assert_eq!(got[0].args.len(), 2);
     assert_eq!(got[0].source, "API");
     drop(got);
-    assert_eq!(code(&api.dispatch("osc.send", Some(&json!({"target": "none", "address": "/x"})))), "refused");
-    assert_eq!(code(&api.dispatch("osc.send", Some(&json!({"target": "t", "address": "x"})))), "bad_args");
+    assert_eq!(
+        code(&api.dispatch(
+            "osc.send",
+            Some(&json!({"target": "none", "address": "/x"}))
+        )),
+        "refused"
+    );
+    assert_eq!(
+        code(&api.dispatch("osc.send", Some(&json!({"target": "t", "address": "x"})))),
+        "bad_args"
+    );
 }

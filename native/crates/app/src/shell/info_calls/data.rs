@@ -134,10 +134,13 @@ fn into_open_profile(entry: &Entry) -> bool {
 pub(super) fn history_restore(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
     let port = p.history.as_ref().ok_or_else(not_ready)?;
     let id = str_arg(args, "id");
-    let which = args.get("which").and_then(Value::as_str).unwrap_or("before");
-    let entry = port.entry(id).ok_or_else(|| {
-        CallError::new("That change isn't in History anymore.", Code::NotFound)
-    })?;
+    let which = args
+        .get("which")
+        .and_then(Value::as_str)
+        .unwrap_or("before");
+    let entry = port
+        .entry(id)
+        .ok_or_else(|| CallError::new("That change isn't in History anymore.", Code::NotFound))?;
     if touches_switch(&entry) {
         return Err(CallError::new(
             "That change includes 'Allow control from other programs'. Only the user changes it, in Options \u{203a} General.",
@@ -160,12 +163,14 @@ pub(super) fn history_restore(p: &Parts, args: &Map<String, Value>) -> Result<Va
             }
         }
     }
-    let result = gremlin_core::history::made_by("api", || {
-        port.restore(id, which, flag(args, "outside_ok"))
-    });
+    let result =
+        gremlin_core::history::made_by("api", || port.restore(id, which, flag(args, "outside_ok")));
     if result.ask {
         return Err(CallError::new(
-            format!("{} Call again with outside_ok: true to allow it.", result.message),
+            format!(
+                "{} Call again with outside_ok: true to allow it.",
+                result.message
+            ),
             Code::Refused,
         ));
     }
@@ -238,7 +243,12 @@ pub(super) fn search_query(p: &Parts, args: &Map<String, Value>) -> Result<Value
     if text.is_empty() {
         return Err(bad_args("Give something to search for."));
     }
-    let query = search_query::parse(text, flag(args, "case"), flag(args, "word"), flag(args, "regex"));
+    let query = search_query::parse(
+        text,
+        flag(args, "case"),
+        flag(args, "word"),
+        flag(args, "regex"),
+    );
     if !query.error.is_empty() {
         return Err(bad_args(query.error));
     }

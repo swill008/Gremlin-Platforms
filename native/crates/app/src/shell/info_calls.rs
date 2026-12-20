@@ -27,7 +27,7 @@ use gremlin_core::control::{
 };
 use gremlin_core::history::{Entry, RestoreResult, AREAS};
 use gremlin_core::output::OscRequest;
-use gremlin_core::owners::{ConfigOwner, FileOwner};
+use gremlin_core::owners::ConfigOwner;
 use gremlin_core::search_query::Labels;
 use gremlin_helper::drivers::{self as hd, VJoyDevice};
 use gremlin_ui::search_window::{IndexStatus, WindowRow};
@@ -237,7 +237,10 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
                     .help("Only this area.")
                     .choices(areas),
             )
-            .arg("limit", limit_arg(500.0, "How many entries (50 if not given)."))
+            .arg(
+                "limit",
+                limit_arg(500.0, "How many entries (50 if not given)."),
+            )
             .arg(
                 "offset",
                 Arg::new(ArgType::Int).min(0.0).help("Entries to skip."),
@@ -276,24 +279,38 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
     add(
         "search.query",
         CallSpec::new("Searches the Search index {query, case?, word?, regex?, source?, limit?}.")
-            .arg("query", Arg::new(ArgType::Str).required().help("The text, as typed in Search."))
+            .arg(
+                "query",
+                Arg::new(ArgType::Str)
+                    .required()
+                    .help("The text, as typed in Search."),
+            )
             .arg("case", Arg::new(ArgType::Bool).help("Match case."))
             .arg("word", Arg::new(ArgType::Bool).help("Whole words."))
-            .arg("regex", Arg::new(ArgType::Bool).help("A regular expression."))
+            .arg(
+                "regex",
+                Arg::new(ArgType::Bool).help("A regular expression."),
+            )
             .arg(
                 "source",
                 Arg::new(ArgType::Str)
                     .help("all (default), open, profile or library.")
                     .choices(choices(&["all", "open", "profile", "library"])),
             )
-            .arg("limit", limit_arg(500.0, "How many rows (100 if not given).")),
+            .arg(
+                "limit",
+                limit_arg(500.0, "How many rows (100 if not given)."),
+            ),
         data::search_query,
     );
     add(
         "library.list",
         CallSpec::new("The Device Library's devices and configurations {search?}.")
             .main_thread()
-            .arg("search", Arg::new(ArgType::Str).help("Only devices that match this text.")),
+            .arg(
+                "search",
+                Arg::new(ArgType::Str).help("Only devices that match this text."),
+            ),
         library::library_list,
     );
     add(
@@ -332,15 +349,23 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
     );
     add(
         "modules.get",
-        CallSpec::new("The module files {device?}: claims and names.")
-            .arg("device", Arg::new(ArgType::Str).help("A device's name, folder or id.")),
+        CallSpec::new("The module files {device?}: claims and names.").arg(
+            "device",
+            Arg::new(ArgType::Str).help("A device's name, folder or id."),
+        ),
         modules_get,
     );
     add(
         "settings.get",
         CallSpec::new("Reads stored settings {key? | prefix?}, exposed in Options or not.")
-            .arg("key", Arg::new(ArgType::Str).help("\"section/group/name\"."))
-            .arg("prefix", Arg::new(ArgType::Str).help("List the settings whose key starts with this.")),
+            .arg(
+                "key",
+                Arg::new(ArgType::Str).help("\"section/group/name\"."),
+            )
+            .arg(
+                "prefix",
+                Arg::new(ArgType::Str).help("List the settings whose key starts with this."),
+            ),
         settings_get,
     );
     add(
@@ -353,9 +378,14 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
     );
     add(
         "drivers.status",
-        CallSpec::new("vJoy, ViGEmBus and HidHide: installed, version, state {devices?}; read only.")
-            .timeout(LONG_TIMEOUT)
-            .arg("devices", Arg::new(ArgType::Bool).help("List vJoy's devices (true if not given).")),
+        CallSpec::new(
+            "vJoy, ViGEmBus and HidHide: installed, version, state {devices?}; read only.",
+        )
+        .timeout(LONG_TIMEOUT)
+        .arg(
+            "devices",
+            Arg::new(ArgType::Bool).help("List vJoy's devices (true if not given)."),
+        ),
         drivers_status,
     );
     add(
@@ -570,8 +600,11 @@ fn osc_arg(item: &Value) -> Result<gremlin_core::output::OscArg, CallError> {
         Some("f") => OscType::Float,
         Some("b") => OscType::Bool,
         Some("s") => OscType::Text,
-        Some(other) => OscType::from_name(other)
-            .ok_or_else(|| bad_args(format!("'{other}' isn't an OSC type: auto, int, float, bool or text.")))?,
+        Some(other) => OscType::from_name(other).ok_or_else(|| {
+            bad_args(format!(
+                "'{other}' isn't an OSC type: auto, int, float, bool or text."
+            ))
+        })?,
     };
     let value = match value {
         Value::Bool(b) => {
