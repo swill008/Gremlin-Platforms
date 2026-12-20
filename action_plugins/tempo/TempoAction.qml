@@ -12,11 +12,18 @@ import Gremlin.Base
 import Gremlin.Profile
 import Gremlin.Style
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 
 Item {
     id: _root
 
     property TempoModel action
+
+    Component.onCompleted: ActionKinds.attach(_root, "tempo", [
+        ActionKinds.choice("editor.tempo.set.activateOn.press", "press", "activateOn", "press"),
+        ActionKinds.choice("editor.tempo.set.activateOn.release", "release", "activateOn", "release"),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "tempo")
 
     implicitHeight: _content.height
 
@@ -60,21 +67,19 @@ Item {
                     autoExclusive: false
                     checkable: false
                     text: "press"
+                    actionId: "editor.tempo.set.activateOn.press"
                     checked: _root.action.activateOn == "press"
 
-                    onClicked: {
-                        _root.action.activateOn = "press"
-                    }
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
                 RadioButton {
                     autoExclusive: false
                     checkable: false
                     text: "release"
+                    actionId: "editor.tempo.set.activateOn.release"
                     checked: _root.action.activateOn == "release"
 
-                    onClicked: {
-                        _root.action.activateOn = "release"
-                    }
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
             }
         }

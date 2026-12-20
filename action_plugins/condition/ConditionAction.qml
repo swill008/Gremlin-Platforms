@@ -11,6 +11,7 @@ import Gremlin.Backend
 import Gremlin.Profile
 import Gremlin.Style
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import "../../qml/helpers.js" as Helpers
 
 Item {
@@ -18,6 +19,35 @@ Item {
 
     property ConditionModel action
     readonly property int conditionLabelWidth: Style.dp(150)
+
+    Component.onCompleted: ActionKinds.attach(_root, "condition", [
+        ActionKinds.press("editor.condition.add.condition", "Add Condition",
+            function(n, a) {
+                var ops = n.action.conditionOperators
+                var v = null
+                for (var i = 0; i < ops.length; i++) {
+                    if (a.kind === undefined || String(ops[i].text).toLowerCase() === String(a.kind).toLowerCase()
+                            || ops[i].value === a.kind) {
+                        v = ops[i].value
+                        if (a.kind !== undefined)
+                            break
+                    }
+                    if (a.kind === undefined)
+                        break
+                }
+                if (v === null)
+                    throw new Error("No condition kind '" + a.kind + "'.")
+                n.action.addCondition(v)
+            },
+            { args: [{ name: "kind", type: "choice", required: false,
+                       about: "The kind of condition; the one shown in the list when left out.",
+                       choices: function(n) { return n.action.conditionOperators.map(function(o) { return o.text }) } }] }),
+        ActionKinds.press("editor.condition.remove.condition", "Remove",
+            function(n, a) { n.action.removeCondition(a.row - 1) },
+            { args: [{ name: "row", type: "int", required: true,
+                       about: "The condition's number, counting from 1." }] }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "condition")
 
     implicitHeight: _content.height
 
@@ -74,9 +104,10 @@ Item {
 
             Button {
                 text: "Add Condition"
+                actionId: "editor.condition.add.condition"
 
                 onClicked: () => {
-                    _root.action.addCondition(_condition.currentValue)
+                    ActionKinds.run(_root, actionId, {kind: _condition.currentText})
                 }
             }
 
@@ -359,8 +390,9 @@ Item {
     component DeleteConditionButton : IconButton {
         text: bsi.icons.remove
         font.pixelSize: Style.dp(16)
+        actionId: "editor.condition.remove.condition"
 
-        onClicked: () => _root.action.removeCondition(index)
+        onClicked: () => ActionKinds.run(_root, actionId, {row: index + 1})
     }
 
     component ConditionComponent : RowLayout {

@@ -12,9 +12,22 @@ import Gremlin.Base
 import Gremlin.Profile
 import Gremlin.Style
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 
 Item {
+    id: _edit
+
     property ChainModel action
+
+    Component.onCompleted: ActionKinds.attach(_edit, "chain", [
+        ActionKinds.press("editor.chain.add.sequence", "Add Chain Sequence",
+            function(n, a) { n.action.addSequence() }),
+        ActionKinds.press("editor.chain.remove.sequence", "Remove",
+            function(n, a) { n.action.removeSequence(a.row - 1) },
+            { args: [{ name: "row", type: "int", required: true,
+                       about: "The chain sequence's number, counting from 1." }] }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_edit, "chain")
 
     implicitHeight: _content.height
 
@@ -50,10 +63,9 @@ Item {
 
             Button {
                 text: "Add Chain Sequence"
+                actionId: "editor.chain.add.sequence"
 
-                onPressed: function() {
-                    _root.action.addSequence()
-                }
+                onPressed: ActionKinds.run(_edit, actionId)
             }
         }
 
@@ -81,10 +93,9 @@ Item {
 
             IconButton {
                 text: bsi.icons.remove
+                actionId: "editor.chain.remove.sequence"
 
-                onClicked: function() {
-                    _root.action.removeSequence(index)
-                }
+                onClicked: ActionKinds.run(_edit, actionId, {row: index + 1})
             }
         }
 

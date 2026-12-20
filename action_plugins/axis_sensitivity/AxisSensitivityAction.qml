@@ -10,11 +10,20 @@ import QtQuick.Layouts
 import Gremlin.Backend
 import Gremlin.Style
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 
 Item {
     id: _root
 
     property AxisSensitivityModel action
+
+    Component.onCompleted: ActionKinds.attach(_root, "axisSensitivity", [
+        ActionKinds.choice("editor.axisSensitivity.set.shape.center", "Center", "shape", "center"),
+        ActionKinds.choice("editor.axisSensitivity.set.shape.oneEnd", "One end", "shape", "one-end"),
+        ActionKinds.choice("editor.axisSensitivity.set.gentleEnd.start", "Start", "gentleEnd", "start"),
+        ActionKinds.choice("editor.axisSensitivity.set.gentleEnd.end", "End", "gentleEnd", "end"),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "axisSensitivity")
 
     implicitHeight: _content.height
 
@@ -46,15 +55,17 @@ Item {
                     autoExclusive: false
                     checkable: false
                     text: "Center"
+                    actionId: "editor.axisSensitivity.set.shape.center"
                     checked: _root.action.shape === "center"
-                    onClicked: _root.action.shape = "center"
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
                 RadioButton {
                     autoExclusive: false
                     checkable: false
                     text: "One end"
+                    actionId: "editor.axisSensitivity.set.shape.oneEnd"
                     checked: _root.action.shape === "one-end"
-                    onClicked: _root.action.shape = "one-end"
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
             }
 
@@ -70,15 +81,17 @@ Item {
                     autoExclusive: false
                     checkable: false
                     text: "Start"
+                    actionId: "editor.axisSensitivity.set.gentleEnd.start"
                     checked: _root.action.gentleEnd === "start"
-                    onClicked: _root.action.gentleEnd = "start"
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
                 RadioButton {
                     autoExclusive: false
                     checkable: false
                     text: "End"
+                    actionId: "editor.axisSensitivity.set.gentleEnd.end"
                     checked: _root.action.gentleEnd === "end"
-                    onClicked: _root.action.gentleEnd = "end"
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
             }
 

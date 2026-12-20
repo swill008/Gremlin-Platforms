@@ -9,12 +9,18 @@ import QtQuick.Layouts
 import Gremlin.Backend
 import Gremlin.Base as Base
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import Gremlin.Style
 
 Item {
     id: _root
 
     property MapToXboxModel action
+    Component.onCompleted: ActionKinds.attach(_root, "mapToXbox", [
+        ActionKinds.toggle("editor.mapToXbox.set.buttonInverted", "Invert activation", "buttonInverted"),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "mapToXbox")
+
     implicitHeight: _content.height
 
     ColumnLayout {
@@ -121,8 +127,9 @@ Item {
             Switch {
                 visible: _root.action.xboxTargetKind === "button"
                 text: "Invert activation"
+                actionId: "editor.mapToXbox.set.buttonInverted"
                 checked: _root.action.buttonInverted
-                onToggled: _root.action.buttonInverted = checked
+                onToggled: ActionKinds.run(_root, actionId, {value: checked})
             }
         }
     }

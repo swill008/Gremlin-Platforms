@@ -11,12 +11,20 @@ import Gremlin.Base
 import Gremlin.Profile
 import Gremlin.Style
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 
 
 Item {
     id: _root
 
     property MapToLogicalDeviceModel action
+
+    Component.onCompleted: ActionKinds.attach(_root, "mapToLogicalDevice", [
+        ActionKinds.choice("editor.mapToLogicalDevice.set.axisMode.absolute", "Absolute", "axisMode", "absolute"),
+        ActionKinds.choice("editor.mapToLogicalDevice.set.axisMode.relative", "Relative", "axisMode", "relative"),
+        ActionKinds.toggle("editor.mapToLogicalDevice.set.buttonInverted", "Invert activation", "buttonInverted"),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "mapToLogicalDevice")
 
     implicitHeight: _content.height
 
@@ -82,22 +90,20 @@ Item {
                     autoExclusive: false
                     checkable: false
                     text: "Absolute"
+                    actionId: "editor.mapToLogicalDevice.set.axisMode.absolute"
                     checked: _root.action.axisMode === "absolute"
 
-                    onClicked: {
-                        _root.action.axisMode = "absolute"
-                    }
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
                 RadioButton {
                     id: _relativeMode
                     autoExclusive: false
                     checkable: false
                     text: "Relative"
+                    actionId: "editor.mapToLogicalDevice.set.axisMode.relative"
                     checked: _root.action.axisMode === "relative"
 
-                    onClicked: {
-                        _root.action.axisMode = "relative"
-                    }
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
 
                 Row {
@@ -130,12 +136,10 @@ Item {
             sourceComponent: Row {
                 Switch {
                     text: "Invert activation"
+                    actionId: "editor.mapToLogicalDevice.set.buttonInverted"
                     checked: _root.action.buttonInverted
 
-                    onToggled: function()
-                    {
-                        _root.action.buttonInverted = checked
-                    }
+                    onToggled: ActionKinds.run(_root, actionId, {value: checked})
                 }
             }
         }

@@ -12,12 +12,19 @@ import Gremlin.Base
 import Gremlin.Profile
 import Gremlin.Style
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 
 
 Item {
     id: _root
 
     property DoubleTapModel action
+
+    Component.onCompleted: ActionKinds.attach(_root, "doubleTap", [
+        ActionKinds.choice("editor.doubleTap.set.activateOn.exclusive", "exclusive", "activateOn", "exclusive"),
+        ActionKinds.choice("editor.doubleTap.set.activateOn.combined", "combined", "activateOn", "combined"),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "doubleTap")
 
     implicitHeight: _content.height
 
@@ -67,21 +74,19 @@ Item {
                     autoExclusive: false
                     checkable: false
                     text: "exclusive"
+                    actionId: "editor.doubleTap.set.activateOn.exclusive"
                     checked: _root.action.activateOn == "exclusive"
 
-                    onClicked: {
-                        _root.action.activateOn = "exclusive"
-                    }
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
                 RadioButton {
                     autoExclusive: false
                     checkable: false
                     text: "combined"
+                    actionId: "editor.doubleTap.set.activateOn.combined"
                     checked: _root.action.activateOn == "combined"
 
-                    onClicked: {
-                        _root.action.activateOn = "combined"
-                    }
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
             }
         }

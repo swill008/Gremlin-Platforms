@@ -11,6 +11,7 @@ import Gremlin.Profile
 import Gremlin.UI
 import Gremlin.Backend
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import Gremlin.Compact as Compact
 import Gremlin.Style
 
@@ -21,6 +22,21 @@ Item {
 
     property LabelValueSelectionModel actionModel: action.mergeActionList
     property LabelValueSelectionModel operationModel: action.operationList
+
+    Component.onCompleted: ActionKinds.attach(_root, "mergeAxis", [
+        ActionKinds.press("editor.mergeAxis.add.mergeAxis", "New",
+            function(n, a) { n.action.newMergeAxis() }),
+        ActionKinds.press("editor.mergeAxis.rename.mergeAxis", "Rename",
+            function(n, a) { n.openRename() }),
+        ActionKinds.press("editor.mergeAxis.set.axis.first", "Use This Axis (first axis)",
+            function(n, a) { n.action.firstAxis = uiState.currentInput }),
+        ActionKinds.press("editor.mergeAxis.set.axis.second", "Use This Axis (second axis)",
+            function(n, a) { n.action.secondAxis = uiState.currentInput }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "mergeAxis")
+
+    // The Rename action's own step: the name box.
+    function openRename() { _dialog.open() }
 
     implicitHeight: _content.height
 
@@ -128,14 +144,16 @@ Item {
                     text: bsi.icons.add_new
                     font.pixelSize: Style.dp(24)
 
-                    onClicked: () => { _root.action.newMergeAxis() }
+                    actionId: "editor.mergeAxis.add.mergeAxis"
+                    onClicked: () => ActionKinds.run(_root, actionId)
                 }
 
                 IconButton {
                     text: bsi.icons.rename
                     font.pixelSize: Style.dp(24)
 
-                    onClicked: () => { _dialog.open() }
+                    actionId: "editor.mergeAxis.rename.mergeAxis"
+                    onClicked: () => ActionKinds.run(_root, actionId)
                 }
             }
 
@@ -187,10 +205,11 @@ Item {
             Compact.RecordButton {
                 // Takes the axis whose actions are open; it listens to nothing (26).
                 description: "Use This Axis"
+                actionId: "editor.mergeAxis.set.axis.first"
                 Layout.row: _grid.wide ? 2 : 4
                 Layout.column: 2
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                onClicked: () => { _root.action.firstAxis = uiState.currentInput }
+                onClicked: () => ActionKinds.run(_root, actionId)
             }
 
             Label {
@@ -211,12 +230,11 @@ Item {
             Compact.RecordButton {
                 // Takes the axis whose actions are open; it listens to nothing (26).
                 description: "Use This Axis"
+                actionId: "editor.mergeAxis.set.axis.second"
                 Layout.row: _grid.wide ? 3 : 5
                 Layout.column: 2
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                onClicked: () => {
-                    _root.action.secondAxis = uiState.currentInput
-                }
+                onClicked: () => ActionKinds.run(_root, actionId)
             }
         }
 

@@ -13,6 +13,7 @@ import Gremlin.Compact as Compact
 import Gremlin.Profile
 import Gremlin.UI
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import Gremlin.Style
 
 Item {
@@ -20,6 +21,21 @@ Item {
 
     property DualAxisDeadzoneModel action
     property LabelValueSelectionModel deadzoneListModel: action.deadzoneActionList
+
+    Component.onCompleted: ActionKinds.attach(_root, "dualAxisDeadzone", [
+        ActionKinds.press("editor.dualAxisDeadzone.add.deadzone", "New",
+            function(n, a) { n.action.newDeadzone() }),
+        ActionKinds.press("editor.dualAxisDeadzone.rename.deadzone", "Rename",
+            function(n, a) { n.openRename() }),
+        ActionKinds.press("editor.dualAxisDeadzone.set.axis.first", "Use This Axis (first axis)",
+            function(n, a) { n.action.axis1 = uiState.currentInput }),
+        ActionKinds.press("editor.dualAxisDeadzone.set.axis.second", "Use This Axis (second axis)",
+            function(n, a) { n.action.axis2 = uiState.currentInput }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "dualAxisDeadzone")
+
+    // The Rename action's own step: the name box.
+    function openRename() { _dialog.open() }
 
     implicitHeight: _content.height
 
@@ -111,7 +127,8 @@ Item {
                     text: bsi.icons.add_new
                     font.pixelSize: Style.dp(24)
 
-                    onClicked: () => { _root.action.newDeadzone() }
+                    actionId: "editor.dualAxisDeadzone.add.deadzone"
+                    onClicked: () => ActionKinds.run(_root, actionId)
                 }
 
                 IconButton {
@@ -119,7 +136,8 @@ Item {
                     text: bsi.icons.rename
                     font.pixelSize: Style.dp(24)
 
-                    onClicked: () => { _dialog.open() }
+                    actionId: "editor.dualAxisDeadzone.rename.deadzone"
+                    onClicked: () => ActionKinds.run(_root, actionId)
                 }
             }
         }
@@ -203,8 +221,9 @@ Item {
                 Compact.RecordButton {
                     // Takes the axis whose actions are open (26).
                     description: "Use This Axis"
+                    actionId: "editor.dualAxisDeadzone.set.axis.first"
 
-                    onClicked: () => { _root.action.axis1 = uiState.currentInput }
+                    onClicked: () => ActionKinds.run(_root, actionId)
                 }
             }
 
@@ -221,8 +240,9 @@ Item {
                 Compact.RecordButton {
                     // Takes the axis whose actions are open (26).
                     description: "Use This Axis"
+                    actionId: "editor.dualAxisDeadzone.set.axis.second"
 
-                    onClicked: () => { _root.action.axis2 = uiState.currentInput }
+                    onClicked: () => ActionKinds.run(_root, actionId)
                 }
             }
         }

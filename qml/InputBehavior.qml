@@ -9,6 +9,7 @@ import Gremlin.Profile
 import Gremlin.Style
 
 import "confirm.js" as Confirm
+import "action_kinds.js" as ActionKinds
 
 Item {
     id: _root
@@ -42,6 +43,28 @@ Item {
         })
     }
 
+    Component.onCompleted: ActionKinds.attach(_root, "behavior", [
+        ActionKinds.press("editor.behavior.treatAs.button", "Button",
+            function(n, a) { n.treatAs("button") },
+            { checked: function(n) { return n.inputBinding && n.inputBinding.behavior == "button" },
+              destructive: true, undoable: false,
+              enabled: function(n) { return n.hasChoice },
+              reason: function(n) { return "This input has no choice." } }),
+        ActionKinds.press("editor.behavior.treatAs.axis", "Axis",
+            function(n, a) { n.treatAs("axis") },
+            { checked: function(n) { return n.inputBinding && n.inputBinding.behavior == "axis" },
+              destructive: true, undoable: false,
+              enabled: function(n) { return n.hasChoice && n.inputBinding.inputType == "axis" },
+              reason: function(n) { return "Only an axis can be treated as an axis." } }),
+        ActionKinds.press("editor.behavior.treatAs.hat", "Hat",
+            function(n, a) { n.treatAs("hat") },
+            { checked: function(n) { return n.inputBinding && n.inputBinding.behavior == "hat" },
+              destructive: true, undoable: false,
+              enabled: function(n) { return n.hasChoice && n.inputBinding.inputType == "hat" },
+              reason: function(n) { return "Only a hat can be treated as a hat." } }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "behavior")
+
     implicitWidth: hasChoice ? _content.implicitWidth : 0
     implicitHeight: hasChoice ? _content.implicitHeight : 0
 
@@ -59,34 +82,37 @@ Item {
             autoExclusive: false
             checkable: false
             text: "Button"
+            actionId: "editor.behavior.treatAs.button"
             property bool shown: _root.inputBinding && _root.inputBinding.behavior == "button"
             onShownChanged: if (!pressed) checked = shown
             Component.onCompleted: checked = shown
-            onClicked: _root.treatAs("button")
+            onClicked: ActionKinds.run(_root, actionId)
         }
 
         RadioButton {
             autoExclusive: false
             checkable: false
             text: "Axis"
+            actionId: "editor.behavior.treatAs.axis"
 
             visible: _root.inputBinding && _root.inputBinding.inputType == "axis"
             property bool shown: _root.inputBinding && _root.inputBinding.behavior == "axis"
             onShownChanged: if (!pressed) checked = shown
             Component.onCompleted: checked = shown
-            onClicked: _root.treatAs("axis")
+            onClicked: ActionKinds.run(_root, actionId)
         }
 
         RadioButton {
             autoExclusive: false
             checkable: false
             text: "Hat"
+            actionId: "editor.behavior.treatAs.hat"
 
             visible: _root.inputBinding && _root.inputBinding.inputType == "hat"
             property bool shown: _root.inputBinding && _root.inputBinding.behavior == "hat"
             onShownChanged: if (!pressed) checked = shown
             Component.onCompleted: checked = shown
-            onClicked: _root.treatAs("hat")
+            onClicked: ActionKinds.run(_root, actionId)
         }
     }
 }
