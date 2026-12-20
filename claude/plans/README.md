@@ -110,3 +110,4 @@
 - `handover-2026-12-19-program-plugins.md` — NEWEST handover: where the program plugins and the control API batches 1 and 2 stand and what comes next
 - `2026-12-19-control-api/` — control API batches 1 and 2 (page 13 S58-S113), BUILT and merged on plugins/base 2026-12-19 (D-CONTROL-API-1, D-CONTROL-API-2): PROPOSAL.md (the user's answers), CONTRACT-1.md and CONTRACT-2.md (who owns which files), the studies (`study-*.md`, `study2-*.md`) and the gap lists (`gaps-*.md`)
 - `2026-12-20-audit-fixes/` — the code audit fixes: RECOMMENDATIONS.md (fixed as written, 20 choices, spec drift table); PROPOSED, waiting for the user
+- `2026-12-20-action-list-audit/` — audit for to-do 214 (an API action for every button, menu item and link): how the API reaches the UI today, per-window control counts (672 controls, 320 named), the existing command registry, risks, proposed agent split; read-only, nothing built
