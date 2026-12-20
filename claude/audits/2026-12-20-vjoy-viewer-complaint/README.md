@@ -455,6 +455,10 @@ and the Slider 1 target are drawn to show the idea.
     a) (recommended) The partner names the vJoy in the program's wording, "vJoy 2 B30", whenever the card sends
     to more than one vJoy (picture 17). b) Number only, as today ("30").
 
+**User answer, 2026-12-20 (question 11): "lets use the v2 xx layout for these
+chips".** A chip whose output is on another vJoy than the card's usual one reads
+"v2 30" (vJoy 2, button 30), a little wider than the plain chips; picture 17.
+
 ### What to ask the person for
 
 1. The whole `C:\Users\<user>\Gremlin Platforms\modules` folder, or at least every
