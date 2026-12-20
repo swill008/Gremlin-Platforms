@@ -180,15 +180,8 @@ impl PackPort for ProgramPack {
 
 /// Runs a job on Qt's main thread and brings its answer back within `left`.
 fn qt_hop(left: Duration, job: Job) -> Option<Result<Value, CallError>> {
-    let main = QtMainThread;
-    if main.is_main() {
-        return Some(job());
-    }
-    let (send, answer) = std::sync::mpsc::channel();
-    main.post(Box::new(move || {
-        let _ = send.send(job());
-    }));
-    answer.recv_timeout(left).ok()
+    // A job the window thread hasn't started when the caller gives up is dropped (13 S28).
+    super::window_calls::hop(&QtMainThread, left, job).ok()
 }
 
 /// Registers `device.export` and `device.import` (the program's wiring calls this once the

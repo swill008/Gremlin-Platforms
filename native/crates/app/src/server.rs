@@ -417,7 +417,11 @@ fn serve(conn: &Connection, api: &ControlApi, stop: &AtomicBool) {
         let Value::Object(frame) = reply else {
             return;
         };
-        if conn.send(&frame, IO_TIMEOUT).is_err() {
+        let sent = conn.send(&frame, IO_TIMEOUT).is_ok();
+        // Work a call left for after its answer (program.exit's quit, 13 S61) runs now that
+        // the answer is written, or couldn't be.
+        api.answered();
+        if !sent {
             return;
         }
     }
