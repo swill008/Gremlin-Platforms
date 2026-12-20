@@ -64,6 +64,7 @@ impl HostWorld for World {
         None
     }
     fn go_to_binding(&self, _json: &str) {}
+    fn event(&self, _topic: &str, _data: Value) {}
     fn vjoy_devices(&self) -> Value {
         json!([])
     }

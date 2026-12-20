@@ -6,7 +6,10 @@
 //! `<data>/plugins/plugins-state.json`; the plugin is on only while the DLL still has that
 //! hash, so a changed DLL is off again and asks again. A marker file `<id>.in-call` exists
 //! while Gremlin is inside a call into a plugin; one left behind means Gremlin ended in that
-//! call, and the caller turns that plugin off at the next start.
+//! call, and the caller turns that plugin off at the next start. A quit asked for in the normal
+//! way notes `<id>.quit` first, so a call cut short by the end of a normal quit is not a crash
+//! (M6). A plugin whose folder Windows still held when it was removed is noted `<id>.remove`;
+//! its folder goes at the next start (M9).
 
 use std::collections::BTreeMap;
 use std::io;
@@ -20,6 +23,10 @@ use super::{file_sha256, INTERFACE_VERSION};
 /// The state file's name, in the user's plugins folder.
 pub const STATE_FILE_NAME: &str = "plugins-state.json";
 const MARKER_ENDING: &str = ".in-call";
+/// Written at a normal quit: a marker left beside it is not a crash.
+const QUIT_ENDING: &str = ".quit";
+/// The plugin was removed while Windows held its folder: the folder goes at the next start.
+const REMOVE_ENDING: &str = ".remove";
 
 /// What the Plugins window shows for a plugin.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -448,9 +455,8 @@ pub fn clear_in_call(user_plugins: &Path, id: &str) {
     }
 }
 
-/// The ids whose marker was left behind: they were in a call when Gremlin ended. Sorted. The
-/// caller turns them off, clears the markers and says so once.
-pub fn crashed_at_last_run(user_plugins: &Path) -> Vec<String> {
+/// The ids (valid plugin ids) of the files directly in `user_plugins` ending in `ending`.
+fn ids_with(user_plugins: &Path, ending: &str) -> Vec<String> {
     let Ok(read) = std::fs::read_dir(user_plugins) else {
         return Vec::new();
     };
@@ -459,10 +465,71 @@ pub fn crashed_at_last_run(user_plugins: &Path) -> Vec<String> {
         .filter(|e| e.path().is_file())
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
-            let id = name.strip_suffix(MARKER_ENDING)?.to_string();
+            let id = name.strip_suffix(ending)?.to_string();
             manifest::valid_plugin_id(&id).then_some(id)
         })
         .collect();
     ids.sort();
     ids
+}
+
+/// A normal quit was asked for while the plugin ran (M6): written before its last calls, so a
+/// marker the end of the quit leaves behind is not taken as a crash.
+pub fn note_clean_quit(user_plugins: &Path, id: &str) -> io::Result<()> {
+    if !manifest::valid_plugin_id(id) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "not a plugin id",
+        ));
+    }
+    std::fs::create_dir_all(user_plugins)?;
+    std::fs::write(user_plugins.join(format!("{id}{QUIT_ENDING}")), b"quit\n")
+}
+
+/// The ids whose marker was left behind by an end that was not a normal quit: they were in a
+/// call when Gremlin ended. Sorted. The caller turns them off, clears the markers and says so
+/// once. Read at start: the quit notes are removed here, with the markers they excuse.
+pub fn crashed_at_last_run(user_plugins: &Path) -> Vec<String> {
+    let quit = ids_with(user_plugins, QUIT_ENDING);
+    for id in &quit {
+        let _ = std::fs::remove_file(user_plugins.join(format!("{id}{QUIT_ENDING}")));
+    }
+    ids_with(user_plugins, MARKER_ENDING)
+        .into_iter()
+        .filter(|id| {
+            if quit.contains(id) {
+                clear_in_call(user_plugins, id);
+                false
+            } else {
+                true
+            }
+        })
+        .collect()
+}
+
+/// Notes that the plugin's folder goes to the Recycle Bin at the next start (M9).
+pub fn mark_remove_at_start(user_plugins: &Path, id: &str) -> io::Result<()> {
+    if !manifest::valid_plugin_id(id) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "not a plugin id",
+        ));
+    }
+    std::fs::create_dir_all(user_plugins)?;
+    std::fs::write(
+        user_plugins.join(format!("{id}{REMOVE_ENDING}")),
+        b"remove\n",
+    )
+}
+
+/// The plugins removed while their folder was held, sorted.
+pub fn removals_due(user_plugins: &Path) -> Vec<String> {
+    ids_with(user_plugins, REMOVE_ENDING)
+}
+
+/// The removal of a plugin is done (or no longer due).
+pub fn clear_remove_at_start(user_plugins: &Path, id: &str) {
+    if manifest::valid_plugin_id(id) {
+        let _ = std::fs::remove_file(user_plugins.join(format!("{id}{REMOVE_ENDING}")));
+    }
 }

@@ -115,12 +115,15 @@ impl Store {
 
 static STORE: LazyLock<Mutex<Store>> = LazyLock::new(|| Mutex::new(Store::default()));
 
-/// A plugin's notice (from a reply); tells the windows when the list changed.
-pub(crate) fn add(plugin_id: &str, level: &str, text: &str) {
-    if lock(&STORE).add(plugin_id, level, text) {
+/// A plugin's notice (from a reply); tells the windows when the list changed. True when it
+/// was new (the host then tells the notice hub, `pluginNotice`).
+pub(crate) fn add(plugin_id: &str, level: &str, text: &str) -> bool {
+    let added = lock(&STORE).add(plugin_id, level, text);
+    if added {
         ::log::info!(target: "system", "Plugin {plugin_id}: notice: {}", clean(text));
         plugins_port::tell(PortEvent::NoticesChanged);
     }
+    added
 }
 
 pub(crate) fn list() -> Vec<Notice> {

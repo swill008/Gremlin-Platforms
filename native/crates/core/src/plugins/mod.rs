@@ -32,7 +32,8 @@ pub use bindings::{
 pub use manifest::{read_manifest, valid_plugin_id, Manifest};
 pub use protocol::{PluginError, Reply, Request};
 pub use state::{
-    crashed_at_last_run, discover, Found, InCallMarker, PluginState, StateFile, STATE_FILE_NAME,
+    clear_remove_at_start, crashed_at_last_run, discover, mark_remove_at_start, note_clean_quit,
+    removals_due, Found, InCallMarker, PluginState, StateFile, STATE_FILE_NAME,
 };
 
 #[cfg(test)]

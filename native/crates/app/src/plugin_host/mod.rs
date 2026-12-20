@@ -6,6 +6,13 @@
 //! entry titled with the plugin's name, 01 S34), removes one to the Recycle Bin, and applies a
 //! plugin's binding requests to the open profile ([`apply`]).
 //!
+//! One copy per plugin (H1): a plugin's thread that was asked to stop is kept in `stopping`
+//! until it has ended, and no new copy starts while it runs; Enable waits for it (bounded by
+//! the plugin's time limit) and is refused while it is stuck. Remove waits the same way before
+//! moving the folder, and a folder Windows still holds goes at the next start (M9). Turning on
+//! and off, not answering and a plugin's notices are told to the notice hub as events
+//! (`pluginEnabled`, `pluginDisabled`, `pluginNotAnswering`, `pluginNotice`, S62).
+//!
 //! The Qt-free owner of manifests, state and markers is `gremlin_core::plugins`; loading a DLL
 //! is `gremlin_drivers::plugin_dll::PluginDll` behind [`Loader`]. The QML side reads all of
 //! this through `gremlin_ui::plugins_port`, implemented by [`PortImpl`].
@@ -38,8 +45,9 @@ use std::time::Duration;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::plugins::{
-    crashed_at_last_run, discover, file_sha256, state::clear_in_call, Found, Manifest,
-    PluginLibrary, PluginState, Reply, Request, StateFile,
+    clear_remove_at_start, crashed_at_last_run, discover, file_sha256, mark_remove_at_start,
+    removals_due, state::clear_in_call, Found, Manifest, PluginLibrary, PluginState, Reply,
+    Request, StateFile,
 };
 use gremlin_core::sync::lock;
 use gremlin_core::threads::TimerHandle;
@@ -84,6 +92,10 @@ pub(crate) trait HostWorld: Send + Sync {
     /// Asks the main window to show one binding (`Topic::GoToBinding`); `json` is
     /// `{device, deviceName, mode, inputType, inputId, bindingIndex, title}`.
     fn go_to_binding(&self, json: &str);
+    /// A plugin event for the notice hub (the events feed, S62): `topic` is `pluginEnabled`,
+    /// `pluginDisabled`, `pluginNotAnswering` or `pluginNotice`; `data` is `{id, name}` and,
+    /// for a notice, `text`.
+    fn event(&self, topic: &str, data: Value);
 }
 
 /// What the host is made with.
@@ -105,6 +117,8 @@ struct Inner {
     state: StateFile,
     notice: String,
     workers: HashMap<String, Arc<Worker>>,
+    /// Threads asked to stop that may not have ended yet (H1: no second copy meanwhile).
+    stopping: HashMap<String, Arc<Worker>>,
     /// What the threads found out at run time (not answering, needs update, failed); kept
     /// until the plugin is turned on again.
     runtime: HashMap<String, (PluginState, Option<String>)>,
@@ -115,8 +129,9 @@ pub(crate) struct PluginHost {
     setup: HostSetup,
     me: Weak<PluginHost>,
     inner: Mutex<Inner>,
-    /// The watched folders per plugin ([`watch`]); its own lock, held only by a poll and a
-    /// re-baseline (never with `inner`).
+    /// The watched folders per plugin ([`watch`]); its own lock, held only to compare a look
+    /// with the last one and by a re-baseline (never with `inner`, never while a folder is
+    /// read, M7).
     watches: Mutex<HashMap<String, PluginWatch>>,
     /// The one folder watch timer while a plugin watches.
     watch_timer: Mutex<Option<TimerHandle>>,
@@ -181,6 +196,7 @@ impl PluginHost {
         if let Some(me) = self.me.upgrade() {
             events::listen(&me);
         }
+        self.remove_due();
         let crashed = crashed_at_last_run(&self.setup.user);
         {
             let mut inner = lock(&self.inner);
@@ -223,6 +239,9 @@ impl PluginHost {
         let (start, stop) = {
             let mut inner = lock(&self.inner);
             let mut found = discover(&self.setup.shipped, &self.setup.user, &inner.state);
+            // Removed while Windows held its folder: gone from the list, moved at the next start.
+            let due = removals_due(&self.setup.user);
+            found.retain(|f| f.shipped || !due.contains(&f.manifest.id));
             // A shipped plugin keeps its data in `<user plugins>\<id>\data`: that folder is
             // not a broken plugin of the user's.
             let shipped: Vec<String> = found
@@ -243,9 +262,12 @@ impl PluginHost {
                 .filter(|f| !inner.runtime.contains_key(&f.manifest.id))
                 .cloned()
                 .collect();
+            inner.stopping.retain(|_, w| !w.ended());
+            // H1: never a second copy while the old one's thread still runs.
             let start: Vec<Found> = on
                 .iter()
                 .filter(|f| !inner.workers.contains_key(&f.manifest.id))
+                .filter(|f| !inner.stopping.contains_key(&f.manifest.id))
                 .cloned()
                 .collect();
             let stop: Vec<String> = inner
@@ -254,10 +276,13 @@ impl PluginHost {
                 .filter(|id| !on.iter().any(|f| f.manifest.id == **id))
                 .cloned()
                 .collect();
-            let stopped: Vec<Arc<Worker>> = stop
-                .iter()
-                .filter_map(|id| inner.workers.remove(id))
-                .collect();
+            let mut stopped: Vec<Arc<Worker>> = Vec::new();
+            for id in &stop {
+                if let Some(worker) = inner.workers.remove(id) {
+                    inner.stopping.insert(id.clone(), Arc::clone(&worker));
+                    stopped.push(worker);
+                }
+            }
             (start, stopped)
         };
         for worker in stop {
@@ -292,7 +317,18 @@ impl PluginHost {
             }),
             tick: (found.manifest.tick_seconds > 0)
                 .then(|| Duration::from_secs(found.manifest.tick_seconds)),
-            notices: Arc::new(|id: &str, level: &str, text: &str| notices::add(id, level, text)),
+            notices: {
+                let me = self.me.clone();
+                let sink: worker::NoticeSink =
+                    Arc::new(move |id: &str, level: &str, text: &str| {
+                        if notices::add(id, level, text) {
+                            if let Some(host) = me.upgrade() {
+                                host.tell_event(id, "pluginNotice", Some(text));
+                            }
+                        }
+                    });
+                sink
+            },
         };
         match Worker::start(setup) {
             Ok(worker) => {
@@ -327,6 +363,15 @@ impl PluginHost {
                 }
                 None
             }
+            WorkerEvent::NotAnswering { step } => {
+                self.tell_event(id, "pluginNotAnswering", None);
+                Some((
+                    PluginState::NotAnswering,
+                    Some(format!(
+                        "It did not answer in time ({step}). It is off from the next start."
+                    )),
+                ))
+            }
             WorkerEvent::NeedsUpdate { has } => Some((
                 PluginState::NeedsUpdate,
                 Some(format!(
@@ -337,12 +382,6 @@ impl PluginHost {
             WorkerEvent::Failed(text) => {
                 Some((PluginState::Failed(text.clone()), Some(text.clone())))
             }
-            WorkerEvent::NotAnswering { step } => Some((
-                PluginState::NotAnswering,
-                Some(format!(
-                    "It did not answer in time ({step}). It is off from the next start."
-                )),
-            )),
         };
         let Some((state, note)) = found else {
             plugins_port::tell(PortEvent::Changed);
@@ -357,6 +396,56 @@ impl PluginHost {
             inner.runtime.insert(id.to_owned(), (state, note));
         }
         plugins_port::tell(PortEvent::Changed);
+    }
+
+    /// A plugin event to the notice hub: `{id, name}`, and `text` when given.
+    fn tell_event(&self, id: &str, topic: &str, text: Option<&str>) {
+        let name = self
+            .found(id)
+            .map_or_else(|| id.to_owned(), |f| f.manifest.name);
+        let mut data = json!({"id": id, "name": name});
+        if let Some(text) = text {
+            data["text"] = json!(text);
+        }
+        self.setup.world.event(topic, data);
+    }
+
+    /// The plugin's thread that was asked to stop and may still run (H1).
+    fn stopping_worker(&self, id: &str) -> Option<Arc<Worker>> {
+        let mut inner = lock(&self.inner);
+        inner.stopping.retain(|_, w| !w.ended());
+        inner.stopping.get(id).cloned()
+    }
+
+    /// Waits (bounded by the plugin's own time limit) for an old copy of the plugin to end;
+    /// false when it still runs (stuck inside the plugin).
+    fn old_copy_gone(&self, id: &str) -> bool {
+        let Some(old) = self.stopping_worker(id) else {
+            return true;
+        };
+        if !old.wait_ended(old.timeout()) {
+            return false;
+        }
+        let mut inner = lock(&self.inner);
+        if inner.stopping.get(id).is_some_and(|w| Arc::ptr_eq(w, &old)) {
+            inner.stopping.remove(id);
+        }
+        true
+    }
+
+    /// The plugins removed while Windows held their folder: the folder goes now (start).
+    fn remove_due(&self) {
+        for id in removals_due(&self.setup.user) {
+            let folder = self.setup.user.join(&id);
+            if folder.exists() {
+                if let Err(error) = self.setup.world.to_recycle_bin(&folder) {
+                    ::log::warn!(target: "system", "Plugin {id}: still not removed: {error}");
+                    continue;
+                }
+                ::log::info!(target: "system", "Plugin {id} removed to the Recycle Bin");
+            }
+            clear_remove_at_start(&self.setup.user, &id);
+        }
     }
 
     fn found(&self, id: &str) -> Option<Found> {
@@ -439,28 +528,63 @@ impl PluginHost {
             }
             return;
         }
+        // A new worker gets a new watch; its folders are worked out with no lock held.
+        let new_ones: Vec<(String, Weak<Worker>, Manifest)> = {
+            let watches = lock(&self.watches);
+            let list = targets
+                .iter()
+                .filter(|(id, worker, _)| !Self::watch_is_for(&watches, id, worker))
+                .map(|(id, worker, manifest)| {
+                    (id.clone(), Arc::downgrade(worker), manifest.clone())
+                })
+                .collect();
+            list
+        };
+        let fresh: Vec<(String, PluginWatch)> = new_ones
+            .into_iter()
+            .map(|(id, worker, manifest)| {
+                let folders =
+                    watch::folders_for(self.setup.test_mode, &manifest).unwrap_or_else(|why| {
+                        ::log::info!(target: "system", "Plugin {id}: {why}");
+                        Vec::new()
+                    });
+                (id, PluginWatch::new(worker, folders))
+            })
+            .collect();
+        let to_read: Vec<(String, Vec<PathBuf>)> = {
+            let mut watches = lock(&self.watches);
+            watches.retain(|id, _| targets.iter().any(|(t, _, _)| t == id));
+            for (id, made) in fresh {
+                watches.insert(id, made);
+            }
+            let list = watches
+                .iter()
+                .map(|(id, w)| (id.clone(), w.folders()))
+                .collect();
+            list
+        };
+        // M7: the folders are read with no lock held (a network folder may be slow).
+        let read: Vec<(String, Vec<(watch::Listing, bool)>)> = to_read
+            .into_iter()
+            .map(|(id, folders)| {
+                let listings = folders
+                    .iter()
+                    .map(|f| watch::read_listing(f.as_path()))
+                    .collect();
+                (id, listings)
+            })
+            .collect();
         let mut changed: Vec<(Arc<Worker>, Value)> = Vec::new();
         {
             let mut watches = lock(&self.watches);
-            watches.retain(|id, _| targets.iter().any(|(t, _, _)| t == id));
-            for (id, worker, manifest) in &targets {
-                let fresh = watches.get(id).is_none_or(|w| {
-                    !w.worker
-                        .upgrade()
-                        .is_some_and(|old| Arc::ptr_eq(&old, worker))
-                });
-                if fresh {
-                    let folders = watch::folders_for(self.setup.test_mode, manifest)
-                        .unwrap_or_else(|why| {
-                            ::log::info!(target: "system", "Plugin {id}: {why}");
-                            Vec::new()
-                        });
-                    watches.insert(
-                        id.clone(),
-                        PluginWatch::new(Arc::downgrade(worker), folders),
-                    );
+            for (id, listings) in read {
+                let Some((_, worker, _)) = targets.iter().find(|(t, _, _)| *t == id) else {
+                    continue;
+                };
+                if !Self::watch_is_for(&watches, &id, worker) {
+                    continue;
                 }
-                if let Some(args) = watches.get_mut(id).and_then(PluginWatch::poll) {
+                if let Some(args) = watches.get_mut(&id).and_then(|w| w.take(listings)) {
                     changed.push((Arc::clone(worker), args));
                 }
             }
@@ -468,6 +592,19 @@ impl PluginHost {
         for (worker, args) in changed {
             let _ = worker.push("files_changed", args);
         }
+    }
+
+    /// The watch kept for `id` was made for this worker.
+    fn watch_is_for(
+        watches: &HashMap<String, PluginWatch>,
+        id: &str,
+        worker: &Arc<Worker>,
+    ) -> bool {
+        watches.get(id).is_some_and(|w| {
+            w.worker
+                .upgrade()
+                .is_some_and(|old| Arc::ptr_eq(&old, worker))
+        })
     }
 
     /// The host wrote these files for the plugin: its watch takes them as they are now.
@@ -548,6 +685,21 @@ impl PluginHost {
         }
         let dll = found.folder.join(&found.manifest.dll);
         let sha = file_sha256(&dll).map_err(|e| format!("The plugin's DLL can't be read: {e}"))?;
+        // H1: one copy per plugin. A running one is asked to stop; the new copy starts only
+        // once the old one's thread has ended.
+        {
+            let mut inner = lock(&self.inner);
+            if let Some(old) = inner.workers.remove(id) {
+                old.stop();
+                inner.stopping.insert(id.to_owned(), old);
+            }
+        }
+        if !self.old_copy_gone(id) {
+            return Err(format!(
+                "{} is still busy from before. Restart Gremlin to enable it again.",
+                found.manifest.name
+            ));
+        }
         {
             let mut inner = lock(&self.inner);
             inner
@@ -555,12 +707,10 @@ impl PluginHost {
                 .turn_on(id, &sha)
                 .map_err(|e| format!("The plugin could not be enabled: {e}"))?;
             inner.runtime.remove(id);
-            if let Some(old) = inner.workers.remove(id) {
-                old.stop();
-            }
         }
         clear_in_call(&self.setup.user, id);
         self.setup.world.switched(id, &found.manifest.name, true);
+        self.tell_event(id, "pluginEnabled", None);
         ::log::info!(target: "system", "Plugin {id} enabled ({})", found.manifest.version);
         self.refresh();
         plugins_port::tell(PortEvent::Changed);
@@ -578,7 +728,11 @@ impl PluginHost {
                 ::log::error!(target: "system", "Plugin {id}: could not be turned off: {error}");
             }
             inner.runtime.remove(id);
-            inner.workers.remove(id)
+            let worker = inner.workers.remove(id);
+            if let Some(worker) = &worker {
+                inner.stopping.insert(id.to_owned(), Arc::clone(worker));
+            }
+            worker
         };
         if let Some(worker) = worker {
             worker.stop();
@@ -586,6 +740,7 @@ impl PluginHost {
         lock(&self.watches).remove(id);
         notices::clear_plugin(id);
         self.setup.world.switched(id, &name, false);
+        self.tell_event(id, "pluginDisabled", None);
         ::log::info!(target: "system", "Plugin {id} disabled");
         self.refresh();
         plugins_port::tell(PortEvent::Changed);
@@ -606,7 +761,25 @@ impl PluginHost {
         if was_on {
             self.turn_off(id);
         }
-        self.setup.world.to_recycle_bin(&found.folder)?;
+        // M9: Windows won't move a folder whose DLL is loaded: the plugin's thread ends first
+        // (bounded); a folder still held goes at the next start.
+        self.old_copy_gone(id);
+        if let Err(error) = self.setup.world.to_recycle_bin(&found.folder) {
+            mark_remove_at_start(&self.setup.user, id).map_err(|_| error.clone())?;
+            ::log::info!(target: "system", "Plugin {id}: its folder is in use ({error}); it goes at the next start");
+            self.forget(id);
+            return Ok(format!(
+                "{} is still in use. It goes to the Recycle Bin when Gremlin next starts.",
+                found.manifest.name
+            ));
+        }
+        self.forget(id);
+        ::log::info!(target: "system", "Plugin {id} removed to the Recycle Bin");
+        Ok(format!("{} is in the Recycle Bin.", found.manifest.name))
+    }
+
+    /// A removed plugin is forgotten: the state file, what it found out, its notices.
+    fn forget(&self, id: &str) {
         {
             let mut inner = lock(&self.inner);
             if let Err(error) = inner.state.forget(id) {
@@ -615,10 +788,8 @@ impl PluginHost {
             inner.runtime.remove(id);
         }
         notices::clear_plugin(id);
-        ::log::info!(target: "system", "Plugin {id} removed to the Recycle Bin");
         self.refresh();
         plugins_port::tell(PortEvent::Changed);
-        Ok(format!("{} is in the Recycle Bin.", found.manifest.name))
     }
 
     /// Queues a call from the plugin's window.
@@ -630,12 +801,31 @@ impl PluginHost {
         args_json: &str,
         answer: Answer,
     ) {
+        // M5: only the program sends its own methods (`start {dataFolder}` and the like).
+        if Request::is_program_method(method) {
+            answer(
+                Reply::error(
+                    request_id,
+                    "refused",
+                    &format!("\"{method}\" is the program's own call to the plugin."),
+                )
+                .to_json(),
+            );
+            return;
+        }
         let Some(worker) = self.worker(id) else {
             answer(Reply::error(request_id, "off", "The plugin is off.").to_json());
             return;
         };
         let request = Request::new(request_id, method, worker::args_of(args_json));
         worker.call(request, answer);
+    }
+
+    /// A queued call nobody waits for any more (the API gave up) is dropped unsent.
+    pub(crate) fn cancel_call(&self, id: &str, request_id: u64) {
+        if let Some(worker) = self.worker(id) {
+            worker.cancel(request_id);
+        }
     }
 
     pub(crate) fn busy(&self, id: &str) -> bool {
@@ -873,16 +1063,16 @@ impl PluginsPort for PortImpl {
         facts::control_facts(&self.host, vid_pid)
     }
 
-    fn apply_files(&self, id: &str, plan_json: &str) -> String {
-        let answer = files::apply_files(&self.host, id, plan_json);
-        plugins_port::tell(PortEvent::UndoChanged);
-        answer
+    fn apply_files(&self, id: &str, plan_json: &str, answer: Answer) {
+        files::apply_files_later(&self.host, id, plan_json, answer);
     }
 
-    fn undo_files(&self, id: &str) -> String {
-        let answer = files::undo_files(&self.host, id);
-        plugins_port::tell(PortEvent::UndoChanged);
-        answer
+    fn undo_files(&self, id: &str, answer: Answer) {
+        files::undo_files_later(&self.host, id, answer);
+    }
+
+    fn cancel_call(&self, id: &str, request_id: u64) {
+        self.host.cancel_call(id, request_id);
     }
 
     fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {

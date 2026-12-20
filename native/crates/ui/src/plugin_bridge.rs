@@ -5,6 +5,9 @@
 //! ([`new_address`]), owned by that window. Calls go to the plugin's own thread and answer
 //! through `answered` on the Qt thread; binding requests, Undo, modes, vJoy devices and the
 //! linked bindings are the program's plugin host, read through [`crate::plugins_port`].
+//! `pluginId` is read-only to QML: the factory sets it once, so a plugin's window can't speak
+//! as another plugin. File Apply and Undo answer later through `filesDone` (M8): the file work
+//! never runs on the window thread.
 //! `pressControl` listens through the program's one shared input listener
 //! (`input_listener::relay`) and is refused while the profile runs: the press would also do
 //! what it is bound to.
@@ -30,7 +33,7 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
-        #[qproperty(QString, plugin_id, READ, WRITE = set_plugin_id_to, NOTIFY = plugin_id_changed)]
+        #[qproperty(QString, plugin_id, READ, NOTIFY = plugin_id_changed)]
         #[qproperty(QString, name, READ = get_name, NOTIFY = plugin_id_changed)]
         #[qproperty(QString, version, READ = get_version, NOTIFY = plugin_id_changed)]
         #[qproperty(bool, profile_running, READ = get_profile_running, NOTIFY = profile_running_changed)]
@@ -59,7 +62,11 @@ pub mod qobject {
         /// The open profile changed (or another one opened).
         #[qsignal]
         fn profile_changed(self: Pin<&mut PluginBridge>);
+        /// `applyFiles` or `undoFiles` is done: its request id and its answer.
+        #[qsignal]
+        fn files_done(self: Pin<&mut PluginBridge>, request_id: i32, reply_json: QString);
 
+        /// The factory's one setting of the plugin's id (not a QML property write).
         fn set_plugin_id_to(self: Pin<&mut PluginBridge>, value: QString);
         fn get_name(self: &PluginBridge) -> QString;
         fn get_version(self: &PluginBridge) -> QString;
@@ -118,12 +125,14 @@ pub mod qobject {
         /// The facts for one stick (`VVVVPPPP`) for recommendations.
         #[qinvokable]
         fn control_facts(self: &PluginBridge, vid_pid: &QString) -> QString;
-        /// Writes `{files: [{path, bytes_b64, expectHash}], label}`: `{ok, backup, error?}`.
+        /// Writes `{files: [{path, bytes_b64, expectHash}], label}` off the window thread; the
+        /// request id (`filesDone` carries it with `{ok, backup, error?}`).
         #[qinvokable]
-        fn apply_files(self: Pin<&mut PluginBridge>, plan_json: &QString) -> QString;
-        /// Puts the last written files back: `{ok, text}`.
+        fn apply_files(self: Pin<&mut PluginBridge>, plan_json: &QString) -> i32;
+        /// Puts the last written files back off the window thread; the request id
+        /// (`filesDone` carries it with `{ok, text}`).
         #[qinvokable]
-        fn undo_files(self: Pin<&mut PluginBridge>) -> QString;
+        fn undo_files(self: Pin<&mut PluginBridge>) -> i32;
     }
 
     impl cxx_qt::Threading for PluginBridge {}
@@ -193,6 +202,11 @@ impl cxx_qt::Initialize for qobject::PluginBridge {
 fn next_request_id() -> i32 {
     static NEXT: AtomicI32 = AtomicI32::new(1);
     NEXT.fetch_add(1, Ordering::SeqCst)
+}
+
+/// A bridge's id is set once (by the factory): an empty id takes `new`, a set one keeps.
+fn may_set_id(current: &str, new: &str) -> bool {
+    current.is_empty() && !new.is_empty()
 }
 
 /// A new `PluginBridge` for the plugin `id` as a `QObject*` address (0 when it couldn't be
@@ -351,8 +365,9 @@ impl qobject::PluginBridge {
         self.plugin_id.to_string()
     }
 
+    /// Only the first id counts: the factory sets it, nothing changes it after.
     fn set_plugin_id_to(mut self: Pin<&mut Self>, value: QString) {
-        if self.plugin_id == value {
+        if !may_set_id(&self.plugin_id.to_string(), &value.to_string()) {
             return;
         }
         self.as_mut().rust_mut().plugin_id = value;
@@ -555,22 +570,40 @@ impl qobject::PluginBridge {
         )
     }
 
-    fn apply_files(self: Pin<&mut Self>, plan_json: &QString) -> QString {
-        let answer = match plugins_port::port() {
-            Some(port) => port.apply_files(&self.id(), &plan_json.to_string()),
-            None => json!({"ok": false, "error": NO_HOST}).to_string(),
-        };
-        self.can_undo_changed();
-        text(&answer)
+    /// An answer that comes back on the window thread as `filesDone(request, reply)`.
+    fn files_answer(&self, request: i32) -> plugins_port::Answer {
+        let thread = self.qt_thread();
+        Box::new(move |reply: String| {
+            let queued = thread.queue(move |mut bridge| {
+                bridge
+                    .as_mut()
+                    .files_done(request, QString::from(reply.as_str()));
+                bridge.can_undo_changed();
+            });
+            if queued.is_err() {
+                ::log::debug!(target: "system", "PluginBridge: the window is gone");
+            }
+        })
     }
 
-    fn undo_files(self: Pin<&mut Self>) -> QString {
-        let answer = match plugins_port::port() {
-            Some(port) => port.undo_files(&self.id()),
-            None => json!({"ok": false, "text": NO_HOST}).to_string(),
-        };
-        self.can_undo_changed();
-        text(&answer)
+    fn apply_files(self: Pin<&mut Self>, plan_json: &QString) -> i32 {
+        let request = next_request_id();
+        let answer = self.files_answer(request);
+        match plugins_port::port() {
+            Some(port) => port.apply_files(&self.id(), &plan_json.to_string(), answer),
+            None => answer(json!({"ok": false, "error": NO_HOST}).to_string()),
+        }
+        request
+    }
+
+    fn undo_files(self: Pin<&mut Self>) -> i32 {
+        let request = next_request_id();
+        let answer = self.files_answer(request);
+        match plugins_port::port() {
+            Some(port) => port.undo_files(&self.id(), answer),
+            None => answer(json!({"ok": false, "text": NO_HOST}).to_string()),
+        }
+        request
     }
 
     fn open_data_folder(&self) {
@@ -672,6 +705,16 @@ mod tests {
         assert_eq!(report["modifiers"][0]["id"], 0x1D);
         let right_alt = pressed_json_with(&key(0x38, 1), &facts(None));
         assert_eq!(right_alt["extended"], true);
+    }
+
+    /// A plugin's window can't make its bridge speak as another plugin: the id is set once.
+    /// Fails on the old code: there was no `may_set_id` (and `pluginId` was writable from
+    /// QML, so any id could be set at any time).
+    #[test]
+    fn the_plugin_id_is_set_once() {
+        assert!(may_set_id("", "elite-dangerous"));
+        assert!(!may_set_id("elite-dangerous", "other"));
+        assert!(!may_set_id("", ""));
     }
 
     /// G8: Esc is the popup's cancel and never a press, alone or with other keys; nothing

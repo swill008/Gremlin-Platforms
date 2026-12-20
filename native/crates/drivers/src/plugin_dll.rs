@@ -206,6 +206,11 @@ impl PluginLibrary for PluginDll {
             return;
         }
         gate.shut = true;
+        // A DLL made for another interface was never started: nothing of it is called, its
+        // shutdown included (its export may not even mean the same).
+        if self.version != INTERFACE_VERSION {
+            return;
+        }
         let functions = self.functions;
         // SAFETY: `shutdown` is the plugin's export of that name; the gate is held, so no
         // call is running, and the DLL is still loaded.
@@ -352,6 +357,19 @@ mod tests {
             err.to_string(),
             "plugin has no function gremlin_plugin_free"
         );
+    }
+
+    /// A DLL made for another interface version gets no shutdown either, also when dropped:
+    /// nothing of it is called. Fails on the old code: `shutdown` (and the drop) called the
+    /// plugin's export whatever its version.
+    #[test]
+    fn a_wrong_version_gets_no_shutdown() {
+        let _serial = reset(2);
+        let dll = plugin();
+        dll.shutdown();
+        drop(dll);
+        assert_eq!(SHUTDOWNS.load(Ordering::SeqCst), 0);
+        assert_eq!(CALLS.load(Ordering::SeqCst), 0);
     }
 
     /// Real mode is off in tests, so the loader refuses (before touching the file).

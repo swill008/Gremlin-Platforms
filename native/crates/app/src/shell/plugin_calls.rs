@@ -10,13 +10,18 @@
 //! goes through the plugin's own thread and its manifest time limit. `plugins.call` reaches
 //! enabled plugins only and never applies a reply that is a file plan (`files`): the plan is
 //! returned and the plugin window's own confirmation stays the only way to write files.
+//! The program's own methods (`start`, `stop`, `tick`, `files_changed`, `event`) are refused
+//! (M5). The wait for a reply is on the program clock; a call given up before the plugin took
+//! it is dropped from its queue, never run later.
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use gremlin_core::clock::{self, Clock};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler};
 use gremlin_core::plugins::Request;
+use gremlin_core::sync::{lock, Event};
 use gremlin_ui::plugins_port::{self, Answer, PluginNotice, PluginRow};
 use serde_json::{json, Map, Value};
 
@@ -49,6 +54,10 @@ pub(crate) trait Plugins: Send + Sync {
     fn turn_on(&self, id: &str) -> Result<String, String>;
     fn turn_off(&self, id: &str);
     fn call(&self, id: &str, request_id: u64, method: &str, args_json: &str, answer: Answer);
+    /// A call nobody waits for any more is dropped if the plugin hasn't taken it yet.
+    fn cancel(&self, id: &str, request_id: u64);
+    /// The clock the wait for a reply runs on (the program's).
+    fn clock(&self) -> Arc<dyn Clock>;
     fn notices(&self) -> Vec<PluginNotice>;
     fn dismiss(&self, id: u64);
     fn events(&self, plugin: Option<&str>, limit: usize) -> Vec<Value>;
@@ -96,6 +105,14 @@ impl Plugins for Live {
                 .to_string(),
             ),
         }
+    }
+    fn cancel(&self, id: &str, request_id: u64) {
+        if let Ok(port) = installed() {
+            port.cancel_call(id, request_id);
+        }
+    }
+    fn clock(&self) -> Arc<dyn Clock> {
+        clock::program()
     }
     fn notices(&self) -> Vec<PluginNotice> {
         installed().map(|p| p.notices()).unwrap_or_default()
@@ -235,6 +252,12 @@ fn call_plugin(
     if !Request::valid_method(method) {
         return Err(bad(format!("\"{method}\" is not a method name.")));
     }
+    if Request::is_program_method(method) {
+        return Err(CallError::new(
+            format!("\"{method}\" is the program's own call to the plugin; it can't be sent."),
+            Code::Refused,
+        ));
+    }
     let row = find_row(plugins, id)?;
     if row.state != "on" {
         return Err(CallError::new(
@@ -245,22 +268,32 @@ fn call_plugin(
             Code::NotReady,
         ));
     }
-    let (tx, rx) = mpsc::channel::<String>();
+    let request_id = next_request_id();
+    let reply: Arc<Mutex<Option<String>>> = Arc::default();
+    let came = Arc::new(Event::new());
+    let (slot, told) = (Arc::clone(&reply), Arc::clone(&came));
     plugins.call(
         id,
-        next_request_id(),
+        request_id,
         method,
         &args.to_string(),
-        Box::new(move |reply| {
-            let _ = tx.send(reply);
+        Box::new(move |text| {
+            *lock(&slot) = Some(text);
+            told.set();
         }),
     );
-    match rx.recv_timeout(REPLY_WAIT) {
-        Ok(reply) => reply_result(id, method, &reply),
-        Err(_) => Err(CallError::new(
-            format!("{} did not answer {method}.", row.name),
-            Code::Timeout,
-        )),
+    plugins.clock().wait_timeout(&came, REPLY_WAIT);
+    let answered = lock(&reply).take();
+    match answered {
+        Some(text) => reply_result(id, method, &text),
+        None => {
+            // Not taken yet: dropped, so it never runs after the caller gave up.
+            plugins.cancel(id, request_id);
+            Err(CallError::new(
+                format!("{} did not answer {method}.", row.name),
+                Code::Timeout,
+            ))
+        }
     }
 }
 
@@ -352,6 +385,7 @@ pub(crate) fn register_over(api: &ControlApi, plugins: Arc<dyn Plugins>) {
              needs confirm: true; a changed file asks again.",
         )
         .main_thread()
+        .wait_flag()
         .arg("plugin", plugin_arg("The plugin's id (plugins.list)."))
         .arg(
             "confirm",
@@ -363,6 +397,7 @@ pub(crate) fn register_over(api: &ControlApi, plugins: Arc<dyn Plugins>) {
         "plugins.disable",
         CallSpec::new("Turns a plugin off {plugin}.")
             .main_thread()
+            .wait_flag()
             .arg("plugin", plugin_arg("The plugin's id (plugins.list).")),
         disable,
     );
@@ -433,10 +468,7 @@ pub(crate) fn register_over(api: &ControlApi, plugins: Arc<dyn Plugins>) {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex;
-
-    use gremlin_core::clock::SystemClock;
-    use gremlin_core::sync::lock;
+    use gremlin_core::clock::{SystemClock, VirtualClock};
 
     use super::*;
 
@@ -447,6 +479,8 @@ mod tests {
         called: Mutex<Vec<(String, String, String)>>,
         notices: Mutex<Vec<PluginNotice>>,
         turned_on: Mutex<Vec<String>>,
+        cancelled: Mutex<Vec<(String, u64)>>,
+        clock: Arc<dyn Clock>,
     }
 
     fn row(id: &str, state: &str) -> PluginRow {
@@ -475,6 +509,8 @@ mod tests {
                     text: "A stick is missing".to_owned(),
                 }]),
                 turned_on: Mutex::new(Vec::new()),
+                cancelled: Mutex::new(Vec::new()),
+                clock: Arc::new(SystemClock),
             })
         }
     }
@@ -506,6 +542,12 @@ mod tests {
                 answer(reply.replace("$ID", &request_id.to_string()));
             }
             // none: the answer is dropped, as a plugin that never answers would.
+        }
+        fn cancel(&self, id: &str, request_id: u64) {
+            lock(&self.cancelled).push((id.to_owned(), request_id));
+        }
+        fn clock(&self) -> Arc<dyn Clock> {
+            Arc::clone(&self.clock)
         }
         fn notices(&self) -> Vec<PluginNotice> {
             lock(&self.notices).clone()
@@ -650,6 +692,79 @@ mod tests {
             )
             .0,
             "bad_args"
+        );
+    }
+
+    /// M5: the program's own methods can't be sent from the API (`start {dataFolder}` would
+    /// point the plugin anywhere). Fails on the old code: only the characters were checked, so
+    /// `start` reached the plugin.
+    #[test]
+    fn the_programs_own_methods_are_refused() {
+        let fake = Fake::new(Some(r#"{"id":$ID,"ok":true,"result":{}}"#));
+        let api = api_over(&fake);
+        for method in ["start", "stop", "tick", "files_changed", "event"] {
+            let (code, _) = err(
+                &api,
+                "plugins.call",
+                json!({"plugin": "on1", "method": method, "args": {"dataFolder": "C:\\x"}}),
+            );
+            assert_eq!(code, "refused", "{method}");
+        }
+        assert!(lock(&fake.called).is_empty(), "nothing reached the plugin");
+    }
+
+    /// The wait for a reply is on the program clock; a call that never came back is dropped
+    /// from the plugin's queue when the wait gives up. Fails on the old code: the wait was
+    /// std time (`recv_timeout`) and nothing was cancelled, so the call could still run later.
+    #[test]
+    fn a_call_given_up_is_cancelled_on_the_program_clock() {
+        let virtual_clock = Arc::new(VirtualClock::starting_now());
+        let mut fake = Fake::new(None);
+        Arc::get_mut(&mut fake).expect("one owner").clock =
+            Arc::clone(&virtual_clock) as Arc<dyn Clock>;
+        let api = api_over(&fake);
+        let (tx, rx) = std::sync::mpsc::channel();
+        let caller = Arc::clone(&api);
+        let _thread = gremlin_core::threads::start(
+            "test plugins.call",
+            move || {
+                let a = caller.dispatch(
+                    "plugins.call",
+                    Some(&json!({"plugin": "on1", "method": "echo"})),
+                );
+                let _ = tx.send(a);
+            },
+            None,
+        )
+        .unwrap();
+        let mut waited = 0;
+        while virtual_clock.sleeping() == 0 {
+            assert!(waited < 1000, "the call never waited on the program clock");
+            SystemClock.sleep(Duration::from_millis(10));
+            waited += 1;
+        }
+        let _ = virtual_clock.step(REPLY_WAIT);
+        let a = rx.recv_timeout(Duration::from_secs(10)).expect("an answer");
+        assert_eq!(a["code"], "timeout", "{a}");
+        let cancelled = lock(&fake.cancelled).clone();
+        assert_eq!(cancelled.len(), 1, "{cancelled:?}");
+        assert_eq!(cancelled[0].0, "on1");
+    }
+
+    /// M18: `plugins.enable` and `plugins.disable` take `wait: true`. Fails on the old code:
+    /// they didn't declare it, so `wait` was an unknown argument (`bad_args`).
+    #[test]
+    fn enable_and_disable_take_the_wait_flag() {
+        let api = api_over(&Fake::new(None));
+        ok(
+            &api,
+            "plugins.disable",
+            json!({"plugin": "on1", "wait": true}),
+        );
+        ok(
+            &api,
+            "plugins.enable",
+            json!({"plugin": "off1", "confirm": true, "wait": true}),
         );
     }
 

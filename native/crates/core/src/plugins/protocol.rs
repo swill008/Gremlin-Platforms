@@ -18,6 +18,8 @@ pub const MAX_REPLY_BYTES: usize = 8 * 1024 * 1024;
 const MAX_METHOD: usize = 64;
 const MAX_CODE: usize = 64;
 const MAX_ERROR_TEXT: usize = 1000;
+/// The methods only the program sends ([`Request::is_program_method`]).
+pub const PROGRAM_METHODS: [&str; 5] = ["start", "stop", "tick", "files_changed", "event"];
 
 /// One call into a plugin.
 #[derive(Debug, Clone, PartialEq)]
@@ -53,6 +55,12 @@ impl Request {
     /// Gremlin's last call before `gremlin_plugin_shutdown`: `stop`, no arguments.
     pub fn stop(id: u64) -> Request {
         Request::new(id, "stop", json!({}))
+    }
+
+    /// The program's own methods (`start`, `stop`, `tick`, `files_changed`, `event`): only the
+    /// program sends them; a plugin's window and `plugins.call` are refused (M5).
+    pub fn is_program_method(method: &str) -> bool {
+        PROGRAM_METHODS.contains(&method)
     }
 
     /// A method name is 1 to 64 of `a-z`, `0-9`, `_`.
