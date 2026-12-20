@@ -8,7 +8,6 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-use base64::Engine as _;
 use gremlin_core::clock::SystemClock;
 use gremlin_core::history::{
     Entry, FolderFiles, History, HistoryHost, KeptFiles, PLUGIN_FILE_KIND,
@@ -58,6 +57,13 @@ impl HostWorld for World {
     fn modes(&self) -> Value {
         json!({})
     }
+    fn devices(&self) -> Value {
+        json!([])
+    }
+    fn device_ids(&self, _guid: &str) -> Option<(u16, u16)> {
+        None
+    }
+    fn go_to_binding(&self, _json: &str) {}
     fn vjoy_devices(&self) -> Value {
         json!([])
     }

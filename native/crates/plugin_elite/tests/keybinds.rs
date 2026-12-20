@@ -62,7 +62,7 @@ fn ship(p: &mut Plugin, id: &str) -> Value {
 // Fails on the old code: there is no `import_keybinds` / `keybinds` method (unknown_method).
 #[test]
 fn an_import_is_kept_byte_for_byte_and_listed_beside_the_games_own() {
-    let (mut p, bindings, data, _) = started("kb_import", &STANDARD);
+    let (mut p, bindings, data) = started("kb_import", &STANDARD);
     // A BOM and CRLF line endings must survive the copy exactly.
     let mut bytes = b"\xEF\xBB\xBF".to_vec();
     bytes.extend(

@@ -16,7 +16,7 @@ pub enum Hive {
 }
 
 /// What the detector reads from the machine besides plain folders.
-pub trait Machine {
+pub trait Machine: Send + Sync {
     /// A registry string value; None when the key or value is absent.
     fn registry_string(&self, hive: Hive, key: &str, value: &str) -> Option<String>;
     /// An environment variable naming a folder (`ProgramData`, `LOCALAPPDATA`, `ProgramFiles`,

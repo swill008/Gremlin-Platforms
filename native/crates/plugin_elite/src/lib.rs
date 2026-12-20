@@ -16,7 +16,6 @@ pub mod control_text;
 pub mod dispatch;
 pub mod ffi;
 pub mod game_folder;
-pub mod game_folder;
 pub mod hardware;
 pub mod import;
 pub mod in_use;
