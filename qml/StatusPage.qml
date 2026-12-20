@@ -64,9 +64,12 @@ Item {
     readonly property DriversModel _homeDrivers: DriversModel {}
     Component.onCompleted: {
         _homeDrivers.reload()
-        _declareActions()
+        // Home loads while Main.qml is still being built, before the main window has
+        // its action owner (Main's own completion runs last): declare once it has.
+        Qt.callLater(_declareActions)
     }
     Component.onDestruction: {
+        _gone = true
         var main = Helpers.mainWindow()
         if (main)
             main.removePageActions("home")
@@ -108,10 +111,13 @@ Item {
         row.run()
         return {}
     }
+    property bool _gone: false
+    property bool _declared: false
     function _declareActions() {
         var main = Helpers.mainWindow()
-        if (!main)
+        if (_gone || _declared || !main || !String(main.actionOwner).length)
             return
+        _declared = true
         var rowArg = { name: "row", type: "choice", required: true,
                        about: "The card's shown name.", choices: _cardNames }
         function needCard(a) { return _cardNamed(a.row) !== null }

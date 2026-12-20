@@ -44,7 +44,7 @@ ApplicationWindow {
     }
     // Declared actions (13 S119-S125): this window's key is "modes".
     property string _actions: ""
-    function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    function _act(id, args) { return Menus.Commands.runOwn(_actions, id, args || {}) }
     function _modeNames() {
         var out = []
         for (var i = 0; i < _modesView.count; i++) {
@@ -70,13 +70,13 @@ ApplicationWindow {
         _textInput.visible = true
     }
     Component.onCompleted: {
-        _actions = Commands.openWindow(_root, "modes")
+        _actions = Menus.Commands.openWindow(_root, "modes")
         var rowArg = { name: "row", type: "string", required: true, about: "The mode's name.",
                        choices: function() { return _root._modeNames() } }
         var noMode = function(a) { return "No mode called " + a.row + "." }
         var editable = function(a) { return !_root._locked && _root._mode(a.row) !== "" }
         var whyEdit = function(a) { return _root._locked ? Style.stopToEdit : noMode(a) }
-        Commands.defineActions(_actions, [
+        Menus.Commands.defineActions(_actions, [
             // The mode's right-click menu (S124): Find uses… in the Search window.
             { id: "modes.findUses", text: "Find uses…", args: [rowArg],
               enabled: function(a) { return _root._mode(a.row) !== "" }, reason: noMode,
@@ -128,8 +128,8 @@ ApplicationWindow {
               run: function() { modeHierarchy.redo() } }
         ])
     }
-    Component.onDestruction: Commands.closeWindow(_actions)
-    onClosing: Commands.closeWindow(_actions)
+    Component.onDestruction: Menus.Commands.closeWindow(_actions)
+    onClosing: Menus.Commands.closeWindow(_actions)
 
 
     minimumWidth: Style.fitWidth(Style.dp(900), Screen)

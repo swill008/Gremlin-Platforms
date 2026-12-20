@@ -110,7 +110,7 @@ const NOT_RUN: &[(&str, &str)] = &[
         "starts the separate Input Tester program, which is not a window of this one",
     ),
     (
-        "tools.options.startup-macros",
+        "tools.options.startupMacros",
         "opens the Options window on one page; tools.options opens the window",
     ),
     (

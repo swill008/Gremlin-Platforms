@@ -103,7 +103,7 @@ def test_reset_layout_asks_unless_confirmed(
     asked = run(ui, title, "deviceMap.layout.reset")
     assert asked["ran"] is True
     assert asked["asked"] == "Reset the layout?"
-    run(ui, title, "message.no")
+    run(ui, title, "message.cancel")
     done = run(ui, title, "deviceMap.layout.reset", confirm=True)
     assert done["ran"] is True
     assert "asked" not in done

@@ -132,7 +132,18 @@ class Ui:
 
     def call(self, name: str, /, **args: Any) -> Any:  # noqa: ANN401
         """A control API call; a call the program lacks fails the test."""
-        return need(self.program, name, **args)
+        if name != "action.list":
+            return need(self.program, name, **args)
+        # 13 S119: a window that is still opening answers not_ready; ask again,
+        # a bounded number of times.
+        deadline = time.monotonic() + WAIT_S
+        while True:
+            try:
+                return need(self.program, name, **args)
+            except ctl.CallError as e:
+                if e.code != "not_ready" or time.monotonic() > deadline:
+                    raise
+                time.sleep(POLL_S)
 
     def titles(self) -> list[str]:
         return [w["title"] for w in self.call("window.list")]

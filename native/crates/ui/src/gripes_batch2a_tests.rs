@@ -89,7 +89,7 @@ fn a_working_save_opens_no_saved_box() {
 fn the_palette_opens_the_options_page_its_words_belong_to() {
     let commands = src(include_str!("../../../../qml/main_commands.js"));
     for (id, page) in [
-        ("tools.options.startup-macros", "startup-macros"),
+        ("tools.options.startupMacros", "startup-macros"),
         ("tools.options.vjoy", "vjoy"),
         ("tools.options.scripts", "scripts"),
     ] {

@@ -131,7 +131,7 @@ function commandList() {
           run: function() { openTool("DialogOptions.qml") } },
         // One row per page of "This profile", so the words of a page open that
         // page, not General (88).
-        { id: "tools.options.startup-macros", text: "Options › Startup and macros", group: "Tools",
+        { id: "tools.options.startupMacros", text: "Options › Startup and macros", group: "Tools",
           keywords: "settings profile macro startup mode delay",
           run: function() { openOptionsPage("startup-macros") } },
         { id: "tools.options.vjoy", text: "Options › vJoy", group: "Tools",

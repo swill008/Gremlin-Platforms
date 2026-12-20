@@ -39,7 +39,7 @@ ApplicationWindow {
 
     // Declared actions (13 S119-S125): this window's key is "autoMapping".
     property string _actions: ""
-    function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    function _act(id, args) { return Menus.Commands.runOwn(_actions, id, args || {}) }
     // The module tick box (a delegate) a name or slug names, or null.
     function _box(list, row) {
         var n = String(row || "").toLowerCase()
@@ -96,13 +96,13 @@ ApplicationWindow {
         })
     }
     function _declare() {
-        _actions = Commands.openWindow(_mapper, "autoMapping")
+        _actions = Menus.Commands.openWindow(_mapper, "autoMapping")
         var onArg = function(about) { return { name: "on", type: "bool", required: true, about: about } }
         var rowArg = function(list) {
             return { name: "row", type: "string", required: true, about: "The module's shown name or slug.",
                      choices: function() { return _mapper._boxNames(list) } }
         }
-        Commands.defineActions(_actions, [
+        Menus.Commands.defineActions(_actions, [
             { id: "autoMapping.input", text: "Tick an input module",
               args: [rowArg(_inputList), onArg("True to tick the module.")],
               enabled: function(a) { return !!_mapper._box(_inputList, a.row) },
@@ -136,8 +136,8 @@ ApplicationWindow {
         ])
     }
     Component.onCompleted: _declare()
-    Component.onDestruction: Commands.closeWindow(_actions)
-    onClosing: Commands.closeWindow(_actions)
+    Component.onDestruction: Menus.Commands.closeWindow(_actions)
+    onClosing: Menus.Commands.closeWindow(_actions)
 
     Shortcut { sequence: "Esc"; enabled: !_mapper._question; onActivated: {} }
     Shortcut { sequence: "Return"; enabled: !_mapper._question; onActivated: {} }

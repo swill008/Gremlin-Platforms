@@ -137,7 +137,7 @@ def test_a_destructive_action_asks_then_runs_with_confirm(
         time.sleep(POLL_S)
     assert "message" in kinds, kinds
     # Answer No through the box's own action (S123), nothing is cleared.
-    no = ui.call("action.run", window=HISTORY, action="message.no")
+    no = ui.call("action.run", window=HISTORY, action="message.cancel")
     assert no["ran"] is True, no
     assert "message" not in [p.get("popupKind") for p in ui.popups()]
     # With confirm: true the question is answered Yes and the log says so.
@@ -215,13 +215,13 @@ def test_popups_carry_their_kind(program: Program, ui: Ui) -> None:
 
 
 def test_a_named_item_with_no_text_is_listed(program: Program, ui: Ui) -> None:
-    # S115: the Device Mapping Editor's mode badge box is named and empty
-    # while no mode shows; a named, empty text is a row with text "".
-    ui.call("window.open", id="tools.deviceMappingEditor")
-    ui.idle()
-    title = next(t for t in ui.titles() if t.startswith("Device Mapping Editor"))
-    items = ui.read(title)
-    empty = [i for i in items if i.get("name") and i.get("text") == ""]
-    assert empty, "no named item with empty text is listed"
-    ui.close(title)
-    ui.wait_for(title, gone=True)
+    # S115: an item with an objectName is a row whether or not it shows text.
+    # Home's empty area (`homeEmptyArea`) is named and has no text; no window
+    # of this empty test home has a named empty text label (the vJoy Viewer's
+    # mode badge shows only with vJoy devices), so the guard on named empty
+    # texts stays with `rs:ui::window_plumbing` and this checks the live row.
+    main = ch.main_title(program)
+    items = ui.read(main)
+    empty = [i for i in items if i.get("name") == "homeEmptyArea"]
+    assert empty, "the named item with no text is not listed"
+    assert empty[0].get("text") == "", empty[0]
