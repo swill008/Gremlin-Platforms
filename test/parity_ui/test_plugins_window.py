@@ -308,8 +308,9 @@ def test_the_plugins_window_lists_the_example_plugin_off(rig: Rig) -> None:
         lambda i: (named(i, "pluginName") or {}).get("text") == EXAMPLE,
         "the example's details",
     )
-    assert has_text(
-        details, "Offer three keyboard shortcuts (Select All, Copy, Paste) as commands."
+    # The card shows the plugin's lines together in one text.
+    assert "Offer three keyboard shortcuts (Select All, Copy, Paste) as commands." in (
+        (named(details, "pluginCan") or {}).get("text") or ""
     )
     assert (named(details, "libraryButton_on") or {}).get("text") == "Enable"
     # Off: nothing is loaded and no menu item is made (S3).
@@ -470,11 +471,17 @@ def pick_command(rig: Rig) -> None:
     )
 
 
+def press_popup_open(items: list[Item]) -> bool:
+    """The press popup is shown: its items carry the popup's objectName in
+    `popup` (a Popup has no item of its own with that name)."""
+    return any(x.get("popup") == "elitePressPopup" for x in items)
+
+
 def press_control(rig: Rig) -> None:
     rig.ui.press(ELITE_WINDOW, "elitePressControl")
     rig.wait(
         ELITE_WINDOW,
-        lambda i: named(i, "elitePressPopup") is not None,
+        lambda i: press_popup_open(i),
         "the press popup",
     )
     press_stick_button(rig, MAPPED_BUTTON)
@@ -723,7 +730,7 @@ def test_press_to_bind_control_opens_a_popup_that_esc_closes(rig: Rig) -> None:
     items = rig.wait(
         ELITE_WINDOW,
         lambda i: (
-            named(i, "elitePressPopup") is not None and has_text(i, "Esc to cancel")
+            press_popup_open(i) and has_text(i, "Esc to cancel")
         ),
         "the press popup",
     )
@@ -769,3 +776,4 @@ def test_a_call_over_its_limit_marks_the_plugin_not_answering(rig: Rig) -> None:
     # The program still answers, and the other plugin is untouched.
     assert rig.program.call("state") is not None
     assert row_state(rig, "example") == "On"
+
