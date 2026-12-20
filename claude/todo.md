@@ -9,9 +9,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 14 |
 | PARTLY | 3 |
 | HANDS-ON | 2 |
-| PLANNED | 11 |
+| PLANNED | 12 |
 | PARKED | 10 |
-| Total | 40 |
+| Total | 41 |
 
 ## Open concerns
 
@@ -140,6 +140,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 205. PLANNED (checked 2026-12-19) **PROGRAM-PLUGINS** Step 1, step 2, Rebind in Elite and gripe lists 1 and 2 built 2026-12-19 on branch plugins/base; gripe lists 1 and 2 were installed on the user's PC (18:43 and 20:12). The same night the control API batch 1 (S58-S84, 13-control-api) and batch 2 (S85-S113) were built and merged on plugins/base, with the program.exit, test-mode animation, wait.idle, test.restore and Plugins window size fixes; final build installed 2026-12-19 21:51 after a clean run: Rust all pass, window suite 261 passed, Python 1,943 passed (not merged into rust-port, not pushed; next: the user's in-game test PLG-INGAME, then the merge). New feature (New features batch): plugins for other programs, one per application (such as DCS, Star Citizen and Elite Dangerous), that read the program's keybind files, so its commands can be picked and mapped to our controls.
     Step 1 built 2026-12-19 on the user's go ("approve as recommended"): the plugin system, the Plugins window and menu, the Elite Dangerous: Commands window, Map to vJoy hat direction and half axis from a button (05 S185, S186), the guide and the example. Spec: claude/program-map/15-plugins.md (S1-S21 built; S22-S27 step 2, not built). Elite command table made from EliteIntel's catalogue 2026-12-19 (PLG-CATALOGUE closed). Plugins are enabled / disabled, not turned on / off (D-PLUGINS-ENABLE-WORD, 2026-12-19). Open: the in-game checks with the user (PLG-INGAME), the user trying it, then merge into rust-port; the other open gaps are in page 15 section 10. Where it stands: claude/plans/handover-2026-12-19-program-plugins.md.
     Kept: the user's idea, 2026-12-19 ("Program plugin support - we can take in other programs keybinds and then map our controls by reading their keybind files. the plugins would be one per application, such as: DCS, Star Citizen and Elite Dangerous."); designed 2026-12-19 ("lets save that a feature we will implement"); to be built only on the user's word ("dont start the actual build until I approve it").
+
+211. PLANNED (checked 2026-12-20) **AUDIT-FIXES** The code audit's fixes on plugins/base (D-AUDIT-FIXES): H1-H4, M1-M19, the low items, the spec drift (13 S7, S10, S59-S65, S68-S73, S83, S88-S113; 15 S3-S41) and the Device Library Overview tab label cut off ("Overvi...", 10 S78). Spec and Help written 2026-12-20 on branch fx/docs; code agents HOST, APICORE, DATA, INFO, TESTWIN, ELITE, QML, CTL and PIPE on branches fx/*; the lead merges them, builds once and adds the test names to the map's sections 11. Plan: claude/plans/2026-12-20-audit-fixes/ (CONTRACT.md, RECOMMENDATIONS.md).
+    Kept: the user's choice, 2026-12-20 07:05 ("all as recommended and lets add the overview tab being cut of as a fix"); closes when the batch is built, tested and installed.
 
 ## Parked (the user's choice)
 
