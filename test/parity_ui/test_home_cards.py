@@ -120,6 +120,7 @@ def answer_load_notice(program: Program) -> None:
     while time.monotonic() < deadline:
         if any(
             i.get("popup")
+            and i.get("popupKind") == "message"
             and i.get("text") == "Test Stick: 1 binding output not found."
             for i in program.call("window.read", window=main, details=True)["items"]
         ):
