@@ -109,6 +109,29 @@ def _plug_all(program: Program) -> dict[str, tuple[str, str]]:
     return found
 
 
+# His four vJoys, as in his devices.json (id:axes:buttons:hats; 13 S114).
+VJOYS_ENV = "1:8:128:1,2:8:52:1,3:8:53:1,4:8:66:1"
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
+    """This file's program only: started with his four vJoys (the other files keep
+    the default rig)."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("GREMLIN_TEST_VJOYS", VJOYS_ENV)
+        started = Program(tmp_path_factory.mktemp("complaint-home"))
+        try:
+            try:
+                started.start()
+            except AnotherCopyOpen as e:
+                pytest.skip(str(e))
+            yield started
+        finally:
+            if started.client is not None:
+                exit_program(started)
+            started.stop()
+
+
 @pytest.fixture(scope="module")
 def rig(program: Program) -> Iterator[Rig]:
     """His sticks plugged in, his module files copied in (sticks bound to the plugged ids,
@@ -144,6 +167,7 @@ def rig(program: Program) -> Iterator[Rig]:
     if made.vjoys_present:
         program.call("profile.load", path=str(made.profile))
         program.call("run.start")
+        program.call("modes.switch", mode="Run", wait=True)
     yield made
 
 
@@ -158,7 +182,12 @@ def needs_vjoys(rig: Rig) -> Rig:
 
 
 @pytest.fixture
-def ui_clean(ui: Ui) -> Iterator[Ui]:
+def ui_clean(ui: Ui, rig: Rig) -> Iterator[Ui]:
+    # An Output View left open by the test before replaces Home: go back to it.
+    main = ch.main_title(rig.program)
+    if ui.find(main, "outputAppearanceButton"):
+        ui.call("command.run", id="view.home")
+        ui.wait_for(main, item="statusCard")
     yield ui
     ui.close_all()
 
@@ -210,6 +239,8 @@ def _chips(items: list[Item]) -> list[tuple[str, str]]:
 
 
 def _open_viewer(ui: Ui) -> None:
+    # The profile starts in "Last Active": always begin from Run.
+    ui.program.call("modes.switch", mode="Run", wait=True)
     ui.open("tools.vjoyViewer", VIEWER)
     ui.wait_for(VIEWER, item="vjoyViewerChip")
 
@@ -284,7 +315,7 @@ def test_a_change_mode_chip_names_the_target_mode_and_hats_have_a_row(
     target = _held_mode(rig, "EVO R")
     assert target in {r for _, r in _chips(card)}, _chips(card)
     assert any(i.get("text") == "Mapped hats" for i in card), texts(card)
-    assert any(i.get("name") == "vjoyViewerHatRow" for i in card)
+    assert any(i.get("name") == "vjoyViewerHatOutput" for i in card)
 
 
 # 2. the Output View ------------------------------------------------------------------------
@@ -293,6 +324,9 @@ def test_a_change_mode_chip_names_the_target_mode_and_hats_have_a_row(
 def _open_output_view(ui: Ui, program: Program, name: str) -> str:
     """The card's own "Output View" link (a click on the card's picture opens nothing)."""
     main = ch.main_title(program)
+    # Tall enough that every card is on screen (the click needs it on screen).
+    ui.call("window.resize", window=main, width=1600, height=2600)
+    ui.idle()
     card = ch.wait_card(ui, program, name)
     link = next(
         i
@@ -303,6 +337,7 @@ def _open_output_view(ui: Ui, program: Program, name: str) -> str:
         and card["y"] <= i["y"] < card["y"] + card["height"]
     )
     wt.click(ui, main, ph.centre(link))
+    ui.wait_for(main, item="outputAppearanceButton")
     return main
 
 
