@@ -19,6 +19,8 @@ Run by hand (it waits for an MCP client on stdin):
 
 ## Tools
 
+The full reference for every call (arguments with types and limits, answers, examples, spec lines) is `claude/control-api-reference.md`, made from the program's own `help` list by `tools/control_api_reference.py`.
+
 One tool per API call (127 tools, counted by `@_tool` in `server.py`). Each returns the call's result as JSON text.
 
 | Tool | API call | Arguments |
@@ -166,4 +168,4 @@ every call that needs `confirm: true`); the guard
 `native/crates/app/tests/control_api_guard.rs` fails when one is missing. A
 call without its own tool is still reachable as `gremlin-ctl call <name>
 [json]`. Argument names follow the calls' own CallSpecs; the batch 2 rows were
-were rechecked against the real CallSpecs at the merge (2026-12-19).
+rechecked against the real CallSpecs at the merge (2026-12-19).

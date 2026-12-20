@@ -35,7 +35,9 @@ section 12; where they disagree, the decision wins). The plan is
    points, 5 talks to, 10 known gaps, 11 tests, the README counts) before its
    commit; each agent adds its own entries. `test/unit/test_program_map_covers_files.py`
    fails when a program file isn't on the map. Before every release, do a full
-   map check (counts, gaps, anything stale) as part of the release steps.
+   map check (counts, gaps, anything stale) as part of the release steps,
+   and refresh the control API reference
+   (`python tools/control_api_reference.py --refresh`, then its guard test).
 7. Pass this section on to any agent you start.
 
 ## Unreleased program: no legacy compatibility by default (required, user 2026-10-10)

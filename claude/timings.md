@@ -2960,3 +2960,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-19 | Full Rust run (fmt, clippy x2, all tests) on both batches | test run | ~10 min | 4-9 min | 21:08-21:17, 21:22-21:26 |
 | 2026-12-19 | Full window suite (plg-w2.sh test/parity_ui), 260+ tests | test run | ~15 min | 7.5-9.5 min | 20:36-20:46+, 21:27-21:35 |
 | 2026-12-19 | Installer (plg-inst.sh) | package | ~1 min | ~1 min | 21:35-21:36 |
+| 2026-12-20 | Control API reference: generator from `help` (test mode, 149 calls), reference, guard test (6), links in README, page 13, MCP README, CLAUDE.md release step (lead) | docs + tool + test | 3-8 min per agent, ~10 min with guard (timings.md: agent fix / feature / docs) | ~25 min (interleaved with the hang check) | 06:05-06:30 |

@@ -19,6 +19,8 @@ This is the single list of the program's documents. When a document is added, li
 | `claude/program-map/` | The approved spec, one page per subsystem (section 8 statements and section 12 decisions). Its own `claude/program-map/README.md` lists the pages and counts. |
 | `claude/decisions.md` | The record of every decision the user has made about how the program should behave. |
 | `claude/glossary.md` | The words used on screen. UI text follows it. |
+| `claude/control-api-reference.md` | The control API reference: every call (gremlin-ctl and MCP) with its arguments, answer, example and spec lines. Made by `tools/control_api_reference.py` from the program's own `help` list, saved in `claude/control-api-help.json`; never edited by hand. `test/unit/test_control_api_reference.py` fails when it is stale. Refreshed before every release. |
+| `claude/control-api-help.json` | The program's `help` list (test mode, so the `test.*` calls too) that the control API reference is made from. |
 
 ## Living records
 

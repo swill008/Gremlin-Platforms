@@ -1,0 +1,3650 @@
+[
+ {
+  "args": {
+   "details": {
+    "choices": null,
+    "help": "Each type's settings.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "input": {
+    "choices": null,
+    "help": "Only types for button, axis, hat or key.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "actions.types",
+  "summary": "The action types, the inputs each works on, and (details) their settings."
+ },
+ {
+  "args": {
+   "calls": {
+    "choices": null,
+    "help": "The calls, each {\"call\": name, \"args\": {...}}.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "list"
+   },
+   "stop_on_error": {
+    "choices": null,
+    "help": "true: the calls after the first error don't run.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "api.batch",
+  "summary": "Runs up to 50 calls in order with no other caller in between {calls: [{call, args}], stop_on_error?}: results, failed_at."
+ },
+ {
+  "args": {
+   "action": {
+    "choices": null,
+    "help": "{type: <tag from actions.types>, settings: {name: value}}; Map to Keyboard takes settings.keys [{scan, extended}].",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "object"
+   },
+   "behavior": {
+    "choices": null,
+    "help": "button: an axis works as a button.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "device": {
+    "choices": null,
+    "help": "The device's id.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "input": {
+    "choices": null,
+    "help": "{type: button|axis|hat|key, id, direction?}; a hat direction works as a button.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "object"
+   },
+   "mode": {
+    "choices": null,
+    "help": "The mode (default: the one shown, else the first).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "note": {
+    "choices": null,
+    "help": "The binding's Note.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "replace": {
+    "choices": null,
+    "help": "The input's other bindings go.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "bindings.add",
+  "summary": "Adds a binding with one action {device, input, action: {type, settings}}; Undo takes it back."
+ },
+ {
+  "args": {
+   "id": {
+    "choices": null,
+    "help": "The binding's or an action's id.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "bindings.get",
+  "summary": "One binding {id} (its root action's id, or any action's in it), with its actions' settings."
+ },
+ {
+  "args": {
+   "device": {
+    "choices": null,
+    "help": "A device id.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "input": {
+    "choices": null,
+    "help": "{type: button|axis|hat|key, id}.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "limit": {
+    "choices": null,
+    "help": "At most this many (default 200).",
+    "max": null,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "mode": {
+    "choices": null,
+    "help": "A mode's name.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "offset": {
+    "choices": null,
+    "help": "Skip this many.",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "bindings.list",
+  "summary": "The open profile's bindings, filtered."
+ },
+ {
+  "args": {
+   "id": {
+    "choices": null,
+    "help": "The binding's or the action's id.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "parent": {
+    "choices": null,
+    "help": "For an action: its parent action's id.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "selector": {
+    "choices": null,
+    "help": "For an action: the parent's list (default actions).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "to": {
+    "choices": null,
+    "help": "The new place, from 0.",
+    "max": null,
+    "min": 0,
+    "required": true,
+    "type": "int"
+   }
+  },
+  "name": "bindings.move",
+  "summary": "Moves a binding to place {to} in its input, or an action {id, parent} inside its parent."
+ },
+ {
+  "args": {
+   "id": {
+    "choices": null,
+    "help": "The binding's id.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "bindings.remove",
+  "summary": "Removes a binding {id}; Undo puts it back."
+ },
+ {
+  "args": {
+   "id": {
+    "choices": null,
+    "help": "The action's id (a binding's id for its Note).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "note": {
+    "choices": null,
+    "help": "The binding's Note.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "settings": {
+    "choices": null,
+    "help": "{name: value}, names from bindings.get.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   }
+  },
+  "name": "bindings.set",
+  "summary": "Changes an action's settings {id, settings} or a binding's Note; Undo takes it back."
+ },
+ {
+  "args": {
+   "axis": {
+    "choices": null,
+    "help": "Only this axis.",
+    "max": null,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "device": {
+    "choices": null,
+    "help": "The stick's name, folder or id.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "calibration.get",
+  "summary": "A connected stick's axes with their saved curve (low, centre, high), whether one is saved, and any curve staged by calibration.set {device, axis?}."
+ },
+ {
+  "args": {
+   "axis": {
+    "choices": null,
+    "help": "Only this axis (default: every staged one).",
+    "max": null,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "device": {
+    "choices": null,
+    "help": "The stick's name, folder or id.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "calibration.save",
+  "summary": "Writes the staged curves of a stick in one save (one History entry) and applies them at once {device, axis?}."
+ },
+ {
+  "args": {
+   "axis": {
+    "choices": null,
+    "help": "The axis number.",
+    "max": null,
+    "min": 1,
+    "required": true,
+    "type": "int"
+   },
+   "center_high": {
+    "choices": null,
+    "help": "The centre's high edge (default: halfway).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "int"
+   },
+   "center_low": {
+    "choices": null,
+    "help": "The centre's low edge (default: halfway).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "int"
+   },
+   "device": {
+    "choices": null,
+    "help": "The stick's name, folder or id.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "high": {
+    "choices": null,
+    "help": "The highest raw value.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "int"
+   },
+   "low": {
+    "choices": null,
+    "help": "The lowest raw value.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "int"
+   },
+   "save": {
+    "choices": null,
+    "help": "true: write it now.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "with_center": {
+    "choices": null,
+    "help": "false: the curve has no centre (default true).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "calibration.set",
+  "summary": "Stages one axis's curve {device, axis, low, high, center_low?, center_high?, with_center?, save?}; a curve the Calibration window would refuse is refused. save: true also writes it (one History entry)."
+ },
+ {
+  "args": {
+   "check": {
+    "choices": null,
+    "help": "{device, type: axis|button|hat|key, id}: is this input claimed?",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "device": {
+    "choices": null,
+    "help": "Only this device (name, folder or id).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "kind": {
+    "choices": [
+     "input",
+     "output",
+     "all"
+    ],
+    "help": "input, output or all (default).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "claims.list",
+  "summary": "What the module files claim {device?, kind?, check?}: the inputs each stick passes on, the outputs with the vJoy driver's limits, Xbox (a pass-through, no claims) and, with check, whether one input is claimed and why."
+ },
+ {
+  "args": {
+   "id": {
+    "choices": null,
+    "help": "The menu command id, from 'commands'.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "command.run",
+  "summary": "Runs a main window menu command by its id, as the menus do."
+ },
+ {
+  "args": {},
+  "name": "commands",
+  "summary": "The main window's menu commands: id, text and group."
+ },
+ {
+  "args": {
+   "author": {
+    "choices": null,
+    "help": "Written in the file.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "device": {
+    "choices": null,
+    "help": "The device's shown name, or its id.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "modes": {
+    "choices": null,
+    "help": "Only these modes' bindings (all if not given).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "note": {
+    "choices": null,
+    "help": "Written in the file.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "overwrite": {
+    "choices": null,
+    "help": "Replace the file if it is there.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "path": {
+    "choices": null,
+    "help": "The file's full path (.gmap is added); never inside the module folder.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "peek": {
+    "choices": null,
+    "help": "Only measure: bytes, size text, modes. Writes nothing.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "status": {
+    "choices": null,
+    "help": "Read a running export: running and its result.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "device.export",
+  "summary": "Writes a device file (.gmap) {device, path, modes?, author?, note?, overwrite?, peek?, status?}. The file holds the device's setup, map, calibration and the profile's bindings for it; keys, addresses and sounds are cleaned out as in the window. Refused with busy while the Export Device window is open; peek: true only measures; status: true reads a running export's result."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true: import. Without it only the plan is answered.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "device": {
+    "choices": null,
+    "help": "The target device's shown name.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "path": {
+    "choices": null,
+    "help": "The .gmap file's full path.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "selection": {
+    "choices": null,
+    "help": "{items, outputs, createLogical, targetGuid, links}: which pieces to take (every piece if not given).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "target": {
+    "choices": null,
+    "help": "new (a separate device), or the target device's id.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "device.import",
+  "summary": "Reads a device file {path, device?, target?, selection?, confirm?}. A preview (the plan) unless confirm: true; it can replace a device's setup, maps, appearance and calibration and add bindings and modes to the open profile. Refused while a profile runs. `undo` with scope pack takes it back; a later import replaces that undo."
+ },
+ {
+  "args": {},
+  "name": "devices",
+  "summary": "Devices, plugged in or not."
+ },
+ {
+  "args": {
+   "device": {
+    "choices": null,
+    "help": "Only this device (name, shown name or id).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "devices.info",
+  "summary": "The devices the program lists, as Device Information shows them {device?}: shown name, ids, axes, buttons, hats, vJoy number, twin name and notes."
+ },
+ {
+  "args": {
+   "settle": {
+    "choices": null,
+    "help": "true: also wait until the input thread has handled it.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "devices.rescan",
+  "summary": "Reads the device list again at once, as the hot-plug update does after a device is plugged or unplugged {settle?}. Changes nothing on the PC."
+ },
+ {
+  "args": {
+   "devices": {
+    "choices": null,
+    "help": "List vJoy's devices (true if not given).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "drivers.status",
+  "summary": "vJoy, ViGEmBus and HidHide: installed, version, state {devices?}; read only."
+ },
+ {
+  "args": {
+   "after": {
+    "choices": null,
+    "help": "A marker: the next an earlier answer gave (0 or none: from the oldest kept).",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   },
+   "kinds": {
+    "choices": null,
+    "help": "Only these kinds (e.g. [\"profileChanged\"]).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "limit": {
+    "choices": null,
+    "help": "The most events in the answer (500 if not given).",
+    "max": 5000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "events.tail",
+  "summary": "What happened in the program (notices such as profileChanged, modesChanged, log marks) since a marker {after?, kinds?, limit?}: events, next, first."
+ },
+ {
+  "args": {
+   "check": {
+    "choices": [
+     "notFound",
+     "usedTwice",
+     "noBindings",
+     "notPlugged",
+     "notLinked"
+    ],
+    "help": "Only this check.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "limit": {
+    "choices": null,
+    "help": "How many rows (200 if not given).",
+    "max": 1000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "health.list",
+  "summary": "The open profile's Health findings {check?, limit?}, with the plugins' notices as their own part."
+ },
+ {
+  "args": {},
+  "name": "hello",
+  "summary": "The API and program versions."
+ },
+ {
+  "args": {},
+  "name": "help",
+  "summary": "Every call with its arguments."
+ },
+ {
+  "args": {
+   "html": {
+    "choices": null,
+    "help": "Answer the HTML body, not the plain text.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "topic": {
+    "choices": null,
+    "help": "A topic id (help.search lists them) or its exact title.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "help.get",
+  "summary": "One Help topic {topic, html?}: its text, or its HTML with html: true."
+ },
+ {
+  "args": {
+   "chapter": {
+    "choices": null,
+    "help": "Only this chapter (its id or title).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "limit": {
+    "choices": null,
+    "help": "How many topics (20 if not given).",
+    "max": 200,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "text": {
+    "choices": null,
+    "help": "The words to find, as typed in the Help window's search.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "help.search",
+  "summary": "Searches the Help book {text, chapter?, limit?}: topics holding every typed word."
+ },
+ {
+  "args": {
+   "devices": {
+    "choices": null,
+    "help": "true: also list the HID devices and whether each is hidden.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "hidhide.state",
+  "summary": "What HidHide holds now and what the program saved {devices?}: the cloak, the list mode, the programs, the hidden devices; in_use when another program holds the driver. Read only."
+ },
+ {
+  "args": {
+   "area": {
+    "choices": [
+     "profile",
+     "modules",
+     "device-mapping-editor",
+     "settings",
+     "history"
+    ],
+    "help": "Only this area.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "limit": {
+    "choices": null,
+    "help": "How many entries (50 if not given).",
+    "max": 500,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "offset": {
+    "choices": null,
+    "help": "Entries to skip.",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   },
+   "since": {
+    "choices": null,
+    "help": "Only entries at or after this Unix time.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "float"
+   }
+  },
+  "name": "history.list",
+  "summary": "History's entries, newest first {area?, limit?, offset?, since?}."
+ },
+ {
+  "args": {
+   "discard": {
+    "choices": null,
+    "help": "Allow replacing an input of the open profile that has unsaved changes.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "id": {
+    "choices": null,
+    "help": "The entry's id, from history.list.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "outside_ok": {
+    "choices": null,
+    "help": "Allow writing a profile copy outside the profile folders.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "which": {
+    "choices": [
+     "before",
+     "after"
+    ],
+    "help": "before (default) or after.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "history.restore",
+  "summary": "Puts back one History entry's version {id, which?, outside_ok?, discard?}; settings entries that include the control switch are refused."
+ },
+ {
+  "args": {
+   "device": {
+    "choices": null,
+    "help": "The device's id or shown name.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "id": {
+    "choices": null,
+    "help": "The input's number.",
+    "max": 255,
+    "min": 1,
+    "required": true,
+    "type": "int"
+   },
+   "kind": {
+    "choices": [
+     "axis",
+     "button",
+     "hat"
+    ],
+    "help": "axis, button or hat.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "value": {
+    "choices": null,
+    "help": "axis: -1 to 1; button: true or false; hat: [x, y] (-1, 0, 1).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "any"
+   }
+  },
+  "name": "input.simulate",
+  "summary": "Only while a Run is on: a made-up input from a plugged-in device, run through the bindings as if the device sent it (never reaches the device). A press stays until its release is simulated."
+ },
+ {
+  "args": {
+   "device": {
+    "choices": null,
+    "help": "The device's id or shown name.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "inputs.read",
+  "summary": "A device's current input values as the program reads them (axes, buttons down, hats off centre, switched buttons); an input its module does not claim reads neutral."
+ },
+ {
+  "args": {
+   "choices": {
+    "choices": null,
+    "help": "The window's choices.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "confirm": {
+    "choices": null,
+    "help": "Must be true.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "bool"
+   },
+   "edits": {
+    "choices": [
+     "new",
+     "replace",
+     "drop"
+    ],
+    "help": "What to do with the stick's edits: new, replace or drop.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "key": {
+    "choices": null,
+    "help": "The configuration's key.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "library.apply",
+  "summary": "Makes a Library configuration active {key, confirm, edits?, choices?}; needs confirm: true. Library Undo puts it back."
+ },
+ {
+  "args": {
+   "choices": {
+    "choices": null,
+    "help": "The window's choices.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "confirm": {
+    "choices": null,
+    "help": "true: do it. Without it only the plan is answered.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "modes": {
+    "choices": null,
+    "help": "Modes to copy bindings of.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "parts": {
+    "choices": null,
+    "help": "setup, device_map, appearance, calibration, bindings (all if not given).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "preview": {
+    "choices": null,
+    "help": "true: only the plan, even with confirm.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "profiles": {
+    "choices": null,
+    "help": "Saved profiles whose bindings change too (paths).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "source": {
+    "choices": null,
+    "help": "The source configuration's key.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "target": {
+    "choices": null,
+    "help": "The target device's key.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "library.copy",
+  "summary": "Copies parts of one configuration onto a device {source, target, parts?, profiles?, modes?, choices?, confirm?}. A preview unless confirm: true; refused while a profile runs; the Library's Undo (scope library) puts it back."
+ },
+ {
+  "args": {
+   "choices": {
+    "choices": null,
+    "help": "For plan: the window's choices.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "key": {
+    "choices": null,
+    "help": "A configuration or device key, from library.list.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "part": {
+    "choices": [
+     "contents",
+     "edited",
+     "inputs",
+     "plan"
+    ],
+    "help": "contents (default), edited, inputs or plan.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "library.get",
+  "summary": "One Library configuration or device {key, part?, choices?}: contents, edited, inputs or the plan of Make Active."
+ },
+ {
+  "args": {
+   "search": {
+    "choices": null,
+    "help": "Only devices that match this text.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "library.list",
+  "summary": "The Device Library's devices and configurations {search?}."
+ },
+ {
+  "args": {
+   "description": {
+    "choices": null,
+    "help": "A note.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "device": {
+    "choices": null,
+    "help": "The device's key, from library.list.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "keep": {
+    "choices": null,
+    "help": "Keep the autosaved configuration `key` as your own.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "key": {
+    "choices": null,
+    "help": "With keep: the autosaved configuration's key.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "name": {
+    "choices": null,
+    "help": "The configuration's name (cut at 40 characters).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "profile": {
+    "choices": null,
+    "help": "open (default): keep the open profile's bindings; none: no bindings; or a saved profile's path.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "library.save",
+  "summary": "Saves a stick's configuration to the Library {device, name?, description?, profile?} or keeps an autosaved one {keep: true, key, name?, description?}. Adds data only; it has no Undo (delete it in the Library window)."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true: do it. Without it only the plan is answered.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "first": {
+    "choices": null,
+    "help": "A device's key.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "parts": {
+    "choices": null,
+    "help": "setup, device_map, appearance, calibration, bindings (all if not given).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "preview": {
+    "choices": null,
+    "help": "true: only the plan, even with confirm.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "profiles": {
+    "choices": null,
+    "help": "Saved profiles whose bindings change too (paths).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "second": {
+    "choices": null,
+    "help": "The other device's key.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "library.swap",
+  "summary": "Swaps parts between two devices {first, second, parts?, profiles?, confirm?}. A preview unless confirm: true; refused while a profile runs; the Library's Undo (scope library) puts it back."
+ },
+ {
+  "args": {
+   "lines": {
+    "choices": null,
+    "help": "How many lines (50 if not given).",
+    "max": 2000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "which": {
+    "choices": [
+     "system",
+     "trace",
+     "errors"
+    ],
+    "help": "The system or trace log, or errors.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "log",
+  "summary": "The last lines of a log {which, lines}; which: \"errors\" gives the system log's error lines and Qt's last messages (QML warnings and errors)."
+ },
+ {
+  "args": {
+   "text": {
+    "choices": null,
+    "help": "Words for the marker line.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "log.mark",
+  "summary": "Writes a marker line in the system log {text?}; mark is the marker log.since takes."
+ },
+ {
+  "args": {
+   "after": {
+    "choices": null,
+    "help": "A marker: log.mark's mark or an earlier answer's next.",
+    "max": null,
+    "min": 0,
+    "required": true,
+    "type": "int"
+   },
+   "contains": {
+    "choices": null,
+    "help": "Only the lines holding this text.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "lines": {
+    "choices": null,
+    "help": "The most lines read (2000 if not given).",
+    "max": 2000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "which": {
+    "choices": [
+     "system",
+     "trace"
+    ],
+    "help": "The system or trace log.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "log.since",
+  "summary": "The whole lines a log got after a marker {after, which?, contains?, lines?}: lines, next, rotated, more."
+ },
+ {
+  "args": {
+   "control": {
+    "choices": null,
+    "help": "One control's uid or label; none: every control.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "logical.read",
+  "summary": "The Logical Device's controls with their values now (axis a number, button true or false, hat [x, y]); read only."
+ },
+ {
+  "args": {
+   "menu": {
+    "choices": null,
+    "help": "a Menu's objectName: read it even when it is closed",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "window": {
+    "choices": null,
+    "help": "only this window (its shown title)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "menu.read",
+  "summary": "The open menus and their entries, or one QML Menu by its objectName {window?, menu?}."
+ },
+ {
+  "args": {
+   "name": {
+    "choices": null,
+    "help": "The new mode's name.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "parent": {
+    "choices": null,
+    "help": "The mode it goes under (default: the top).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "modes.add",
+  "summary": "Adds a mode {name, parent?}; Undo with scope modes takes it back (two steps with a parent)."
+ },
+ {
+  "args": {},
+  "name": "modes.list",
+  "summary": "The open profile's modes, the one shown and the Run's."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true to remove a mode that has bindings.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "mode": {
+    "choices": null,
+    "help": "The mode's name.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "modes.remove",
+  "summary": "Removes a mode {mode}; its bindings go with it (Undo with scope modes brings them back); needs confirm: true when it has bindings or is the Startup Mode."
+ },
+ {
+  "args": {
+   "mode": {
+    "choices": null,
+    "help": "The mode's name now.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "name": {
+    "choices": null,
+    "help": "Its new name.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "modes.rename",
+  "summary": "Renames a mode {mode, name}; Change Mode actions, scripts, the Startup Mode and the Run's mode follow."
+ },
+ {
+  "args": {
+   "mode": {
+    "choices": null,
+    "help": "The mode's name.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "modes.switch",
+  "summary": "Shows (and while running, switches the Run to) a mode {mode}."
+ },
+ {
+  "args": {
+   "claims": {
+    "choices": null,
+    "help": "{axes?, buttons?, hats?, keys?}: lists of numbers; a kind left out stays as it is.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "device": {
+    "choices": null,
+    "help": "The device's name, folder or id (modules.get lists them).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "mode": {
+    "choices": [
+     "replace",
+     "add",
+     "remove"
+    ],
+    "help": "replace (default): these lists are the claim; add; remove.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "names": {
+    "choices": null,
+    "help": "{\"axis:1\": \"Roll\"}: a name for a claimed input; \"\" clears it.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   }
+  },
+  "name": "module.set",
+  "summary": "Changes a device's claim and names in its module file, as Module Setup's Save does (one History entry) {device, claims?, mode?, names?}."
+ },
+ {
+  "args": {
+   "device": {
+    "choices": null,
+    "help": "A device's name, folder or id.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "modules.get",
+  "summary": "The module files {device?}: claims, names, the file path and last write, calibrated axes; damaged files are listed apart."
+ },
+ {
+  "args": {
+   "key": {
+    "choices": null,
+    "help": "The setting's key \"section/group/name\" (options.list lists them).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "option.get",
+  "summary": "Reads one Options setting {key}."
+ },
+ {
+  "args": {
+   "key": {
+    "choices": null,
+    "help": "The setting's key \"section/group/name\" (options.list lists them).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "value": {
+    "choices": null,
+    "help": "The new value.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "any"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "option.set",
+  "summary": "Changes an Options setting {key, value}."
+ },
+ {
+  "args": {
+   "include_hidden": {
+    "choices": null,
+    "help": "Also the settings Options does not show.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "section": {
+    "choices": null,
+    "help": "Only this Options section (its title) or settings section.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "options.changed",
+  "summary": "The settings whose value differs from the default {section?, include_hidden?}: key, value, default, exposed."
+ },
+ {
+  "args": {},
+  "name": "options.list",
+  "summary": "Lists every Options setting."
+ },
+ {
+  "args": {
+   "after": {
+    "choices": null,
+    "help": "A marker: the next an earlier answer gave.",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   },
+   "direction": {
+    "choices": [
+     "in",
+     "out"
+    ],
+    "help": "in or out.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "limit": {
+    "choices": null,
+    "help": "How many (200 if not given).",
+    "max": 200,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "osc.recent",
+  "summary": "OSC messages the Monitor kept {after?, limit?, direction?}: entries, next, first, listening."
+ },
+ {
+  "args": {
+   "address": {
+    "choices": null,
+    "help": "The address, starting with /.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "args": {
+    "choices": null,
+    "help": "Each {value, type?}; type auto, int, float, bool or text.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "target": {
+    "choices": null,
+    "help": "A target id, or reply.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "osc.send",
+  "summary": "Test mode: sends an OSC message the Send OSC action's way {target, address, args?}."
+ },
+ {
+  "args": {},
+  "name": "outputs.held",
+  "summary": "The keys and mouse buttons the Run holds down now."
+ },
+ {
+  "args": {
+   "after": {
+    "choices": null,
+    "help": "Only entries numbered after this (the last answer's next).",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   },
+   "clear": {
+    "choices": null,
+    "help": "Forget what is kept first.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "kinds": {
+    "choices": null,
+    "help": "Only these kinds: vjoy, xbox, keyboard, mouse.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "limit": {
+    "choices": null,
+    "help": "At most this many entries (default 200).",
+    "max": 500,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "outputs.recent",
+  "summary": "The program's recent outputs (vJoy, Xbox, keys, mouse), oldest first; keys by scan code only. The first call switches the ring on (enabled_now); read on with after."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true to go ahead.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "outputs.release_all",
+  "summary": "Lets go of every key and mouse button the Run holds down (what Stop does for them; vJoy is not held state). Needs confirm: true."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true to go ahead.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "count": {
+    "choices": null,
+    "help": "Rounds (default 5).",
+    "max": 20,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "device": {
+    "choices": null,
+    "help": "The device's id or shown name.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "id": {
+    "choices": null,
+    "help": "The button's number.",
+    "max": 255,
+    "min": 1,
+    "required": true,
+    "type": "int"
+   }
+  },
+  "name": "perf.latency",
+  "summary": "Only while a profile runs: the delay from a made-up button press (the input.simulate path) to the first new entry in the outputs ring {device, id, count?, confirm?}: min, median, max in ms. It presses and releases the button count times, so the bindings' real outputs happen: outside test mode it needs confirm: true. Measures this program only (no device, no Windows driver time)."
+ },
+ {
+  "args": {
+   "after": {
+    "choices": null,
+    "help": "Only lines numbered after this.",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   },
+   "limit": {
+    "choices": null,
+    "help": "At most this many lines (default 500).",
+    "max": 5000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "perf.response",
+  "summary": "The Response Times lines as data {after?, limit?}: how long windows, device maps, profile loads and saves, Run start and device steps took (a step of slow_ms or more is a line), and freezes of the window. Measured only while tracing is on and a response-times part is ticked (trace.set rows); the answer says measuring. For press-to-output delay see perf.latency."
+ },
+ {
+  "args": {
+   "args": {
+    "choices": null,
+    "help": "The method's arguments (none: {}).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "method": {
+    "choices": null,
+    "help": "The method name (lowercase, digits, _).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "plugin": {
+    "choices": null,
+    "help": "The plugin's id (plugins.list).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "plugins.call",
+  "summary": "Calls a method of an enabled plugin {plugin, method, args}, on its own thread under its time limit. A reply that is a file plan is returned, never applied."
+ },
+ {
+  "args": {
+   "plugin": {
+    "choices": null,
+    "help": "The plugin's id (plugins.list).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "plugins.disable",
+  "summary": "Turns a plugin off {plugin}."
+ },
+ {
+  "args": {
+   "id": {
+    "choices": null,
+    "help": "The notice's id (plugins.notices).",
+    "max": null,
+    "min": 0,
+    "required": true,
+    "type": "int"
+   }
+  },
+  "name": "plugins.dismiss",
+  "summary": "Dismisses one plugin notice {id}."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true: yes, load this plugin's program file.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "plugin": {
+    "choices": null,
+    "help": "The plugin's id (plugins.list).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "plugins.enable",
+  "summary": "Turns a plugin on {plugin, confirm}: loads its program file (native code), so it needs confirm: true; a changed file asks again."
+ },
+ {
+  "args": {
+   "limit": {
+    "choices": null,
+    "help": "How many (20 if not given).",
+    "max": 100,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "plugin": {
+    "choices": null,
+    "help": "Only this plugin's.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "plugins.events",
+  "summary": "The last steps plugins ran with their times: window and API calls, the program's pushed calls (event, files_changed, tick) {plugin?, limit?}."
+ },
+ {
+  "args": {},
+  "name": "plugins.list",
+  "summary": "Every plugin found: id, name, version, state and what it can do, reads and writes."
+ },
+ {
+  "args": {
+   "plugin": {
+    "choices": null,
+    "help": "Only this plugin's.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "plugins.notices",
+  "summary": "The plugin notices not yet dismissed {plugin?}."
+ },
+ {
+  "args": {
+   "plugin": {
+    "choices": null,
+    "help": "The plugin's id.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "plugins.snapshots",
+  "summary": "The plugin's keybind snapshots (its snapshots method) {plugin?}; the Elite Dangerous plugin when none is named."
+ },
+ {
+  "args": {
+   "overwrite": {
+    "choices": null,
+    "help": "Replace a file that is there.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "path": {
+    "choices": null,
+    "help": "The copy's full path.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "profile.export",
+  "summary": "Writes a copy of the open profile to a file {path}; the open profile, its unsaved state and History stay as they are."
+ },
+ {
+  "args": {
+   "keep_unfinished": {
+    "choices": null,
+    "help": "xml: keep unfinished actions (default false).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "part": {
+    "choices": [
+     "summary",
+     "xml"
+    ],
+    "help": "What to give: summary (default) or xml.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "profile.get",
+  "summary": "The open profile as the pages see it: a summary, or its text {part: xml}."
+ },
+ {
+  "args": {
+   "mode": {
+    "choices": [
+     "merge",
+     "replace_inputs"
+    ],
+    "help": "merge (default: refused when an input has bindings in both) or replace_inputs.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "path": {
+    "choices": null,
+    "help": "The other profile's full path.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "profile.import",
+  "summary": "Adds another profile file's bindings {path} to the open profile, as one API Undo step."
+ },
+ {
+  "args": {
+   "path": {
+    "choices": null,
+    "help": "The profile file's full path.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "profile.load",
+  "summary": "Opens a profile file {path}."
+ },
+ {
+  "args": {
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "profile.save",
+  "summary": "Saves the open profile to its file."
+ },
+ {
+  "args": {
+   "set": {
+    "choices": null,
+    "help": "Any of startup_mode (a mode or Last Active), macro_delay (seconds, or null to follow Options), vjoy_as_input {\"1\": true}, vjoy_initial_values {\"1\": {\"1\": 0.5}} (-1..1).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   }
+  },
+  "name": "profile.settings",
+  "summary": "The open profile's settings (Startup Mode, macro delay, vJoy as input, vJoy initial values); {set: {...}} changes them as one API Undo step."
+ },
+ {
+  "args": {},
+  "name": "profile.state",
+  "summary": "The open profile: file, unsaved changes (exact and the title's *), modes, Run, edit lock."
+ },
+ {
+  "args": {
+   "discard": {
+    "choices": null,
+    "help": "true: end without saving any unsaved changes.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "save": {
+    "choices": null,
+    "help": "true: save the open profile's changes first.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "program.exit",
+  "summary": "Ends the program the ordinary way (the Run stops, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?}."
+ },
+ {
+  "args": {},
+  "name": "program.paths",
+  "summary": "The program's folders and files: program file, user folder, logs, profiles, ..."
+ },
+ {
+  "args": {
+   "timeout_s": {
+    "choices": null,
+    "help": "How long to wait for each thread (default 2).",
+    "max": 10,
+    "min": 0.1,
+    "required": false,
+    "type": "float"
+   }
+  },
+  "name": "program.ping",
+  "summary": "Tells a busy program from a dead API {timeout_s?}: the main thread and the input thread each answer a no-op (ms) or are reported not answered after the limit; the window thread's beat; recent stall lines. Never fails for a frozen program."
+ },
+ {
+  "args": {
+   "discard": {
+    "choices": null,
+    "help": "true: end without saving any unsaved changes.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "save": {
+    "choices": null,
+    "help": "true: save the open profile's changes first.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "program.restart",
+  "summary": "Ends the program and starts it again, as program.exit {save?, discard?}; refused in test mode."
+ },
+ {
+  "args": {},
+  "name": "program.version",
+  "summary": "The program's version, release, commit, build time and API version."
+ },
+ {
+  "args": {
+   "after": {
+    "choices": null,
+    "help": "A marker: the next an earlier answer gave (0 or none: from the start).",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "qt.log",
+  "summary": "Qt's own messages (QML warnings, binding loops) since the program started or since a marker {after?}: lines, next, first (13 S54)."
+ },
+ {
+  "args": {
+   "scope": {
+    "choices": [
+     "api",
+     "modes",
+     "library",
+     "plugin",
+     "pack",
+     "search"
+    ],
+    "help": "Whose Undo: api (default, the API's own changes), modes, library, plugin, pack (the last Device Pack import), search.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "redo",
+  "summary": "Puts back the change undone last {scope}."
+ },
+ {
+  "args": {},
+  "name": "run.pause",
+  "summary": "Pauses the Run: only always-execute bindings run until run.resume."
+ },
+ {
+  "args": {},
+  "name": "run.resume",
+  "summary": "Resumes a paused Run."
+ },
+ {
+  "args": {},
+  "name": "run.start",
+  "summary": "Runs the open profile."
+ },
+ {
+  "args": {},
+  "name": "run.stop",
+  "summary": "Stops the Run."
+ },
+ {
+  "args": {
+   "wait_started": {
+    "choices": null,
+    "help": "Wait (up to 5 s) for scripts that are still starting.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "scripts.list",
+  "summary": "The open profile's scripts and their variables."
+ },
+ {
+  "args": {
+   "add": {
+    "choices": null,
+    "help": "A script file's full path.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "confirm": {
+    "choices": null,
+    "help": "Needed by add and remove.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "remove": {
+    "choices": null,
+    "help": "{path, name} of the script to remove.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "script": {
+    "choices": null,
+    "help": "For set: the script's index, or {path, name}.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "any"
+   },
+   "set": {
+    "choices": null,
+    "help": "{variable name: value}: bool, int, float, string, mode or selection variables.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   }
+  },
+  "name": "scripts.set",
+  "summary": "Sets script variables {script, set: {name: value}}, or one of add {path} (runs the file's top-level code), remove {path, name}; add and remove need confirm: true."
+ },
+ {
+  "args": {
+   "case": {
+    "choices": null,
+    "help": "Match case.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "limit": {
+    "choices": null,
+    "help": "How many rows (100 if not given).",
+    "max": 500,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "query": {
+    "choices": null,
+    "help": "The text, as typed in Search.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "regex": {
+    "choices": null,
+    "help": "A regular expression.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "source": {
+    "choices": [
+     "all",
+     "open",
+     "profile",
+     "library"
+    ],
+    "help": "all (default), open, profile or library.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "word": {
+    "choices": null,
+    "help": "Whole words.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "search.query",
+  "summary": "Searches the Search index {query, case?, word?, regex?, source?, limit?}."
+ },
+ {
+  "args": {},
+  "name": "settings.flush",
+  "summary": "Writes the settings file now."
+ },
+ {
+  "args": {
+   "key": {
+    "choices": null,
+    "help": "\"section/group/name\".",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "prefix": {
+    "choices": null,
+    "help": "List the settings whose key starts with this.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "settings.get",
+  "summary": "Reads stored settings {key? | prefix?}, exposed in Options or not."
+ },
+ {
+  "args": {},
+  "name": "ssm.status",
+  "summary": "Screen Saver Mode's status: the state, its settings, the test countdown and the hold."
+ },
+ {
+  "args": {
+   "action": {
+    "choices": [
+     "start",
+     "cancel",
+     "now"
+    ],
+    "help": "start, cancel or now.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "seconds": {
+    "choices": null,
+    "help": "The countdown for start (5 if not given).",
+    "max": 3600,
+    "min": 0,
+    "required": false,
+    "type": "float"
+   },
+   "tick": {
+    "choices": null,
+    "help": "true: run one tick of the mode's timer afterwards.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "ssm.test",
+  "summary": "Test mode: Screen Saver Mode's test {action, seconds?, tick?}: start (a countdown), cancel, or now (turn displays off now)."
+ },
+ {
+  "args": {},
+  "name": "state",
+  "summary": "Version, profile, Run state, mode, tracing, Health count."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true to put the profile in.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "include_profile": {
+    "choices": null,
+    "help": "true: the open profile goes in the zip.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "name": {
+    "choices": null,
+    "help": "The file name, ending .zip (default: the Save Diagnostics name).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "support.bundle",
+  "summary": "Saves the Save Diagnostics zip {name?, include_profile?, confirm?} into the program's data folder, diagnostics subfolder, never over an existing file. No profile unless include_profile with confirm: true (it is the open profile as it is now, unsaved changes included). The Windows user name is replaced by <user>; nothing else is removed (settings and logs may hold file names)."
+ },
+ {
+  "args": {
+   "off": {
+    "choices": null,
+    "help": "true (default): finish them; false: run them",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "test.animations",
+  "summary": "Test mode: QML animations finish at once (default) or run again {off?}; set when the program starts."
+ },
+ {
+  "args": {
+   "cancel": {
+    "choices": null,
+    "help": "true: the dialog is cancelled.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "path": {
+    "choices": null,
+    "help": "The full path the dialog answers.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "test.answer_dialog",
+  "summary": "Test mode: the answer for the next file, folder or print dialog {path | cancel}."
+ },
+ {
+  "args": {
+   "text": {
+    "choices": null,
+    "help": "The text to put on it.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "test.clipboard",
+  "summary": "Test mode: reads the program's clipboard, or sets it {text?}; off-screen window system only."
+ },
+ {
+  "args": {
+   "epoch_ms": {
+    "choices": null,
+    "help": "Milliseconds since 1970-01-01 UTC.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "int"
+   },
+   "iso": {
+    "choices": null,
+    "help": "A time with its zone, e.g. 2026-03-07T04:05:59Z.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "real": {
+    "choices": null,
+    "help": "true: back to the real time.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "test.clock.set",
+  "summary": "Test mode: the wall clock (saved dates, History) reads this time from now on {iso | epoch_ms | real}; timers don't move (test.step_clock moves them)."
+ },
+ {
+  "args": {
+   "timer": {
+    "choices": null,
+    "help": "Only the Timer with this objectName.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "window": {
+    "choices": null,
+    "help": "The window's shown title.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "test.fire_timers",
+  "summary": "Test mode: the window's running QML Timers fire now {window, timer?}."
+ },
+ {
+  "args": {
+   "on": {
+    "choices": null,
+    "help": "true: open the port; false: close it.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "bool"
+   }
+  },
+  "name": "test.osc_loopback",
+  "summary": "Test mode: OSC's listener on 127.0.0.1 with an OS-picked port {on}; the answer is {port} when on, {} when off."
+ },
+ {
+  "args": {
+   "axes": {
+    "choices": null,
+    "help": "Axes, 0-8.",
+    "max": 8,
+    "min": 0,
+    "required": true,
+    "type": "int"
+   },
+   "buttons": {
+    "choices": null,
+    "help": "Buttons, 0-128.",
+    "max": 128,
+    "min": 0,
+    "required": true,
+    "type": "int"
+   },
+   "device": {
+    "choices": null,
+    "help": "The id of a fake stick unplugged before: it comes back.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "hats": {
+    "choices": null,
+    "help": "Hats, 0-4.",
+    "max": 4,
+    "min": 0,
+    "required": true,
+    "type": "int"
+   },
+   "name": {
+    "choices": null,
+    "help": "Its shown name.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "settle": {
+    "choices": null,
+    "help": "true: answer once the program's main thread has followed the change.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "test.plug",
+  "summary": "Test mode: plugs in a fake stick {name, axes, buttons, hats, device, settle?}."
+ },
+ {
+  "args": {
+   "kinds": {
+    "choices": null,
+    "help": "keyboard, mouse or \"keyboard, mouse\" (default keyboard).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "name": {
+    "choices": null,
+    "help": "The device's name.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "test.plug_keyboard",
+  "summary": "Test mode: plugs in a fake keyboard or mouse {name, kinds} on Screen Saver Mode's Wake PC list."
+ },
+ {
+  "args": {
+   "since": {
+    "choices": null,
+    "help": "An earlier answer's next: only what was sent after it.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   }
+  },
+  "name": "test.read_outputs",
+  "summary": "Test mode: vJoy, Xbox pads, keys and mouse input sent {since?}; next is the marker for since."
+ },
+ {
+  "args": {},
+  "name": "test.read_tray",
+  "summary": "Test mode: the tray icon's state: shown, tool tip, menu."
+ },
+ {
+  "args": {},
+  "name": "test.reset",
+  "summary": "Test mode: forgets sent keys and mouse input; fake devices at rest."
+ },
+ {
+  "args": {
+   "name": {
+    "choices": null,
+    "help": "1-40 of a-z, 0-9, _ and -.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "test.restore",
+  "summary": "Test mode: puts a snapshot back {name}: windows closed and the Run stopped first."
+ },
+ {
+  "args": {
+   "device": {
+    "choices": null,
+    "help": "The device's id or shown name (axis, button, hat).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "extended": {
+    "choices": null,
+    "help": "key: an extended key (right Ctrl, arrows).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "id": {
+    "choices": null,
+    "help": "The input's number; a key's scan code; a mouse button 1-5.",
+    "max": 255,
+    "min": 1,
+    "required": true,
+    "type": "int"
+   },
+   "kind": {
+    "choices": [
+     "axis",
+     "button",
+     "hat",
+     "key",
+     "mouse"
+    ],
+    "help": "axis, button, hat, key or mouse.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "value": {
+    "choices": null,
+    "help": "axis: -1 to 1; button, key, mouse: true or false; hat: [x, y] (-1, 0, 1).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "any"
+   }
+  },
+  "name": "test.send_input",
+  "summary": "Test mode: a stick input {device, kind, id, value}, as the joystick driver reports it, or a key or mouse button {kind, id, value, extended?}, as the program's hooks hear it."
+ },
+ {
+  "args": {
+   "driver": {
+    "choices": [
+     "hidhide",
+     "vjoy",
+     "vigem"
+    ],
+    "help": "hidhide, vjoy or vigem.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "state": {
+    "choices": [
+     "installed",
+     "missing",
+     "old"
+    ],
+    "help": "installed, missing or old.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "test.set_driver",
+  "summary": "Test mode: a driver's state as the driver checks read it {driver, state}."
+ },
+ {
+  "args": {
+   "devices": {
+    "choices": null,
+    "help": "[{name, rate, virtual?, id?}]: Refresh Devices' rows.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "helper": {
+    "choices": [
+     "refused"
+    ],
+    "help": "The Device Helper: refused (test mode never starts it).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "remembered": {
+    "choices": null,
+    "help": "[{id, mode, name?}]: the Devices tab's saved rows, mode automatic or manual.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "requests": {
+    "choices": null,
+    "help": "[{name, kind, display?, system?, detail?, ignored?, path?}]: Windows' power requests.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "set_ignored": {
+    "choices": [
+     "accepted",
+     "refused"
+    ],
+    "help": "Whether Windows lets a program be ignored.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "test.set_scans",
+  "summary": "Test mode: what the Screen Saver Mode window's Refresh buttons find {devices, requests, set_ignored, helper, remembered}."
+ },
+ {
+  "args": {
+   "display_off_wait_s": {
+    "choices": null,
+    "help": "The power plan's display-off time, 0 = never.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "int"
+   },
+   "display_required": {
+    "choices": null,
+    "help": "A program keeps the display on.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "foreground_program": {
+    "choices": null,
+    "help": "The program in front, a file name.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "fullscreen_busy": {
+    "choices": null,
+    "help": "A full-screen program is in front.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "locked": {
+    "choices": null,
+    "help": "The PC is locked.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "screen_saver_path": {
+    "choices": null,
+    "help": "The chosen screen saver file, \"\" for none.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "screen_saver_running": {
+    "choices": null,
+    "help": "The screen saver is showing.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "screen_saver_wait_s": {
+    "choices": null,
+    "help": "Windows' screen saver wait, 0 = none.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "int"
+   },
+   "windows_idle_s": {
+    "choices": null,
+    "help": "Windows' idle time in seconds.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "float"
+   }
+  },
+  "name": "test.set_windows",
+  "summary": "Test mode: what Windows reports to Screen Saver Mode."
+ },
+ {
+  "args": {
+   "name": {
+    "choices": null,
+    "help": "1-40 of a-z, 0-9, _ and -.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "test.snapshot",
+  "summary": "Test mode: keeps the test home's program state {name} (settings flushed first)."
+ },
+ {
+  "args": {
+   "ms": {
+    "choices": null,
+    "help": "Milliseconds.",
+    "max": 3600000,
+    "min": 0,
+    "required": true,
+    "type": "int"
+   }
+  },
+  "name": "test.step_clock",
+  "summary": "Test mode: moves the program's clock on {ms}."
+ },
+ {
+  "args": {
+   "device": {
+    "choices": null,
+    "help": "The device's id or shown name.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "settle": {
+    "choices": null,
+    "help": "true: answer once the program's main thread has followed the change.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "test.unplug",
+  "summary": "Test mode: unplugs a device {device, settle?} (the Test Stick too)."
+ },
+ {
+  "args": {},
+  "name": "threads.list",
+  "summary": "The program's threads and timers now, and the input thread's and the window thread's heartbeats (silent_ms). Queue depth and other threads' beats are not kept."
+ },
+ {
+  "args": {
+   "device": {
+    "choices": null,
+    "help": "One device's id (guid); none: every device.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "trace.controls",
+  "summary": "What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is ticked; the rows; the file's size and rate settings."
+ },
+ {
+  "args": {
+   "category": {
+    "choices": null,
+    "help": "One category (trace.status lists them); none: all of tracing.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "trace.off",
+  "summary": "Turns tracing off, or one category {category}."
+ },
+ {
+  "args": {
+   "category": {
+    "choices": null,
+    "help": "One category (trace.status lists them); none: all of tracing.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "trace.on",
+  "summary": "Turns tracing on, or one category {category}."
+ },
+ {
+  "args": {
+   "after": {
+    "choices": null,
+    "help": "Only lines numbered after this (the last answer's next).",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   },
+   "find": {
+    "choices": null,
+    "help": "Only lines holding this text (any case).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "limit": {
+    "choices": null,
+    "help": "At most this many lines (default 500).",
+    "max": 5000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "points": {
+    "choices": null,
+    "help": "Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "warnings": {
+    "choices": null,
+    "help": "true: only warning lines.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "trace.read",
+  "summary": "The Trace tab's lines {after?, points?, find?, warnings?, limit?}: each has a running number n; read on with after = the answer's next. Works with tracing off (the ring may still hold lines); the answer says tracing."
+ },
+ {
+  "args": {
+   "axis_rate": {
+    "choices": null,
+    "help": "Axis lines per second per axis, 0.1 to 50.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "float"
+   },
+   "controls": {
+    "choices": null,
+    "help": "[{device, kind: axis|button|hat, id, on}], ids as the Trace tab lists them.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "devices": {
+    "choices": null,
+    "help": "{\"<guid>\": true|false}: every control of a device.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "keep_on": {
+    "choices": null,
+    "help": "Keep tracing on across starts.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "max_mb": {
+    "choices": null,
+    "help": "The file's largest size, 1 to 1000 MB (whole).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "float"
+   },
+   "oos": {
+    "choices": null,
+    "help": "{\"<guid>\": true|false}: the Out of step check.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "rows": {
+    "choices": null,
+    "help": "{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   }
+  },
+  "name": "trace.set",
+  "summary": "Changes the Trace tab's ticks and numbers {devices?, controls?, oos?, rows?, max_mb?, axis_rate?, keep_on?}; checked first, then applied; answers like trace.controls. Saved with the settings; no History entry; tracing itself stays with trace.on / trace.off. keep_on changes whether tracing starts with the program."
+ },
+ {
+  "args": {},
+  "name": "trace.status",
+  "summary": "Tracing and its categories."
+ },
+ {
+  "args": {
+   "force": {
+    "choices": null,
+    "help": "scope pack: undo even if the device changed after the import.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "plugin": {
+    "choices": null,
+    "help": "scope plugin: the plugin's id.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "scope": {
+    "choices": [
+     "api",
+     "modes",
+     "library",
+     "plugin",
+     "pack",
+     "search"
+    ],
+    "help": "Whose Undo: api (default, the API's own changes), modes, library, plugin, pack (the last Device Pack import), search.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "undo",
+  "summary": "Takes back the newest change of a scope {scope}."
+ },
+ {
+  "args": {},
+  "name": "undo.list",
+  "summary": "The steps Undo and Redo would take, per scope."
+ },
+ {
+  "args": {},
+  "name": "updates.status",
+  "summary": "The update state without asking anyone: version, install kind, offline, the Update window's phase, the offered version, what a check found this session. Never checks, downloads or installs."
+ },
+ {
+  "args": {
+   "vjoy": {
+    "choices": null,
+    "help": "One vJoy device's number; none: every device.",
+    "max": 16,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "vjoy.read",
+  "summary": "What each vJoy device holds as this program set it (axes, buttons, hats); a device the Run has not taken reports owned false and no values."
+ },
+ {
+  "args": {
+   "timeout_s": {
+    "choices": null,
+    "help": "The longest wait in seconds (10 if not given).",
+    "max": 30,
+    "min": 0.1,
+    "required": false,
+    "type": "float"
+   }
+  },
+  "name": "wait.idle",
+  "summary": "Waits until the program has settled (the window's queued work done) {timeout_s?}."
+ },
+ {
+  "args": {
+   "args": {
+    "choices": null,
+    "help": "The polled call's arguments.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "equals": {
+    "choices": null,
+    "help": "Met when the field is this.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "any"
+   },
+   "exists": {
+    "choices": null,
+    "help": "Met when the field is there (true) or missing (false).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "field": {
+    "choices": null,
+    "help": "The field in its answer, dotted (run, windows.0.title); none: all of it.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "interval_ms": {
+    "choices": null,
+    "help": "Time between polls (50 ms if not given).",
+    "max": 1000,
+    "min": 10,
+    "required": false,
+    "type": "int"
+   },
+   "not_equals": {
+    "choices": null,
+    "help": "Met when the field is not this (or is missing).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "any"
+   },
+   "timeout_s": {
+    "choices": null,
+    "help": "The longest wait in seconds (10 if not given).",
+    "max": 30,
+    "min": 0.1,
+    "required": false,
+    "type": "float"
+   },
+   "what": {
+    "choices": null,
+    "help": "The read call to poll, e.g. state (help lists the calls).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "wait.until",
+  "summary": "Waits until a read call's field meets a condition {what, field?, equals? | not_equals? | exists?, args?, timeout_s?}: met, value, waited_ms."
+ },
+ {
+  "args": {
+   "html": {
+    "choices": null,
+    "help": "true: also the notes as HTML.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "version": {
+    "choices": null,
+    "help": "The version, e.g. 2.0.6.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "whatsnew.get",
+  "summary": "One version's release notes {version, html?}: the Markdown text, or HTML."
+ },
+ {
+  "args": {
+   "limit": {
+    "choices": null,
+    "help": "At most this many (default 20).",
+    "max": 200,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "offset": {
+    "choices": null,
+    "help": "Skip this many.",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "whatsnew.list",
+  "summary": "The release notes versions, newest first {limit?, offset?}: shipped notes files plus newer releases a check found."
+ },
+ {
+  "args": {
+   "at": {
+    "choices": null,
+    "help": "an item's objectName or text, or a point [x, y]",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "any"
+   },
+   "button": {
+    "choices": [
+     "left",
+     "right",
+     "middle"
+    ],
+    "help": "left (default), right or middle",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "count": {
+    "choices": null,
+    "help": "1 (default) or 2 for a double click",
+    "max": 2,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.click",
+  "summary": "Clicks an item or a point in a window {window, at, button?, count?}."
+ },
+ {
+  "args": {
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.close",
+  "summary": "Closes a window {window} (not the main window)."
+ },
+ {
+  "args": {},
+  "name": "window.close_all",
+  "summary": "Test mode: closes every window but the main one; lists the ones that stayed (asking) and the popups still open."
+ },
+ {
+  "args": {
+   "button": {
+    "choices": [
+     "left",
+     "right",
+     "middle"
+    ],
+    "help": "left (default), right or middle",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "from": {
+    "choices": null,
+    "help": "an item or a point [x, y]",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "any"
+   },
+   "to": {
+    "choices": null,
+    "help": "an item or a point [x, y]",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "any"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.drag",
+  "summary": "Drags from one item or point to another {window, from, to, button?}."
+ },
+ {
+  "args": {
+   "all": {
+    "choices": null,
+    "help": "also the known harmless messages",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "allow": {
+    "choices": null,
+    "help": "more harmless texts for this call (parts of a line)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "list"
+   },
+   "clear": {
+    "choices": null,
+    "help": "empty the list after reading it",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "component": {
+    "choices": null,
+    "help": "only messages naming this QML file (a part)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "since": {
+    "choices": null,
+    "help": "only messages after this number (the last answer's next)",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   },
+   "window": {
+    "choices": null,
+    "help": "only messages that name this window's QML file or title",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "window.errors",
+  "summary": "Qt warnings and QML errors since the program started (known harmless ones hidden) {since?, clear?, all?, window?, component?, allow?}."
+ },
+ {
+  "args": {
+   "by": {
+    "choices": [
+     "name",
+     "text"
+    ],
+    "help": "only objectNames or only texts (default: names, else texts)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "item": {
+    "choices": null,
+    "help": "an objectName or the shown text",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "limit": {
+    "choices": null,
+    "help": "at most this many (default 50)",
+    "max": 500,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.find",
+  "summary": "Every shown item called {item} (objectName or text) with its position {window, item, by?, limit?}."
+ },
+ {
+  "args": {
+   "item": {
+    "choices": null,
+    "help": "an item that takes the focus first",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "keys": {
+    "choices": null,
+    "help": "key names separated by spaces, e.g. \"Ctrl+F Esc\"",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.key",
+  "summary": "Presses keys in a window {window, keys, item?}."
+ },
+ {
+  "args": {},
+  "name": "window.list",
+  "summary": "Every window: title and whether it is shown; also each open popup (popup: true, in window) (13 S53)."
+ },
+ {
+  "args": {
+   "id": {
+    "choices": null,
+    "help": "a menu command id from commands",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.open",
+  "summary": "Opens a window by its menu command id {id} (commands lists them)."
+ },
+ {
+  "args": {
+   "window": {
+    "choices": null,
+    "help": "only this window (its shown title)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "window.popups",
+  "summary": "Every open popup, menu and dialog with its entries {window?}."
+ },
+ {
+  "args": {
+   "button": {
+    "choices": null,
+    "help": "its text or objectName",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.press",
+  "summary": "Presses a button {window, button} (text or objectName)."
+ },
+ {
+  "args": {
+   "details": {
+    "choices": null,
+    "help": "also geometry, colour, focus, selection, tool tips, popups, values, named items, visible, opacity and a side panel's open and panelWidth (13 S42, S52)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.read",
+  "summary": "A window's shown text, buttons, checks and fields {window}."
+ },
+ {
+  "args": {
+   "height": {
+    "choices": null,
+    "help": "pixels",
+    "max": 10000,
+    "min": 1,
+    "required": true,
+    "type": "int"
+   },
+   "width": {
+    "choices": null,
+    "help": "pixels",
+    "max": 10000,
+    "min": 1,
+    "required": true,
+    "type": "int"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.resize",
+  "summary": "Resizes a window {window, width, height}."
+ },
+ {
+  "args": {
+   "item": {
+    "choices": null,
+    "help": "an item (objectName or text) to cut out",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "margin": {
+    "choices": null,
+    "help": "pixels around the item, 0-200 (with item)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "int"
+   },
+   "path": {
+    "choices": null,
+    "help": "the full path of a .png file",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.screenshot",
+  "summary": "A PNG of one window, or of one item {window, path, item?, margin?}."
+ },
+ {
+  "args": {
+   "by": {
+    "choices": null,
+    "help": "pixels down (negative up), or \"page\" / \"-page\"",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "any"
+   },
+   "item": {
+    "choices": null,
+    "help": "the list's objectName (default: the one around target, or the only one)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "target": {
+    "choices": null,
+    "help": "an item that must show (its name or text)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "to": {
+    "choices": [
+     "top",
+     "bottom",
+     "item"
+    ],
+    "help": "top, bottom, or item (until target shows)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.scroll",
+  "summary": "Scrolls a list {window, item?, to?, by?, target?}."
+ },
+ {
+  "args": {
+   "item": {
+    "choices": null,
+    "help": "its objectName",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "value": {
+    "choices": null,
+    "help": "an entry's text or index, or a number",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "any"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.set",
+  "summary": "Sets a combo box, spin box, slider or tab bar {window, item, value}."
+ },
+ {
+  "args": {
+   "field": {
+    "choices": null,
+    "help": "its objectName or placeholder text",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "text": {
+    "choices": null,
+    "help": "the text; \"\" clears the field",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.type",
+  "summary": "Types into a field {window, field, text}."
+ },
+ {
+  "args": {
+   "enabled": {
+    "choices": null,
+    "help": "with item: it is turned on (true) or off (false)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "gone": {
+    "choices": null,
+    "help": "the conditions turn false instead (no item: the window closes)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "item": {
+    "choices": null,
+    "help": "an objectName or shown text that shows",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "popup": {
+    "choices": null,
+    "help": "a popup or menu name that is open",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "stable": {
+    "choices": null,
+    "help": "and two looks 40 ms apart show the same",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "text": {
+    "choices": null,
+    "help": "a text (a part, any case) that shows anywhere",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "timeout_ms": {
+    "choices": null,
+    "help": "at most this long (default 10000, longest 30000)",
+    "max": 30000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.wait",
+  "summary": "Waits until a window shows an item or text, a popup, or a turned-on item, or an item is gone, or it stays still {window, item?, text?, popup?, enabled?, gone?, stable?, timeout_ms?}."
+ },
+ {
+  "args": {},
+  "name": "xbox.pads",
+  "summary": "The Xbox pads the program sends to: each pad's name, whether it is plugged in now and its XInput slot. Never probes the ViGEm bus or plugs a pad."
+ },
+ {
+  "args": {
+   "pad": {
+    "choices": null,
+    "help": "The pad's number (default 1).",
+    "max": 4,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "xbox.read",
+  "summary": "A pad's last report as the program sent it (buttons, D-pad, sticks, triggers, raw fields); a pad not plugged in reports plugged false. Never plugs a pad."
+ }
+]
