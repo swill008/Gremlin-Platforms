@@ -420,7 +420,7 @@ impl Worker {
         let _watch = self.watch_deadlines();
         let loader = Arc::clone(&self.setup.loader);
         let dll = self.setup.dll.clone();
-        let library = match self.timed("load", move || loader.load(&dll)) {
+        let library = match self.limited("load", move || loader.load(&dll)) {
             Ok(Ok(library)) => library,
             Ok(Err(text)) => {
                 self.end_failed(&text);
@@ -656,12 +656,12 @@ impl Worker {
     /// Runs one step inside the in-call marker and the time limit. None when the limit ran
     /// out first (the deadline watch said so) or the step panicked.
     fn within_limit<T>(&self, step: &str, f: impl FnOnce() -> T) -> Option<T> {
-        self.timed(step, f).ok()
+        self.limited(step, f).ok()
     }
 
     /// [`Self::within_limit`], keeping what a step brought back after its limit:
     /// `Err(Some(late))`; `Err(None)` when it panicked.
-    fn timed<T>(&self, step: &str, f: impl FnOnce() -> T) -> Result<T, Option<T>> {
+    fn limited<T>(&self, step: &str, f: impl FnOnce() -> T) -> Result<T, Option<T>> {
         let seq = self.arm(step);
         let marker = match InCallMarker::begin(&self.setup.markers, &self.setup.id) {
             Ok(marker) => Some(marker),

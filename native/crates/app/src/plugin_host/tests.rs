@@ -1324,6 +1324,10 @@ fn re_enabling_waits_for_the_old_copy_to_stop() {
     rig.host.turn_off("again");
     set_later(&rig.loader.release, Duration::from_millis(200));
     assert_eq!(rig.host.turn_on("again").map(|_| ()), Ok(()));
+    // The new copy loads on its own thread, after turn_on has answered.
+    wait_until("the second load", || {
+        lock(&rig.loader.shut_at_load).len() == 2
+    });
     assert_eq!(*lock(&rig.loader.shut_at_load), vec![false, true]);
 }
 
@@ -1351,7 +1355,10 @@ fn enable_is_refused_while_the_old_copy_is_stuck() {
         rig.host.stopping_worker("stuck").is_none()
     });
     assert!(rig.host.turn_on("stuck").is_ok());
-    assert_eq!(rig.loader.loads.load(Ordering::SeqCst), 2);
+    // The new copy loads on its own thread, after turn_on has answered.
+    wait_until("the second load", || {
+        rig.loader.loads.load(Ordering::SeqCst) == 2
+    });
 }
 
 /// M5: a plugin's window can't send the program's own methods. Fails on the old code: `start`
