@@ -740,7 +740,7 @@ fn import_leaves_out_a_missing_device() {
         "profile.export",
         json!({"path": path.display().to_string()}),
     );
-    let other = desk();
+    let other = self::desk();
     let before = other.xml();
     let answer = other.ok(
         "profile.import",

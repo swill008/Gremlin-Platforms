@@ -27,7 +27,6 @@ use std::time::Duration;
 use gremlin_core::control::{
     Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler, LONG_TIMEOUT,
 };
-use gremlin_core::notices::MainThread;
 use gremlin_ui::device_pack_window::{self as win, DevicePackRules, Event, PackBackend};
 use gremlin_ui::main_thread_qt::QtMainThread;
 use serde_json::{json, Map, Value};

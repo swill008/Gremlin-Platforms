@@ -244,7 +244,7 @@ impl HostWorld for ProgramWorld {
                 return;
             }
         };
-        crate::shell::ctl_calls::send_event(&self.notices, topic, &data);
+        crate::shell::ctl_calls::send_event(&*self.notices, topic, &data);
     }
 }
 

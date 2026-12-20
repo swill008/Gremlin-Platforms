@@ -57,6 +57,13 @@ const CURVE_MAX: i64 = i32::MAX as i64;
 
 /// What the calls read from the program. A part that is `None` answers `not_ready` (or, for the
 /// HidHide driver, the program's own driver once the program has built it).
+/// Runs a read inside the program's own HidHide lock (M14); false when the lock wasn't free in
+/// time (the call answers `busy`).
+pub(crate) type HidHideExclusive = Arc<dyn Fn(&mut dyn FnMut()) -> bool + Send + Sync>;
+
+/// How long `hidhide.state` waits for the program's own HidHide check to finish.
+const HIDHIDE_WAIT: Duration = Duration::from_secs(2);
+
 pub(crate) struct Parts {
     pub test_mode: bool,
     pub engine: Arc<Engine>,
@@ -128,7 +135,7 @@ impl Parts {
             crate::tester_wiring::program().map(|wiring| {
                 let watch = wiring.watch;
                 Arc::new(move |read: &mut dyn FnMut()| {
-                    watch.while_idle(HIDHIDE_WAIT, || read()).is_some()
+                    watch.while_idle(HIDHIDE_WAIT, read).is_some()
                 }) as HidHideExclusive
             })
         })
