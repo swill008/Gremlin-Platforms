@@ -25,8 +25,14 @@ fn code(rel: &str) -> String {
 #[test]
 fn plugins_window_is_a_narrow_list_with_bullets() {
     let win = code("qml/WindowPlugins.qml");
-    assert!(win.contains("_split.width * 0.28"), "the list is about a third of the width");
-    assert!(win.contains("component BulletCard"), "bullet points need their own card");
+    assert!(
+        win.contains("_split.width * 0.28"),
+        "the list is about a third of the width"
+    );
+    assert!(
+        win.contains("component BulletCard"),
+        "bullet points need their own card"
+    );
     for name in ["pluginCan", "pluginReads", "pluginWrites"] {
         let at = win.find(&format!("objectName: \"{name}\"")).expect(name);
         let start = win[..at].rfind('{').expect("open brace");
@@ -36,7 +42,10 @@ fn plugins_window_is_a_narrow_list_with_bullets() {
         );
     }
     assert!(win.contains("Comes with the program\"") && !win.contains("(Comes with the program)"));
-    assert!(win.contains("Style.fitHeight(Style.dp(760), Screen)"), "all four sections fit");
+    assert!(
+        win.contains("Style.fitHeight(Style.dp(760), Screen)"),
+        "all four sections fit"
+    );
 }
 
 /// Item 14. Fails on the old code: the footer had only the saved line, Health had no Plugins
@@ -49,8 +58,14 @@ fn notices_show_in_the_footer_and_in_health_but_not_in_the_red_number() {
     assert!(main.contains("(_root.pluginNoticesInRedNumber ? _root.pluginNotices.length : 0)"));
     let line_at = main.find("objectName: \"pluginNoticeLine\"").unwrap();
     let line = &main[line_at..line_at + 1200];
-    assert!(line.contains("textFormat: Text.PlainText"), "a plugin's text is untrusted");
-    assert!(line.contains("Commands.trigger(\"tools.health\")"), "a click opens Health");
+    assert!(
+        line.contains("textFormat: Text.PlainText"),
+        "a plugin's text is untrusted"
+    );
+    assert!(
+        line.contains("Commands.trigger(\"tools.health\")"),
+        "a click opens Health"
+    );
 
     let health = code("qml/DialogHealth.qml");
     assert!(health.contains("objectName: \"healthPlugins\""));

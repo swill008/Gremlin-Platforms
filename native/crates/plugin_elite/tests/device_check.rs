@@ -60,14 +60,21 @@ fn a_stick_that_is_not_plugged_in_is_missing_with_its_commands_per_area() {
     let reply = call(&mut p, "device_check", json!({"devices": [other_stick()]}));
     let r = result(&reply);
     let missing = r["missing"].as_array().unwrap();
-    assert_eq!(missing.len(), 1, "only the Warthog, never the keyboard: {r}");
+    assert_eq!(
+        missing.len(),
+        1,
+        "only the Warthog, never the keyboard: {r}"
+    );
     assert_eq!(missing[0]["name"], json!("Thrust Master Warthog Joystick"));
     assert_eq!(missing[0]["vid"], json!("044F"));
     assert_eq!(missing[0]["pid"], json!("0402"));
     assert_eq!(missing[0]["perArea"]["ship"], json!(2));
     assert_eq!(missing[0]["perArea"]["general"], json!(1));
     assert_eq!(missing[0]["commands"], json!(3));
-    assert!(r["text"].as_str().unwrap().contains("Thrust Master Warthog"));
+    assert!(r["text"]
+        .as_str()
+        .unwrap()
+        .contains("Thrust Master Warthog"));
 }
 
 #[test]
@@ -134,7 +141,13 @@ Something nobody has seen before\n";
     let kinds: Vec<&str> = lines.iter().map(|l| l["kind"].as_str().unwrap()).collect();
     assert_eq!(
         kinds,
-        ["header", "duplicate", "duplicate", "missing_devices", "other"]
+        [
+            "header",
+            "duplicate",
+            "duplicate",
+            "missing_devices",
+            "other"
+        ]
     );
     assert_eq!(
         lines[0]["plain"],

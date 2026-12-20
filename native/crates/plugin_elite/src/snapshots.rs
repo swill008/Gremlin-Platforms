@@ -171,13 +171,7 @@ fn is_stamp(name: &str) -> bool {
 /// `2026-12-19_18-43-10` -> `2026-12-19T18:43:10Z`.
 fn iso_of(stamp: &str) -> String {
     match stamp.get(..19) {
-        Some(s) => format!(
-            "{}T{}:{}:{}Z",
-            &s[..10],
-            &s[11..13],
-            &s[14..16],
-            &s[17..19]
-        ),
+        Some(s) => format!("{}T{}:{}:{}Z", &s[..10], &s[11..13], &s[14..16], &s[17..19]),
         None => String::new(),
     }
 }

@@ -11,7 +11,13 @@ use serde_json::{json, Value};
 use std::fs;
 
 /// One slot as XML.
-fn slot(tag: &str, device: &str, index: u32, key: &str, modifier: Option<(&str, u32, &str)>) -> String {
+fn slot(
+    tag: &str,
+    device: &str,
+    index: u32,
+    key: &str,
+    modifier: Option<(&str, u32, &str)>,
+) -> String {
     match modifier {
         None => format!("    <{tag} Device=\"{device}\" DeviceIndex=\"{index}\" Key=\"{key}\" />\n"),
         Some((md, mi, mk)) => format!(
@@ -83,14 +89,21 @@ fn areas_that_cannot_be_active_together_do_not_conflict_but_general_overlaps_all
         .iter()
         .map(|x| {
             let (a, b) = ids(x);
-            if a < b { (a, b) } else { (b, a) }
+            if a < b {
+                (a, b)
+            } else {
+                (b, a)
+            }
         })
         .collect();
     got.sort();
     assert_eq!(
         got,
         [
-            ("BuggyRollLeftButton".to_string(), "SteerRightButton".to_string()),
+            (
+                "BuggyRollLeftButton".to_string(),
+                "SteerRightButton".to_string()
+            ),
             ("UI_Back".to_string(), "YawRightButton".to_string()),
         ],
         "{list:?}"
@@ -121,7 +134,11 @@ fn a_combination_conflicts_only_with_the_same_combination() {
         + &combo("PitchUpButton", "Joy_4", "Joy_13");
     let mut p = setup("cf_combo", &body);
     let list = pairs(&mut p);
-    assert_eq!(list.len(), 1, "only the two identical combinations: {list:?}");
+    assert_eq!(
+        list.len(),
+        1,
+        "only the two identical combinations: {list:?}"
+    );
     let (a, b) = ids(&list[0]);
     let mut got = [a, b];
     got.sort();
@@ -141,14 +158,21 @@ fn mouse_buttons_are_compared() {
 #[test]
 fn a_whole_axis_conflicts_with_half_of_it_but_two_halves_do_not() {
     let axis = |id: &str, key: &str| {
-        format!("  <{id}>\n{}  </{id}>\n", slot("Binding", "vJoy", 0, key, None))
+        format!(
+            "  <{id}>\n{}  </{id}>\n",
+            slot("Binding", "vJoy", 0, key, None)
+        )
     };
     let body = axis("YawAxisRaw", "Joy_RXAxis")
         + &button("YawLeftButton", "vJoy", 0, "Pos_Joy_RXAxis")
         + &button("YawRightButton", "vJoy", 0, "Neg_Joy_RXAxis");
     let mut p = setup("cf_axis", &body);
     let list = pairs(&mut p);
-    assert_eq!(list.len(), 2, "whole vs each half, halves not together: {list:?}");
+    assert_eq!(
+        list.len(),
+        2,
+        "whole vs each half, halves not together: {list:?}"
+    );
     assert!(list
         .iter()
         .all(|x| x["why"].as_str().unwrap().contains("axis")));
@@ -168,7 +192,10 @@ fn interface_commands_are_marked_expected_and_counted_apart() {
     let r = result(&reply);
     let list = r["pairs"].as_array().unwrap();
     assert_eq!(list.len(), 2);
-    let expected: Vec<bool> = list.iter().map(|x| x["expected"].as_bool().unwrap()).collect();
+    let expected: Vec<bool> = list
+        .iter()
+        .map(|x| x["expected"].as_bool().unwrap())
+        .collect();
     assert_eq!(expected.iter().filter(|e| **e).count(), 1, "{list:?}");
     assert_eq!(r["count"], json!(1));
     assert_eq!(r["expectedCount"], json!(1));
@@ -178,10 +205,15 @@ fn interface_commands_are_marked_expected_and_counted_apart() {
 
 #[test]
 fn already_used_still_answers_the_same_after_the_overlap_rule_is_shared() {
-    let body = button("YawLeftButton", "vJoy", 0, "Joy_5") + &button("SteerLeftButton", "vJoy", 0, "Joy_5");
+    let body = button("YawLeftButton", "vJoy", 0, "Joy_5")
+        + &button("SteerLeftButton", "vJoy", 0, "Joy_5");
     let mut p = setup("cf_in_use", &body);
     let control = json!({"kind": "button", "id": 5, "isVjoy": true, "vjoyId": 1});
-    let reply = call(&mut p, "in_use", json!({"control": control, "area": "ship"}));
+    let reply = call(
+        &mut p,
+        "in_use",
+        json!({"control": control, "area": "ship"}),
+    );
     let used = result(&reply)["used"].as_array().unwrap().clone();
     assert_eq!(used.len(), 1, "SRV is not active with Ship: {used:?}");
     assert_eq!(used[0]["command"], json!("YawLeftButton"));

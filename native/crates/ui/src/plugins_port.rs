@@ -261,7 +261,10 @@ mod notice_tests {
         let dir = std::env::temp_dir();
         let mut opened = Vec::new();
         let ok = open_existing(&dir.to_string_lossy(), |p| opened.push(p.to_path_buf()));
-        assert_eq!(serde_json::from_str::<serde_json::Value>(&ok).unwrap()["ok"], true);
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&ok).unwrap()["ok"],
+            true
+        );
         assert_eq!(opened, vec![dir.clone()]);
 
         let missing = dir.join("no-such-folder-for-plugin-open-path-test");

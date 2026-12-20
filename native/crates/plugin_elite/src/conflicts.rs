@@ -92,11 +92,7 @@ fn side(info: &CommandInfo) -> Value {
 }
 
 /// The pairs for a list of commands (each with its table row).
-pub fn pairs_of(
-    all: &[(CommandInfo, Command)],
-    order: &VjoyOrder,
-    mappings: &Mappings,
-) -> Value {
+pub fn pairs_of(all: &[(CommandInfo, Command)], order: &VjoyOrder, mappings: &Mappings) -> Value {
     let mut entries: Vec<Entry> = Vec::new();
     for (i, (_, cmd)) in all.iter().enumerate() {
         for (name, slot) in cmd.bound_slots() {

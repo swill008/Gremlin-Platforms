@@ -62,7 +62,9 @@ impl Store {
                 .items
                 .iter()
                 .any(|n| n.plugin_id == plugin_id && n.text == text)
-            || self.dismissed.contains(&(plugin_id.to_owned(), text.clone()))
+            || self
+                .dismissed
+                .contains(&(plugin_id.to_owned(), text.clone()))
         {
             return false;
         }
@@ -161,14 +163,23 @@ mod tests {
     fn a_notice_is_listed_once_and_dismissed_stays_dismissed() {
         let mut s = Store::default();
         assert!(s.add("elite", "warning", "A stick is missing"));
-        assert!(!s.add("elite", "warning", "A stick is missing"), "same text: not new");
+        assert!(
+            !s.add("elite", "warning", "A stick is missing"),
+            "same text: not new"
+        );
         assert_eq!(s.list().len(), 1);
         let id = s.list()[0].id;
         assert!(s.dismiss(id));
         assert!(s.list().is_empty());
-        assert!(!s.add("elite", "warning", "A stick is missing"), "dismissed text stays gone");
+        assert!(
+            !s.add("elite", "warning", "A stick is missing"),
+            "dismissed text stays gone"
+        );
         assert!(s.add("elite", "info", "Snapshot saved"), "other text shows");
-        assert!(s.add("elite", "warning", "A stick is missing"), "and the old one may return");
+        assert!(
+            s.add("elite", "warning", "A stick is missing"),
+            "and the old one may return"
+        );
     }
 
     /// Fails on the old code: plugin text was not limited anywhere.
@@ -186,8 +197,14 @@ mod tests {
         for i in 0..15 {
             s.add("p", "info", &format!("n{i}"));
         }
-        assert_eq!(s.list().iter().filter(|n| n.plugin_id == "p").count(), MAX_PER_PLUGIN);
-        assert_eq!(s.list().last().map(|n| n.text.clone()), Some("n14".to_owned()));
+        assert_eq!(
+            s.list().iter().filter(|n| n.plugin_id == "p").count(),
+            MAX_PER_PLUGIN
+        );
+        assert_eq!(
+            s.list().last().map(|n| n.text.clone()),
+            Some("n14".to_owned())
+        );
     }
 
     #[test]

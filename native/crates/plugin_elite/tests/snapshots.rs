@@ -81,7 +81,11 @@ fn a_change_outside_gremlin_keeps_the_earlier_state_and_says_so() {
     assert_eq!(r["notices"][0]["level"], json!("info"));
     assert!(r["notices"][0]["text"].as_str().unwrap().contains(FILE));
     let kept = fs::read_to_string(data.join("snapshots").join(&name).join(FILE)).unwrap();
-    assert_eq!(kept, binds("original"), "the snapshot holds the state before");
+    assert_eq!(
+        kept,
+        binds("original"),
+        "the snapshot holds the state before"
+    );
     let list = items(&mut p);
     assert_eq!(list.len(), 2);
     assert_eq!(list[0]["name"], json!(name), "newest first");
@@ -120,7 +124,10 @@ fn what_gremlin_wrote_is_ours_and_gets_no_snapshot() {
     assert_eq!(files.len(), 1, "{plan}");
     assert_eq!(files[0]["create"], json!(false));
     assert!(Path::new(files[0]["path"].as_str().unwrap()).starts_with(&bindings));
-    assert!(plan["label"].as_str().unwrap().starts_with("Restore the Elite keybinds from"));
+    assert!(plan["label"]
+        .as_str()
+        .unwrap()
+        .starts_with("Restore the Elite keybinds from"));
     // The host writes exactly the planned bytes.
     put(&bindings.join(FILE), &binds("original"), 120);
     let r = tick(&mut p);
@@ -178,7 +185,11 @@ fn restore_refuses_bad_names_and_recreates_a_missing_file() {
         let reply = call(&mut p, "restore_plan", json!({"name": bad}));
         assert_eq!(reply["error"]["code"], json!("bad_snapshot"), "{bad}");
     }
-    let reply = call(&mut p, "restore_plan", json!({"name": "2020-01-01_00-00-00"}));
+    let reply = call(
+        &mut p,
+        "restore_plan",
+        json!({"name": "2020-01-01_00-00-00"}),
+    );
     assert_eq!(reply["error"]["code"], json!("no_snapshot"));
 
     let name = items(&mut p)[0]["name"].as_str().unwrap().to_string();
@@ -201,7 +212,11 @@ fn watch_is_on_by_default_and_off_means_skipped() {
     assert_eq!(result(&reply)["watch"], json!(true));
     assert_eq!(result(&reply)["lastTab"], json!(""));
 
-    let reply = call(&mut p, "save_settings", json!({"watch": false, "lastTab": "ship"}));
+    let reply = call(
+        &mut p,
+        "save_settings",
+        json!({"watch": false, "lastTab": "ship"}),
+    );
     assert_eq!(result(&reply)["watch"], json!(false));
     let reply = call(&mut p, "settings", json!({}));
     let s = result(&reply);
@@ -232,7 +247,11 @@ fn save_settings_refuses_odd_values_and_ignores_folders() {
     let reply = call(&mut p, "save_settings", json!({"lastTab": "../x"}));
     assert_eq!(reply["error"]["code"], json!("bad_value"));
     let elsewhere = bindings.parent().unwrap().to_string_lossy().to_string();
-    call(&mut p, "save_settings", json!({"bindingsFolder": elsewhere}));
+    call(
+        &mut p,
+        "save_settings",
+        json!({"bindingsFolder": elsewhere}),
+    );
     let reply = call(&mut p, "settings", json!({}));
     assert_eq!(
         result(&reply)["bindingsFolder"],

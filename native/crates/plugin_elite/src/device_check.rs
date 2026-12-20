@@ -94,11 +94,7 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
         match plugged(kind, u, &order, &mappings, &devices) {
             Some(true) => {}
             Some(false) => {
-                parts.push(format!(
-                    "{} ({})",
-                    name_of(kind, u, &order),
-                    count_text(u)
-                ));
+                parts.push(format!("{} ({})", name_of(kind, u, &order), count_text(u)));
                 missing.push(row_of(kind, u, &order, &mappings));
             }
             None => unknown.push(row_of(kind, u, &order, &mappings)),
@@ -184,9 +180,11 @@ fn plugged(
                 return None;
             }
             let number = u64::from(order.vjoy_for(u.index));
-            Some(devices.iter().any(|d| {
-                is_vjoy(d) && d.get("vjoyId").and_then(Value::as_u64) == Some(number)
-            }))
+            Some(
+                devices
+                    .iter()
+                    .any(|d| is_vjoy(d) && d.get("vjoyId").and_then(Value::as_u64) == Some(number)),
+            )
         }
         Kind::Stick => {
             let (vid, pid) = hardware::vid_pid(&u.device, mappings)?;
@@ -195,9 +193,11 @@ fn plugged(
             }
             // Twins of one model: only "none of this model is plugged in" counts as missing (the
             // twin order is not proven, see hardware.rs).
-            Some(devices.iter().any(|d| {
-                !is_vjoy(d) && hex4(d.get("vid")) == vid && hex4(d.get("pid")) == pid
-            }))
+            Some(
+                devices
+                    .iter()
+                    .any(|d| !is_vjoy(d) && hex4(d.get("vid")) == vid && hex4(d.get("pid")) == pid),
+            )
         }
         Kind::Gamepad => {
             if devices.is_empty() {
