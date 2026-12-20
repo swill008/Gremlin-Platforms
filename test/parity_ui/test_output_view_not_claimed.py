@@ -94,3 +94,21 @@ def test_the_appearance_has_no_button_style_choice(
     texts = [str(i.get("text", "")) for i in wt.rows(ui, main)]
     for word in ("LED + number", "Compact"):
         assert word not in texts
+
+
+def test_claim_works_while_the_profile_runs(program: Program, ui: Ui, base: None) -> None:
+    # 03 S158 (user 2026-12-20: "Claim should work during a Run"). Fails on the old code:
+    # the Claim button was disabled while the profile ran, so the click did nothing and the
+    # section stayed.
+    unclaim_button_five(program)
+    main = open_output_view(ui, program)
+    program.call("run.start")
+    try:
+        wt.click(ui, main, CLAIM)
+        ui.wait_for(main, item=SECTION, gone=True)
+    finally:
+        program.call("run.stop")
+    doc = json.loads(
+        (ph.modules(program) / "vJoy 1" / "module.json").read_text(encoding="utf-8")
+    )
+    assert 5 in doc["claim"]["buttons"]

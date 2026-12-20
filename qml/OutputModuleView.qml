@@ -873,7 +873,6 @@ Item {
                                 Button {
                                     objectName: "claimNotClaimed"
                                     text: "Claim"
-                                    enabled: !_root.runtimeActive
                                     onClicked: _claimed.claimNotClaimed()
                                     PointerTip { text: "Claim these outputs on the output module so they are sent." }
                                 }
