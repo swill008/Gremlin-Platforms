@@ -11,6 +11,7 @@ import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
+import Gremlin.Menus
 
 // Screen Saver Mode (12 S1-S20): Gremlin's own idle time from the keyboard
 // and mouse only; two timers on it, the screen saver and the displays off,
@@ -50,8 +51,125 @@ ApplicationWindow {
     readonly property ScreenSaverModeModel ssm: _ssm
 
     onVisibleChanged: _ssm.setOpen(visible)
-    Component.onCompleted: _ssm.setOpen(visible)
-    onClosing: _ssm.setOpen(false)
+    Component.onCompleted: {
+        _ssm.setOpen(visible)
+        _declare()
+    }
+    onClosing: {
+        _ssm.setOpen(false)
+        Commands.closeWindow(_actions)
+    }
+
+    // Declared actions (13 S119-S125): this window's key is "screenSaver".
+    property string _actions: ""
+    function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    // The device, program or wake row a row argument names (name or key, any case).
+    function _find(list, row, kind) {
+        var n = String(row || "").toLowerCase()
+        var rows = list || []
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i]
+            if ((String(r.name).toLowerCase() === n || String(r.key || r.id || "").toLowerCase() === n)
+                    && (!kind || r.kind === kind))
+                return r
+        }
+        return null
+    }
+    function _names(list) { return (list || []).map((r) => r.name) }
+    function _program(row, kind) {
+        return _find(_ssm.programs, row, kind) || _find(_ssm.system, row, kind)
+    }
+    readonly property var _tabNames: ["Settings", "Devices", "Wake PC"]
+    function _rowArg(about, list) {
+        return { name: "row", type: "string", required: true, about: about, choices: list }
+    }
+    function _declare() {
+        _actions = Commands.openWindow(_win, "screenSaver")
+        Commands.defineActions(_actions, [
+            { id: "screenSaver.enable", text: "Screen Saver Mode",
+              args: [{ name: "on", type: "bool", required: true, about: "True to turn Screen Saver Mode on." }],
+              checked: function() { return _ssm.enabled },
+              run: function(a) { _ssm.setEnabled(!!a.on); _enabled.checked = !!a.on } },
+            { id: "screenSaver.test", text: "Test now",
+              enabled: function() { return _testNow.countdown > 0 || _ssm.canTest !== false },
+              reason: function() { return "Turn Screen Saver Mode on first" },
+              run: function() { _testNow.countdown > 0 ? _ssm.cancelTest() : _ssm.testNow() } },
+            { id: "screenSaver.saver.enable", text: "Screen saver timer",
+              args: [{ name: "on", type: "bool", required: true, about: "True to turn the screen saver timer on." }],
+              checked: function() { return _ssm.saverOn },
+              run: function(a) { _ssm.setSaverOn(!!a.on) } },
+            { id: "screenSaver.saver.clearWait", text: "Use Windows' time (screen saver)",
+              run: function() { _ssm.clearSaverWait() } },
+            { id: "screenSaver.off.enable", text: "Power off displays timer",
+              args: [{ name: "on", type: "bool", required: true, about: "True to turn the display power-off timer on." }],
+              checked: function() { return _ssm.offOn },
+              run: function(a) { _ssm.setOffOn(!!a.on) } },
+            { id: "screenSaver.off.clearWait", text: "Use Windows' time (power off displays)",
+              run: function() { _ssm.clearOffWait() } },
+            { id: "screenSaver.holdFullscreen", text: "Hold off during full-screen programs",
+              args: [{ name: "on", type: "bool", required: true, about: "True to hold off during full-screen programs." }],
+              checked: function() { return _ssm.holdFullscreen },
+              run: function(a) { _ssm.setHoldFullscreen(!!a.on) } },
+            { id: "screenSaver.holdController", text: "Hold off while a game controller is in use",
+              args: [{ name: "on", type: "bool", required: true, about: "True to hold off while a controller is in use." }],
+              checked: function() { return _ssm.holdController },
+              run: function(a) { _ssm.setHoldController(!!a.on) } },
+            { id: "screenSaver.showTab", text: "Show tab",
+              args: [{ name: "tab", type: "choice", required: true, about: "The tab to show.",
+                       choices: function() { return _win._tabNames } }],
+              enabled: function(a) { return _win._tabNames.indexOf(a.tab) >= 0 },
+              reason: function(a) { return "No tab called " + a.tab + "." },
+              run: function(a) { _tabs.currentIndex = _win._tabNames.indexOf(a.tab) } },
+            { id: "screenSaver.devices.show", text: "Open Devices",
+              run: function() { _tabs.currentIndex = 1 } },
+            { id: "screenSaver.devices.refresh", text: "Refresh Devices",
+              enabled: function() { return !_ssm.scanningDevices },
+              reason: function() { return "Devices are being checked." },
+              run: function() { _ssm.refreshDevices() } },
+            { id: "screenSaver.devices.retry", text: "Try again (device list)",
+              enabled: function() { return !!_ssm.devicesBackRetry },
+              reason: function() { return "There is nothing to try again." },
+              run: function() { _ssm.retryDevices() } },
+            { id: "screenSaver.helper.tryAgain", text: "Try again (helper)",
+              enabled: function() { return _ssm.helperMessage.length > 0 },
+              reason: function() { return "The helper has no problem to retry." },
+              run: function() { _ssm.tryAgain() } },
+            { id: "screenSaver.programs.refresh", text: "Refresh Programs",
+              enabled: function() { return !_ssm.scanningPrograms },
+              reason: function() { return "Programs are being checked." },
+              run: function() { _ssm.refreshPrograms() } },
+            { id: "screenSaver.system.refresh", text: "Refresh System",
+              enabled: function() { return !_ssm.scanningSystem },
+              reason: function() { return "The system is being checked." },
+              run: function() { _ssm.refreshSystem() } },
+            { id: "screenSaver.ignore", text: "Ignore a program",
+              args: [_win._rowArg("The program's shown name.", function() { return _win._names(_ssm.programs).concat(_win._names(_ssm.system)) }),
+                     { name: "on", type: "bool", required: true, about: "True to ignore the program." },
+                     { name: "kind", type: "string", required: false, about: "Its kind, when two rows share a name." }],
+              enabled: function(a) { return !!_win._program(a.row, a.kind) && _ssm.pendingIgnore.length === 0 },
+              reason: function(a) { return _win._program(a.row, a.kind) ? "A change is still being saved." : "No program called " + a.row + "." },
+              run: function(a) { var p = _win._program(a.row, a.kind); _ssm.setIgnored(p.name, !!a.on, p.kind) } },
+            { id: "screenSaver.device.choose", text: "Choose Automatic or Manual",
+              args: [_win._rowArg("The device's shown name or key.", function() { return _win._names(_ssm.devices) }),
+                     { name: "choice", type: "choice", required: true, about: "Automatic or manual.",
+                       choices: function() { return ["automatic", "manual"] } }],
+              enabled: function(a) { var d = _win._find(_ssm.devices, a.row); return !!d && !d.virtual },
+              reason: function(a) { return _win._find(_ssm.devices, a.row) ? "A virtual device has no choice." : "No device called " + a.row + "." },
+              run: function(a) { _ssm.setDeviceChoice(_win._find(_ssm.devices, a.row).key, a.choice) } },
+            { id: "screenSaver.device.remove", text: "Remove device",
+              args: [_win._rowArg("The device's shown name or key.", function() { return _win._names(_ssm.devices) })],
+              enabled: function(a) { return !!_win._find(_ssm.devices, a.row) },
+              reason: function(a) { return "No device called " + a.row + "." },
+              run: function(a) { _ssm.removeDevice(_win._find(_ssm.devices, a.row).key) } },
+            { id: "screenSaver.wake.tick", text: "Wake the PC from a device",
+              args: [_win._rowArg("The device's shown name.", function() { return _win._names(_ssm.wakeRows) }),
+                     { name: "on", type: "bool", required: true, about: "True to let the device wake the PC." }],
+              enabled: function(a) { return !!_win._find(_ssm.wakeRows, a.row) },
+              reason: function(a) { return "No device called " + a.row + "." },
+              run: function(a) { _ssm.setWakeTicked(_win._find(_ssm.wakeRows, a.row).id, !!a.on) } }
+        ])
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
 
     // S30: presses are detected only while the Wake PC tab is shown.
     readonly property bool wakeShown: visible && _tabs.currentIndex === 2
@@ -75,21 +193,22 @@ ApplicationWindow {
         property string clearName
         property string windowsName
         property string problemName
-        property var setOn: function(on) {}
+        property string switchAction
+        property string clearAction
         property var setWait: function(text) { return true }
-        property var clearWait: function() {}
         Layout.fillWidth: true
         spacing: Style.dp(4)
         RowLayout {
             spacing: Style.dp(8)
             Switch {
                 objectName: _row.switchName
+                actionId: _row.switchAction
                 Layout.preferredWidth: Style.dp(200)
                 text: _row.title
                 property bool shown: _row.on
                 onShownChanged: if (!pressed) checked = shown
                 Component.onCompleted: checked = shown
-                onToggled: _row.setOn(checked)
+                onToggled: _win._act(_row.switchAction, { on: checked })
             }
             TextField {
                 id: _box
@@ -114,13 +233,14 @@ ApplicationWindow {
             }
             ToolButton {
                 objectName: _row.clearName
+                actionId: _row.clearAction
                 text: "✕"
                 visible: _box.text.length > 0
                 ToolTip.visible: hovered
                 ToolTip.text: "Use Windows' time"
                 onClicked: {
                     _box.text = ""
-                    _row.clearWait()
+                    _win._act(_row.clearAction)
                 }
             }
             Label {
@@ -148,7 +268,7 @@ ApplicationWindow {
         property string buttonName
         property string buttonText
         property bool buttonEnabled: true
-        signal refresh()
+        property string buttonAction
         default property alias content: _content.data
         Layout.fillWidth: true
         implicitHeight: _col.implicitHeight + Style.dp(24)
@@ -172,9 +292,10 @@ ApplicationWindow {
                 }
                 Button {
                     objectName: _section.buttonName
+                    actionId: _section.buttonAction
                     text: _section.buttonText
                     enabled: _section.buttonEnabled
-                    onClicked: _section.refresh()
+                    onClicked: _win._act(_section.buttonAction)
                 }
             }
             Label {
@@ -267,6 +388,7 @@ ApplicationWindow {
                 Switch {
                     id: _ignore
                     objectName: "ssmIgnoreSwitch"
+                    actionId: "screenSaver.ignore"
                     enabled: _list.ssm.pendingIgnore.length === 0
                     // What Windows has, read again after every change, so a
                     // refused one goes back (S14). Every row has it:
@@ -275,7 +397,8 @@ ApplicationWindow {
                         checked = _list.ssm.isIgnored(_rowItem.modelData.name, _rowItem.modelData.kind)
                     }
                     Component.onCompleted: reread()
-                    onToggled: _list.ssm.setIgnored(_rowItem.modelData.name, checked, _rowItem.modelData.kind)
+                    onToggled: _win._act("screenSaver.ignore", {
+                        row: _rowItem.modelData.name, on: checked, kind: _rowItem.modelData.kind })
                     Connections {
                         target: _list.ssm
                         function onProgramsChanged() { _ignore.reread() }
@@ -304,11 +427,12 @@ ApplicationWindow {
         property string word
         property var device
         property ButtonGroup group
-        signal picked()
+        property string choiceAction
         implicitHeight: _radio.implicitHeight
         RadioButton {
             id: _radio
             objectName: _cell.choiceName
+            actionId: _cell.choiceAction
             anchors.centerIn: parent
             ButtonGroup.group: _cell.group
             enabled: !_cell.device.virtual
@@ -317,7 +441,8 @@ ApplicationWindow {
                 === (_cell.choice === "automatic")
             onShownChanged: checked = shown
             Component.onCompleted: checked = shown
-            onToggled: if (checked) _cell.picked()
+            onToggled: if (checked) _win._act(_cell.choiceAction, {
+                row: _cell.device.name, choice: _cell.choice })
             Accessible.name: _cell.device.name + ": " + _cell.word
         }
     }
@@ -325,6 +450,8 @@ ApplicationWindow {
     // S28: a tab, a third of the bar; the open one is filled in and larger.
     component FullTab: TabButton {
         id: _tab
+        actionId: "screenSaver.showTab"
+        onClicked: _win._act("screenSaver.showTab", { tab: text })
         contentItem: Text {
             text: _tab.text
             font.pixelSize: _tab.checked ? Style.dp(17) : Style.dp(14)
@@ -364,24 +491,26 @@ ApplicationWindow {
             Switch {
                 id: _enabled
                 objectName: "ssmEnabled"
+                actionId: "screenSaver.enable"
                 text: "Screen Saver Mode"
                 font.bold: true
                 property bool shown: _ssm.enabled
                 onShownChanged: if (!pressed) checked = shown
                 Component.onCompleted: checked = shown
-                onToggled: _ssm.setEnabled(checked)
+                onToggled: _win._act("screenSaver.enable", { on: checked })
             }
             Item { Layout.fillWidth: true }
             Button {
                 id: _testNow
                 objectName: "ssmTestNow"
+                actionId: "screenSaver.test"
                 highlighted: true
                 // Greyed unless Screen Saver Mode is on (canTest);
                 // a running countdown can always be cancelled.
                 enabled: countdown > 0 || _ssm.canTest !== false
                 readonly property int countdown: _ssm.testCountdown || 0
                 text: countdown > 0 ? "Cancel test (" + countdown + ")" : "Test now"
-                onClicked: countdown > 0 ? _ssm.cancelTest() : _ssm.testNow()
+                onClicked: _win._act("screenSaver.test")
             }
             // A greyed button gets no hover of its own: the reason sits beside it.
             DisabledReason { target: _testNow; reason: "Turn Screen Saver Mode on first" }
@@ -447,13 +576,13 @@ ApplicationWindow {
                             windowsLabel: _ssm.saverWindowsWaitLabel
                             problem: _ssm.saverProblemText
                             switchName: "ssmSaverOn"
+                            switchAction: "screenSaver.saver.enable"
+                            clearAction: "screenSaver.saver.clearWait"
                             boxName: "ssmSaverWaitBox"
                             clearName: "ssmSaverWaitClear"
                             windowsName: "ssmSaverWindowsWait"
                             problemName: "ssmSaverProblem"
-                            setOn: function(on) { _ssm.setSaverOn(on) }
                             setWait: function(text) { return _ssm.setSaverWaitText(text) }
-                            clearWait: function() { _ssm.clearSaverWait() }
                         }
                         TimerRow {
                             title: "Power off displays"
@@ -463,13 +592,13 @@ ApplicationWindow {
                             windowsLabel: _ssm.offWindowsWaitLabel
                             problem: _ssm.offProblemText
                             switchName: "ssmOffOn"
+                            switchAction: "screenSaver.off.enable"
+                            clearAction: "screenSaver.off.clearWait"
                             boxName: "ssmOffWaitBox"
                             clearName: "ssmOffWaitClear"
                             windowsName: "ssmOffWindowsWait"
                             problemName: "ssmOffProblem"
-                            setOn: function(on) { _ssm.setOffOn(on) }
                             setWait: function(text) { return _ssm.setOffWaitText(text) }
-                            clearWait: function() { _ssm.clearOffWait() }
                         }
                         // Wait for devices to switch off: no switch, seconds.
                         RowLayout {
@@ -530,11 +659,12 @@ ApplicationWindow {
                             spacing: Style.dp(8)
                             Switch {
                                 objectName: "ssmHoldFullscreen"
+                                actionId: "screenSaver.holdFullscreen"
                                 text: "Hold off during full-screen programs"
                                 property bool shown: _ssm.holdFullscreen
                                 onShownChanged: if (!pressed) checked = shown
                                 Component.onCompleted: checked = shown
-                                onToggled: _ssm.setHoldFullscreen(checked)
+                                onToggled: _win._act("screenSaver.holdFullscreen", { on: checked })
                             }
                             Label {
                                 Layout.fillWidth: true
@@ -549,11 +679,12 @@ ApplicationWindow {
                         Switch {
                             id: _holdController
                             objectName: "ssmHoldController"
+                            actionId: "screenSaver.holdController"
                             text: "Hold off while a game controller is in use"
                             property bool shown: _ssm.holdController
                             onShownChanged: if (!pressed) checked = shown
                             Component.onCompleted: checked = shown
-                            onToggled: _ssm.setHoldController(checked)
+                            onToggled: _win._act("screenSaver.holdController", { on: checked })
                         }
                         RowLayout {
                             Layout.fillWidth: true
@@ -687,9 +818,10 @@ ApplicationWindow {
                                         }
                                         Button {
                                             objectName: "ssmDevicesRetry"
+                                            actionId: "screenSaver.devices.retry"
                                             visible: _stRow.index === 8 && !!(_ssm && _ssm.devicesBackRetry)
                                             text: "Try again"
-                                            onClicked: _ssm.retryDevices()
+                                            onClicked: _win._act("screenSaver.devices.retry")
                                         }
                                     }
                                 }
@@ -712,7 +844,7 @@ ApplicationWindow {
                             title: "Devices"
                             buttonName: "ssmOpenDevices"
                             buttonText: "Open Devices"
-                            onRefresh: _tabs.currentIndex = 1
+                            buttonAction: "screenSaver.devices.show"
 
                             Label {
                                 objectName: "ssmDevicesSummary"
@@ -731,7 +863,7 @@ ApplicationWindow {
                             buttonName: "ssmRefreshPrograms"
                             buttonText: _ssm.scanningPrograms ? "Checking…" : "🛡 Refresh Programs"
                             buttonEnabled: !_ssm.scanningPrograms
-                            onRefresh: _ssm.refreshPrograms()
+                            buttonAction: "screenSaver.programs.refresh"
 
                             RequestList {
                                 ssm: _ssm
@@ -751,7 +883,7 @@ ApplicationWindow {
                             buttonName: "ssmRefreshSystem"
                             buttonText: _ssm.scanningSystem ? "Checking…" : "🛡 Refresh System"
                             buttonEnabled: !_ssm.scanningSystem
-                            onRefresh: _ssm.refreshSystem()
+                            buttonAction: "screenSaver.system.refresh"
 
                             RequestList {
                                 ssm: _ssm
@@ -800,9 +932,10 @@ ApplicationWindow {
                         }
                         Button {
                             objectName: "ssmRefreshDevices"
+                            actionId: "screenSaver.devices.refresh"
                             text: _ssm.scanningDevices ? "Checking… (4 s)" : "Refresh Devices"
                             enabled: !_ssm.scanningDevices
-                            onClicked: _ssm.refreshDevices()
+                            onClicked: _win._act("screenSaver.devices.refresh")
                         }
                     }
                     Label {
@@ -926,27 +1059,28 @@ ApplicationWindow {
                             ChoiceCell {
                                 Layout.preferredWidth: _devPage.autoWidth
                                 choiceName: "ssmDeviceAutomatic"
+                                choiceAction: "screenSaver.device.choose"
                                 choice: "automatic"
                                 word: "Automatic"
                                 device: _devRow.modelData
                                 group: _choice
-                                onPicked: _ssm.setDeviceChoice(_devRow.modelData.key, choice)
                             }
                             ChoiceCell {
                                 Layout.preferredWidth: _devPage.manualWidth
                                 choiceName: "ssmDeviceManual"
+                                choiceAction: "screenSaver.device.choose"
                                 choice: "manual"
                                 word: "Manual"
                                 device: _devRow.modelData
                                 group: _choice
-                                onPicked: _ssm.setDeviceChoice(_devRow.modelData.key, choice)
                             }
                             Button {
                                 objectName: "ssmDeviceRemove"
+                                actionId: "screenSaver.device.remove"
                                 Layout.preferredWidth: _devPage.removeWidth
                                 text: "Remove"
                                 Accessible.name: "Remove " + _devRow.modelData.name
-                                onClicked: _ssm.removeDevice(_devRow.modelData.key)
+                                onClicked: _win._act("screenSaver.device.remove", { row: _devRow.modelData.name })
                             }
                         }
                     }
@@ -976,8 +1110,9 @@ ApplicationWindow {
                         }
                         Button {
                             objectName: "ssmHelperTryAgain"
+                            actionId: "screenSaver.helper.tryAgain"
                             text: "Try again"
-                            onClicked: _ssm.tryAgain()
+                            onClicked: _win._act("screenSaver.helper.tryAgain")
                         }
                     }
 
@@ -1046,11 +1181,12 @@ ApplicationWindow {
                                 CheckBox {
                                     id: _wakeTick
                                     objectName: "ssmWakeTick"
+                                    actionId: "screenSaver.wake.tick"
                                     // What is saved, read again after every change.
                                     property bool shown: !!_wakeRow.modelData.ticked
                                     onShownChanged: if (!pressed) checked = shown
                                     Component.onCompleted: checked = shown
-                                    onToggled: _ssm.setWakeTicked(_wakeRow.modelData.id, checked)
+                                    onToggled: _win._act("screenSaver.wake.tick", { row: _wakeRow.modelData.name, on: checked })
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true

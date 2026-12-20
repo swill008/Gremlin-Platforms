@@ -14,6 +14,8 @@ import Gremlin.Style
 import Gremlin.UI
 
 import "confirm.js" as Confirm
+import QtQuick.Window
+import Gremlin.Menus
 
 Item {
     id: _library
@@ -30,6 +32,104 @@ Item {
     property string renaming: ""
 
     readonly property var _kindNames: ({ chip: "Chip", shape: "Shape", line: "Line", text: "Text" })
+
+
+    // Declared actions (13 S119-S125), added under the hosting window's owner
+    // (a window that shows this page gives its owner token as actionOwner).
+    readonly property string _own: Window.window && Window.window.actionOwner
+        ? Window.window.actionOwner + "/optionDeviceMapLibrary" : ""
+    readonly property var _runs: ({
+        "options.style.rename": function(a) { _library.renaming = _library._styleKey(a.row) },
+        "options.style.delete": function(a) {
+            var s = _library._style(a.row)
+            Confirm.ask(_library, {
+                title: "Delete saved style \u201c" + s.name + "\u201d?",
+                text: "Anything that uses this style keeps its look.",
+                undoable: false,
+                action: "Delete Style",
+                onAccept: function() { _opts.deleteStyle(s.name, s.kind) }
+            })
+        },
+        "options.template.rename": function(a) { _library.renaming = "template:" + a.row },
+        "options.template.delete": function(a) {
+            var name = _library._template(a.row).name
+            Confirm.ask(_library, {
+                title: "Delete template \u201c" + name + "\u201d?",
+                text: "Layouts you already made from it don't change.",
+                undoable: false,
+                action: "Delete Template",
+                onAccept: function() {
+                    _hw.deleteTemplate(name)
+                    _library.refreshTemplates()
+                }
+            })
+        }
+    })
+    // A click runs its declared action; with no hosting owner, its own code.
+    function _act(id, args) {
+        if (_own !== "")
+            Commands.runOwn(_own, id, args || {})
+        else
+            _runs[id](args || {})
+    }
+    Component.onCompleted: {
+        if (_own !== "")
+            Commands.defineActions(_own, [
+                { id: "options.style.rename", text: "Rename Style",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The style's shown name.", choices: function() { return _library._styleNames() } }],
+                  enabled: function(a) { return !!_library._style(a.row) },
+                  reason: function(a) { return "No style called " + a.row + "." },
+                  run: _runs["options.style.rename"] },
+                { id: "options.style.delete", text: "Delete Style",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The style's shown name.", choices: function() { return _library._styleNames() } }],
+                  enabled: function(a) { return !!_library._style(a.row) },
+                  reason: function(a) { return "No style called " + a.row + "." },
+                  destructive: true, undoable: false,
+                  run: _runs["options.style.delete"] },
+                { id: "options.template.rename", text: "Rename Template",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The template's shown name.", choices: function() { return _library._templateNames() } }],
+                  enabled: function(a) { return !!_library._template(a.row) },
+                  reason: function(a) { return "No template called " + a.row + "." },
+                  run: _runs["options.template.rename"] },
+                { id: "options.template.delete", text: "Delete Template",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The template's shown name.", choices: function() { return _library._templateNames() } }],
+                  enabled: function(a) { return !!_library._template(a.row) },
+                  reason: function(a) { return "No template called " + a.row + "." },
+                  destructive: true, undoable: false,
+                  run: _runs["options.template.delete"] }
+            ])
+    }
+    Component.onDestruction: {
+        if (_own !== "")
+            Commands.removeOwner(_own)
+    }
+
+    // The saved style or template with this shown name (any case), or null.
+    function _style(name) {
+        var n = String(name || "").toLowerCase()
+        var all = _opts.styles
+        for (var i = 0; i < all.length; i++)
+            if (String(all[i].name).toLowerCase() === n)
+                return all[i]
+        return null
+    }
+    function _styleKey(name) {
+        var s = _style(name)
+        return s ? "style:" + s.kind + ":" + s.name : ""
+    }
+    function _template(name) {
+        var n = String(name || "").toLowerCase()
+        for (var i = 0; i < templateList.length; i++)
+            if (String(templateList[i].name).toLowerCase() === n)
+                return templateList[i]
+        return null
+    }
+    function _styleNames() { return _opts.styles.map((s) => s.name) }
+    function _templateNames() { return templateList.map((t) => t.name) }
 
     function refreshTemplates() {
         templateList = _hw.templates()
@@ -90,23 +190,15 @@ Item {
                     elide: Text.ElideRight
                 }
                 Button {
+                    actionId: "options.style.rename"
                     text: "Rename"
-                    onClicked: _library.renaming = parent.key
+                    onClicked: _library._act("options.style.rename", { row: modelData.name })
                 }
                 DangerButton {
                     objectName: "styleDelete"
+                    actionId: "options.style.delete"
                     text: "Delete"
-                    onClicked: {
-                        var name = modelData.name
-                        var kind = modelData.kind
-                        Confirm.ask(_library, {
-                            title: "Delete saved style “" + name + "”?",
-                            text: "Anything that uses this style keeps its look.",
-                            undoable: false,
-                            action: "Delete Style",
-                            onAccept: function() { _opts.deleteStyle(name, kind) }
-                        })
-                    }
+                    onClicked: _library._act("options.style.delete", { row: modelData.name })
                 }
             }
         }
@@ -158,25 +250,15 @@ Item {
                     elide: Text.ElideRight
                 }
                 Button {
+                    actionId: "options.template.rename"
                     text: "Rename"
-                    onClicked: _library.renaming = parent.key
+                    onClicked: _library._act("options.template.rename", { row: modelData.name })
                 }
                 DangerButton {
                     objectName: "templateDelete"
+                    actionId: "options.template.delete"
                     text: "Delete"
-                    onClicked: {
-                        var name = modelData.name
-                        Confirm.ask(_library, {
-                            title: "Delete template “" + name + "”?",
-                            text: "Layouts you already made from it don't change.",
-                            undoable: false,
-                            action: "Delete Template",
-                            onAccept: function() {
-                                _hw.deleteTemplate(name)
-                                _library.refreshTemplates()
-                            }
-                        })
-                    }
+                    onClicked: _library._act("options.template.delete", { row: modelData.name })
                 }
             }
         }

@@ -10,6 +10,8 @@ import Gremlin.Backend
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 import Gremlin.Style
+import QtQuick.Window
+import Gremlin.Menus
 
 
 // Options › Scripts (04 S84-S89, S96): the profile's scripts in a card like
@@ -54,6 +56,122 @@ Item {
         _variablesShown ? _variables.implicitHeight : 0)
 
     // One model per page; it reads the open profile's scripts through Python.
+
+    // Declared actions (13 S119-S125), added under the hosting window's owner
+    // (a window that shows this page gives its owner token as actionOwner).
+    readonly property string _own: Window.window && Window.window.actionOwner
+        ? Window.window.actionOwner + "/scripts" : ""
+    readonly property var _runs: ({
+        "scripts.add": function(a) {
+            if (a.path)
+                scriptListModel.addScript(String(a.path))
+            else
+                _selectScript.open()
+        },
+        "scripts.rename": function(a) {
+            var s = _root._script(a.row)
+            var apply = (value) => {
+                if (_root.shownPath === s.path && _root.shownName === s.name)
+                    _root.shownName = value
+                scriptListModel.renameScript(s.path, s.name, value)
+            }
+            if (a.to) {
+                apply(String(a.to))
+                return
+            }
+            _renameScriptDialog.text = s.name
+            _renameScriptDialog.callback = apply
+            _renameScriptDialog.visible = true
+        },
+        "scripts.configure": function(a) {
+            var s = _root._script(a.row)
+            _config.model = s.variables
+            _root.shownPath = s.path
+            _root.shownName = s.name
+        },
+        "scripts.remove": function(a) {
+            var s = _root._script(a.row)
+            var p = s.path
+            var n = s.name
+            Confirm.ask(_root, {
+                title: "Remove script " + n + "?",
+                text: "This removes the script and its settings from this profile."
+                    + " The script file itself isn't deleted.",
+                undoable: false,
+                action: "Remove Script",
+                onAccept: function() {
+                    if (_root.shownPath === p && _root.shownName === n) {
+                        _config.model = []
+                        _root.shownPath = ""
+                        _root.shownName = ""
+                    }
+                    scriptListModel.removeScript(p, n)
+                }
+            })
+        }
+    })
+    // A click runs its declared action; with no hosting owner, its own code.
+    function _act(id, args) {
+        if (_own !== "")
+            Commands.runOwn(_own, id, args || {})
+        else
+            _runs[id](args || {})
+    }
+    Component.onCompleted: {
+        if (_own !== "")
+            Commands.defineActions(_own, [
+                { id: "scripts.add", text: "Add Script",
+                  args: [{ name: "path", type: "string", required: false,
+                           about: "The script file's path; without it the file picker opens." }],
+                  enabled: function() { return !(backend && backend.gremlinActive) },
+                  reason: function() { return Style.stopToEdit },
+                  run: _runs["scripts.add"] },
+                { id: "scripts.rename", text: "Rename Script",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The script's instance name, or its file name.", choices: function() { return _root._names() } }, { name: "to", type: "string", required: false,
+                           about: "The new name; without it the rename box opens." }],
+                  enabled: function(a) { return !!_root._script(a.row) },
+                  reason: function(a) { return !_root._script(a.row) ? "No script called " + a.row + "." :  "" },
+                  run: _runs["scripts.rename"] },
+                { id: "scripts.configure", text: "Show Variables",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The script's instance name, or its file name.", choices: function() { return _root._names() } }],
+                  enabled: function(a) { return !!_root._script(a.row) && _root._script(a.row).loadError === "" && !_root._script(a.row).starting },
+                  reason: function(a) { return !_root._script(a.row) ? "No script called " + a.row + "." : "The script has not loaded." },
+                  run: _runs["scripts.configure"] },
+                { id: "scripts.remove", text: "Remove Script",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The script's instance name, or its file name.", choices: function() { return _root._names() } }],
+                  enabled: function(a) { return !!_root._script(a.row) },
+                  reason: function(a) { return !_root._script(a.row) ? "No script called " + a.row + "." : "" },
+                  destructive: true, undoable: false,
+                  run: _runs["scripts.remove"] }
+            ])
+    }
+    Component.onDestruction: {
+        if (_own !== "")
+            Commands.removeOwner(_own)
+    }
+
+    // The script (its ScriptUI row) for an instance name or file name; null
+    // when none.
+    function _script(row) {
+        var n = String(row || "").toLowerCase()
+        for (var i = 0; i < _scripts.count; i++) {
+            var s = _scripts.itemAt(i)
+            if (s && (String(s.name).toLowerCase() === n || String(s.fileName).toLowerCase() === n))
+                return s
+        }
+        return null
+    }
+    function _names() {
+        var out = []
+        for (var i = 0; i < _scripts.count; i++)
+            if (_scripts.itemAt(i))
+                out.push(_scripts.itemAt(i).name)
+        return out
+    }
+
     readonly property ScriptListModel scriptListModel: ScriptListModel {}
 
     // Own copy of the icon names: Options is away from Main.qml's bsi.
@@ -195,6 +313,7 @@ Item {
                 Button {
                     id: _addScript
                     objectName: "scriptAddButton"
+                    actionId: "scripts.add"
                     visible: _root._addFound
                     // Scripts are not added while the profile runs.
                     enabled: !(backend && backend.gremlinActive)
@@ -204,7 +323,7 @@ Item {
 
                     text: "Add Script"
 
-                    onClicked: () => _selectScript.open()
+                    onClicked: () => _root._act("scripts.add")
                 }
             }
         }
@@ -385,61 +504,33 @@ Item {
 
                 IconButton {
                     objectName: "scriptRename"
+                    actionId: "scripts.rename"
                     text: bsi.icons.edit
                     ToolTip.visible: hovered
                     ToolTip.text: "Rename this script instance"
 
-                    onClicked: {
-                        _renameScriptDialog.text = _item.name
-                        _renameScriptDialog.callback = (value) => {
-                            if (_root.shownPath === _item.path && _root.shownName === _item.name)
-                                _root.shownName = value
-                            scriptListModel.renameScript(_item.path, _item.name, value)
-                        }
-                        _renameScriptDialog.visible = true
-                    }
+                    onClicked: _root._act("scripts.rename", { row: _item.name })
                 }
 
                 IconButton {
                     objectName: "scriptConfigure"
+                    actionId: "scripts.configure"
                     text: bsi.icons.configure
                     ToolTip.visible: hovered
                     ToolTip.text: "Show this script's variables"
                     enabled: _item.loadError === "" && !_item.starting
 
-                    onClicked: {
-                        _config.model = _item.variables
-                        _root.shownPath = _item.path
-                        _root.shownName = _item.name
-                    }
+                    onClicked: _root._act("scripts.configure", { row: _item.name })
                 }
 
                 IconButton {
                     objectName: "scriptRemove"
+                    actionId: "scripts.remove"
                     text: bsi.icons.trash
                     ToolTip.visible: hovered
                     ToolTip.text: "Remove this script"
 
-                    onClicked: () => {
-                        var p = _item.path
-                        var n = _item.name
-                        // 04 S85, 01 S140: the shared question.
-                        Confirm.ask(_root, {
-                            title: "Remove script " + n + "?",
-                            text: "This removes the script and its settings from this profile."
-                                + " The script file itself isn't deleted.",
-                            undoable: false,
-                            action: "Remove Script",
-                            onAccept: function() {
-                                if (_root.shownPath === p && _root.shownName === n) {
-                                    _config.model = []
-                                    _root.shownPath = ""
-                                    _root.shownName = ""
-                                }
-                                scriptListModel.removeScript(p, n)
-                            }
-                        })
-                    }
+                    onClicked: () => _root._act("scripts.remove", { row: _item.name })
                 }
             }
         }

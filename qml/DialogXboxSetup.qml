@@ -14,6 +14,7 @@ import Gremlin.UI
 
 import "confirm.js" as Confirm
 import "helpers.js" as Helpers
+import Gremlin.Menus
 
 // Xbox Setup (D-XBOX-PADS): the ViGEmBus check and how many Xbox pads the
 // program sends to (1-4). OK applies, Cancel leaves it. Lowering the count
@@ -43,6 +44,33 @@ ApplicationWindow {
 
     // The Rust XboxSetupModel (Gremlin.Backend); it lives as long as this window.
     readonly property XboxSetupModel _setup: XboxSetupModel {}
+
+    // Declared actions (13 S119-S125): this window's key is "xboxSetup". The
+    // two driver-check buttons (XboxDriverCheck, used only here) name theirs.
+    property string _actions: ""
+    function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    Component.onCompleted: {
+        _actions = Commands.openWindow(_win, "xboxSetup")
+        Commands.defineActions(_actions, [
+            { id: "xboxSetup.openDrivers", text: "Open Drivers",
+              run: function() { Helpers.createComponent("WindowDrivers.qml") } },
+            { id: "xboxSetup.testDriver", text: "Test",
+              run: function() { _driverCheck._status.openGameControllers() } },
+            { id: "xboxSetup.ok", text: "OK", destructive: true, undoable: true,
+              args: [{ name: "pads", type: "int", required: false,
+                       about: "The number of Xbox pads to use; without it the box's value is used." }],
+              enabled: function(a) { return a.pads === undefined || (a.pads >= 1 && a.pads <= _setup.maxPads) },
+              reason: function() { return "The number of pads is from 1 to " + _setup.maxPads + "." },
+              run: function(a) {
+                  if (a.pads !== undefined)
+                      _count.value = a.pads
+                  _win.accept()
+              } },
+            { id: "xboxSetup.cancel", text: "Cancel", run: function() { _win.close() } }
+        ])
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
+    onClosing: Commands.closeWindow(_actions)
 
     // The open lowering question (01 S140), for tests.
     property var _question: null
@@ -82,9 +110,10 @@ ApplicationWindow {
         spacing: Style.dp(12)
 
         XboxDriverCheck {
+            id: _driverCheck
             Layout.fillWidth: true
             // Open Drivers (06 S188).
-            onDriversRequested: Helpers.createComponent("WindowDrivers.qml")
+            onDriversRequested: _win._act("xboxSetup.openDrivers")
         }
 
         RowLayout {
@@ -114,13 +143,15 @@ ApplicationWindow {
             spacing: Style.dp(8)
             Button {
                 objectName: "xboxSetupOk"
+                actionId: "xboxSetup.ok"
                 text: "OK"
-                onClicked: _win.accept()
+                onClicked: _win._act("xboxSetup.ok")
             }
             Button {
                 objectName: "xboxSetupCancel"
+                actionId: "xboxSetup.cancel"
                 text: "Cancel"
-                onClicked: _win.close()
+                onClicked: _win._act("xboxSetup.cancel")
             }
         }
     }

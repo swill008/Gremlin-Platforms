@@ -10,11 +10,64 @@ import Gremlin.Base
 import Gremlin.Profile
 import Gremlin.Style
 import Gremlin.UI
+import QtQuick.Window
+import Gremlin.Menus
 
 // Options › vJoy (04 S62, S96-S98): each vJoy as output or input, and the
 // initial axis values used when the profile runs. Options scrolls it.
 ColumnLayout {
     id: _root
+
+
+    // Declared actions (13 S119-S125), added under the hosting window's owner
+    // (a window that shows this page gives its owner token as actionOwner).
+    readonly property string _own: Window.window && Window.window.actionOwner
+        ? Window.window.actionOwner + "/profileSettingsVJoy" : ""
+    readonly property var _runs: ({
+        "profileSettings.vjoy.input": function(a) {
+            for (var i = 0; i < _modeRepeater.count; i++) {
+                var row = _modeRepeater.itemAt(i)
+                if (row && String(row.vidText) === String(a.row)) {
+                    row.setInput(!!a.on)
+                    return
+                }
+            }
+        }
+    })
+    // A click runs its declared action; with no hosting owner, its own code.
+    function _act(id, args) {
+        if (_own !== "")
+            Commands.runOwn(_own, id, args || {})
+        else
+            _runs[id](args || {})
+    }
+    Component.onCompleted: {
+        if (_own !== "")
+            Commands.defineActions(_own, [
+                { id: "profileSettings.vjoy.input", text: "Use a vJoy as input",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The vJoy's number, e.g. 1.", choices: function() { return _root._vjoyNames() } },
+                         { name: "on", type: "bool", required: true,
+                           about: "True to read the vJoy as an input device; false for an output." }],
+                  enabled: function() { return !_root._locked },
+                  reason: function() { return Style.stopToEdit },
+                  run: _runs["profileSettings.vjoy.input"] }
+            ])
+    }
+    Component.onDestruction: {
+        if (_own !== "")
+            Commands.removeOwner(_own)
+    }
+
+    function _vjoyNames() {
+        var out = []
+        for (var i = 0; i < _modeRepeater.count; i++) {
+            var row = _modeRepeater.itemAt(i)
+            if (row)
+                out.push(String(row.vidText))
+        }
+        return out
+    }
 
     // Saved in the profile, so not edited while it runs (04 S49).
     readonly property bool _locked: !!(backend && backend.gremlinActive)
@@ -92,6 +145,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     divider: index > _modeRepeater.firstFound
                     title: `vJoy ${vid}`
+                    readonly property string vidText: String(vid)
+                    function setInput(on) { isInput = on }
 
                     RowLayout {
                         spacing: Style.dp(8)
@@ -104,11 +159,12 @@ ColumnLayout {
                         Switch {
                             id: _inputSwitch
                             objectName: `vjoyIsInput:${vid}`
+                            actionId: "profileSettings.vjoy.input"
                             enabled: !_root._locked
                             text: "Input"
 
                             checked: isInput
-                            onToggled: () => { isInput = checked }
+                            onToggled: () => _root._act("profileSettings.vjoy.input", { row: String(vid), on: checked })
                         }
                         DisabledReason { target: _inputSwitch; reason: Style.stopToEdit }
                     }

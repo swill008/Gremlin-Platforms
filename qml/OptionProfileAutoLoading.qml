@@ -10,6 +10,8 @@ import Gremlin.Style
 import Gremlin.UI
 
 import "confirm.js" as Confirm
+import QtQuick.Window
+import Gremlin.Menus
 
 Item {
     id: _root
@@ -44,6 +46,146 @@ Item {
     }
 
     // The Rust ProfileAutoLoadingModel (Gremlin.Backend); it lives as long as this row.
+
+    // Declared actions (13 S119-S125), added under the hosting window's owner
+    // (a window that shows this page gives its owner token as actionOwner).
+    readonly property string _own: Window.window && Window.window.actionOwner
+        ? Window.window.actionOwner + "/optionAutoLoad" : ""
+    readonly property var _runs: ({
+        "options.autoLoad.new": function(a) { _model.newEntry() },
+        "options.autoLoad.enable": function(a) {
+            var e = _root._entry(a.row)
+            e.isEnabled = !!a.on
+            e.setEnabled(!!a.on)
+        },
+        "options.autoLoad.remove": function(a) {
+            var e = _root._entry(a.row)
+            _root.askRemove(e.entryIndex, e.profile, e.executable)
+        },
+        "options.autoLoad.chooseProgram": function(a) {
+            var e = _root._entry(a.row)
+            if (a.path) {
+                e.setExecutable(String(a.path))
+                return
+            }
+            _executableFileDialog.associatedField = e.executableField
+            _executableFileDialog.open()
+        },
+        "options.autoLoad.chooseProfile": function(a) {
+            var e = _root._entry(a.row)
+            if (a.path) {
+                e.setProfile(String(a.path))
+                return
+            }
+            _profileFileDialog.associatedField = e.profileField
+            _profileFileDialog.open()
+        },
+        "options.autoLoad.runningPrograms": function(a) {
+            _executableSelectorDialog.associatedField = _root._entry(a.row).executableField
+            _executableSelectorDialog.open()
+        },
+        "options.autoLoad.pickProcess": function(a) {
+            var model = _processListViee.model
+            for (var i = 0; i < model.rowCount(); i++) {
+                var shown = _root.backslashed(model.data(model.index(i, 0)))
+                if (shown.toLowerCase() === String(a.row).toLowerCase()) {
+                    _executableSelectorDialog.selectedIndex = i
+                    _executableSelectorDialog.selectedValue = shown
+                    return
+                }
+            }
+        }
+    })
+    // A click runs its declared action; with no hosting owner, its own code.
+    function _act(id, args) {
+        if (_own !== "")
+            Commands.runOwn(_own, id, args || {})
+        else
+            _runs[id](args || {})
+    }
+    Component.onCompleted: {
+        if (_own !== "")
+            Commands.defineActions(_own, [
+                { id: "options.autoLoad.new", text: "New Entry",
+                  run: _runs["options.autoLoad.new"] },
+                { id: "options.autoLoad.enable", text: "Turn an entry on or off",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The entry's program path, its profile path, or #1, #2 ... by position.",
+                           choices: function() { return _root._entryNames() } }, { name: "on", type: "bool", required: true,
+                           about: "True to turn the entry on." }],
+                  enabled: function(a) { return !!_root._entry(a.row) },
+                  reason: function(a) { return "No entry called " + a.row + "." },
+                  run: _runs["options.autoLoad.enable"] },
+                { id: "options.autoLoad.remove", text: "Remove Entry",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The entry's program path, its profile path, or #1, #2 ... by position.",
+                           choices: function() { return _root._entryNames() } }],
+                  enabled: function(a) { return !!_root._entry(a.row) },
+                  reason: function(a) { return "No entry called " + a.row + "." },
+                  destructive: true, undoable: true,
+                  run: _runs["options.autoLoad.remove"] },
+                { id: "options.autoLoad.chooseProgram", text: "Choose program file",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The entry's program path, its profile path, or #1, #2 ... by position.",
+                           choices: function() { return _root._entryNames() } }, { name: "path", type: "string", required: false,
+                           about: "The program's path; without it the file picker opens." }],
+                  enabled: function(a) { return !!_root._entry(a.row) },
+                  reason: function(a) { return "No entry called " + a.row + "." },
+                  run: _runs["options.autoLoad.chooseProgram"] },
+                { id: "options.autoLoad.chooseProfile", text: "Choose profile file",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The entry's program path, its profile path, or #1, #2 ... by position.",
+                           choices: function() { return _root._entryNames() } }, { name: "path", type: "string", required: false,
+                           about: "The profile's path; without it the file picker opens." }],
+                  enabled: function(a) { return !!_root._entry(a.row) },
+                  reason: function(a) { return "No entry called " + a.row + "." },
+                  run: _runs["options.autoLoad.chooseProfile"] },
+                { id: "options.autoLoad.runningPrograms", text: "Running Programs",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The entry's program path, its profile path, or #1, #2 ... by position.",
+                           choices: function() { return _root._entryNames() } }],
+                  enabled: function(a) { return !!_root._entry(a.row) },
+                  reason: function(a) { return "No entry called " + a.row + "." },
+                  run: _runs["options.autoLoad.runningPrograms"] },
+                { id: "options.autoLoad.pickProcess", text: "Pick a running program",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The running program's shown path." }],
+                  run: _runs["options.autoLoad.pickProcess"] }
+            ])
+    }
+    Component.onDestruction: {
+        if (_own !== "")
+            Commands.removeOwner(_own)
+    }
+
+    // The entry (an AutoLoadEntry) for a row name: its program or profile path
+    // (any case), or "#N" by position; null when none.
+    function _entry(row) {
+        var n = String(row || "").toLowerCase()
+        for (var i = 0; i < _entries.count; i++) {
+            var e = _entries.itemAt(i)
+            if (!e)
+                continue
+            if (n === "#" + (i + 1) || String(e.executable).toLowerCase() === n
+                    || String(e.profile).toLowerCase() === n)
+                return e
+        }
+        return null
+    }
+    // The name a row action uses for the entry at this position.
+    function _rowName(i) {
+        var e = _entries.itemAt(i)
+        return e && (e.executable || e.profile) ? (e.executable || e.profile) : "#" + (i + 1)
+    }
+    function _entryNames() {
+        var out = []
+        for (var i = 0; i < _entries.count; i++) {
+            var e = _entries.itemAt(i)
+            out.push(e && (e.executable || e.profile) ? (e.executable || e.profile) : "#" + (i + 1))
+        }
+        return out
+    }
+
     readonly property ProfileAutoLoadingModel _model: ProfileAutoLoadingModel {}
 
     // The choosers open in the last folder used (01 S143): profiles in the
@@ -115,6 +257,7 @@ Item {
                 model: _processes
 
                 delegate: Button {
+                    actionId: "options.autoLoad.pickProcess"
                     width: ListView.view.width
 
                     contentItem: Label {
@@ -124,10 +267,8 @@ Item {
 
                     highlighted: index === _executableSelectorDialog.selectedIndex
 
-                    onClicked: () => {
-                        _executableSelectorDialog.selectedIndex = index
-                        _executableSelectorDialog.selectedValue = _root.backslashed(model.display)
-                    }
+                    onClicked: () => _root._act("options.autoLoad.pickProcess",
+                        { row: _root.backslashed(model.display) })
                 }
             }
         }
@@ -151,6 +292,7 @@ Item {
         anchors.fill: parent
 
         Repeater {
+            id: _entries
             model: _model
 
             delegate: AutoLoadEntry {
@@ -164,11 +306,12 @@ Item {
         }
 
         Button {
+            actionId: "options.autoLoad.new"
             Layout.alignment: Qt.AlignCenter
 
             text: "New Entry"
 
-            onClicked: () => { _model.newEntry() }
+            onClicked: () => _root._act("options.autoLoad.new")
         }
     }
 
@@ -176,6 +319,12 @@ Item {
         property alias profile: _profile.text
         property alias executable: _executable.text
         property alias isEnabled: _isEnabled.checked
+        readonly property int entryIndex: index
+        readonly property alias executableField: _executable
+        readonly property alias profileField: _profile
+        function setEnabled(on) { model.isEnabled = on }
+        function setExecutable(path) { _executable.text = path }
+        function setProfile(path) { _profile.text = path }
 
         implicitHeight: _item.implicitHeight
 
@@ -194,14 +343,17 @@ Item {
 
                 Switch {
                     id: _isEnabled
+                    actionId: "options.autoLoad.enable"
 
                     text: checked ? "On" : "Off"
 
-                    onToggled: () => { model.isEnabled = checked }
+                    onToggled: () => _root._act("options.autoLoad.enable",
+                        { row: _root._rowName(entryIndex), on: checked })
                 }
 
                 DangerButton {
                     objectName: "autoLoadRemove"
+                    actionId: "options.autoLoad.remove"
                     horizontalPadding: Style.dp(4)
                     text: bsi.icons.remove
                     font.family: Style.iconFont
@@ -209,7 +361,7 @@ Item {
                     ToolTip.visible: hovered
                     ToolTip.text: "Remove this entry"
 
-                    onClicked: () => { _root.askRemove(index, _profile.text, _executable.text) }
+                    onClicked: () => _root._act("options.autoLoad.remove", { row: _root._rowName(entryIndex) })
                 }
             }
 
@@ -235,6 +387,7 @@ Item {
 
                 Button {
                     objectName: "autoLoadProgramEdit"
+                    noAction: "Only unlocks the program field for typing; the setting changes when the text does."
                     text: bsi.icons.edit
                     font.family: Style.iconFont
 
@@ -245,23 +398,19 @@ Item {
 
                 Button {
                     objectName: "autoLoadProgramChoose"
+                    actionId: "options.autoLoad.chooseProgram"
                     horizontalPadding: Style.dp(4)
                     text: "Choose File\u2026"
-                    onClicked: () => {
-                        _executableFileDialog.associatedField = _executable
-                        _executableFileDialog.open()
-                    }
+                    onClicked: () => _root._act("options.autoLoad.chooseProgram", { row: _root._rowName(entryIndex) })
                 }
 
                 Button {
                     objectName: "autoLoadProgramRunning"
+                    actionId: "options.autoLoad.runningPrograms"
                     horizontalPadding: Style.dp(4)
                     text: "Running Programs\u2026"
 
-                    onClicked: () => {
-                        _executableSelectorDialog.associatedField = _executable
-                        _executableSelectorDialog.open()
-                    }
+                    onClicked: () => _root._act("options.autoLoad.runningPrograms", { row: _root._rowName(entryIndex) })
                 }
             }
 
@@ -285,12 +434,10 @@ Item {
 
                 Button {
                     objectName: "autoLoadProfileChoose"
+                    actionId: "options.autoLoad.chooseProfile"
                     horizontalPadding: Style.dp(4)
                     text: "Choose File\u2026"
-                    onClicked: () => {
-                        _profileFileDialog.associatedField = _profile
-                        _profileFileDialog.open()
-                    }
+                    onClicked: () => _root._act("options.autoLoad.chooseProfile", { row: _root._rowName(entryIndex) })
                 }
             }
 

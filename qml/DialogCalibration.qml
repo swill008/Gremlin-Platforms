@@ -12,6 +12,7 @@ import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
+import Gremlin.Menus
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -82,6 +83,103 @@ ApplicationWindow {
         refreshUnsaved()
     }
 
+
+    // Declared actions (13 S119-S125): this window's key is "calibration".
+    property string _actions: ""
+    function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    // The axis list row an axis name (any case) names, or -1; and its shown row.
+    function _axisRow(name) {
+        var n = String(name || "").toLowerCase()
+        for (var i = 0; i < _calib.rowCount(); i++)
+            if (axisName(i).toLowerCase() === n)
+                return i
+        return -1
+    }
+    function _axisItem(name) {
+        var i = _axisRow(name)
+        return i < 0 ? null : _axisView.itemAtIndex(i)
+    }
+    function _axisNames() {
+        var out = []
+        for (var i = 0; i < _calib.rowCount(); i++)
+            out.push(axisName(i))
+        return out
+    }
+    function _axisArg(extra) {
+        var args = [{ name: "row", type: "string", required: true,
+                      about: "The axis's shown name.", choices: function() { return _calibrationDialog._axisNames() } }]
+        return args.concat(extra || [])
+    }
+    function _axisReason(a) {
+        return _axisRow(a.row) < 0 ? "No axis called " + a.row + "." : "That axis is not shown; scroll the list to it."
+    }
+    function _saveAll() {
+        var why = _calib.saveAllRefusedReason()
+        var ok = !why && _calib.saveAll()
+        var where = ok && _calib.moduleFilePath ? _calib.moduleFilePath() : ""
+        report(ok, ok ? "Saved every axis to the module file."
+                      : (why || (backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here.")))
+        if (backend)
+            backend.noteSave(ok ? ("Saved the calibration to " + where)
+                                : "The calibration wasn't saved.")
+        refreshUnsaved()
+    }
+    function _declare() {
+        _actions = Commands.openWindow(_calibrationDialog, "calibration")
+        var onArg = function(about) { return [{ name: "on", type: "bool", required: true, about: about }] }
+        Commands.defineActions(_actions, [
+            { id: "calibration.undo", text: "Undo",
+              enabled: function() { return !!(_calib && _calib.canUndo) },
+              reason: function() { return "Nothing to undo." },
+              run: function() { _calibrationDialog.undoEdit() } },
+            { id: "calibration.redo", text: "Redo",
+              enabled: function() { return !!(_calib && _calib.canRedo) },
+              reason: function() { return "Nothing to redo." },
+              run: function() { _calibrationDialog.redoEdit() } },
+            { id: "calibration.history", text: "History",
+              enabled: function() { return _moduleSelection.currentText.length > 0 },
+              reason: function() { return "Choose a module first." },
+              run: function() { _calibrationDialog._openHistory() } },
+            { id: "calibration.saveAll", text: "Save All",
+              enabled: function() { return _calibrationDialog.anyUnsaved },
+              reason: function() { return "No axis has unsaved changes." },
+              run: function() { _calibrationDialog._saveAll() } },
+            { id: "calibration.axis.reset", text: "Reset this axis", args: _axisArg(),
+              enabled: function(a) { return !!_calibrationDialog._axisItem(a.row) },
+              reason: _axisReason,
+              run: function(a) { _calibrationDialog._axisItem(a.row).doReset() } },
+            { id: "calibration.axis.save", text: "Save this axis", args: _axisArg(),
+              enabled: function(a) { return !!_calibrationDialog._axisItem(a.row) },
+              reason: _axisReason,
+              run: function(a) { _calibrationDialog._axisItem(a.row).doSave() } },
+            { id: "calibration.axis.withCenter", text: "With center",
+              args: _axisArg(onArg("True to calibrate a center range.")),
+              enabled: function(a) { return !!_calibrationDialog._axisItem(a.row) },
+              reason: _axisReason,
+              run: function(a) { _calibrationDialog._axisItem(a.row).setWithCenter(!!a.on) } },
+            { id: "calibration.axis.calibrateCenter", text: "Calibrate Center",
+              args: _axisArg(onArg("True to start capturing the center.")),
+              enabled: function(a) { var it = _calibrationDialog._axisItem(a.row); return !!it && it.withCenter },
+              reason: function(a) { return _calibrationDialog._axisItem(a.row) ? "The axis has no center." : _calibrationDialog._axisReason(a) },
+              run: function(a) { _calibrationDialog._axisItem(a.row).setCenterCapture(!!a.on) } },
+            { id: "calibration.axis.calibrateExtrema", text: "Calibrate Extrema",
+              args: _axisArg(onArg("True to start capturing the extremes.")),
+              enabled: function(a) { return !!_calibrationDialog._axisItem(a.row) },
+              reason: _axisReason,
+              run: function(a) { _calibrationDialog._axisItem(a.row).setExtremaCapture(!!a.on) } }
+        ])
+    }
+    function _openHistory() {
+        Helpers.createComponent("DialogHistory.qml", {
+            filter: JSON.stringify({
+                deviceId: _modules.deviceIdOf ? String(_modules.deviceIdOf(String(_moduleSelection.currentValue)) || "") : "",
+                deviceName: _moduleSelection.currentText
+            }),
+            filterLabel: _moduleSelection.currentText
+        })
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
+
     function undoEdit() {
         if (_calib.canUndo)
             _step(false)
@@ -98,10 +196,10 @@ ApplicationWindow {
     }
 
     // A value being typed keeps its own Ctrl+Z.
-    Shortcut { sequences: [StandardKey.Undo]; onActivated: _calibrationDialog.undoEdit() }
+    Shortcut { sequences: [StandardKey.Undo]; onActivated: _calibrationDialog._act("calibration.undo") }
     // On Windows StandardKey.Redo is Ctrl+Y and Ctrl+Shift+Z; listing either
     // again makes that key ambiguous and it never fires.
-    Shortcut { sequences: [StandardKey.Redo]; onActivated: _calibrationDialog.redoEdit() }
+    Shortcut { sequences: [StandardKey.Redo]; onActivated: _calibrationDialog._act("calibration.redo") }
     Connections {
         target: _calib
         function onDataChanged(topLeft) {
@@ -207,6 +305,7 @@ ApplicationWindow {
     property bool _ready: false
 
     Component.onCompleted: () => {
+        _declare()
         _ready = true
         backend.pauseInputHighlighting("calibration")
         if (initialSlug.length)
@@ -304,6 +403,8 @@ ApplicationWindow {
                 redoTip: "Redo (Ctrl+Y)"
                 lastChange: _calibrationDialog.lastChangeText
                 undone: _calibrationDialog.undoneText
+                undoActionId: "calibration.undo"
+                redoActionId: "calibration.redo"
                 onUndo: _calibrationDialog.undoEdit()
                 onRedo: _calibrationDialog.redoEdit()
             }
@@ -311,35 +412,21 @@ ApplicationWindow {
             // This module's saved changes (Tools > History).
             Button {
                 objectName: "calibrationHistory"
+                actionId: "calibration.history"
                 text: "History"
                 focusPolicy: Qt.NoFocus
                 enabled: _moduleSelection.currentText.length > 0
                 // By the device's id (twin sticks share a name); entries from
                 // before device folders by its name (08 S43).
-                onClicked: Helpers.createComponent("DialogHistory.qml", {
-                    filter: JSON.stringify({
-                        deviceId: _modules.deviceIdOf ? String(_modules.deviceIdOf(String(_moduleSelection.currentValue)) || "") : "",
-                        deviceName: _moduleSelection.currentText
-                    }),
-                    filterLabel: _moduleSelection.currentText
-                })
+                onClicked: _calibrationDialog._act("calibration.history")
             }
 
             // Every axis with unsaved changes at once (each axis also has its own).
             Button {
+                actionId: "calibration.saveAll"
                 text: "Save All"
                 enabled: _calibrationDialog.anyUnsaved
-                onClicked: {
-                    var why = _calib.saveAllRefusedReason()
-                    var ok = !why && _calib.saveAll()
-                    var where = ok && _calib.moduleFilePath ? _calib.moduleFilePath() : ""
-                    _calibrationDialog.report(ok, ok ? "Saved every axis to the module file."
-                                              : (why || (backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here.")))
-                    if (backend)
-                        backend.noteSave(ok ? ("Saved the calibration to " + where)
-                                            : "The calibration wasn't saved.")
-                    _calibrationDialog.refreshUnsaved()
-                }
+                onClicked: _calibrationDialog._act("calibration.saveAll")
             }
         }
 
@@ -402,6 +489,50 @@ ApplicationWindow {
         required property bool claimed
         required property var model
 
+        // What the axis' controls do (their actions call these).
+        function setWithCenter(on) {
+            model.withCenter = on
+            _calibrationDialog.noteChange(index, on ? "With center on" : "With center off")
+        }
+        function doReset() {
+            _axisView.model.reset(index)
+            _calibrationDialog.noteChange(index, "reset")
+        }
+        function doSave() {
+            var why = _axisView.model.saveRefusedReason(index)
+            var ok = !why && _axisView.model.save(index)
+            var where = ok && _axisView.model.moduleFilePath ? _axisView.model.moduleFilePath() : ""
+            _calibrationDialog.report(ok,
+                ok ? "Saved to the module file."
+                   : (why || (backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here.")))
+            if (backend)
+                backend.noteSave(ok
+                    ? ("Saved the calibration to " + where)
+                    : "The calibration wasn't saved.")
+        }
+        // One calibration at a time: turn the other one off for real, not
+        // only its button (setting checked doesn't run onToggled).
+        function setCenterCapture(on) {
+            _btnCenterCalibration.checked = on
+            if (on && _btnExtremaCalibration.checked) {
+                _btnExtremaCalibration.checked = false
+                _axisView.model.calibrateExtrema(index, false)
+            }
+            _axisView.model.calibrateCenter(index, on)
+            if (on)
+                _calibrationDialog.noteChange(index, "Calibrate Center")
+        }
+        function setExtremaCapture(on) {
+            _btnExtremaCalibration.checked = on
+            if (on && _btnCenterCalibration.checked) {
+                _btnCenterCalibration.checked = false
+                _axisView.model.calibrateCenter(index, false)
+            }
+            _axisView.model.calibrateExtrema(index, on)
+            if (on)
+                _calibrationDialog.noteChange(index, "Calibrate Extrema")
+        }
+
         // Display axis name and current raw value and axis type
         RowLayout {
             Layout.rightMargin: Style.dp(20)
@@ -440,14 +571,12 @@ ApplicationWindow {
                 horizontalAlignment: Text.AlignRight
             }
             Switch {
+                actionId: "calibration.axis.withCenter"
                 Layout.preferredWidth: Style.dp(100)
 
                 text: checked ? "Yes" : "No"
                 checked: model.withCenter
-                onToggled: {
-                    model.withCenter = checked
-                    _calibrationDialog.noteChange(index, checked ? "With center on" : "With center off")
-                }
+                onToggled: _calibrationDialog._act("calibration.axis.withCenter", { row: identifier, on: checked })
             }
         }
 
@@ -577,6 +706,7 @@ ApplicationWindow {
 
                 RowLayout {
                     Button {
+                        actionId: "calibration.axis.reset"
                         Layout.fillWidth: true
 
                         text: bsi.icons.reload
@@ -587,12 +717,10 @@ ApplicationWindow {
                         ToolTip.visible: hovered
                         ToolTip.text: "Reset this axis"
 
-                        onClicked: () => {
-                            _axisView.model.reset(index)
-                            _calibrationDialog.noteChange(index, "reset")
-                        }
+                        onClicked: () => _calibrationDialog._act("calibration.axis.reset", { row: identifier })
                     }
                     Button {
+                        actionId: "calibration.axis.save"
                         Layout.fillWidth: true
 
                         text: bsi.icons.save
@@ -603,18 +731,7 @@ ApplicationWindow {
                         ToolTip.visible: hovered
                         ToolTip.text: "Save this axis"
 
-                        onClicked: {
-                            var why = _axisView.model.saveRefusedReason(index)
-                            var ok = !why && _axisView.model.save(index)
-                            var where = ok && _axisView.model.moduleFilePath ? _axisView.model.moduleFilePath() : ""
-                            _calibrationDialog.report(ok,
-                                ok ? "Saved to the module file."
-                                   : (why || (backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here.")))
-                            if (backend)
-                                backend.noteSave(ok
-                                    ? ("Saved the calibration to " + where)
-                                    : "The calibration wasn't saved.")
-                        }
+                        onClicked: _calibrationDialog._act("calibration.axis.save", { row: identifier })
 
                         // A gold ring, so the save icon stays visible.
                         Rectangle {
@@ -636,6 +753,7 @@ ApplicationWindow {
 
                 Button {
                     id: _btnCenterCalibration
+                    actionId: "calibration.axis.calibrateCenter"
 
                     Layout.preferredWidth: Style.dp(150)
                     text: "Calibrate Center"
@@ -644,35 +762,20 @@ ApplicationWindow {
                     checkable: true
                     // One calibration at a time: turn the other one off for real,
                     // not only its button (setting checked doesn't run onToggled).
-                    onToggled: () => {
-                        if (checked && _btnExtremaCalibration.checked) {
-                            _btnExtremaCalibration.checked = false
-                            _axisView.model.calibrateExtrema(index, false)
-                        }
-                        _axisView.model.calibrateCenter(index, checked)
-                        if (checked)
-                            _calibrationDialog.noteChange(index, "Calibrate Center")
-                    }
+                    onToggled: () => _calibrationDialog._act("calibration.axis.calibrateCenter", { row: identifier, on: checked })
                 }
                 LayoutVerticalSpacer {
                     visible: !model.withCenter
                 }
                 Button {
                     id: _btnExtremaCalibration
+                    actionId: "calibration.axis.calibrateExtrema"
 
                     Layout.preferredWidth: Style.dp(150)
                     text: "Calibrate Extrema"
 
                     checkable: true
-                    onToggled: {
-                        if (checked && _btnCenterCalibration.checked) {
-                            _btnCenterCalibration.checked = false
-                            _axisView.model.calibrateCenter(index, false)
-                        }
-                        _axisView.model.calibrateExtrema(index, checked)
-                        if (checked)
-                            _calibrationDialog.noteChange(index, "Calibrate Extrema")
-                    }
+                    onToggled: _calibrationDialog._act("calibration.axis.calibrateExtrema", { row: identifier, on: checked })
                 }
                 // Undo or Redo stopped this axis's capture: the buttons follow.
                 Connections {

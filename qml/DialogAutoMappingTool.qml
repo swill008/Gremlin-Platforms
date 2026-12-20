@@ -36,6 +36,109 @@ ApplicationWindow {
     title: "Auto Mapping Tool"
 
     // Off while the Overwrite question is open: there Enter and Esc cancel.
+
+    // Declared actions (13 S119-S125): this window's key is "autoMapping".
+    property string _actions: ""
+    function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    // The module tick box (a delegate) a name or slug names, or null.
+    function _box(list, row) {
+        var n = String(row || "").toLowerCase()
+        for (var i = 0; i < list.count; i++) {
+            var it = list.itemAtIndex(i)
+            if (it && (String(it.text).toLowerCase() === n || String(it.moduleSlug).toLowerCase() === n))
+                return it
+        }
+        return null
+    }
+    function _boxNames(list) {
+        var out = []
+        for (var i = 0; i < list.count; i++)
+            if (list.itemAtIndex(i))
+                out.push(list.itemAtIndex(i).text)
+        return out
+    }
+    function _create() {
+        var create = function() {
+            _statusMessage.text = tools.createMappings(
+                _modeSelector.currentText,
+                selectedInputModules,
+                selectedOutputModules,
+                _overwriteNonEmpty.checked,
+                _repeatDevices.checked,
+                _claimOutputs.checked,
+                _mapper.toolbarMode
+            )
+            _undoRun.undoable = tools.canUndoRun()
+            // The ticked modules stay ticked and selected, so
+            // Create again uses them (08 S105, D-08-AUTOMAP-KEEP).
+        }
+        // The action panes close first, asking when one has
+        // changes, or a later OK would undo these (05 Q8).
+        var run = function() { Helpers.closeActionPanes(create) }
+        if (!_overwriteNonEmpty.checked) {
+            run()
+            return
+        }
+        // Overwrite removes every action already on those inputs
+        // (08 S95): the shared question (01 S140).
+        _mapper._question = Confirm.ask(_statusMessage, {
+            title: "Replace the actions in mode " + _modeSelector.currentText + "?",
+            text: "Overwrite used inputs is on. This removes every action already on the selected "
+                + "inputs in that mode, macros included, and replaces them "
+                + "with new ones.",
+            note: "To undo this, use Undo this run in the result, or Restore to before this change in History.",
+            action: "Replace Actions",
+            onAccept: function() {
+                _mapper._question = null
+                run()
+            },
+            onCancel: function() { _mapper._question = null }
+        })
+    }
+    function _declare() {
+        _actions = Commands.openWindow(_mapper, "autoMapping")
+        var onArg = function(about) { return { name: "on", type: "bool", required: true, about: about } }
+        var rowArg = function(list) {
+            return { name: "row", type: "string", required: true, about: "The module's shown name or slug.",
+                     choices: function() { return _mapper._boxNames(list) } }
+        }
+        Commands.defineActions(_actions, [
+            { id: "autoMapping.input", text: "Tick an input module",
+              args: [rowArg(_inputList), onArg("True to tick the module.")],
+              enabled: function(a) { return !!_mapper._box(_inputList, a.row) },
+              reason: function(a) { return "No input module called " + a.row + "." },
+              run: function(a) { _mapper._box(_inputList, a.row).checked = !!a.on } },
+            { id: "autoMapping.output", text: "Tick an output module",
+              args: [rowArg(_outputList), onArg("True to tick the module.")],
+              enabled: function(a) { return !!_mapper._box(_outputList, a.row) },
+              reason: function(a) { return "No output module called " + a.row + "." },
+              run: function(a) { _mapper._box(_outputList, a.row).checked = !!a.on } },
+            { id: "autoMapping.overwrite", text: "Overwrite used inputs", args: [onArg("True to overwrite used inputs.")],
+              checked: function() { return _overwriteNonEmpty.checked },
+              run: function(a) { _overwriteNonEmpty.checked = !!a.on } },
+            { id: "autoMapping.combine", text: "Combine onto selected outputs", args: [onArg("True to combine onto the selected outputs.")],
+              checked: function() { return _repeatDevices.checked },
+              run: function(a) { _repeatDevices.checked = !!a.on } },
+            { id: "autoMapping.claimOutputs", text: "Also claim the matching outputs on the output module",
+              args: [onArg("True to claim the matching outputs.")],
+              checked: function() { return _claimOutputs.checked },
+              run: function(a) { _claimOutputs.checked = !!a.on } },
+            // Asks its question only when Overwrite used inputs is on.
+            { id: "autoMapping.create", text: "Create 1:1 Actions", destructive: true, undoable: true,
+              run: function() { _mapper._create() } },
+            { id: "autoMapping.undoRun", text: "Undo this run",
+              enabled: function() { return _undoRun.undoable },
+              reason: function() { return "There is no run to undo." },
+              run: function() {
+                  _statusMessage.text = tools.undoRun()
+                  _undoRun.undoable = tools.canUndoRun()
+              } }
+        ])
+    }
+    Component.onCompleted: _declare()
+    Component.onDestruction: Commands.closeWindow(_actions)
+    onClosing: Commands.closeWindow(_actions)
+
     Shortcut { sequence: "Esc"; enabled: !_mapper._question; onActivated: {} }
     Shortcut { sequence: "Return"; enabled: !_mapper._question; onActivated: {} }
     Shortcut { sequence: "Enter"; enabled: !_mapper._question; onActivated: {} }
@@ -84,10 +187,14 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
 
+                    id: _inputList
                     model: _inputModules
                     scrollbarAlwaysVisible: true
 
                     delegate: CheckBox {
+                        actionId: "autoMapping.input"
+                        readonly property string moduleSlug: model.slug
+                        onToggled: _mapper._act("autoMapping.input", { row: text, on: checked })
                         width: ListView.view.width - Style.dp(10)
 
                         text: model.name
@@ -124,10 +231,14 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
+                    id: _outputList
                     model: _outputModules
                     scrollbarAlwaysVisible: true
 
                     delegate: CheckBox {
+                        actionId: "autoMapping.output"
+                        readonly property string moduleSlug: model.slug
+                        onToggled: _mapper._act("autoMapping.output", { row: text, on: checked })
                         width: ListView.view.width - Style.dp(10)
 
                         text: model.name
@@ -191,6 +302,7 @@ ApplicationWindow {
                 }
 
                 delegate: Menus.DropdownRow {
+                    noAction: "Picks a value of its combo box; the combo box value is set as data."
                     combo: _modeSelector
                 }
             }
@@ -199,6 +311,8 @@ ApplicationWindow {
 
             Switch {
                 id: _overwriteNonEmpty
+                actionId: "autoMapping.overwrite"
+                onToggled: _mapper._act("autoMapping.overwrite", { on: checked })
 
                 text: "Overwrite used inputs"
 
@@ -207,6 +321,8 @@ ApplicationWindow {
 
             Switch {
                 id: _repeatDevices
+                actionId: "autoMapping.combine"
+                onToggled: _mapper._act("autoMapping.combine", { on: checked })
 
                 text: "Combine onto selected outputs"
             }
@@ -215,6 +331,8 @@ ApplicationWindow {
         RowLayout {
             Switch {
                 id: _claimOutputs
+                actionId: "autoMapping.claimOutputs"
+                onToggled: _mapper._act("autoMapping.claimOutputs", { on: checked })
 
                 text: "Also claim the matching outputs on the output module"
                 checked: false
@@ -227,46 +345,10 @@ ApplicationWindow {
             Layout.topMargin: Style.dp(10)
 
             Button {
+                actionId: "autoMapping.create"
                 text: "Create 1:1 Actions"
 
-                onClicked: () => {
-                    var create = function() {
-                        _statusMessage.text = tools.createMappings(
-                            _modeSelector.currentText,
-                            selectedInputModules,
-                            selectedOutputModules,
-                            _overwriteNonEmpty.checked,
-                            _repeatDevices.checked,
-                            _claimOutputs.checked,
-                            _mapper.toolbarMode
-                        )
-                        _undoRun.undoable = tools.canUndoRun()
-                        // The ticked modules stay ticked and selected, so
-                        // Create again uses them (08 S105, D-08-AUTOMAP-KEEP).
-                    }
-                    // The action panes close first, asking when one has
-                    // changes, or a later OK would undo these (05 Q8).
-                    var run = function() { Helpers.closeActionPanes(create) }
-                    if (!_overwriteNonEmpty.checked) {
-                        run()
-                        return
-                    }
-                    // Overwrite removes every action already on those inputs
-                    // (08 S95): the shared question (01 S140).
-                    _mapper._question = Confirm.ask(_statusMessage, {
-                        title: "Replace the actions in mode " + _modeSelector.currentText + "?",
-                        text: "Overwrite used inputs is on. This removes every action already on the selected "
-                            + "inputs in that mode, macros included, and replaces them "
-                            + "with new ones.",
-                        note: "To undo this, use Undo this run in the result, or Restore to before this change in History.",
-                        action: "Replace Actions",
-                        onAccept: function() {
-                            _mapper._question = null
-                            run()
-                        },
-                        onCancel: function() { _mapper._question = null }
-                    })
-                }
+                onClicked: () => _mapper._act("autoMapping.create")
             }
 
             Button {
@@ -276,15 +358,13 @@ ApplicationWindow {
                 property bool undoable: false
 
                 objectName: "undoRunButton"
+                actionId: "autoMapping.undoRun"
                 text: "Undo this run"
                 enabled: undoable
                 ToolTip.visible: hovered
                 ToolTip.text: "Puts back every input and claim the last run changed, as the Auto Mapping Tool entry's Restore to before this change in History does."
 
-                onClicked: () => {
-                    _statusMessage.text = tools.undoRun()
-                    undoable = tools.canUndoRun()
-                }
+                onClicked: () => _mapper._act("autoMapping.undoRun")
             }
 
             Label {
@@ -299,6 +379,7 @@ ApplicationWindow {
             }
 
             IconButton {
+                noAction: "Only a help button; its text shows on hover and nothing changes."
                 text: bsi.icons.help
                 font.pixelSize: Style.dp(24)
 

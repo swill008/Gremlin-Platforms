@@ -35,13 +35,98 @@ ApplicationWindow {
     Shortcut {
         enabled: _undoBar.canUndo
         sequences: [StandardKey.Undo]
-        onActivated: modeHierarchy.undo()
+        onActivated: _root._act("modes.undo")
     }
     Shortcut {
         enabled: _undoBar.canRedo
         sequences: [StandardKey.Redo]
-        onActivated: modeHierarchy.redo()
+        onActivated: _root._act("modes.redo")
     }
+    // Declared actions (13 S119-S125): this window's key is "modes".
+    property string _actions: ""
+    function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    function _modeNames() {
+        var out = []
+        for (var i = 0; i < _modesView.count; i++) {
+            var it = _modesView.itemAtIndex(i)
+            if (it)
+                out.push(it.name)
+        }
+        return out
+    }
+    function _mode(row) {
+        var n = String(row || "").toLowerCase()
+        var names = _modeNames()
+        for (var i = 0; i < names.length; i++)
+            if (String(names[i]).toLowerCase() === n)
+                return names[i]
+        return ""
+    }
+    function _askText(heading, text, validator, callback) {
+        _textInput.heading = heading
+        _textInput.text = text
+        _textInput.validator = validator
+        _textInput.callback = callback
+        _textInput.visible = true
+    }
+    Component.onCompleted: {
+        _actions = Commands.openWindow(_root, "modes")
+        var rowArg = { name: "row", type: "string", required: true, about: "The mode's name.",
+                       choices: function() { return _root._modeNames() } }
+        var noMode = function(a) { return "No mode called " + a.row + "." }
+        var editable = function(a) { return !_root._locked && _root._mode(a.row) !== "" }
+        var whyEdit = function(a) { return _root._locked ? Style.stopToEdit : noMode(a) }
+        Commands.defineActions(_actions, [
+            { id: "modes.add", text: "Add Mode",
+              args: [{ name: "name", type: "string", required: false,
+                       about: "The new mode's name; without it the name box opens." }],
+              enabled: function() { return !_root._locked },
+              reason: function() { return Style.stopToEdit },
+              run: function(a) {
+                  if (a.name) {
+                      if (modeHierarchy.nameTaken(String(a.name), ""))
+                          return { added: false, reason: "That name is taken." }
+                      modeHierarchy.newMode(String(a.name))
+                      return { added: true }
+                  }
+                  _root._askText("Add new mode", "New mode",
+                      function(value) { return !modeHierarchy.nameTaken(value, "") },
+                      function(name) { modeHierarchy.newMode(name) })
+              } },
+            { id: "modes.rename", text: "Rename Mode",
+              args: [rowArg, { name: "to", type: "string", required: false,
+                               about: "The new name; without it the name box opens." }],
+              enabled: editable, reason: whyEdit,
+              run: function(a) {
+                  var name = _root._mode(a.row)
+                  if (a.to) {
+                      if (modeHierarchy.nameTaken(String(a.to), name))
+                          return { renamed: false, reason: "That name is taken." }
+                      modeHierarchy.renameMode(name, String(a.to))
+                      return { renamed: true }
+                  }
+                  _root._askText("Rename existing mode", name,
+                      function(value) { return !modeHierarchy.nameTaken(value, name) },
+                      function(value) { modeHierarchy.renameMode(name, value) })
+              } },
+            { id: "modes.delete", text: "Delete Mode", destructive: true, undoable: true,
+              args: [rowArg],
+              enabled: function(a) { return editable(a) && _modesView.count > 1 },
+              reason: function(a) { return editable(a) ? "A profile keeps at least one mode." : whyEdit(a) },
+              run: function(a) { _root.confirmDelete(_root._mode(a.row)) } },
+            { id: "modes.undo", text: "Undo",
+              enabled: function() { return _undoBar.canUndo },
+              reason: function() { return _root._locked ? Style.stopToEdit : "Nothing to undo." },
+              run: function() { modeHierarchy.undo() } },
+            { id: "modes.redo", text: "Redo",
+              enabled: function() { return _undoBar.canRedo },
+              reason: function() { return _root._locked ? Style.stopToEdit : "Nothing to redo." },
+              run: function() { modeHierarchy.redo() } }
+        ])
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
+    onClosing: Commands.closeWindow(_actions)
+
 
     minimumWidth: Style.fitWidth(Style.dp(900), Screen)
     minimumHeight: Style.fitHeight(Style.dp(500), Screen)
@@ -146,6 +231,7 @@ ApplicationWindow {
         }
 
         JGListView  {
+            id: _modesView
             Layout.fillWidth: true
             Layout.fillHeight: true
 
@@ -168,6 +254,7 @@ ApplicationWindow {
                     color: Style.fgMuted
                 }
                 IconButton {
+                    noAction: "Invisible spacer that lines the header up with the rows."
                     text: bsi.icons.edit
                     Layout.leftMargin: Style.dp(10)
                     opacity: 0
@@ -181,6 +268,7 @@ ApplicationWindow {
                     color: Style.fgMuted
                 }
                 IconButton {
+                    noAction: "Invisible spacer that lines the header up with the rows."
                     text: bsi.icons.trash
                     Layout.rightMargin: Style.dp(10)
                     opacity: 0
@@ -195,22 +283,11 @@ ApplicationWindow {
 
             Button {
                 id: _addMode
+                actionId: "modes.add"
                 text: "Add Mode"
                 enabled: !_root._locked
 
-                onClicked: () => {
-                    _textInput.heading = "Add new mode"
-                    _textInput.text = "New mode"
-                    // Refuses blank names and look-alikes such as "test mode" next to "Test Mode".
-                    _textInput.validator = function(value)
-                    {
-                        return !modeHierarchy.nameTaken(value, "")
-                    }
-                    _textInput.callback = function(name) {
-                        modeHierarchy.newMode(name)
-                    }
-                    _textInput.visible = true
-                }
+                onClicked: () => _root._act("modes.add")
             }
             DisabledReason { target: _addMode; reason: Style.stopToEdit }
         }
@@ -230,8 +307,10 @@ ApplicationWindow {
             redoTip: modeHierarchy.redoTip
             lastChange: modeHierarchy.lastChange
             undone: modeHierarchy.undone
-            onUndo: modeHierarchy.undo()
-            onRedo: modeHierarchy.redo()
+            undoActionId: "modes.undo"
+            redoActionId: "modes.redo"
+            onUndo: _root._act("modes.undo")
+            onRedo: _root._act("modes.redo")
         }
     }
 
@@ -257,6 +336,7 @@ ApplicationWindow {
                 MouseArea {
                     id: _nameArea
                     objectName: "modeNameMenu"
+                    noAction: "A right-click only opens the Find uses menu, whose items hold the actions."
                     anchors.fill: parent
                     acceptedButtons: Qt.RightButton
                     onClicked: (mouse) => _root.openModeMenu(name, _nameArea, mouse.x, mouse.y)
@@ -265,23 +345,13 @@ ApplicationWindow {
 
             IconButton {
                 id: _renameButton
+                actionId: "modes.rename"
                 text: bsi.icons.edit
                 enabled: !_root._locked
 
                 Layout.leftMargin: Style.dp(10)
 
-                onClicked: () => {
-                    _textInput.heading = "Rename existing mode"
-                    _textInput.text = name
-                    _textInput.callback = function(value) {
-                        modeHierarchy.renameMode(name, value)
-                    }
-                    // A mode may change the capitals of its own name.
-                    _textInput.validator = function(value) {
-                        return !modeHierarchy.nameTaken(value, name)
-                    }
-                    _textInput.visible = true
-                }
+                onClicked: () => _root._act("modes.rename", { row: name })
             }
             DisabledReason { target: _renameButton; reason: Style.stopToEdit }
 
@@ -313,6 +383,7 @@ ApplicationWindow {
                 }
 
                 delegate: Menus.DropdownRow {
+                    noAction: "Picks a value of its combo box; the combo box value is set as data."
                     combo: _parentMode
                     // "" means no parent.
                     labelFor: (i) => _parentMode.textAt(i) === "" ? "(none)" : _parentMode.textAt(i)
@@ -330,13 +401,14 @@ ApplicationWindow {
 
             IconButton {
                 id: _deleteButton
+                actionId: "modes.delete"
                 text: bsi.icons.trash
                 // A profile keeps at least one mode.
                 enabled: modeCount > 1 && !_root._locked
 
                 Layout.rightMargin: Style.dp(10)
 
-                onClicked: () => { _root.confirmDelete(name) }
+                onClicked: () => _root._act("modes.delete", { row: name })
             }
             DisabledReason {
                 target: _deleteButton

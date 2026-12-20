@@ -13,6 +13,7 @@ import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
+import Gremlin.Menus
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -128,8 +129,8 @@ ApplicationWindow {
     // Undo and Redo for the checks and names (a name being typed keeps its
     // own Ctrl+Z). On Windows StandardKey.Redo is Ctrl+Y and Ctrl+Shift+Z;
     // listing either again makes that key ambiguous and it never fires.
-    Shortcut { sequences: [StandardKey.Undo]; onActivated: _win.undoEdit() }
-    Shortcut { sequences: [StandardKey.Redo]; onActivated: _win.redoEdit() }
+    Shortcut { sequences: [StandardKey.Undo]; onActivated: _win._act("moduleSetup.undo") }
+    Shortcut { sequences: [StandardKey.Redo]; onActivated: _win._act("moduleSetup.redo") }
     Shortcut { sequence: "Return"; onActivated: {} }
     Shortcut { sequence: "Enter"; onActivated: {} }
 
@@ -172,6 +173,7 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        _declare()
         if (_hw.setDeviceGuid)
             _hw.setDeviceGuid(deviceGuid)
         // A picture imported in a session that never finished (the program
@@ -341,6 +343,121 @@ ApplicationWindow {
     property string lastChangeText: ""
     property string undoneText: ""
     property bool _stepping: false
+
+
+    // Declared actions (13 S119-S125): this window's key is "moduleSetup".
+    property string _actions: ""
+    function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    function _controlRow(name) {
+        var n = String(name || "").toLowerCase()
+        for (var i = 0; i < _list.count; i++)
+            if (rowLabel(i).toLowerCase() === n)
+                return i
+        return -1
+    }
+    function _controlNames() {
+        var out = []
+        for (var i = 0; i < _list.count; i++)
+            out.push(rowLabel(i))
+        return out
+    }
+    function _openHistory() {
+        Helpers.createComponent("DialogHistory.qml", {
+            filter: JSON.stringify({
+                deviceId: String(moduleModel ? moduleModel.deviceIdFor(deviceGuid, deviceName) : ""),
+                deviceName: deviceName
+            }),
+            filterLabel: deviceName
+        })
+    }
+    function _askDeleteFile() {
+        if (!moduleModel)
+            return
+        Confirm.ask(_win, {
+            title: "Delete " + deviceName + "'s module file?",
+            text: "This file holds the device's claimed inputs, calibration and device map. "
+                + "The program first keeps an autosave (\"Autosave: module file deleted\") in the Device Library, and deletes nothing if it can't. "
+                + "The device's images stay.",
+            undoable: true,
+            action: "Delete File",
+            onAccept: function() {
+                var message = moduleModel.deleteModuleFile(deviceGuid, deviceName)
+                _win.showFileMessage(message, message.length > 0, false)
+                refreshModuleFileLabel()
+                if (!message.length) {
+                    // The file is gone (its pictures stay, 03
+                    // Q14): a kept starting photo must not come
+                    // back later.
+                    dropPhotoStash()
+                    reloadModuleControls()
+                }
+            }
+        })
+    }
+    function _declare() {
+        _actions = Commands.openWindow(_win, "moduleSetup")
+        var hasList = function() { return _list.count > 0 }
+        Commands.defineActions(_actions, [
+            { id: "moduleSetup.image", text: "Add or change the image",
+              run: function() { _imageDialog.open() } },
+            { id: "moduleSetup.removeImage", text: "Remove Device Image",
+              enabled: function() { return isInput && hasImage },
+              reason: function() { return "The device has no image." },
+              run: function() { _win.removeImage() } },
+            { id: "moduleSetup.claim", text: "Claim a control",
+              args: [{ name: "row", type: "string", required: true, about: "The control's shown label.",
+                       choices: function() { return _win._controlNames() } },
+                     { name: "on", type: "bool", required: true, about: "True to claim the control." }],
+              enabled: function(a) { return _win._controlRow(a.row) >= 0 },
+              reason: function(a) { return "No control called " + a.row + "." },
+              run: function(a) {
+                  claimDirty = true
+                  _driver.setClaimed(_win._controlRow(a.row), !!a.on)
+              } },
+            { id: "moduleSetup.moduleFile", text: "Module File",
+              run: function() {
+                  refreshModuleFileLabel()
+                  _win.showFileMessage("", false, false)
+                  _moduleFileDialog.open()
+              } },
+            { id: "moduleSetup.history", text: "History",
+              enabled: function() { return deviceName.length > 0 },
+              reason: function() { return "The device has no name yet." },
+              run: function() { _win._openHistory() } },
+            { id: "moduleSetup.undo", text: "Undo",
+              enabled: function() { return _driver.canUndo },
+              reason: function() { return "Nothing to undo." },
+              run: function() { _win.undoEdit() } },
+            { id: "moduleSetup.redo", text: "Redo",
+              enabled: function() { return _driver.canRedo },
+              reason: function() { return "Nothing to redo." },
+              run: function() { _win.redoEdit() } },
+            { id: "moduleSetup.cancel", text: "Cancel",
+              run: function() { _win.close() } },
+            { id: "moduleSetup.save", text: "Save Module",
+              run: function() { saveIntent = "stay"; commitModule() } },
+            { id: "moduleSetup.tickAll", text: "Tick All",
+              enabled: hasList, reason: function() { return "There are no controls listed." },
+              run: function() { _driver.setAllClaimed(true) } },
+            { id: "moduleSetup.clearAll", text: "Clear All",
+              enabled: hasList, reason: function() { return "There are no controls listed." },
+              run: function() { _driver.setAllClaimed(false) } },
+            { id: "moduleSetup.browseFile", text: "Browse for File",
+              run: function() { _moduleLoadDialog.open() } },
+            { id: "moduleSetup.openFolder", text: "Open Modules Folder",
+              run: function() { if (moduleModel) Qt.openUrlExternally(moduleModel.mapsFolderUrl()) } },
+            { id: "moduleSetup.deleteFile", text: "Delete File",
+              destructive: true, undoable: true,
+              enabled: function() { return !!moduleModel },
+              reason: function() { return "The module is not loaded." },
+              run: function() { _win._askDeleteFile() } },
+            { id: "moduleSetup.undoImport", text: "Undo the import",
+              enabled: function() { return _win._importUndoOffered },
+              reason: function() { return "No import to undo." },
+              run: function() { _win.undoImport() } }
+        ])
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
 
     function rowLabel(row) {
         // The "label" role (module_model.py DriverInputModel.roles).
@@ -569,15 +686,17 @@ ApplicationWindow {
                         spacing: Style.dp(8)
                         Button {
                             objectName: "moduleSetupImage"
+                            actionId: "moduleSetup.image"
                             text: !isInput ? "Add Background Image…"
                                 : hasImage ? "Change Device Image…" : "Add Device Image…"
-                            onClicked: _imageDialog.open()
+                            onClicked: _win._act("moduleSetup.image")
                         }
                         Button {
                             objectName: "moduleSetupRemoveImage"
+                            actionId: "moduleSetup.removeImage"
                             visible: isInput && hasImage
                             text: "Remove Device Image"
-                            onClicked: _win.removeImage()
+                            onClicked: _win._act("moduleSetup.removeImage")
                         }
                     }
                 }
@@ -632,14 +751,9 @@ ApplicationWindow {
                             spacing: Style.dp(8)
 
                         CheckBox {
+                            actionId: "moduleSetup.claim"
                             checked: model.claimed
-                            onClicked: {
-                                claimDirty = true
-                                if (checked)
-                                    _driver.setClaimed(index, true)
-                                else
-                                    _driver.setClaimed(index, false)
-                            }
+                            onClicked: _win._act("moduleSetup.claim", { row: model.label, on: checked })
                         }
                         Label {
                             text: model.label
@@ -689,29 +803,21 @@ ApplicationWindow {
         RowLayout {
             Layout.fillWidth: true
             Button {
+                actionId: "moduleSetup.moduleFile"
                 text: "Module File"
                 focusPolicy: Qt.NoFocus
-                onClicked: {
-                    refreshModuleFileLabel()
-                    _win.showFileMessage("", false, false)
-                    _moduleFileDialog.open()
-                }
+                onClicked: _win._act("moduleSetup.moduleFile")
             }
             // This device's saved changes (Tools > History).
             Button {
                 objectName: "moduleHistory"
+                actionId: "moduleSetup.history"
                 text: "History"
                 focusPolicy: Qt.NoFocus
                 enabled: deviceName.length > 0
                 // By the device's id (twin sticks share a name); entries
                 // from before device folders by its name (08 S43).
-                onClicked: Helpers.createComponent("DialogHistory.qml", {
-                    filter: JSON.stringify({
-                        deviceId: String(moduleModel ? moduleModel.deviceIdFor(deviceGuid, deviceName) : ""),
-                        deviceName: deviceName
-                    }),
-                    filterLabel: deviceName
-                })
+                onClicked: _win._act("moduleSetup.history")
             }
             // 01 S143: Undo / Redo with the last change beside them.
             UndoBar {
@@ -723,40 +829,43 @@ ApplicationWindow {
                 redoTip: "Redo (Ctrl+Y)"
                 lastChange: _win.lastChangeText
                 undone: _win.undoneText
-                onUndo: _win.undoEdit()
-                onRedo: _win.redoEdit()
+                undoActionId: "moduleSetup.undo"
+                redoActionId: "moduleSetup.redo"
+                onUndo: _win._act("moduleSetup.undo")
+                onRedo: _win._act("moduleSetup.redo")
             }
             Button {
+                actionId: "moduleSetup.cancel"
                 text: "Cancel"
                 focusPolicy: Qt.NoFocus
-                onClicked: _win.close()
+                onClicked: _win._act("moduleSetup.cancel")
             }
             Button {
+                actionId: "moduleSetup.save"
                 // Output modules keep their claims in the profile too.
                 text: direction === "dest" && backend && backend.profilePath() !== ""
                     ? "Save Module and Profile" : "Save Module"
                 focusPolicy: Qt.NoFocus
-                onClicked: {
-                    saveIntent = "stay"
-                    commitModule()
-                }
+                onClicked: _win._act("moduleSetup.save")
             }
             // Tick All and Clear All sit at the bottom right (80).
             Item { Layout.fillWidth: true }
             // Only the ticks on screen change; Save Module writes them (80).
             Button {
                 objectName: "moduleTickAll"
+                actionId: "moduleSetup.tickAll"
                 text: "Tick All"
                 focusPolicy: Qt.NoFocus
                 enabled: _list.count > 0
-                onClicked: _driver.setAllClaimed(true)
+                onClicked: _win._act("moduleSetup.tickAll")
             }
             Button {
                 objectName: "moduleClearAll"
+                actionId: "moduleSetup.clearAll"
                 text: "Clear All"
                 focusPolicy: Qt.NoFocus
                 enabled: _list.count > 0
-                onClicked: _driver.setAllClaimed(false)
+                onClicked: _win._act("moduleSetup.clearAll")
             }
         }
     }
@@ -818,51 +927,29 @@ ApplicationWindow {
                 }
             }
             Button {
+                actionId: "moduleSetup.browseFile"
                 text: "Browse for File"
                 Layout.fillWidth: true
-                onClicked: _moduleLoadDialog.open()
+                onClicked: _win._act("moduleSetup.browseFile")
             }
             Button {
+                actionId: "moduleSetup.openFolder"
                 text: "Open Modules Folder"
                 Layout.fillWidth: true
-                onClicked: {
-                    if (moduleModel)
-                        Qt.openUrlExternally(moduleModel.mapsFolderUrl())
-                }
+                onClicked: _win._act("moduleSetup.openFolder")
             }
             // 01 S140: the red button, and the shared question.
             DangerButton {
                 objectName: "moduleDeleteFile"
+                actionId: "moduleSetup.deleteFile"
                 text: "Delete File"
                 Layout.fillWidth: true
-                onClicked: {
-                    if (!moduleModel)
-                        return
-                    Confirm.ask(_win, {
-                        title: "Delete " + deviceName + "'s module file?",
-                        text: "This file holds the device's claimed inputs, calibration and device map. "
-                            + "The program first keeps an autosave (\"Autosave: module file deleted\") in the Device Library, and deletes nothing if it can't. "
-                            + "The device's images stay.",
-                        undoable: true,
-                        action: "Delete File",
-                        onAccept: function() {
-                            var message = moduleModel.deleteModuleFile(deviceGuid, deviceName)
-                            _win.showFileMessage(message, message.length > 0, false)
-                            refreshModuleFileLabel()
-                            if (!message.length) {
-                                // The file is gone (its pictures stay, 03
-                                // Q14): a kept starting photo must not come
-                                // back later.
-                                dropPhotoStash()
-                                reloadModuleControls()
-                            }
-                        }
-                    })
-                }
+                onClicked: _win._act("moduleSetup.deleteFile")
             }
             // 01 S142: what an import, its Undo or Delete File did.
             MessageLine {
                 id: _fileMessage
+                undoActionId: "moduleSetup.undoImport"
                 objectName: "moduleFileMessage"
                 Layout.fillWidth: true
                 // Its × ends an import's Undo, as a new message does.

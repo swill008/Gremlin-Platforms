@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import Gremlin.Backend
+import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
@@ -38,6 +39,54 @@ ApplicationWindow {
 
     onClosing: () => {
         backend.emitConfigChanged()
+        Commands.closeWindow(_actions)
+    }
+
+    // Declared actions (13 S119): this window's key is "options". The pages
+    // loaded into it (the Option* rows) add their own under actionOwner.
+    property string _actions: ""
+    readonly property string actionOwner: _actions
+    Component.onCompleted: {
+        _actions = Commands.openWindow(_options, "options")
+        Commands.defineActions(_actions, [
+            { id: "options.showSection", text: "Show Section",
+              args: [{ name: "section", type: "string", required: true,
+                       about: "The section's shown name (General, Display, ...).",
+                       choices: function() { return _options._sectionNames() } }],
+              enabled: function(a) { return _options._sectionIndex(a.section) >= 0 },
+              reason: function(a) { return "No section called \u201c" + a.section + "\u201d." },
+              run: function(a) { _options.showSection(_options._sectionIndex(a.section)) } },
+            { id: "options.showPage", text: "Show Profile Page",
+              args: [{ name: "page", type: "choice", required: true,
+                       about: "One of this profile's pages.",
+                       choices: function() { return _options.profilePages.map((p) => p.id) } }],
+              enabled: function(a) { return _options.profilePages.some((p) => p.id === a.page) },
+              reason: function(a) { return "No profile page called " + a.page + "." },
+              run: function(a) { _options.showPage(a.page) } },
+            { id: "options.history", text: "History",
+              run: function() {
+                  Helpers.createComponent("DialogHistory.qml", {
+                      filter: JSON.stringify({ area: "settings" })
+                  })
+              } }
+        ])
+    }
+    Component.onDestruction: Commands.closeWindow(_actions)
+
+    // The shown names of the sections, and the index of one (-1 none).
+    function _sectionNames() {
+        var out = []
+        for (var i = 0; i < _sectionModel.rowCount(); i++)
+            out.push(String(_sectionModel.data(_sectionModel.index(i, 0), Qt.UserRole + 1) || ""))
+        return out
+    }
+    function _sectionIndex(name) {
+        var n = String(name || "").toLowerCase()
+        var names = _sectionNames()
+        for (var i = 0; i < names.length; i++)
+            if (names[i].toLowerCase() === n)
+                return i
+        return -1
     }
 
     // The Rust ConfigSectionModel (Gremlin.Backend); lives as long as this window.
@@ -240,10 +289,12 @@ ApplicationWindow {
                         required property string name
                         required property ConfigGroupModel groupModel
 
+                        objectName: "optionsSection:" + index
+                        actionId: "options.showSection"
                         text: name
                         current: _options.profilePage === ""
                             && _options.currentSection === index
-                        onClicked: _options.showSection(index)
+                        onClicked: Commands.runOwn(_options._actions, "options.showSection", { section: name })
                     }
                 }
 
@@ -268,9 +319,10 @@ ApplicationWindow {
                         required property var modelData
 
                         objectName: "optionsSection:" + modelData.id
+                        actionId: "options.showPage"
                         text: modelData.name
                         current: _options.profilePage === modelData.id
-                        onClicked: _options.showPage(modelData.id)
+                        onClicked: Commands.runOwn(_options._actions, "options.showPage", { page: modelData.id })
                     }
                 }
 
@@ -278,12 +330,11 @@ ApplicationWindow {
                 // Earlier settings, to look at or put back (Tools > History).
                 Button {
                     objectName: "optionsHistory"
+                    actionId: "options.history"
                     text: "History"
                     focusPolicy: Qt.NoFocus
                     Layout.fillWidth: true
-                    onClicked: Helpers.createComponent("DialogHistory.qml", {
-                        filter: JSON.stringify({ area: "settings" })
-                    })
+                    onClicked: Commands.runOwn(_options._actions, "options.history", {})
                 }
             }
         }

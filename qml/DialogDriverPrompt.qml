@@ -6,6 +6,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Style
+import QtQuick.Window
+import Gremlin.Menus
 
 // The one prompt for every driver step (06 S187): what will happen and when,
 // then OK or Cancel. The text comes from DriversModel.describe(); the caller
@@ -24,6 +26,30 @@ Popup {
 
     property bool _accepted: false
 
+    // What kind of popup this is (13 S117): a message box.
+    property string popupKind: "message"
+
+    // Declared actions (13 S119, S123): message.ok and message.cancel, added
+    // under the hosting window's owner (actionOwner) while the prompt is open.
+    readonly property string _own: Window.window && Window.window.actionOwner
+        ? Window.window.actionOwner + "/driverPrompt" : ""
+    function _act(id) {
+        if (_own !== "")
+            Commands.runOwn(_own, id, {})
+        else if (id === "message.ok")
+            accept()
+        else
+            reject()
+    }
+    function _declare() {
+        if (_own === "")
+            return
+        var specs = [{ id: "message.ok", text: okText, run: function() { _root.accept() } }]
+        if (cancelText.length > 0)
+            specs.push({ id: "message.cancel", text: cancelText, run: function() { _root.reject() } })
+        Commands.defineActions(_own, specs)
+    }
+
     function accept() {
         _accepted = true
         close()
@@ -41,9 +67,14 @@ Popup {
     y: parent ? Math.round((parent.height - height) / 2) : 0
     width: parent ? Math.min(parent.width - Style.dp(40), Style.dp(480)) : Style.dp(480)
 
-    onAboutToShow: _accepted = false
+    onAboutToShow: {
+        _accepted = false
+        _declare()
+    }
     onOpened: _ok.forceActiveFocus()
     onClosed: {
+        if (_own !== "")
+            Commands.removeOwner(_own)
         if (_accepted)
             accepted()
         else
@@ -86,15 +117,17 @@ Popup {
             Button {
                 id: _ok
                 objectName: "driverPromptOk"
+                actionId: "message.ok"
                 text: _root.okText
-                onClicked: _root.accept()
+                onClicked: _root._act("message.ok")
             }
 
             Button {
                 objectName: "driverPromptCancel"
+                actionId: "message.cancel"
                 visible: _root.cancelText.length > 0
                 text: _root.cancelText
-                onClicked: _root.reject()
+                onClicked: _root._act("message.cancel")
             }
         }
     }

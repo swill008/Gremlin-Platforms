@@ -9,6 +9,8 @@ import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 import "action_kinds.js" as ActionKinds
+import QtQuick.Window
+import Gremlin.Menus
 
 // Options → Actions → Add Action Menu: which actions the menu offers, under
 // the same headings it uses (action_kinds.js), in two columns. Dragging an
@@ -19,6 +21,74 @@ Item {
 
     implicitHeight: _content.implicitHeight
     implicitWidth: _content.implicitWidth
+
+
+    // Declared actions (13 S119-S125), added under the hosting window's owner
+    // (a window that shows this page gives its owner token as actionOwner).
+    readonly property string _own: Window.window && Window.window.actionOwner
+        ? Window.window.actionOwner + "/optionActionOrder" : ""
+    readonly property var _runs: ({
+        "options.actionOrder.reset": function(a) { _data.resetDefaults() },
+        "options.actionOrder.show": function(a) {
+            _data.setShown(_root._indexOf(a.row), !!a.shown)
+        },
+        "options.actionOrder.move": function(a) {
+            var from = _root._indexOf(a.row)
+            var before = a.before ? _root._indexOf(a.before) : -1
+            _data.moveAmong(_root.rowsOf(ActionKinds.kindOf(a.row)), from, before)
+        }
+    })
+    // A click runs its declared action; with no hosting owner, its own code.
+    function _act(id, args) {
+        if (_own !== "")
+            Commands.runOwn(_own, id, args || {})
+        else
+            _runs[id](args || {})
+    }
+    Component.onCompleted: {
+        if (_own !== "")
+            Commands.defineActions(_own, [
+                { id: "options.actionOrder.reset", text: "Reset to Defaults",
+                  run: _runs["options.actionOrder.reset"] },
+                { id: "options.actionOrder.show", text: "Show or hide an action",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The action's shown name.", choices: function() { return _root._names() } },
+                         { name: "shown", type: "bool", required: true,
+                           about: "True to offer the action, false to hide it." }],
+                  enabled: function(a) { return _root._indexOf(a.row) >= 0 },
+                  reason: function(a) { return "No action called " + a.row + "." },
+                  checked: function() { return false },
+                  run: _runs["options.actionOrder.show"] },
+                { id: "options.actionOrder.move", text: "Move an action",
+                  args: [{ name: "row", type: "string", required: true,
+                           about: "The action's shown name.", choices: function() { return _root._names() } },
+                         { name: "before", type: "string", required: false,
+                           about: "The action of the same kind it goes in front of; empty puts it last." }],
+                  enabled: function(a) { return _root._indexOf(a.row) >= 0 },
+                  reason: function(a) { return "No action called " + a.row + "." },
+                  run: _runs["options.actionOrder.move"] }
+            ])
+    }
+    Component.onDestruction: {
+        if (_own !== "")
+            Commands.removeOwner(_own)
+    }
+
+    // The shown names of the stored actions, and the row of one (-1 none).
+    function _names() {
+        var out = []
+        for (var i = 0; i < _data.rowCount(); i++)
+            if (!ActionKinds.internal[nameAt(i)])
+                out.push(nameAt(i))
+        return out
+    }
+    function _indexOf(name) {
+        var n = String(name || "").toLowerCase()
+        for (var i = 0; i < _data.rowCount(); i++)
+            if (!ActionKinds.internal[nameAt(i)] && nameAt(i).toLowerCase() === n)
+                return i
+        return -1
+    }
 
     // The Rust ActionSequenceOrdering (Gremlin.Backend); it lives as long as this row.
     readonly property ActionSequenceOrdering _data: ActionSequenceOrdering {}
@@ -108,8 +178,9 @@ Item {
             Layout.fillWidth: true
             Item { Layout.fillWidth: true }
             Button {
+                actionId: "options.actionOrder.reset"
                 text: "Reset to Defaults"
-                onClicked: _data.resetDefaults()
+                onClicked: _root._act("options.actionOrder.reset")
             }
         }
     }
@@ -163,6 +234,7 @@ Item {
                             color: Style.fgMuted
 
                             MouseArea {
+                                actionId: "options.actionOrder.move"
                                 anchors.fill: parent
                                 anchors.margins: -Style.dp(4)
                                 cursorShape: Qt.SizeVerCursor
@@ -189,7 +261,10 @@ Item {
                                     _root._dropBefore = before
                                 }
                                 onReleased: {
-                                    _data.moveAmong(_group.rows, _root._dragRow, _root._dropBefore)
+                                    _root._act("options.actionOrder.move", {
+                                        row: _root.nameAt(_root._dragRow),
+                                        before: _root._dropBefore >= 0 ? _root.nameAt(_root._dropBefore) : ""
+                                    })
                                     _root._dragRow = -1
                                     _root._dragKind = ""
                                 }
@@ -201,11 +276,13 @@ Item {
                         }
 
                         CheckBox {
+                            actionId: "options.actionOrder.show"
                             text: _root.nameAt(_row.row)
                             checked: { _root._rev; return _root.shownAt(_row.row) }
                             font.pixelSize: Style.dp(13)
                             padding: Style.dp(2)
-                            onToggled: _data.setShown(_row.row, checked)
+                            onToggled: _root._act("options.actionOrder.show", {
+                                row: _root.nameAt(_row.row), shown: checked })
                         }
                     }
                 }
