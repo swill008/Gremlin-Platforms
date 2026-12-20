@@ -21,7 +21,7 @@
     "A keybinds file you choose to import."
   ],
   "writes": [
-    "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings (StartPreset.4.start and the *.binds files it changes, after a backup)."
+    "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings"
   ],
   "dll": "elite_dangerous.dll",
   "qml": "ui/Main.qml",

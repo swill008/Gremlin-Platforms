@@ -274,6 +274,7 @@ pub(crate) struct PluginParts {
 /// Makes the plugin host, installs its port for the QML types (before any QML loads), finds
 /// the plugins and starts those that are on.
 pub(crate) fn install(parts: PluginParts) -> Arc<PluginHost> {
+    let history = parts.history.clone();
     let world = Arc::new(ProgramWorld {
         engine_address: parts.engine_address,
         history: parts.history,
@@ -291,6 +292,8 @@ pub(crate) fn install(parts: PluginParts) -> Arc<PluginHost> {
         clock: parts.clock,
         world,
     });
+    // The writer for files outside our folders records into History (15 S27).
+    super::files::install(&host, history);
     let layout = crate::program_key_layout::key_layout();
     let tables = Arc::new(std::sync::Mutex::new(KeyTables::new()));
     let applier = Arc::new(Applier::new(ApplyWorld {
