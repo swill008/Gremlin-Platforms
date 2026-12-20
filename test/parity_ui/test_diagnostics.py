@@ -115,15 +115,15 @@ def test_help_command_opens_the_window_like_picture_20(
     for label, ticked in PARTS:
         box = next(i for i in items if i["text"] == label)
         assert box["kind"] == "check", label
-        assert box["selected"] is ticked, label
-    assert named(items, INTRO) is not None
-    assert named(items, TRACE_NOTE) is not None
+        assert box["checked"] is ticked, label
+    assert has_text(items, INTRO)
+    assert has_text(items, TRACE_NOTE)
     # The trace tick and the two buttons; the old profile box is gone.
     assert any(i["kind"] == "check" and i["text"] == "Trace for" for i in items)
     assert any(i["kind"] == "button" and i["text"] == "Save\u2026" for i in items)
     assert any(i["kind"] == "button" and i["text"] == "Close" for i in items)
-    assert named(items, "Include the open profile") is None
-    assert named(items, "does not exist") is None
+    assert not has_text(items, "Include the open profile")
+    assert not has_text(items, "does not exist")
     # The total counts the ticked parts only.
     assert any(str(i.get("text", "")).startswith("About ") for i in items)
 
