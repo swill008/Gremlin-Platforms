@@ -12,6 +12,7 @@ import Gremlin.Profile
 import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
+import "action_kinds.js" as ActionKinds
 
 
 // A script's variables (04 S85), one row each in the Options look: the
@@ -52,7 +53,36 @@ ColumnLayout {
         return _rule.finds(filterText, String(text))
     }
 
+    Component.onCompleted: ActionKinds.attach(_root, "variable", [
+        ActionKinds.press("scripts.variable.toggle", "On or off",
+            function(n, a) { n.setVariable(a.row, a.value) },
+            { args: [{ name: "row", type: "string", required: true,
+                       about: "The variable's shown name." },
+                     { name: "value", type: "bool", required: false,
+                       about: "On or off; leave it out to flip the variable." }] }),
+    ], "scripts")
+    Component.onDestruction: ActionKinds.detach(_root, "variable")
+
     spacing: 0
+
+    // What the API calls this list of variables: the script it belongs to.
+    readonly property string nodeName: groupText
+
+    // Sets an on/off variable by its shown name (the row's own switch does the same).
+    function setVariable(name, value) {
+        var vars = _repeater.model
+        var want = String(name).toLowerCase()
+        for (var i = 0; vars && i < vars.length; i++) {
+            var v = vars[i]
+            if (String(v.name).toLowerCase() !== want)
+                continue
+            if (v.variableType !== "bool")
+                throw new Error("'" + v.name + "' is not an on or off variable.")
+            v.value = value === undefined ? !v.value : !!value
+            return
+        }
+        throw new Error("No variable called '" + name + "'.")
+    }
 
     Repeater {
         id: _repeater
@@ -79,8 +109,9 @@ ColumnLayout {
 
                     checked: modelData.value
                     text: checked ? "On" : "Off"
+                    actionId: "scripts.variable.toggle"
 
-                    onToggled: () => modelData.value = checked
+                    onToggled: () => ActionKinds.run(_root, actionId, {row: modelData.name, value: checked})
                 }
             }
         }

@@ -13,6 +13,7 @@ import Gremlin.Base as Base
 import Gremlin.Compact as Compact
 import Gremlin.Profile
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import Gremlin.Style
 
 
@@ -24,6 +25,14 @@ Item {
 
     property int limitLow: 0
     property int limitHigh: 100000
+
+    Component.onCompleted: ActionKinds.attach(_root, "mapToMouse", [
+        ActionKinds.choice("editor.mapToMouse.set.mode.button", "Button", "mode", "Button"),
+        ActionKinds.choice("editor.mapToMouse.set.mode.motion", "Motion", "mode", "Motion"),
+        ActionKinds.choice("editor.mapToMouse.set.direction.xAxis", "X Axis", "direction", 90),
+        ActionKinds.choice("editor.mapToMouse.set.direction.yAxis", "Y Axis", "direction", 0),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "mapToMouse")
 
     implicitHeight: _content.height
 
@@ -54,10 +63,11 @@ Item {
                 id: _mode_button
 
                 text: "Button"
+                actionId: "editor.mapToMouse.set.mode.button"
                 visible: inputBinding && inputBinding.behavior === "button"
 
                 checked: _root.action.mode === "Button"
-                onClicked: () => { _root.action.mode = "Button" }
+                onClicked: ActionKinds.run(_root, actionId)
             }
 
             RadioButton {
@@ -69,8 +79,9 @@ Item {
 
                 text: "Motion"
 
+                actionId: "editor.mapToMouse.set.mode.motion"
                 checked: _root.action.mode === "Motion"
-                onClicked: () => { _root.action.mode = "Motion" }
+                onClicked: ActionKinds.run(_root, actionId)
             }
         }
 
@@ -202,18 +213,20 @@ Item {
                     autoExclusive: false
                     checkable: false
                     text: "X Axis"
+                    actionId: "editor.mapToMouse.set.direction.xAxis"
 
                     checked: _root.action.direction === 90
-                    onClicked: () => { _root.action.direction = 90 }
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
 
                 RadioButton {
                     autoExclusive: false
                     checkable: false
                     text: "Y Axis"
+                    actionId: "editor.mapToMouse.set.direction.yAxis"
 
                     checked: _root.action.direction === 0
-                    onClicked: () => { _root.action.direction = 0 }
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
             }
 

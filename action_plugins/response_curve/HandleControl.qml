@@ -196,6 +196,8 @@ Rectangle {
     MouseArea {
         id: _leftArea
         objectName: "responseCurveLeftHandleGrab"
+        // The drag sets a handle: the action takes the place (S125).
+        property string actionId: "editor.responseCurve.move.handle"
         parent: _control.grabLayer ? _control.grabLayer : _control
         x: _control._layerX(_leftArea) + _handleLeft.x + offset - _control._half
         y: _control._layerY(_leftArea) + _handleLeft.y + offset - _control._half
@@ -241,6 +243,7 @@ Rectangle {
     MouseArea {
         id: _rightArea
         objectName: "responseCurveRightHandleGrab"
+        property string actionId: "editor.responseCurve.move.handle"
         parent: _control.grabLayer ? _control.grabLayer : _control
         x: _control._layerX(_rightArea) + _handleRight.x + offset - _control._half
         y: _control._layerY(_rightArea) + _handleRight.y + offset - _control._half
@@ -286,6 +289,7 @@ Rectangle {
     MouseArea {
         id: _centerArea
         objectName: "responseCurvePointGrab"
+        property string actionId: "editor.responseCurve.move.point"
         parent: _control.grabLayer ? _control.grabLayer : _control
         x: _control._layerX(_centerArea) + offset - _control._half
         y: _control._layerY(_centerArea) + offset - _control._half

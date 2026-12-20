@@ -10,6 +10,7 @@ import Gremlin.Backend
 import Gremlin.Base
 import Gremlin.Style
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 
 // Send OSC (D-09-OSC-OUTPUT): target, address, the values sent and the
 // range "Input value" is scaled to.
@@ -31,6 +32,16 @@ Item {
         }
         return false
     }
+
+    Component.onCompleted: ActionKinds.attach(_root, "sendOsc", [
+        ActionKinds.press("editor.sendOsc.add.value", "Add Value",
+            function(n, a) { n.action.addValue() }),
+        ActionKinds.press("editor.sendOsc.remove.value", "Remove",
+            function(n, a) { n.action.removeValue(a.row - 1) },
+            { args: [{ name: "row", type: "int", required: true,
+                       about: "The value's number, counting from 1." }] }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "sendOsc")
 
     implicitHeight: _content.height
 
@@ -204,7 +215,8 @@ Item {
                 IconButton {
                     text: bsi.icons.remove
 
-                    onClicked: () => { _root.action.removeValue(_row.index) }
+                    actionId: "editor.sendOsc.remove.value"
+                    onClicked: () => ActionKinds.run(_root, actionId, {row: _row.index + 1})
                 }
             }
         }
@@ -218,7 +230,8 @@ Item {
             Button {
                 objectName: "sendOscAddValue"
                 text: "Add Value"
-                onClicked: () => { _root.action.addValue() }
+                actionId: "editor.sendOsc.add.value"
+                onClicked: () => ActionKinds.run(_root, actionId)
             }
 
             RowLayout {

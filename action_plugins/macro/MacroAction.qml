@@ -14,6 +14,7 @@ import Gremlin.Compact as Compact
 import Gremlin.Profile
 import Gremlin.Style
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import "../../qml/helpers.js" as Helpers
 
 
@@ -21,6 +22,59 @@ Item {
     id: _root
 
     property MacroModel action
+
+    Component.onCompleted: ActionKinds.attach(_root, "macro", [
+        ActionKinds.toggle("editor.macro.set.exclusive", "Exclusive", "isExclusive"),
+        ActionKinds.toggle("editor.macro.set.preEmptive", "Pre-Emptive", "isPreemptive"),
+        ActionKinds.toggle("editor.macro.set.record.keyboard", "Keyboard", "recordKeyboard"),
+        ActionKinds.toggle("editor.macro.set.record.mouse", "Mouse", "recordMouse"),
+        ActionKinds.toggle("editor.macro.set.record.axis", "Axis", "recordJoystickAxis"),
+        ActionKinds.toggle("editor.macro.set.record.button", "Button", "recordJoystickButton"),
+        ActionKinds.toggle("editor.macro.set.record.hat", "Hat", "recordJoystickHat"),
+        ActionKinds.toggle("editor.macro.set.record.timings", "Timings", "recordTimings"),
+        ActionKinds.press("editor.macro.start.recording", "Start Recording",
+            function(n, a) { n.action.startRecording() },
+            { enabled: function(n) { return !n.action.isRecording },
+              reason: function(n) { return "Recording has started already." } }),
+        ActionKinds.press("editor.macro.stop.recording", "Stop Recording",
+            function(n, a) { n.action.stopRecording() },
+            { enabled: function(n) { return n.action.isRecording },
+              reason: function(n) { return "Recording has not started." } }),
+        ActionKinds.press("editor.macro.add.step", "Add Step",
+            function(n, a) { n.addStep(a.kind) },
+            { args: [{ name: "kind", type: "choice", required: false,
+                       about: "The kind of step; the one shown in the list when left out.",
+                       choices: function(n) { return n.stepKinds() } }] }),
+        ActionKinds.press("editor.macro.remove.step", "Remove",
+            function(n, a) { n.action.removeStep(a.row - 1) },
+            { args: [{ name: "row", type: "int", required: true,
+                       about: "The step's number, counting from 1." }] }),
+        ActionKinds.press("editor.macro.move.step", "Move step",
+            function(n, a) {
+                n.action.dropCallback(a.after > 0 ? a.after - 1 : 0, String(a.row - 1),
+                    a.after > 0 ? "append" : "prepend")
+            },
+            { args: [{ name: "row", type: "int", required: true,
+                       about: "The step to move, counting from 1." },
+                     { name: "after", type: "int", required: true,
+                       about: "The step it goes after, counting from 1; 0 puts it first." }] }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "macro")
+
+    // The Add Step list, for the action's `kind`.
+    function stepKinds() {
+        var out = []
+        for (var i = 0; i < _macroAction.count; i++)
+            out.push(_macroAction.textAt(i))
+        return out
+    }
+
+    function addStep(kind) {
+        var at = kind === undefined ? _macroAction.currentIndex : _macroAction.find(kind)
+        if (at < 0)
+            throw new Error("No step kind '" + kind + "'.")
+        _root.action.addAction(_macroAction.valueAt(at))
+    }
 
     implicitHeight: _content.height
 
@@ -101,17 +155,19 @@ Item {
 
             Switch {
                 text: "Exclusive"
+                actionId: "editor.macro.set.exclusive"
 
                 checked: _root.action.isExclusive
-                onClicked: () => { _root.action.isExclusive = checked }
+                onClicked: () => ActionKinds.run(_root, actionId, {value: checked})
             }
 
             Switch {
                 text: "Pre-Emptive"
 
+                actionId: "editor.macro.set.preEmptive"
                 visible: _root.action.isExclusive
                 checked: _root.action.isPreemptive
-                onClicked: () => { _root.action.isPreemptive = checked }
+                onClicked: () => ActionKinds.run(_root, actionId, {value: checked})
             }
         }
 
@@ -143,43 +199,49 @@ Item {
             CheckBox {
                 id: _recKeyboard
                 text: "Keyboard"
+                actionId: "editor.macro.set.record.keyboard"
                 checked: _root.action.recordKeyboard
-                onToggled: () => { _root.action.recordKeyboard = checked }
+                onToggled: () => ActionKinds.run(_root, actionId, {value: checked})
                 enabled: !_root.action.isRecording
             }
             CheckBox {
                 id: _recMouse
                 text: "Mouse"
+                actionId: "editor.macro.set.record.mouse"
                 checked: _root.action.recordMouse
-                onToggled: () => { _root.action.recordMouse = checked }
+                onToggled: () => ActionKinds.run(_root, actionId, {value: checked})
                 enabled: !_root.action.isRecording
             }
             CheckBox {
                 id: _recAxis
                 text: "Axis"
+                actionId: "editor.macro.set.record.axis"
                 checked: _root.action.recordJoystickAxis
-                onToggled: () => { _root.action.recordJoystickAxis = checked }
+                onToggled: () => ActionKinds.run(_root, actionId, {value: checked})
                 enabled: !_root.action.isRecording
             }
             CheckBox {
                 id: _recButton
                 text: "Button"
+                actionId: "editor.macro.set.record.button"
                 checked: _root.action.recordJoystickButton
-                onToggled: () => { _root.action.recordJoystickButton = checked }
+                onToggled: () => ActionKinds.run(_root, actionId, {value: checked})
                 enabled: !_root.action.isRecording
             }
             CheckBox {
                 id: _recHat
                 text: "Hat"
+                actionId: "editor.macro.set.record.hat"
                 checked: _root.action.recordJoystickHat
-                onToggled: () => { _root.action.recordJoystickHat = checked }
+                onToggled: () => ActionKinds.run(_root, actionId, {value: checked})
                 enabled: !_root.action.isRecording
             }
             CheckBox {
                 id: _recTimings
                 text: "Timings"
+                actionId: "editor.macro.set.record.timings"
                 checked: _root.action.recordTimings
-                onToggled: () => { _root.action.recordTimings = checked }
+                onToggled: () => ActionKinds.run(_root, actionId, {value: checked})
                 enabled: !_root.action.isRecording
             }
 
@@ -193,7 +255,8 @@ Item {
                 Layout.alignment: Qt.AlignRight
                 visible: !_root.action.isRecording
                 description: "Start Recording"
-                onClicked: () => { _root.action.startRecording() }
+                actionId: "editor.macro.start.recording"
+                onClicked: () => ActionKinds.run(_root, actionId)
             }
             Compact.RecordButton {
                 id: _recStop
@@ -203,7 +266,8 @@ Item {
                 visible: _root.action.isRecording
                 highlighted: true
                 description: "Stop Recording"
-                onPressed: () => { _root.action.stopRecording() }
+                actionId: "editor.macro.stop.recording"
+                onPressed: () => ActionKinds.run(_root, actionId)
             }
         }
 
@@ -268,10 +332,9 @@ Item {
 
             Button {
                 text: "Add Step"
+                actionId: "editor.macro.add.step"
 
-                onClicked: () => {
-                    _root.action.addAction(_macroAction.currentValue)
-                }
+                onClicked: () => ActionKinds.run(_root, actionId, {kind: _macroAction.currentText})
             }
 
             LayoutHorizontalSpacer {}
@@ -779,8 +842,9 @@ Item {
     component DeleteButton : IconButton {
         text: bsi.icons.remove
         font.pixelSize: Style.dp(16)
+        actionId: "editor.macro.remove.step"
 
-        onClicked: () => { _root.action.removeStep(index) }
+        onClicked: () => ActionKinds.run(_root, actionId, {row: index + 1})
     }
 
     // Displays an icon and also acts as the drag handle for the drag&drop
@@ -821,6 +885,9 @@ Item {
 
         MouseArea {
             id: _dragArea
+
+            // The drag moves a step; its action takes the step and where it goes.
+            property string actionId: "editor.macro.move.step"
 
             anchors.fill: parent
 

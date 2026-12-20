@@ -11,6 +11,7 @@ import QtQuick.Controls.Universal as U
 import Gremlin.Profile
 import Gremlin.Backend
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import Gremlin.Style
 
 
@@ -20,6 +21,14 @@ Item {
     property ReferenceModel action
 
     property LabelValueSelectionModel referencesModel : action.actions
+
+    Component.onCompleted: ActionKinds.attach(_root, "reference", [
+        ActionKinds.press("editor.reference.share.action", "Share this action",
+            function(n, a) { n.action.referenceAction(n.referencesModel.currentValue) }),
+        ActionKinds.press("editor.reference.duplicate.action", "Duplicate this action",
+            function(n, a) { n.action.duplicateAction(n.referencesModel.currentValue) }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "reference")
 
     implicitHeight: _content.height
 
@@ -41,9 +50,8 @@ Item {
             text: bsi.icons.share
             font.pixelSize: Style.dp(20)
 
-            onClicked: function () {
-                _root.action.referenceAction(_root.referencesModel.currentValue)
-            }
+            actionId: "editor.reference.share.action"
+            onClicked: ActionKinds.run(_root, actionId)
 
             PointerTip { text: "Share this action" }
         }
@@ -52,9 +60,8 @@ Item {
             text: bsi.icons.duplicate
             font.pixelSize: Style.dp(20)
 
-            onClicked: function () {
-                _root.action.duplicateAction(_root.referencesModel.currentValue)
-            }
+            actionId: "editor.reference.duplicate.action"
+            onClicked: ActionKinds.run(_root, actionId)
 
             PointerTip { text: "Duplicate this action" }
         }

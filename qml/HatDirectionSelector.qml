@@ -7,11 +7,24 @@ import QtQuick.Layouts
 
 import Gremlin.Profile
 import Gremlin.Style
+import "action_kinds.js" as ActionKinds
 
 Item {
     id: _root
 
     property VirtualButtonModel virtualButton
+
+    Component.onCompleted: ActionKinds.attach(_root, "hatDirection", [
+        ActionKinds.toggle("editor.hatDirection.set.north", "north", "hatNorth", "virtualButton"),
+        ActionKinds.toggle("editor.hatDirection.set.northEast", "northEast", "hatNorthEast", "virtualButton"),
+        ActionKinds.toggle("editor.hatDirection.set.east", "east", "hatEast", "virtualButton"),
+        ActionKinds.toggle("editor.hatDirection.set.southEast", "southEast", "hatSouthEast", "virtualButton"),
+        ActionKinds.toggle("editor.hatDirection.set.south", "south", "hatSouth", "virtualButton"),
+        ActionKinds.toggle("editor.hatDirection.set.southWest", "southWest", "hatSouthWest", "virtualButton"),
+        ActionKinds.toggle("editor.hatDirection.set.west", "west", "hatWest", "virtualButton"),
+        ActionKinds.toggle("editor.hatDirection.set.northWest", "northWest", "hatNorthWest", "virtualButton"),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "hatDirection")
 
     implicitHeight: _checkboxes.height
     implicitWidth: _checkboxes.width
@@ -23,58 +36,66 @@ Item {
 
         IconCheckBox {
             text: bsi.icons.hat_n
+            actionId: "editor.hatDirection.set.north"
 
             checked: virtualButton.hatNorth
-            onCheckedChanged: () => { virtualButton.hatNorth = checked }
+            onToggled: ActionKinds.run(_root, actionId, {value: checked})
         }
 
         IconCheckBox {
             text: bsi.icons.hat_ne
+            actionId: "editor.hatDirection.set.northEast"
 
             checked: virtualButton.hatNorthEast
-            onCheckedChanged: () => { virtualButton.hatNorthEast = checked }
+            onToggled: ActionKinds.run(_root, actionId, {value: checked})
         }
 
         IconCheckBox {
             text: bsi.icons.hat_e
+            actionId: "editor.hatDirection.set.east"
 
             checked: virtualButton.hatEast
-            onCheckedChanged: () => { virtualButton.hatEast = checked }
+            onToggled: ActionKinds.run(_root, actionId, {value: checked})
         }
 
         IconCheckBox {
             text: bsi.icons.hat_se
+            actionId: "editor.hatDirection.set.southEast"
 
             checked: virtualButton.hatSouthEast
-            onCheckedChanged: () => { virtualButton.hatSouthEast = checked }
+            onToggled: ActionKinds.run(_root, actionId, {value: checked})
         }
 
         IconCheckBox {
             text: bsi.icons.hat_s
+            actionId: "editor.hatDirection.set.south"
 
             checked: virtualButton.hatSouth
-            onCheckedChanged: () => { virtualButton.hatSouth = checked }
+            onToggled: ActionKinds.run(_root, actionId, {value: checked})
         }
 
         IconCheckBox {
             text: bsi.icons.hat_sw
+            actionId: "editor.hatDirection.set.southWest"
 
             checked: virtualButton.hatSouthWest
-            onCheckedChanged: () => { virtualButton.hatSouthWest = checked }
+            onToggled: ActionKinds.run(_root, actionId, {value: checked})
         }
 
         IconCheckBox {
             text: bsi.icons.hat_w
+            actionId: "editor.hatDirection.set.west"
 
             checked: virtualButton.hatWest
-            onCheckedChanged: () => { virtualButton.hatWest = checked }
+            onToggled: ActionKinds.run(_root, actionId, {value: checked})
         }
 
         IconCheckBox {
             text: bsi.icons.hat_nw
+            actionId: "editor.hatDirection.set.northWest"
 
             checked: virtualButton.hatNorthWest
-            onCheckedChanged: () => { virtualButton.hatNorthWest = checked }
+            onToggled: ActionKinds.run(_root, actionId, {value: checked})
         }
     }
 }

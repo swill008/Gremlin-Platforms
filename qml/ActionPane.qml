@@ -10,6 +10,8 @@ import Gremlin.Style
 import Gremlin.UI
 import Gremlin.Backend
 
+import "action_kinds.js" as ActionKinds
+
 // The action editor docked at the right of a control page (Logical Device,
 // OSC): its width grip, the shared editor on the model's pane draft, OK and
 // "Close pane after OK", and the question about unsaved changes.
@@ -19,6 +21,8 @@ RowLayout {
     property var layout: null
     property bool locked: false
     property string namePrefix: "control"
+    // What the API calls this pane: the page it sits on.
+    readonly property string nodeName: namePrefix
 
     property bool open: false
     property string paneKey: ""
@@ -258,7 +262,41 @@ RowLayout {
 
     readonly property WindowPlacement _place: WindowPlacement {}
 
+    // The pane's declared actions (editor.pane.*): close, OK, the check box
+    // and the width the grip sets.
+    function _declareActions() {
+        ActionKinds.attach(_pane, "pane", [
+            ActionKinds.press("editor.pane.close", "Close",
+                function(n, a) { n.requestClose() },
+                { enabled: function(n) { return n.open },
+                  reason: function(n) { return "The action editor is not open." } }),
+            ActionKinds.press("editor.pane.ok", "OK",
+                function(n, a) { n.okPressed() },
+                { enabled: function(n) { return n.open && (!n.locked || n.lockExempt) },
+                  reason: function(n) { return n.open ? "Stop the profile to edit." : "The action editor is not open." } }),
+            ActionKinds.toggle("editor.pane.set.closeAfterOk", "Close pane after OK", "closeAfterOk", "self"),
+            ActionKinds.press("editor.pane.resize", "Resize",
+                function(n, a) { n.setUnits(a.units) },
+                { args: [{ name: "units", type: "int", required: true,
+                           about: "The pane's width at 100 percent scale." }] })
+        ])
+    }
+
+    // OK: a page editor's refused draft stays open (its error line says why).
+    function okPressed() {
+        if (!_commit() && commitFn)
+            return
+        if (closeAfterOk)
+            finishClose()
+    }
+
+    function setUnits(units) {
+        paneUnits = Math.round(Math.max(420, Math.min(1600, units)))
+        _saveDock()
+    }
+
     Component.onCompleted: {
+        _declareActions()
         paneUnits = _place.actionPaneWidth()
         closeAfterOk = _place.closePaneAfterOk()
         _ready = true
@@ -284,6 +322,8 @@ RowLayout {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.SplitHCursor
+            // The drag sets the pane's width; its action takes the value (S125).
+            property string actionId: "editor.pane.resize"
             property int originW: 560
             property real originX: 0
             onPressed: (mouse) => {
@@ -328,7 +368,12 @@ RowLayout {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
-                Button { text: "×"; implicitWidth: Style.dp(28); onClicked: _pane.requestClose() }
+                Button {
+                    text: "×"
+                    implicitWidth: Style.dp(28)
+                    actionId: "editor.pane.close"
+                    onClicked: ActionKinds.run(_pane, actionId)
+                }
             }
             InputConfiguration {
                 visible: !_pane.editor
@@ -362,23 +407,21 @@ RowLayout {
                 CheckBox {
                     text: "Close pane after OK"
                     checked: _pane.closeAfterOk
-                    onClicked: _pane.closeAfterOk = checked
+                    actionId: "editor.pane.set.closeAfterOk"
+                    onClicked: ActionKinds.run(_pane, actionId, {value: checked})
                 }
                 Item { Layout.fillWidth: true }
                 Button {
                     text: "OK"
                     highlighted: true
-                    onClicked: {
-                        // A page editor's refused draft stays open (its error line says why).
-                        if (!_pane._commit() && _pane.commitFn)
-                            return
-                        if (_pane.closeAfterOk)
-                            _pane.finishClose()
-                    }
+                    actionId: "editor.pane.ok"
+                    onClicked: ActionKinds.run(_pane, actionId)
                 }
             }
         }
     }
+
+    Component.onDestruction: ActionKinds.detach(_pane, "pane")
 
     DismissibleDialog {
         id: _leave

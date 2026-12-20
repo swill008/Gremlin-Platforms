@@ -12,6 +12,7 @@ import Gremlin.Profile
 import Gremlin.Backend
 import Gremlin.Base
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import Gremlin.Style
 import Gremlin.UI
 
@@ -24,6 +25,16 @@ Item {
     // Made through ModelFactory (PYSIDE-1407): freed with this item.
     readonly property ModeHierarchyModel _modeHierarchyModel:
         ModelFactory.create("ModeHierarchyModel", _root, {})
+
+    Component.onCompleted: ActionKinds.attach(_root, "changeMode", [
+        ActionKinds.press("editor.changeMode.add.mode", "Add Mode",
+            function(n, a) { n.action.addTargetMode() }),
+        ActionKinds.press("editor.changeMode.remove.mode", "Remove",
+            function(n, a) { n.action.deleteTargetMode(a.row - 1) },
+            { args: [{ name: "row", type: "int", required: true,
+                       about: "The mode's number in the cycle list, counting from 1." }] }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "changeMode")
 
     implicitHeight: _content.height
 
@@ -153,20 +164,18 @@ Item {
 
                         IconButton {
                             text: bsi.icons.remove
+                            actionId: "editor.changeMode.remove.mode"
 
-                            onClicked: {
-                                _root.action.deleteTargetMode(index)
-                            }
+                            onClicked: ActionKinds.run(_root, actionId, {row: index + 1})
                         }
                     }
                 }
 
                 Button {
                     text: "Add Mode"
+                    actionId: "editor.changeMode.add.mode"
 
-                    onClicked: function() {
-                        _root.action.addTargetMode()
-                    }
+                    onClicked: ActionKinds.run(_root, actionId)
                 }
 
             }

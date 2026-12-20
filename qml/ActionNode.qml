@@ -34,6 +34,108 @@ Item {
         return null
     }
 
+    Component.onCompleted: ActionKinds.attach(_root, "node", [
+        ActionKinds.press("editor.node.set.expanded", "Show or hide this action's editor",
+            function(n, a) { n.setExpanded(a.value === undefined ? !n.expanded : !!a.value) },
+            { args: [{ name: "value", type: "bool", required: false,
+                       about: "Shown or hidden; leave it out to flip it." }],
+              checked: function(n) { return n.expanded } }),
+        ActionKinds.press("editor.node.remove", "Remove this action",
+            function(n, a) { n.removeThis() },
+            { enabled: function(n) { return n.canRemove() },
+              reason: function(n) { return "This action cannot be removed here." } }),
+        ActionKinds.press("editor.node.add.sibling", "Add action",
+            function(n, a) { n.addSibling(a.kind) },
+            { args: [{ name: "kind", type: "choice", required: true,
+                       about: "The action to add, at the end of the list this one is in.",
+                       choices: function(n) { return n.siblingKinds() } }],
+              enabled: function(n) { return n.siblingKinds().length > 0 },
+              reason: function(n) { return "No action can be added here." } }),
+        ActionKinds.press("editor.node.move", "Move this action",
+            function(n, a) { n.moveAfter(a.after) },
+            { args: [{ name: "after", type: "string", required: true,
+                       about: "The action it goes after (its label or name), in the same list." }] }),
+        ActionKinds.press("editor.node.set.activateOnPress", "Activate on press",
+            function(n, a) { n.setActivation("press", a.value) },
+            { args: [{ name: "value", type: "bool", required: false,
+                       about: "On or off; leave it out to flip the setting." }],
+              checked: function(n) { return !!n.action.activateOnPress },
+              enabled: function(n) { return n.activationShown() },
+              reason: function(n) { return "This action's activation cannot be changed." } }),
+        ActionKinds.press("editor.node.set.activateOnRelease", "Activate on release",
+            function(n, a) { n.setActivation("release", a.value) },
+            { args: [{ name: "value", type: "bool", required: false,
+                       about: "On or off; leave it out to flip the setting." }],
+              checked: function(n) { return !!n.action.activateOnRelease },
+              enabled: function(n) { return n.activationShown() },
+              reason: function(n) { return "This action's activation cannot be changed." } }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "node")
+
+
+    // ---- The action's declared actions (editor.node.*) ----
+    // The fold button's state is the backend's, so "expanded" is a property here.
+    readonly property bool expanded: _foldButton.checked
+
+    function setExpanded(v) {
+        if (!(backend && _root.action))
+            return
+        _foldButton.checked = v
+        backend.setIsActionExpanded(_root.action.id, _root.action.sequenceIndex, v)
+    }
+
+    function canRemove() {
+        return !!(_root.compactMode && _root.inputItemModel && _root.inputBinding)
+            || !!(parentAction && _root.action)
+    }
+
+    function removeThis() {
+        if (_root.compactMode && _root.inputItemModel && _root.inputBinding)
+            _root.inputItemModel.deleteActionSequnce(_root.inputBinding)
+        else if (parentAction && _root.action)
+            parentAction.removeAction(_root.action.sequenceIndex)
+    }
+
+    function siblingKinds() {
+        return (parentAction && parentAction.compatibleActions) ? parentAction.compatibleActions : []
+    }
+
+    function addSibling(kind) {
+        if (parentAction)
+            parentAction.appendAction(kind, _root.containerName || "children")
+    }
+
+    // Puts this action after another in the same list (a drag's drop).
+    function moveAfter(otherName) {
+        var want = String(otherName).toLowerCase()
+        var other = null
+        for (var p = parent; p && !other; p = p.parent) {
+            for (var i = 0; p.children && i < p.children.length; i++) {
+                var c = p.children[i]
+                if (c !== _root && c.action && c.moveAfter && c.action.rootActionId === _root.action.rootActionId
+                        && String(c.action.actionLabel || c.action.name).toLowerCase() === want) {
+                    other = c
+                    break
+                }
+            }
+        }
+        if (!other)
+            throw new Error("No action called '" + otherName + "' beside this one.")
+        other.action.dropAction(String(_root.action.sequenceIndex), other.action.sequenceIndex, "append")
+    }
+
+    function activationShown() {
+        return !!(_root.action && _root.action.actionBehavior === "button"
+            && _root.action.canChangeActivation)
+    }
+
+    function setActivation(which, v) {
+        if (which === "press")
+            _trigger.pressChecked = v === undefined ? !_trigger.pressChecked : !!v
+        else
+            _trigger.releaseChecked = v === undefined ? !_trigger.releaseChecked : !!v
+    }
+
     implicitHeight: _content.height
 
     Connections {
@@ -159,15 +261,9 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 Layout.leftMargin: -Style.dp(10)
 
-                onClicked: () => {
-                    if (backend && _root.action) {
-                        backend.setIsActionExpanded(
-                            _root.action.id,
-                            _root.action.sequenceIndex,
-                            checked
-                        )
-                    }
-                }
+                actionId: "editor.node.set.expanded"
+
+                onClicked: () => ActionKinds.run(_root, actionId, {value: checked})
             }
 
             Label {
@@ -215,6 +311,8 @@ Item {
                 spacing: Style.dp(10)
 
                 TriggerMode {
+                    id: _trigger
+                    node: _root
                     visible: _root.action && _root.action.actionBehavior === "button" &&
                         _root.action.canChangeActivation
 
@@ -286,13 +384,8 @@ Item {
 
                 PointerTip { text: "Remove this action" }
 
-                onClicked: {
-                    if (_root.compactMode && _root.inputItemModel && _root.inputBinding) {
-                        _root.inputItemModel.deleteActionSequnce(_root.inputBinding)
-                    } else if (parentAction && _root.action) {
-                        parentAction.removeAction(_root.action.sequenceIndex)
-                    }
-                }
+                actionId: "editor.node.remove"
+                onClicked: ActionKinds.run(_root, actionId)
             }
         }
 
@@ -348,8 +441,7 @@ Item {
         var names = (parentAction && parentAction.compatibleActions) ? parentAction.compatibleActions : []
         var add = function(name) {
             return MenuModel.action(name, function() {
-                if (_root.parentAction)
-                    _root.parentAction.appendAction(name, _root.containerName || "children")
+                ActionKinds.run(_root, "editor.node.add.sibling", {kind: name})
             })
         }
         var quick = names.slice(0, 3).map(function(n) { return MenuModel.action("Add " + n, add(n).run) })
@@ -364,10 +456,7 @@ Item {
             MenuModel.section("add-other", "Add: Other", groups.other),
             MenuModel.section("remove", "Remove", [
                 MenuModel.action("Delete", function() {
-                    if (_root.compactMode && _root.inputItemModel && _root.inputBinding)
-                        _root.inputItemModel.deleteActionSequnce(_root.inputBinding)
-                    else if (_root.parentAction && _root.action)
-                        _root.parentAction.removeAction(_root.action.sequenceIndex)
+                    ActionKinds.run(_root, "editor.node.remove")
                 }, canDelete, { danger: true })
             ])
         ])
@@ -384,12 +473,17 @@ Item {
         width: _header.width
         height: _header.height
         z: 4
+        // Right-click only opens the context menu; its items have their own actions.
+        property string noAction: "Only opens the context menu, whose items have their own actions."
         acceptedButtons: Qt.RightButton
         onClicked: (mouse) => _actionMenu.openAt(_header, mouse.x, mouse.y)
     }
 
     MouseArea {
         id: _dragArea
+
+        // The drag moves this action; its action takes the place (S125).
+        property string actionId: "editor.node.move"
 
         x: _header.x
         y: _header.y

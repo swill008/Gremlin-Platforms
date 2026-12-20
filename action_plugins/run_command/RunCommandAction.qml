@@ -10,6 +10,7 @@ import QtQuick.Window
 
 import Gremlin.Backend
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import Gremlin.Style
 
 Item {
@@ -21,6 +22,27 @@ Item {
     // file name read-only and the button is Link…. Picking a file writes the plain local path.
     readonly property string _path: null !== _root.action ? _root.action.executable : ""
     readonly property bool unlinked: _linkPick._memory.isUnlinked(_path)
+
+    Component.onCompleted: ActionKinds.attach(_root, "runCommand", [
+        ActionKinds.press("editor.runCommand.select.file", "Select File",
+            function(n, a) { n.selectFile(a.path) },
+            { args: [{ name: "path", type: "string", required: false,
+                       about: "The program to run; the file chooser opens when left out." }] }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "runCommand")
+
+    // With a path the program is set at once; without, the chooser opens.
+    function selectFile(path) {
+        if (path) {
+            _executable.text = path
+            _root.action.executable = path
+        } else if (_root.unlinked) {
+            _linkPick.startIn = _linkPick._memory.linkFolder(_root._path)
+            _linkPick.open()
+        } else {
+            _fileDialog.open()
+        }
+    }
 
     implicitHeight: _content.height + (_note.visible ? _note.height + Style.dp(8) : 0)
 
@@ -89,14 +111,8 @@ Item {
             text: _root.unlinked ? "Link…" : "Select File"
             highlighted: _root.unlinked
 
-            onClicked: () => {
-                if (_root.unlinked) {
-                    _linkPick.startIn = _linkPick._memory.linkFolder(_root._path)
-                    _linkPick.open()
-                } else {
-                    _fileDialog.open()
-                }
-            }
+            actionId: "editor.runCommand.select.file"
+            onClicked: () => ActionKinds.run(_root, actionId)
         }
 
         Label {

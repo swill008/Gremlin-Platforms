@@ -72,6 +72,8 @@ Rectangle {
     MouseArea {
         id: _area
         objectName: "responseCurvePointGrab"
+        // The drag sets a point: the action takes the place (S125).
+        property string actionId: "editor.responseCurve.move.point"
         parent: _control.grabLayer ? _control.grabLayer : _control
         readonly property real half: Style.dp(24) / 2
         x: (parent === _control ? 0 : _control.parent.x + _control.x) + offset - half

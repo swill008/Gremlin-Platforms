@@ -10,10 +10,29 @@ import QtQuick.Window
 
 import Gremlin.Backend
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import Gremlin.Style
 
 Item {
+    id: _edit
+
     property PlaySoundModel action
+
+    Component.onCompleted: ActionKinds.attach(_edit, "playSound", [
+        ActionKinds.press("editor.playSound.select.file", "Select File",
+            function(n, a) { n.selectFile(a.path) },
+            { args: [{ name: "path", type: "string", required: false,
+                       about: "The sound file to use; the file chooser opens when left out." }] }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_edit, "playSound")
+
+    // With a path the sound is kept at once; without, the chooser opens.
+    function selectFile(path) {
+        if (path)
+            _keepError.text = action.keepSound("file:///" + String(path).replace(/\\/g, "/"))
+        else
+            _fileDialog.open()
+    }
 
     implicitHeight: _content.height
 
@@ -79,7 +98,8 @@ Item {
 
                     text: "Select File"
 
-                    onClicked: () => { _fileDialog.open() }
+                    actionId: "editor.playSound.select.file"
+                    onClicked: () => ActionKinds.run(_edit, actionId)
                 }
             }
 

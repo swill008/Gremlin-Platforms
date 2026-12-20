@@ -18,6 +18,7 @@ import Gremlin.Menus
 import Gremlin.Profile
 import Gremlin.Style
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 
 import "render_helpers.js" as RH
 
@@ -81,6 +82,66 @@ Item {
         return out
     }
 
+    function _declareActions() {
+        ActionKinds.attach(_root, "responseCurve", [
+        ActionKinds.press("editor.responseCurve.invert.curve", "Invert Curve",
+            function(n, a) { n.action.invertCurve(); n.editFinished() }),
+        ActionKinds.press("editor.responseCurve.set.symmetric", "Symmetric",
+            function(n, a) {
+                n.action.isSymmetric = a.value === undefined ? !n.action.isSymmetric : !!a.value
+                n.editFinished()
+            },
+            { args: [{ name: "value", type: "bool", required: false,
+                       about: "On or off; leave it out to flip the setting." }],
+              checked: function(n) { return !!n.action.isSymmetric } }),
+        ActionKinds.press("editor.responseCurve.add.point", "Add Point Here",
+            function(n, a) {
+                n.addPointAt(a.x === undefined ? n._menuAt.x : a.x,
+                             a.y === undefined ? n._menuAt.y : a.y)
+            },
+            { args: [{ name: "x", type: "number", required: false,
+                       about: "Across the grid, from -1 to 1; where the menu was opened when left out." },
+                     { name: "y", type: "number", required: false,
+                       about: "Up the grid, from -1 to 1; where the menu was opened when left out." }] }),
+        ActionKinds.press("editor.responseCurve.delete.point", "Delete Point",
+            function(n, a) {
+                if (a.point !== undefined)
+                    n.action.selectedPoint = a.point - 1
+                n.deletePoint()
+            },
+            { args: [{ name: "point", type: "int", required: false,
+                       about: "The point's number, counting from 1; the chosen point when left out." }],
+              shortcut: "Delete",
+              enabled: function(n, a) {
+                  if (a.point !== undefined)
+                      n.action.selectedPoint = a.point - 1
+                  return n.canDeletePoint()
+              },
+              reason: function(n) { return "Choose a point that is not an end point first." } }),
+        ActionKinds.press("editor.responseCurve.reset.default", "Reset to Default",
+            function(n, a) { n.resetToDefault() }),
+        ActionKinds.press("editor.responseCurve.move.point", "Move point",
+            function(n, a) { n.movePoint(a.point - 1, a.x, a.y, null) },
+            { args: [{ name: "point", type: "int", required: true,
+                       about: "The point's number, counting from 1." },
+                     { name: "x", type: "number", required: true,
+                       about: "Across the grid, from -1 to 1." },
+                     { name: "y", type: "number", required: true,
+                       about: "Up the grid, from -1 to 1." }] }),
+        ActionKinds.press("editor.responseCurve.move.handle", "Move handle",
+            function(n, a) { n.movePoint(a.point - 1, a.x, a.y, a.side) },
+            { args: [{ name: "point", type: "int", required: true,
+                       about: "The point's number, counting from 1." },
+                     { name: "side", type: "choice", required: true, about: "Which handle.",
+                       choices: function(n) { return ["left", "right"] } },
+                     { name: "x", type: "number", required: true,
+                       about: "Across the grid, from -1 to 1." },
+                     { name: "y", type: "number", required: true,
+                       about: "Up the grid, from -1 to 1." }] }),
+    ])
+    }
+    Component.onDestruction: ActionKinds.detach(_root, "responseCurve")
+
     implicitHeight: _content.height
 
     // Rows a host (the Sensitivity window) adds to the grid's right-click
@@ -137,6 +198,7 @@ Item {
     }
 
     Component.onCompleted: {
+        _declareActions()
         _deadzoneSliders = [_rangeSliderIn(_lowerDeadzone),
                             _rangeSliderIn(_upperDeadzone)].filter((s) => s !== null)
     }
@@ -174,6 +236,19 @@ Item {
     }
 
     // The curve type's default shape, Symmetric kept (one edit).
+    // A point or handle set to a place at once (what a drag ends with).
+    // side is null for the point itself.
+    function movePoint(i, x, y, side) {
+        action.selectedPoint = i
+        if (side === null)
+            action.setControlPoint(RH.clamp(x, -1.0, 1.0), RH.clamp(y, -1.0, 1.0), i, true)
+        else
+            action.setControlHandle(RH.clamp(x, -1.0, 1.0), RH.clamp(y, -1.0, 1.0), i, side, true)
+        action.redrawElements()
+        endDrag()
+        rebindControls()
+    }
+
     function resetToDefault() {
         action.resetToDefault()
         editFinished()
@@ -228,7 +303,9 @@ Item {
 
     Component {
         id: _rowComp
-        ThemedMenuItem {}
+        ThemedMenuItem {
+            noAction: "Rows come from the page's extra actions, each with its own action."
+        }
     }
     Component {
         id: _sepComp
@@ -244,20 +321,15 @@ Item {
 
         ThemedMenuItem {
             objectName: "responseCurveAddPoint"
-            text: "Add Point Here"
-            onTriggered: _root.addPointAt(_root._menuAt.x, _root._menuAt.y)
+            command: "editor.responseCurve.add.point"
         }
         ThemedMenuItem {
             objectName: "responseCurveDeletePoint"
-            text: "Delete Point"
-            hint: "Delete"
-            enabled: _root.canDeletePoint()
-            onTriggered: _root.deletePoint()
+            command: "editor.responseCurve.delete.point"
         }
         ThemedMenuItem {
             objectName: "responseCurveResetDefault"
-            text: "Reset to Default"
-            onTriggered: _root.resetToDefault()
+            command: "editor.responseCurve.reset.default"
         }
     }
 
@@ -485,22 +557,18 @@ Item {
 
             Button {
                 text: "Invert Curve"
+                actionId: "editor.responseCurve.invert.curve"
 
-                onClicked: () => {
-                    _root.action.invertCurve()
-                    _root.editFinished()
-                }
+                onClicked: () => ActionKinds.run(_root, actionId)
             }
 
             CheckBox {
                 text: "Symmetric"
+                actionId: "editor.responseCurve.set.symmetric"
                 property bool shown: _root.action.isSymmetric
                 onShownChanged: if (!pressed) checked = shown
                 Component.onCompleted: checked = shown
-                onClicked: {
-                    _root.action.isSymmetric = checked
-                    _root.editFinished()
-                }
+                onClicked: ActionKinds.run(_root, actionId, {value: checked})
             }
         }
 
@@ -629,6 +697,8 @@ Item {
 
                     MouseArea {
                         objectName: "responseCurveGridArea"
+                        // A double-click adds a point; the right click opens the menu.
+                        property string actionId: "editor.responseCurve.add.point"
                         anchors.fill: parent
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         // Hover hint (contract Round 5): hidden while
@@ -656,10 +726,10 @@ Item {
                         onDoubleClicked: (evt) => {
                             if (evt.button !== Qt.LeftButton)
                                 return
-                            _root.addPointAt(
-                                2 * (evt.x / width) - 1,
-                                -2 * (evt.y / height) + 1
-                            )
+                            ActionKinds.run(_root, actionId, {
+                                x: 2 * (evt.x / width) - 1,
+                                y: -2 * (evt.y / height) + 1
+                            })
                         }
                     }
                 }

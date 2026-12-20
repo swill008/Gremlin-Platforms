@@ -11,6 +11,7 @@ import QtQuick.Window
 import Gremlin.Profile
 import Gremlin.Backend
 import "../../qml"
+import "../../qml/action_kinds.js" as ActionKinds
 import Gremlin.Style
 
 Item {
@@ -21,6 +22,27 @@ Item {
     // 05 S184: a profile that came in a device file waits to be linked (see Run Command).
     readonly property string _path: action ? action.profile_filename : ""
     readonly property bool unlinked: _linkPick._memory.isUnlinked(_path)
+
+    Component.onCompleted: ActionKinds.attach(_root, "loadProfile", [
+        ActionKinds.press("editor.loadProfile.select.file", "Select File",
+            function(n, a) { n.selectFile(a.path) },
+            { args: [{ name: "path", type: "string", required: false,
+                       about: "The profile file to use; the file chooser opens when left out." }] }),
+    ])
+    Component.onDestruction: ActionKinds.detach(_root, "loadProfile")
+
+    // With a path the profile is set at once; without, the chooser opens.
+    function selectFile(path) {
+        if (path) {
+            _profileFilename.text = path
+            _root.action.profile_filename = path
+        } else if (_root.unlinked) {
+            _linkPick.startIn = _linkPick._memory.linkFolder(_root._path)
+            _linkPick.open()
+        } else {
+            _fileDialog.open()
+        }
+    }
 
     implicitHeight: _content.height + (_note.visible ? _note.height + Style.dp(8) : 0)
 
@@ -57,14 +79,8 @@ Item {
             objectName: "loadProfileSelectFile"
             text: _root.unlinked ? "Link…" : "Select File"
             highlighted: _root.unlinked
-            onClicked: () => {
-                if (_root.unlinked) {
-                    _linkPick.startIn = _linkPick._memory.linkFolder(_root._path)
-                    _linkPick.open()
-                } else {
-                    _fileDialog.open()
-                }
-            }
+            actionId: "editor.loadProfile.select.file"
+            onClicked: () => ActionKinds.run(_root, actionId)
         }
    }
 
