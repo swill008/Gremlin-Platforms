@@ -380,10 +380,181 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        _actions = Commands.openWindow(_root, "search")
+        _declare()
         _box.load(_model.text || "")
         Qt.callLater(focusBox)
     }
-    onClosing: _model.close()
+    onClosing: { _model.close(); _closeActions() }
+    Component.onDestruction: _closeActions()
+
+    // The window's declared actions (13 S119, S124). A result is named by its input's shown
+    // name (or custom name), a heading by its title, matched without case; without `row`, the
+    // result picked now.
+    property string _actions: ""
+    function _closeActions() {
+        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
+    }
+    function _lineNames(i) {
+        var r = _model.get(i) || {}
+        return [String(r.inputLabel || ""), String(r.customName || ""), String(r.title || "")]
+            .filter(n => n.length > 0)
+    }
+    function _lineFor(row) {
+        var key = String(row === undefined ? "" : row).toLowerCase()
+        if (key === "")
+            return current
+        for (var i = 0; i < _list.count; i++)
+            if (_lineNames(i).some(n => n.toLowerCase() === key))
+                return i
+        return -1
+    }
+    function _rowArg(required) {
+        return { name: "row", type: "string", required: required,
+                 about: "The result's shown input name, or a heading's title."
+                     + (required ? "" : " Without it, the result picked now."),
+                 choices: () => {
+                     var out = []
+                     for (var i = 0; i < _list.count; i++)
+                         out = out.concat(_lineNames(i).slice(0, 1))
+                     return out
+                 } }
+    }
+    function _toggle(id, text, prop, about) {
+        return { id: id, text: text,
+                 args: [ { name: "checked", type: "bool", required: true, about: about } ],
+                 checked: () => !!_model[prop],
+                 run: (a) => { _model[prop] = a.checked } }
+    }
+    function _declare() {
+        var self = _root
+        var onRow = (a) => { if (a && a.row) self.pick(self._lineFor(a.row)) }
+        Commands.defineActions(_actions, [
+            { id: "search.listen", text: qsTr("Listen"),
+              checked: () => self.listening,
+              run: () => { self.toggleListen() } },
+            _toggle("search.matchCase", "Match case", "matchCase", "True to match case."),
+            _toggle("search.wholeWord", "Whole word", "wholeWord", "True to match whole words."),
+            _toggle("search.regex", "Regular expression", "regex", "True to read the text as a regular expression."),
+            _toggle("search.suggestions", "Suggestion list while typing", "suggestionsOn",
+                    "True to show the suggestion list."),
+            { id: "search.lookIn", text: qsTr("Look in"),
+              args: [ { name: "value", type: "choice", required: true, about: "Where to look.",
+                        choices: () => _sidebar.scopes.map(s => s.name) } ],
+              run: (a) => { _model.lookIn = String(a.value) } },
+            { id: "search.filter", text: qsTr("Show"),
+              args: [ { name: "row", type: "string", required: true,
+                        about: "The filter's shown name.",
+                        choices: () => _sidebar.filtersOf("show").map(f => f.label) },
+                      { name: "checked", type: "bool", required: true,
+                        about: "True to show those results." } ],
+              run: (a) => {
+                  var key = String(a.row).toLowerCase()
+                  var fs = _sidebar.filtersOf("show")
+                  for (var i = 0; i < fs.length; i++)
+                      if (String(fs[i].label).toLowerCase() === key || fs[i].name === a.row)
+                          _model.setFilter(fs[i].name, a.checked)
+              } },
+            { id: "search.sort", text: qsTr("Sort"),
+              args: [ { name: "value", type: "choice", required: true,
+                        about: "The column to sort by; again reverses.",
+                        choices: () => ["input", "mode", "action"] } ],
+              run: (a) => { self.setSort(String(a.value)) } },
+            { id: "search.foldAll", text: qsTr("Fold all"),
+              run: () => { self.allFolded = !self.allFolded; _model.foldAll(self.allFolded) } },
+            { id: "search.select", text: qsTr("Pick a result"), args: [_rowArg(true)],
+              enabled: (a) => self._lineFor(a && a.row) >= 0,
+              reason: () => qsTr("No such result in the list."),
+              run: (a) => { self.pick(self._lineFor(a.row)) } },
+            { id: "search.fold.toggle", text: qsTr("Fold or unfold a heading"), args: [_rowArg(true)],
+              enabled: (a) => self._lineFor(a && a.row) >= 0,
+              reason: () => qsTr("No such heading in the list."),
+              run: (a) => { _model.toggleFold(self._lineFor(a.row)) } },
+            { id: "search.open", text: "Open", args: [_rowArg(false)],
+              enabled: (a) => (a && a.row ? self._lineFor(a.row) : self.current) >= 0,
+              reason: () => qsTr("Pick a result first."),
+              run: (a) => { onRow(a); self.open(a && a.row ? self._lineFor(a.row) : self.current) } },
+            { id: "search.openInMappingEditor", text: "Open in Device Mapping Editor",
+              args: [_rowArg(false)],
+              enabled: (a) => (a && a.row ? self._lineFor(a.row) : self.current) >= 0,
+              reason: () => qsTr("Pick a result first."),
+              run: (a) => { onRow(a); self.openInMappingEditor(a && a.row ? self._lineFor(a.row) : self.current) } },
+            { id: "search.copyText", text: "Copy as text", args: [_rowArg(false)],
+              enabled: (a) => (a && a.row ? self._lineFor(a.row) : self.current) >= 0,
+              reason: () => qsTr("Pick a result first."),
+              run: (a) => { onRow(a); self.copyRow(a && a.row ? self._lineFor(a.row) : self.current) } },
+            { id: "search.searchForTarget", text: "Search for this target", args: [_rowArg(false)],
+              enabled: (a) => (a && a.row ? self._lineFor(a.row) : self.current) >= 0,
+              reason: () => qsTr("Pick a result first."),
+              run: (a) => { onRow(a); self.searchForTarget(a && a.row ? self._lineFor(a.row) : self.current) } },
+            { id: "search.removeBinding", text: "Remove binding\u2026", args: [_rowArg(false)],
+              destructive: true, undoable: true,
+              enabled: (a) => !!self.fixesOf(a && a.row ? self._lineFor(a.row) : self.current).remove,
+              reason: () => qsTr("This result has no binding to remove."),
+              run: (a) => { onRow(a); self.askRemove(a && a.row ? self._lineFor(a.row) : self.current) } },
+            { id: "search.changeTarget", text: "Change target\u2026", args: [_rowArg(false)],
+              enabled: (a) => !!self.fixesOf(a && a.row ? self._lineFor(a.row) : self.current).changeTarget,
+              reason: () => qsTr("This result has no target to change."),
+              run: (a) => { onRow(a); self.askChangeTarget(a && a.row ? self._lineFor(a.row) : self.current) } },
+            { id: "search.undo", text: "Undo", shortcut: "Ctrl+Z",
+              enabled: () => !!_model.canUndo,
+              reason: () => qsTr("There is nothing to undo."),
+              run: () => { self.undo() } },
+            { id: "search.detail.show", text: qsTr("Show the details"),
+              enabled: () => !self.detailOpen, reason: () => qsTr("The details are shown."),
+              run: () => { self.setDetailOpen(true) } },
+            { id: "search.detail.close", text: qsTr("Hide the details"),
+              enabled: () => self.detailOpen, reason: () => qsTr("The details are hidden."),
+              run: () => { self.setDetailOpen(false) } },
+            { id: "search.example", text: qsTr("Try an example"),
+              args: [ { name: "row", type: "string", required: true, about: "The example text.",
+                        choices: () => ["F5", "key:F5", "vjoy:", "xbox:A", "osc:", "mode:Default", "gr tog"] } ],
+              run: (a) => { _model.text = String(a.row); self.focusBox() } },
+            { id: "search.hint.apply", text: qsTr("Apply a fix hint"),
+              args: [ { name: "row", type: "string", required: true,
+                        about: "The hint's shown text.",
+                        choices: () => (_model.nothingFoundHints || []).map(h => h.text) } ],
+              run: (a) => {
+                  var hs = _model.nothingFoundHints || []
+                  for (var i = 0; i < hs.length; i++)
+                      if (String(hs[i].text).toLowerCase() === String(a.row).toLowerCase()) {
+                          _model.applyHint(hs[i].action)
+                          self.focusBox()
+                      }
+              } },
+            { id: "search.didYouMean", text: qsTr("Use the suggested spelling"),
+              enabled: () => String(_model.didYouMean || "").length > 0,
+              reason: () => qsTr("There is no suggested spelling."),
+              run: () => { _model.applyHint("text:" + _model.didYouMean); self.focusBox() } },
+            { id: "search.suggestion.take", text: qsTr("Take a suggestion"),
+              args: [ { name: "row", type: "string", required: true,
+                        about: "The suggestion or recent search, as shown.",
+                        choices: () => self.dropList } ],
+              run: (a) => { self.takeSuggestion(String(a.row)) } },
+            { id: "search.clearRecent", text: qsTr("Clear recent searches"),
+              run: () => { self.clearRecent() } },
+            { id: "search.unreadable.show", text: qsTr("Show unreadable profiles"),
+              enabled: () => _unreadableLink.visible,
+              reason: () => qsTr("Every profile could be read."),
+              run: () => { _unreadablePopup.open() } },
+            { id: "message.ok", text: "OK",
+              enabled: () => _openMessage.visible,
+              reason: () => qsTr("No message is open."),
+              run: () => { _openMessage.close() } },
+            { id: "search.target.change", text: "Change",
+              enabled: () => _targetBox.visible && _targetBox.vjoyId > 0,
+              reason: () => qsTr("Open Change target first, and pick a target."),
+              run: () => {
+                  _model.changeTarget(_targetBox.row, _targetBox.vjoyId,
+                                           _targetBox.inputType, _targetBox.inputId)
+                  _targetBox.close()
+              } },
+            { id: "search.target.cancel", text: "Cancel",
+              enabled: () => _targetBox.visible,
+              reason: () => qsTr("Change target is not open."),
+              run: () => { _targetBox.close() } }
+        ])
+    }
     // Left for another window, and back: profiles copied into the folder
     // meanwhile are found (the model looked already when it was made).
     property bool _left: false
@@ -411,12 +582,13 @@ ApplicationWindow {
 
             Button {
                 objectName: "searchListenButton"
+                actionId: "search.listen"
                 text: _root.listening ? "Stop" : "Listen"
                 highlighted: _root.listening
                 focusPolicy: Qt.NoFocus
                 ToolTip.visible: hovered
                 ToolTip.text: "Press a control, a key or an OSC button to search for it"
-                onClicked: _root.toggleListen()
+                onClicked: Commands.runOwn(_root._actions, "search.listen")
             }
             SearchBox {
                 id: _box
@@ -452,24 +624,27 @@ ApplicationWindow {
             }
             Toggle {
                 objectName: "searchMatchCase"
+                actionId: "search.matchCase"
                 text: "Aa"
                 checked: !!_model.matchCase
-                onToggled: { _model.matchCase = checked; checked = Qt.binding(() => !!_model.matchCase) }
+                onToggled: { Commands.runOwn(_root._actions, "search.matchCase", {checked: checked}); checked = Qt.binding(() => !!_model.matchCase) }
                 ToolTip.text: "Match case"
             }
             Toggle {
                 objectName: "searchWholeWord"
+                actionId: "search.wholeWord"
                 text: "ab"
                 font.underline: true
                 checked: !!_model.wholeWord
-                onToggled: { _model.wholeWord = checked; checked = Qt.binding(() => !!_model.wholeWord) }
+                onToggled: { Commands.runOwn(_root._actions, "search.wholeWord", {checked: checked}); checked = Qt.binding(() => !!_model.wholeWord) }
                 ToolTip.text: "Whole word"
             }
             Toggle {
                 objectName: "searchRegex"
+                actionId: "search.regex"
                 text: ".*"
                 checked: !!_model.regex
-                onToggled: { _model.regex = checked; checked = Qt.binding(() => !!_model.regex) }
+                onToggled: { Commands.runOwn(_root._actions, "search.regex", {checked: checked}); checked = Qt.binding(() => !!_model.regex) }
                 ToolTip.text: "Regular expression"
             }
             HelpMark {
@@ -487,12 +662,13 @@ ApplicationWindow {
             spacing: Style.dp(10)
             CheckBox {
                 objectName: "searchSuggestionsOn"
+                actionId: "search.suggestions"
                 focusPolicy: Qt.NoFocus
                 leftPadding: 0
                 text: "Suggestion list while typing"
                 checked: !!_model.suggestionsOn
                 onToggled: {
-                    _model.suggestionsOn = checked
+                    Commands.runOwn(_root._actions, "search.suggestions", {checked: checked})
                     checked = Qt.binding(() => !!_model.suggestionsOn)
                 }
                 ToolTip.visible: hovered
@@ -526,9 +702,10 @@ ApplicationWindow {
                 color: Style.warn
                 font.underline: true
                 MouseArea {
+                    property string actionId: "search.unreadable.show"
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: _unreadablePopup.open()
+                    onClicked: Commands.runOwn(_root._actions, "search.unreadable.show")
                 }
             }
             Item { Layout.fillWidth: true }
@@ -542,6 +719,7 @@ ApplicationWindow {
             SearchSidebar {
                 id: _sidebar
                 objectName: "searchSidebar"
+                runAction: (id, args) => Commands.runOwn(_root._actions, id, args)
                 Layout.fillHeight: true
                 Layout.preferredWidth: implicitWidth
                 search: _model
@@ -597,9 +775,10 @@ ApplicationWindow {
                                     font.bold: true
                                     elide: Text.ElideRight
                                     MouseArea {
+                                        property string actionId: "search.sort"
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: _root.setSort(parent.column)
+                                        onClicked: Commands.runOwn(_root._actions, "search.sort", {value: parent.column})
                                     }
                                 }
                             }
@@ -610,12 +789,10 @@ ApplicationWindow {
                                 color: Style.fgMuted
                                 font.underline: true
                                 MouseArea {
+                                    property string actionId: "search.foldAll"
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        _root.allFolded = !_root.allFolded
-                                        _model.foldAll(_root.allFolded)
-                                    }
+                                    onClicked: Commands.runOwn(_root._actions, "search.foldAll")
                                 }
                             }
                         }
@@ -639,9 +816,9 @@ ApplicationWindow {
                             inputWidth: _list.inputWidth
                             modeWidth: _list.modeWidth
                             current: index === _root.current
-                            onPicked: (i) => _root.pick(i)
-                            onOpened: (i) => _root.open(i)
-                            onFoldClicked: (i) => _model.toggleFold(i)
+                            onPicked: (i) => Commands.runOwn(_root._actions, "search.select", {row: _root._lineNames(i)[0] || ""})
+                            onOpened: (i) => Commands.runOwn(_root._actions, "search.open", {row: _root._lineNames(i)[0] || ""})
+                            onFoldClicked: (i) => Commands.runOwn(_root._actions, "search.fold.toggle", {row: _root._lineNames(i)[0] || ""})
                             onMenuAsked: (i, x, y) => _rowMenu.popup()
                         }
                     }
@@ -675,10 +852,11 @@ ApplicationWindow {
                             delegate: Button {
                                 required property string modelData
                                 objectName: "searchExample:" + modelData
+                                actionId: "search.example"
                                 text: modelData
                                 font.family: Style.monoFont
                                 focusPolicy: Qt.NoFocus
-                                onClicked: { _model.text = modelData; _root.focusBox() }
+                                onClicked: Commands.runOwn(_root._actions, "search.example", {row: modelData})
                             }
                         }
                     }
@@ -750,7 +928,8 @@ ApplicationWindow {
                         textFormat: Text.StyledText
                         color: Style.fg
                         linkColor: Style.accent
-                        onLinkActivated: { _model.applyHint("text:" + _model.didYouMean); _root.focusBox() }
+                        // The link is the search.didYouMean action.
+                        onLinkActivated: Commands.runOwn(_root._actions, "search.didYouMean")
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.NoButton
@@ -765,9 +944,10 @@ ApplicationWindow {
                             delegate: Button {
                                 required property var modelData
                                 objectName: "searchFix:" + modelData.action
+                                actionId: "search.hint.apply"
                                 text: modelData.text
                                 focusPolicy: Qt.NoFocus
-                                onClicked: { _model.applyHint(modelData.action); _root.focusBox() }
+                                onClicked: Commands.runOwn(_root._actions, "search.hint.apply", {row: modelData.text})
                             }
                         }
                     }
@@ -790,18 +970,19 @@ ApplicationWindow {
                     _root.detailRevision
                     return _root.current >= 0 && row ? (_model.detail(_root.current) || {}) : {}
                 }
-                onOpenClicked: _root.open(_root.current)
-                onMappingEditorClicked: _root.openInMappingEditor(_root.current)
-                onSearchTargetClicked: _root.searchForTarget(_root.current)
+                onOpenClicked: Commands.runOwn(_root._actions, "search.open")
+                onMappingEditorClicked: Commands.runOwn(_root._actions, "search.openInMappingEditor")
+                onSearchTargetClicked: Commands.runOwn(_root._actions, "search.searchForTarget")
                 fixes: { _root.detailRevision; return _root.fixesOf(_root.current) }
                 canUndo: !!_model.canUndo
-                onRemoveClicked: _root.askRemove(_root.current)
-                onChangeTargetClicked: _root.askChangeTarget(_root.current)
-                onUndoClicked: _root.undo()
-                onCloseClicked: _root.setDetailOpen(false)
+                onRemoveClicked: Commands.runOwn(_root._actions, "search.removeBinding")
+                onChangeTargetClicked: Commands.runOwn(_root._actions, "search.changeTarget")
+                onUndoClicked: Commands.runOwn(_root._actions, "search.undo")
+                onCloseClicked: Commands.runOwn(_root._actions, "search.detail.close")
             }
             Button {
                 objectName: "searchDetailShow"
+                actionId: "search.detail.show"
                 visible: !_root.detailOpen
                 Layout.alignment: Qt.AlignTop
                 text: "‹"
@@ -809,7 +990,7 @@ ApplicationWindow {
                 implicitWidth: Style.dp(24)
                 ToolTip.visible: hovered
                 ToolTip.text: "Show the details"
-                onClicked: _root.setDetailOpen(true)
+                onClicked: Commands.runOwn(_root._actions, "search.detail.show")
             }
         }
 
@@ -856,9 +1037,10 @@ ApplicationWindow {
                     }
                     MouseArea {
                         id: _suggestMouse
+                        property string actionId: "search.suggestion.take"
                         anchors.fill: parent
                         hoverEnabled: true
-                        onClicked: _root.takeSuggestion(parent.modelData)
+                        onClicked: Commands.runOwn(_root._actions, "search.suggestion.take", {row: String(parent.modelData)})
                     }
                 }
             }
@@ -885,9 +1067,10 @@ ApplicationWindow {
                 }
                 MouseArea {
                     id: _clearMouse
+                    property string actionId: "search.clearRecent"
                     anchors.fill: parent
                     hoverEnabled: true
-                    onClicked: _root.clearRecent()
+                    onClicked: Commands.runOwn(_root._actions, "search.clearRecent")
                 }
             }
         }
@@ -973,40 +1156,22 @@ ApplicationWindow {
         // Read before ThemedMenu hides what cannot be used: a handler of the
         // opening signal here can run after it, too late for the first right-click.
         beforeShow: function() { fixes = _root.fixesOf(_root.current) }
-        ThemedMenuItem {
-            text: "Open"
-            onTriggered: _root.open(_root.current)
-        }
-        ThemedMenuItem {
-            text: "Open in Device Mapping Editor"
-            onTriggered: _root.openInMappingEditor(_root.current)
-        }
-        ThemedMenuItem {
-            text: "Copy as text"
-            onTriggered: _root.copyRow(_root.current)
-        }
-        ThemedMenuItem {
-            text: "Search for this target"
-            onTriggered: _root.searchForTarget(_root.current)
-        }
+        // Each row is a declared action of this window (command: its id).
+        ThemedMenuItem { command: "search.open" }
+        ThemedMenuItem { command: "search.openInMappingEditor" }
+        ThemedMenuItem { command: "search.copyText" }
+        ThemedMenuItem { command: "search.searchForTarget" }
         ThemedMenuItem {
             objectName: "searchRemoveBinding"
-            text: "Remove binding…"
-            enabled: !!_rowMenu.fixes.remove
-            onTriggered: _root.askRemove(_root.current)
+            command: "search.removeBinding"
         }
         ThemedMenuItem {
             objectName: "searchChangeTarget"
-            text: "Change target…"
-            enabled: !!_rowMenu.fixes.changeTarget
-            onTriggered: _root.askChangeTarget(_root.current)
+            command: "search.changeTarget"
         }
         ThemedMenuItem {
             objectName: "searchUndo"
-            text: "Undo"
-            hint: "Ctrl+Z"
-            enabled: !!_model.canUndo
-            onTriggered: _root.undo()
+            command: "search.undo"
         }
     }
 
@@ -1014,6 +1179,7 @@ ApplicationWindow {
     Popup {
         id: _openMessage
         objectName: "searchOpenMessage"
+        property string popupKind: "message"
         property alias text: _openMessageText.text
         property alias title: _openMessageTitle.text
         modal: true
@@ -1040,9 +1206,10 @@ ApplicationWindow {
                 color: Style.fg
             }
             Button {
+                actionId: "message.ok"
                 Layout.alignment: Qt.AlignRight
                 text: "OK"
-                onClicked: _openMessage.close()
+                onClicked: Commands.runOwn(_root._actions, "message.ok")
             }
         }
     }
@@ -1100,18 +1267,16 @@ ApplicationWindow {
                 spacing: Style.dp(8)
                 Button {
                     objectName: "searchTargetOk"
+                    actionId: "search.target.change"
                     text: "Change"
                     enabled: _targetBox.vjoyId > 0
-                    onClicked: {
-                        _model.changeTarget(_targetBox.row, _targetBox.vjoyId,
-                                            _targetBox.inputType, _targetBox.inputId)
-                        _targetBox.close()
-                    }
+                    onClicked: Commands.runOwn(_root._actions, "search.target.change")
                 }
                 Button {
                     objectName: "searchTargetCancel"
+                    actionId: "search.target.cancel"
                     text: "Cancel"
-                    onClicked: _targetBox.close()
+                    onClicked: Commands.runOwn(_root._actions, "search.target.cancel")
                 }
             }
         }

@@ -102,6 +102,7 @@ Rectangle {
 
     MouseArea {
         id: _area
+        property string noAction: "Raises the card's clicked signal in the Input Tester program."
         anchors.fill: parent
         hoverEnabled: true
         onClicked: _card.clicked()

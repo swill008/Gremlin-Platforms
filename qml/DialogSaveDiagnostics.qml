@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import Gremlin.Backend
+import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 
@@ -38,7 +39,54 @@ ApplicationWindow {
     }
 
     // Close during the countdown stops it and puts tracing back as it was (S213).
-    onClosing: _diag.stopCountdown()
+    onClosing: { _diag.stopCountdown(); _closeActions() }
+
+    // The window's declared actions (13 S119).
+    property string _actions: ""
+    function _closeActions() {
+        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
+    }
+    Component.onDestruction: _closeActions()
+    Component.onCompleted: {
+        _actions = Commands.openWindow(_win, "diagnostics")
+        Commands.defineActions(_actions, [
+            { id: "diagnostics.part", text: qsTr("Include part"),
+              args: [ { name: "row", type: "string", required: true,
+                        about: "The part's shown name.",
+                        choices: () => _win._parts.map(p => p.label) },
+                      { name: "checked", type: "bool", required: true,
+                        about: "True to put the part in the zip." } ],
+              enabled: () => !_diag.counting,
+              reason: () => qsTr("Wait for the trace countdown to end."),
+              run: (a) => {
+                  for (const p of _win._parts)
+                      if (p.label.toLowerCase() === String(a.row).toLowerCase())
+                          _diag.setTicked(p.id, a.checked)
+              } },
+            { id: "diagnostics.traceFirst", text: qsTr("Trace for"),
+              args: [ { name: "checked", type: "bool", required: true,
+                        about: "True to trace for a few minutes before saving." } ],
+              enabled: () => !_diag.counting,
+              reason: () => qsTr("Wait for the trace countdown to end."),
+              checked: () => _diag.traceFirst,
+              run: (a) => { _diag.setTraceFirst(a.checked) } },
+            { id: "diagnostics.save", text: qsTr("Save…"),
+              args: [ { name: "path", type: "string", required: false,
+                        about: "The zip file to write; without it the Save dialog opens." } ],
+              enabled: () => !_diag.busy && _diag.canSave,
+              reason: () => _diag.busy ? qsTr("Saving is running.") : qsTr("Tick at least one part."),
+              run: (a) => {
+                  if (a && a.path) {
+                      _win.saveTo(a.path)
+                  } else {
+                      _saveDialog.currentFile = _diag.defaultFileUrl()
+                      _saveDialog.open()
+                  }
+              } },
+            { id: "diagnostics.close", text: qsTr("Close"), shortcut: "Escape",
+              run: () => { _win.close() } }
+        ])
+    }
 
     // The Rust Diagnostics (Gremlin.Backend); it lives as long as this window.
     readonly property Diagnostics _diag: Diagnostics {}
@@ -69,11 +117,12 @@ ApplicationWindow {
                 spacing: Style.dp(8)
                 CheckBox {
                     objectName: "diagPart_" + modelData.id
+                    actionId: "diagnostics.part"
                     Layout.fillWidth: true
                     text: modelData.label
                     checked: modelData.ticked
                     enabled: !_diag.counting
-                    onToggled: _diag.setTicked(modelData.id, checked)
+                    onToggled: Commands.runOwn(_win._actions, "diagnostics.part", {row: modelData.label, checked: checked})
                 }
                 Label {
                     text: modelData.size
@@ -94,10 +143,11 @@ ApplicationWindow {
             spacing: Style.dp(8)
             CheckBox {
                 objectName: "diagTraceFirst"
+                actionId: "diagnostics.traceFirst"
                 text: "Trace for"
                 checked: _diag.traceFirst
                 enabled: !_diag.counting
-                onToggled: _diag.setTraceFirst(checked)
+                onToggled: Commands.runOwn(_win._actions, "diagnostics.traceFirst", {checked: checked})
             }
             TextField {
                 id: _minutes
@@ -137,12 +187,10 @@ ApplicationWindow {
             spacing: Style.dp(12)
             Button {
                 objectName: "diagSave"
+                actionId: "diagnostics.save"
                 text: qsTr("Save…")
                 enabled: !_diag.busy && _diag.canSave
-                onClicked: {
-                    _saveDialog.currentFile = _diag.defaultFileUrl()
-                    _saveDialog.open()
-                }
+                onClicked: Commands.runOwn(_win._actions, "diagnostics.save")
             }
             Label {
                 objectName: "diagTotal"
@@ -176,8 +224,9 @@ ApplicationWindow {
         RowLayout {
             Layout.alignment: Qt.AlignRight
             Button {
+                actionId: "diagnostics.close"
                 text: qsTr("Close")
-                onClicked: _win.close()
+                onClicked: Commands.runOwn(_win._actions, "diagnostics.close")
             }
         }
     }

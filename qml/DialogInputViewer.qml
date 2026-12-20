@@ -9,6 +9,7 @@ import QtQuick.Window
 
 import Gremlin.Backend
 import Gremlin.Device
+import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 
@@ -41,7 +42,44 @@ ApplicationWindow {
     // The Rust ModulePairDeviceModel (Gremlin.Backend); it lives as long as this window.
     readonly property ModulePairDeviceModel _devices: ModulePairDeviceModel {}
 
+    // The window's declared actions (13 S119, S124). A card is named by its device's shown name.
+    property string _acts: ""
+    function _closeActions() {
+        if (_acts !== "") { Commands.closeWindow(_acts); _acts = "" }
+    }
+    onClosing: _closeActions()
+    Component.onDestruction: _closeActions()
+    function _cards() {
+        var out = []
+        for (var i = 0; i < _cardList.count; i++) {
+            var l = _cardList.itemAt(i)
+            if (l && l.item)
+                out.push(l.item)
+        }
+        return out
+    }
+    function _cardFor(row) {
+        var key = String(row === undefined ? "" : row).toLowerCase()
+        var all = _cards()
+        for (var i = 0; i < all.length; i++)
+            if (String(all[i].title).toLowerCase() === key)
+                return all[i]
+        return null
+    }
+
     Component.onCompleted: () => {
+        _acts = Commands.openWindow(_inputViewer, "viewer")
+        Commands.defineActions(_acts, [
+            { id: "viewer.axesOverTime", text: qsTr("Axes over time"),
+              args: [ { name: "row", type: "string", required: true,
+                        about: "The device's shown name.",
+                        choices: () => _inputViewer._cards().map(c => c.title) },
+                      { name: "checked", type: "bool", required: true,
+                        about: "True to draw the axes over time." } ],
+              enabled: (a) => !a || a.row === undefined || !!_inputViewer._cardFor(a.row),
+              reason: () => qsTr("No such device in the viewer."),
+              run: (a) => { var c = _inputViewer._cardFor(a.row); if (c) c.setTemporal(a.checked) } }
+        ])
         if (_devices)
             _devices.reload()
     }
@@ -70,6 +108,7 @@ ApplicationWindow {
             }
 
             Repeater {
+                id: _cardList
                 model: _devices
                 delegate: Loader {
                     required property string guid
@@ -98,6 +137,7 @@ ApplicationWindow {
             deviceGuid: parent._guid
             deviceName: parent._deviceName
             title: parent._name
+            runAction: (id, args) => Commands.runOwn(_inputViewer._acts, id, args)
             pairLabel: parent._pair
             destEmpty: parent._destEmpty
             width: parent.width

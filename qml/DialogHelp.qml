@@ -12,6 +12,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import "help/index.js" as Book
@@ -196,6 +197,8 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        _acts = Commands.openWindow(_win, "help")
+        _declare()
         recheckLinks()
         _results = []
         _folded = {}
@@ -206,6 +209,73 @@ ApplicationWindow {
             _currentId = _topics[0].id
         if (!chapter.length)
             _foldAllButCurrent()
+    }
+
+    // The window's declared actions (13 S119, S124). A topic is named by its title or id, a
+    // chapter by its title or id, matched without case.
+    property string _acts: ""
+    function _closeActions() {
+        if (_acts !== "") { Commands.closeWindow(_acts); _acts = "" }
+    }
+    onClosing: _closeActions()
+    Component.onDestruction: _closeActions()
+    function _topicFor(row) {
+        var key = String(row === undefined ? "" : row).toLowerCase()
+        var all = Book.topics("")
+        for (var i = 0; i < all.length; ++i)
+            if (String(all[i].id).toLowerCase() === key || String(all[i].title).toLowerCase() === key)
+                return all[i]
+        return null
+    }
+    function _chapterFor(row) {
+        var key = String(row === undefined ? "" : row).toLowerCase()
+        var all = Book.chapters()
+        for (var i = 0; i < all.length; ++i)
+            if (String(all[i].id).toLowerCase() === key || String(all[i].title).toLowerCase() === key)
+                return all[i]
+        return null
+    }
+    function _declare() {
+        var self = _win
+        var topicArg = { name: "row", type: "string", required: true,
+                         about: "The topic's title or id.",
+                         choices: () => Book.topics("").map(t => t.title) }
+        Commands.defineActions(_acts, [
+            { id: "help.topic.show", text: qsTr("Open a topic"), args: [topicArg],
+              enabled: (a) => !!self._topicFor(a && a.row), reason: () => qsTr("No such topic."),
+              run: (a) => { self.showTopic(self._topicFor(a.row).id) } },
+            { id: "help.chapter.toggle", text: qsTr("Fold or unfold a chapter"),
+              args: [ { name: "row", type: "string", required: true, about: "The chapter's title or id.",
+                        choices: () => Book.chapters().map(c => c.title) } ],
+              enabled: (a) => !!self._chapterFor(a && a.row), reason: () => qsTr("No such chapter."),
+              run: (a) => { self.toggleChapter(self._chapterFor(a.row).id) } },
+            { id: "help.expandAll", text: qsTr("Expand all"), run: () => { self.expandAll() } },
+            { id: "help.collapseAll", text: qsTr("Collapse all"), run: () => { self.collapseAll() } },
+            { id: "help.viewFull", text: qsTr("View Full Help"),
+              enabled: () => self.chapter.length > 0, reason: () => qsTr("The full Help is shown."),
+              run: () => { self.viewFullHelp() } },
+            { id: "help.viewChapterOnly", text: qsTr("Only chapter"),
+              enabled: () => !self.chapter.length && self._backChapter.length > 0,
+              reason: () => qsTr("No chapter to go back to."),
+              run: () => { self.viewChapterOnly() } },
+            { id: "help.search.next", text: qsTr("Next match"), shortcut: "F3",
+              enabled: () => _search.total > 0, reason: () => qsTr("No match to go to."),
+              run: () => { self.step(1) } },
+            { id: "help.search.previous", text: qsTr("Previous match"), shortcut: "Shift+F3",
+              enabled: () => _search.total > 0, reason: () => qsTr("No match to go to."),
+              run: () => { self.step(-1) } },
+            { id: "help.search.all", text: qsTr("Search all of Help"),
+              args: [ { name: "checked", type: "bool", required: true, about: "True to list topics of every chapter." } ],
+              enabled: () => _search.scopedChapter !== "", reason: () => qsTr("The full Help is shown."),
+              checked: () => _search.allOfHelp,
+              run: (a) => { _search.allOfHelp = a.checked } },
+            { id: "help.link.open", text: qsTr("Follow a link in the topic"),
+              args: [ { name: "link", type: "string", required: true, about: "The link as written in the topic." } ],
+              run: (a) => { self._openLink(String(a.link)) } },
+            { id: "help.listWidth.reset", text: qsTr("Reset the list width"),
+              run: () => { self.resetListWidth() } },
+            { id: "help.close", text: qsTr("Close"), shortcut: "Escape", run: () => { self.close() } }
+        ])
     }
 
     function _chapterTitle(id) {
@@ -527,6 +597,7 @@ ApplicationWindow {
                 current: _win._matchNumber - 1
                 total: _win._matchTotal
                 onResultsChanged: (results) => _win._applyResults(results)
+                runAction: (id, args) => Commands.runOwn(_win._acts, id, args)
                 onNext: _win.step(1)
                 onPrevious: _win.step(-1)
                 // View Full Help / Only <chapter> start the scope row, before
@@ -537,16 +608,18 @@ ApplicationWindow {
                         Button {
                             id: _full
                             objectName: "viewFullHelp"
+                            actionId: "help.viewFull"
                             visible: _win.chapter.length > 0
                             text: qsTr("View Full Help")
-                            onClicked: _win.viewFullHelp()
+                            onClicked: Commands.runOwn(_win._acts, "help.viewFull")
                         }
                         Button {
                             id: _only
                             objectName: "viewChapterOnly"
+                            actionId: "help.viewChapterOnly"
                             visible: !_win.chapter.length && _win._backChapter.length > 0
                             text: qsTr("Only %1").arg(_win._chapterTitle(_win._backChapter))
-                            onClicked: _win.viewChapterOnly()
+                            onClicked: Commands.runOwn(_win._acts, "help.viewChapterOnly")
                         }
                     }
                 }
@@ -574,17 +647,19 @@ ApplicationWindow {
                     spacing: Style.dp(4)
                     Button {
                         objectName: "expandAll"
+                        actionId: "help.expandAll"
                         flat: true
                         text: qsTr("Expand all")
                         font.pixelSize: Style.dp(12)
-                        onClicked: _win.expandAll()
+                        onClicked: Commands.runOwn(_win._acts, "help.expandAll")
                     }
                     Button {
                         objectName: "collapseAll"
+                        actionId: "help.collapseAll"
                         flat: true
                         text: qsTr("Collapse all")
                         font.pixelSize: Style.dp(12)
-                        onClicked: _win.collapseAll()
+                        onClicked: Commands.runOwn(_win._acts, "help.collapseAll")
                     }
                     Item { Layout.fillWidth: true }
                 }
@@ -661,11 +736,12 @@ ApplicationWindow {
                                     }
                                     MouseArea {
                                         id: _chapterMouse
+                                        property string actionId: "help.chapter.toggle"
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         enabled: !!_row.modelData.canFold
                                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        onClicked: _win.toggleChapter(_row.modelData.chapterId)
+                                        onClicked: Commands.runOwn(_win._acts, "help.chapter.toggle", {row: _row.modelData.chapterId})
                                     }
                                 }
                             }
@@ -738,10 +814,11 @@ ApplicationWindow {
                                 }
                                 MouseArea {
                                     id: _topicMouse
+                                    property string actionId: "help.topic.show"
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: _win.showTopic(_row.modelData.id)
+                                    onClicked: Commands.runOwn(_win._acts, "help.topic.show", {row: _row.modelData.id})
                                 }
                             }
                         }
@@ -765,6 +842,9 @@ ApplicationWindow {
                 }
                 MouseArea {
                     id: _handleMouse
+                    // Dragging sets the list's width (a value: window.drag); a double click is
+                    // the help.listWidth.reset action.
+                    property string actionId: "help.listWidth.reset"
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.SplitHCursor
@@ -779,7 +859,7 @@ ApplicationWindow {
                             _win._applyListWidth(_startWidth + mapToItem(null, mouse.x, 0).x - _startX)
                     }
                     onReleased: _win._saveListWidth()
-                    onDoubleClicked: _win.resetListWidth()
+                    onDoubleClicked: Commands.runOwn(_win._acts, "help.listWidth.reset")
                 }
             }
 
@@ -865,7 +945,7 @@ ApplicationWindow {
                                 color: Style.fg
                                 selectionColor: Style.bgSelected
                                 font.pixelSize: Style.fontSize
-                                onLinkActivated: (link) => _win._openLink(link)
+                                onLinkActivated: (link) => Commands.runOwn(_win._acts, "help.link.open", {link: String(link)})
                                 HoverHandler {
                                     cursorShape: _body.hoveredLink.length ? Qt.PointingHandCursor : Qt.IBeamCursor
                                 }
@@ -914,7 +994,10 @@ ApplicationWindow {
                                     font.pixelSize: Style.fontSize
                                     font.underline: _linkHover.hovered
                                     HoverHandler { id: _linkHover; cursorShape: Qt.PointingHandCursor }
-                                    TapHandler { onTapped: _win.showTopic(_link.modelData.id) }
+                                    TapHandler {
+                                        property string actionId: "help.topic.show"
+                                        onTapped: Commands.runOwn(_win._acts, "help.topic.show", {row: _link.modelData.id})
+                                    }
                                 }
                             }
                         }
@@ -926,8 +1009,9 @@ ApplicationWindow {
                     Layout.topMargin: Style.dp(6)
                     Item { Layout.fillWidth: true }
                     Button {
+                        actionId: "help.close"
                         text: qsTr("Close")
-                        onClicked: _win.close()
+                        onClicked: Commands.runOwn(_win._acts, "help.close")
                     }
                 }
             }

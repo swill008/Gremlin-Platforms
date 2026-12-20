@@ -12,6 +12,9 @@ Item {
 
     property string text: ""
     property bool checked: false
+    // For the action-list guard (13 S127): the Input Tester is outside the control API.
+    property string actionId: ""
+    property string noAction: ""
     signal toggled(bool checked)
 
     implicitWidth: _track.width + Style.dp(6) + _label.implicitWidth
@@ -50,6 +53,7 @@ Item {
         color: Style.fg
     }
     MouseArea {
+        property string noAction: "Raises the switch's toggled signal; the user of the switch names the action."
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: _switch.toggled(!_switch.checked)

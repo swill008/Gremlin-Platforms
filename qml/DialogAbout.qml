@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Menus
 import Gremlin.Style
 
 ApplicationWindow {
@@ -21,6 +22,24 @@ ApplicationWindow {
     U.Universal.theme: Style.theme
 
     title: qsTr("About")
+
+    onClosing: _closeActions()
+
+    // The window's declared actions (13 S119).
+    property string _actions: ""
+    function _closeActions() {
+        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
+    }
+    Component.onDestruction: _closeActions()
+    Component.onCompleted: {
+        _actions = Commands.openWindow(_about, "about")
+        Commands.defineActions(_actions, [
+            { id: "about.openRepository", text: "github.com/swill008/Gremlin-Platforms",
+              run: () => { Qt.openUrlExternally("https://github.com/swill008/Gremlin-Platforms") } },
+            { id: "about.openUpstream", text: "Joystick Gremlin",
+              run: () => { Qt.openUrlExternally("https://whitemagic.github.io/JoystickGremlin/") } }
+        ])
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -40,13 +59,15 @@ ApplicationWindow {
         DisplayLabel {
             text: "<html><a href='https://github.com/swill008/Gremlin-Platforms'>github.com/swill008/Gremlin-Platforms</a></html>"
             font.pixelSize: Style.dp(19)
-            onLinkActivated: (url) => { Qt.openUrlExternally(url) }
+            // The link is the about.openRepository action.
+            onLinkActivated: Commands.runOwn(_about._actions, "about.openRepository")
         }
 
         DisplayLabel {
             text: "<html>Based on <a href='https://whitemagic.github.io/JoystickGremlin/'>Joystick Gremlin</a> R15.</html>"
             font.pixelSize: Style.dp(16)
-            onLinkActivated: (url) => { Qt.openUrlExternally(url) }
+            // The link is the about.openUpstream action.
+            onLinkActivated: Commands.runOwn(_about._actions, "about.openUpstream")
         }
     }
 

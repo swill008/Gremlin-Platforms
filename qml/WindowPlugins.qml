@@ -99,24 +99,102 @@ ApplicationWindow {
         if (!info)
             return []
         var on = info.state === "on"
+        // actionId: the declared action each button / menu row runs (13 S119).
         return [
             { id: "open", text: "Settings", kind: "main", enabled: on,
-              tip: "Turn the plugin on first." },
+              actionId: "plugins.open", tip: "Turn the plugin on first." },
             { id: on ? "off" : "on", text: on ? "Disable" : "Enable", kind: "plain",
               enabled: info.state !== "needsUpdate",
+              actionId: on ? "plugins.disable" : "plugins.enable",
               tip: "This plugin needs an update before it can be enabled." },
             { id: "folder", text: "Open Plugin's Folder", kind: "plain", enabled: true,
-              menuOnly: true },
-            { id: "remove", text: "Remove\u2026", kind: "danger", enabled: true }
+              actionId: "plugins.openFolder", menuOnly: true },
+            { id: "remove", text: "Remove\u2026", kind: "danger", enabled: true,
+              actionId: "plugins.remove" }
         ]
     }
 
+    // The window's declared actions (13 S119, S124): a plugin is named by its shown name
+    // (or its id), matched without case.
+    property string _acts: ""
+    function _closeActions() {
+        if (_acts !== "") { Commands.closeWindow(_acts); _acts = "" }
+    }
+    onClosing: _closeActions()
+    Component.onDestruction: _closeActions()
+    function _infos() {
+        var out = []
+        for (var i = 0; i < _list.count; i++) {
+            var item = _list.itemAtIndex(i)
+            if (item)
+                out.push(item.info)
+        }
+        return out
+    }
+    function _byRow(row) {
+        var key = String(row === undefined ? "" : row).toLowerCase()
+        if (key === "")
+            return _win.picked
+        var hit = _infos().filter(p => p.name.toLowerCase() === key || p.pluginId.toLowerCase() === key)
+        return hit.length > 0 ? hit[0] : null
+    }
+    function _rowArg(required) {
+        return { name: "row", type: "string", required: required,
+                 about: "The plugin's shown name or id."
+                     + (required ? "" : " Without it, the plugin picked in the list."),
+                 choices: () => _win._infos().map(p => p.name) }
+    }
+    function _declare() {
+        var self = _win
+        Commands.defineActions(_acts, [
+            { id: "plugins.select", text: qsTr("Pick a plugin"), args: [self._rowArg(true)],
+              run: (a) => {
+                  var p = self._byRow(a.row)
+                  for (var i = 0; p && i < _list.count; i++) {
+                      var item = _list.itemAtIndex(i)
+                      if (item && item.info.pluginId === p.pluginId) {
+                          _list.currentIndex = i
+                          break
+                      }
+                  }
+              } },
+            { id: "plugins.open", text: "Settings", args: [self._rowArg(false)],
+              enabled: (a) => { var p = self._byRow(a && a.row); return !!p && p.state === "on" },
+              reason: () => qsTr("Turn the plugin on first."),
+              run: (a) => { self.openIt(self._byRow(a && a.row)) } },
+            { id: "plugins.enable", text: "Enable", args: [self._rowArg(false)],
+              enabled: (a) => { var p = self._byRow(a && a.row); return !!p && p.state !== "on" && p.state !== "needsUpdate" },
+              reason: () => qsTr("This plugin is on already, or needs an update first."),
+              run: (a) => { self.turnOn(self._byRow(a && a.row)) } },
+            { id: "plugins.disable", text: "Disable", args: [self._rowArg(false)],
+              enabled: (a) => { var p = self._byRow(a && a.row); return !!p && p.state === "on" },
+              reason: () => qsTr("This plugin is not on."),
+              run: (a) => { self.turnOff(self._byRow(a && a.row)) } },
+            { id: "plugins.openFolder", text: "Open Plugin's Folder", args: [self._rowArg(false)],
+              enabled: (a) => !!self._byRow(a && a.row) && !!self.plugins,
+              reason: () => qsTr("Pick a plugin first."),
+              run: (a) => { var p = self._byRow(a && a.row); if (self.plugins && p) self.plugins.openFolder(p.pluginId) } },
+            { id: "plugins.remove", text: "Remove\u2026", args: [self._rowArg(false)],
+              destructive: true, undoable: true,
+              enabled: (a) => !!self._byRow(a && a.row) && !!self.plugins,
+              reason: () => qsTr("Pick a plugin first."),
+              run: (a) => { self.removeIt(self._byRow(a && a.row)) } },
+            { id: "plugins.openPluginsFolder", text: "Open Plugins Folder",
+              enabled: () => !!self.plugins,
+              reason: () => qsTr("The plugin list is not loaded."),
+              run: () => { self.plugins.openPluginsFolder() } }
+        ])
+    }
+
+    // A button or menu row runs the declared action on that plugin (same code as action.run).
+    // LibraryButtons item id -> declared action id (the shared bar reads this to set each
+    // button's actionId).
+    readonly property var _buttonActions: ({
+        open: "plugins.open", on: "plugins.enable", off: "plugins.disable",
+        folder: "plugins.openFolder", remove: "plugins.remove" })
     function _do(id, info) {
-        if (id === "open") openIt(info)
-        else if (id === "on") turnOn(info)
-        else if (id === "off") turnOff(info)
-        else if (id === "folder") { if (plugins && info) plugins.openFolder(info.pluginId) }
-        else if (id === "remove") removeIt(info)
+        if (_buttonActions[id] && info)
+            Commands.runOwn(_acts, _buttonActions[id], {row: info.name})
     }
 
     // The plugin the right-click menu was opened on.
@@ -195,7 +273,11 @@ ApplicationWindow {
         onTriggered: _win._restorePick()
     }
 
-    Component.onCompleted: if (plugins) plugins.refresh()
+    Component.onCompleted: {
+        _acts = Commands.openWindow(_win, "plugins")
+        _declare()
+        if (plugins) plugins.refresh()
+    }
 
     ContextMenu {
         id: _menu
@@ -400,13 +482,16 @@ ApplicationWindow {
 
                                 HoverHandler { id: _hover }
                                 TapHandler {
+                                    property string actionId: "plugins.select"
                                     onTapped: {
-                                        _list.currentIndex = _row.index
+                                        Commands.runOwn(_win._acts, "plugins.select", {row: _row.info.name})
                                         _list.forceActiveFocus()
                                     }
                                 }
                                 // A right click picks the row first, then opens its menu.
                                 TapHandler {
+                                    // Opens the row's menu: no action of its own, its rows are the actions.
+                                    property string noAction: "Opens the plugin's menu, whose rows are the declared actions."
                                     acceptedButtons: Qt.RightButton
                                     onTapped: (point) => {
                                         _list.currentIndex = _row.index
@@ -423,15 +508,16 @@ ApplicationWindow {
                             visible: _list.count === 0
                             text: "No plugins found. Put a plugin's folder in the plugins folder."
                             actionText: "Open Plugins Folder"
-                            onAction: if (_win.plugins) _win.plugins.openPluginsFolder()
+                            onAction: Commands.runOwn(_win._acts, "plugins.openPluginsFolder")
                         }
                     }
 
                     Button {
                         objectName: "pluginsOpenFolder"
+                        actionId: "plugins.openPluginsFolder"
                         text: "Open Plugins Folder"
                         enabled: !!_win.plugins
-                        onClicked: _win.plugins.openPluginsFolder()
+                        onClicked: Commands.runOwn(_win._acts, "plugins.openPluginsFolder")
                     }
                 }
             }

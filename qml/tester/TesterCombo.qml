@@ -48,6 +48,7 @@ Rectangle {
         color: Style.fgMuted
     }
     MouseArea {
+        property string noAction: "Opens the list of a value control, set with window.set."
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: _combo.open = !_combo.open
@@ -91,6 +92,7 @@ Rectangle {
                     }
                     MouseArea {
                         id: _choiceArea
+                        property string noAction: "Picks a value of a value control, set with window.set."
                         anchors.fill: parent
                         hoverEnabled: true
                         onClicked: {

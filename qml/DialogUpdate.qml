@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Menus
 import Gremlin.Style
 
 // Help > Check for Updates, and the offer after a startup check.
@@ -31,7 +32,56 @@ ApplicationWindow {
     readonly property string state_: updater ? updater.state : "idle"
 
     // Closing the window is the same as Cancel: no download left running unseen.
-    onClosing: if (updater && state_ === "downloading") updater.cancel()
+    onClosing: {
+        if (updater && state_ === "downloading") updater.cancel()
+        _closeActions()
+    }
+
+    // The window's declared actions (13 S119): each button's click runs its
+    // own action, so a click and `action.run` cannot drift.
+    property string _actions: ""
+    function _closeActions() {
+        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
+    }
+    Component.onDestruction: _closeActions()
+    Component.onCompleted: {
+        _actions = Commands.openWindow(_root, "update")
+        Commands.defineActions(_actions, [
+            { id: "update.updateNow", text: qsTr("Update Now"),
+              enabled: () => _root.state_ === "available" && updater.canInstall,
+              reason: () => qsTr("No update is ready to download."),
+              run: () => { updater.download() } },
+            { id: "update.openReleasePage", text: qsTr("Open Release Page"),
+              enabled: () => _root.state_ === "available" && !updater.canInstall,
+              reason: () => qsTr("No update is available."),
+              run: () => { updater.openReleasePage() } },
+            { id: "update.skipVersion", text: qsTr("Skip This Version"),
+              enabled: () => _root.state_ === "available",
+              reason: () => qsTr("No update is available."),
+              run: () => { updater.skipVersion(); _root.close() } },
+            { id: "update.install", text: qsTr("Install and Restart"),
+              enabled: () => _root.state_ === "ready",
+              reason: () => qsTr("The update is not downloaded yet."),
+              run: () => { updater.install() } },
+            { id: "update.cancel", text: qsTr("Cancel"),
+              enabled: () => _root.state_ === "downloading",
+              reason: () => qsTr("Nothing is downloading."),
+              run: () => { updater.cancel() } },
+            { id: "update.tryAgain", text: qsTr("Try Again"),
+              enabled: () => _root.state_ === "error",
+              reason: () => qsTr("The check has not failed."),
+              run: () => { updater.check(true) } },
+            { id: "update.retry", text: qsTr("Try Again"),
+              enabled: () => _root.state_ === "failed",
+              reason: () => qsTr("The update has not failed."),
+              run: () => { updater.retryUpdate() } },
+            { id: "update.close", text: qsTr("Close"),
+              enabled: () => _root.state_ !== "downloading",
+              reason: () => qsTr("Cancel the download first."),
+              shortcut: "Escape",
+              run: () => { _root.close() } }
+        ])
+    }
 
     // The notes' small headings and muted version lines (01 S133).
     function _css(c) {
@@ -198,52 +248,57 @@ ApplicationWindow {
 
             Button {
                 objectName: "updateNow"
+                actionId: "update.updateNow"
                 text: qsTr("Update Now")
                 visible: _root.state_ === "available" && updater.canInstall
                 highlighted: true
-                onClicked: () => { updater.download() }
+                onClicked: Commands.runOwn(_root._actions, "update.updateNow")
             }
             Button {
+                actionId: "update.openReleasePage"
                 text: qsTr("Open Release Page")
                 visible: _root.state_ === "available" && !updater.canInstall
                 highlighted: true
-                onClicked: () => { updater.openReleasePage() }
+                onClicked: Commands.runOwn(_root._actions, "update.openReleasePage")
             }
             Button {
+                actionId: "update.skipVersion"
                 text: qsTr("Skip This Version")
                 visible: _root.state_ === "available"
-                onClicked: () => {
-                    updater.skipVersion()
-                    _root.close()
-                }
+                onClicked: Commands.runOwn(_root._actions, "update.skipVersion")
             }
             Button {
+                actionId: "update.install"
                 text: qsTr("Install and Restart")
                 visible: _root.state_ === "ready"
                 highlighted: true
-                onClicked: () => { updater.install() }
+                onClicked: Commands.runOwn(_root._actions, "update.install")
             }
             Button {
+                actionId: "update.cancel"
                 text: qsTr("Cancel")
                 visible: _root.state_ === "downloading"
-                onClicked: () => { updater.cancel() }
+                onClicked: Commands.runOwn(_root._actions, "update.cancel")
             }
             Button {
+                actionId: "update.tryAgain"
                 text: qsTr("Try Again")
                 visible: _root.state_ === "error"
-                onClicked: () => { updater.check(true) }
+                onClicked: Commands.runOwn(_root._actions, "update.tryAgain")
             }
             Button {
+                actionId: "update.retry"
                 text: qsTr("Try Again")
                 visible: _root.state_ === "failed"
                 highlighted: true
-                onClicked: () => { updater.retryUpdate() }
+                onClicked: Commands.runOwn(_root._actions, "update.retry")
             }
             Button {
+                actionId: "update.close"
                 text: _root.state_ === "available" || _root.state_ === "ready"
                     ? qsTr("Later") : qsTr("Close")
                 visible: _root.state_ !== "downloading"
-                onClicked: () => { _root.close() }
+                onClicked: Commands.runOwn(_root._actions, "update.close")
             }
         }
     }

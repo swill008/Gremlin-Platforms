@@ -21,6 +21,12 @@ ColumnLayout {
     property string deviceName: ""
     property string title: ""
     property string pairLabel: ""
+    // Runs one of the vJoy Viewer window's declared actions: (id, args) => ... (set by
+    // DialogInputViewer, which owns the declarations, 13 S119).
+    property var runAction: function(id, args) {}
+    // "Axes over time" for the window's viewer.axesOverTime action.
+    readonly property bool temporalOn: _temporal.checked
+    function setTemporal(on) { _temporal.checked = on }
     property bool destEmpty: false
     // The Rust models (Gremlin.Backend); they live as long as this card.
     // Above the stamps that read them.
@@ -249,7 +255,9 @@ ColumnLayout {
 
                 Switch {
                     id: _temporal
+                    actionId: "viewer.axesOverTime"
                     text: "Axes over time"
+                    onToggled: _root.runAction("viewer.axesOverTime", {row: title, checked: checked})
                 }
             }
 
@@ -517,6 +525,8 @@ ColumnLayout {
 
                             MouseArea {
                                 id: _chipArea
+                                // Opens the chip's Find uses menu (ControlMenu's rows); no action of its own.
+                                property string noAction: "Opens the chip's right-click menu, whose rows ControlMenu declares."
                                 objectName: "vjoyViewerChipMenu"
                                 z: 2
                                 anchors.fill: parent

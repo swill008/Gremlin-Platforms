@@ -79,6 +79,7 @@ Rectangle {
                 }
                 TesterSwitch {
                     objectName: "logFollow"
+                    noAction: "The Input Tester is its own program, outside the control API."
                     text: "Follow"
                     checked: tester.logFollow
                     onToggled: on => {
@@ -156,11 +157,13 @@ Rectangle {
                 }
                 TesterButton {
                     objectName: "logCopy"
+                    noAction: "The Input Tester is its own program, outside the control API."
                     text: "Copy"
                     onClicked: tester.copyLog()
                 }
                 TesterButton {
                     objectName: "logOpenFolder"
+                    noAction: "The Input Tester is its own program, outside the control API."
                     text: "Open folder"
                     visible: tester.logFolder !== ""
                     onClicked: tester.openLogFolder()
