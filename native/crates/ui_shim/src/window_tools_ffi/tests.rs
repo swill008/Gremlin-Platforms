@@ -86,9 +86,10 @@ fn run_probed(
         assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
         let file =
             std::env::temp_dir().join(format!("gremlin-dialog-{}-{name}.qml", std::process::id()));
-        let qml = QML
-            .replace("KIND", &format!("\"{kind}\""))
-            .replace("interval: 300; running", &format!("interval: {open_ms}; running"));
+        let qml = QML.replace("KIND", &format!("\"{kind}\"")).replace(
+            "interval: 300; running",
+            &format!("interval: {open_ms}; running"),
+        );
         std::fs::write(&file, qml).unwrap();
         // The program's own style: its dialogs are what the watch meets.
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
@@ -149,7 +150,10 @@ fn run_probed(
 fn a_shown_dialog_is_pending_until_the_watch_answers_it() {
     let (title, busy, last) = run_probed("file", None, "pending", 350, true);
     assert_eq!(title, "file rejected");
-    assert!(busy >= 1, "never seen pending while the dialog waited for its answer");
+    assert!(
+        busy >= 1,
+        "never seen pending while the dialog waited for its answer"
+    );
     assert_eq!(last, 0, "still pending after the answer");
 }
 
@@ -324,6 +328,7 @@ Window {
         app_send_deferred_deletes();
         let _ = std::fs::remove_file(&file);
     });
+}
 
 /// 12a: the real Help book comes out of the QML engine as JSON: chapters, topics with their
 /// HTML bodies, and each topic's visible text. Fails on the old code: `help_book_json` did not

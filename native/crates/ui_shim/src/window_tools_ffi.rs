@@ -98,8 +98,7 @@ pub use ffi::{
     dialog_watch_install, dialogs_pending, field_text, finish_edit, fire_timers, focus_item,
     focused_id, folder_of, grab_window, grab_window_rect, help_book_json, hold_item, items_json,
     key, menu_read, mouse, platform_name, resize, scroll_item, set_text, set_value, type_keys,
-    ui_effects_enabled, unsaved_windows_json, window_geometry,
-    window_source, windows_json,
+    ui_effects_enabled, unsaved_windows_json, window_geometry, window_source, windows_json,
 };
 
 use std::collections::VecDeque;

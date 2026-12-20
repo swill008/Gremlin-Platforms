@@ -48,7 +48,14 @@ impl OnMain for Inline {
     }
 }
 
-fn rig(tag: &str) -> (crate::program_screens::tests::World, Arc<FakeWindow>, Arc<Engine>, Arc<Mutex<u32>>) {
+fn rig(
+    tag: &str,
+) -> (
+    crate::program_screens::tests::World,
+    Arc<FakeWindow>,
+    Arc<Engine>,
+    Arc<Mutex<u32>>,
+) {
     let w = world(tag);
     let engine = Arc::clone(w.runtime.engine().unwrap());
     let window = Arc::new(FakeWindow::default());
@@ -92,7 +99,10 @@ fn restore_opens_the_snapshots_profile_again_and_closes_the_windows() {
     assert_eq!(*lock(&closes), 1);
     assert_eq!(done["windows_closed"], json!(["Options"]), "{done}");
     let put_back = done["put_back"].to_string();
-    assert!(put_back.contains("profile") && put_back.contains("windows"), "{done}");
+    assert!(
+        put_back.contains("profile") && put_back.contains("windows"),
+        "{done}"
+    );
     let not_put_back = done["not_put_back"].to_string();
     assert!(
         !not_put_back.contains("\"profile\"") && !not_put_back.contains("\"windows\""),

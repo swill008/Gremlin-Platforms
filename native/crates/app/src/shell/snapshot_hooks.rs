@@ -98,7 +98,9 @@ impl SnapshotOwner for WindowsHook {
 
     fn before_restore(&self) -> Result<Vec<String>, String> {
         let closer = Arc::clone(&self.closer);
-        let closed = self.main.run(Box::new(move || closer().map(|c| json!(c))))?;
+        let closed = self
+            .main
+            .run(Box::new(move || closer().map(|c| json!(c))))?;
         Ok(closed
             .as_array()
             .map(|titles| {
