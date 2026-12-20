@@ -130,6 +130,7 @@ impl AppViewerOwners {
     }
 
     /// Records **Claim** in History as one entry.
+    #[cfg_attr(not(feature = "qt"), allow(dead_code, reason = "the Qt program (J3)"))]
     pub(crate) fn with_history(
         mut self,
         history: Option<Arc<gremlin_core::history::History>>,

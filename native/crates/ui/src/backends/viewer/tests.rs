@@ -133,7 +133,6 @@ impl PairingPort for Owners {
                         own: row[1].as_bool().unwrap(),
                         action_tag: row[2].as_str().unwrap().to_owned(),
                         target: row[3].as_array().unwrap().clone(),
-                        xbox_labelled: row[4].as_bool().unwrap(),
                     })
                     .collect()
             })

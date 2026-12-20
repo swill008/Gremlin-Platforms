@@ -285,7 +285,8 @@ fn rig_with(tag: &str, devices: Vec<DeviceInfo>) -> Rig {
         "left_stick",
         Some(&LEFT.to_lowercase()),
         json!({"device": "Left stick", "boundGuidLocal": LEFT.to_lowercase(),
-               "claim": {"axes": [1, 2, 3], "buttons": [1, 2, 3, 4, 5], "friendly": {"axis:1": "Roll"}}}),
+               "claim": {"axes": [1, 2, 3], "buttons": [1, 2, 3, 4, 5, 6], "hats": [1],
+                          "friendly": {"axis:1": "Roll"}}}),
     );
     write(
         &modules,
@@ -923,7 +924,7 @@ fn load_mode_profile_with(r: &Rig, more_library: &[String], more_inputs: &[Strin
         r#"<?xml version="1.0" ?>
 <profile version="16">
     <inputs>{inputs}</inputs>
-    <settings><startup-mode>Run</startup-mode></settings>
+    <settings><startup-mode>Run</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>
     <library>{library}</library>
     <modes><mode>Run</mode><mode parent="Run">Extra</mode></modes>
     <scripts/>

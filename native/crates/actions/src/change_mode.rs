@@ -263,9 +263,10 @@ mod tests {
         "Independant",
     ];
 
-    /// `change` with the user's own `label` for the action.
+    /// `change` on press with the user's own `label` for the action (on press, as
+    /// `switch`: a Switch on both would switch again, to the same mode, on the release).
     fn labelled(id: &str, kind: &str, targets: &[&str], label: &str) -> String {
-        change(id, kind, "both", targets).replacen(
+        change(id, kind, "press", targets).replacen(
             "</action>",
             &format!("{}</action>", prop("action-label", label)),
             1,

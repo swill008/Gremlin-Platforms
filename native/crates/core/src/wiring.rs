@@ -3942,12 +3942,13 @@ mod tests {
         assert_eq!(stop[0].cause, None);
     }
 
-    /// A cause waits only for the next mode request: one that changes nothing uses it up.
+    /// A cause waits only for the next mode request: one that changes nothing (a mode the
+    /// profile doesn't have) uses it up.
     #[test]
     fn a_cause_is_used_by_the_next_mode_request_only() {
         let mut w = wiring(&two_mode_profile(), "Default");
         w.drain_mode_changes();
-        w.apply_with_cause(Request::SwitchMode("Default".into()), ModeCause::ModeList);
+        w.apply_with_cause(Request::SwitchMode("Missing".into()), ModeCause::ModeList);
         assert!(w.drain_mode_changes().is_empty());
         w.apply(Request::SwitchMode("Child".into()));
         assert_eq!(w.drain_mode_changes()[0].cause, None);

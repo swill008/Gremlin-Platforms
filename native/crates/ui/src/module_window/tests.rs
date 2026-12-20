@@ -793,9 +793,9 @@ fn every_card_list_scenario_replays_like_python() {
                         },
                     );
                 }
-                "cardMap" => ret = Value::Object(home.card_map(&arg(0))),
-                "firstCardMap" => ret = Value::Object(home.first_card_map(&arg(0))),
-                "focusedCardMap" => ret = Value::Object(home.focused_card_map()),
+                "cardMap" => ret = without_new_card_keys(home.card_map(&arg(0))),
+                "firstCardMap" => ret = without_new_card_keys(home.first_card_map(&arg(0))),
+                "focusedCardMap" => ret = without_new_card_keys(home.focused_card_map()),
                 "shownName" => ret = json!(home.shown_name(&arg(0), &arg(1))),
                 "otherDestViews" => ret = json!(home.other_dest_views(&arg(0))),
                 "boundLine" => ret = json!(home.bound_line(&be, &arg(0))),
@@ -1375,6 +1375,17 @@ fn a_vjoy_that_is_fine_and_every_other_card_read_nothing_extra() {
     }];
     apply_vjoy_states(&mut rows, &uses);
     assert!(rows.iter().all(|r| r.vjoy_state.is_empty()));
+}
+
+/// The keys the Rust card map has that Python's golden doesn't (the vJoy state of a card,
+/// `the_card_map_carries_the_vjoy_state_to_qml`): left out of the golden comparison only.
+const NEW_CARD_KEYS: [&str; 3] = ["vjoyState", "vjoyCount", "vjoyTip"];
+
+fn without_new_card_keys(mut map: Map<String, Value>) -> Value {
+    for key in NEW_CARD_KEYS {
+        map.remove(key);
+    }
+    Value::Object(map)
 }
 
 /// Fails on the old code: the card's map has no `vjoyState`.
