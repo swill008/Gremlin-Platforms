@@ -1362,6 +1362,8 @@ impl Program for AppProgram {
                     ),
                 );
                 super::live_calls::register(api, engine);
+                // Control API batch 2: device packs (device.export, device.import).
+                super::pack_calls::register(api, Arc::clone(engine));
             }
             // The plugins (they read the plugin port when a call runs).
             super::plugin_calls::register(api);
