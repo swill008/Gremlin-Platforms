@@ -12,6 +12,9 @@ from __future__ import annotations
 import pathlib
 import time
 
+import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
+import pytest
+
 from .harness import PROFILES, Gremlin
 
 SCRIPT = pathlib.Path(__file__).resolve().parent / "scripts" / "follow_and_tick.py"
@@ -173,9 +176,12 @@ def test_a_periodic_function_registered_twice_by_name_keeps_the_later(
     assert not gremlin.button(15)
 
 
-def test_a_failing_scripts_folder_is_still_on_sys_path(gremlin: Gremlin) -> None:
-    # The failing script loads at profile load but raises when the Run loads it again
-    # (the flag file appears between the two); its folder is on sys.path all the same.
+def test_a_script_that_fails_at_run_stops_the_run_and_names_it(
+    gremlin: Gremlin,
+) -> None:
+    # The script loads at profile load but raises when the Run loads it again (the flag
+    # file appears between the two): the Run does not start and the error names the
+    # script and the reason (06 S10, S12; gripe 22).
     folder = gremlin.folder / "failing"
     folder.mkdir()
     (folder / "helper_mod.py").write_text("VALUE = 1\n", encoding="utf-8")
@@ -207,17 +213,17 @@ def test_a_failing_scripts_folder_is_still_on_sys_path(gremlin: Gremlin) -> None
     # The script starts loading at profile load without anyone waiting: give it time.
     time.sleep(1.0)
     (folder / "fail.flag").write_text("", encoding="utf-8")
-    assert gremlin.program.call("run.start") == {"run": "running"}
+    with pytest.raises(ctl.CallError) as info:
+        gremlin.program.call("run.start")
+    said = str(info.value)
+    assert "Script 'broken.py' couldn't load: RuntimeError: fails at Run" in said
 
-    gremlin.step(600)
-    _eventually(lambda: gremlin.button(17), "the sibling module was not importable")
 
-
-def test_a_script_still_failing_at_run_leaves_its_folder_off_sys_path(
+def test_a_script_still_failing_at_run_stops_the_run_and_names_it(
     gremlin: Gremlin,
 ) -> None:
-    # Broken when the profile loads and still broken at Run: it is skipped before its
-    # folder is added, so the other script cannot import from that folder.
+    # Broken when the profile loads and still broken at Run: the Run does not start and
+    # the error names the script and the reason (06 S10, S12; gripe 22).
     folder = gremlin.folder / "broken"
     folder.mkdir()
     (folder / "helper_mod_b.py").write_text("VALUE = 1\n", encoding="utf-8")
@@ -241,12 +247,9 @@ def test_a_script_still_failing_at_run_leaves_its_folder_off_sys_path(
     gremlin.program.call("run.stop")
     gremlin.program.call("profile.load", path=str(path))
     gremlin.program.call("test.reset")
-    assert gremlin.program.call("run.start") == {"run": "running"}
-
-    gremlin.step(600)
-    _eventually(lambda: gremlin.button(18), "the callback did not run")
-    time.sleep(0.5)
-    assert not gremlin.button(17), "the broken script's folder was on sys.path"
+    with pytest.raises(ctl.CallError) as info:
+        gremlin.program.call("run.start")
+    assert "Script 'broken.py' couldn't load: Syntax error" in str(info.value)
 
 
 def test_a_script_retried_at_run_runs_its_top_level_code_twice(
