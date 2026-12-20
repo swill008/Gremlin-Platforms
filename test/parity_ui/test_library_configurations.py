@@ -23,7 +23,6 @@ library_helpers.py and below; if a test fails on a name, correct it there.
 from __future__ import annotations
 
 import re
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -35,7 +34,7 @@ from . import library_helpers as lh
 from . import pack_helpers as ph
 from . import window_tools as wt
 from . import wtools
-from .harness import Ui
+from .harness import Ui, idle, next_second
 from .library_helpers import LIBRARY, wait_until
 from .test_share_devices import (  # noqa: F401 - the fixtures are used by name
     A_ID,
@@ -117,7 +116,7 @@ def save_two(pc: PC, dev: str) -> tuple[str, str]:
     later, so the dates differ). Returns the two keys."""
     lh.save_configuration(pc.ui, "One")
     reload(pc, (41,))
-    time.sleep(1.1)
+    next_second(pc.p)
     lh.save_configuration(pc.ui, "Two")
     rec = rec_of(pc)
     return lh.key_named(rec, "One"), lh.key_named(rec, "Two")
@@ -164,7 +163,7 @@ def test_two_saves_make_two_configurations_and_the_newest_is_active(
     counts configurations."""
     pc, dev = start_library(make_pc, "c1")
     lh.save_configuration(pc.ui, "First", "The first one")
-    time.sleep(1.1)
+    next_second(pc.p)
     lh.save_configuration(pc.ui, "Second", "The second one")
     rec = rec_of(pc)
     mine = lh.own_setups(rec)
@@ -203,7 +202,7 @@ def test_saving_the_profile_or_the_map_adds_nothing(
     reload(pc, (41,))
     pc.p.call("profile.save")
     ph.write_device(pc.p, NAME, NAME, pc.gid, [1, 2, 3, 4])
-    time.sleep(2.0)
+    idle(pc.p)
     after = rec_of(pc)
     assert [s["key"] for s in after["setups"]] == [s["key"] for s in before["setups"]]
     assert lh.active_key(after) == lh.active_key(before)
@@ -223,7 +222,7 @@ def test_a_binding_edit_shows_edited_and_save_or_make_active_clears_it(
     reload(pc, (41,))
     lh.wait_shown(ui, lh.EDITED, "'edited since saved' after a binding edit")
     # Save makes a second configuration, the active one, not edited.
-    time.sleep(1.1)
+    next_second(pc.p)
     lh.save_configuration(ui, "Two")
     lh.wait_not_shown(ui, lh.EDITED, "the mark to go after Save")
     reload(pc, (41, 42))
@@ -300,7 +299,7 @@ def test_make_active_puts_the_bindings_in_the_open_profile_and_they_play(
     pc, dev = start_library(make_pc, "c5")
     ui = pc.ui
     lh.save_configuration(ui, "Base")
-    time.sleep(1.1)
+    next_second(pc.p)
     reload(pc, (50,))
     lh.save_configuration(ui, "Other")
     assert buttons_now(pc) == [3, 40, 50]
@@ -327,18 +326,18 @@ def test_nothing_reads_edited_right_after_save_or_make_active_or_a_restart(
     pc, dev = start_library(make_pc, "c6")
     ui = pc.ui
     one, two = save_two(pc, dev)
-    time.sleep(1.5)
+    idle(pc.p)
     assert not edited(pc), "right after Save"
     lh.select_setup(ui, dev, one)
     lh.make_active(ui, "drop")
-    time.sleep(1.5)
+    idle(pc.p)
     assert not edited(pc), "right after Make Active"
     assert lh.active_key(rec_of(pc)) == one
     pc.p.call("profile.save")
     restart(pc)
     lh.open_library(pc.ui)
     lh.select_device(pc.ui, NAME)
-    time.sleep(1.5)
+    idle(pc.p)
     assert not edited(pc), "after a restart"
     assert lh.active_key(rec_of(pc)) == one
     assert two != one
@@ -585,7 +584,7 @@ def test_the_device_map_tab_shows_the_map_as_stored(
     (pc.folder / "pictures").mkdir(exist_ok=True)
     (pc.folder / "pictures" / "photo.png").write_bytes(ph.png(40, 30))
     (pc.folder / "module.json").write_text(sender_module("photo.png"), "utf-8")
-    time.sleep(1.5)
+    idle(pc.p)
     lh.open_library(pc.ui)
     dev = lh.select_device(pc.ui, NAME)
     lh.save_configuration(pc.ui, "Mapped")
@@ -722,7 +721,7 @@ def test_delete_and_f2_do_nothing_while_a_page_is_open(
     lh.wait_page(ui, "save")
     wtools.key(ui, LIBRARY, "Delete", item=f"libraryRow_{key}")
     wtools.key(ui, LIBRARY, "F2", item=f"libraryRow_{key}")
-    time.sleep(0.5)
+    idle(pc.p)
     items = lh.read(ui)
     assert not wtools.named_all(items, "libraryNameField"), "F2 started a rename"
     assert not [

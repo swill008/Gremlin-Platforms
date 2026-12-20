@@ -105,34 +105,23 @@ def _home_menu(ui: Ui, program: Program, card: str, entry: str) -> None:
     at = ph.centre(cardrow)
     answer = program.call("window.click", window=main, at=at, button="right")
     ui.transcript.append({"click": main, "at": at, "button": "right", "answer": answer})
-    deadline = time.monotonic() + WAIT_S
-    while True:
-        # The submenu keeps the state it was left in: closed (▸) or open (▾).
-        heads = [
-            i["text"]
-            for i in wt.rows(ui, main, record=False)
-            if i.get("popup") and i["text"][2:] == "Device" and i["text"][:1] in "▸▾"
-        ]
-        if heads:
-            break
-        assert time.monotonic() < deadline, "no Device submenu"
-        time.sleep(0.2)
+    # The submenu keeps the state it was left in: closed (▸) or open (▾).
+    ui.wait_for(main, stable=True)
+    heads = [
+        i["text"]
+        for p in ui.popups()
+        for i in p.get("items", [])
+        if i["text"][2:] == "Device" and i["text"][:1] in "▸▾"
+    ]
+    assert heads, "no Device submenu"
     if heads[0].startswith("▸"):
         wt.click(ui, main, heads[0])
-    deadline = time.monotonic() + WAIT_S
-    while True:
-        row = next(
-            (
-                i
-                for i in wt.rows(ui, main, record=False)
-                if i.get("popup") and i["text"] == entry
-            ),
-            None,
-        )
-        if row:
-            break
-        assert time.monotonic() < deadline, f"no menu entry {entry!r}"
-        time.sleep(0.2)
+    ui.wait_for(main, text=entry)
+    row = next(
+        (i for p in ui.popups() for i in p.get("items", []) if i["text"] == entry),
+        None,
+    )
+    assert row, f"no menu entry {entry!r}"
     wt.click(ui, main, ph.centre(row))
 
 
@@ -517,9 +506,12 @@ def test_a_damaged_device_stays_listed_and_says_why(
         )
         # The program lists the plugged stick once it has read the device
         # folder: wait for the device before the window is opened.
+        # No wait call covers "the device list shows X" (wait.until knows state,
+        # events and windows): a bounded poll stays, resting on wait.idle.
         deadline = time.monotonic() + WAIT_S
         while "Alpha Stick" not in str(program.call("devices")):
             assert time.monotonic() < deadline, "the program never listed the stick"
+            ui.idle()
             time.sleep(0.2)
         ph.open_window(ui)
         items = ph.wait_rows(

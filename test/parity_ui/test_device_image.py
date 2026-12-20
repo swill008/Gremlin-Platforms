@@ -34,7 +34,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import wtools
-from .harness import POLL_S, WAIT_S, Ui, named
+from .harness import POLL_S, WAIT_S, Ui, idle, named
 
 SETUP = "Input Module Setup"
 PICKER = "Choose Device Image"
@@ -238,8 +238,9 @@ def test_setting_the_image_makes_no_generated_picture_again(
     until("the image", lambda: stick.which() == "red")
     home_item(ui, program, "Remove Device Image")
     until("the image removed", lambda: stick.ref() == "")
-    # Give a wrongly started render time to write.
-    time.sleep(2)
+    # A wrongly started render would have been queued by now: wait for the
+    # program's queued work to be over, then look at the file.
+    idle(program)
     assert photo.stat().st_mtime_ns == made
 
 

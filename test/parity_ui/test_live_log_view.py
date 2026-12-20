@@ -159,7 +159,7 @@ def _lit(ui: Ui, tmp: pathlib.Path) -> int:
         lit = _lit_once(ui, tmp)
         if lit > 0 or time.monotonic() >= deadline:
             return lit
-        time.sleep(0.2)
+        ui.wait_for(TITLE, stable=True)
 
 
 def test_a_short_log_after_a_long_one_is_drawn(

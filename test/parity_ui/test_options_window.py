@@ -18,12 +18,10 @@ listed in claude/plans/rust-port-window-tests.md, family H.
 
 from __future__ import annotations
 
-import time
-
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import window_tools as wt
-from .harness import POLL_S, WAIT_S, Item, Ui, named, texts
+from .harness import Item, Ui, named, texts
 
 TITLE = "Options"
 SCALE_KEY = "ui/general/disable-windows-scaling"
@@ -36,20 +34,10 @@ def open_page(ui: Ui, page: str) -> list[Item]:
     built (two reads, a moment apart, show the same texts under its heading)."""
     ui.open("tools.options", TITLE)
     ui.press(TITLE, page)
-    deadline = time.monotonic() + WAIT_S
-    last: list[str] = []
-    while True:
-        items = wt.rows(ui, TITLE, record=False)
-        now = texts(items)
-        headed = any(
-            i["kind"] == "text" and i["x"] >= 200 and i["y"] < 40 and i["text"] == page
-            for i in items
-        )
-        if headed and now == last:
-            return read_details(ui)
-        last = now
-        assert time.monotonic() < deadline, (page, now[:20])
-        time.sleep(0.3)
+    # The page is built when the window shows it and two reads in a row are
+    # the same (`window.wait` stable): no polling.
+    ui.wait_for(TITLE, text=page, stable=True)
+    return read_details(ui)
 
 
 def reopen(ui: Ui, page: str) -> list[Item]:
@@ -66,15 +54,10 @@ def check(items: list[Item], text: str) -> Item:
 
 def checked(ui: Ui, *names: str) -> list[bool]:
     """The checked state of the named checks, once the page shows them."""
-    deadline = time.monotonic() + WAIT_S
-    while True:
-        items = wt.rows(ui, TITLE, record=False)
-        shown = [i.get("text") for i in items if i["kind"] == "check"]
-        if all(n in shown for n in names):
-            items = read_details(ui)
-            return [bool(check(items, n)["checked"]) for n in names]
-        assert time.monotonic() < deadline, (names, texts(items))
-        time.sleep(POLL_S)
+    for name in names:
+        ui.wait_for(TITLE, text=name)
+    items = read_details(ui)
+    return [bool(check(items, n)["checked"]) for n in names]
 
 
 def read_details(ui: Ui) -> list[Item]:
@@ -279,7 +262,4 @@ def test_options_first_esc_leaves_box_second_closes(program: Program, ui: Ui) ->
     assert TITLE in ui.titles()
     # Second Esc: the window closes.
     wt.key(ui, TITLE, "Esc")
-    deadline = time.monotonic() + WAIT_S
-    while TITLE in ui.titles():
-        assert time.monotonic() < deadline, "the second Esc did not close Options"
-        time.sleep(POLL_S)
+    ui.wait_for(TITLE, gone=True)

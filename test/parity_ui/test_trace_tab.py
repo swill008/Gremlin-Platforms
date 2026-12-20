@@ -191,10 +191,8 @@ def test_osc_row_and_areas_tick_by_click(ui: Ui) -> None:
     assert wtools.first(nothing, "traceTick_osc_OSC")["color"] == none
     # The Points filter has an OSC choice.
     ui.press(LOG, "Points: All \u25be")
-    menu = wtools.wait(
-        ui, LOG, lambda i: any(r.get("popup") for r in i), "the Points menu"
-    )
-    assert "OSC" in wtools.popup_texts(menu)
+    ui.wait_for(LOG, stable=True)
+    assert "OSC" in ui.popup_texts()
     wtools.key(ui, LOG, "Esc")
 
 

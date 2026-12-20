@@ -53,7 +53,17 @@ from . import card_helpers as ch
 from . import library_helpers as lh
 from . import pack_helpers as ph
 from . import wtools
-from .harness import POLL_S, WAIT_S, Item, Ui, named
+from .harness import (
+    POLL_S,
+    WAIT_S,
+    Item,
+    Ui,
+    idle,
+    log_mark,
+    log_since,
+    named,
+    need,
+)
 from .test_library_copy_undo_names import LIBRARY, _says
 
 # --- names other agents chose (contract CONTRACT.md); correct them here -------------
@@ -634,8 +644,12 @@ class PC:
     # what the program wrote
 
     def saved(self) -> ET.Element:
-        self.p.call("profile.save")
-        return ET.parse(self.prof).getroot()
+        need(self.p, "profile.save")
+        # The open profile as the program holds it (`profile.get`), not the
+        # file in the data folder: it is what Save just wrote.
+        return ET.fromstring(
+            need(self.p, "profile.get", part="xml")["xml"].encode("utf-8")
+        )
 
     def inputs(self, device: str | None = None) -> list[tuple[str, str, int]]:
         """(mode, type, number) of the stick's inputs in the saved profile."""
@@ -660,8 +674,8 @@ class PC:
         return [row["id"] for row in rows if row["type"] == "button"]
 
     def profile_text(self) -> str:
-        self.p.call("profile.save")
-        return self.prof.read_text(encoding="utf-8")
+        need(self.p, "profile.save")
+        return str(need(self.p, "profile.get", part="xml")["xml"])
 
     def values(self, kind: str, name: str) -> list[str]:
         """The property `name` of every action of this type in the profile."""
@@ -683,12 +697,10 @@ class PC:
     # the run
 
     def start_run(self) -> None:
-        self.p.call("profile.save")
-        self.p.call("run.start")
-        deadline = time.monotonic() + 5.0
-        while not self.p.call("state").get("run") and time.monotonic() < deadline:
-            time.sleep(POLL_S)
-        time.sleep(0.5)
+        need(self.p, "profile.save")
+        need(self.p, "run.start", wait=True)
+        assert self.p.call("state").get("run"), "the run did not start"
+        idle(self.p)
         self.p.call("test.reset")
 
     def stop_run(self) -> None:
@@ -706,17 +718,20 @@ class PC:
         self.p.call(
             "test.send_input", device=self.gid, kind="button", id=button, value=True
         )
-        deadline = time.monotonic() + (4.0 if want else 0.8)
+        # The program says when it has finished with the press; what is down
+        # then is what the button made. Only a press that makes its output
+        # later (a delay in the macro) is polled for.
+        idle(self.p)
         seen = self.vjoy_down()
-        while time.monotonic() < deadline:
-            seen = self.vjoy_down()
-            if want and want[1] in seen.get(want[0], []):
-                break
-            time.sleep(POLL_S)
+        if want:
+            deadline = time.monotonic() + 4.0
+            while want[1] not in seen.get(want[0], []) and time.monotonic() < deadline:
+                time.sleep(POLL_S)
+                seen = self.vjoy_down()
         self.p.call(
             "test.send_input", device=self.gid, kind="button", id=button, value=False
         )
-        time.sleep(0.2)
+        idle(self.p)
         return seen
 
     def assert_out(self, button: int, vjoy: str, number: int) -> None:
@@ -724,16 +739,10 @@ class PC:
         assert number in seen.get(vjoy, []), (button, vjoy, number, seen)
 
     def log_mark(self) -> int:
-        answer = self.p.call("log", which="system", lines=1)
-        file = Path(answer["file"])
-        return file.stat().st_size if file.is_file() else 0
+        return log_mark(self.p, "test")
 
     def log_since(self, mark: int) -> str:
-        answer = self.p.call("log", which="system", lines=1)
-        file = Path(answer["file"])
-        if not file.is_file():
-            return ""
-        return file.read_bytes()[mark:].decode("utf-8", "replace")
+        return "\n".join(log_since(self.p, mark))
 
 
 @pytest.fixture
@@ -824,7 +833,7 @@ def test_1_window_import_onto_the_one_stick_of_that_name(
     pc.assert_out(1, "1", 1)
     mark = pc.log_mark()
     pc.press(20)
-    time.sleep(1.0)
+    idle(pc.p)
     assert "hello" not in pc.log_since(mark).lower()
     pc.stop_run()
     # Restore Import takes everything back.
@@ -953,13 +962,12 @@ def test_3b_not_now_changes_nothing_and_is_not_asked_again(
     assert device_hex_of(folder) == ph.device_hex(A_ID)
     # Unplugged and plugged in again: not asked a second time.
     pc.p.call("test.unplug", device=pc.gid)
-    time.sleep(1.0)
+    idle(pc.p)
     pc.replug()
-    deadline = time.monotonic() + 4.0
-    while time.monotonic() < deadline:
-        rows = wtools.read(pc.ui, pc.main())
-        assert not any(i["text"] in (ASK_NOT_NOW, ASK_APPLY) for i in rows)
-        time.sleep(0.3)
+    idle(pc.p)
+    rows = wtools.read(pc.ui, pc.main())
+    assert not any(i["text"] in (ASK_NOT_NOW, ASK_APPLY) for i in rows)
+    assert not pc.ui.popups(), "a question opened"
     assert pc.inputs() == []
     assert device_hex_of(folder) == ph.device_hex(A_ID)
 
@@ -968,10 +976,7 @@ def test_3b_not_now_changes_nothing_and_is_not_asked_again(
 
 
 def lib_records(pc: PC) -> list[dict[str, Any]]:
-    path = pc.G / "device library" / "library.json"
-    if not path.is_file():
-        return []
-    return list(json.loads(path.read_text(encoding="utf-8-sig"))["devices"])
+    return lh.records(pc.p)
 
 
 def lib_open(pc: PC) -> None:
