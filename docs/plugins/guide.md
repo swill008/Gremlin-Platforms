@@ -158,9 +158,9 @@ A plugin never changes the profile itself. Gremlin makes the binding, refuses wh
 A plugin never writes a file itself. When it needs to change a game's file (for example a keybinds file), it plans the change and hands the plan to Gremlin, which does the writing:
 
 1. The plugin builds a plan: for each file, its path, the complete new bytes (base64) and the hash it expects to find now, plus a short label for History. It makes the new bytes with an exact-text patch, so every byte outside the part it changes stays the same (byte order mark, line endings, comments).
-2. The window sends the plan with `plugin.applyFiles(planJson)`. The reply is `{"ok": true, "backup": "<name>"}`, or `{"ok": false, "error": "..."}`.
+2. The window sends the plan with `plugin.applyFiles(planJson)`, which returns a request id at once. The work runs off the window thread, one job at a time, and the reply arrives later in the signal `filesDone(requestId, replyJson)`: `{"ok": true, "backup": "<name>"}`, or `{"ok": false, "error": "..."}`.
 3. Gremlin first copies only the files being changed to the plugin's data folder, under `backups\<yyyy-MM-dd_HH-mm-ss>\` with a `backup.json`, and keeps the last 30. It then writes the files, reads each back and checks it (the hash, then your plugin's `verify` method with the path and bytes). If anything doesn't match, it puts the backup straight back and replies with the error.
-4. A write is one entry in History (kind `plugin-file`). `plugin.undoFiles()` and **Restore** in History put the backup back.
+4. A write is one entry in History (kind `plugin-file`). `plugin.undoFiles()` (also answered by `filesDone`) and **Restore** in History put the backup back.
 
 Writing is allowed while the game runs, and Gremlin shows no notice for it. That is Gremlin's choice for the user's own game files, and a plugin should still be careful: a game may rewrite a file you changed. Write the new file first and switch the game to it last, so that a failure leaves the game on its old settings. Only list in `writes` what you really change.
 
@@ -176,8 +176,8 @@ Your `qml` file is loaded by Gremlin in a context of its own. It sees one object
 - `previewBindings(json)` says what a binding request would add, without adding it. `addBindings(json)` adds it. `undo()` takes the last change back.
 - `modes()`, `vjoyDevices()` and `linkedBindings()` list the profile's modes, the vJoy devices and the bindings that carry your plugin's link.
 - `openDataFolder()` opens the plugin's data folder.
-- `applyFiles(planJson)` and `undoFiles()` write and take back files you planned (see "Changing a game's files").
-- `openPath(path)` opens an existing folder in Explorer and replies `{"ok": true}` or `{"ok": false, "text": "..."}`. `pathExists(path)` says whether a path exists, so a button can be greyed out.
+- `applyFiles(planJson)` and `undoFiles()` write and take back files you planned (see "Changing a game's files"). Each returns a request id; the reply comes in the signal `filesDone(requestId, replyJson)`.
+- `openPath(path)` opens an existing folder in Explorer and replies `{"ok": true}` or `{"ok": false, "text": "..."}`. `pathExists(path)` says whether a path exists, so a button can be grayed out.
 - The signal `profileChanged()` tells you the open profile changed.
 
 ### The shared pieces
