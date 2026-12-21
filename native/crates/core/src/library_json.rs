@@ -109,8 +109,13 @@ impl LibResult {
 }
 
 impl OpResult {
-    /// `_result(ok, error, warnings=..., notes=...)` of a Copy, Swap or plan answer.
+    /// `_result(ok, error, warnings=..., notes=...)` of a Copy, Swap or plan answer; an Undo
+    /// that asks first also carries `ask`, the question's title (10 S41).
     pub fn json(&self) -> Map<String, Value> {
-        result_map(self.ok, &self.error, &self.warnings, &self.notes)
+        let mut out = result_map(self.ok, &self.error, &self.warnings, &self.notes);
+        if !self.ask.is_empty() {
+            out.insert("ask".into(), json!(self.ask));
+        }
+        out
     }
 }

@@ -56,3 +56,55 @@ fn the_question_names_the_files_and_the_step() {
          changes."
     );
 }
+
+/// The files' own folder, found by the devices' ids.
+struct Folders(PathBuf);
+
+impl UndoFiles for Folders {
+    fn replace(&self, path: &Path, data: &[u8]) -> io::Result<()> {
+        std::fs::write(path, data)
+    }
+    fn delete(&self, path: &Path) -> io::Result<()> {
+        std::fs::remove_file(path)
+    }
+    fn dir_of_id(&self, key: &str) -> Option<PathBuf> {
+        std::fs::read_dir(&self.0).ok()?.flatten().find_map(|e| {
+            let id = crate::module_folders::dir_id(&e.path());
+            id.eq_ignore_ascii_case(key).then(|| e.path())
+        })
+    }
+    fn dirs_changed(&self) {}
+    fn folder_gone(&self, _key: &str) {}
+}
+
+fn device(folder: &Path, id: &str) {
+    std::fs::create_dir_all(folder).unwrap();
+    std::fs::write(folder.join(ID_FILE), format!("{{\"id\": \"{id}\"}}")).unwrap();
+}
+
+/// A device folder renamed since the import, whose old name another device took meanwhile: the
+/// Undo goes to the renamed folder and leaves the other device's alone. Fails on the old code:
+/// any folder at the old path was taken for the import's, so the other device's picture was
+/// deleted and the renamed folder stayed.
+#[test]
+fn a_folder_another_device_took_the_name_of_is_left_alone() {
+    let root = std::env::temp_dir().join(format!("gremlin-import-undo-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let old = root.join("Stick");
+    device(&old, "K1");
+    std::fs::write(old.join("a.png"), b"import").unwrap();
+    let record = LastImport::of(vec![(old.join("a.png"), None)], vec![old.clone()]);
+    let renamed = root.join("Stick renamed");
+    std::fs::rename(&old, &renamed).unwrap();
+    device(&old, "K2");
+    std::fs::write(old.join("a.png"), b"other device").unwrap();
+
+    let files = Folders(root.clone());
+    let (mut notes, mut failed) = (Vec::new(), Vec::new());
+    record.put_file_back(&files, &(old.join("a.png"), None), &mut notes, &mut failed);
+    record.remove_made_dirs(&files);
+    assert!(notes.is_empty() && failed.is_empty(), "{notes:?}");
+    assert_eq!(std::fs::read(old.join("a.png")).unwrap(), b"other device");
+    assert!(!renamed.exists(), "the import's own folder goes");
+    let _ = std::fs::remove_dir_all(&root);
+}

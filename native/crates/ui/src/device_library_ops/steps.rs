@@ -9,8 +9,9 @@ use serde_json::{json, Value};
 use super::backend::{Backend, Failure};
 use crate::device_library_window::{get, py_str, truthy};
 
-/// A step's own Undo or Redo (Copy, Swap, Change vJoy Output, Make Active).
-pub type Own = Arc<dyn Fn(&dyn Backend) -> Result<Value, Failure> + Send + Sync>;
+/// A step's own Undo or Redo (Copy, Swap, Change vJoy Output, Make Active). The flag: the
+/// user said yes to the Undo's question (10 S41: files saved again since the change).
+pub type Own = Arc<dyn Fn(&dyn Backend, bool) -> Result<Value, Failure> + Send + Sync>;
 
 struct Step {
     ids: Vec<String>,
@@ -155,14 +156,14 @@ impl Steps {
         Self::text("Redo", &self.lists().undone)
     }
 
-    fn run(step: &Step, which: &str, be: &dyn Backend) -> Result<Value, Failure> {
+    fn run(step: &Step, which: &str, be: &dyn Backend, anyway: bool) -> Result<Value, Failure> {
         let own = if which == "before" {
             &step.undo
         } else {
             &step.redo
         };
         if let Some(own) = own {
-            let out = own(be)?;
+            let out = own(be, anyway)?;
             return Ok(if out.is_object() {
                 out
             } else {
@@ -179,11 +180,12 @@ impl Steps {
     }
 
     /// The newest step's "before"; it moves to Redo. The lock is let go while it runs.
-    pub fn undo(&self, be: &dyn Backend) -> Result<Value, Failure> {
+    /// `anyway`: the user said yes to its question; an answer that asks (`ask`) keeps the step.
+    pub fn undo(&self, be: &dyn Backend, anyway: bool) -> Result<Value, Failure> {
         let Some(step) = self.lists().done.last().cloned() else {
             return Ok(json!({"ok": false, "error": "There's nothing to undo."}));
         };
-        let out = Self::run(&step, "before", be)?;
+        let out = Self::run(&step, "before", be, anyway)?;
         if truthy(get(&out, "ok")) {
             let mut lists = self.lists();
             if lists.done.last().is_some_and(|s| Arc::ptr_eq(s, &step)) {
@@ -200,7 +202,7 @@ impl Steps {
         let Some(step) = self.lists().undone.last().cloned() else {
             return Ok(json!({"ok": false, "error": "There's nothing to redo."}));
         };
-        let out = Self::run(&step, "after", be)?;
+        let out = Self::run(&step, "after", be, false)?;
         if truthy(get(&out, "ok")) {
             let mut lists = self.lists();
             if lists.undone.last().is_some_and(|s| Arc::ptr_eq(s, &step)) {

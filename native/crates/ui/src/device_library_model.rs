@@ -186,6 +186,9 @@ pub mod qobject {
         ) -> i32;
         #[qinvokable]
         fn undo(self: Pin<&mut DeviceLibraryModel>) -> i32;
+        /// Undo after a yes to its question: files saved again since the change (10 S41).
+        #[qinvokable]
+        fn undo_anyway(self: Pin<&mut DeviceLibraryModel>) -> i32;
         #[qinvokable]
         fn redo(self: Pin<&mut DeviceLibraryModel>) -> i32;
         #[qinvokable]

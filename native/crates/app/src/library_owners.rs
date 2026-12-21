@@ -582,8 +582,8 @@ impl LibraryOwners for AppLibraryOwners {
         self.told(self.with_world(|world| self.host.make_active(world, key, choices, edits)))
     }
 
-    fn undo_change(&self, change: Option<&Map<String, Value>>) -> OpResult {
-        self.told(self.with_world(|world| self.host.undo_change(world, change)))
+    fn undo_change(&self, change: Option<&Map<String, Value>>, anyway: bool) -> OpResult {
+        self.told(self.with_world(|world| self.host.undo_change(world, change, anyway)))
     }
 
     fn follow_profiles(&self, paths: &[String], last: &Map<String, Value>) -> Vec<String> {
@@ -591,7 +591,7 @@ impl LibraryOwners for AppLibraryOwners {
     }
 
     fn undo_last(&self) -> OpResult {
-        self.undo_change(None)
+        self.undo_change(None, false)
     }
 
     fn plan_swap(

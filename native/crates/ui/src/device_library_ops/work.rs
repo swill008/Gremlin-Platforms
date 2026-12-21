@@ -78,7 +78,8 @@ pub enum Work {
     },
     /// `setSettings`'s `apply`.
     Settings(Map<String, Value>),
-    Undo(Arc<Steps>),
+    /// The flag: the user said yes to the Undo's question (10 S41).
+    Undo(Arc<Steps>, bool),
     Redo(Arc<Steps>),
     /// `profilesUsing`'s background work.
     Profiles {
@@ -95,7 +96,7 @@ impl std::fmt::Debug for Work {
             Work::Grouped { title, inner } => write!(f, "Grouped({title}, {inner:?})"),
             Work::Removing { inner, .. } => write!(f, "Removing({inner:?})"),
             Work::Settings(_) => write!(f, "Settings"),
-            Work::Undo(_) => write!(f, "Undo"),
+            Work::Undo(..) => write!(f, "Undo"),
             Work::Redo(_) => write!(f, "Redo"),
             Work::Profiles { .. } => write!(f, "Profiles"),
         }
@@ -160,7 +161,7 @@ impl Work {
                 be.call("set_settings", vec![Value::Object(clean.clone())])?;
                 Ok(json!({"ok": true}))
             }
-            Work::Undo(steps) => steps.undo(be),
+            Work::Undo(steps, anyway) => steps.undo(be, *anyway),
             Work::Redo(steps) => steps.redo(be),
             Work::Profiles {
                 guids,

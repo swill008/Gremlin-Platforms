@@ -3,6 +3,24 @@
 //! Undo, and putting a stick back (10 S41).
 
 use super::*;
+use crate::import_undo::changed_after;
+
+/// The question before an Undo that would discard files saved again since the change (S41,
+/// user 2026-12-21, question 8 a); nothing changed yet. The window asks it with `ask` as its
+/// title and Undo as its button, then undoes anyway on a yes.
+fn ask_first(changed: &[String], make_active: bool) -> OpResult {
+    let (title, what) = if make_active {
+        ("Undo Make Active?", "Make Active")
+    } else {
+        ("Undo the Copy?", "the copy")
+    };
+    OpResult {
+        ok: false,
+        ask: title.to_owned(),
+        error: changed_after(changed, what, "Undo"),
+        ..OpResult::default()
+    }
+}
 
 impl Copier<'_> {
     /// `_put_module_back`: the stick's module file as the autosave kept it (S25, S41).
@@ -342,13 +360,24 @@ impl Copier<'_> {
     }
 
     /// `undo_change`: puts one Copy, Swap, Change vJoy Output or Make Active back from the
-    /// autosaves it kept; `last` is the change as `last_change` gave it, None the last.
+    /// autosaves it kept; `last` is the change as `last_change` gave it, None the last. A file
+    /// the change wrote outside the stick that was saved again since is asked about first
+    /// (`ask`, question 8 a): nothing changes.
     pub fn undo_change(&self, last: Option<&Map<String, Value>>) -> OpResult {
-        let last = match last {
+        self.undo_inner(self.change_or_last(last), false)
+    }
+
+    /// [`undo_change`](Self::undo_change) after the user said yes to its question: the files
+    /// saved again since go back too.
+    pub fn undo_change_anyway(&self, last: Option<&Map<String, Value>>) -> OpResult {
+        self.undo_inner(self.change_or_last(last), true)
+    }
+
+    fn change_or_last(&self, last: Option<&Map<String, Value>>) -> Option<Map<String, Value>> {
+        match last {
             Some(l) => Some(l.clone()),
             None => self.lib.last_change(),
-        };
-        self.undo_inner(last)
+        }
     }
 
     /// Takes back what a change made outside the stick (S41). What one of the change's profiles
@@ -375,7 +404,7 @@ impl Copier<'_> {
         out.logical_changed |= back.logical;
     }
 
-    fn undo_inner(&self, last: Option<Map<String, Value>>) -> OpResult {
+    fn undo_inner(&self, last: Option<Map<String, Value>>, anyway: bool) -> OpResult {
         if self.profiles.running() {
             return OpResult::fail(RUNNING);
         }
@@ -450,6 +479,12 @@ impl Copier<'_> {
         }
         let made = Made::of_change(&last);
         let moved = ActiveMove::of_change(&last);
+        if !anyway {
+            let changed = self.packs.changed_since(&made);
+            if !changed.is_empty() {
+                return ask_first(&changed, moved.is_some());
+            }
+        }
         // What is active before this, for the Undo of this.
         let place = moved.as_ref().and_then(|m| self.lib.device(&m.device));
         let mut again = moved.as_ref().map(|m| ActiveMove {

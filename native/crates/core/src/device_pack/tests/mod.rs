@@ -686,6 +686,7 @@ mod import_core_fixes;
 mod imported_action_refs;
 mod library_port;
 mod library_port_import_undo;
+mod library_port_undo_rules;
 mod new_device;
 mod pack_reading;
 mod refusals;
