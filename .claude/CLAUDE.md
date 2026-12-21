@@ -110,6 +110,27 @@ timer? why did you not reset it?" ... "save that to the rules and workflow".
   can't start yet. Never just note the count.
 - Pass this section on to any agent that starts its own helpers.
 
+## Reusable measuring tools go into the trace (required, user 2026-12-21)
+
+"all changes that we make this way becomes a new tool we can use for future use. so this
+is not to be just embedded into the code", then "not every speed fix... if we develop a
+tool we can reuse we do", and "make sure to save to the program about reusing tools for
+future use and where to put them".
+
+1. When work produces a reusable way to measure or diagnose the program (a count of
+   redraws, driver calls or file reads per build, a timing of a stage), it becomes a
+   named part of the trace, not one-off code or a test-only counter.
+2. Where: Debug › Live Log › Trace › CONTROLS TO TRACE. A timing or count goes in as
+   Response Times steps (`STEPS` in native/crates/core/src/trace_response.rs, timed with
+   `timed("id", ...)` or QML `windowTrace.responseBegin/End`) under a Response Times
+   sub-row for its subject; a new subject gets its own sub-row. Any other kind of trace
+   gets its own category row (native/crates/core/src/trace/switches.rs).
+3. Every new row is UNTICKED by default and remembered like the existing rows.
+4. Document it on the program map (01-app-shell S205, Response Times, and the row list)
+   and in Help, with the guard tests kept passing.
+5. Not every fix needs trace steps: only a measuring tool worth using again. When unsure,
+   ask the user. Pass this section on to any agent you start.
+
 ## Working standard (required, user 2026-10-07)
 
 Every piece of work, not only big batches:
