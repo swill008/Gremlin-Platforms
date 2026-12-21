@@ -144,9 +144,9 @@ impl qobject::InputIdentifier {
         match self.rust().rules.label(facts().identifier()) {
             Ok(text) => QString::from(text.as_str()),
             Err(e) => {
-                // What PySide did for a Python property getter that raised: the exception
-                // went to `sys.excepthook` (the traceback), Qt got a warning, QML's binding got the exception
-                // as a JavaScript error, and a read from Python gave an empty text.
+                // What Qt does for a property getter that fails: the exception
+                // goes to the error hook (the traceback), Qt gets a warning, QML's binding gets the exception
+                // as a JavaScript error, and a read from script code gives an empty text.
                 facts().report(&e);
                 qobject::identifier_raise(
                     self,

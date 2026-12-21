@@ -7,7 +7,7 @@
 //! `device_forget`).
 //!
 //! What it does itself: the dispatch by name, the arguments read as the model sends them
-//! (JSON), and each answer as the JSON dict Python built (`_result(ok, error, **extra)`,
+//! (JSON), and each answer as a JSON dict (`_result(ok, error, **extra)`,
 //! `_view`, `_setup_out`: [`gremlin_core::library_json`]). What it takes from the program is
 //! [`LibraryOwners`], one method for each owner call the model makes, over the core owners
 //! ([`gremlin_core::library::Library`], `library_build`, `library_copy`, `library_swap`,
@@ -46,7 +46,7 @@ pub struct SettingsChange {
 }
 
 /// The owners the Device Library window reads and changes through. Every method is the
-/// owner call Python's `_DeviceLibraryBackend` made, named alike.
+/// owner call the window's backend makes, named alike.
 pub trait LibraryOwners: Send + Sync {
     /// `getattr(api, name, None) is not None` for `history`, `forget`, `vjoy_ids`,
     /// `undo_change` (`copy.undo_change`) and the rest the backend names.
@@ -716,7 +716,7 @@ impl Backend for RustLibraryBackend {
 }
 
 /// A new `DeviceLibraryModel` over `owners` as a `QObject*` address, for
-/// `new_device_library_model` (each window makes its own model, as Python's
+/// `new_device_library_model` (each window makes its own model, as
 /// `rust_install.new_device_library_model` did).
 #[cfg(feature = "qt_base")]
 pub fn new_model(owners: Arc<dyn LibraryOwners>) -> usize {

@@ -25,7 +25,7 @@ impl Default for ModuleClaimedInputModelRust {
 
 impl Drop for ModuleClaimedInputModelRust {
     fn drop(&mut self) {
-        // No Python call here: the owner goes on a list the next backend call works off.
+        // No backend call here: the owner goes on a list the next backend call works off.
         let owner = self.list.lock().unwrap_or_else(|e| e.into_inner()).owner();
         win::owner_dropped(owner);
     }
@@ -104,7 +104,7 @@ impl qobject::ModuleClaimedInputModel {
         let Some(be) = backend() else {
             return QVariant::default();
         };
-        // No lock is held while Python describes the row.
+        // No lock is held while the backend describes the row.
         let Some(row) = row_of(index.row()) else {
             return QVariant::default();
         };
@@ -132,7 +132,7 @@ impl qobject::ModuleClaimedInputModel {
         roles
     }
 
-    /// One thing happened in a step, at the point Python did it.
+    /// One thing happened in a step, at the point it happened.
     fn note(mut self: Pin<&mut Self>, note: claimed::Note) {
         match note {
             claimed::Note::BeginReset => self.as_mut().begin_reset_model(),

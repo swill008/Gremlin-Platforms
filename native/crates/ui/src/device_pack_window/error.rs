@@ -5,7 +5,7 @@
 //! <detail>`; the Import window shows the detail alone ([`PackError::detail`]) inside "The
 //! program can't read this file (...)".
 //!
-//! Replaced the Python-style error texts (`KeyError: 5`, `TypeError: ...`, `RuntimeError:
+//! Replaced the old error texts (`KeyError: 5`, `TypeError: ...`, `RuntimeError:
 //! ...`, and `SlotRaise`, the exception's `str()`) on 2026-12-21 (user, question 13 a).
 
 use std::fmt;

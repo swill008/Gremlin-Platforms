@@ -79,7 +79,7 @@ pub struct RustXboxBackend {
     world: Arc<dyn XboxPageWorld>,
 }
 
-/// `str(value)` of an input id as Python holds it (a number, a key's (scan code, extended)).
+/// `str(value)` of an input id as the page holds it (a number, a key's (scan code, extended)).
 fn id_text(id: &IdKey) -> String {
     match id {
         IdKey::Num(n) => n.to_string(),
@@ -181,7 +181,7 @@ impl RustXboxBackend {
 
     /// The page hears these notices: each tells the models what changed (`kind`: "bindings",
     /// "names", "logical", "pads"). The handlers run where the hub delivers (the main thread,
-    /// as Python's signal slots did).
+    /// as the signal slots did).
     pub fn subscribe(
         hub: &Arc<dyn NoticeHub>,
         changed: Arc<dyn Fn(&str) + Send + Sync>,

@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `DeviceListModel` (H25 part b): the basic information about the connected devices, made by QML
-//! (`DeviceListModel { deviceType: "physical" }`, `import Gremlin.Backend`). Moved from
-//! `gremlin/ui/device.py`; the rules are [`crate::main_window::device::DeviceListRules`].
+//! (`DeviceListModel { deviceType: "physical" }`, `import Gremlin.Backend`). The rules are [`crate::main_window::device::DeviceListRules`].
 //!
-//! The device lists and shown names come from Python's `device_initialization` through the
-//! backend `gremlin/ui/device_models.py` installs; its three signals (device change event,
+//! The device lists and shown names come from `device_initialization` through the
+//! backend `device_models`; its three signals (device change event,
 //! profile changed, device names changed) reach every live model through
 //! `gremlin_ui.device_list_deliver(kind)`, now in the sender's thread (a queued call from
-//! another thread), as the Python connections did.
+//! another thread), as the earlier connections did.
 //!
 //! A reset is sent around the change: `beginResetModel`, the lists are read and
 //! the rules change, `endResetModel` (also when the read raised, so a reset never stays
@@ -57,7 +56,7 @@ pub mod qobject {
         #[qsignal]
         fn device_type_changed(self: Pin<&mut DeviceListModel>);
 
-        /// Declared and never sent, as in Python.
+        /// Declared and never sent.
         #[qsignal]
         fn selected_index_changed(self: Pin<&mut DeviceListModel>);
 
@@ -201,7 +200,7 @@ impl qobject::DeviceListModel {
     }
 
     /// `beginResetModel`, the change, `endResetModel`, the other signals. The reset is
-    /// always closed, also when the change raised (Python left it open, and Qt warned
+    /// always closed, also when the change failed (it was once left open, and Qt warned
     /// "beginResetModel called ... without calling endResetModel first" at the next one:
     /// MODEL-RESET); a change that arrives while a reset is open waits and runs after it, so
     /// resets never nest.
@@ -253,7 +252,7 @@ impl qobject::DeviceListModel {
             Ok(Cell::Text(t)) => QVariant::from(&QString::from(t.as_str())),
             Ok(Cell::Int(n)) => QVariant::from(&(n as i32)),
             Err(e) => {
-                // A Python `data()` that raised: the traceback went to sys.excepthook and
+                // A `data()` that failed: the error is reported and
                 // the view got an invalid value.
                 report(&e);
                 QVariant::default()
@@ -289,7 +288,7 @@ impl qobject::DeviceListModel {
     }
 }
 
-/// Python's signal `kind` (0 device change event, 1 profile changed, 2 device names changed):
+/// The signal `kind` (0 device change event, 1 profile changed, 2 device names changed):
 /// every live model reads it now.
 pub fn deliver(kind: i32) {
     qobject::device_list_deliver(kind);

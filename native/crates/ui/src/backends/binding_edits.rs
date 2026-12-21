@@ -7,7 +7,7 @@
 //!
 //! The open profile and the edit environment (what the profile's actions point at, the run
 //! lock, names) belong to the app (group D, `profile_host.rs`): [`EditHost`] is that port. This
-//! file holds the rules the Python backends held: which edits make one Undo step, how long
+//! file holds the rules of the backends: which edits make one Undo step, how long
 //! Undo lasts (until the profile is saved or closed), what is logged when an edit is refused,
 //! and how a Search row becomes the edit's row.
 //!
@@ -31,7 +31,7 @@ use crate::search_window::{input_type_name, EditFailure, UndoOutcome, REFUSED_GE
 /// The open profile and its edit environment (`shared_state.current_profile`, `binding_edit`'s
 /// view of the program). Implemented by the app.
 pub trait EditHost: Send + Sync {
-    /// Which profile is open: a number that changes when another is opened (Python compared
+    /// Which profile is open: a number that changes when another is opened (the profile
     /// the profile objects); `None` when none is open.
     fn profile_serial(&self) -> Option<u64>;
     /// Runs `f` with the open profile (`None`: there is none) and the environment. The host
@@ -123,7 +123,7 @@ impl Edits {
     }
 
     /// The log line of a refused edit or undo: a warning "<label>: <why>" (the traceback
-    /// Python added is the error's own text here).
+    /// is added by the error's own text here).
     pub fn log_refused(&self, error: Option<&EditError>) {
         let text = match error {
             Some(error) if !error.0.is_empty() => error.0.as_str(),

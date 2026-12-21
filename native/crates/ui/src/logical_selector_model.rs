@@ -2,9 +2,9 @@
 
 //! `LogicalDeviceSelectorModel` (H25 part b): the Logical Device's inputs of the wanted types, for
 //! the selector combo box; made by QML (`LogicalDeviceSelectorModel {}`, `import
-//! Gremlin.Backend`). Moved from `gremlin/ui/device.py`; the rules are
-//! [`crate::main_window::device::LogicalSelectorRules`]. The inputs come from Python's
-//! `LogicalDevice` through `gremlin/ui/device_models.py`; its `logicalDeviceModified` signal
+//! Gremlin.Backend`). The rules are
+//! [`crate::main_window::device::LogicalSelectorRules`]. The inputs come from the
+//! `LogicalDevice` through `device_models`; its `logicalDeviceModified` signal
 //! reaches every live model through `gremlin_ui.registry_deliver(1, ...)`. A reset is sent
 //! around the change; the current identifier is a new `InputIdentifier` object (a child of the
 //! model) whenever the selection moves.
@@ -145,7 +145,7 @@ fn list_of(texts: &[String]) -> QStringList {
 impl cxx_qt::Initialize for qobject::LogicalDeviceSelectorModel {
     fn initialize(self: Pin<&mut Self>) {
         qobject::registry_add_selector(&self);
-        // The empty identifier Python made in the constructor.
+        // The empty identifier made in the constructor.
         self.sync_identifier();
     }
 }
@@ -199,7 +199,7 @@ impl qobject::LogicalDeviceSelectorModel {
         match result {
             Ok(()) => self.as_mut().end_reset_model(),
             Err(e) => {
-                // The reset ended before the selection moved, as in Python.
+                // The reset ended before the selection moved.
                 self.as_mut().end_reset_model();
                 report(&e);
             }
@@ -287,7 +287,7 @@ impl qobject::LogicalDeviceSelectorModel {
     }
 }
 
-/// Python's signal for the live objects of `cls`: slot 0 `refreshModel` (selectors, class 1),
+/// The signal for the live objects of `cls`: slot 0 `refreshModel` (selectors, class 1),
 /// slot 1 `refreshSeries` (axis series, class 2).
 pub fn deliver(cls: i32, slot: i32) {
     qobject::registry_deliver(cls, slot);

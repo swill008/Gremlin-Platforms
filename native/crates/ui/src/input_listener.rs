@@ -5,7 +5,7 @@
 //! Add Key and Search's Listen): which events count, single or multiple inputs, the press and
 //! release rules, the Esc rules, and what ends listening.
 //!
-//! No Qt, no Python. What the program does stays with the program behind [`Effect`]s, which the model
+//! No Qt. What the program does stays with the program behind [`Effect`]s, which the model
 //! carries out in the order given: holding input highlighting, connecting to and
 //! disconnecting from the program's event signals (and the shared mouse hook), the 1 s Esc
 //! abort timer, and releasing highlighting. The stateful input-thread filters (the
@@ -136,7 +136,7 @@ impl ListenerRules {
     }
 
     /// `_set_event_types`: names as `InputType.to_enum` reads them (any case), kept sorted by
-    /// name. `Err` carries Python's error text for a name it does not know; `Ok(changed)`.
+    /// name. `Err` carries the error text for a name it does not know; `Ok(changed)`.
     pub fn set_event_types(&mut self, names: &[String]) -> Result<bool, String> {
         let mut types = Vec::with_capacity(names.len());
         for name in names {

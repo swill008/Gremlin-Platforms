@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tools > Mapping > Auto Mapping Tool, the two module lists (08 S90, S91; moved from
-//! `gremlin/ui/auto_mapping_tool_modules.py`): the input modules and the vJoy output modules the
+//! Tools > Mapping > Auto Mapping Tool, the two module lists (08 S90, S91): the input modules and the vJoy output modules the
 //! tool offers, one row each with the roles `name`, `slug`, `guid` and `vjoyId`.
 //!
 //! No Qt. Which modules are listed (the claimed input modules of the registry collapsed to one
-//! per device, the vJoy output modules of the output layer) stays with the module owner in
-//! Python (`gremlin.modules.auto_mapping_tool.input_modules` / `output_modules`, page 03): they
+//! per device, the vJoy output modules of the output layer) stays with the module owner:
+//! `gremlin.modules.auto_mapping_tool.input_modules` / `output_modules` (page 03). They
 //! read the module registry, the module files and the device list. The lists reach it through
 //! [`AutoMappingBackend`]. What a role shows, and a reload, are here (`tests.rs` checks them
-//! against the real Python model).
+//! against the golden files).
 
 use std::sync::{Arc, Mutex};
 
@@ -87,7 +86,7 @@ impl ModuleList {
     }
 
     /// Reads the rows again (`reload`). A loader that raised leaves the rows as they were; the
-    /// error text comes back (RUST-H8-SLOT-RAISE: a Rust slot cannot raise into Python).
+    /// error text comes back (RUST-H8-SLOT-RAISE: a Rust slot cannot raise).
     pub fn reload(&mut self, backend: &dyn AutoMappingBackend) -> Result<(), String> {
         self.rows = backend.modules(self.kind)?;
         Ok(())

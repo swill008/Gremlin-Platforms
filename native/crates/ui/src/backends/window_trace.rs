@@ -2,15 +2,14 @@
 
 //! The window trace and the memory release, Rust hosts (MH-WIN; 01 S175-S178, S199):
 //! [`RustWindowTraceHost`] is [`WindowTraceHost`] and [`RustMemoryReleaseHost`] is
-//! [`MemoryReleaseHost`] over the window state store ([`WindowState`], moved from
-//! `gremlin/window_state.py`), the tracer (`core::trace::Tracer`: the recent events and the
-//! WINDOW lines) and the program's clock. Python: `rust_install._WindowTraceBackend` and
-//! `_MemoryReleaseBackend` over `gremlin.window_state` and `gremlin.trace`.
+//! [`MemoryReleaseHost`] over the window state store ([`WindowState`]),
+//! the tracer (`core::trace::Tracer`: the recent events and the
+//! WINDOW lines) and the program's clock.
 //!
-//! Differences from Python: the memory release has no garbage collection of its own to run;
+//! Notes: the memory release has no garbage collection of its own to run;
 //! a destroyed main window reads as "the main window was destroyed"
-//! (PySide's "already deleted" text names a Python wrapper); Screen Saver Mode's text is read
-//! through a port ([`ScreenSaverText`]), "off" when the program gives none (Python's manager was
+//! (a Qt "already deleted" text names a wrapper); Screen Saver Mode's text is read
+//! through a port ([`ScreenSaverText`]), "off" when the program gives none (the manager was
 //! None before Screen Saver Mode ran).
 
 use std::sync::Arc;

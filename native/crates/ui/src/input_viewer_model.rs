@@ -2,16 +2,16 @@
 
 //! The vJoy Viewer's four QML types (02 S122), made by QML (`import Gremlin.Backend`):
 //! `ModulePairDeviceModel`, `ModulePairAxisModel`, `ModulePairButtonModel` and
-//! `PairLiveThrottle`. Moved from `gremlin/ui/module_pairing.py` and `gremlin/ui/pair_live.py`
-//! under the same QML names; the rules are in [`crate::input_viewer_window`] and the program's side
-//! is its `ViewerBackend` (`_ViewerBackend` in `gremlin/ui/rust_install.py`).
+//! `PairLiveThrottle`, under the QML names they have always had;
+//! the rules are in [`crate::input_viewer_window`] and the program's side
+//! is its `ViewerBackend`.
 //!
-//! Python tells the models when something changed: `gremlin_ui.viewer_notice(kind)` for the
+//! The program tells the models when something changed: `gremlin_ui.viewer_notice(kind)` for the
 //! signal hub's notices and the device change, and `gremlin_ui.viewer_event(...)` for each
-//! input module event. They reach the models as Python's bound-slot connections did: a direct
+//! input module event. They reach the models as bound-slot connections do: a direct
 //! call on the models' thread, queued from another thread (`input_viewer.cpp`). Timers are
 //! program-clock timers (the 50 ms axis repaint step and vJoy poll) that queue onto the
-//! model's thread; no Rust lock is held while Python is called.
+//! model's thread; no Rust lock is held while the backend is called.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -82,7 +82,7 @@ pub mod qobject {
         fn viewer_state_seen(model: &DeviceLiveState) -> bool;
         #[cxx_name = "gremlin_ui_viewer_register_live"]
         fn viewer_register_live(model: &PairLiveThrottle);
-        /// A notice to the models' slots, as Python's connections took it.
+        /// A notice to the models' slots, as the connections take it.
         #[cxx_name = "gremlin_ui_viewer_notice"]
         fn viewer_notice(notice: i32);
         /// An input module event to every `PairLiveThrottle`.
@@ -159,12 +159,12 @@ pub mod qobject {
 
         fn set_device_name(self: Pin<&mut ModulePairAxisModel>, name: &QString);
 
-        /// Python's `_reload` slot.
+        /// The `_reload` slot.
         #[qinvokable]
         #[cxx_name = "_reload"]
         fn reload(self: Pin<&mut ModulePairAxisModel>);
 
-        /// Python's `_reload_soon` slot: one read for a burst of notices.
+        /// The `_reload_soon` slot: one read for a burst of notices.
         #[qinvokable]
         #[cxx_name = "_reloadSoon"]
         fn reload_soon(self: Pin<&mut ModulePairAxisModel>);
@@ -203,12 +203,12 @@ pub mod qobject {
 
         fn set_device_name(self: Pin<&mut ModulePairButtonModel>, name: &QString);
 
-        /// Python's `_reload` slot.
+        /// The `_reload` slot.
         #[qinvokable]
         #[cxx_name = "_reload"]
         fn reload(self: Pin<&mut ModulePairButtonModel>);
 
-        /// Python's `_reload_soon` slot: one read for a burst of notices.
+        /// The `_reload_soon` slot: one read for a burst of notices.
         #[qinvokable]
         #[cxx_name = "_reloadSoon"]
         fn reload_soon(self: Pin<&mut ModulePairButtonModel>);
@@ -270,7 +270,7 @@ pub mod qobject {
         fn vjoy_hat_direction(self: &PairLiveThrottle, vjoy_guid: &QString, identifier: i32)
             -> f64;
 
-        /// Python's `_refresh_vjoy_ids` slot: the vJoy devices the wires send to, again.
+        /// The `_refresh_vjoy_ids` slot: the vJoy devices the wires send to, again.
         #[qinvokable]
         #[cxx_name = "_refreshVjoyIds"]
         fn refresh_vjoy_ids(self: Pin<&mut PairLiveThrottle>);
@@ -280,17 +280,17 @@ pub mod qobject {
         #[cxx_name = "_seenAgain"]
         fn seen_again(self: Pin<&mut PairLiveThrottle>);
 
-        /// Python's `_poll_vjoy` slot: reads what the output module sends now.
+        /// The `_poll_vjoy` slot: reads what the output module sends now.
         #[qinvokable]
         #[cxx_name = "_pollVjoy"]
         fn poll_vjoy(self: Pin<&mut PairLiveThrottle>);
 
-        /// Python's `_flush` slot: the axis repaint step ran.
+        /// The `_flush` slot: the axis repaint step ran.
         #[qinvokable]
         #[cxx_name = "_flush"]
         fn flush_step(self: Pin<&mut PairLiveThrottle>);
 
-        /// Python's `_on_event` slot: one input module event (`identifier` is the number as
+        /// The `_on_event` slot: one input module event (`identifier` is the number as
         /// text, "" when it has none; `pressed` -1 when unreadable; `hat` "pair", "pair_bad",
         /// "neutral" or "other").
         #[qinvokable]
@@ -419,12 +419,12 @@ pub mod qobject {
         #[qinvokable]
         fn reload(self: Pin<&mut ModuleClaimedInputModel>);
 
-        /// Python's `_refresh_one` slot.
+        /// The `_refresh_one` slot.
         #[qinvokable]
         #[cxx_name = "_refreshOne"]
         fn refresh_one(self: Pin<&mut ModuleClaimedInputModel>, index: i32);
 
-        /// Python's `_device_list_changed` slot.
+        /// The `_device_list_changed` slot.
         #[qinvokable]
         #[cxx_name = "_deviceListChanged"]
         fn device_list_changed(self: Pin<&mut ModuleClaimedInputModel>);
@@ -539,17 +539,17 @@ pub mod qobject {
         #[qinvokable]
         fn hat_y_at(self: &DeviceLiveState, index: i32) -> i32;
 
-        /// Python's `_device_list_changed` slot.
+        /// The `_device_list_changed` slot.
         #[qinvokable]
         #[cxx_name = "_deviceListChanged"]
         fn device_list_changed(self: Pin<&mut DeviceLiveState>);
 
-        /// Python's `_poll_output` slot.
+        /// The `_poll_output` slot.
         #[qinvokable]
         #[cxx_name = "_pollOutput"]
         fn poll_output(self: Pin<&mut DeviceLiveState>);
 
-        /// Python's `_flush_axes` slot.
+        /// The `_flush_axes` slot.
         #[qinvokable]
         #[cxx_name = "_flushAxes"]
         fn flush_axes(self: Pin<&mut DeviceLiveState>);
@@ -564,7 +564,7 @@ pub mod qobject {
         #[cxx_name = "_seenAgain"]
         fn seen_again(self: Pin<&mut DeviceLiveState>);
 
-        /// Python's `_on_event` slot: one input module event.
+        /// The `_on_event` slot: one input module event.
         #[qinvokable]
         #[cxx_name = "_onEvent"]
         fn on_event(
@@ -696,15 +696,15 @@ pub fn run_changed(queued: bool) {
     qobject::viewer_run(queued);
 }
 
-/// Python told the models something changed (0 bindings, 1 config, 2 device names, 3 a device
+/// The program told the models something changed (0 bindings, 1 config, 2 device names, 3 a device
 /// change; 5 profile, 6 input item; 4 is unused): each model's slot is called now on the models' thread, queued
 /// from another thread.
 pub fn notice(kind: i32) {
     qobject::viewer_notice(kind);
 }
 
-/// An input module event: every live `PairLiveThrottle` takes it as the Python connection did.
-/// `queued` is Python's queued connection (the program's mode); otherwise a direct call on the
+/// An input module event: every live `PairLiveThrottle` takes it as the connection does.
+/// `queued` is the queued connection (the program's mode); otherwise a direct call on the
 /// models' thread and queued from another thread.
 pub fn event(
     device_key: &str,

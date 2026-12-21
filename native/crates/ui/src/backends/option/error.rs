@@ -5,7 +5,7 @@
 //! `Options: <call> raised: <what>: <detail>`; nothing shows it on screen (the call reads as
 //! nothing there).
 //!
-//! Replaced the Python class name the log line carried (`GremlinError`, `TypeError`,
+//! Replaced the old error class name the log line carried (`GremlinError`, `TypeError`,
 //! `ValueError`) on 2026-12-21 (user, question 13 a).
 
 use std::fmt;

@@ -47,7 +47,7 @@ impl DeviceShape {
     }
 }
 
-/// What the model tells Qt, at the point Python told it.
+/// What the model tells Qt, at the point it is told.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Note {
     /// `beginResetModel`: the rows are about to be replaced.
@@ -89,7 +89,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// The claimed list of one model (`owner` names it to the program, which keeps the device it
 /// read for that model). Steps are free functions over the shared state: no lock is held
-/// while a signal is sent or Python is called.
+/// while a signal is sent or the backend is called.
 #[derive(Debug, Clone)]
 pub struct ClaimedList {
     owner: u64,
@@ -185,7 +185,7 @@ impl ClaimedList {
         self.rows.len()
     }
 
-    /// Whether the device was read (a test hook: Python's `_device is not None`).
+    /// Whether the device was read (a test hook: `_device is not None`).
     pub fn has_device(&self) -> bool {
         self.device.is_some()
     }
@@ -194,7 +194,7 @@ impl ClaimedList {
         &self.rows
     }
 
-    /// What a cell needs: its value, or what Python is asked for the description.
+    /// What a cell needs: its value, or what the backend is asked for the description.
     pub fn plan(&self, row: usize, role: i32) -> Plan {
         let Some(r) = self.rows.get(row) else {
             return Plan::None;

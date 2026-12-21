@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `HardwareLayoutModel`: the Device Bindings page's row model (05 S121-S131, S142; moved from
-//! `gremlin/ui/hardware_layout.py`), made by QML (`HardwareLayoutModel {}`,
+//! `HardwareLayoutModel`: the Device Bindings page's row model (05 S121-S131, S142), made by QML (`HardwareLayoutModel {}`,
 //! `import Gremlin.Backend`). A subclass of [`ControlLayoutModel`](crate::control_layout_model):
 //! the roles, the rows, Undo, the pane and the 30 base slots are the base's; this file adds the
 //! page's own names, all kept: the properties `guid`, `deviceName`, `actionType`,
@@ -16,7 +15,7 @@
 //! the common ones (profile, modes, what can be sent) through the base, this page's own (input
 //! changes, the module store's held changes, device changes, the config) through `_onNotice`;
 //! at once on the Qt thread, queued from any other. A notice that arrives while the page's own step runs is
-//! skipped silently, as Python's `_writing` / store-writing guards did.
+//! skipped silently, as the `_writing` / store-writing guards did.
 //!
 //! `signal.inputItemChanged.emit(index)` is sent in its place in the page's stream (the page
 //! signal `_emitInputItemChanged`, the index read from a queue the backend filled); this model's

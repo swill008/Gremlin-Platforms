@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The OSC Add window's Listening text, Rust backend (J2-W2A; 09 S96): [`InfoBackend`] over
-//! OSC's file owner. Python: `rust_install._OscInfoBackend.settings` read `read_server()`
-//! and `read_targets()` from `gremlin.osc_device_file`.
+//! OSC's file owner. It reads the server and the targets
+//! from the OSC device file.
 
 use std::sync::Arc;
 

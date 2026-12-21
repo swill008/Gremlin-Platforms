@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `EditLock`: the QML side of the edit lock (06 S13, S82; 05 S32, S101), made by QML
-//! (`EditLock {}`, `import Gremlin.Backend`). Moved from `gremlin/ui/binding_catalog.py`; the
+//! (`EditLock {}`, `import Gremlin.Backend`). The
 //! rule itself (`editing_locked()`: nothing in a profile is edited while it runs) stays with
-//! Python's `gremlin/binding_summary.py`, read through the backend. Every QML-facing name is
+//! `binding_summary`, read through the backend. Every QML-facing name is
 //! kept: `locked`, `lockedChanged`, `refresh()`.
 //!
-//! As in Python, each lock follows the program's Run and Stop at construction: Python
-//! connected `Backend.instance.activityChanged` to `lockedChanged`; here the same Qt
+//! Each lock follows the program's Run and Stop at construction:
+//! `Backend.instance.activityChanged` is connected to `lockedChanged`; here the same Qt
 //! signal-to-signal connection is made in C++ (`edit_lock.cpp`), so the change reaches
-//! QML at once, in the connection order Python had.
+//! QML at once, in the connection order.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // the one hand-written FFI call is the C++ connect helper (no pointers cross into Rust).

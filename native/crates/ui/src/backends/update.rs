@@ -7,7 +7,7 @@
 //! The owners: the settings file (`gremlin_core::config::Config`), the data folders
 //! (`DataFolders::updates_dir`), the install kind (`gremlin_core::updater::install_kind`) and
 //! the HTTP client (`gremlin_os_win::http::HttpClient`, whose texts and behaviour are held
-//! to saved answers from `urllib`). This file does what the Python class did on
+//! to saved answers from `urllib`). This file does the work on
 //! top of them: the settings it reads and writes (as text and flags), registering the two
 //! pending-update settings, the `GREMLIN_OFFLINE` switch read on every call, `save_now` that
 //! logs and carries on, and handing the installer and the release page to the shell.
@@ -16,7 +16,7 @@
 //! under any test run, so no test here starts a program. The release page is opened through
 //! [`OpenUrl`] (`QDesktopServices.openUrl`, the shell's).
 //!
-//! Differences from Python (recorded): the "source" install kind does not exist in the Rust
+//! Notes (recorded): the "source" install kind does not exist in the Rust
 //! program (`gremlin_core::updater` leaves it out on purpose), and the proxy and TLS words of
 //! a failed request are those of `os_win::http` (page 14, J1-I).
 
@@ -103,7 +103,7 @@ pub struct RustUpdateBackend {
     opener: Arc<dyn OpenUrl>,
 }
 
-/// Python's truthiness of a setting's value.
+/// Truthiness of a setting's value.
 fn truthy(value: &Value) -> bool {
     match value {
         Value::Text(t) | Value::Path(t) => !t.is_empty(),
@@ -174,7 +174,7 @@ impl RustUpdateBackend {
         })
     }
 
-    /// A setting that raised in Python is logged as the model logged it and reads as its
+    /// A setting that failed is logged as the model logs it and reads as its
     /// default.
     fn read<T>(
         &self,

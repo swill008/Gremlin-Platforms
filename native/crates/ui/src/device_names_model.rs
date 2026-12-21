@@ -7,7 +7,7 @@
 //! (`signal.deviceNamesChanged`, D-01-OWNER-NOTICES). The names' owner is
 //! `gremlin_core::device_aliases`; the app installs it as a [`NameSource`].
 //!
-//! Difference from Python: the notice reaches an object through the Qt event loop (a queued
+//! Note: the notice reaches an object through the Qt event loop (a queued
 //! call), not at once on the sending thread (as `output_devices_model`).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `DriversModel`: Tools > Drivers (06 S185-S188), made by QML (`DriversModel {}` in
-//! `WindowDrivers.qml`, `StatusPage.qml` and `Main.qml`, `import Gremlin.Backend`). Moved from
-//! `gremlin/ui/drivers_model.py`; the rules are in [`crate::drivers_window`]. Every QML-facing
+//! `WindowDrivers.qml`, `StatusPage.qml` and `Main.qml`, `import Gremlin.Backend`). The rules are in [`crate::drivers_window`]. Every QML-facing
 //! name is kept. The vJoyConfig reads run on a `gremlin_core::threads` worker and come back to
 //! the Qt thread; while a run is going a clock timer queues a poll of the results file every
 //! 500 ms (the bounded wait is the 30-minute give-up in the rules).

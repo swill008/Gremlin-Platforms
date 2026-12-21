@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2-W1A: the Xbox Setup window's Rust backend (06, D-XBOX-PADS), the [`PadBackend`] over
-//! the output module's Xbox pads. It replaces `rust_install._XboxSetup`'s three Python
-//! callables (`output.xbox_pad_count`, `output.set_xbox_pad_count`,
+//! the output module's Xbox pads. It covers three
+//! calls (`output.xbox_pad_count`, `output.set_xbox_pad_count`,
 //! `output.xbox_bindings_on_pads`), line by line:
 //!
 //! - the count is the highest pad that has its own Xbox output module, 1 when none
@@ -132,7 +132,7 @@ impl RustPadBackend {
     }
 
     /// The steps of `set_xbox_pad_count` inside its History group. An error leaves the rest
-    /// undone, as the Python exception did.
+    /// undone.
     fn make_and_delete(&self, count: i32) -> Result<(), String> {
         let have = self.by_pad();
         for pad in 2..=count {
@@ -222,8 +222,8 @@ pub trait PadSink: Send + Sync {
     fn pads_changed(&self);
 }
 
-/// Subscribes the model to `xboxPadsChanged` (Python: `signal.xboxPadsChanged.connect(
-/// xbox_pads_changed)`, a plain function slot: called at once on the main thread). Returns the
+/// Subscribes the model to `xboxPadsChanged` (a plain function slot:
+/// called at once on the main thread). Returns the
 /// subscription, for [`NoticeHub::unsubscribe`].
 pub fn follow(hub: &dyn NoticeHub, sink: Arc<dyn PadSink>) -> SubscriptionId {
     let handler: Handler = Arc::new(move |_| sink.pads_changed());
@@ -243,7 +243,7 @@ impl PadSink for QtPadSink {
 
 /// Installs the Rust backend as the window's (replaces any earlier one) and follows the hub
 /// for the model; the app calls it once at start-up, before any QML loads (`install_xbox_setup`
-/// in the Python program).
+/// is the entry point).
 #[cfg(feature = "qt_base")]
 pub fn install(backend: RustPadBackend, hub: &dyn NoticeHub) -> SubscriptionId {
     crate::xbox_setup::set_backend(Arc::new(backend));

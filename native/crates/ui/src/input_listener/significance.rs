@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `JoystickInputSignificant`: whether a hardware event is
-//! significant enough to act on. Python has one instance for the whole program (a singleton);
+//! significant enough to act on. There is one instance for the whole program (a singleton);
 //! the input listener and the main window's input highlight both ask it, so an axis one of them
 //! has seen is known to the other. [`program`] is that instance.
 //!
