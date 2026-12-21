@@ -17,8 +17,13 @@ import re
 
 _ROOT = pathlib.Path(__file__).parents[2]
 _QML = _ROOT / "qml" / "DialogDevicePack.qml"
-# The window and the pieces it was split into (DevicePack*.qml): the words are in all of them.
-_PIECES = ("DevicePackExportPage", "DevicePackImportPage", "DevicePackWarnDialog", "DevicePackMark")
+# The window and its pieces (DevicePack*.qml): the words are in all of them.
+_PIECES = (
+    "DevicePackExportPage",
+    "DevicePackImportPage",
+    "DevicePackWarnDialog",
+    "DevicePackMark",
+)
 
 
 def _source() -> str:
@@ -65,8 +70,8 @@ def test_the_page_says_restore_import_and_file() -> None:
 def test_a_failed_open_empties_the_window_and_names_the_file() -> None:
     # Gripe 14: the list empties, Import is off, the message names the file.
     text = _source()
-    fail = text[text.index("var info = _parse(_hw.peekPackZip(fileUrl))"):]
-    fail = fail[: fail.index("mode = \"import\"")]
+    fail = text[text.index("var info = _parse(_hw.peekPackZip(fileUrl))") :]
+    fail = fail[: fail.index('mode = "import"')]
     assert 'fileUrl = ""' in fail
     assert "loadPack({})" in fail
     # D-XI-FIXES 1: with the reason the core gives.
@@ -77,16 +82,17 @@ def test_a_failed_open_empties_the_window_and_names_the_file() -> None:
 def test_an_import_that_changes_nothing_opens_import_ignored() -> None:
     # Gripe 11: a popup instead of the Replace question; no import runs.
     text = _source()
-    ask = text[text.index("function askImport()"):]
+    ask = text[text.index("function askImport()") :]
     ask = ask[: ask.index("_warn.open()")]
     assert "p.unchanged === true" in ask
     assert '_ignored.inform("Import Ignored",' in ask
     assert "matches what's already on " in text
 
+
 def test_choosing_the_imported_file_again_keeps_restore_import() -> None:
     # Gripe 11: the same file isn't another file (08 S82); only another one ends it.
     text = _source()
-    opened = text[text.index("function openFile(url)"):]
+    opened = text[text.index("function openFile(url)") :]
     opened = opened[: opened.index("canUndo = _hw.canUndoPackImport()")]
     assert "if (fileUrl !== _importedUrl)" in opened
     assert "_hw.keepPackImport()" in opened
@@ -97,12 +103,12 @@ def test_a_file_that_cannot_be_opened_does_not_end_restore_import() -> None:
     # D-XI-FIXES 22: peek first; only a file that opens ends the import before it.
     # Fails on the old code, which called keepPackImport before the peek.
     text = _source().replace("\r\n", "\n")
-    opened = text[text.index("function openFile(url)"):]
+    opened = text[text.index("function openFile(url)") :]
     opened = opened[: opened.index('mode = "import"')]
     peek = opened.index("var info = _parse(_hw.peekPackZip(fileUrl))")
     keep = opened.index("_hw.keepPackImport()")
     assert peek < keep
     assert "if (info.ok) {" in opened[peek:keep]
     # The failed branch (after the peek) never calls it.
-    failed = opened[opened.index("if (!info.ok) {"):]
+    failed = opened[opened.index("if (!info.ok) {") :]
     assert "keepPackImport" not in failed
