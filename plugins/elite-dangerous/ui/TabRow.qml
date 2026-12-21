@@ -49,7 +49,7 @@ TabBar {
                     ? qsTr("Conflicts") + (win._conflictCount ? "  " + win._conflictCount : "")
                 : modelData.id === "accepted"
                     ? qsTr("Accepted") + (win._acceptedCount ? "  " + win._acceptedCount : "")
-                : modelData.name + win._tabCount(modelData.id)
+                : modelData.name + _rowsCode._tabCount(modelData.id)
         }
     }
 }

@@ -27,12 +27,12 @@ RowLayout {
         textRole: "name"
         displayText: currentIndex < 0 ? qsTr("Pick keybinds") : currentText
         Binding on currentIndex {
-            value: win._compareIndex()
+            value: _kbCode._compareIndex()
             restoreMode: Binding.RestoreNone
         }
         onActivated: function (i) {
             win._compareWith = model[i].id
-            win._loadCompare()
+            _kbCode._loadCompare()
         }
     }
     CheckBox {

@@ -81,13 +81,13 @@ Rectangle {
                 objectName: "eliteInUseMine"
                 actionId: "plugin.eliteDangerous." + _root.actionPrefix + ".changeMine"
                 text: qsTr("Change Mine")
-                onClicked: _root.changeMine()
+                onClicked: _cmdCode.changeMine()
             }
             Button {
                 objectName: "eliteInUseOther"
                 actionId: "plugin.eliteDangerous." + _root.actionPrefix + ".changeOther"
                 text: qsTr("Change %1").arg(_root._other)
-                onClicked: _root.changeOther()
+                onClicked: _cmdCode.changeOther()
             }
         }
     }

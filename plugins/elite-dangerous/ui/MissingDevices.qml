@@ -269,7 +269,7 @@ Item {
                     visible: !_root._seen
                     actionId: "plugin.eliteDangerous.report.dismiss"
                     text: qsTr("Dismiss")
-                    onClicked: _root.dismissReport()
+                    onClicked: _reload.dismissReport()
                 }
             }
         }

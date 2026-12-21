@@ -52,9 +52,9 @@ RowLayout {
         }
         textRole: "text"
         model: (win._kb.items || []).map(function (it) {
-            var n = win._kbNote(it)
-            return { text: win._kbTitle(it) + (n ? " " + n : ""),
-                     title: win._kbTitle(it), note: n }
+            var n = _kbCode._kbNote(it)
+            return { text: _kbCode._kbTitle(it) + (n ? " " + n : ""),
+                     title: _kbCode._kbTitle(it), note: n }
         })
         delegate: ItemDelegate {
             required property var modelData
@@ -79,7 +79,7 @@ RowLayout {
                 acceptedButtons: Qt.RightButton
                 property string noAction: "Opens the entry's right-click menu, whose rows are the actions."
                 onClicked: function (mouse) {
-                    win.openKbMenu(win._kb.items[index], parent, mouse.x, mouse.y, index)
+                    _kbCode.openKbMenu(win._kb.items[index], parent, mouse.x, mouse.y, index)
                 }
             }
             contentItem: RowLayout {
@@ -102,7 +102,7 @@ RowLayout {
         }
         onActivated: function (i) {
             win._kbId = win._kb.items[i].id
-            win._switchKeybinds()
+            _kbCode._switchKeybinds()
         }
     }
     Button {
@@ -115,14 +115,14 @@ RowLayout {
         objectName: "eliteKeybindsPropertiesButton"
         actionId: "plugin.eliteDangerous.keybinds.properties"
         text: qsTr("Properties…")
-        enabled: !!win._kbItem()
+        enabled: !!_kbCode._kbItem()
         onClicked: win.act("keybinds.properties")
     }
     Button {
         objectName: "eliteMakeActive"
         actionId: "plugin.eliteDangerous.make.active"
         text: qsTr("Make Active")
-        enabled: !!win._kbItem() && !win._kbItem().active && !win._filesBusy
+        enabled: !!_kbCode._kbItem() && !_kbCode._kbItem().active && !win._filesBusy
         onClicked: win.act("make.active")
     }
     Button {
