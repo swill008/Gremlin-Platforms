@@ -351,13 +351,7 @@ impl LogCtx {
                 .map(|m| m.name.clone()),
             _ => None,
         };
-        let kind_text = match kind {
-            Kind::Gamepad => "an Xbox-style controller",
-            Kind::Stick => "a joystick",
-            Kind::Vjoy => "a vJoy device",
-            Kind::Keyboard => "a keyboard",
-            Kind::Mouse => "a mouse",
-        };
+        let kind_text = kind.text();
         let who = match (kind, &matched) {
             (Kind::Stick, Some(name)) => format!("{name} (Elite: {raw})"),
             (Kind::Stick, None) => format!("a joystick (Elite: {raw}), not connected now"),

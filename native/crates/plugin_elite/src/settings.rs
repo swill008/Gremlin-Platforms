@@ -7,6 +7,7 @@
 use crate::game_folder::{self, EmptyMachine, Machine};
 use crate::util::{read_text_limited, write_atomic};
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 const FILE_NAME: &str = "settings.json";
@@ -29,6 +30,8 @@ pub struct Settings {
     pub columns: [u32; 3],
     /// The commands list's height in dp (0 = the usual height).
     pub list_height: u32,
+    /// Friendly names (S50) of imported keybinds, by their store id. Only Gremlin shows them.
+    pub friendly_names: BTreeMap<String, String>,
 }
 
 impl Default for Settings {
@@ -40,8 +43,29 @@ impl Default for Settings {
             last_tab: String::new(),
             columns: [0; 3],
             list_height: 0,
+            friendly_names: BTreeMap::new(),
         }
     }
+}
+
+/// Most friendly names kept (one per imported keybinds, `store::MAX_ITEMS`).
+const MAX_NAMES: usize = crate::store::MAX_ITEMS;
+
+/// Friendly names from a JSON object; empty or non-text values are dropped.
+fn names_of(v: Option<&Value>) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    if let Some(map) = v.and_then(Value::as_object) {
+        for (id, name) in map.iter().take(MAX_NAMES) {
+            let name = name
+                .as_str()
+                .map(crate::store::clean_text)
+                .unwrap_or_default();
+            if !name.is_empty() && crate::store::safe_id(id) {
+                out.insert(id.clone(), name);
+            }
+        }
+    }
+    out
 }
 
 /// The widest column or tallest list kept, in dp.
@@ -102,6 +126,7 @@ impl Settings {
                 .get("listHeight")
                 .and_then(Value::as_u64)
                 .map_or(0, |v| v.min(MAX_DP) as u32),
+            friendly_names: names_of(root.get("friendlyNames")),
         }
     }
 
@@ -114,6 +139,7 @@ impl Settings {
             "lastTab": self.last_tab,
             "columns": self.columns,
             "listHeight": self.list_height,
+            "friendlyNames": self.friendly_names,
         }))
         .map_err(|e| e.to_string())?;
         write_atomic(&data.join(FILE_NAME), &text)

@@ -34,6 +34,8 @@ pub struct Entry {
     pub file: String,
     /// The preset name Make Active wrote it under in Elite ("" = never).
     pub made_active_as: String,
+    /// When it was imported, in Unix seconds (0 = not recorded).
+    pub imported_at: u64,
 }
 
 impl Entry {
@@ -41,6 +43,7 @@ impl Entry {
         json!({
             "id": self.id, "name": self.name, "from": self.from, "date": self.date,
             "note": self.note, "file": self.file, "madeActiveAs": self.made_active_as,
+            "importedAt": self.imported_at,
         })
     }
 
@@ -59,6 +62,7 @@ impl Entry {
             note: text("note"),
             file,
             made_active_as: text("madeActiveAs"),
+            imported_at: v.get("importedAt").and_then(Value::as_u64).unwrap_or(0),
         })
     }
 }
@@ -180,11 +184,20 @@ impl Store {
             date: clean_text(date),
             note: clean_text(note),
             made_active_as: String::new(),
+            imported_at: 0,
         };
         // The bytes as they came: no re-encoding, no BOM or line-ending change.
         let tmp = self.dir.join(format!("{}.tmp", entry.id));
         fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
         fs::rename(&tmp, self.file_path(&entry)).map_err(|e| e.to_string())?;
+        // The plugin has no clock (see snapshots.rs): the kept copy was written just now, so its
+        // modified time is the time of the import.
+        let mut entry = entry;
+        entry.imported_at = fs::metadata(self.file_path(&entry))
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_secs());
         self.items.push(entry.clone());
         if let Err(e) = self.save() {
             let _ = fs::remove_file(self.file_path(&entry));
