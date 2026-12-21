@@ -6,6 +6,7 @@ import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Controls.Universal as U
+import Gremlin.Backend
 import Gremlin.Menus
 import Gremlin.Style
 import "window_actions.js" as WindowActions
@@ -359,7 +360,9 @@ Window {
                         readonly property var a: _win.areaNow
                         // The page's shape, from the editor that owns the page size.
                         readonly property var pageEd: _win.host ? _win.host._ed() : null
-                        readonly property real pageAspect: pageEd ? pageEd.worldPageW / Math.max(1, pageEd.worldPageH) : 1
+                        // With no editor yet, the page owner's own shape (never a square).
+                        readonly property DeviceMapPage _page: DeviceMapPage {}
+                        readonly property real pageAspect: pageEd ? pageEd.worldPageW / Math.max(1, pageEd.worldPageH) : _page.pageW / Math.max(1, _page.pageH)
                         readonly property real aspect: pageAspect * a.fw / Math.max(1e-6, a.fh)
                         width: Math.min(parent.width, parent.height * aspect)
                         height: width / aspect

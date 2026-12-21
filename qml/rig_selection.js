@@ -21,6 +21,21 @@ function deleteSelection() {
     }
 }
 
+// Leader > Delete Spine from the menu or the action list: like
+// convertSelectedSpine, it adopts the right-clicked spine (item, leader,
+// spine) first, so it deletes the spine the menu entry was enabled for.
+function deleteSelectedSpine() {
+    var n = ctxTarget()
+    var i = ctxSpineIndex()
+    if (!n || i < 0)
+        return
+    selectedId = n.id
+    if (_ctx)
+        selectedLeader = _ctx.leader
+    selectedSpine = i
+    deleteSelection()
+}
+
 // Before an item leaves the map (memberIndex < 0) or a group loses one of
 // its chips (memberIndex >= 0): every leader end and callout pointer aimed at
 // it stays exactly where it is drawn now, as a free end, instead of jumping
