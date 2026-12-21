@@ -3,6 +3,8 @@
 //! Macro's own calls of the action editors' backend (ED-MACRO; Python
 //! `action_plugins/macro/model.py`'s `register_tag("macro", ...)`): the macro's settings, its
 //! steps and the recorder's plumbing, over the macro action's XML in the open profile.
+//! The editor reaches them as typed methods of [`MacroTag`] ([`RustEditorBackend::macro_tag`];
+//! each method's doc names the call Python's backend had).
 //!
 //! What Python kept in objects is the XML here. A step is a `<macro-action>` child of the
 //! action; [`step_fields`] reads it as the Python step object's attributes (`_fields`), and
@@ -34,7 +36,7 @@ use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::{py_bool, py_float, Element, Node};
 
 use super::fields::set_property;
-use super::{gremlin_py_error, key_error, py_error, CallCx, Record, TagCalls};
+use super::{gremlin_py_error, key_error, py_error, CallCx, Record, RustEditorBackend, TagCalls};
 use crate::action_editor_host::{Handle, PyError};
 
 #[cfg(test)]
@@ -152,11 +154,63 @@ enum Entry {
     Osc(String, String, Value),
 }
 
+/// The record settings an editor was made with (Python `extra["config"]`).
+#[derive(Debug, Clone, Default)]
+struct RecordDefaults {
+    events: Vec<String>,
+    timings: bool,
+    holder: String,
+}
+
+/// The macro's recording thresholds ("axis-minimum-change-amount" and
+/// "axis-minimum-time-interval").
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct RecordSettings {
+    pub min_change: f64,
+    pub min_interval: f64,
+}
+
+/// What a Macro editor reads when it is made: the types recorded, whether timings are
+/// recorded, its highlight holder name and the recording thresholds.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MacroInit {
+    pub events: Vec<String>,
+    pub timings: bool,
+    pub holder: String,
+    pub settings: RecordSettings,
+}
+
+/// The macro's own settings and its number of steps. `repeat_mode` is the member name
+/// (`Single`, `Count`, `Toggle`, `Hold`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MacroSettings {
+    pub repeat_mode: &'static str,
+    pub count: i64,
+    pub delay: f64,
+    pub exclusive: bool,
+    pub preemptive: bool,
+    pub steps: usize,
+}
+
+/// A step's fields under the Python attribute names (`device_guid`, `input_type`, ...).
+pub type StepFields = Map<String, Value>;
+
+/// A new step the editor asks for (Python `_new_step`'s spec).
+#[derive(Debug, Clone)]
+pub enum NewStep {
+    /// `create()` of the kind `tag`, then the fields that differ from it assigned.
+    Create { tag: String, fields: StepFields },
+    /// A recorded pause.
+    Pause { duration: f64 },
+    /// The recorder's step from the queued event `token`.
+    Recorded { token: u64 },
+}
+
 /// One editor's state (Python `rec.extra`).
 #[derive(Default)]
 struct EditorState {
     /// Python `extra["config"]`: the record settings when the editor was made.
-    config: Map<String, Value>,
+    config: RecordDefaults,
     /// The keys of the step models by place in the list: one place may have several.
     slots: Vec<Vec<u64>>,
     /// The steps taken out of the list (their models still read and write).
@@ -197,12 +251,14 @@ fn type_name(v: &Value) -> &'static str {
     }
 }
 
+#[cfg(test)]
 fn arg_i64(args: &[Value], i: usize) -> Result<i64, PyError> {
     args.get(i)
         .and_then(Value::as_i64)
         .ok_or_else(|| py_error("TypeError", format!("argument {i} must be int")))
 }
 
+#[cfg(test)]
 fn arg_str(args: &[Value], i: usize) -> Result<&str, PyError> {
     args.get(i)
         .and_then(Value::as_str)
@@ -242,8 +298,6 @@ fn truthy(v: &Value) -> bool {
 }
 
 // ---- the steps' XML ------------------------------------------------------------------------
-
-type Fields = Map<String, Value>;
 
 /// A step read from its element: Python's step object (its tag and `_fields`), or the
 /// step kept as saved (tag "unreadable", the problem).
@@ -303,7 +357,7 @@ fn enum_prop(e: &Element, name: &str, kind: &str, table: &[&str]) -> Result<Stri
 /// The `value` (and `axis-mode`) of a step by its input type, as Python's `from_xml` reads
 /// them: a type with no value keeps `create()`'s `True`; the axis mode of a button or hat
 /// step is the one the editor last set (kept in the element, Python kept it in the object).
-fn read_value(e: &Element, input_type: &str, f: &mut Fields) -> Result<(), String> {
+fn read_value(e: &Element, input_type: &str, f: &mut StepFields) -> Result<(), String> {
     let mode_name = |e: &Element| enum_prop(e, "axis-mode", "axis_mode", &["absolute", "relative"]);
     // A step that isn't an axis step has an axis mode only when the editor set one
     // (`value_props`): it is read only then, since the shared reader logs a missing property
@@ -328,9 +382,9 @@ fn read_value(e: &Element, input_type: &str, f: &mut Fields) -> Result<(), Strin
 
 /// A step's Python attributes (`_fields`) from its element; Err: Python could not read it
 /// (the error text).
-fn read_known(e: &Element, tag: &str, world: &dyn MacroWorld) -> Result<Fields, String> {
+fn read_known(e: &Element, tag: &str, world: &dyn MacroWorld) -> Result<StepFields, String> {
     let unfinished = e.attribute("unfinished") == Some("true");
-    let mut f = Fields::new();
+    let mut f = StepFields::new();
     match tag {
         "joystick" => {
             let guid = text_prop(e, "device-guid", "uuid")?;
@@ -418,7 +472,7 @@ fn read_known(e: &Element, tag: &str, world: &dyn MacroWorld) -> Result<Fields, 
 }
 
 /// The step as the editor reads it: (tag, fields).
-fn step_fields(e: &Element, world: &dyn MacroWorld) -> (String, Fields) {
+fn step_fields(e: &Element, world: &dyn MacroWorld) -> (String, StepFields) {
     let tag = e.attribute("type").unwrap_or_default();
     let problem = if KNOWN_STEPS.contains(&tag) {
         match read_known(e, tag, world) {
@@ -430,7 +484,7 @@ fn step_fields(e: &Element, world: &dyn MacroWorld) -> (String, Fields) {
     } else {
         format!("Unknown step type '{tag}'. The program kept it as it was, and it does nothing.")
     };
-    let mut f = Fields::new();
+    let mut f = StepFields::new();
     f.insert("problem".into(), json!(problem));
     ("unreadable".to_owned(), f)
 }
@@ -470,7 +524,7 @@ fn hat_text(v: &Value) -> String {
 
 /// The value properties of a step by its input type (Python `to_xml`), plus the axis mode
 /// of a step that isn't an axis step when it isn't the default.
-fn value_props(f: &Fields, input_type: &str, out: &mut Vec<Element>) {
+fn value_props(f: &StepFields, input_type: &str, out: &mut Vec<Element>) {
     let null = Value::Null;
     let value = f.get("value").unwrap_or(&null);
     let mode = f
@@ -491,7 +545,7 @@ fn value_props(f: &Fields, input_type: &str, out: &mut Vec<Element>) {
     }
 }
 
-fn text_field(f: &Fields, name: &str) -> String {
+fn text_field(f: &StepFields, name: &str) -> String {
     f.get(name)
         .and_then(Value::as_str)
         .unwrap_or_default()
@@ -500,7 +554,7 @@ fn text_field(f: &Fields, name: &str) -> String {
 
 /// The element of a step from its Python attributes (`to_xml`); `unfinished` steps are
 /// marked.
-fn step_element(tag: &str, f: &Fields) -> Element {
+fn step_element(tag: &str, f: &StepFields) -> Element {
     let null = Value::Null;
     let get = |n: &str| f.get(n).unwrap_or(&null);
     let mut e = Element::new("macro-action");
@@ -579,11 +633,11 @@ fn step_element(tag: &str, f: &Fields) -> Element {
 
 /// A new step as its kind's `create()` makes it (the world only for the two kinds that
 /// start on an existing control).
-fn created(tag: &str, world: &dyn MacroWorld) -> Result<(Fields, usize), PyError> {
+fn created(tag: &str, world: &dyn MacroWorld) -> Result<(StepFields, usize), PyError> {
     // The edits the constructor itself noted (a Logical Device step on a control sets its
     // number and uid after the first values: Python's `EditNoted` counted both).
     let mut noted = 0;
-    let mut f = Fields::new();
+    let mut f = StepFields::new();
     let mut put = |k: &str, v: Value| {
         f.insert(k.to_owned(), v);
     };
@@ -732,7 +786,11 @@ fn py_value(name: &str, value: &Value, world: &dyn MacroWorld) -> Result<Value, 
 
 /// Sets the fields in order, as `_set_fields` does; how many changed a value (the edits
 /// Python's `EditNoted` assignments noted), and the error that stopped it.
-fn set_fields(f: &mut Fields, new: &Fields, world: &dyn MacroWorld) -> (usize, Option<PyError>) {
+fn set_fields(
+    f: &mut StepFields,
+    new: &StepFields,
+    world: &dyn MacroWorld,
+) -> (usize, Option<PyError>) {
     let mut noted = 0;
     for (name, value) in new {
         let value = match py_value(name, value, world) {
@@ -751,7 +809,7 @@ fn set_fields(f: &mut Fields, new: &Fields, world: &dyn MacroWorld) -> (usize, O
 // ---- the macro's own settings ----------------------------------------------------------------
 
 struct MacroData {
-    repeat_mode: String,
+    repeat_mode: &'static str,
     count: i64,
     delay: f64,
     exclusive: bool,
@@ -777,7 +835,7 @@ fn read_macro(action: &Element) -> Result<MacroData, PyError> {
         _ => return Err(gremlin_error(&format!("Invalid macro repeat mode: {text}"))),
     };
     Ok(MacroData {
-        repeat_mode: repeat_mode.to_owned(),
+        repeat_mode,
         count: int_prop(action, "repeat-count").map_err(profile_error)?,
         delay: float_prop(action, "repeat-delay").map_err(profile_error)?,
         exclusive,
@@ -827,6 +885,23 @@ enum Place {
     Gone,
 }
 
+/// Registers Macro's calls with the backend: its typed calls, and its hooks for the
+/// editor's opening and closing. The calls, for the program's recorder (`queue_event`,
+/// `queue_osc`).
+pub fn register(backend: &RustEditorBackend, world: Arc<dyn MacroWorld>) -> Arc<MacroTag> {
+    let tag = Arc::new(MacroTag::new(world));
+    backend.set_family(Arc::clone(&tag));
+    backend.register_tag("macro", tag.clone());
+    tag
+}
+
+impl RustEditorBackend {
+    /// Macro's calls ([`register`]).
+    pub fn macro_tag(&self) -> Result<Arc<MacroTag>, PyError> {
+        self.family()
+    }
+}
+
 impl MacroTag {
     pub fn new(world: Arc<dyn MacroWorld>) -> Self {
         Self {
@@ -844,10 +919,11 @@ impl MacroTag {
         // Read outside the lock: the world may be slow.
         let (events, timings) = self.world.record_defaults();
         let holder = self.world.new_holder();
-        let mut config = Map::new();
-        config.insert("events".into(), json!(events));
-        config.insert("timings".into(), json!(timings));
-        config.insert("holder".into(), json!(holder));
+        let config = RecordDefaults {
+            events,
+            timings,
+            holder,
+        };
         lock(&self.states)
             .entry(handle)
             .or_insert_with(|| EditorState {
@@ -866,46 +942,61 @@ impl MacroTag {
         self.keys.fetch_add(1, Ordering::Relaxed)
     }
 
-    fn settings(&self) -> Value {
-        let (min_change, min_interval) = self.world.record_settings();
-        json!({ "min_change": num(min_change), "min_interval": num(min_interval) })
+    /// What the outside world gives the editor (lists, key names, clocks, the Logical
+    /// Device identifiers, highlighting and the mouse hook).
+    pub fn world(&self) -> &dyn MacroWorld {
+        &*self.world
     }
 
-    fn macro_read(&self, cx: &CallCx<'_>) -> Result<Value, PyError> {
+    /// `macro_config`: the recording thresholds as they are now.
+    pub fn record_settings(&self) -> RecordSettings {
+        let (min_change, min_interval) = self.world.record_settings();
+        RecordSettings {
+            min_change,
+            min_interval,
+        }
+    }
+
+    /// `macro_init`: the record settings the editor was made with, and the thresholds now.
+    pub fn init(&self, cx: &CallCx<'_>) -> MacroInit {
+        let config = self.with_state(cx.record.handle, |s| s.config.clone());
+        MacroInit {
+            events: config.events,
+            timings: config.timings,
+            holder: config.holder,
+            settings: self.record_settings(),
+        }
+    }
+
+    /// `macro_read`: the macro's settings and its number of steps.
+    pub fn read(&self, cx: &CallCx<'_>) -> Result<MacroSettings, PyError> {
         cx.with_action(|m, id| {
             let a = m.action(id).ok_or_else(|| key_error(id))?;
             let d = read_macro(a)?;
-            Ok(json!({
-                "repeat_mode": d.repeat_mode,
-                "count": d.count,
-                "delay": num(d.delay),
-                "is_exclusive": d.exclusive,
-                "is_preemptive": d.preemptive,
-                "steps": step_positions(a).len(),
-            }))
+            Ok(MacroSettings {
+                repeat_mode: d.repeat_mode,
+                count: d.count,
+                delay: d.delay,
+                exclusive: d.exclusive,
+                preemptive: d.preemptive,
+                steps: step_positions(a).len(),
+            })
         })
+    }
+
+    /// `macro_orphaned`: the editor was deleted while recording (its record stays).
+    pub fn orphaned(&self, cx: &CallCx<'_>) {
+        self.with_state(cx.record.handle, |s| s.orphan = true);
     }
 
     /// A step the spec makes (Python `_new_step`): the element and the edits its
     /// assignments noted.
-    fn new_step(&self, handle: Handle, spec: &Value) -> Result<(Element, usize), PyError> {
-        let make = spec
-            .get("make")
-            .and_then(Value::as_str)
-            .ok_or_else(|| key_error("make"))?;
+    fn new_step(&self, handle: Handle, spec: &NewStep) -> Result<(Element, usize), PyError> {
         let world = &*self.world;
-        match make {
-            "create" => {
-                let tag = spec
-                    .get("tag")
-                    .and_then(Value::as_str)
-                    .ok_or_else(|| key_error("tag"))?;
+        match spec {
+            NewStep::Create { tag, fields } => {
                 let (mut f, made_edits) = created(tag, world)?;
-                let wanted = spec
-                    .get("f")
-                    .and_then(Value::as_object)
-                    .ok_or_else(|| key_error("f"))?;
-                let changed: Fields = wanted
+                let changed: StepFields = fields
                     .iter()
                     .filter(|(k, v)| f.get(*k).is_none_or(|now| !py_eq(now, v)))
                     .map(|(k, v)| (k.clone(), v.clone()))
@@ -916,17 +1007,13 @@ impl MacroTag {
                 }
                 Ok((step_element(tag, &f), noted + made_edits))
             }
-            "pause" => {
-                let duration = spec.get("duration").cloned().unwrap_or(Value::Null);
-                let mut f = Fields::new();
-                f.insert("duration".into(), duration);
+            NewStep::Pause { duration } => {
+                let mut f = StepFields::new();
+                f.insert("duration".into(), num(*duration));
                 Ok((step_element("pause", &f), 0))
             }
-            _ => {
-                let token = spec
-                    .get("token")
-                    .and_then(Value::as_u64)
-                    .ok_or_else(|| key_error("token"))?;
+            NewStep::Recorded { token } => {
+                let token = *token;
                 let entry = self
                     .with_state(handle, |s| s.events.remove(&token))
                     .ok_or_else(|| py_error("KeyError", token.to_string()))?;
@@ -937,7 +1024,7 @@ impl MacroTag {
 
     /// The step the recorder made of a queued event (Python `_recorded_step`).
     fn recorded_step(&self, entry: Entry) -> Result<Element, PyError> {
-        let mut f = Fields::new();
+        let mut f = StepFields::new();
         let mut put = |k: &str, v: Value| {
             f.insert(k.to_owned(), v);
         };
@@ -1012,26 +1099,24 @@ impl MacroTag {
         Ok(step_element(tag, &f))
     }
 
-    fn macro_write(&self, cx: &CallCx<'_>, args: &[Value]) -> Result<Value, PyError> {
+    /// `macro_write`: the macro's settings the editor changed (Python attribute names, in
+    /// the order sent), the new steps it made (kept until `insert` puts them in the list),
+    /// and the rule's edit count (`_pad`: at least `expected` edits are noted).
+    pub fn write(
+        &self,
+        cx: &CallCx<'_>,
+        fields: &StepFields,
+        new: &[NewStep],
+        expected: usize,
+    ) -> Result<(), PyError> {
         let handle = cx.record.handle;
-        let fields = args
-            .first()
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        let new = args
-            .get(1)
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        let expected = usize::try_from(arg_i64(args, 2)?).unwrap_or(0);
         // The settings, in the order the editor sent them.
         let current =
             cx.with_action(|m, id| read_macro(m.action(id).ok_or_else(|| key_error(id))?))?;
         let mut noted = 0;
         let mut updates: Vec<(&'static str, &'static str, String)> = Vec::new();
         let mut failure: Option<PyError> = None;
-        for (name, value) in &fields {
+        for (name, value) in fields {
             let step = match name.as_str() {
                 "repeat_mode" => {
                     let text = value.as_str().unwrap_or_default();
@@ -1087,7 +1172,7 @@ impl MacroTag {
         }
         let mut made = Vec::new();
         if failure.is_none() {
-            for spec in &new {
+            for spec in new {
                 match self.new_step(handle, spec) {
                     Ok((element, edits)) => {
                         noted += edits;
@@ -1123,11 +1208,13 @@ impl MacroTag {
         });
         match failure {
             Some(e) => Err(e),
-            None => Ok(Value::Null),
+            None => Ok(()),
         }
     }
 
-    fn macro_steps(&self, cx: &CallCx<'_>) -> Result<Value, PyError> {
+    /// `macro_steps`: a new key for every step in the list, with its kind's tag (the list
+    /// model's step models).
+    pub fn steps(&self, cx: &CallCx<'_>) -> Result<Vec<(u64, String)>, PyError> {
         let handle = cx.record.handle;
         let tags: Vec<String> = cx.with_action(|m, id| {
             let a = m.action(id).ok_or_else(|| key_error(id))?;
@@ -1146,16 +1233,17 @@ impl MacroTag {
             for (place, tag) in tags.iter().enumerate() {
                 let key = self.next_key();
                 s.slots[place].push(key);
-                out.push(json!([key, tag]));
+                out.push((key, tag.clone()));
             }
             out
         });
-        Ok(Value::Array(made))
+        Ok(made)
     }
 
-    fn macro_insert(&self, cx: &CallCx<'_>, args: &[Value]) -> Result<Value, PyError> {
+    /// `macro_insert`: the next new step `write` made goes into the list at `row` (Python
+    /// `list.insert`); its key and tag.
+    pub fn insert(&self, cx: &CallCx<'_>, row: i64) -> Result<(u64, String), PyError> {
         let handle = cx.record.handle;
-        let row = arg_i64(args, 0)?;
         let step = self.with_state(handle, |s| match s.pending.as_mut() {
             None => Err(key_error("pending")),
             Some(p) => p
@@ -1179,12 +1267,13 @@ impl MacroTag {
             let at = at.min(s.slots.len());
             s.slots.insert(at, vec![key]);
         });
-        Ok(json!([key, tag]))
+        Ok((key, tag))
     }
 
-    fn macro_remove(&self, cx: &CallCx<'_>, args: &[Value]) -> Result<Value, PyError> {
+    /// `macro_remove`: the step at `row` leaves the list (its step models still read and
+    /// write it).
+    pub fn remove(&self, cx: &CallCx<'_>, row: i64) -> Result<(), PyError> {
         let handle = cx.record.handle;
-        let row = arg_i64(args, 0)?;
         let removed = cx.with_action(|m, id| {
             let len = step_positions(m.action(id).ok_or_else(|| key_error(id))?).len();
             let place = index_of(row, len)
@@ -1209,13 +1298,12 @@ impl MacroTag {
                 }
             }
         });
-        Ok(Value::Null)
+        Ok(())
     }
 
-    fn macro_move(&self, cx: &CallCx<'_>, args: &[Value]) -> Result<Value, PyError> {
+    /// `macro_move`: the step at `source` moves to before `destination` (Qt's move rows).
+    pub fn move_step(&self, cx: &CallCx<'_>, source: i64, destination: i64) -> Result<(), PyError> {
         let handle = cx.record.handle;
-        let source = arg_i64(args, 0)?;
-        let destination = arg_i64(args, 1)?;
         let (from, to) = cx.with_action(|m, id| {
             let len = step_positions(m.action(id).ok_or_else(|| key_error(id))?).len();
             let from = index_of(source, len)
@@ -1242,7 +1330,7 @@ impl MacroTag {
                 s.slots.insert(to, slot);
             }
         });
-        Ok(Value::Null)
+        Ok(())
     }
 
     /// Where a step key is now.
@@ -1258,9 +1346,10 @@ impl MacroTag {
         })
     }
 
-    fn step_read(&self, cx: &CallCx<'_>, args: &[Value]) -> Result<Value, PyError> {
+    /// `step_read`: the step `key` names, as its tag and fields (a step kept as saved:
+    /// "unreadable" and its problem).
+    pub fn step_read(&self, cx: &CallCx<'_>, key: u64) -> Result<(String, StepFields), PyError> {
         let handle = cx.record.handle;
-        let key = u64::try_from(arg_i64(args, 0)?).unwrap_or(0);
         let world = &*self.world;
         let element = match self.place_of(handle, key)? {
             Place::At(place) => cx.with_action(|m, id| {
@@ -1271,19 +1360,19 @@ impl MacroTag {
             })?,
             Place::Gone => self.with_state(handle, |s| s.gone[&key].clone()),
         };
-        let (tag, f) = step_fields(&element, world);
-        Ok(json!({ "tag": tag, "f": f }))
+        Ok(step_fields(&element, world))
     }
 
-    fn step_write(&self, cx: &CallCx<'_>, args: &[Value]) -> Result<Value, PyError> {
+    /// `step_write`: the fields the editor changed on the step `key`, in order, and the
+    /// rule's edit count (at least `expected` edits are noted).
+    pub fn step_write(
+        &self,
+        cx: &CallCx<'_>,
+        key: u64,
+        new: &StepFields,
+        expected: usize,
+    ) -> Result<(), PyError> {
         let handle = cx.record.handle;
-        let key = u64::try_from(arg_i64(args, 0)?).unwrap_or(0);
-        let new = args
-            .get(1)
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        let expected = usize::try_from(arg_i64(args, 2)?).unwrap_or(0);
         let world = &*self.world;
         let place = self.place_of(handle, key)?;
         let element = match &place {
@@ -1296,7 +1385,7 @@ impl MacroTag {
             Place::Gone => self.with_state(handle, |s| s.gone[&key].clone()),
         };
         let (tag, mut f) = step_fields(&element, world);
-        let (noted, failure) = set_fields(&mut f, &new, world);
+        let (noted, failure) = set_fields(&mut f, new, world);
         // A step kept as saved is held whole: only its tag's fields can be set.
         let written = (tag != "unreadable").then(|| step_element(&tag, &f));
         let total = if failure.is_some() {
@@ -1340,49 +1429,13 @@ impl MacroTag {
         }
         match failure {
             Some(e) => Err(e),
-            None => Ok(Value::Null),
+            None => Ok(()),
         }
     }
 
-    fn world_call(&self, args: &[Value]) -> Result<Value, PyError> {
-        let what = arg_str(args, 0)?;
-        let w = &*self.world;
-        Ok(match what {
-            "label" => {
-                json!(w.joystick_label(arg_str(args, 1)?, arg_str(args, 2)?, arg_i64(args, 3)?))
-            }
-            "logical_uid" => w
-                .logical_uid(arg_str(args, 1)?, arg_i64(args, 2)?)
-                .map_or(Value::Null, |u| json!(u)),
-            "logical_ident" => w
-                .logical_ident(arg_str(args, 1)?)
-                .map_or(Value::Null, |(t, i)| json!([t, i])),
-            "logical_first" => w
-                .logical_first()
-                .map_or(Value::Null, |(t, i, v)| json!([t, i, v])),
-            "osc_rows" => Value::Array(
-                w.osc_rows()
-                    .into_iter()
-                    .map(|(uid, label, t)| json!([uid, label, t]))
-                    .collect(),
-            ),
-            "first_claimed" => w
-                .first_claimed()
-                .map_or(Value::Null, |(v, t, i)| json!([v, t, i])),
-            "key" => {
-                let scan = u32::try_from(arg_i64(args, 2)?)
-                    .map_err(|_| gremlin_py_error("KeyboardError", "Invalid scan code"))?;
-                let ext = args.get(3).is_some_and(truthy);
-                match w.key(scan, ext) {
-                    Ok(name) => json!([name, scan, ext]),
-                    Err(text) => json!({ "error": text }),
-                }
-            }
-            other => return Err(key_error(other)),
-        })
-    }
-
-    fn config_set(&self, text: &str) -> Result<Value, PyError> {
+    /// The rules' `config.set` line, `name=value`: a list of type names for
+    /// "record-event-types" (`['axis', 'button']`), else `True` / `False`.
+    pub fn config_set(&self, text: &str) -> Result<(), PyError> {
         let (name, value) = text.split_once('=').ok_or_else(|| {
             py_error(
                 "ValueError",
@@ -1395,10 +1448,28 @@ impl MacroTag {
             json!(value == "True")
         };
         self.world.config_set(name, value);
-        Ok(Value::Null)
+        Ok(())
     }
 
-    fn listener(&self, cx: &CallCx<'_>, connect: bool, kind: &str) -> Result<Value, PyError> {
+    /// The rules' `showNotification` line, `title|text`.
+    pub fn show_notification(&self, cx: &CallCx<'_>, text: &str) -> Result<(), PyError> {
+        let (title, message) = text.split_once('|').ok_or_else(|| {
+            py_error(
+                "ValueError",
+                "not enough values to unpack (expected 2, got 1)",
+            )
+        })?;
+        cx.port()
+            .send(gremlin_core::notices::Notice::ShowNotification {
+                title: title.to_owned(),
+                text: message.to_owned(),
+            });
+        Ok(())
+    }
+
+    /// The rules' `listener.connect` / `listener.disconnect` lines: the editor's listener
+    /// to the input events of `kind`.
+    pub fn listener(&self, cx: &CallCx<'_>, connect: bool, kind: &str) -> Result<(), PyError> {
         if !LISTENER_KINDS.contains(&kind) {
             return Err(py_error(
                 "AttributeError",
@@ -1406,7 +1477,21 @@ impl MacroTag {
             ));
         }
         self.world.listener(connect, kind, cx.record.handle);
-        Ok(Value::Null)
+        Ok(())
+    }
+
+    /// `ident_fields`: the (type, id) of the Logical Device `InputIdentifier` at `address`
+    /// (none for no object).
+    pub fn ident_fields(&self, address: u64) -> Option<(String, i64)> {
+        if address == 0 {
+            return None;
+        }
+        self.world.identifier_fields(address)
+    }
+
+    /// The rules' `osc.add_recorder` / `osc.remove_recorder` lines.
+    pub fn osc_recorder(&self, cx: &CallCx<'_>, add: bool) {
+        self.world.osc_recorder(add, cx.record.handle);
     }
 
     // ---- the recorder's side ---------------------------------------------------------------
@@ -1533,84 +1618,236 @@ impl TagCalls for MacroTag {
         states.remove(&record.handle);
         false
     }
+}
 
-    fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
-        let handle = cx.record.handle;
-        let world = &*self.world;
-        Some(match name {
-            "macro_init" => {
-                let mut v = self.with_state(handle, |s| s.config.clone());
-                if let Value::Object(settings) = self.settings() {
-                    v.extend(settings);
-                }
-                Ok(Value::Object(v))
+/// A recorded `macro_world` step (`[what, ...]`) over the world, as Python's backend
+/// answered it.
+#[cfg(test)]
+fn golden_world(w: &dyn MacroWorld, args: &[Value]) -> Result<Value, PyError> {
+    let what = arg_str(args, 0)?;
+    Ok(match what {
+        "label" => {
+            json!(w.joystick_label(arg_str(args, 1)?, arg_str(args, 2)?, arg_i64(args, 3)?))
+        }
+        "logical_uid" => w
+            .logical_uid(arg_str(args, 1)?, arg_i64(args, 2)?)
+            .map_or(Value::Null, |u| json!(u)),
+        "logical_ident" => w
+            .logical_ident(arg_str(args, 1)?)
+            .map_or(Value::Null, |(t, i)| json!([t, i])),
+        "logical_first" => w
+            .logical_first()
+            .map_or(Value::Null, |(t, i, v)| json!([t, i, v])),
+        "osc_rows" => Value::Array(
+            w.osc_rows()
+                .into_iter()
+                .map(|(uid, label, t)| json!([uid, label, t]))
+                .collect(),
+        ),
+        "first_claimed" => w
+            .first_claimed()
+            .map_or(Value::Null, |(v, t, i)| json!([v, t, i])),
+        "key" => {
+            let scan = u32::try_from(arg_i64(args, 2)?)
+                .map_err(|_| gremlin_py_error("KeyboardError", "Invalid scan code"))?;
+            let ext = args.get(3).is_some_and(truthy);
+            match w.key(scan, ext) {
+                Ok(name) => json!([name, scan, ext]),
+                Err(text) => json!({ "error": text }),
             }
-            "macro_config" => Ok(self.settings()),
-            "macro_read" => self.macro_read(cx),
-            "macro_write" => self.macro_write(cx, args),
-            "macro_steps" => self.macro_steps(cx),
-            "macro_insert" => self.macro_insert(cx, args),
-            "macro_remove" => self.macro_remove(cx, args),
-            "macro_move" => self.macro_move(cx, args),
-            "step_read" => self.step_read(cx, args),
-            "step_write" => self.step_write(cx, args),
-            "macro_world" => self.world_call(args),
-            "macro_clock" => match arg_str(args, 0) {
-                Ok("monotonic") => Ok(num(world.clock_monotonic())),
-                Ok(_) => Ok(json!(world.clock_monotonic_ns())),
-                Err(e) => Err(e),
+        }
+        other => return Err(key_error(other)),
+    })
+}
+
+/// A recorded new-step spec (`{"make": ...}`) as [`NewStep`].
+#[cfg(test)]
+fn golden_new_step(spec: &Value) -> Result<NewStep, PyError> {
+    let make = spec
+        .get("make")
+        .and_then(Value::as_str)
+        .ok_or_else(|| key_error("make"))?;
+    Ok(match make {
+        "create" => NewStep::Create {
+            tag: spec
+                .get("tag")
+                .and_then(Value::as_str)
+                .ok_or_else(|| key_error("tag"))?
+                .to_owned(),
+            fields: spec
+                .get("f")
+                .and_then(Value::as_object)
+                .cloned()
+                .ok_or_else(|| key_error("f"))?,
+        },
+        "pause" => NewStep::Pause {
+            duration: spec
+                .get("duration")
+                .and_then(Value::as_f64)
+                .unwrap_or(f64::NAN),
+        },
+        _ => NewStep::Recorded {
+            token: spec
+                .get("token")
+                .and_then(Value::as_u64)
+                .ok_or_else(|| key_error("token"))?,
+        },
+    })
+}
+
+/// Macro's recorded golden steps over its typed calls (`action_editor_backend/tests.rs`
+/// `golden_call`); None for a name that isn't Macro's.
+#[cfg(test)]
+pub(crate) fn golden(
+    backend: &RustEditorBackend,
+    handle: Handle,
+    name: &str,
+    args: &[Value],
+) -> Option<Result<Value, PyError>> {
+    let known = matches!(
+        name,
+        "macro_init"
+            | "macro_config"
+            | "macro_read"
+            | "macro_write"
+            | "macro_steps"
+            | "macro_insert"
+            | "macro_remove"
+            | "macro_move"
+            | "step_read"
+            | "step_write"
+            | "macro_world"
+            | "macro_clock"
+            | "macro_ident"
+            | "macro_orphaned"
+            | "ident_fields"
+            | "config.set"
+            | "showNotification"
+            | "highlight.hold"
+            | "highlight.release"
+            | "listener.connect"
+            | "listener.disconnect"
+            | "mouse_hook.acquire"
+            | "mouse_hook.release"
+            | "osc.add_recorder"
+            | "osc.remove_recorder"
+    );
+    // Python's backend answered these only for a Macro editor (its `register_tag`).
+    let is_macro = backend.record(handle).is_some_and(|r| r.tag == "macro");
+    if !known || !is_macro {
+        return None;
+    }
+    let answer = backend.on_editor(handle, |cx| {
+        let tag = cx.backend.macro_tag()?;
+        let null = |()| Value::Null;
+        match name {
+            "macro_init" => {
+                let init = tag.init(cx);
+                Ok(json!({
+                    "events": init.events,
+                    "timings": init.timings,
+                    "holder": init.holder,
+                    "min_change": num(init.settings.min_change),
+                    "min_interval": num(init.settings.min_interval),
+                }))
+            }
+            "macro_config" => {
+                let s = tag.record_settings();
+                Ok(json!({ "min_change": num(s.min_change), "min_interval": num(s.min_interval) }))
+            }
+            "macro_read" => tag.read(cx).map(|d| {
+                json!({
+                    "repeat_mode": d.repeat_mode,
+                    "count": d.count,
+                    "delay": num(d.delay),
+                    "is_exclusive": d.exclusive,
+                    "is_preemptive": d.preemptive,
+                    "steps": d.steps,
+                })
+            }),
+            "macro_write" => {
+                let fields = args
+                    .first()
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default();
+                let specs = args
+                    .get(1)
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                let expected = usize::try_from(arg_i64(args, 2)?).unwrap_or(0);
+                let mut new = Vec::new();
+                for spec in &specs {
+                    new.push(golden_new_step(spec)?);
+                }
+                tag.write(cx, &fields, &new, expected).map(null)
+            }
+            "macro_steps" => tag
+                .steps(cx)
+                .map(|keys| Value::Array(keys.into_iter().map(|(k, t)| json!([k, t])).collect())),
+            "macro_insert" => tag
+                .insert(cx, arg_i64(args, 0)?)
+                .map(|(k, t)| json!([k, t])),
+            "macro_remove" => tag.remove(cx, arg_i64(args, 0)?).map(null),
+            "macro_move" => tag
+                .move_step(cx, arg_i64(args, 0)?, arg_i64(args, 1)?)
+                .map(null),
+            "step_read" => {
+                let key = u64::try_from(arg_i64(args, 0)?).unwrap_or(0);
+                tag.step_read(cx, key)
+                    .map(|(t, f)| json!({ "tag": t, "f": f }))
+            }
+            "step_write" => {
+                let key = u64::try_from(arg_i64(args, 0)?).unwrap_or(0);
+                let new = args
+                    .get(1)
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default();
+                let expected = usize::try_from(arg_i64(args, 2)?).unwrap_or(0);
+                tag.step_write(cx, key, &new, expected).map(null)
+            }
+            "macro_world" => golden_world(tag.world(), args),
+            "macro_clock" => match arg_str(args, 0)? {
+                "monotonic" => Ok(num(tag.world().clock_monotonic())),
+                _ => Ok(json!(tag.world().clock_monotonic_ns())),
             },
-            "macro_ident" => (|| {
+            "macro_ident" => {
                 let parent = u64::try_from(arg_i64(args, 0)?).unwrap_or(0);
                 let kind = arg_str(args, 1)?;
                 let id = args.get(2).and_then(Value::as_i64);
-                Ok(json!(world.identifier_make(parent, kind, id)))
-            })(),
+                Ok(json!(tag.world().identifier_make(parent, kind, id)))
+            }
             "macro_orphaned" => {
-                self.with_state(handle, |s| s.orphan = true);
+                tag.orphaned(cx);
                 Ok(Value::Null)
             }
-            "ident_fields" => (|| {
+            "ident_fields" => {
                 let address = u64::try_from(arg_i64(args, 0)?).unwrap_or(0);
-                if address == 0 {
-                    return Ok(Value::Null);
-                }
-                Ok(world
-                    .identifier_fields(address)
+                Ok(tag
+                    .ident_fields(address)
                     .map_or(Value::Null, |(t, i)| json!([t, i])))
-            })(),
-            "config.set" => arg_str(args, 0).and_then(|t| self.config_set(t)),
-            "showNotification" => (|| {
-                let text = arg_str(args, 0)?;
-                let (title, message) = text.split_once('|').ok_or_else(|| {
-                    py_error(
-                        "ValueError",
-                        "not enough values to unpack (expected 2, got 1)",
-                    )
-                })?;
-                cx.port()
-                    .send(gremlin_core::notices::Notice::ShowNotification {
-                        title: title.to_owned(),
-                        text: message.to_owned(),
-                    });
-                Ok(Value::Null)
-            })(),
-            "highlight.hold" | "highlight.release" => arg_str(args, 0).map(|holder| {
-                world.highlight(name == "highlight.hold", holder);
-                Value::Null
-            }),
-            "listener.connect" | "listener.disconnect" => {
-                arg_str(args, 0).and_then(|k| self.listener(cx, name == "listener.connect", k))
             }
+            "config.set" => tag.config_set(arg_str(args, 0)?).map(null),
+            "showNotification" => tag.show_notification(cx, arg_str(args, 0)?).map(null),
+            "highlight.hold" | "highlight.release" => {
+                tag.world()
+                    .highlight(name == "highlight.hold", arg_str(args, 0)?);
+                Ok(Value::Null)
+            }
+            "listener.connect" | "listener.disconnect" => tag
+                .listener(cx, name == "listener.connect", arg_str(args, 0)?)
+                .map(null),
             "mouse_hook.acquire" | "mouse_hook.release" => {
-                world.mouse_hook(name == "mouse_hook.acquire");
+                tag.world().mouse_hook(name == "mouse_hook.acquire");
                 Ok(Value::Null)
             }
-            "osc.add_recorder" | "osc.remove_recorder" => {
-                world.osc_recorder(name == "osc.add_recorder", handle);
+            _ => {
+                tag.osc_recorder(cx, name == "osc.add_recorder");
                 Ok(Value::Null)
             }
-            _ => return None,
-        })
-    }
+        }
+    });
+    Some(answer.map(|a| a.unwrap_or(Value::Null)))
 }

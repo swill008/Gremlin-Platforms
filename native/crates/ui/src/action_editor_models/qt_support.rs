@@ -190,24 +190,24 @@ macro_rules! action_base {
             }
 
             fn input_type_get(&self) -> i32 {
-                let v = host::base_get(self.handle(), "inputType");
+                let v = host::base_get(self.handle(), BaseProp::InputType);
                 i32::try_from(v.as_i64().unwrap_or(0)).unwrap_or(0)
             }
 
             fn name_get(&self) -> QString {
-                text_of(&host::base_get(self.handle(), "name"))
+                text_of(&host::base_get(self.handle(), BaseProp::Name))
             }
 
             fn qml_path_get(&self) -> QString {
-                text_of(&host::base_get(self.handle(), "qmlPath"))
+                text_of(&host::base_get(self.handle(), BaseProp::QmlPath))
             }
 
             fn icon_get(&self) -> QString {
-                text_of(&host::base_get(self.handle(), "icon"))
+                text_of(&host::base_get(self.handle(), BaseProp::Icon))
             }
 
             fn user_feedback_get(&self) -> QList<QVariant> {
-                match host::base_get(self.handle(), "userFeedback") {
+                match host::base_get(self.handle(), BaseProp::UserFeedback) {
                     Value::Array(items) => list_of(&items),
                     _ => QList::default(),
                 }
@@ -218,26 +218,26 @@ macro_rules! action_base {
             }
 
             fn is_valid_get(&self) -> bool {
-                host::base_get(self.handle(), "isValid")
+                host::base_get(self.handle(), BaseProp::IsValid)
                     .as_bool()
                     .unwrap_or(false)
             }
 
             fn id_get(&self) -> QString {
-                text_of(&host::base_get(self.handle(), "id"))
+                text_of(&host::base_get(self.handle(), BaseProp::Id))
             }
 
             fn sequence_index_get(&self) -> i32 {
-                let v = host::base_get(self.handle(), "sequenceIndex");
+                let v = host::base_get(self.handle(), BaseProp::SequenceIndex);
                 i32::try_from(v.as_i64().unwrap_or(0)).unwrap_or(0)
             }
 
             fn root_action_id_get(&self) -> QString {
-                text_of(&host::base_get(self.handle(), "rootActionId"))
+                text_of(&host::base_get(self.handle(), BaseProp::RootActionId))
             }
 
             fn last_in_container_get(&self) -> bool {
-                host::base_get(self.handle(), "lastInContainer")
+                host::base_get(self.handle(), BaseProp::LastInContainer)
                     .as_bool()
                     .unwrap_or(false)
             }
@@ -291,15 +291,9 @@ macro_rules! action_base {
             }
 
             fn get_actions(&self, selector: &QString) -> QList<QVariant> {
-                let found = host::call(
-                    self.handle(),
-                    "getActions",
-                    "get_actions",
-                    vec![Value::from(selector.to_string())],
-                );
+                let found = host::get_actions(self.handle(), &selector.to_string());
                 let mut list = QList::<QVariant>::default();
-                for address in found.as_array().into_iter().flatten() {
-                    let address = address.as_u64().unwrap_or(0);
+                for address in found {
                     list.append(qobject::editor_object_variant(
                         usize::try_from(address).unwrap_or(0),
                     ));
@@ -345,7 +339,7 @@ macro_rules! action_base {
 /// which the backend reads.
 trait Behavior {
     fn behavior(&self, handle: Handle) -> String {
-        host::base_get(handle, "actionBehavior")
+        host::base_get(handle, BaseProp::ActionBehavior)
             .as_str()
             .unwrap_or_default()
             .to_owned()

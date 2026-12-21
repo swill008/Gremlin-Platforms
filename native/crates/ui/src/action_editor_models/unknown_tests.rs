@@ -2,34 +2,18 @@
 
 //! UNKNOWN-ACTION: an action of a type this program doesn't have gets the unknown editor
 //! model whatever its tag (Python `model_for`: `UnknownActionData.tag`), and QML reads its
-//! `note`, `qmlPath` and `name` from the backend. Off-screen, in a child copy of the test
-//! program (Qt allows one application per process). Before, `new_editor("future-thing", ..)`
-//! answered 0 (no model) and the editor's page failed.
+//! `note`, `qmlPath` and `name` from the editors' backend. Off-screen, in a child copy of
+//! the test program (Qt allows one application per process). Before,
+//! `new_editor("future-thing", ..)` answered 0 (no model) and the editor's page failed.
+
+use std::sync::Arc;
 
 use gremlin_ui_shim::app_ffi::app_shim;
-use serde_json::{json, Value};
 
-use crate::action_editor_host::{self as host, EditorBackend, Handle, PyError};
+use crate::action_editor_backend as backend;
+use crate::action_editor_backend::unknown_tests::{editors, open, NOTE};
 use crate::action_editor_models as models;
 use crate::profile_qml_model::qml_check;
-
-const HANDLE: Handle = 77;
-
-/// Answers the base reads of an unknown action as the backend does.
-struct Backend;
-
-impl EditorBackend for Backend {
-    fn call(&self, handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
-        assert_eq!(handle, HANDLE);
-        assert_eq!(name, "base_get", "only base reads are expected");
-        Ok(match args[0].as_str().unwrap_or_default() {
-            "qmlPath" => json!("file:///qml/UnknownAction.qml"),
-            "note" => json!("This program has no 'future-thing' action."),
-            "name" => json!("Unknown Action"),
-            other => panic!("unexpected read of {other}"),
-        })
-    }
-}
 
 const QML: &str = r#"
 import QtQml
@@ -89,12 +73,18 @@ fn an_unknown_tags_editor_is_the_unknown_model() {
     }
     assert_eq!(app_shim::app_platform_name(), "offscreen");
 
-    host::install(std::sync::Arc::new(Backend));
-    let editor = models::new_editor("future-thing", HANDLE, 0);
+    // The editors' backend over a profile with an unknown action (`type="future-thing"`).
+    let (port, editors_backend) = open();
+    let (_, handle) = editors(&port, &editors_backend)
+        .into_iter()
+        .find(|(tag, _)| tag == "future-thing")
+        .expect("the unknown action has an editor");
+    backend::install(Arc::new(editors_backend));
+    let editor = models::new_editor("future-thing", handle, 0);
     assert_ne!(editor, 0, "an unknown tag has an editor model");
     let said = qml_check(QML, &[("model", editor)]);
     assert_eq!(
         said,
-        "Unknown Action | file:///qml/UnknownAction.qml | This program has no 'future-thing' action."
+        format!("Unknown Action | file:///qml:UnknownAction.qml | {NOTE}")
     );
 }

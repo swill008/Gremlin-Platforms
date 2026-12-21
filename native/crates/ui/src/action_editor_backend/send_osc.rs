@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Send OSC's own backend calls (`action_plugins/send_osc/model.py`): the action's fields
-//! as `_from_xml` reads them (`osc_state`), the targets of the OSC device file
-//! (`osc_targets`), why the action can't send (`osc_cant_send`) and writing what the
-//! editor's rule changed (`osc_write`). Nothing is sent: the targets and the can't-send
+//! Send OSC's own backend calls (`action_plugins/send_osc/model.py`), typed: the action's
+//! fields as `_from_xml` reads them ([`SendOscCalls::state`]), the targets of the OSC device
+//! file (`targets`), why the action can't send (`cant_send_text`) and writing what the
+//! editor's rule changed (`write`). Nothing is sent: the targets and the can't-send
 //! text come from [`OscWorld`].
 //!
 //! The two notices the editor follows while open (OSC Setup renaming a target, OSC output on
@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use serde_json::{json, Map, Value};
+use serde_json::Value;
 
 use gremlin_core::action_write::{read_float_or, read_string_or};
 use gremlin_core::osc_files::VALUE_TYPES;
@@ -20,10 +20,11 @@ use gremlin_core::py_repr::value_str;
 use gremlin_core::pyjson::{self, Style};
 
 use crate::action_editor_host::PyError;
+use crate::action_editors::send_osc::ValueRow;
 
 use super::fields::set_property;
 use super::rest_world::{action_of, py_float_of};
-use super::{gremlin_py_error, CallCx, RustEditorBackend, TagCalls};
+use super::{gremlin_py_error, CallCx, RustEditorBackend};
 
 /// One target of the OSC device file as the editor shows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -50,27 +51,70 @@ pub struct SendOscCalls {
     world: Arc<dyn OscWorld>,
 }
 
-/// Registers Send OSC's calls (`register_tag`).
+/// Registers Send OSC's calls with the backend (Python `register_tag`).
 pub fn register(backend: &RustEditorBackend, world: Arc<dyn OscWorld>) {
-    backend.register_tag("send-osc", Arc::new(SendOscCalls { world }));
+    backend.set_family(Arc::new(SendOscCalls { world }));
 }
 
-/// The action's data as Python holds it.
-struct Data {
-    target: String,
-    target_name: String,
-    address: String,
-    values: Vec<Value>,
-    input_min: f64,
-    input_max: f64,
+impl RustEditorBackend {
+    /// Send OSC's calls ([`register`]).
+    pub fn osc(&self) -> Result<Arc<SendOscCalls>, PyError> {
+        self.family()
+    }
+}
+
+/// The action's data as Python's `_from_xml` reads it (`osc_state`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct OscState {
+    pub target: String,
+    pub target_name: String,
+    pub address: String,
+    pub values: Vec<ValueRow>,
+    pub input_min: f64,
+    pub input_max: f64,
+}
+
+/// What an editor's rule changed (`osc_write`): each field given is assigned, in this order;
+/// a target goes through the data's own setter (which clears and refreshes the saved name),
+/// so a name is only taken when no target is given.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct OscChanges {
+    pub target: Option<String>,
+    pub target_name: Option<String>,
+    pub address: Option<String>,
+    pub values: Option<Vec<ValueRow>>,
+    pub input_min: Option<f64>,
+    pub input_max: Option<f64>,
+}
+
+impl OscChanges {
+    fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 fn unreadable(name: &str) -> PyError {
     gremlin_py_error("ProfileError", &format!("Property '{name}' can't be read"))
 }
 
-/// `clean_values`: each entry a dict, its source, value text and type made valid.
-fn clean_values(raw: &Value) -> Vec<Value> {
+/// `clean_values` of one entry: the source is `input` or `fixed`, the type one of the known
+/// types or `auto`.
+fn clean_row(source: &str, value: String, kind: &str) -> ValueRow {
+    let kind = if VALUE_TYPES.contains(&kind) {
+        kind
+    } else {
+        "auto"
+    };
+    ValueRow {
+        source: if source == "input" { "input" } else { "fixed" }.to_owned(),
+        value,
+        kind: kind.to_owned(),
+    }
+}
+
+/// `clean_values` of the stored list: each entry a dict, its source, value text and type
+/// made valid.
+fn clean_values(raw: &Value) -> Vec<ValueRow> {
     let truthy = |v: &Value| match v {
         Value::Null | Value::Bool(false) => false,
         Value::Number(n) => n.as_f64() != Some(0.0),
@@ -84,34 +128,24 @@ fn clean_values(raw: &Value) -> Vec<Value> {
         let Some(entry) = entry.as_object() else {
             continue;
         };
-        let source = if entry.get("source").and_then(Value::as_str) == Some("input") {
-            "input"
-        } else {
-            "fixed"
-        };
+        let source = entry
+            .get("source")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         let kind = match entry.get("type") {
             Some(v) if truthy(v) => value_str(v),
             _ => "auto".to_owned(),
-        };
-        let kind = if VALUE_TYPES.contains(&kind.as_str()) {
-            kind
-        } else {
-            "auto".to_owned()
         };
         let value = match entry.get("value") {
             None | Some(Value::Null) => String::new(),
             Some(v) => value_str(v),
         };
-        let mut item = Map::new();
-        item.insert("source".into(), json!(source));
-        item.insert("value".into(), json!(value));
-        item.insert("type".into(), json!(kind));
-        out.push(Value::Object(item));
+        out.push(clean_row(source, value, &kind));
     }
     out
 }
 
-fn read_data(action: &Element) -> Result<Data, PyError> {
+fn read_data(action: &Element) -> Result<OscState, PyError> {
     let target = read_string_or(action, "target", REPLY).ok_or_else(|| unreadable("target"))?;
     let target_name =
         read_string_or(action, "target-name", "").ok_or_else(|| unreadable("target-name"))?;
@@ -123,7 +157,7 @@ fn read_data(action: &Element) -> Result<Data, PyError> {
         read_float_or(action, "input-min", 0.0).ok_or_else(|| unreadable("input-min"))?;
     let input_max =
         read_float_or(action, "input-max", 1.0).ok_or_else(|| unreadable("input-max"))?;
-    Ok(Data {
+    Ok(OscState {
         target,
         target_name,
         address,
@@ -133,19 +167,30 @@ fn read_data(action: &Element) -> Result<Data, PyError> {
     })
 }
 
-fn write_data(action: &mut Element, d: &Data) {
+fn write_data(action: &mut Element, d: &OscState) {
     set_property(action, "target", "string", &d.target);
     set_property(action, "target-name", "string", &d.target_name);
     set_property(action, "address", "string", &d.address);
-    let values = pyjson::dumps(&Value::Array(d.values.clone()), &Style::DEFAULT);
+    let rows = Value::Array(d.values.iter().map(ValueRow::json).collect());
+    let values = pyjson::dumps(&rows, &Style::DEFAULT);
     set_property(action, "values", "string", &values);
     set_property(action, "input-min", "float", &py_float(d.input_min));
     set_property(action, "input-max", "float", &py_float(d.input_max));
 }
 
+/// A limit as Python's `float(...)` took it: a value with no JSON form (NaN, infinity)
+/// crossed as null and raised.
+fn finite(value: f64) -> Result<f64, PyError> {
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        py_float_of(&Value::Null)
+    }
+}
+
 impl SendOscCalls {
     /// `refresh_target_name`: the target's current name when its id is still a target.
-    fn refresh_target_name(d: &mut Data, targets: &[OscTarget]) {
+    fn refresh_target_name(d: &mut OscState, targets: &[OscTarget]) {
         if d.target == REPLY {
             return;
         }
@@ -157,86 +202,132 @@ impl SendOscCalls {
     }
 
     /// The assignments of `_write`, in Python's order; the error stops the rest.
-    fn apply(
-        d: &mut Data,
-        changed: &Map<String, Value>,
-        targets: &[OscTarget],
-    ) -> Result<(), PyError> {
-        if let Some(value) = changed.get("target") {
-            let value = value_str(value);
-            if value != d.target {
-                d.target = value;
+    fn apply(d: &mut OscState, changed: &OscChanges, targets: &[OscTarget]) -> Result<(), PyError> {
+        if let Some(value) = &changed.target {
+            if *value != d.target {
+                d.target = value.clone();
                 d.target_name = String::new();
                 Self::refresh_target_name(d, targets);
             }
-        } else if let Some(value) = changed.get("target_name") {
-            d.target_name = value_str(value);
+        } else if let Some(value) = &changed.target_name {
+            d.target_name = value.clone();
         }
-        if let Some(value) = changed.get("address") {
-            d.address = value_str(value);
+        if let Some(value) = &changed.address {
+            d.address = value.clone();
         }
-        if let Some(value) = changed.get("values") {
-            d.values = clean_values(value);
+        if let Some(rows) = &changed.values {
+            d.values = rows
+                .iter()
+                .map(|r| clean_row(&r.source, r.value.clone(), &r.kind))
+                .collect();
         }
-        if let Some(value) = changed.get("input_min") {
-            d.input_min = py_float_of(value)?;
+        if let Some(value) = changed.input_min {
+            d.input_min = finite(value)?;
         }
-        if let Some(value) = changed.get("input_max") {
-            d.input_max = py_float_of(value)?;
+        if let Some(value) = changed.input_max {
+            d.input_max = finite(value)?;
         }
         Ok(())
     }
+
+    /// `osc_state`: the action's fields as they are now.
+    pub fn state(&self, cx: &CallCx<'_>) -> Result<OscState, PyError> {
+        cx.with_action(|m, id| read_data(action_of(m, id)?))
+    }
+
+    /// `osc_targets`: the targets of the OSC device file, read now.
+    pub fn targets(&self) -> Vec<OscTarget> {
+        self.world.targets()
+    }
+
+    /// `osc_cant_send`: why the action can't send ("" when it can).
+    pub fn cant_send_text(&self, cx: &CallCx<'_>) -> Result<String, PyError> {
+        cx.with_action(|m, id| {
+            let d = read_data(action_of(m, id)?)?;
+            Ok((d.target, d.target_name))
+        })
+        .map(|(target, name)| self.world.cant_send_text(&target, &name))
+    }
+
+    /// `osc_write`: what a rule changed, into the action's data (any change given is an
+    /// edit, as Python's assignments were).
+    pub fn write(&self, cx: &CallCx<'_>, changed: &OscChanges) -> Result<(), PyError> {
+        // The device file is read before the profile is (the world never calls the port).
+        let targets = if changed.target.is_some() {
+            self.world.targets()
+        } else {
+            Vec::new()
+        };
+        cx.with_action(|m, id| {
+            let mut d = read_data(action_of(m, id)?)?;
+            let result = Self::apply(&mut d, changed, &targets);
+            if !changed.is_empty() {
+                m.edit_action(id, |a| write_data(a, &d));
+            }
+            result
+        })
+    }
 }
 
-impl TagCalls for SendOscCalls {
-    fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
-        Some(match name {
-            "osc_state" => cx.with_action(|m, id| {
-                let d = read_data(action_of(m, id)?)?;
-                Ok(json!({
-                    "target": d.target,
-                    "target_name": d.target_name,
-                    "address": d.address,
-                    "values": d.values,
-                    "input_min": d.input_min,
-                    "input_max": d.input_max,
-                }))
-            }),
-            "osc_targets" => Ok(Value::Array(
-                self.world
+/// This family's typed calls as golden steps (`tests::golden_call`): the recorded name's
+/// typed call with its answer in the recorded JSON shape; None for a name it doesn't answer.
+/// A recorded `osc_write` holds Python's values; the typed call takes them as the editor
+/// sends them (a limit that is no number raises in the reading, as `float()` did).
+#[cfg(test)]
+pub(crate) fn golden(
+    backend: &super::RustEditorBackend,
+    handle: crate::action_editor_host::Handle,
+    name: &str,
+    args: &[serde_json::Value],
+) -> Option<Result<serde_json::Value, crate::action_editor_host::PyError>> {
+    use serde_json::json;
+    let answer = |f: &dyn Fn(&CallCx<'_>) -> Result<Value, PyError>| {
+        backend
+            .on_editor(handle, f)
+            .map(|answer| answer.unwrap_or(Value::Null))
+    };
+    Some(match name {
+        "osc_state" => answer(&|cx| {
+            let d = cx.backend.osc()?.state(cx)?;
+            Ok(json!({
+                "target": d.target,
+                "target_name": d.target_name,
+                "address": d.address,
+                "values": d.values.iter().map(ValueRow::json).collect::<Vec<_>>(),
+                "input_min": d.input_min,
+                "input_max": d.input_max,
+            }))
+        }),
+        "osc_targets" => answer(&|cx| {
+            Ok(Value::Array(
+                cx.backend
+                    .osc()?
                     .targets()
                     .iter()
                     .map(|t| json!({"id": t.id, "name": t.name, "host": t.host, "port": t.port}))
                     .collect(),
-            )),
-            "osc_cant_send" => cx
-                .with_action(|m, id| {
-                    let d = read_data(action_of(m, id)?)?;
-                    Ok((d.target, d.target_name))
-                })
-                .map(|(target, name)| json!(self.world.cant_send_text(&target, &name))),
-            "osc_write" => {
-                let changed = args
-                    .first()
-                    .and_then(Value::as_object)
-                    .cloned()
-                    .unwrap_or_default();
-                // The device file is read before the profile is (the world never calls the port).
-                let targets = if changed.contains_key("target") {
-                    self.world.targets()
-                } else {
-                    Vec::new()
-                };
-                cx.with_action(|m, id| {
-                    let mut d = read_data(action_of(m, id)?)?;
-                    let result = Self::apply(&mut d, &changed, &targets);
-                    if !changed.is_empty() {
-                        m.edit_action(id, |a| write_data(a, &d));
-                    }
-                    result.map(|()| Value::Null)
-                })
-            }
-            _ => return None,
-        })
-    }
+            ))
+        }),
+        "osc_cant_send" => answer(&|cx| Ok(json!(cx.backend.osc()?.cant_send_text(cx)?))),
+        "osc_write" => answer(&|cx| {
+            let given = args
+                .first()
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            let text = |key: &str| given.get(key).map(value_str);
+            let float = |key: &str| given.get(key).map(py_float_of).transpose();
+            let changed = OscChanges {
+                target: text("target"),
+                target_name: text("target_name"),
+                address: text("address"),
+                values: given.get("values").map(clean_values),
+                input_min: float("input_min")?,
+                input_max: float("input_max")?,
+            };
+            cx.backend.osc()?.write(cx, &changed)?;
+            Ok(Value::Null)
+        }),
+        _ => return None,
+    })
 }

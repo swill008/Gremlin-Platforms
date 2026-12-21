@@ -6,16 +6,16 @@
 //! holds no root action, so the shared calls that read the binding answer as the stand-in
 //! did and the curve's own calls (`rc_state`, `rc_write`, `rc_connect_feed`) work on the
 //! window's data. Here the data is held by the backend (`open_detached`), the window's
-//! backend reads it back (`detached_data`), and `EditorBackend::call` answers the editor's
-//! calls from it. Held to `testdata/detached.json`, written by
+//! backend reads it back (`detached_data`), and the shared calls (`base_calls`) and the
+//! curve's typed calls (`RustEditorBackend::curve_editor_state`, ...) answer from it. Held to
+//! `testdata/detached.json`, written by
 //! `test/golden_files/make_editor_backend_detached_expected.py` from today's Python.
 
 use serde_json::{json, Value};
 
-use gremlin_core::event::InputType;
-
-use super::response_curve::{curve_state, fill};
-use super::{key_error, lock, py_error, RustEditorBackend, NOTICE_CALLS};
+use super::base_calls::{BaseProp, BaseState};
+use super::response_curve::{curve_state, fill, RcState};
+use super::{key_error, lock, py_error, RustEditorBackend};
 use crate::action_editor_host::{Handle, PyError};
 use crate::action_editors::curve::{Curve, Kind};
 use crate::action_editors::curve_json::rc_num;
@@ -24,7 +24,7 @@ use crate::action_editors::curve_json::rc_num;
 const ACTIVATION_NAMES: [&str; 5] = ["Both", "Press", "Release", "Deactivated", "Disallowed"];
 
 /// What the stand-in binding (`_DetachedBinding`) lacks, as Python's `AttributeError`s said.
-fn no_attribute(name: &str) -> PyError {
+pub(super) fn no_attribute(name: &str) -> PyError {
     py_error(
         "AttributeError",
         format!("'_DetachedBinding' object has no attribute '{name}'"),
@@ -61,21 +61,21 @@ impl Detached {
     }
 
     /// `_rc_state`: the data for the editor, null when it is as the editor last saw it.
-    fn rc_state(&mut self) -> Value {
+    fn rc_state(&mut self) -> Option<RcState> {
         let now = self.snapshot();
         if self.snap.as_ref() == Some(&now) {
-            return Value::Null;
+            return None;
         }
         let new_object = self
             .snap
             .as_ref()
             .is_none_or(|seen| seen.generation != now.generation);
         self.snap = Some(now);
-        json!({
-            "curve": curve_state(&self.curve, true),
-            "deadzone": self.deadzone,
-            "new_object": new_object,
-            "detached": true,
+        Some(RcState {
+            curve: curve_state(&self.curve, true),
+            deadzone: self.deadzone,
+            new_object,
+            detached: true,
         })
     }
 
@@ -169,98 +169,132 @@ impl RustEditorBackend {
         lock(&self.detached).get(&handle).map(|d| d.id.clone())
     }
 
-    /// The editor's call when `handle` is a detached one (None: it is not).
-    pub(super) fn detached_call(
+    /// Whether `handle` is a detached editor's.
+    pub(super) fn is_detached(&self, handle: Handle) -> bool {
+        lock(&self.detached).contains_key(&handle)
+    }
+
+    /// A detached editor's `rc_state` (None: `handle` is not a detached one).
+    pub(super) fn detached_rc_state(&self, handle: Handle) -> Option<Option<RcState>> {
+        lock(&self.detached)
+            .get_mut(&handle)
+            .map(Detached::rc_state)
+    }
+
+    /// A detached editor's `rc_write` (None: `handle` is not a detached one).
+    pub(super) fn detached_rc_write(
         &self,
         handle: Handle,
-        name: &str,
-        args: &[Value],
-    ) -> Option<Result<Value, PyError>> {
-        if !lock(&self.detached).contains_key(&handle) {
-            return None;
-        }
-        // No lock is held across the world or the port.
-        if NOTICE_CALLS.contains(&name) {
-            return Some(self.notice_call(name, args));
-        }
-        let mut all = lock(&self.detached);
-        let data = all.get_mut(&handle)?;
-        Some(match name {
-            "base_state" => Ok(json!([
-                data.activation,
-                data.label,
-                false,
-                0,
-                no_attribute("root_action").text,
-                true
-            ])),
-            "base_get" => {
-                let property = args.first().and_then(Value::as_str).unwrap_or_default();
-                let id = data.id.clone();
-                drop(all);
-                self.detached_get(&id, property)
-            }
-            "set_label" => {
-                data.label = args
-                    .first()
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_owned();
-                Ok(Value::Null)
-            }
-            "set_activation" => {
-                let wanted = args.first().and_then(Value::as_str).unwrap_or_default();
-                match ACTIVATION_NAMES.iter().find(|n| **n == wanted) {
-                    Some(found) => {
-                        data.activation = found;
-                        Ok(Value::Null)
-                    }
-                    None => Err(key_error(wanted)),
-                }
-            }
-            "shared_with" => Err(no_attribute("input_item_binding")),
-            "compatible_inputs" => {
-                drop(all);
-                let actions: Vec<Value> = self
-                    .world
-                    .actions_for(InputType::JoystickAxis)
-                    .into_iter()
-                    .map(|(name, tag)| json!([name, tag]))
-                    .collect();
-                Ok(json!([self.world.action_priorities(), actions]))
-            }
-            "rc_state" => Ok(data.rc_state()),
-            "rc_write" => match args.first() {
-                Some(state) => data
-                    .rc_write(state, args.get(1).and_then(Value::as_bool).unwrap_or(false))
-                    .map(|()| Value::Null),
-                None => Err(py_error("TypeError", "argument 0 must be a state")),
-            },
-            // The live dot's feed is the attached editor's: a detached one has none.
-            "rc_connect_feed" => Ok(Value::Null),
-            other => Err(key_error(other)),
+        state: &Value,
+        replace: bool,
+    ) -> Option<Result<(), PyError>> {
+        lock(&self.detached)
+            .get_mut(&handle)
+            .map(|data| data.rc_write(state, replace))
+    }
+
+    /// `_base_state` of a detached editor (None: `handle` is not a detached one).
+    pub(super) fn detached_base_state(&self, handle: Handle) -> Option<BaseState> {
+        let all = lock(&self.detached);
+        let data = all.get(&handle)?;
+        Some(BaseState {
+            activation: data.activation,
+            label: data.label.clone(),
+            is_root: false,
+            enumeration_index: 0,
+            root_error: Some(no_attribute("root_action").text),
+            detached: true,
         })
     }
 
-    /// `_base_get` of a detached editor.
-    fn detached_get(&self, id: &str, property: &str) -> Result<Value, PyError> {
-        Ok(match property {
-            "inputType" => json!(2),
-            "name" => json!(super::display_name("response-curve")),
-            "qmlPath" => {
-                let file =
-                    super::qml_file("response-curve").ok_or_else(|| key_error("response-curve"))?;
-                json!(format!("file:///{}", self.world.plugin_file(file)))
+    /// `actionLabel = value` of a detached editor; false when `handle` is not a detached one.
+    pub(super) fn detached_set_label(&self, handle: Handle, value: &str) -> bool {
+        match lock(&self.detached).get_mut(&handle) {
+            Some(data) => {
+                data.label = value.to_owned();
+                true
             }
-            "icon" => json!(super::icon("response-curve")),
-            "userFeedback" => json!([]),
-            "isValid" => json!(true),
-            "id" => json!(id),
-            "sequenceIndex" => json!(0),
-            "rootActionId" => return Err(no_attribute("root_action")),
-            "lastInContainer" => return Err(no_attribute("is_last_action_in_container")),
-            "actionBehavior" => json!("axis"),
-            other => return Err(key_error(other)),
+            None => false,
+        }
+    }
+
+    /// The activation of a detached editor by its name (None: `handle` is not a detached
+    /// one).
+    pub(super) fn detached_set_activation(
+        &self,
+        handle: Handle,
+        wanted: &str,
+    ) -> Option<Result<(), PyError>> {
+        let mut all = lock(&self.detached);
+        let data = all.get_mut(&handle)?;
+        Some(match ACTIVATION_NAMES.iter().find(|n| **n == wanted) {
+            Some(found) => {
+                data.activation = found;
+                Ok(())
+            }
+            None => Err(key_error(wanted)),
         })
     }
+
+    /// `_base_get` of a detached editor (None: `handle` is not a detached one).
+    pub(super) fn detached_base_get(
+        &self,
+        handle: Handle,
+        prop: BaseProp,
+    ) -> Option<Result<Value, PyError>> {
+        let id = lock(&self.detached).get(&handle)?.id.clone();
+        Some(Ok(match prop {
+            BaseProp::InputType => json!(2),
+            BaseProp::Name => json!(super::display_name("response-curve")),
+            BaseProp::QmlPath => match super::qml_file("response-curve") {
+                Some(file) => json!(format!("file:///{}", self.world.plugin_file(file))),
+                None => return Some(Err(key_error("response-curve"))),
+            },
+            BaseProp::Icon => json!(super::icon("response-curve")),
+            BaseProp::UserFeedback => json!([]),
+            BaseProp::IsValid => json!(true),
+            BaseProp::Id => json!(id),
+            BaseProp::SequenceIndex => json!(0),
+            BaseProp::RootActionId => return Some(Err(no_attribute("root_action"))),
+            BaseProp::LastInContainer => {
+                return Some(Err(no_attribute("is_last_action_in_container")))
+            }
+            BaseProp::ActionBehavior => json!("axis"),
+            BaseProp::Note => return Some(Err(key_error("note"))),
+        }))
+    }
+}
+
+/// This family's typed calls as golden steps (`tests::golden_call`): a detached editor's
+/// curve calls (it has no record, so the handle is looked up here), their answers in the
+/// recorded JSON shape; None for another handle or name (the shared calls).
+#[cfg(test)]
+pub(crate) fn golden(
+    backend: &RustEditorBackend,
+    handle: Handle,
+    name: &str,
+    args: &[Value],
+) -> Option<Result<Value, PyError>> {
+    if !backend.is_detached(handle) {
+        return None;
+    }
+    Some(match name {
+        "rc_state" => backend
+            .curve_editor_state(handle)
+            .map(super::response_curve::rc_state_json),
+        "rc_write" => match args.first() {
+            Some(state) => backend
+                .curve_editor_write(
+                    handle,
+                    state,
+                    args.get(1).and_then(Value::as_bool).unwrap_or(false),
+                )
+                .map(|()| Value::Null),
+            None => Err(py_error("TypeError", "argument 0 must be a state")),
+        },
+        "rc_connect_feed" => backend
+            .curve_editor_connect_feed(handle)
+            .map(|()| Value::Null),
+        _ => return None,
+    })
 }

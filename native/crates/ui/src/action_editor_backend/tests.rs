@@ -189,6 +189,325 @@ fn props(model: &ProfileModel, id: &str) -> Value {
     Value::Object(out)
 }
 
+/// One recorded call of a golden file over the typed backend: each name Python's backend
+/// answered is the typed method that does its job now, its answer in the recorded JSON shape
+/// (`claude/plans/action-editor-typed-calls.md`); a name not moved yet is the string-named
+/// call.
+pub(crate) fn golden_call(
+    backend: &RustEditorBackend,
+    handle: Handle,
+    name: &str,
+    args: Vec<Value>,
+) -> Result<Value, PyError> {
+    match name {
+        "actionsDroppedBy" => on(backend, handle, |cx| {
+            hat_actions_dropped_by(cx, arg_i64(&args, 0)?).map(Value::from)
+        }),
+        "setButtonCount" => on(backend, handle, |cx| {
+            hat_set_button_count(cx, arg_i64(&args, 0)?).map(Value::from)
+        }),
+        "buttonNames" => on(backend, handle, |_| {
+            let events = args
+                .first()
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            mouse_button_names(&events).map(|names| json!(names))
+        }),
+        "keep_sound" => on(backend, handle, |cx| {
+            Ok(match play_sound::keep_sound(cx, arg_str(&args, 0)?) {
+                Ok(path) => json!({ "path": path }),
+                Err(error) => json!({ "error": error }),
+            })
+        }),
+        "base_state" => base(backend.base_state(handle).map(|state| {
+            state.map(|s| {
+                json!([
+                    s.activation,
+                    s.label,
+                    s.is_root,
+                    s.enumeration_index,
+                    s.root_error,
+                    s.detached
+                ])
+            })
+        })),
+        "base_get" => {
+            let property = args.first().and_then(Value::as_str).unwrap_or_default();
+            match base_prop(property) {
+                Some(prop) => base(backend.base_get(handle, prop)),
+                None => Err(key_error(property)),
+            }
+        }
+        "shared_with" => base(backend.shared_with(handle).map(|users| {
+            users.map(|users| {
+                Value::Array(
+                    users
+                        .into_iter()
+                        .map(|(device, control, mode)| json!([device, control, mode]))
+                        .collect(),
+                )
+            })
+        })),
+        "compatible_inputs" => base(backend.compatible_inputs(handle).map(|facts| {
+            facts.map(|(priorities, actions)| {
+                let actions: Vec<Value> = actions
+                    .into_iter()
+                    .map(|(name, tag)| json!([name, tag]))
+                    .collect();
+                json!([priorities, actions])
+            })
+        })),
+        "set_label" => {
+            let value = arg_str(&args, 0)?;
+            base(backend.set_label(handle, value).map(|_| None))
+        }
+        "set_activation" => {
+            let name = arg_str(&args, 0)?;
+            base(backend.set_activation(handle, name).map(|_| None))
+        }
+        "library_create" => {
+            let name = arg_str(&args, 0)?;
+            base(backend.library_create(handle, name).map(|made| {
+                made.map(|made| {
+                    let mut out = serde_json::Map::new();
+                    out.insert("behavior".into(), json!(made.behavior));
+                    if let Some(created) = made.created {
+                        out.insert("id".into(), json!(created.id));
+                        out.insert("start_new".into(), json!(created.start_new));
+                    }
+                    Value::Object(out)
+                })
+            }))
+        }
+        "simple_state" => {
+            let wanted: Vec<String> = args
+                .first()
+                .and_then(Value::as_array)
+                .map(|l| {
+                    l.iter()
+                        .filter_map(|v| v.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default();
+            base(backend.simple_state(handle, &wanted).map(|state| {
+                state.map(|s| {
+                    json!({
+                        "fields": s.fields,
+                        "first_mode": s.first_mode,
+                        "enumeration_index": s.enumeration_index,
+                    })
+                })
+            }))
+        }
+        "simple_write" => {
+            let values = args
+                .first()
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            base(backend.simple_write(handle, &values).map(|_| None))
+        }
+        "can_move" => {
+            let container = args.get(2).and_then(Value::as_str);
+            let (source, target) = (arg_i64(&args, 0)?, arg_i64(&args, 1)?);
+            base(
+                backend
+                    .can_move(handle, source, target, container)
+                    .map(|v| v.map(Value::from)),
+            )
+        }
+        "get_actions" => {
+            let selector = arg_str(&args, 0)?;
+            base(
+                backend
+                    .get_actions(handle, selector)
+                    .map(|v| v.map(|addresses| json!(addresses))),
+            )
+        }
+        "actions_changed" => {
+            backend.actions_changed(handle);
+            Ok(json!(true))
+        }
+        "note_edit" => backend.note_edit(handle).map(|()| Value::Null),
+        "trace" => {
+            backend.trace(handle, arg_str(&args, 0)?, arg_str(&args, 1)?);
+            Ok(Value::Null)
+        }
+        "trace_on" => Ok(json!(backend.trace_on(handle))),
+        "item_changed" => {
+            backend.item_changed(handle, arg_i64(&args, 0)?);
+            Ok(json!(true))
+        }
+        "program" => backend
+            .program_notice(handle, arg_str(&args, 0)?)
+            .map(|()| json!(true)),
+        "later" => {
+            backend.later(handle, arg_str(&args, 0)?, arg_i64(&args, 1)?);
+            Ok(Value::Null)
+        }
+        "xboxTarget" => on(backend, handle, |cx| {
+            Ok(json!(cx.backend.xbox()?.target(cx)?))
+        }),
+        "xboxTargetKind" => on(backend, handle, |cx| {
+            Ok(json!(cx.backend.xbox()?.target_kind(cx)?))
+        }),
+        "targetChoices" => on(backend, handle, |cx| {
+            let items = cx.backend.xbox()?.target_choices(cx)?;
+            Ok(Value::Array(
+                items
+                    .into_iter()
+                    .map(|(value, label)| json!({"value": value, "label": label}))
+                    .collect(),
+            ))
+        }),
+        "setXboxTarget" => on(backend, handle, |cx| {
+            let text = args.first().and_then(Value::as_str).unwrap_or_default();
+            Ok(match cx.backend.xbox()?.set_target(cx, text)? {
+                Some(row) => json!({ "item": row }),
+                None => Value::Null,
+            })
+        }),
+        "padChoices" => on(backend, handle, |cx| {
+            let items = cx.backend.xbox()?.pad_choices(cx)?;
+            Ok(Value::Array(
+                items
+                    .into_iter()
+                    .map(|(value, label)| json!({"value": value, "label": label}))
+                    .collect(),
+            ))
+        }),
+        "cantSendText" => on(backend, handle, |cx| {
+            Ok(json!(cx.backend.xbox()?.cant_send_text(cx)?))
+        }),
+        "padLabel" => on(backend, handle, |cx| {
+            Ok(json!(cx.backend.xbox()?.pad_label(cx)?))
+        }),
+        _ => {
+            for golden in FAMILY_GOLDEN {
+                if let Some(answer) = golden(backend, handle, name, &args) {
+                    return answer;
+                }
+            }
+            rule_line(backend, handle, name, &args)
+        }
+    }
+}
+
+/// A recorded line of a rule (`Effect::Backend`) the families' own `golden` didn't take: the
+/// switch lines of the axis pairs, else the base rules' lines; any other name was Python's
+/// `KeyError`.
+fn rule_line(
+    backend: &RustEditorBackend,
+    handle: Handle,
+    name: &str,
+    args: &[Value],
+) -> Result<Value, PyError> {
+    let arg = args.first().and_then(Value::as_str).unwrap_or_default();
+    let tag = backend.record(handle).map(|r| r.tag).unwrap_or_default();
+    let axis_pair = tag == "merge-axis" || tag == "dual-axis-deadzone";
+    match name {
+        "binding.rootActionChanged" => {
+            backend.root_action_changed(handle);
+            Ok(json!(true))
+        }
+        "library.used_elsewhere"
+        | "library.get_action"
+        | "library.adopt"
+        | "binding.append_action"
+        | "binding.remove_action"
+            if axis_pair =>
+        {
+            on(backend, handle, |cx| {
+                cx.backend
+                    .axis_pair()?
+                    .of(cx)?
+                    .rule_line(cx, name, arg)
+                    .map(|()| Value::Null)
+            })
+        }
+        "library.create" | "binding.can_move_action" => Ok(Value::Null),
+        "action.start_new" => base(backend.start_new_action(handle).map(|_| None)),
+        "data.insert_action" => {
+            let selector = arg.split_once(',').map_or("", |(_, s)| s);
+            base(backend.insert_pending(handle, selector).map(|_| None))
+        }
+        "binding.sync_data" => base(backend.sync_binding(handle).map(|_| None)),
+        "library.release" => base(backend.release_dropped(handle).map(|_| None)),
+        "binding.move_action" => {
+            let mut parts = arg.splitn(3, ',');
+            let source: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
+            let target: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
+            let container = parts.next().filter(|c| *c != "None");
+            base(
+                backend
+                    .move_action(handle, source, target, container)
+                    .map(|_| None),
+            )
+        }
+        "binding.remove_action" => match arg.parse::<i64>() {
+            Ok(index) => base(backend.remove_action(handle, index).map(|_| None)),
+            Err(_) => Err(py_error("ValueError", "invalid literal for int()")),
+        },
+        other => Err(key_error(other)),
+    }
+}
+
+/// A family's golden steps (each family module's `golden`).
+type FamilyGolden =
+    fn(&RustEditorBackend, Handle, &str, &[Value]) -> Option<Result<Value, PyError>>;
+
+/// The families whose recorded names are typed calls in their own module.
+const FAMILY_GOLDEN: [FamilyGolden; 9] = [
+    macro_tag::golden,
+    map_to_logical_device::golden,
+    map_to_keyboard::golden,
+    send_osc::golden,
+    reference::golden,
+    axis_pair::golden,
+    merge_axis::golden,
+    response_curve::golden,
+    detached::golden,
+];
+
+/// A base call's answer as a golden step: an editor whose binding is gone answers null.
+fn base(answer: Result<Option<Value>, PyError>) -> Result<Value, PyError> {
+    answer.map(|v| v.unwrap_or(Value::Null))
+}
+
+/// The base property of a recorded `base_get` (QML's name).
+fn base_prop(name: &str) -> Option<base_calls::BaseProp> {
+    use base_calls::BaseProp as P;
+    [
+        P::InputType,
+        P::Name,
+        P::QmlPath,
+        P::Icon,
+        P::Note,
+        P::UserFeedback,
+        P::IsValid,
+        P::Id,
+        P::SequenceIndex,
+        P::RootActionId,
+        P::LastInContainer,
+        P::ActionBehavior,
+    ]
+    .into_iter()
+    .find(|p| p.qml_name() == name)
+}
+
+/// A typed call of the editor `handle` as a golden step: an editor whose binding is gone
+/// answers null, as the string-named call did.
+fn on(
+    backend: &RustEditorBackend,
+    handle: Handle,
+    f: impl FnOnce(&CallCx<'_>) -> Result<Value, PyError>,
+) -> Result<Value, PyError> {
+    backend
+        .on_editor(handle, f)
+        .map(|answer| answer.unwrap_or(Value::Null))
+}
+
 /// Replays a family's golden file; the number of calls compared.
 pub(crate) fn replay(golden: &str, setup: impl Fn(&RustEditorBackend)) -> usize {
     replay_with(golden, setup, |_, _| {})
@@ -251,7 +570,7 @@ pub(crate) fn replay_with(
             let args = step["args"].as_array().unwrap().clone();
             before(handle, step);
             let edits_before = with_open(&*port, |m| m.edit_count()).unwrap();
-            let got = backend.call(handle, name, args);
+            let got = golden_call(&backend, handle, name, args);
             if let Some(want) = step.get("edits").and_then(Value::as_u64) {
                 let now = with_open(&*port, |m| m.edit_count()).unwrap();
                 assert_eq!(now - edits_before, want, "{what}: edits");
@@ -340,7 +659,12 @@ fn a_detached_response_curve_editor_answers_as_python() {
             if name == "trace_on" {
                 *world.trace_on.lock().unwrap() = step["answer"] == Value::Bool(true);
             }
-            let got = backend.call(handle, name, step["args"].as_array().unwrap().clone());
+            let got = golden_call(
+                &backend,
+                handle,
+                name,
+                step["args"].as_array().unwrap().clone(),
+            );
             match (&got, step.get("answer"), step.get("error")) {
                 (Ok(v), Some(want), None) => assert_eq!(v, want, "{what}"),
                 (Err(e), None, Some(want)) => assert_eq!(&e.to_string(), want, "{what}"),
@@ -438,24 +762,30 @@ fn an_editor_whose_panes_draft_is_gone_is_read_without_an_error() {
     let handle = backend
         .open_editor(&at, node, ENUMERATION_INDEX)
         .expect("the editor");
+    let xbox = backend.xbox().unwrap();
     assert!(backend
-        .call(handle, "xboxTarget", vec![])
+        .on_editor(handle, |cx| xbox.target(cx))
         .unwrap()
-        .is_string());
+        .is_some());
     assert!(backend
-        .call(handle, "xboxTargetKind", vec![])
+        .on_editor(handle, |cx| xbox.target_kind(cx))
         .unwrap()
-        .is_string());
+        .is_some());
     with_open(&*port, |m| m.discard(Some(draft)));
     assert_eq!(
-        backend.call(handle, "xboxTarget", vec![]).unwrap(),
-        Value::Null
+        backend.on_editor(handle, |cx| xbox.target(cx)).unwrap(),
+        None
     );
     assert_eq!(
-        backend.call(handle, "padChoices", vec![]).unwrap(),
-        Value::Null
+        backend
+            .on_editor(handle, |cx| xbox.pad_choices(cx))
+            .unwrap(),
+        None
     );
-    assert!(backend.call(handle, "id", vec![]).unwrap().is_null());
+    assert_eq!(
+        backend.base_get(handle, base_calls::BaseProp::Id).unwrap(),
+        None
+    );
 }
 
 /// FC-ACTIONS F5 (full check 2026-12-14; the user's log on the OSC page, Button 1 -
@@ -486,24 +816,17 @@ fn a_later_notice_from_an_editor_its_own_redraw_closed_goes_out_without_an_error
     let handle = backend
         .open_editor(&at, 0, ENUMERATION_INDEX)
         .expect("the root's editor");
-    backend
-        .call(handle, "binding.sync_data", vec![])
-        .expect("sync_data");
+    backend.sync_binding(handle).expect("sync_data");
     // What the app's redraw does to the editors of that binding.
     backend.close_editor(handle);
     port.take();
-    let got = backend.call(
-        handle,
-        "later",
-        vec![json!("inputItemChanged"), json!(ENUMERATION_INDEX)],
-    );
-    assert_eq!(got, Ok(Value::Null));
+    backend.later(handle, "inputItemChanged", ENUMERATION_INDEX);
     assert_eq!(
         port.take(),
         vec![format!("later:inputItemChanged[{ENUMERATION_INDEX}]")]
     );
     // A call that reads the record still finds none.
-    assert!(backend.call(handle, "base_state", vec![]).is_err());
+    assert!(backend.base_state(handle).is_err());
 }
 
 /// GC-ACTIONS-3-2 (53, second part): pressing "+" in Merge Axis (and picking another
@@ -532,10 +855,10 @@ fn the_switch_s_last_line_after_its_own_redraw_answers_without_an_error() {
         .open_editor(&at, 0, ENUMERATION_INDEX)
         .expect("the root's editor");
     backend.close_editor(handle);
-    assert_eq!(
-        backend.call(handle, "binding.rootActionChanged", vec![]),
-        Ok(json!(true))
-    );
+    // The switch's last line answers without an error and sends nothing.
+    port.take();
+    backend.root_action_changed(handle);
+    assert!(port.take().is_empty());
     // Any other call that reads the record still finds none.
-    assert!(backend.call(handle, "ap_new_instance", vec![]).is_err());
+    assert!(backend.base_state(handle).is_err());
 }

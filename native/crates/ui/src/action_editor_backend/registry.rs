@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Every action type's own editor calls, registered in one place (ACT-INSTALL): the 10
-//! families (`register_tag` of each) over the worlds the program supplies. Python registered
+//! families (each one's `register`) over the worlds the program supplies. Python registered
 //! them where each action's model module was imported (`action_plugins/*/model.py`); the
 //! tags with no calls of their own (the table-driven editors) are answered by `fields`.
 
@@ -37,7 +37,7 @@ pub struct Registered {
     pub macro_tag: Arc<MacroTag>,
 }
 
-/// The tags registered here, sorted.
+/// The action types with calls of their own (a family each), sorted.
 pub const TAGS: [&str; 10] = [
     "condition",
     "dual-axis-deadzone",
@@ -53,10 +53,8 @@ pub const TAGS: [&str; 10] = [
 
 /// Registers every family's calls with the backend.
 pub fn register_all(backend: &RustEditorBackend, worlds: FamilyWorlds) -> Registered {
-    let condition = Arc::new(ConditionCalls::new(worlds.condition));
-    backend.register_tag("condition", condition.clone());
-    let macro_tag = Arc::new(MacroTag::new(worlds.macro_world));
-    backend.register_tag("macro", macro_tag.clone());
+    let condition = super::condition::register(backend, worlds.condition);
+    let macro_tag = super::macro_tag::register(backend, worlds.macro_world);
     map_to_keyboard::register(backend, worlds.layout);
     map_to_logical_device::register(backend, Arc::clone(&worlds.ids));
     map_to_xbox::register(backend, worlds.xbox);

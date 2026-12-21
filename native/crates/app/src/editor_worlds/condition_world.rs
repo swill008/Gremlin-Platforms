@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Condition editor's world (Python `action_plugins/condition/model.py` `_env`, the
-//! `cond_env` hook): what the conditions read from the program (the Logical Device, OSC's
+//! `cond_env` hook), typed: what the conditions read from the program (the Logical Device, OSC's
 //! rows, the sticks, the output module, the key names, the Options > Input names), and the Qt
 //! objects of the editors (identifiers, the editor's `followNames`).
 
 use std::sync::Arc;
 
-use serde_json::{json, Value};
+use serde_json::json;
 
 use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
 use gremlin_core::health;
@@ -17,9 +17,11 @@ use gremlin_core::logical_rows::Ref;
 use gremlin_core::osc_device::OscDevice;
 use gremlin_core::profile_model::VjoyInput;
 use gremlin_core::references::{self as refs, IdKey};
-use gremlin_ui::action_editor_backend::condition::ConditionEnv;
+use gremlin_ui::action_editor_backend::condition::{
+    input_type_of, it_of, ConditionEnv, It, OscRow, Resolved,
+};
+use gremlin_ui::action_editor_backend::gremlin_py_error;
 use gremlin_ui::action_editor_backend::rest_world::IdFields;
-use gremlin_ui::action_editor_backend::{gremlin_py_error, py_error};
 use gremlin_ui::action_editor_host::PyError;
 
 use super::objects::EditorObjects;
@@ -70,177 +72,149 @@ impl AppConditionEnv {
     }
 }
 
-/// `_it(kind)`: an input type by its name.
-fn kind_arg(args: &[Value], at: usize) -> Result<Option<InputType>, PyError> {
-    match args.get(at) {
-        Some(Value::String(name)) => InputType::from_name(name)
-            .map(Some)
-            .map_err(|e| gremlin_py_error("GremlinError", &e.to_string())),
-        Some(Value::Null) | None => Ok(None),
-        Some(_) => Err(py_error("TypeError", "an input type is a text")),
-    }
-}
-
-fn text_arg(args: &[Value], at: usize) -> Result<&str, PyError> {
-    args.get(at)
-        .and_then(Value::as_str)
-        .ok_or_else(|| py_error("TypeError", format!("argument {at} is not a text")))
-}
-
-fn number_arg(args: &[Value], at: usize) -> Result<i64, PyError> {
-    args.get(at)
-        .and_then(Value::as_i64)
-        .ok_or_else(|| py_error("TypeError", format!("argument {at} is not a number")))
-}
-
-/// `_pair(ident)`: `[type text, number]`, null for none.
-fn pair(ident: Option<(InputType, i64)>) -> Value {
-    ident.map_or(Value::Null, |(kind, id)| json!([kind.name(), id]))
-}
-
-fn string_or_null(text: Option<String>) -> Value {
-    text.map_or(Value::Null, Value::String)
+/// `_pair(ident)`: a control as the rules name it.
+fn pair(ident: Option<(InputType, i64)>) -> Option<(It, i64)> {
+    ident.map(|(kind, id)| (it_of(kind), id))
 }
 
 impl ConditionEnv for AppConditionEnv {
-    fn ask(&self, name: &str, args: &[Value]) -> Result<Value, PyError> {
-        let src = &self.src;
-        Ok(match name {
-            "logical_controls" => Value::Array(
-                src.logical
-                    .inputs_of_type(&[])
-                    .into_iter()
-                    .map(|row| json!([row.kind.name(), row.id]))
-                    .collect(),
-            ),
-            "logical_resolve" => {
-                let uid = args
-                    .first()
-                    .and_then(Value::as_str)
-                    .filter(|u| !u.is_empty());
-                let kind = kind_arg(args, 1)?;
-                let number = args.get(2).and_then(Value::as_i64);
-                let (ident, found) = src.logical.resolve_reference(uid, kind, number);
-                json!([pair(ident.map(|i| (i.kind, i.id))), string_or_null(found)])
-            }
-            "logical_label" => {
-                let (Some(kind), Some(number)) =
-                    (kind_arg(args, 0)?, args.get(1).and_then(Value::as_i64))
-                else {
-                    return Ok(Value::Null);
-                };
-                let (ident, _) = src
-                    .logical
-                    .resolve_reference(None, Some(kind), Some(number));
-                string_or_null(
-                    ident.and_then(|i| src.logical.get(Ref::Ident(i)).ok().map(|row| row.label)),
-                )
-            }
-            "logical_guid" => json!(UUID_LOGICAL_DEVICE),
-            "first_claimed_output" => {
-                // `_VJOY_KINDS`: a new vJoy condition looks at buttons, axes, hats in that order.
-                let kinds = [
-                    InputType::JoystickButton,
-                    InputType::JoystickAxis,
-                    InputType::JoystickHat,
-                ];
-                match src.claims.first_claimed_output(&kinds, &no_exclude()) {
-                    Some((vjoy, kind, id)) => json!([vjoy, kind.name(), id]),
-                    None => Value::Null,
-                }
-            }
-            "vjoy_module_name" => {
-                let id = u32::try_from(number_arg(args, 0)?).unwrap_or(0);
-                let name = (src.vjoy_module_name)(id);
-                if name.is_empty() {
-                    Value::Null
-                } else {
-                    Value::String(name)
-                }
-            }
-            "key_name" => {
-                let scan = u32::try_from(number_arg(args, 0)?)
-                    .map_err(|_| gremlin_py_error("KeyboardError", "Invalid scan code"))?;
-                let extended = args.get(1).and_then(Value::as_bool).unwrap_or(false);
-                let key = src
-                    .keys
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .key_from_code(src.layout.as_ref(), scan, extended)
-                    .map_err(|e| gremlin_py_error("KeyboardError", e.to_string().as_str()))?;
-                json!(key.name())
-            }
-            // `Joystick()[uuid]` raises for a stick the device list lacks: whether it is
-            // plugged in (a name is no answer: the one naming rule names any id).
-            "joystick_present" => json!(src.facts.plugged(text_arg(args, 0)?, "")),
-            "has_mapping" => json!(src.names.has_mapping(text_arg(args, 0)?)),
-            "input_name" => {
-                let (guid, kind, id) =
-                    (text_arg(args, 0)?, kind_arg(args, 1)?, number_arg(args, 2)?);
-                match kind {
-                    Some(kind) => string_or_null(src.names.input_name(guid, kind, id)),
-                    None => Value::Null,
-                }
-            }
-            "ui_string" => {
-                let Some(kind) = kind_arg(args, 0)? else {
-                    return Ok(Value::Null);
-                };
-                let id = id_key(args.get(1));
-                string_or_null(refs::input_to_ui_string(src.facts.as_ref(), kind, &id))
-            }
-            "shown_name" => json!((src.shown_name)(text_arg(args, 0)?)),
-            "osc_resolve" => {
-                let uid = args
-                    .first()
-                    .and_then(Value::as_str)
-                    .filter(|u| !u.is_empty());
-                let kind = kind_arg(args, 1)?;
-                let number = args.get(2).and_then(Value::as_i64);
-                let (ident, found) = osc_resolve(&src.osc, uid, kind, number);
-                json!([pair(ident), string_or_null(found)])
-            }
-            "osc_identifier" => pair(src.osc.identifier_of_uid(text_arg(args, 0)?)),
-            "osc_label" => string_or_null(src.osc.by_uid(text_arg(args, 0)?).map(|row| row.label)),
-            "osc_rows" => Value::Array(
-                src.osc
-                    .rows()
-                    .into_iter()
-                    .map(|row| {
-                        json!([
-                            row.uid_text().unwrap_or_default(),
-                            row.label,
-                            row.input_type.name()
-                        ])
-                    })
-                    .collect(),
-            ),
-            other => return Err(py_error("KeyError", format!("'{other}'"))),
-        })
+    fn logical_controls(&self) -> Result<Vec<(It, i64)>, PyError> {
+        Ok(self
+            .src
+            .logical
+            .inputs_of_type(&[])
+            .into_iter()
+            .map(|row| (it_of(row.kind), row.id))
+            .collect())
     }
 
-    fn identifier_made(&self, parent: u64, kind: &str, number: i64) -> u64 {
+    fn logical_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, PyError> {
+        let uid = uid.filter(|u| !u.is_empty());
+        let (ident, found) =
+            self.src
+                .logical
+                .resolve_reference(uid, Some(input_type_of(it)), Some(id));
+        Ok((pair(ident.map(|i| (i.kind, i.id))), found))
+    }
+
+    fn logical_label(&self, it: It, id: i64) -> Result<Option<String>, PyError> {
+        let logical = &self.src.logical;
+        let (ident, _) = logical.resolve_reference(None, Some(input_type_of(it)), Some(id));
+        Ok(ident.and_then(|i| logical.get(Ref::Ident(i)).ok().map(|row| row.label)))
+    }
+
+    fn logical_guid(&self) -> Result<String, PyError> {
+        Ok(UUID_LOGICAL_DEVICE.to_owned())
+    }
+
+    fn first_claimed_output(&self) -> Result<Option<(i64, It, i64)>, PyError> {
+        // `_VJOY_KINDS`: a new vJoy condition looks at buttons, axes, hats in that order.
+        let kinds = [
+            InputType::JoystickButton,
+            InputType::JoystickAxis,
+            InputType::JoystickHat,
+        ];
+        Ok(self
+            .src
+            .claims
+            .first_claimed_output(&kinds, &no_exclude())
+            .map(|(vjoy, kind, id)| (vjoy, it_of(kind), id)))
+    }
+
+    fn vjoy_module_name(&self, id: i64) -> Result<Option<String>, PyError> {
+        let name = (self.src.vjoy_module_name)(u32::try_from(id).unwrap_or(0));
+        Ok((!name.is_empty()).then_some(name))
+    }
+
+    fn key_name(&self, scan: i64, ext: bool) -> Result<String, PyError> {
+        let scan = u32::try_from(scan)
+            .map_err(|_| gremlin_py_error("KeyboardError", "Invalid scan code"))?;
+        let key = self
+            .src
+            .keys
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .key_from_code(self.src.layout.as_ref(), scan, ext)
+            .map_err(|e| gremlin_py_error("KeyboardError", e.to_string().as_str()))?;
+        Ok(key.name().to_owned())
+    }
+
+    // `Joystick()[uuid]` raises for a stick the device list lacks: whether it is plugged in
+    // (a name is no answer: the one naming rule names any id).
+    fn joystick_present(&self, guid: &str) -> Result<bool, PyError> {
+        Ok(self.src.facts.plugged(guid, ""))
+    }
+
+    fn has_mapping(&self, guid: &str) -> Result<bool, PyError> {
+        Ok(self.src.names.has_mapping(guid))
+    }
+
+    fn input_name(&self, guid: &str, it: It, id: i64) -> Result<Option<String>, PyError> {
+        Ok(self.src.names.input_name(guid, input_type_of(it), id))
+    }
+
+    fn ui_string(&self, it: It, id: i64) -> Result<Option<String>, PyError> {
+        Ok(refs::input_to_ui_string(
+            self.src.facts.as_ref(),
+            input_type_of(it),
+            &IdKey::Num(id),
+        ))
+    }
+
+    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+        Ok((self.src.shown_name)(guid))
+    }
+
+    fn osc_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, PyError> {
+        let uid = uid.filter(|u| !u.is_empty());
+        let (ident, found) = osc_resolve(&self.src.osc, uid, input_type_of(it), id);
+        Ok((pair(ident), found))
+    }
+
+    fn osc_identifier(&self, uid: &str) -> Result<Option<(It, i64)>, PyError> {
+        Ok(pair(self.src.osc.identifier_of_uid(uid)))
+    }
+
+    fn osc_label(&self, uid: &str) -> Result<Option<String>, PyError> {
+        Ok(self.src.osc.by_uid(uid).map(|row| row.label))
+    }
+
+    fn osc_rows(&self) -> Result<Vec<OscRow>, PyError> {
+        Ok(self
+            .src
+            .osc
+            .rows()
+            .into_iter()
+            .map(|row| OscRow {
+                uid: row.uid_text().unwrap_or_default().to_owned(),
+                label: row.label,
+                it: it_of(row.input_type),
+            })
+            .collect())
+    }
+
+    fn identifier_made(&self, parent: u64, it: It, number: i64) -> u64 {
         let objects = &self.src.objects;
         let address = objects.identifier_new(parent);
         objects.identifier_set(
             address,
             &IdFields {
                 guid: Some(UUID_LOGICAL_DEVICE.to_owned()),
-                kind: InputType::from_name(kind).ok(),
+                kind: Some(input_type_of(it)),
                 id: json!(number),
             },
         );
         address
     }
 
-    fn identifier_read(&self, address: u64) -> (String, i64) {
+    fn identifier_read(&self, address: u64) -> (It, i64) {
         match self.src.objects.identifier_get(address) {
             Some(IdFields {
                 kind: Some(kind),
                 id,
                 ..
-            }) => (kind.name().to_owned(), id.as_i64().unwrap_or(0)),
-            _ => (String::new(), 0),
+            }) => (it_of(kind), id.as_i64().unwrap_or(0)),
+            _ => (It::Invalid, 0),
         }
     }
 
@@ -258,33 +232,18 @@ fn no_exclude() -> Vec<VjoyInput> {
 fn osc_resolve(
     osc: &OscDevice,
     uid: Option<&str>,
-    kind: Option<InputType>,
-    number: Option<i64>,
+    kind: InputType,
+    number: i64,
 ) -> (Option<(InputType, i64)>, Option<String>) {
     if let Some(uid) = uid {
         return (osc.identifier_of_uid(uid), Some(uid.to_owned()));
     }
-    let (Some(kind), Some(number)) = (kind, number) else {
-        return (None, None);
-    };
     match osc.by_number(kind, number) {
         Some(row) => (
             Some((row.input_type, row.input_id)),
             row.uid_text().map(str::to_owned),
         ),
         None => (None, None),
-    }
-}
-
-/// An input number as the Condition sends it: a number, or `[scan code, extended]`.
-fn id_key(value: Option<&Value>) -> IdKey {
-    match value {
-        Some(Value::Array(parts)) => IdKey::Key(
-            parts.first().and_then(Value::as_i64).unwrap_or(0),
-            parts.get(1).and_then(Value::as_bool).unwrap_or(false),
-        ),
-        Some(other) => IdKey::Num(other.as_i64().unwrap_or(0)),
-        None => IdKey::Num(0),
     }
 }
 

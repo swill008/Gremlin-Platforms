@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // Included into action_editor_models.rs (`include!`), so the bridge sees its private
-// items: the table-driven (simple.rs) editors' value reading and writing, and the Python call helpers.
+// items: the table-driven (simple.rs) editors' value reading and writing, and the setter and
+// identifier helpers over the typed backend calls.
 
 // ---- table-driven editors (simple.rs) -----------------------------------------------------
 
@@ -51,10 +52,8 @@ fn val_json(v: &Val) -> Value {
 }
 
 /// Runs one rule of the table-driven editor `name` on the data as it is now: the fields are
-/// read from Python first (no copy is kept, so every read is live as Python's was), the rule
-/// runs, and the fields it changed are written back before anything is replayed (a value
-/// by assignment, which counts the edit as Python's did; a list Python changed in place
-/// back into the same list).
+/// read from the action first (no copy is kept, so every read is live), the rule runs, and
+/// the fields it changed are written back before anything is replayed.
 fn simple_run<T>(
     handle: Handle,
     name: &str,
@@ -65,43 +64,38 @@ fn simple_run<T>(
         log::error!("{slot}: no editor table for {name}");
         return None;
     };
-    let mut fields: Vec<&str> = Vec::new();
+    let mut fields: Vec<String> = Vec::new();
     for prop in spec.props {
-        if !fields.contains(&prop.field) {
-            fields.push(prop.field);
+        if !fields.iter().any(|f| f == prop.field) {
+            fields.push(prop.field.to_owned());
         }
     }
     for field in simple::rule_fields(name) {
-        if !fields.contains(field) {
-            fields.push(field);
+        if !fields.iter().any(|f| f == field) {
+            fields.push((*field).to_owned());
         }
     }
-    let state = host::try_call(handle, "simple_state", vec![json!(fields)]);
-    let state = match state {
+    let state = match host::typed_try(|be| be.simple_state(handle, &fields)) {
         Ok(state) => state,
         Err(e) => {
             log::error!("{slot} raised: {e}");
             return None;
         }
     };
+    // An editor whose binding is gone reads no fields.
+    let (found, first_mode, enumeration_index) = state.map_or_else(
+        || (Map::new(), String::new(), 0),
+        |s| (s.fields, s.first_mode, s.enumeration_index),
+    );
     let mut data = std::collections::BTreeMap::new();
-    if let Some(found) = state.get("fields").and_then(Value::as_object) {
-        for (field, value) in found {
-            if let Some(v) = val_of(value) {
-                data.insert(field.clone(), v);
-            }
+    for (field, value) in &found {
+        if let Some(v) = val_of(value) {
+            data.insert(field.clone(), v);
         }
     }
     let mut editor = SimpleEditor::new(spec, data);
-    editor.first_mode = state
-        .get("first_mode")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
-    editor.enumeration_index = state
-        .get("enumeration_index")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
+    editor.first_mode = first_mode;
+    editor.enumeration_index = enumeration_index;
     let before = editor.data().clone();
     let outcome = f(&mut editor);
     let mut changed = Map::new();
@@ -112,30 +106,7 @@ fn simple_run<T>(
         }
     }
     if !changed.is_empty() {
-        let in_place: Vec<&str> = editor
-            .in_place_fields()
-            .iter()
-            .map(String::as_str)
-            .collect();
-        // Python set a list it changed in place back on the data (Change Mode's modes):
-        // an EditNoted the changed values alone don't account for. The write-back sets
-        // the same list again, which counts it the same way.
-        let noted = outcome
-            .effects
-            .iter()
-            .filter(|e| **e == Effect::EditNoted)
-            .count();
-        let assigned = changed
-            .keys()
-            .filter(|f| !in_place.contains(&f.as_str()))
-            .count();
-        let set_again = noted > assigned;
-        host::call(
-            handle,
-            slot,
-            "simple_write",
-            vec![Value::Object(changed), json!(in_place), json!(set_again)],
-        );
+        host::typed(slot, |be| be.simple_write(handle, &changed));
     }
     Some(outcome)
 }
@@ -242,114 +213,58 @@ fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
     list
 }
 
-/// A value the editor's Python data side gives (`register_tag` function `name`), as the
-/// table's rules hold values.
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
-fn py_val(handle: Handle, name: &str, args: Vec<Value>) -> Option<Val> {
-    val_of(&host::call(handle, name, name, args))
-}
-
-/// A setter the editor's Python data side runs (`register_tag` function `name`, given the
-/// value; it answers whether the data changed): when it did, the program's notice, then the
-/// property's notify signal, as Python's setter emitted it.
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
-fn py_setter(handle: Handle, address: usize, name: &str, value: Value, signal: &'static str) {
-    if host::call(handle, name, name, vec![value]).as_bool() == Some(true) {
-        let outcome: Outcome = Outcome {
-            effects: vec![Effect::ActionsChanged, Effect::Signal(signal)],
-            result: Ok(()),
-        };
-        host::finish(handle, name, outcome, &mut QtSink { address });
-    }
-}
-/// A value the editor's Python data side gives (`register_tag` function `name`) as QML
-/// reads it (lists and maps included).
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
-fn py_variant(handle: Handle, name: &str) -> QVariant {
-    variant_of(&host::call(handle, name, name, Vec::new()))
-}
-
-/// A setter the editor's Python data side runs (`register_tag` function `name`, given the
-/// value) that answers None for no change, else `{"item": row or None}`: then each of
-/// `signals` with the program's notice before it, as Python's setter emitted them, then
-/// `inputItemChanged(row)` when there is a row.
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
-fn py_setter_then(
+/// A setter changed the data: for each of `signals`, the program's notice and then the
+/// signal, as Python's setter emitted them; then `inputItemChanged(row)` when there is a row.
+fn setter_changed(
     handle: Handle,
     address: usize,
-    name: &str,
-    value: Value,
+    what: &str,
     signals: &[&'static str],
+    row: Option<i64>,
 ) {
-    let answer = host::call(handle, name, name, vec![value]);
-    if answer.is_null() {
-        return;
-    }
     let mut effects = Vec::new();
-    for signal in signals {
+    for &signal in signals {
         effects.push(Effect::ActionsChanged);
         effects.push(Effect::Signal(signal));
     }
-    if let Some(row) = answer.get("item").and_then(Value::as_i64) {
+    if let Some(row) = row {
         effects.push(Effect::ItemChanged(row));
     }
     let outcome: Outcome = Outcome {
         effects,
         result: Ok(()),
     };
-    host::finish(handle, name, outcome, &mut QtSink { address });
+    host::finish(handle, what, outcome, &mut QtSink { address });
 }
 
-/// A QObject the editor's Python data side made (`register_tag` function `name`, which gives
-/// its address), as a `QVariant` holding its `QObject*`.
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
-fn py_object(handle: Handle, name: &str, args: Vec<Value>) -> QVariant {
-    let address = host::call(handle, name, name, args)
-        .as_u64()
-        .and_then(|a| usize::try_from(a).ok())
-        .unwrap_or(0);
-    qobject::editor_object_variant(address)
+/// The `QObject*` at `address` as a `QVariant` (0: none).
+fn object_variant(address: Option<u64>) -> QVariant {
+    qobject::editor_object_variant(address.and_then(|a| usize::try_from(a).ok()).unwrap_or(0))
 }
 
 /// Map to Logical Device's `logicalInputIdentifier = identifier`: an identifier on the
 /// Logical Device goes through the table's rule; any other (another device, no type) is
-/// the Python data side's `setIdentifier`, which compares and assigns as the old model did.
+/// the family's `set_identifier`, which compares and assigns as the old model did.
 /// Either way the program's notice, the picker, then the property's signal.
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
 fn set_logical_identifier(handle: Handle, address: usize, value: &QVariant) {
-    let object = qobject::editor_variant_object(value);
-    let fields = host::call(
-        handle,
-        "identifierFields",
-        "identifierFields",
-        vec![json!(object)],
-    );
-    let Some([whole, kind, id]) = fields.as_array().map(Vec::as_slice) else {
-        // The read raised (logged by the call): the setter stops, as Python's did.
+    let object = u64::try_from(qobject::editor_variant_object(value)).unwrap_or(0);
+    let Some(fields) = editor_call(handle, "identifierFields", |cx| {
+        Ok(cx.backend.logical_device()?.identifier_fields(object))
+    }) else {
+        // The read failed (logged by the call): the setter stops, as Python's did.
         return;
     };
-    if let (Value::Bool(true), Value::String(kind), Some(id)) = (whole, kind, id.as_i64()) {
+    if let Some((kind, id)) = fields {
         simple_call(
             handle,
             address,
             "map_to_logical_device",
             "setLogicalInputIdentifier",
-            &[Val::S(kind.clone()), Val::I(id)],
+            &[Val::S(kind.name().to_owned()), Val::I(id)],
         );
-    } else if host::call(
-        handle,
-        "setIdentifier",
-        "setIdentifier",
-        vec![json!(object)],
-    )
-    .as_bool()
-        == Some(true)
+    } else if editor_call(handle, "setIdentifier", |cx| {
+        cx.backend.logical_device()?.set_identifier(cx, object)
+    }) == Some(true)
     {
         let outcome: Outcome = Outcome {
             effects: vec![

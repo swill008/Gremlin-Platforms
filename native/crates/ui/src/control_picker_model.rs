@@ -5,8 +5,9 @@
 //! `choices`, `index`, `cantSendText` and `missingLabel` (all notify `changed`) and calls
 //! `pick(row)`; `refresh()` sends `changed`.
 //!
-//! The rules are the backend's call `pickerState` ([`crate::action_editor_backend::
-//! map_to_logical_device::picker_state`]); the object keeps only its editor's handle. It
+//! The rules are the family's [`MapToLogicalDeviceCalls::picker`] (over
+//! [`crate::action_editor_backend::map_to_logical_device::picker_state`]); the object keeps
+//! only its editor's handle. It
 //! follows the identifier (the editor's `picker.changed` effect) and, through
 //! [`changed_all`], the Logical Device's controls and what can't be sent (the program's
 //! notices).
@@ -65,9 +66,10 @@ use std::pin::Pin;
 
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QString, QStringList};
-use serde_json::Value;
 
-use crate::action_editor_host::{self as host, Handle};
+use crate::action_editor_backend::editor_call;
+use crate::action_editor_backend::map_to_logical_device::{MapToLogicalDeviceCalls, PickerState};
+use crate::action_editor_host::Handle;
 
 /// Rust state behind `ControlPicker`.
 #[derive(Default)]
@@ -75,41 +77,47 @@ pub struct ControlPickerRust {
     handle: Handle,
 }
 
-/// The backend's answer for the editor (null: the call failed, logged).
-fn state_of(handle: Handle) -> Value {
-    host::call(handle, "pickerState", "pickerState", Vec::new())
+/// What the editor's picker shows (None: the call failed, logged, or the editor's binding is
+/// gone).
+fn state_of(handle: Handle) -> Option<PickerState> {
+    editor_call(handle, "pickerState", |cx| {
+        cx.backend.family::<MapToLogicalDeviceCalls>()?.picker(cx)
+    })
 }
 
 impl qobject::ControlPicker {
     fn get_choices(&self) -> QStringList {
         let mut list = QStringList::default();
-        let state = state_of(self.rust().handle);
-        for text in state["choices"].as_array().into_iter().flatten() {
-            list.append(QString::from(text.as_str().unwrap_or_default()));
+        for text in state_of(self.rust().handle)
+            .map(|state| state.choices)
+            .unwrap_or_default()
+        {
+            list.append(QString::from(text.as_str()));
         }
         list
     }
 
     fn get_index(&self) -> i32 {
-        state_of(self.rust().handle)["index"]
-            .as_i64()
-            .and_then(|i| i32::try_from(i).ok())
+        state_of(self.rust().handle)
+            .and_then(|state| i32::try_from(state.index).ok())
             .unwrap_or(-1)
     }
 
     fn get_cant_send_text(&self) -> QString {
         QString::from(
-            state_of(self.rust().handle)["cantSendText"]
-                .as_str()
-                .unwrap_or_default(),
+            state_of(self.rust().handle)
+                .map(|state| state.cant_send_text)
+                .unwrap_or_default()
+                .as_str(),
         )
     }
 
     fn get_missing_label(&self) -> QString {
         QString::from(
-            state_of(self.rust().handle)["missingLabel"]
-                .as_str()
-                .unwrap_or_default(),
+            state_of(self.rust().handle)
+                .map(|state| state.missing_label)
+                .unwrap_or_default()
+                .as_str(),
         )
     }
 
@@ -123,14 +131,13 @@ impl qobject::ControlPicker {
 
     fn pick(self: Pin<&mut Self>, index: i32) {
         let handle = self.rust().handle;
-        let state = state_of(handle);
-        let target = usize::try_from(index)
-            .ok()
-            .and_then(|row| state["targets"].get(row));
-        let kind = target.and_then(|t| t.get(0)).and_then(Value::as_str);
-        let id = target.and_then(|t| t.get(1)).and_then(Value::as_i64);
-        if let (Some(kind), Some(id)) = (kind, id) {
-            crate::action_editor_models::set_logical_target(handle, kind, id);
+        let target = state_of(handle).and_then(|state| {
+            usize::try_from(index)
+                .ok()
+                .and_then(|row| state.targets.get(row).copied())
+        });
+        if let Some((kind, id)) = target {
+            crate::action_editor_models::set_logical_target(handle, kind.name(), id);
         }
     }
 }
