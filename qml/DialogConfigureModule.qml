@@ -764,6 +764,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             text: model.friendly
                             placeholderText: "Friendly name"
+                            objectName: "moduleFriendlyName_" + index
                             onEditingFinished: {
                                 claimDirty = true
                                 _driver.setFriendly(index, text)
@@ -908,6 +909,7 @@ ApplicationWindow {
             }
             ComboBox {
                 id: _moduleFilePick
+                objectName: "moduleFilePick"
                 Layout.fillWidth: true
                 model: moduleFileChoices
                 onActivated: function(index) {

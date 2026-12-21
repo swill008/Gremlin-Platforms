@@ -363,6 +363,7 @@ ApplicationWindow {
 
             ComboBox {
                 id: _parentMode
+                objectName: "modesParent"
                 enabled: !_root._locked
 
                 Layout.preferredWidth: Style.dp(200)

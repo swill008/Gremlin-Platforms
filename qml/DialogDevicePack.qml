@@ -1369,6 +1369,7 @@ ApplicationWindow {
                 spacing: Style.dp(10)
                 ComboBox {
                     id: _exportDevice
+                    objectName: "packExportDevice"
                     Layout.fillWidth: true
                     model: _deviceModel
                     // The name, marked "(file damaged)" when its module file
@@ -1805,6 +1806,7 @@ ApplicationWindow {
                                         visible: modelData.kind === "output"
                                         Layout.fillWidth: true
                                         placeholderText: "Output name on this machine"
+                                        objectName: "packOutputTarget_" + (modelData.id || "")
                                         Component.onCompleted: text = _win.targets[modelData.id] || modelData.target || ""
                                         onTextEdited: _win.targets[modelData.id] = text
                                     }

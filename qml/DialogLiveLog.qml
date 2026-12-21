@@ -601,6 +601,7 @@ ApplicationWindow {
                     }
                     ComboBox {
                         id: _file
+                        objectName: "liveLogFile"
                         textRole: "text"
                         valueRole: "value"
                         implicitContentWidthPolicy: ComboBox.WidestText
@@ -633,6 +634,7 @@ ApplicationWindow {
                     }
                     ComboBox {
                         id: _level
+                        objectName: "liveLogLevel"
                         implicitContentWidthPolicy: ComboBox.WidestText
                         model: ["All", "Info", "Warning", "Error"]
                         property string actionId: "liveLog.debug.level"
