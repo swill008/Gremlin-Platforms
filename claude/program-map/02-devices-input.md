@@ -720,6 +720,7 @@ Approved by the user as recommended (2026-10-06, blanket approval of the remaini
 | S153 | 2026-12-20 (D-02-VIEWER-QUICK-TAP; user: "add the hats row and the quick tap fix too", then "approved as recommended"): the output layer keeps a "pressed since last read" mark per vJoy button and hat; the viewer's 50 ms poll reads and clears it, so a tap shorter than one poll still lights the chip for its 100 ms hold; the viewer reads only through the output module. Closes gap UP-VIEWER-OUTPUT-POLL when built. Built 2026-12-20 (VIEWER-COMPLAINT, to-do 211). |
 | S106 changed, TW-TWIN-NAME, AUD-THREADS-09 | 2026-12-21 (user: "approved as recommended", question 32, bugs 32.11 and 32.16): a twin's Windows name in `expected.json` is its driver's own name, not the numbered name; a stale watch look never stops a newer tester's watch |
 | S30 | 2026-12-21 (user: "approve as recommended", question 3 a): S30 follows 03 S46 and D-OFFLINE-EDIT (2026-12-18): Module Setup saves while the stick is unplugged and never writes an empty claim; the old "refuse Save" text was stale |
+| Input Tester launch text | 2026-12-21 (user, question 17 a): when there is no Input Tester to start, the Tools command says "The Input Tester isn't available." instead of the Python text "'NoneType' object has no attribute 'launch'" |
 
 The section 8 statements (with the changes above) are now the definition
 of correct for this subsystem.
@@ -733,4 +734,3 @@ of correct for this subsystem.
 - Section 11 note (2026-12-13, GAP-MOUSE, page 14): the listener's mouse path in the Rust program is guarded end to end by `rs:app::hook_host::tests::a_mouse_button_reaches_a_listener_that_wants_the_mouse`, `a_mouse_wheel_step_reaches_a_listener_that_wants_the_mouse` and `a_listener_that_does_not_want_the_mouse_never_hears_it_nor_takes_the_hook`.
 - Gap fixes (2026-12-21, GF-RUNTIME, S106; each fails on the old code): `rs:os_win::input_tester_link::tests::a_twins_windows_name_is_the_drivers_own_name` (TW-TWIN-NAME: `windows_name` was the numbered name), `rs:app::runtime::twin_folder_tests::a_twin_keeps_its_drivers_own_name` (no `driver_name` before), `rs:os_win::input_tester_link::tests::a_stale_look_does_not_stop_a_newer_testers_watch` (AUD-THREADS-09: the stale look cancelled the new tester's timer).
 
-[decided 2026-12-21] Input Tester launch with no tester "'NoneType' object has no attribute 'launch'" → "The Input Tester isn't available." (user, question 17 a)
