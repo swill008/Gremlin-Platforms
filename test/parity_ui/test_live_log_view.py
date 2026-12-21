@@ -12,8 +12,7 @@ test/unit/test_live_log_view.py, which drives PySide6 inside the process.
 What differs: the view's scroll position (`contentY <= 0.5`) is a QML
 property no window call reads; a short log drawn in the top left part of the
 view, where it sits when it is scrolled to its start, is what is checked. The
-Show and Log boxes are chosen by clicking them and their entries (no call
-sets a box that has no objectName).
+Show and Log boxes are chosen by their actions (liveLog.debug.file/.level).
 """
 
 from __future__ import annotations
@@ -81,14 +80,11 @@ LOG_BOX, SHOW_BOX = 0, 1
 
 
 def _box(items: list[Item], which: int) -> Item:
-    """The Log box (0) or the Show box (1): the two unnamed boxes of the
-    Debug tab's top row, left to right."""
-    boxes = [
-        i
-        for i in items
-        if i["kind"] == "field" and not i["name"] and i["y"] < 100 and i["width"] < 120
-    ]
-    return sorted(boxes, key=lambda i: i["x"])[which]
+    """The Log box (0) or the Show box (1): the Debug tab's two named
+    drop-downs (V216-DLG)."""
+    found = named(items, "liveLogFile" if which == LOG_BOX else "liveLogLevel")
+    assert found is not None, "no Log/Show box"
+    return found
 
 
 def _choose(ui: Ui, which: int, entry: str) -> None:
