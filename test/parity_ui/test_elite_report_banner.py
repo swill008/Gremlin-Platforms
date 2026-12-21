@@ -30,7 +30,9 @@ from .test_plugins_window import (  # noqa: F401  (rig is the module fixture)
 
 ACTION = "plugin.eliteDangerous.report.dismiss"
 SHOT = Path("E:/RustBuild/tmp/banner-shot.png")
-YELLOW = re.compile(r"^Elite reported problems loading your keybinds on \d{1,2} \S+ \d{4}\.$")
+YELLOW = re.compile(
+    r"^Elite reported problems loading your keybinds on \d{1,2} \S+ \d{4}\.$"
+)
 GREY = re.compile(r"^Elite's last load report: \d{1,2} \S+ \d{4} \(seen\)\.$")
 
 
@@ -39,11 +41,17 @@ def report_text(items: list) -> str:
 
 
 def yellow(items: list) -> bool:
-    return bool(YELLOW.match(report_text(items))) and named(items, "eliteReportDismiss") is not None
+    return (
+        bool(YELLOW.match(report_text(items)))
+        and named(items, "eliteReportDismiss") is not None
+    )
 
 
 def grey(items: list) -> bool:
-    return bool(GREY.match(report_text(items))) and named(items, "eliteReportDismiss") is None
+    return (
+        bool(GREY.match(report_text(items)))
+        and named(items, "eliteReportDismiss") is None
+    )
 
 
 def fresh(rig: Rig, device: str) -> Path:
@@ -54,7 +62,14 @@ def fresh(rig: Rig, device: str) -> Path:
     same second would look like the same report."""
     elite_ready(rig)
     folder = use_folder_with_log(rig, f"Missing devices: {device}\n")
-    rig.wait(ELITE_WINDOW, lambda i: named(i, "eliteReportText") is not None, "the report line")
+    rig.wait(
+        ELITE_WINDOW,
+        lambda i: named(i, "eliteReportText") is not None,
+        "the report line",
+    )
+    # The window still shows the previous folder's report until the new folder's read is done;
+    # a Dismiss then would remember THAT report and the new one would turn yellow right after.
+    rig.wait(ELITE_WINDOW, lambda i: not has_text(i, "Working…"), "the new folder read")
     return folder / "BindingLoadingErrors.log"
 
 
@@ -78,7 +93,9 @@ def test_dismiss_turns_it_grey_and_details_still_opens(rig: Rig) -> None:
     SHOT.parent.mkdir(parents=True, exist_ok=True)
     rig.ui.screenshot(ELITE_WINDOW, str(SHOT))
     rig.ui.press(ELITE_WINDOW, "eliteReportDetails")
-    items = rig.wait(ELITE_WINDOW, lambda i: has_text(i, "Why this matters"), "the Details box")
+    items = rig.wait(
+        ELITE_WINDOW, lambda i: has_text(i, "Why this matters"), "the Details box"
+    )
     assert has_text(items, "Elite's last load report"), texts(items)
     wtools.key(rig.ui, ELITE_WINDOW, "Escape")
     reopen_same(rig)
@@ -92,7 +109,11 @@ def reopen_same(rig: Rig) -> None:
     rig.ui.close(ELITE_WINDOW)
     wait_until("the window to close", lambda: ELITE_WINDOW not in rig.ui.titles())
     elite_ready(rig)
-    rig.wait(ELITE_WINDOW, lambda i: named(i, "eliteReportText") is not None, "the report line")
+    rig.wait(
+        ELITE_WINDOW,
+        lambda i: named(i, "eliteReportText") is not None,
+        "the report line",
+    )
 
 
 def test_a_newer_report_is_yellow_again_and_the_action_dismisses(rig: Rig) -> None:
@@ -110,7 +131,9 @@ def test_a_newer_report_is_yellow_again_and_the_action_dismisses(rig: Rig) -> No
     rig.ui.act(ELITE_WINDOW, ACTION)
     rig.wait(ELITE_WINDOW, grey, "grey again")
     # New contents (same time) are a new report as well.
-    log.write_text("Missing devices: 231D0103\nMissing devices: 231D0200\n", encoding="utf-8")
+    log.write_text(
+        "Missing devices: 231D0103\nMissing devices: 231D0200\n", encoding="utf-8"
+    )
     os.utime(log, (later, later))
     reopen_same(rig)
     rig.wait(ELITE_WINDOW, yellow, "yellow again for other contents")
@@ -123,13 +146,19 @@ def test_switching_the_folder_shows_the_new_folders_report(rig: Rig) -> None:
     use_folder_with_log(rig, "Missing devices: 231D0200\n")
     rig.wait(ELITE_WINDOW, yellow, "folder A's report")
     rig.ui.press(ELITE_WINDOW, "eliteReportDetails")
-    items = rig.wait(ELITE_WINDOW, lambda i: has_text(i, "Why this matters"), "A's Details box")
+    items = rig.wait(
+        ELITE_WINDOW, lambda i: has_text(i, "Why this matters"), "A's Details box"
+    )
     assert any("231D0200" in t for t in texts(items)), texts(items)
     wtools.key(rig.ui, ELITE_WINDOW, "Escape")
     use_folder_with_log(rig, "Missing devices: 231D0300\n")
     rig.wait(ELITE_WINDOW, lambda i: not has_text(i, "Working…"), "the new folder read")
     rig.ui.press(ELITE_WINDOW, "eliteReportDetails")
-    items = rig.wait(ELITE_WINDOW, lambda i: has_text(i, "Why this matters"), "B's Details box")
-    assert any("231D0300" in t for t in texts(items)), [t for t in texts(items) if "Elite:" in t or "load report" in t]
+    items = rig.wait(
+        ELITE_WINDOW, lambda i: has_text(i, "Why this matters"), "B's Details box"
+    )
+    assert any("231D0300" in t for t in texts(items)), [
+        t for t in texts(items) if "Elite:" in t or "load report" in t
+    ]
     assert not any("231D0200" in t for t in texts(items)), texts(items)
     wtools.key(rig.ui, ELITE_WINDOW, "Escape")
