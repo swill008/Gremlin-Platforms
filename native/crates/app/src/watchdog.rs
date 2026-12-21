@@ -344,14 +344,29 @@ pub struct ProgramReporter {
     /// The window thread's id (`GetCurrentThreadId` on it), where the Windows blocks look.
     main_thread: u32,
     clock: Arc<dyn Clock>,
+    /// Where the stall lines and the recent events go and come from.
+    tracer: trace::Tracer,
+    /// The Window events and the last known window state.
+    windows: &'static window_state::WindowState,
 }
 
 impl ProgramReporter {
-    /// Made on the window thread.
+    /// Made on the window thread, over the program's tracer and window store.
     pub fn new(clock: Arc<dyn Clock>) -> Self {
+        Self::over(clock, trace::global().clone(), window_state::global())
+    }
+
+    /// Made on the window thread, over the given tracer and window store.
+    fn over(
+        clock: Arc<dyn Clock>,
+        tracer: trace::Tracer,
+        windows: &'static window_state::WindowState,
+    ) -> Self {
         Self {
             main_thread: stall_report::current_thread_id(),
             clock,
+            tracer,
+            windows,
         }
     }
 }
@@ -389,13 +404,12 @@ impl Reporter for ProgramReporter {
     }
 
     fn note(&self, area: &str, text: &str) {
-        window_state::global().note(area, text, true);
+        self.windows.note(area, text, true);
     }
 
     fn event(&self, text: &str) {
-        let tracer = trace::global();
-        if tracer.timing_on() {
-            tracer.event(text);
+        if self.tracer.timing_on() {
+            self.tracer.event(text);
         }
     }
 
@@ -421,8 +435,8 @@ impl Reporter for ProgramReporter {
 
     fn recent_block(&self) -> String {
         recent_text(
-            &trace::global().recent_lines(),
-            &known_text(&window_state::global().last_known()),
+            &self.tracer.recent_lines(),
+            &known_text(&self.windows.last_known()),
         )
     }
 }
