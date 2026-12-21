@@ -7,11 +7,11 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | Status | Items |
 |---|---|
 | OPEN | 15 |
-| PARTLY | 3 |
+| PARTLY | 2 |
 | HANDS-ON | 7 |
 | PLANNED | 19 |
 | PARKED | 10 |
-| Total | 54 |
+| Total | 53 |
 
 ## Open concerns
 
@@ -48,10 +48,6 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 196. OPEN (checked 2026-12-16) The OSC page's "last seen" time follows the PC's uptime in test mode (09 OSC-LAST-SEEN-UPTIME-TEST-MODE). Test copies only; the real program is right.
     The rest of FULLCHECK-FIX-BATCH was built and tried on the installed build on 2026-12-14 (952c62caf).
     Proof: claude/program-map/09-osc-sound-misc.md, gap OSC-LAST-SEEN-UPTIME-TEST-MODE.
-
-201. DONE (2026-12-21, TRUTHY-REST) The JSON `truthy` copies are all on `json_value::truthy`; the Macro action's `InputValue` copy now uses `props::truthy`. What stays, each with a doc line saying why: `osc.rs` (OSC argument type), `update.rs` (config `Value`, a `Json` bool/number/text is true), `osc_server_model.rs` (`QVariant`), `macro/types.rs` (`Pv`), `screen_saver.rs` (a wrapper of `json_value::truthy`), `props.rs` (the `InputValue` owner) and `tempo.rs` (a centred hat is false, on purpose). Gap LIB-DUP-TRUTHY closed.
-    Fixed: commits affb0af0f, 7509b4178 and 6d821f2d9 moved the Library, config, device alias, screen saver and History copies to `core/src/json_value.rs`, and `device_pack/refs.rs` uses `device_zip`'s `normal_ref`, `picture_ref` and `layer_refs`. Left: 9 other `truthy` definitions, in core/src/osc.rs, ui/src/backends/update.rs, ui/src/osc_server_model.rs, ui/src/action_editors/macro/types.rs, ui/src/backends/screen_saver.rs, and actions/src/macro_action.rs, props.rs and tempo.rs (props.rs and tempo.rs already differ on a hat); each takes a different value type, so folding them needs a rule per type first.
-    Proof: `grep -rn "fn truthy" native/crates` lists 11 definitions (2 of them json_value.rs's own), 2026-12-21.
 
 202. OPEN (checked 2026-12-19) A configuration's vJoy counts are read back out of the stored display line, so a change of the line's words silently changes what `library.json` stores (gap LIB-VJOY-READBACK).
     Audit: claude/audits/2026-12-19-library-configurations/pack.md section 6, item 2. The counts should come from the wires.
