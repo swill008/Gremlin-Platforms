@@ -206,6 +206,13 @@ impl ControllerActivity {
         found
     }
 
+    /// The device list changed (a plug or unplug): DirectInput may hand a GUID to the other
+    /// twin, so every remembered description is dropped and asked again at the next event
+    /// (12 S7b; `device_paths` never remembers an instance).
+    pub fn forget_devices(&self) {
+        lock(&self.state).devices.clear();
+    }
+
     /// The slot on the joystick event (Python `_on_event`); `device` is the device's id.
     pub fn on_event(&self, device: &str, event: ControllerEvent) {
         let Some(info) = self.device(device) else {
@@ -401,6 +408,42 @@ mod tests {
         assert!(!a.in_use().0, "the listed stick never holds");
         a.on_event("twin", ControllerEvent::Button { pressed: true });
         assert!(a.in_use().0, "its twin is not listed, so it holds");
+    }
+
+    /// After a plug or unplug the GUIDs swap between two same-model sticks: the right stick
+    /// is matched again (12 S7b). Fails on the old code, which kept the first description.
+    #[test]
+    fn a_device_change_asks_the_instance_again() {
+        let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000));
+        let swapped = Arc::new(Mutex::new(false));
+        let flag = swapped.clone();
+        let describe: Describe = Box::new(move |id: &str| {
+            let first = id == "guid-1";
+            let swapped = *flag.lock().unwrap();
+            let instance = if first != swapped {
+                "HID\\VID_044F&PID_B10A\\7&AAA&0&0000"
+            } else {
+                "HID\\VID_044F&PID_B10A\\7&BBB&0&0000"
+            };
+            Some(ControllerInfo {
+                name: "Stick".into(),
+                vendor_id: 0x044F,
+                product_id: 0xB10A,
+                instance_id: instance.into(),
+                own: false,
+            })
+        });
+        let a = ControllerActivity::new(Arc::new(clock), describe);
+        a.set_ignored(&["HID\\VID_044F&PID_B10A\\7&AAA&0&0000".into()]);
+        a.on_event("guid-1", ControllerEvent::Button { pressed: true });
+        assert!(!a.in_use().0, "guid-1 is the listed stick");
+        *swapped.lock().unwrap() = true;
+        a.forget_devices();
+        a.on_event("guid-1", ControllerEvent::Button { pressed: true });
+        assert!(a.in_use().0, "guid-1 is now the twin, so it holds");
+        a.clear();
+        a.on_event("guid-2", ControllerEvent::Button { pressed: true });
+        assert!(!a.in_use().0, "guid-2 is now the listed stick");
     }
 
     #[test]
