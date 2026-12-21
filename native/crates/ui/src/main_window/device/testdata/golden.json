@@ -13919,7 +13919,7 @@
      "result": null,
      "step": "update, everything older than the window",
      "warnings": [
-      "WARNING:Unexpected exception: list index out of range"
+      "WARNING:no points left in the series"
      ],
      "window": 10
     },

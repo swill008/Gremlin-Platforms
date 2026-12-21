@@ -1179,13 +1179,13 @@ impl AxisSeriesRules {
         while now - data.first().map_or(f64::NAN, |p| p.0) > window {
             if data.is_empty() {
                 return Ok(SeriesUpdate::Warning(
-                    "Unexpected exception: list index out of range".to_owned(),
+                    "no points left in the series".to_owned(),
                 ));
             }
             data.remove(0);
             if data.is_empty() {
                 return Ok(SeriesUpdate::Warning(
-                    "Unexpected exception: list index out of range".to_owned(),
+                    "no points left in the series".to_owned(),
                 ));
             }
         }

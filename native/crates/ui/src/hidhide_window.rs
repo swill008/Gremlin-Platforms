@@ -30,8 +30,6 @@ pub const STALE_RESULT: &str = " (before the last HidHide change: run the Input 
 pub const LOG_DEBUG: i32 = 10;
 pub const LOG_INFO: i32 = 20;
 pub const LOG_WARNING: i32 = 30;
-/// Shown when the Input Tester program is not built (no link).
-pub const TESTER_NOT_BUILT: &str = "The Input Tester isn't available.";
 /// The name `addInputTesterToList` and `updateTesterPath` give the entry.
 pub const TESTER_ENTRY_NAME: &str = "Gremlin Input Tester";
 /// The error `setCloak` and friends show when the driver gave no text.
@@ -871,7 +869,7 @@ impl HidHideWindow {
     /// `launch_tester`.
     pub fn launch_tester(&mut self, be: &dyn HidHideBackend, fresh: bool) -> String {
         let message = if !be.tester_link_present() {
-            TESTER_NOT_BUILT.to_string()
+            gremlin_os_win::input_tester_link::NOT_BUILT.to_string()
         } else {
             match be.launch_tester(fresh) {
                 (true, text) => text,

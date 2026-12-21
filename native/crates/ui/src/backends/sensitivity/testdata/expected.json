@@ -1561,7 +1561,7 @@
       "parent:axis:9",
       null
      ],
-     "error": "no such part: 'NoneType' object has no attribute 'choice_label'",
+     "error": "no such part: the page has no input for that key",
      "layout": [
       "itemInfo([\"parent:axis:9\"])"
      ],

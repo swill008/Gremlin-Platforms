@@ -660,7 +660,7 @@ impl HidHideBackend for RustHidHideBackend {
     fn launch_tester(&self, fresh: bool) -> (bool, String) {
         let Some(link) = self.tester() else {
             self.env.log_exception("Input Tester launch failed");
-            return (false, "The Input Tester isn't available.".to_owned());
+            return (false, gremlin_os_win::input_tester_link::NOT_BUILT.to_owned());
         };
         match link.launch(fresh) {
             Ok(started) => (true, started),
