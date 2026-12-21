@@ -80,9 +80,56 @@ struct Acquired {
     state: VJoyDeviceState,
 }
 
+/// The two driver reads the start-of-use check makes: vJoyInterface.dll in the program, a
+/// counting fake in the tests.
+trait DriverInfo {
+    /// `vJoyEnabled`.
+    fn enabled(&self) -> bool;
+    /// `GetvJoyVersion`.
+    fn version(&self) -> i16;
+}
+
+impl DriverInfo for VJoy {
+    fn enabled(&self) -> bool {
+        // SAFETY: a function of the loaded DLL, no arguments, plain return value.
+        is_true(unsafe { (self.functions().vjoy_enabled)() })
+    }
+
+    fn version(&self) -> i16 {
+        // SAFETY: as above.
+        unsafe { (self.functions().get_vjoy_version)() }
+    }
+}
+
+/// The driver checks, once per process (Python `VJoy._driver_verified`; `DllVJoy` is made
+/// once, at program start). A failed check is made again at the next acquire, so a vJoy
+/// started later is found.
+#[derive(Debug, Default)]
+struct DriverCheck {
+    passed: bool,
+}
+
+impl DriverCheck {
+    fn verify(&mut self, driver: &impl DriverInfo) -> Result<()> {
+        if self.passed {
+            return Ok(());
+        }
+        if !driver.enabled() {
+            return Err(DllVJoy::fail("vJoy is not currently running".into()));
+        }
+        if driver.version() < MIN_VERSION {
+            return Err(DllVJoy::fail(
+                "This vJoy version isn't supported. Install vJoy 2.1.8 or later.".into(),
+            ));
+        }
+        self.passed = true;
+        Ok(())
+    }
+}
+
 #[derive(Debug, Default)]
 struct DllState {
-    verified: bool,
+    check: DriverCheck,
     devices: BTreeMap<u32, Acquired>,
 }
 
@@ -111,26 +158,6 @@ impl DllVJoy {
     fn fail(message: String) -> GremlinError {
         ::log::error!(target: "system", "{message}");
         GremlinError::vjoy(message)
-    }
-
-    /// The driver checks, once per process (Python `VJoy._driver_verified`).
-    fn verify(&self, state: &mut DllState) -> Result<()> {
-        if state.verified {
-            return Ok(());
-        }
-        let f = self.vjoy.functions();
-        // SAFETY: functions of the loaded `self.vjoy`, no arguments, plain return values.
-        if !is_true(unsafe { (f.vjoy_enabled)() }) {
-            return Err(Self::fail("vJoy is not currently running".into()));
-        }
-        // SAFETY: as above.
-        if unsafe { (f.get_vjoy_version)() } < MIN_VERSION {
-            return Err(Self::fail(
-                "This vJoy version isn't supported. Install vJoy 2.1.8 or later.".into(),
-            ));
-        }
-        state.verified = true;
-        Ok(())
     }
 
     /// Python `vjoy.held_by_another_program`: the device's status is busy and its owner is
@@ -311,7 +338,7 @@ impl DllVJoy {
 impl VJoyOutput for DllVJoy {
     fn acquire(&self, vjoy_id: u32) -> Result<()> {
         let mut state = lock(&self.state);
-        self.verify(&mut state)?;
+        state.check.verify(&self.vjoy)?;
         let f = self.vjoy.functions();
         // SAFETY: plain arguments and return values.
         let status = unsafe { (f.get_vjd_status)(vjoy_id) };
@@ -471,6 +498,72 @@ mod tests {
         let count = |text: &str| lines.iter().filter(|l| l.as_str() == text).count();
         assert_eq!(count("ERROR: g4 explicit and made"), 2);
         assert_eq!(count("ERROR: g4 made only"), 1);
+    }
+
+    /// A driver that counts the check's reads.
+    struct CountingDriver {
+        enabled: bool,
+        version: i16,
+        enabled_calls: std::cell::Cell<u32>,
+        version_calls: std::cell::Cell<u32>,
+    }
+
+    impl CountingDriver {
+        fn new(enabled: bool, version: i16) -> Self {
+            Self {
+                enabled,
+                version,
+                enabled_calls: std::cell::Cell::new(0),
+                version_calls: std::cell::Cell::new(0),
+            }
+        }
+    }
+
+    impl DriverInfo for CountingDriver {
+        fn enabled(&self) -> bool {
+            self.enabled_calls.set(self.enabled_calls.get() + 1);
+            self.enabled
+        }
+
+        fn version(&self) -> i16 {
+            self.version_calls.set(self.version_calls.get() + 1);
+            self.version
+        }
+    }
+
+    /// UP-VJOY-CHECKS (06): `vJoyEnabled` and the driver version are read once per process,
+    /// not at every acquire (a busy device is retried every 3 s through a long Run).
+    #[test]
+    fn driver_checked_once_per_process() {
+        let driver = CountingDriver::new(true, MIN_VERSION);
+        let mut check = DriverCheck::default();
+        for _ in 0..3 {
+            check.verify(&driver).unwrap();
+        }
+        assert_eq!(driver.enabled_calls.get(), 1);
+        assert_eq!(driver.version_calls.get(), 1);
+    }
+
+    /// A failed check is not remembered: the next acquire checks again (Python sets
+    /// `_driver_verified` only on success), and once it passes it is not made again.
+    #[test]
+    fn failed_driver_check_is_made_again() {
+        let mut check = DriverCheck::default();
+        let off = CountingDriver::new(false, MIN_VERSION);
+        assert!(check.verify(&off).is_err());
+        assert!(check.verify(&off).is_err());
+        assert_eq!(off.enabled_calls.get(), 2);
+        assert_eq!(off.version_calls.get(), 0);
+
+        let old = CountingDriver::new(true, MIN_VERSION - 1);
+        assert!(check.verify(&old).is_err());
+        assert_eq!(old.version_calls.get(), 1);
+
+        let good = CountingDriver::new(true, MIN_VERSION);
+        check.verify(&good).unwrap();
+        check.verify(&good).unwrap();
+        assert_eq!(good.enabled_calls.get(), 1);
+        assert_eq!(good.version_calls.get(), 1);
     }
 
     #[test]
