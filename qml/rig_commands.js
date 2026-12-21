@@ -807,7 +807,7 @@ function _exec(ed, id) {
         ed.convertSelectedSpine()
         break
     case "leader.deleteSpine":
-        ed.deleteSelection()
+        ed.deleteSelectedSpine()
         break
     case "copyFormat":
         ed.copyTextFormat()

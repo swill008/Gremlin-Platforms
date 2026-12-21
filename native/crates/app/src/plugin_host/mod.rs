@@ -659,11 +659,11 @@ impl PluginHost {
     fn writes_text(&self, found: &Found) -> String {
         let mut lines = found.manifest.writes.clone();
         let data = data_folder(&self.setup.user, &found.manifest.id);
-        let all = files::allowed_write_folders(&found.manifest, &data);
-        let typed = all.get(files::write_folders(&found.manifest).len());
-        if let Some(folder) = typed {
-            let text = folder.display().to_string();
-            lines.push(text.strip_prefix(r"\\?\").unwrap_or(&text).to_owned());
+        if !self.setup.test_mode {
+            if let Some(folder) = files::typed_write_folder(&found.manifest, &data) {
+                let text = folder.display().to_string();
+                lines.push(text.strip_prefix(r"\\?\").unwrap_or(&text).to_owned());
+            }
         }
         lines.join("\n")
     }

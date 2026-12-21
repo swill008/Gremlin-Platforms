@@ -864,6 +864,7 @@ Item {
 
     // Selection, nudging, delete, copy/paste/duplicate and stacking order (rig_selection.js)
     function deleteSelection() { return RigSelection.deleteSelection() }
+    function deleteSelectedSpine() { return RigSelection.deleteSelectedSpine() }
     function deleteChip(id) { return RigSelection.deleteChip(id) }
     function deleteSelected() { return RigSelection.deleteSelected() }
     function nudge(dx, dy) { return RigSelection.nudge(dx, dy) }

@@ -62,4 +62,19 @@ TestCase {
         compare(ed.nodeAt("c1").leaders[0].spines.length, 2)
         compare(ed.bumps, 0)
     }
+
+    // Right-click spine 1 of c1, close the menu (context stays), select
+    // another chip's spine 0: Delete Spine acts on the right-clicked spine.
+    function test_menu_delete_uses_the_right_clicked_spine() {
+        fresh()
+        ed._ctx = { nodeId: "c1", leader: 0, kind: "spine", seg: 1 }
+        ed.selectedId = "c2"
+        ed.selectedLeader = 0
+        ed.selectedSpine = 0
+        ed.deleteSelectedSpine()
+        compare(ed.nodeAt("c1").leaders[0].spines.length, 1)
+        compare(ed.nodeAt("c1").leaders[0].spines[0].fx, 0.1)
+        compare(ed.nodeAt("c2").leaders[0].spines.length, 1)
+        ed._ctx = null
+    }
 }
