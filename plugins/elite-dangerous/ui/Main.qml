@@ -432,6 +432,8 @@ ApplicationWindow {
             _movePopup.open()
         } else if (kind === "missing") {
             _missing = r
+        } else if (kind === "dismissed") {
+            _askMissing()
         } else if (kind === "snapshots") {
             _snapshots = r.items || []
         } else if (kind === "snapshotplan") {
@@ -536,6 +538,12 @@ ApplicationWindow {
         _askMissing()
         ask("conflicts", _kbArgs({}), "conflicts")
         ask("snapshots", {}, "snapshots")
+    }
+
+    // S52: remember Elite's current load report as seen; the banner turns grey.
+    function dismissReport() {
+        var sig = _missing.logSignature
+        if (sig) ask("dismiss_report", { signature: sig }, "dismissed")
     }
 
     function _askMissing() {
@@ -1277,6 +1285,10 @@ ApplicationWindow {
                           plugin.goToBinding(JSON.stringify(_findUses.rows[i])); _findUses.close(); return } } },
             { id: P + "findUses.close", text: qsTr("Close"), run: function () { _findUses.close() } },
             { id: P + "missing.details", text: qsTr("Details…"), run: function () { _missingBox.showDetails() } },
+            { id: P + "report.dismiss", text: qsTr("Dismiss"),
+              enabled: function () { return !!_missing.logSignature && !_missing.logSeen },
+              reason: function () { return qsTr("Elite has no new load report to dismiss.") },
+              run: function () { _root.dismissReport() } },
             { id: P + "missing.close", text: qsTr("Close"), run: function () { _missingBox.hideDetails() } },
             { id: P + "missing.showInHardware", text: qsTr("Show in Hardware"),
               args: _rowArg(qsTr("The not-found device's Elite name."), function () { return _missingBox.notFoundRows() }),
@@ -1906,6 +1918,7 @@ ApplicationWindow {
                     log: _root._missing.log || []
                     check: _root._missing
                     onShowInHardware: function (row) { _root._showDeviceInHardware(row) }
+                    onDismissReport: _root.dismissReport()
                 }
                 Label {
                     visible: _root._note.length > 0

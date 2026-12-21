@@ -24,7 +24,7 @@ import QtQuick.Layouts
 
 import Gremlin.Style
 
-Rectangle {
+Item {
     id: _root
     objectName: "eliteMissingDevices"
 
@@ -63,23 +63,33 @@ Rectangle {
         return total
     }
 
+    // S52: Elite's load report as its own line above or below the live warning: yellow with
+    // Dismiss until it is dismissed, then grey and quiet ("(seen)") with Details only.
+    readonly property bool _hasReport: _log.length > 0 || !!(check && check.logSignature)
+    readonly property bool _seen: !!(check && check.logSeen)
+    readonly property bool _live: _missing.length > 0 || _sticks.length > 0
+    signal dismissReport()
+    readonly property string _reportText: {
+        var when = check && check.logModified
+            ? Qt.formatDateTime(new Date(check.logModified * 1000), "d MMM yyyy") : ""
+        if (_seen)
+            return qsTr("Elite's last load report: %1 (seen).").arg(when)
+        return when.length > 0
+            ? qsTr("Elite reported problems loading your keybinds on %1.").arg(when)
+            : qsTr("Elite reported problems loading your keybinds.")
+    }
+
     readonly property string _summary: {
         var names = _missing.map(d => d.name).concat(_sticks.map(d => d.name))
-        if (names.length === 0)
-            return qsTr("Elite reported problems loading your keybinds.")
         return (names.length === 1
             ? qsTr("1 device these keybinds use is not plugged in: %1")
             : qsTr("%1 devices these keybinds use are not plugged in: %2").arg(names.length))
             .arg(names.join(", "))
     }
 
-    visible: _missing.length > 0 || _log.length > 0 || _now.length > 0 || _sticks.length > 0
+    visible: _live || _hasReport || _now.length > 0
     Layout.fillWidth: true
-    implicitHeight: _row.implicitHeight + Style.dp(20)
-    color: Style.bgWell
-    border.color: Style.warn
-    border.width: 1
-    radius: Style.dp(4)
+    implicitHeight: _lines.implicitHeight
 
     // Show in Hardware: closes Details and asks the window to scroll to and highlight the row of
     // that device (its Elite name, e.g. "GamePad" or "231D0200") in the Hardware section.
@@ -183,25 +193,85 @@ Rectangle {
     function showDetails() { _popup.open() }
     function hideDetails() { _popup.close() }
 
-    RowLayout {
-        id: _row
-        anchors.fill: parent
-        anchors.margins: Style.dp(10)
-        spacing: Style.dp(8)
-        Text { text: "\uf33a"; font.family: Style.iconFont; color: Style.warn }
-        Label {
-            objectName: "eliteMissingText"
+    ColumnLayout {
+        id: _lines
+        anchors.left: parent.left
+        anchors.right: parent.right
+        spacing: Style.dp(6)
+
+        // The live warning: devices these keybinds use that are not plugged in now. No Dismiss.
+        Rectangle {
+            visible: _root._live
             Layout.fillWidth: true
-            text: _root._summary
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            color: Style.fgStrong
+            implicitHeight: _row.implicitHeight + Style.dp(20)
+            color: Style.bgWell
+            border.color: Style.warn
+            border.width: 1
+            radius: Style.dp(4)
+            RowLayout {
+                id: _row
+                anchors.fill: parent
+                anchors.margins: Style.dp(10)
+                spacing: Style.dp(8)
+                Text { text: "\uf33a"; font.family: Style.iconFont; color: Style.warn }
+                Label {
+                    objectName: "eliteMissingText"
+                    Layout.fillWidth: true
+                    text: _root._summary
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    color: Style.fgStrong
+                }
+                Button {
+                    objectName: "eliteMissingDetails"
+                    actionId: "plugin.eliteDangerous.missing.details"
+                    text: qsTr("Details\u2026")
+                    onClicked: _root.showDetails()
+                }
+            }
         }
-        Button {
-            objectName: "eliteMissingDetails"
-            actionId: "plugin.eliteDangerous.missing.details"
-            text: qsTr("Details\u2026")
-            onClicked: _root.showDetails()
+
+        // Elite's load report (S52): yellow with Dismiss; grey and quiet once seen.
+        Rectangle {
+            objectName: _root._seen ? "eliteReportSeen" : "eliteReportNew"
+            visible: _root._hasReport
+            Layout.fillWidth: true
+            implicitHeight: _reportRow.implicitHeight + Style.dp(20)
+            color: Style.bgWell
+            border.color: _root._seen ? Style.line : Style.warn
+            border.width: 1
+            radius: Style.dp(4)
+            RowLayout {
+                id: _reportRow
+                anchors.fill: parent
+                anchors.margins: Style.dp(10)
+                spacing: Style.dp(8)
+                Text {
+                    visible: !_root._seen
+                    text: "\uf33a"; font.family: Style.iconFont; color: Style.warn
+                }
+                Label {
+                    objectName: "eliteReportText"
+                    Layout.fillWidth: true
+                    text: _root._reportText
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    color: _root._seen ? Style.fgMuted : Style.fgStrong
+                }
+                Button {
+                    objectName: "eliteReportDetails"
+                    actionId: "plugin.eliteDangerous.missing.details"
+                    text: qsTr("Details\u2026")
+                    onClicked: _root.showDetails()
+                }
+                Button {
+                    objectName: "eliteReportDismiss"
+                    visible: !_root._seen
+                    actionId: "plugin.eliteDangerous.report.dismiss"
+                    text: qsTr("Dismiss")
+                    onClicked: _root.dismissReport()
+                }
+            }
         }
     }
 

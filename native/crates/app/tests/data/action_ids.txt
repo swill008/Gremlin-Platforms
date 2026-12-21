@@ -670,6 +670,7 @@ plugin.eliteDangerous.order.useVjoy
 plugin.eliteDangerous.press.control
 plugin.eliteDangerous.preview.addBeside
 plugin.eliteDangerous.preview.replace
+plugin.eliteDangerous.report.dismiss
 plugin.eliteDangerous.snapshot.restore
 plugin.eliteDangerous.tab.select
 plugin.eliteDangerous.undo
