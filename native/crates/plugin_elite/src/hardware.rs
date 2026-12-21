@@ -268,9 +268,11 @@ pub struct TheirDevice {
     pub per_area: [usize; 4],
 }
 
-/// Every device of these commands (each with its area id, see `devices_of`).
+/// Every device of these commands (each with its area id, see `devices_of`): most used first, but
+/// the vJoy lines sit together at the place of the first one, in Elite's vJoy number order (vJoy 1
+/// before vJoy 2), as the approved pictures show (S50, S35).
 pub fn their_devices(commands: &[(String, Command)], mappings: &Mappings) -> Vec<TheirDevice> {
-    devices_of(commands)
+    let all: Vec<TheirDevice> = devices_of(commands)
         .into_iter()
         .map(|d| {
             let (vid, pid) = vid_pid(&d.device, mappings).unwrap_or_default();
@@ -285,7 +287,16 @@ pub fn their_devices(commands: &[(String, Command)], mappings: &Mappings) -> Vec
                 per_area: d.per_area,
             }
         })
-        .collect()
+        .collect();
+    let first_vjoy = all.iter().position(|d| d.kind == Kind::Vjoy);
+    let (mut vjoys, mut rest): (Vec<_>, Vec<_>) =
+        all.into_iter().partition(|d| d.kind == Kind::Vjoy);
+    vjoys.sort_by_key(|d| d.index);
+    if let Some(at) = first_vjoy {
+        // Everything before the first vJoy line is not a vJoy line, so `at` is its place in `rest`.
+        rest.splice(at..at, vjoys);
+    }
+    rest
 }
 
 /// The swap chosen for the user when nothing is saved: a device of the same model (same VID and
@@ -362,19 +373,8 @@ pub fn rows(
     mine: &[Mine],
     own: bool,
 ) -> Vec<Value> {
-    // Most used first, except the vJoy lines: they take the places the vJoy lines hold, in
-    // Elite's vJoy number order (vJoy 1 before vJoy 2), as the approved picture shows.
-    let mut ordered: Vec<&TheirDevice> = devices.iter().collect();
-    let slots: Vec<usize> = (0..ordered.len())
-        .filter(|&i| ordered[i].kind == Kind::Vjoy)
-        .collect();
-    let mut vjoys: Vec<&TheirDevice> = slots.iter().map(|&i| ordered[i]).collect();
-    vjoys.sort_by_key(|d| d.index);
-    for (slot, d) in slots.iter().zip(vjoys) {
-        ordered[*slot] = d;
-    }
-    ordered
-        .into_iter()
+    devices
+        .iter()
         .map(|d| {
             let name = match d.kind {
                 Kind::Keyboard => "Keyboard".to_string(),
@@ -565,5 +565,40 @@ mod tests {
         assert_eq!(hex4(Some(&json!(0x44f))), "044F");
         assert_eq!(hex4(Some(&json!("0x231d"))), "231D");
         assert_eq!(hex4(Some(&json!("zz"))), "");
+    }
+
+    /// Fails on the old code: `their_devices` (and so Properties) listed most used first, so the
+    /// vJoy with more commands came first and a stick could sit between the two vJoy lines
+    /// (here [vJoy:1, stick, vJoy:0]); the approved pictures keep them together, vJoy 1 first.
+    #[test]
+    fn vjoy_lines_sit_together_in_number_order_at_the_first_ones_place() {
+        let button = |id: &str, device: &str, index: Option<u32>| {
+            let at = index.map_or(String::new(), |i| format!(" DeviceIndex=\"{i}\""));
+            format!("<{id}><Primary Device=\"{device}\"{at} Key=\"Joy_1\" /></{id}>")
+        };
+        let mut xml = String::from("<Root PresetName=\"T\">");
+        for id in ["CmdA", "CmdB", "CmdC"] {
+            xml += &button(id, "vJoy", Some(1)); // vJoy 2: 3 commands
+        }
+        for id in ["CmdD", "CmdE"] {
+            xml += &button(id, "ThrustMasterWarthogJoystick", None); // a stick: 2
+        }
+        xml += &button("CmdF", "vJoy", Some(0)); // vJoy 1: 1 command
+        xml += "</Root>";
+        let file = crate::binds::parse(&xml).unwrap();
+        let commands: Vec<(String, Command)> = file
+            .commands
+            .into_iter()
+            .map(|c| ("ship".to_string(), c))
+            .collect();
+        let keys: Vec<String> = their_devices(&commands, &Mappings::new())
+            .into_iter()
+            .map(|d| d.key)
+            .collect();
+        assert_eq!(
+            keys,
+            ["vJoy:0", "vJoy:1", "ThrustMasterWarthogJoystick:0"],
+            "{keys:?}"
+        );
     }
 }

@@ -30,6 +30,19 @@ TabBar {
                 : modelData.id === "accepted" ? "eliteAcceptedTab"
                 : "eliteTab_" + modelData.id
             actionId: "plugin.eliteDangerous.tab.select"
+            // The picked tab has a blue underline (15 S15), as in the approved picture.
+            background: Rectangle {
+                objectName: "eliteTabUnderline"
+                visible: parent && parent.checked
+                color: "transparent"
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: Style.dp(3)
+                    color: Style.accent
+                }
+            }
             onClicked: win.act("tab.select", { row: modelData.name })
             text: modelData.id === "compare" ? qsTr("Compare")
                 : modelData.id === "conflicts"

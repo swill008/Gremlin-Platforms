@@ -507,6 +507,31 @@ fn a_stick_feeding_nothing_the_keybinds_use_is_not_listed_and_no_feeds_means_no_
 }
 
 #[test]
+fn the_present_line_never_lists_a_vjoy_that_has_a_not_plugged_in_card() {
+    // Fails on old code: `presentChecked` held every vJoy the keybinds use, so it said "vJoy 2"
+    // under a card saying vJoy 2 is not plugged in (2026-12-21, user's approved picture).
+    let mut p = real_setup("dc_feeds_vjoy_gone", T0 + 3600, T0 + 3600);
+    let only_one = json!([{"isVjoy": true, "vjoyId": 1, "name": "vJoy Device"}]);
+    let feeds = json!({"outputs": [out(1, "button", json!(4), ("Stick B", "G-B", true))]});
+    let reply = call(
+        &mut p,
+        "device_check",
+        json!({"devices": only_one, "feeds": feeds}),
+    );
+    let r = result(&reply);
+    let now = r["missingNow"].to_string();
+    assert!(now.contains("vJoy:1"), "vJoy 2 has a card: {r}");
+    let present: Vec<&str> = r["presentChecked"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert!(present.contains(&"vJoy 1"), "{r}");
+    assert!(!present.contains(&"vJoy 2"), "{r}");
+}
+
+#[test]
 fn hardware_names_the_sticks_feeding_each_vjoy() {
     let mut p = real_setup("dc_feeds_hw", T0 + 3600, T0 + 3600);
     let feeds = json!({"outputs": [

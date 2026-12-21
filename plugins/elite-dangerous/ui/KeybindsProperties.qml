@@ -93,7 +93,7 @@ Popup {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Style.fgMuted
-            text: qsTr("Only the name Gremlin shows. Elite's files keep their own names.")
+            text: qsTr("Only the name Gremlin shows. Elite's file keeps its own name.")
         }
         Rectangle { Layout.fillWidth: true; height: 1; color: Style.line }
 

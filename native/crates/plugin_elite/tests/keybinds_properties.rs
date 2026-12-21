@@ -206,3 +206,33 @@ fn deleting_imported_keybinds_forgets_their_friendly_name() {
     let text = fs::read_to_string(data.join("settings.json")).unwrap();
     assert!(!text.contains("Mine"), "{text}");
 }
+
+// Fails on the old code: the devices were listed most used first, and in the user's keybinds vJoy 2
+// (36 commands) has more than vJoy 1 (35), so vJoy 2 came before vJoy 1. The approved picture
+// lists vJoy 1 first, and keeps the vJoy lines together.
+#[test]
+fn properties_and_hardware_list_vjoy_1_before_vjoy_2_together() {
+    let (mut p, _, id) = real("props_vjoy_order");
+    let pr = props(&mut p, &id);
+    let hw = result(&call(
+        &mut p,
+        "hardware",
+        json!({"keybinds": id, "devices": []}),
+    ))
+    .clone();
+    for (what, rows) in [("properties", &pr["devices"]), ("hardware", &hw["devices"])] {
+        let keys: Vec<&str> = rows
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|d| d["key"].as_str())
+            .collect();
+        let one = keys.iter().position(|k| *k == "vJoy:0").unwrap();
+        let two = keys.iter().position(|k| *k == "vJoy:1").unwrap();
+        assert_eq!(
+            two,
+            one + 1,
+            "{what}: vJoy 1 then vJoy 2, together: {keys:?}"
+        );
+    }
+}

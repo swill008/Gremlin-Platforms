@@ -216,7 +216,16 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
             parts.join("; ")
         )
     };
-    let sticks = feeds_check(args.get("feeds"), &all, &order);
+    // The vJoy numbers that have a "not plugged in" card: never listed as present.
+    let missing_vjoys: Vec<u32> = used
+        .iter()
+        .filter(|u| {
+            hardware::kind_of(&u.device) == Kind::Vjoy
+                && plugged(Kind::Vjoy, u, &order, &mappings, &devices) == Some(false)
+        })
+        .map(|u| order.vjoy_for(u.index))
+        .collect();
+    let sticks = feeds_check(args.get("feeds"), &all, &order, &missing_vjoys);
     let mut reply = json!({
         "missing": missing,
         "missingNow": missing_now,
@@ -398,11 +407,13 @@ fn behind_sticks(
     sticks
 }
 
-/// `(missingSticks, presentChecked)` for the call's `feeds`; None without `feeds`.
+/// `(missingSticks, presentChecked)` for the call's `feeds`; None without `feeds`. A vJoy in
+/// `missing_vjoys` (it has a "not plugged in" card) is left out of `presentChecked` (S48).
 fn feeds_check(
     feeds: Option<&Value>,
     all: &[(crate::commands::CommandInfo, crate::binds::Command)],
     order: &VjoyOrder,
+    missing_vjoys: &[u32],
 ) -> Option<(Vec<Value>, Vec<String>)> {
     let feeds = feeds.filter(|f| f.is_object())?;
     let sticks = behind_sticks(feeds, all, order);
@@ -426,6 +437,7 @@ fn feeds_check(
             }
         }
     }
+    vjoys.retain(|n| !missing_vjoys.contains(n));
     vjoys.sort_unstable();
     if keyboard {
         present.push("Keyboard".to_string());
