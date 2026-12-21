@@ -185,6 +185,7 @@ impl Seam for Fake {
             return Some(json!({"missing": true}));
         }
         Some(match kind {
+            5 => json!({"value": serde_json::from_str::<Value>(text).unwrap()}),
             1 => json!({"value": if by_index { "Second" } else { text }}),
             _ => json!({"value": number}),
         })
@@ -488,6 +489,89 @@ fn window_resize_answers_the_size_taken() {
     )
     .unwrap_err();
     assert_eq!(e.text, "window.resize width is 1-10000.");
+}
+
+fn with_range_slider() -> Fake {
+    let mut f = fake();
+    let mut range = n(14, class::RANGE_SLIDER, "levelSlider", None, vec![]);
+    range["value"] = json!([1.0, 5.0]);
+    f.tree["children"].as_array_mut().unwrap().push(range);
+    f
+}
+
+#[test]
+fn window_set_takes_both_ends_of_a_range_slider() {
+    let f = with_range_slider();
+    for value in [
+        json!([0.25, 0.75]),
+        json!("0.25..0.75"),
+        json!(" 0.25 .. 0.75 "),
+    ] {
+        let done = run(
+            &f,
+            "window.set",
+            json!({"window": "History", "item": "levelSlider", "value": value}),
+        )
+        .unwrap();
+        assert_eq!(done.result, json!({"value": [0.25, 0.75]}));
+    }
+    assert!(f.sent.borrow().iter().any(|s| s.starts_with("set 14 5 ")));
+    // Window.read reports both ends.
+    let r = run(
+        &f,
+        "window.read",
+        json!({"window": "History", "details": true}),
+    )
+    .unwrap();
+    let rows = r.result["items"].as_array().unwrap();
+    let row = rows.iter().find(|x| x["name"] == "levelSlider").unwrap();
+    assert_eq!(row["value"], json!([1.0, 5.0]));
+}
+
+#[test]
+fn window_set_hands_a_decimal_value_to_a_spin_box_unrounded() {
+    // The decimal box's scaling (13 S44) is the Qt half's; the rules must not round first.
+    let f = fake();
+    let done = run(
+        &f,
+        "window.set",
+        json!({"window": "History", "item": "count", "value": 0.25}),
+    )
+    .unwrap();
+    assert_eq!(done.result, json!({"value": 0.25}));
+    assert!(f
+        .sent
+        .borrow()
+        .iter()
+        .any(|s| s == "set 8 2 \"\" 0.25 false"));
+}
+
+#[test]
+fn window_set_refuses_a_range_slider_value_that_is_not_a_low_high_pair() {
+    let f = with_range_slider();
+    for value in [
+        json!(3),
+        json!("3"),
+        json!([1]),
+        json!([1, 2, 3]),
+        json!([3, 1]),
+        json!("a..b"),
+        json!(["x", 2]),
+    ] {
+        let e = run(
+            &f,
+            "window.set",
+            json!({"window": "History", "item": "levelSlider", "value": value}),
+        )
+        .unwrap_err();
+        assert_eq!(e.code, "bad_args", "{value}");
+        assert!(
+            e.text
+                .starts_with("'levelSlider' takes a low and a high number"),
+            "{}",
+            e.text
+        );
+    }
 }
 
 #[test]

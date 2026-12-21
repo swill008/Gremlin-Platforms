@@ -103,11 +103,11 @@ def test_float_boxes_are_reachable_by_their_name(
     # A float box's inner box goes by its name plus "Field".
     main = open_editor(program, ui, "tempo.xml", "button", 1, "Tempo")
     wait_until("tempo box", lambda: named(wtools.read(ui, main), "tempoThresholdField"))
-    assert wtools.set_value(ui, main, "tempoThresholdField", 25) is not None
+    assert float(wtools.set_value(ui, main, "tempoThresholdField", 0.25)) == 0.25
     program.call("command.run", id="view.home")
     main = open_editor(program, ui, "chain.xml", "button", 1, "Chain")
     wait_until("chain box", lambda: named(wtools.read(ui, main), "chainTimeoutField"))
-    assert wtools.set_value(ui, main, "chainTimeoutField", 5) is not None
+    assert float(wtools.set_value(ui, main, "chainTimeoutField", 5)) == 5.0
     program.call("command.run", id="view.home")
 
 

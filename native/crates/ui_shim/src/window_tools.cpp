@@ -64,7 +64,7 @@ const std::pair<const char*, int> kClasses[] = {
     {"QQuickTextEdit", 8},       {"QQuickText", 16},      {"QQuickSpinBox", 32},
     {"QQuickLoader", 64},        {"QQuickComboBox", 128}, {"QQuickSlider", 256},
     {"QQuickTabBar", 512},       {"QQuickPopupItem", 1024},
-    {"QQuickFlickable", 2048}};
+    {"QQuickFlickable", 2048},   {"QQuickRangeSlider", 4096}};
 
 std::vector<QPointer<QQuickItem>> g_items;
 int g_clock = 100000;  // the mouse events' clock (ms)
@@ -187,12 +187,41 @@ QString tooltip_of(const QQuickItem* item)
     return tip != nullptr ? tip->property("text").toString() : QString();
 }
 
+// A range slider's two handles (its `first` and `second` nodes), null when missing.
+QObject* range_node(const QQuickItem* item, const char* which)
+{
+    return item->property(which).value<QObject*>();
+}
+
+// The scale of a decimal box's inner spin box: the FloatSpinBox above it (its Loader's
+// parent) has `decimalFactor` (10^decimals); 1 for any other spin box (13 S44).
+int decimal_factor(const QQuickItem* spin)
+{
+    const QObject* up = spin->parent();
+    for (int i = 0; i < 3 && up != nullptr; ++i, up = up->parent()) {
+        const QVariant factor = up->property("decimalFactor");
+        if (factor.isValid() && factor.toInt() > 1)
+            return factor.toInt();
+    }
+    return 1;
+}
+
 QJsonValue value_of(const QQuickItem* item, int classes)
 {
+    if (classes & 4096) {
+        const QObject* first = range_node(item, "first");
+        const QObject* second = range_node(item, "second");
+        if (first == nullptr || second == nullptr)
+            return QJsonValue();
+        return QJsonArray{first->property("value").toDouble(), second->property("value").toDouble()};
+    }
     if (classes & 128)
         return item->property("currentText").toString();
-    if (classes & 32)
-        return item->property("value").toInt();
+    if (classes & 32) {
+        const int factor = decimal_factor(item);
+        const int whole = item->property("value").toInt();
+        return factor > 1 ? QJsonValue(static_cast<double>(whole) / factor) : QJsonValue(whole);
+    }
     if (classes & 256)
         return item->property("value").toDouble();
     if (classes & 512) {
@@ -513,11 +542,27 @@ rust::String set_value(std::int32_t id, std::int32_t kind, rust::Str text, doubl
         if (kind == 1)
             QMetaObject::invokeMethod(item, "activated", Q_ARG(int, index));
     } else if (kind == 2) {
-        item->setProperty("value", static_cast<int>(std::lround(number)));
+        item->setProperty("value", static_cast<int>(std::lround(number * decimal_factor(item))));
         QMetaObject::invokeMethod(item, "valueModified");
     } else if (kind == 3) {
         item->setProperty("value", number);
         QMetaObject::invokeMethod(item, "moved");
+    } else if (kind == 5) {
+        // `text` is the JSON [low, high]; the handle that would cross the other goes second.
+        const QJsonArray pair = QJsonDocument::fromJson(want.toUtf8()).array();
+        QObject* first = range_node(item, "first");
+        QObject* second = range_node(item, "second");
+        if (pair.size() != 2 || first == nullptr || second == nullptr)
+            return rust::String("null");
+        const double low = pair[0].toDouble();
+        const double high = pair[1].toDouble();
+        const bool second_first = low > second->property("value").toDouble();
+        QObject* order[2] = {second_first ? second : first, second_first ? first : second};
+        const double to[2] = {second_first ? high : low, second_first ? low : high};
+        for (int i = 0; i < 2; ++i) {
+            order[i]->setProperty("value", to[i]);
+            QMetaObject::invokeMethod(order[i], "moved");
+        }
     } else {
         return rust::String("null");
     }

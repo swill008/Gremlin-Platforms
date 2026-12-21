@@ -67,8 +67,8 @@ def test_options_decimal_box_is_set_and_typed(program: Program, ui: Ui) -> None:
     box = "configEntry_DoubleTap_DurationField"
     ui.type(TITLE, box, "0.35")
     assert _field_text(ui, box) in ("0.35", "0.350")
-    # window.set takes a decimal box in its whole-number steps (hundredths here).
-    assert float(wtools.set_value(ui, TITLE, box, 25)) == 25
+    # window.set takes and gives a decimal box's decimal value (S44, to-do 223).
+    assert float(wtools.set_value(ui, TITLE, box, 0.25)) == 0.25
 
 
 def test_options_slider_is_found_by_name(program: Program, ui: Ui) -> None:
