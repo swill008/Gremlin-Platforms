@@ -13,9 +13,12 @@ const WAIT: Duration = Duration::from_secs(1);
 /// The pause between tries.
 const STEP: Duration = Duration::from_millis(25);
 
-/// Whether an error says the file is held open (a permission or sharing refusal).
+/// Whether an error says the file is held open (a permission or sharing refusal). Windows
+/// reports a file another program has open as a sharing violation (error 32), which Rust
+/// does not call `PermissionDenied`; Python's mapping does (`PermissionError`), so that is used.
 pub fn is_held_open(error: &io::Error) -> bool {
     error.kind() == io::ErrorKind::PermissionDenied
+        || crate::os_errors::os_error_class(error) == "PermissionError"
 }
 
 /// Runs `remove(paths)`, trying again every 25 ms for up to a second while `held(&error)`
@@ -63,6 +66,16 @@ mod tests {
         );
         assert!(result.is_err());
         assert_eq!(tries.get(), 1);
+    }
+
+    #[test]
+    fn a_file_another_program_has_open_counts_as_held() {
+        // ERROR_SHARING_VIOLATION (32) and ERROR_LOCK_VIOLATION (33): what DeleteFile gives
+        // for a picture another program is reading. Fails on the first version of this file,
+        // which looked at PermissionDenied only.
+        assert!(is_held_open(&io::Error::from_raw_os_error(32)));
+        assert!(is_held_open(&io::Error::from_raw_os_error(33)));
+        assert!(!is_held_open(&io::Error::from_raw_os_error(2)));
     }
 
     #[test]
