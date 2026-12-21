@@ -9,9 +9,9 @@ Each file comes from its pinned release URL (or is copied from FOLDER with
 --from) and is kept only when its size and SHA-256 match; a download goes to
 a .part file that is renamed on success and deleted on failure. A driver whose
 SHA-256 isn't known yet (ViGEmBus until it is downloaded once and pinned) is
-refused. The pins are a second copy of gremlin.drivers.DRIVERS' (and RUNTIME's) hashes;
-test_fetch_drivers.py fails when the two differ. Exits 0 when every file is in
-place, 1 otherwise (01 S188).
+refused. The pins are a second copy of the hashes in the Rust DRIVERS table
+(native/crates/helper/src/drivers.rs); test_fetch_drivers.py fails when the two
+differ. Exits 0 when every file is in place, 1 otherwise (01 S188).
 """
 
 from __future__ import annotations
