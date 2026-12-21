@@ -2337,7 +2337,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2385,7 +2385,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('int' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2433,7 +2433,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('NoneType' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2483,7 +2483,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('list' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2531,7 +2531,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('float' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2579,7 +2579,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('bool' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2627,7 +2627,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2673,7 +2673,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2719,7 +2719,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file (a list was expected but the file has a number). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2772,7 +2772,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2825,7 +2825,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2876,7 +2876,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('str' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2927,7 +2927,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file (a list was expected but the file has a number). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2983,7 +2983,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('NoneType' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -3036,7 +3036,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('int' object has no attribute 'get'). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (the file's contents are not in the expected form). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",

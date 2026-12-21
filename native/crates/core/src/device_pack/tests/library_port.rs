@@ -162,7 +162,10 @@ fn a_hwid_that_is_not_a_number_fails_the_import_as_python_raises() {
         RIGHT,
     );
     assert!(!out.ok);
-    assert_eq!(out.error, "invalid literal for int() with base 10: 'x1'");
+    assert_eq!(
+        out.error,
+        "the number 'x1' in the file isn't a whole number"
+    );
     assert!(tree_files(&dir.0).is_empty());
     // A member's hwId raises the same; a missing or null one is skipped.
     let member = module.replace(
@@ -177,5 +180,8 @@ fn a_hwid_that_is_not_a_number_fails_the_import_as_python_raises() {
         false,
         RIGHT,
     );
-    assert_eq!(out.error, "invalid literal for int() with base 10: '7z'");
+    assert_eq!(
+        out.error,
+        "the number '7z' in the file isn't a whole number"
+    );
 }

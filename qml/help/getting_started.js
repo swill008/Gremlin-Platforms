@@ -674,7 +674,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>The open profile and the window pictures start unticked. Tick <b>The open profile</b> to add it.</li>"
-                + "<li>Your user name is replaced by &lt;user&gt;, and your user, data and Library folders by &lt;user folder&gt;, &lt;data folder&gt; and &lt;library folder&gt;.</li>"
+                + "<li>Your user name is replaced by &lt;user name&gt;, and your user, data and Device Library folders by &lt;user folder&gt;, &lt;data folder&gt; and &lt;Device Library folder&gt;.</li>"
                 + "<li>The save dialog opens in the folder you last saved diagnostics to, or on the Desktop the first time.</li>"
                 + "<li>When it finishes, the program tells you where the zip went. If it can't write the file, it names the file and folder and says why.</li>"
                 + "</ul>",

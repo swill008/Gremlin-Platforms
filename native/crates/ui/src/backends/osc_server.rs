@@ -266,10 +266,7 @@ impl ServerBackend for RustOscServerBackend {
         // Discovery trouble never stops a save: it is logged, traced and reads false.
         let attempt = || -> Result<bool, String> {
             if matches!(key, "announce" | "port") {
-                // `int(str(port))`
-                let number = py_int(port)
-                    .and_then(|n| n.small())
-                    .ok_or_else(|| format!("invalid literal for int(): {port:?}"))?;
+                let number = announce_port(port)?;
                 discovery.set_announce(announce, number)?;
             }
             if key == "find_devices" {
@@ -357,6 +354,13 @@ pub fn install(
         Notice::Found => crate::osc_server_model::found_all(),
     });
     RustOscServerBackend::subscribe(hub, tell)
+}
+
+/// The port to announce on, read as `int(str(port))` read it; why not, in plain words.
+fn announce_port(port: &str) -> Result<i64, String> {
+    py_int(port)
+        .and_then(|n| n.small())
+        .ok_or_else(|| format!("the port '{port}' isn't a whole number"))
 }
 
 #[cfg(test)]

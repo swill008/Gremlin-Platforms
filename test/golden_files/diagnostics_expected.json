@@ -78,28 +78,28 @@
     "Stacie"
    ],
    "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
-   "result": "C:\\Users\\<user>\\AppData\\Local\\x.log"
+   "result": "C:\\Users\\<user name>\\AppData\\Local\\x.log"
   },
   {
    "names": [
     "Stacie"
    ],
    "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
-   "result": "C:\\Users\\<user>\\Documents and C:/Users/<user>/y"
+   "result": "C:\\Users\\<user name>\\Documents and C:/Users/<user name>/y"
   },
   {
    "names": [
     "Stacie"
    ],
    "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
-   "result": "path 'C:\\Users\\<user>' and \"D:\\<user>\" end"
+   "result": "path 'C:\\Users\\<user name>' and \"D:\\<user name>\" end"
   },
   {
    "names": [
     "Stacie"
    ],
    "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
-   "result": "C:\\Users\\<user>\nnext line C:\\Users\\<user>\r\n"
+   "result": "C:\\Users\\<user name>\nnext line C:\\Users\\<user name>\r\n"
   },
   {
    "names": [
@@ -113,35 +113,35 @@
     "Stacie"
    ],
    "text": "Stacie without a path, Stacie\\x, /Stacie/",
-   "result": "Stacie without a path, Stacie\\x, /<user>/"
+   "result": "Stacie without a path, Stacie\\x, /<user name>/"
   },
   {
    "names": [
     "Stacie"
    ],
    "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
-   "result": "(C:\\Users\\<user>) [C:\\Users\\<user>] <C:\\Users\\<user>> C:\\Users\\<user>;x C:\\Users\\<user>:x"
+   "result": "(C:\\Users\\<user name>) [C:\\Users\\<user name>] <C:\\Users\\<user name>> C:\\Users\\<user name>;x C:\\Users\\<user name>:x"
   },
   {
    "names": [
     "Stacie"
    ],
    "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
-   "result": "C:\\Users\\<user> x C:\\Users\\<user>　x C:\\Users\\<user>\u000bx"
+   "result": "C:\\Users\\<user name> x C:\\Users\\<user name>　x C:\\Users\\<user name>\u000bx"
   },
   {
    "names": [
     "Stacie"
    ],
    "text": "C:\\Users\\Bob\\Stacie\\Bob",
-   "result": "C:\\Users\\Bob\\<user>\\Bob"
+   "result": "C:\\Users\\Bob\\<user name>\\Bob"
   },
   {
    "names": [
     "Stacie"
    ],
    "text": "\\Stacie\\Stacie\\Stacie",
-   "result": "\\<user>\\<user>\\<user>"
+   "result": "\\<user name>\\<user name>\\<user name>"
   },
   {
    "names": [
@@ -177,7 +177,7 @@
     "Bob"
    ],
    "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
-   "result": "C:\\Users\\<user>\\AppData\\Local\\x.log"
+   "result": "C:\\Users\\<user name>\\AppData\\Local\\x.log"
   },
   {
    "names": [
@@ -185,7 +185,7 @@
     "Bob"
    ],
    "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
-   "result": "C:\\Users\\<user>\\Documents and C:/Users/<user>/y"
+   "result": "C:\\Users\\<user name>\\Documents and C:/Users/<user name>/y"
   },
   {
    "names": [
@@ -193,7 +193,7 @@
     "Bob"
    ],
    "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
-   "result": "path 'C:\\Users\\<user>' and \"D:\\<user>\" end"
+   "result": "path 'C:\\Users\\<user name>' and \"D:\\<user name>\" end"
   },
   {
    "names": [
@@ -201,7 +201,7 @@
     "Bob"
    ],
    "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
-   "result": "C:\\Users\\<user>\nnext line C:\\Users\\<user>\r\n"
+   "result": "C:\\Users\\<user name>\nnext line C:\\Users\\<user name>\r\n"
   },
   {
    "names": [
@@ -217,7 +217,7 @@
     "Bob"
    ],
    "text": "Stacie without a path, Stacie\\x, /Stacie/",
-   "result": "Stacie without a path, Stacie\\x, /<user>/"
+   "result": "Stacie without a path, Stacie\\x, /<user name>/"
   },
   {
    "names": [
@@ -225,7 +225,7 @@
     "Bob"
    ],
    "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
-   "result": "(C:\\Users\\<user>) [C:\\Users\\<user>] <C:\\Users\\<user>> C:\\Users\\<user>;x C:\\Users\\<user>:x"
+   "result": "(C:\\Users\\<user name>) [C:\\Users\\<user name>] <C:\\Users\\<user name>> C:\\Users\\<user name>;x C:\\Users\\<user name>:x"
   },
   {
    "names": [
@@ -233,7 +233,7 @@
     "Bob"
    ],
    "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
-   "result": "C:\\Users\\<user> x C:\\Users\\<user>　x C:\\Users\\<user>\u000bx"
+   "result": "C:\\Users\\<user name> x C:\\Users\\<user name>　x C:\\Users\\<user name>\u000bx"
   },
   {
    "names": [
@@ -241,7 +241,7 @@
     "Bob"
    ],
    "text": "C:\\Users\\Bob\\Stacie\\Bob",
-   "result": "C:\\Users\\<user>\\<user>\\<user>"
+   "result": "C:\\Users\\<user name>\\<user name>\\<user name>"
   },
   {
    "names": [
@@ -249,7 +249,7 @@
     "Bob"
    ],
    "text": "\\Stacie\\Stacie\\Stacie",
-   "result": "\\<user>\\<user>\\<user>"
+   "result": "\\<user name>\\<user name>\\<user name>"
   },
   {
    "names": [
@@ -289,7 +289,7 @@
     "Stacie"
    ],
    "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
-   "result": "C:\\Users\\<user>\\AppData\\Local\\x.log"
+   "result": "C:\\Users\\<user name>\\AppData\\Local\\x.log"
   },
   {
    "names": [
@@ -297,7 +297,7 @@
     "Stacie"
    ],
    "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
-   "result": "C:\\Users\\<user>\\Documents and C:/Users/<user>/y"
+   "result": "C:\\Users\\<user name>\\Documents and C:/Users/<user name>/y"
   },
   {
    "names": [
@@ -305,7 +305,7 @@
     "Stacie"
    ],
    "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
-   "result": "path 'C:\\Users\\<user>' and \"D:\\<user>\" end"
+   "result": "path 'C:\\Users\\<user name>' and \"D:\\<user name>\" end"
   },
   {
    "names": [
@@ -313,7 +313,7 @@
     "Stacie"
    ],
    "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
-   "result": "C:\\Users\\<user>\nnext line C:\\Users\\<user>\r\n"
+   "result": "C:\\Users\\<user name>\nnext line C:\\Users\\<user name>\r\n"
   },
   {
    "names": [
@@ -329,7 +329,7 @@
     "Stacie"
    ],
    "text": "Stacie without a path, Stacie\\x, /Stacie/",
-   "result": "Stacie without a path, Stacie\\x, /<user>/"
+   "result": "Stacie without a path, Stacie\\x, /<user name>/"
   },
   {
    "names": [
@@ -337,7 +337,7 @@
     "Stacie"
    ],
    "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
-   "result": "(C:\\Users\\<user>) [C:\\Users\\<user>] <C:\\Users\\<user>> C:\\Users\\<user>;x C:\\Users\\<user>:x"
+   "result": "(C:\\Users\\<user name>) [C:\\Users\\<user name>] <C:\\Users\\<user name>> C:\\Users\\<user name>;x C:\\Users\\<user name>:x"
   },
   {
    "names": [
@@ -345,7 +345,7 @@
     "Stacie"
    ],
    "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
-   "result": "C:\\Users\\<user> x C:\\Users\\<user>　x C:\\Users\\<user>\u000bx"
+   "result": "C:\\Users\\<user name> x C:\\Users\\<user name>　x C:\\Users\\<user name>\u000bx"
   },
   {
    "names": [
@@ -353,7 +353,7 @@
     "Stacie"
    ],
    "text": "C:\\Users\\Bob\\Stacie\\Bob",
-   "result": "C:\\Users\\<user>\\<user>\\<user>"
+   "result": "C:\\Users\\<user name>\\<user name>\\<user name>"
   },
   {
    "names": [
@@ -361,7 +361,7 @@
     "Stacie"
    ],
    "text": "\\Stacie\\Stacie\\Stacie",
-   "result": "\\<user>\\<user>\\<user>"
+   "result": "\\<user name>\\<user name>\\<user name>"
   },
   {
    "names": [
@@ -484,7 +484,7 @@
     "Zed"
    ],
    "text": "C:\\Users\\Zed Stacie\\Zed",
-   "result": "C:\\Users\\<user> Stacie\\<user>"
+   "result": "C:\\Users\\<user name> Stacie\\<user name>"
   },
   {
    "names": [
@@ -665,7 +665,7 @@
     "Zed"
    ],
    "text": "C:\\Users\\Zed Stacie\\Zed",
-   "result": "C:\\Users\\<user>\\<user>"
+   "result": "C:\\Users\\<user name>\\<user name>"
   },
   {
    "names": [
@@ -771,7 +771,7 @@
     "Ärger"
    ],
    "text": "\\Ärger\\äRGER\\",
-   "result": "\\<user>\\<user>\\"
+   "result": "\\<user name>\\<user name>\\"
   },
   {
    "names": [
@@ -848,7 +848,7 @@
     "s"
    ],
    "text": "K\\Users\\ſ\\ users \\ı\\",
-   "result": "K\\Users\\<user>\\ users \\ı\\"
+   "result": "K\\Users\\<user name>\\ users \\ı\\"
   },
   {
    "names": [
@@ -1086,35 +1086,35 @@
     "Users"
    ],
    "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
-   "result": "C:\\<user>\\Stacie\\AppData\\Local\\x.log"
+   "result": "C:\\<user name>\\Stacie\\AppData\\Local\\x.log"
   },
   {
    "names": [
     "Users"
    ],
    "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
-   "result": "C:\\<user>\\stacie\\Documents and C:/<user>/STACIE/y"
+   "result": "C:\\<user name>\\stacie\\Documents and C:/<user name>/STACIE/y"
   },
   {
    "names": [
     "Users"
    ],
    "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
-   "result": "path 'C:\\<user>\\Stacie' and \"D:\\Stacie\" end"
+   "result": "path 'C:\\<user name>\\Stacie' and \"D:\\Stacie\" end"
   },
   {
    "names": [
     "Users"
    ],
    "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
-   "result": "C:\\<user>\\Stacie\nnext line C:\\<user>\\Stacie\r\n"
+   "result": "C:\\<user name>\\Stacie\nnext line C:\\<user name>\\Stacie\r\n"
   },
   {
    "names": [
     "Users"
    ],
    "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
-   "result": "C:\\<user>\\Stacie2\\x and \\Stacie_x and \\StacieX"
+   "result": "C:\\<user name>\\Stacie2\\x and \\Stacie_x and \\StacieX"
   },
   {
    "names": [
@@ -1128,21 +1128,21 @@
     "Users"
    ],
    "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
-   "result": "(C:\\<user>\\Stacie) [C:\\<user>\\Stacie] <C:\\<user>\\Stacie> C:\\<user>\\Stacie;x C:\\<user>\\Stacie:x"
+   "result": "(C:\\<user name>\\Stacie) [C:\\<user name>\\Stacie] <C:\\<user name>\\Stacie> C:\\<user name>\\Stacie;x C:\\<user name>\\Stacie:x"
   },
   {
    "names": [
     "Users"
    ],
    "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
-   "result": "C:\\<user>\\Stacie x C:\\<user>\\Stacie　x C:\\<user>\\Stacie\u000bx"
+   "result": "C:\\<user name>\\Stacie x C:\\<user name>\\Stacie　x C:\\<user name>\\Stacie\u000bx"
   },
   {
    "names": [
     "Users"
    ],
    "text": "C:\\Users\\Bob\\Stacie\\Bob",
-   "result": "C:\\<user>\\Bob\\Stacie\\Bob"
+   "result": "C:\\<user name>\\Bob\\Stacie\\Bob"
   },
   {
    "names": [
@@ -1156,7 +1156,7 @@
     "Users"
    ],
    "text": "K\\Users\\ſ\\ users \\ı\\",
-   "result": "K\\<user>\\ſ\\ users \\ı\\"
+   "result": "K\\<user name>\\ſ\\ users \\ı\\"
   },
   {
    "names": [
@@ -1170,7 +1170,7 @@
     "Users"
    ],
    "text": "C:\\Users\\Zed Stacie\\Zed",
-   "result": "C:\\<user>\\Zed Stacie\\Zed"
+   "result": "C:\\<user name>\\Zed Stacie\\Zed"
   },
   {
    "names": [
@@ -2737,7 +2737,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <Device Library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -2752,7 +2752,7 @@
      },
      {
       "name": "settings/configuration.json",
-      "text": "{\"k\": \"C:\\\\Users\\\\<user>\\\\x\"}",
+      "text": "{\"k\": \"C:\\\\Users\\\\<user name>\\\\x\"}",
       "method": 8
      },
      {
@@ -2772,17 +2772,17 @@
      },
      {
       "name": "logs/system.log",
-      "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+      "text": "line 1 C:\\Users\\<user name>\\a\nline 2 äö\n",
       "method": 8
      },
      {
       "name": "logs/(user)-trace.log",
-      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\x",
+      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\x",
       "method": 8
      },
      {
       "name": "tester/tester.log",
-      "text": "tester C:\\Users\\<user>\\t",
+      "text": "tester C:\\Users\\<user name>\\t",
       "method": 8
      },
      {
@@ -2792,7 +2792,7 @@
      },
      {
       "name": "window-state.txt",
-      "text": "state C:\\Users\\<user>\\w",
+      "text": "state C:\\Users\\<user name>\\w",
       "method": 8
      },
      {
@@ -2807,7 +2807,7 @@
      },
      {
       "name": "profile/My (user).xml",
-      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "text": "<profile path='C:\\Users\\<user name>\\p.xml'/>",
       "method": 8
      }
     ],
@@ -2821,7 +2821,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <Device Library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
       "method": 8
      },
      {
@@ -2836,7 +2836,7 @@
      },
      {
       "name": "settings/configuration.json",
-      "text": "{\"k\": \"C:\\\\Users\\\\<user>\\\\x\"}",
+      "text": "{\"k\": \"C:\\\\Users\\\\<user name>\\\\x\"}",
       "method": 8
      },
      {
@@ -2856,17 +2856,17 @@
      },
      {
       "name": "logs/system.log",
-      "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+      "text": "line 1 C:\\Users\\<user name>\\a\nline 2 äö\n",
       "method": 8
      },
      {
       "name": "logs/(user)-trace.log",
-      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\x",
+      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\x",
       "method": 8
      },
      {
       "name": "tester/tester.log",
-      "text": "tester C:\\Users\\<user>\\t",
+      "text": "tester C:\\Users\\<user name>\\t",
       "method": 8
      },
      {
@@ -2876,7 +2876,7 @@
      },
      {
       "name": "window-state.txt",
-      "text": "state C:\\Users\\<user>\\w",
+      "text": "state C:\\Users\\<user name>\\w",
       "method": 8
      },
      {
@@ -2901,7 +2901,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <Device Library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -2916,12 +2916,12 @@
      },
      {
       "name": "settings/configuration.json",
-      "text": "{\"k\": \"C:\\\\Users\\\\<user>\\\\x\"}",
+      "text": "{\"k\": \"C:\\\\Users\\\\<user name>\\\\x\"}",
       "method": 8
      },
      {
       "name": "window-state.txt",
-      "text": "state C:\\Users\\<user>\\w",
+      "text": "state C:\\Users\\<user name>\\w",
       "method": 8
      },
      {
@@ -2936,7 +2936,7 @@
      },
      {
       "name": "profile/My (user).xml",
-      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "text": "<profile path='C:\\Users\\<user name>\\p.xml'/>",
       "method": 8
      }
     ],
@@ -2950,7 +2950,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/not-read.txt\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <Device Library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/not-read.txt\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -2985,17 +2985,17 @@
      },
      {
       "name": "logs/system.log",
-      "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+      "text": "line 1 C:\\Users\\<user name>\\a\nline 2 äö\n",
       "method": 8
      },
      {
       "name": "logs/(user)-trace.log",
-      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\x",
+      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\x",
       "method": 8
      },
      {
       "name": "tester/tester.log",
-      "text": "tester C:\\Users\\<user>\\t",
+      "text": "tester C:\\Users\\<user name>\\t",
       "method": 8
      },
      {
@@ -3005,7 +3005,7 @@
      },
      {
       "name": "window-state.txt",
-      "text": "state C:\\Users\\<user>\\w",
+      "text": "state C:\\Users\\<user name>\\w",
       "method": 8
      },
      {
@@ -3020,7 +3020,7 @@
      },
      {
       "name": "profile/My (user).xml",
-      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "text": "<profile path='C:\\Users\\<user name>\\p.xml'/>",
       "method": 8
      }
     ],
@@ -3034,7 +3034,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <Device Library folder>.\n\nContents:\n  versions.json\n  devices.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -3064,17 +3064,17 @@
      },
      {
       "name": "logs/system.log",
-      "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+      "text": "line 1 C:\\Users\\<user name>\\a\nline 2 äö\n",
       "method": 8
      },
      {
       "name": "logs/(user)-trace.log",
-      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\x",
+      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\x",
       "method": 8
      },
      {
       "name": "tester/tester.log",
-      "text": "tester C:\\Users\\<user>\\t",
+      "text": "tester C:\\Users\\<user name>\\t",
       "method": 8
      },
      {
@@ -3084,7 +3084,7 @@
      },
      {
       "name": "window-state.txt",
-      "text": "state C:\\Users\\<user>\\w",
+      "text": "state C:\\Users\\<user name>\\w",
       "method": 8
      },
      {
@@ -3099,7 +3099,7 @@
      },
      {
       "name": "profile/My (user).xml",
-      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "text": "<profile path='C:\\Users\\<user name>\\p.xml'/>",
       "method": 8
      }
     ],
@@ -3113,7 +3113,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <Device Library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -3128,12 +3128,12 @@
      },
      {
       "name": "settings/configuration.json",
-      "text": "{\"k\": \"C:\\\\Users\\\\<user>\\\\x\"}",
+      "text": "{\"k\": \"C:\\\\Users\\\\<user name>\\\\x\"}",
       "method": 8
      },
      {
       "name": "tester/tester.log",
-      "text": "tester C:\\Users\\<user>\\t",
+      "text": "tester C:\\Users\\<user name>\\t",
       "method": 8
      },
      {
@@ -3143,7 +3143,7 @@
      },
      {
       "name": "window-state.txt",
-      "text": "state C:\\Users\\<user>\\w",
+      "text": "state C:\\Users\\<user name>\\w",
       "method": 8
      },
      {
@@ -3158,7 +3158,7 @@
      },
      {
       "name": "profile/My (user).xml",
-      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "text": "<profile path='C:\\Users\\<user name>\\p.xml'/>",
       "method": 8
      }
     ],
@@ -3175,7 +3175,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/profile.xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <Device Library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/profile.xml\n",
       "method": 8
      },
      {
@@ -3190,7 +3190,7 @@
      },
      {
       "name": "settings/configuration.json",
-      "text": "{\"k\": \"C:\\\\Users\\\\<user>\\\\x\"}",
+      "text": "{\"k\": \"C:\\\\Users\\\\<user name>\\\\x\"}",
       "method": 8
      },
      {
@@ -3210,17 +3210,17 @@
      },
      {
       "name": "logs/system.log",
-      "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+      "text": "line 1 C:\\Users\\<user name>\\a\nline 2 äö\n",
       "method": 8
      },
      {
       "name": "logs/(user)-trace.log",
-      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\x",
+      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\xC:\\Users\\<user name>\\x",
       "method": 8
      },
      {
       "name": "tester/tester.log",
-      "text": "tester C:\\Users\\<user>\\t",
+      "text": "tester C:\\Users\\<user name>\\t",
       "method": 8
      },
      {
@@ -3245,7 +3245,7 @@
      },
      {
       "name": "profile/profile.xml",
-      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "text": "<profile path='C:\\Users\\<user name>\\p.xml'/>",
       "method": 8
      }
     ],

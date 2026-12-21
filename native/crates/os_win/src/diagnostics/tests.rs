@@ -894,7 +894,7 @@ fn the_user_name_is_replaced_in_the_new_parts() {
     let dest = parts_zip("scrub", &PARTS.map(|p| p.id));
     let module = String::from_utf8(zip_bytes(&dest, "modules/Stick/module.json")).expect("text");
     assert!(
-        module.contains("<user>") && !module.contains("Zed"),
+        module.contains("<user name>") && !module.contains("Zed"),
         "{module}"
     );
     let names = zip_names(&dest);
@@ -916,7 +916,7 @@ fn mine() -> Vec<Folder> {
     folders
 }
 
-/// Fails on the old code: a path in a log came out as `C:\Users\<user>\Documents\...` (only the
+/// Fails on the old code: a path in a log came out as `C:\Users\<user name>\Documents\...` (only the
 /// name was replaced; `scrub_folders` and `user_folders` did not exist, so it does not compile).
 #[test]
 fn the_user_folder_in_a_path_becomes_user_folder() {
@@ -940,7 +940,7 @@ fn the_data_and_library_folders_have_their_own_marks_and_the_longest_wins() {
     );
     assert_eq!(
         got,
-        r"a <data folder>\logs\x.log b <library folder>\setup.json"
+        r"a <data folder>\logs\x.log b <Device Library folder>\setup.json"
     );
 }
 
@@ -964,7 +964,7 @@ fn a_longer_name_is_not_the_folder() {
     assert_eq!(scrub_folders(text, &mine()), text);
 }
 
-/// Fails on the old code: every text file of the zip kept `C:\Users\<user>\...`.
+/// Fails on the old code: every text file of the zip kept `C:\Users\<user name>\...`.
 #[test]
 fn every_text_of_the_zip_is_scrubbed_of_folders_and_the_name() {
     let plan = Plan {
@@ -987,7 +987,7 @@ fn every_text_of_the_zip_is_scrubbed_of_folders_and_the_name() {
         text("window-state.txt"),
         r"file <user folder>\Documents\a.txt in C:\Program Files\X"
     );
-    assert_eq!(text("recent-window-events.txt"), r"<library folder>\b.json");
+    assert_eq!(text("recent-window-events.txt"), r"<Device Library folder>\b.json");
     assert_eq!(text("state.txt"), r"<data folder>\c");
     assert!(text("versions.json").contains(r"<user folder>\\v"));
     assert!(!all.iter().any(|(_, t)| t.contains("Zed")), "{all:?}");

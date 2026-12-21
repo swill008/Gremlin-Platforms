@@ -66,7 +66,7 @@ impl MapperSlot {
         let port = lock(&self.0).clone();
         match port {
             Some(port) => port.run(sources, dests, options),
-            None => Err("No profile is open, so the run can't be undone.".to_owned()),
+            None => Err("No profile is open, so Auto Mapping can't run.".to_owned()),
         }
     }
 
