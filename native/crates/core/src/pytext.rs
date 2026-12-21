@@ -250,6 +250,11 @@ mod tests {
         assert!(natural_key("2x") < natural_key("a"));
         // Any script's digits count by value: Arabic-Indic 3 before ASCII 10.
         assert!(natural_key("x\u{663}") < natural_key("x10"));
+        // Moved from the UI copy: capitals, leading zeros and "" order the same way.
+        assert!(natural_key("F2") < natural_key("F10"));
+        assert!(natural_key("f2") > natural_key("F2"));
+        assert!(natural_key("x1") > natural_key("x01"));
+        assert!(natural_key("") < natural_key("1"));
     }
 
     #[test]
