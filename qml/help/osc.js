@@ -247,7 +247,7 @@ function topics() {
                 ])
                 + _good([
                     "Discovery finds only apps that announce themselves. Many apps don't, so add those as a target by hand.",
-                    "If you see \"Discovery is not available on this PC.\", the program couldn't start network discovery here. Everything else still works.",
+                    "If you see \"Discovery isn't available on this PC.\", the program couldn't start network discovery here. Everything else still works.",
                     "The technical names are in " + _link("osc-tech-network", "OSC network and ports") + "."
                 ]),
             related: ["osc-output-tab", "osc-tech-network", "osc-checklist"]

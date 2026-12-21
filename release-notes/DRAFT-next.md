@@ -35,6 +35,8 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **The "could not start" box shows the message alone.** The kind of error is in its details.
 
+- **An unexpected error shows no box.** The details go to system.log, and crash.log records a sudden close. **Help › Save Diagnostics…** collects both.
+
 - **Auto Mapping with no profile open** says "No profile is open, so Auto Mapping can't run."
 
 - **The Input Tester says "The Input Tester isn't available."** everywhere, and the program no longer tells you to run a build command.
