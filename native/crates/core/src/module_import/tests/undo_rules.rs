@@ -181,7 +181,10 @@ fn undo_asks_first_when_the_file_was_saved_again() {
     fs::write(&path, &saved).unwrap();
     let question = "These files changed after the import: My Stick\\module.json. Undo \
                     discards those changes.";
-    assert_eq!(imports.undo_question(&env, "My Stick", "G", WINDOW), question);
+    assert_eq!(
+        imports.undo_question(&env, "My Stick", "G", WINDOW),
+        question
+    );
     assert_eq!(imports.undo(&env, "My Stick", "G", WINDOW), question);
     assert_eq!(fs::read(&path).unwrap(), saved);
     assert!(imports.can_undo("My Stick", "G", WINDOW));
