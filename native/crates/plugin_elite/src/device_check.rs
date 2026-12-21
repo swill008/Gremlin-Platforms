@@ -54,6 +54,11 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
 
     // Every device the keybinds use, with the commands per area (a modifier counts).
     let mut used: Vec<Used> = Vec::new();
+    let mut ctx_log = LogCtx {
+        mine: hardware::mine_of(args),
+        mappings: mappings.clone(),
+        users: Vec::new(),
+    };
     for (info, cmd) in &all {
         let Some(area) = AREAS.iter().position(|(id, _)| *id == info.area) else {
             continue;
@@ -65,6 +70,14 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
                 if !seen.contains(&k) {
                     seen.push(k);
                 }
+            }
+        }
+        let mut names_seen: Vec<String> = Vec::new();
+        for (device, _) in &seen {
+            let low = device.to_ascii_lowercase();
+            if !names_seen.contains(&low) {
+                ctx_log.add_user(device, &info.name);
+                names_seen.push(low);
             }
         }
         for (device, index) in seen {
@@ -103,7 +116,7 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
     missing.sort_by_key(|r| std::cmp::Reverse(r["commands"].as_u64().unwrap_or(0)));
 
     let (log_present, log) = match folder.as_deref() {
-        Some(f) => read_log(f),
+        Some(f) => read_log(f, &ctx_log),
         None => (false, Vec::new()),
     };
     let text = if parts.is_empty() {
@@ -222,7 +235,7 @@ fn plugged(
 
 /// Reads `BindingLoadingErrors.log` in the Bindings folder: whether it is there, and its lines
 /// in plain words (`{raw, plain, kind, params}`; unknown lines keep their raw text).
-fn read_log(folder: &Path) -> (bool, Vec<Value>) {
+fn read_log(folder: &Path, ctx: &LogCtx) -> (bool, Vec<Value>) {
     let path = folder.join(LOG_FILE);
     if !path.is_file() {
         return (false, Vec::new());
@@ -242,9 +255,84 @@ fn read_log(folder: &Path) -> (bool, Vec<Value>) {
         .map(str::trim)
         .filter(|l| !l.is_empty())
         .take(MAX_LOG_LINES)
-        .map(plain_line)
+        .map(|l| plain_line(l, ctx))
         .collect();
     (true, lines)
+}
+
+/// What a log line needs to describe a device Elite did not find: the user's own devices, the
+/// game's names for devices, and who uses each device name (by the command's shown name).
+struct LogCtx {
+    mine: Vec<hardware::Mine>,
+    mappings: Mappings,
+    /// (device name as Elite writes it, shown names of the commands that use it).
+    users: Vec<(String, Vec<String>)>,
+}
+
+impl LogCtx {
+    fn add_user(&mut self, device: &str, command: &str) {
+        match self
+            .users
+            .iter_mut()
+            .find(|(d, _)| d.eq_ignore_ascii_case(device))
+        {
+            Some((_, list)) => list.push(command.to_string()),
+            None => self
+                .users
+                .push((device.to_string(), vec![command.to_string()])),
+        }
+    }
+
+    /// `{raw, kind, kindText, matched, count, examples, row, sentence}` for one name of the log.
+    fn describe(&self, raw: &str) -> Value {
+        let kind = hardware::kind_of(raw);
+        let ids = hardware::vid_pid(raw, &self.mappings);
+        let matched = match (&ids, kind) {
+            (Some((vid, pid)), Kind::Stick) => self
+                .mine
+                .iter()
+                .find(|m| &m.vid == vid && &m.pid == pid)
+                .map(|m| m.name.clone()),
+            _ => None,
+        };
+        let kind_text = match kind {
+            Kind::Gamepad => "an Xbox-style controller",
+            Kind::Stick => "a joystick",
+            Kind::Vjoy => "a vJoy device",
+            Kind::Keyboard => "a keyboard",
+            Kind::Mouse => "a mouse",
+        };
+        let who = match (kind, &matched) {
+            (Kind::Stick, Some(name)) => format!("{name} (Elite: {raw})"),
+            (Kind::Stick, None) => format!("a joystick (Elite: {raw}), not connected now"),
+            _ => kind_text.to_string(),
+        };
+        let names: Vec<&String> = self
+            .users
+            .iter()
+            .find(|(d, _)| d.eq_ignore_ascii_case(raw))
+            .map(|(_, l)| l.iter().collect())
+            .unwrap_or_default();
+        let count = names.len();
+        let examples: Vec<&String> = names.into_iter().take(3).collect();
+        let used = match count {
+            0 => "no commands use it".to_string(),
+            1 => format!("1 command uses it (e.g. {})", examples[0]),
+            n => {
+                let list = examples
+                    .iter()
+                    .map(|e| e.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{n} commands use it (e.g. {list})")
+            }
+        };
+        json!({
+            "raw": raw, "kind": kind.as_str(), "kindText": kind_text,
+            "matched": matched, "count": count, "examples": examples,
+            "row": raw, "sentence": format!("{who}: {used}."),
+        })
+    }
 }
 
 /// One log line in plain words. Known wordings (the first three were seen in a real log; the game's
@@ -254,7 +342,7 @@ fn read_log(folder: &Path) -> (bool, Vec<Value>) {
 /// - `Missing devices: A, B`
 ///
 /// Any other line is kept raw (`kind: "other"`).
-fn plain_line(raw: &str) -> Value {
+fn plain_line(raw: &str, ctx: &LogCtx) -> Value {
     let lower = raw.to_ascii_lowercase();
     for lead in [
         "there where errors when loading preset file:",
@@ -279,16 +367,21 @@ fn plain_line(raw: &str) -> Value {
     }
     let miss = "missing devices:";
     if lower.starts_with(miss) {
-        let names: Vec<String> = raw[miss.len()..]
+        let devices: Vec<Value> = raw[miss.len()..]
             .split(',')
-            .map(|n| n.trim().to_string())
+            .map(|n| n.trim())
             .filter(|n| !n.is_empty())
+            .map(|n| ctx.describe(n))
+            .collect();
+        let who: Vec<&str> = devices
+            .iter()
+            .filter_map(|d| d["sentence"].as_str())
             .collect();
         return json!({
-            "raw": raw, "kind": "missing_devices", "params": names,
+            "raw": raw, "kind": "missing_devices", "params": devices,
             "plain": format!(
-                "These devices were not found when Elite loaded the keybinds: {}. Plug them in, or use Hardware to move their binds to another device.",
-                names.join(", ")
+                "Elite did not find: {}. Plug it in, or use Hardware to move its binds to another device.",
+                who.join(" ")
             ),
         });
     }
