@@ -625,7 +625,10 @@ fn make_work_folder() -> Result<PathBuf, RunError> {
         let mut name = String::from(WORK_PREFIX);
         while name.len() < WORK_PREFIX.len() + 8 {
             let mut byte = [0u8; 1];
-            getrandom::fill(&mut byte).map_err(|e| RunError::Os(e.to_string()))?;
+            getrandom::fill(&mut byte).map_err(|e| {
+                log::info!(target: "system", "Reset Devices: no random bytes for the work folder name: {e}");
+                RunError::Os(NO_FREE_FOLDER_NAME_TEXT.to_owned())
+            })?;
             // 222 = 6 * 37: no modulo bias.
             if byte[0] < 222 {
                 name.push(char::from(ALPHABET[usize::from(byte[0]) % 37]));
@@ -636,14 +639,26 @@ fn make_work_folder() -> Result<PathBuf, RunError> {
             Ok(()) => return Ok(folder),
             // ERROR_ALREADY_EXISTS (183): the name is taken, try another.
             Err(e) if e.winerror == 183 => {}
-            Err(e) => return Err(RunError::Os(e.message)),
+            Err(e) => {
+                log::info!(target: "system", "Reset Devices couldn't make its work folder: {}", e.message);
+                return Err(RunError::Os(folder_error(e.winerror, &folder)));
+            }
         }
     }
     log::info!(target: "system", "[Errno 17] No usable temporary directory name found");
-    Err(RunError::Os(
-        "no free name was found for the work folder".to_owned(),
-    ))
+    Err(RunError::Os(NO_FREE_FOLDER_NAME_TEXT.to_owned()))
 }
+
+/// The row's text when the work folder can't be made: the reason in plain words and the
+/// folder's name (question 22 a).
+fn folder_error(winerror: u32, folder: &std::path::Path) -> String {
+    let code = i32::try_from(winerror).unwrap_or(i32::MAX);
+    let os = std::io::Error::from_raw_os_error(code);
+    gremlin_core::os_errors::plain_reason_named(&os, folder).into_owned()
+}
+
+/// Shown on the row when no work folder name could be made (the detail is logged).
+const NO_FREE_FOLDER_NAME_TEXT: &str = "no free name was found for the work folder";
 
 /// Writes reset.cmd, has `launch(script, folder)` run it to the end, then reads the exit codes
 /// back. `command` is the line each device gets (Python's `_RESTART`).

@@ -7,7 +7,6 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use gremlin_core::os_errors::{os_error_text, OsStyle};
 use gremlin_core::pyjson;
 use gremlin_core::wire::{Frame, PipeErrorCode, FRAME_HARD_CAP, IO_TIMEOUT, WIRE_VERSION};
 use gremlin_os_win::pipe::{self, Connection};
@@ -131,9 +130,8 @@ pub fn read_endpoint(path: &Path) -> Result<Map<String, Value>, ClientError> {
             return Err(ClientError::Off(off_text("")));
         }
         Err(e) => {
-            // Python: `Path(...).read_text()` raises with the path shown as `str(Path)`.
-            let shown = path.to_string_lossy().replace('/', "\\");
-            let detail = os_error_text(&e, &shown, OsStyle::Errno);
+            // Plain words on the screen (question 22 a); no Python form, no "os error".
+            let detail = gremlin_core::os_errors::plain_reason(&e);
             return Err(ClientError::Off(off_text(&format!(
                 "endpoint file unreadable: {detail}"
             ))));
@@ -141,8 +139,8 @@ pub fn read_endpoint(path: &Path) -> Result<Map<String, Value>, ClientError> {
     };
     let unreadable =
         |detail: String| ClientError::Off(off_text(&format!("endpoint file unreadable: {detail}")));
-    if let Some(detail) = pyjson::utf8_error_text(&bytes) {
-        return Err(unreadable(detail));
+    if std::str::from_utf8(&bytes).is_err() {
+        return Err(unreadable("the file isn't valid UTF-8 text".to_owned()));
     }
     let text = String::from_utf8_lossy(&bytes);
     if let Some(detail) = pyjson::json_error_text(&text) {

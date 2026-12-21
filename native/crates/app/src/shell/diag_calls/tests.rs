@@ -665,6 +665,21 @@ fn support_bundle_makes_its_folder_only_after_collecting() {
     assert!(!folder.exists(), "no folder was made");
 }
 
+/// Question 22 a: a file Windows won't let Save Diagnostics make shows plain words, no
+/// "os error", no Python form, no full path.
+#[test]
+fn reserve_new_failure_is_plain_words() {
+    let dir = temp_dir("reserve-plain");
+    let file = dir.join("missing-folder").join("a.zip");
+    let err = reserve_new(&file).unwrap_err();
+    assert_eq!(err.code, Code::Failed);
+    assert!(err.text.contains("a.zip"), "{}", err.text);
+    for bad in ["Errno", "WinError", "os error", "(os"] {
+        assert!(!err.text.contains(bad), "{}", err.text);
+    }
+    assert!(!err.text.contains("missing-folder"), "{}", err.text);
+}
+
 /// `reserve_new` never takes a name that exists (the check and the write are one step).
 #[test]
 fn reserve_new_refuses_an_existing_file() {

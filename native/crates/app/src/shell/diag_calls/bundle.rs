@@ -51,10 +51,14 @@ pub(super) fn reserve_new(dest: &Path) -> Result<(), CallError> {
             ),
             Code::Refused,
         )),
-        Err(e) => Err(CallError::failed(format!(
-            "Could not make {}: {e}",
-            dest.display()
-        ))),
+        Err(e) => {
+            log::info!(target: "system", "Save Diagnostics couldn't make {}: {e}", dest.display());
+            Err(CallError::failed(gremlin_core::os_errors::plain_file_problem(
+                "Could not make the file",
+                &e,
+                dest,
+            )))
+        }
     }
 }
 
@@ -127,7 +131,14 @@ pub(super) fn support_bundle(
     let shown = dest.display().to_string();
     // The folder is made only now that there is something to put in it.
     std::fs::create_dir_all(&folder)
-        .map_err(|e| CallError::failed(format!("Could not make {}: {e}", folder.display())))?;
+        .map_err(|e| {
+            log::info!(target: "system", "Save Diagnostics couldn't make {}: {e}", folder.display());
+            CallError::failed(gremlin_core::os_errors::plain_file_problem(
+                "Could not make the folder",
+                &e,
+                &folder,
+            ))
+        })?;
     reserve_new(&dest)?;
     let saved = backend.save(plan, &shown);
     if !matches!(saved, Some((true, _))) {

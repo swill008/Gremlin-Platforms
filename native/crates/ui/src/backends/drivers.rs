@@ -129,7 +129,10 @@ impl Restart for ShutdownRestart {
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map(|_| ())
-            .map_err(|e| BackendError::new(e.to_string()))
+            .map_err(|e| {
+                log::info!(target: "system", "The restart command couldn't start: {e}");
+                BackendError::new(gremlin_core::os_errors::plain_reason(&e).into_owned())
+            })
     }
 }
 

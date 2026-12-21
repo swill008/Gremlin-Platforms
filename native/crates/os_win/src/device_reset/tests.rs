@@ -633,3 +633,17 @@ fn a_script_the_ansi_page_cannot_hold_still_removes_the_folder() {
     let folder = made.borrow().clone().expect("folder made");
     assert!(!folder.exists(), "{folder:?}");
 }
+
+/// Question 22 a: a work folder Windows refuses shows a plain reason and the folder's name,
+/// never the API name, the Windows sentence or an "os error" number.
+#[test]
+fn a_refused_work_folder_shows_plain_words() {
+    let folder = PathBuf::from("C:\\Users\\x\\Temp\\gremlin_reset_abc12345");
+    for code in [5, 3, 112] {
+        let text = folder_error(code, &folder);
+        assert!(text.contains("gremlin_reset_abc12345"), "{text}");
+        for bad in ["Errno", "WinError", "os error", "CreateDirectory", "Users"] {
+            assert!(!text.contains(bad), "{text}");
+        }
+    }
+}
