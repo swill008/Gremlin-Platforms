@@ -95,37 +95,14 @@ ApplicationWindow {
         windowShown: _root._startAsked && _root.visible && !_root.trayed
         running: !!(backend && backend.gremlinActive)
     }
-    // The toolbar's width with or without the captions. When the window is
-    // narrower than the toolbar with captions, the buttons show their icons
-    // only (the tooltips still name them). Worked out from the parts, not the
-    // row, so it can't loop.
-    readonly property int _modeListWidth: Style.dp(200)
-    readonly property int _modeListMinWidth: Style.dp(120)
-    function _toolbarWidth(withCaptions) {
-        var buttons = [_homeButton, _toggleButton, _vjoyViewerButton, _inputTesterButton, _searchButton, _healthButton,
-                       _deviceMappingEditorButton, _deviceLibraryButton, _logicalButton, _optionsButton]
-        var w =_homeButton.rightPadding + _toolbarRow.spacing * buttons.length
-        for (var i = 0; i < buttons.length; i++)
-            w += withCaptions ? buttons[i].fullWidth : buttons[i].compactWidth
-        return w + Math.max(0, (_toggleButton.fullWidth - _toggleButton.compactWidth) / 2) * (withCaptions ? 1 : 0)
-    }
-    readonly property bool toolbarCompact: width < Math.ceil(_toolbarWidth(true))
-    // The Mode group on the bar under the toolbar (01 S58a): Mode, the mode
-    // list (narrowed to its minimum when short of room), Manage Modes and the
-    // divider, each with its margin. The page's own controls after it scroll
-    // when they don't fit, so they don't count.
-    function _modeBarWidth(fullList) {
-        return Style.dp(12) * 2 + _modeBarRow.spacing * 4
-            + _modeLabel.implicitWidth + Style.dp(10)
-            + (fullList ? _modeListWidth : _modeListMinWidth) + Style.dp(10)
-            + _manageModesButton.implicitWidth + Style.dp(10)
-            + Style.dp(1) + Style.dp(10)
-    }
+    // When the window is narrower than the toolbar with captions, the buttons
+    // show their icons only (the tooltips still name them; MainToolbar.qml).
+    readonly property bool toolbarCompact: width < Math.ceil(_toolbar.widthFor(true))
     // The open page's item and its own controls for the bar (a page may
     // declare `property Component pageBar`; none means an empty bar).
     readonly property Item currentPageItem: {
-        var loaders = [_statusLoader, _outputLoader, _logicalLoader, _oscPageLoader,
-                       _deviceBindingsPageLoader, _keyboardPageLoader, _xboxLoader]
+        var loaders = [_pageHost.statusLoader, _pageHost.outputLoader, _pageHost.logicalLoader, _pageHost.oscPageLoader,
+                       _pageHost.deviceBindingsPageLoader, _pageHost.keyboardPageLoader, _pageHost.xboxLoader]
         for (var i = 0; i < loaders.length; i++)
             if (loaders[i].visible && loaders[i].item)
                 return loaders[i].item
@@ -136,8 +113,8 @@ ApplicationWindow {
     // Never narrower than the toolbar with icons only or the bar under it
     // with the list narrowed (so Manage Modes stays in the window), and
     // never wider or taller than the screen.
-    minimumWidth: Style.fitWidth(Math.max(Style.dp(1300), Math.ceil(_toolbarWidth(false)),
-                                          Math.ceil(_modeBarWidth(false))), Screen)
+    minimumWidth: Style.fitWidth(Math.max(Style.dp(1300), Math.ceil(_toolbar.widthFor(false)),
+                                          Math.ceil(_modeBar.widthFor(false))), Screen)
     minimumHeight: Style.fitHeight(Style.dp(700), Screen)
     // WindowPlacement sets the saved or default size at startup.
     width: 1400
@@ -301,12 +278,11 @@ ApplicationWindow {
     // are one button).
     function _helpToolbarButton(name) {
         var want = _helpNorm(name)
-        var buttons = [_homeButton, _toggleButton, _vjoyViewerButton, _inputTesterButton, _searchButton, _healthButton,
-                       _deviceMappingEditorButton, _deviceLibraryButton, _logicalButton, _optionsButton]
+        var buttons = _toolbar.buttons
         for (var i = 0; i < buttons.length; ++i) {
             var b = buttons[i]
             var names = [b.caption, b.tooltip]
-            if (b === _toggleButton)
+            if (b === _toolbar.toggleButton)
                 names = names.concat(["Run", "Stop", "Run the profile", "Stop the profile"])
             for (var j = 0; j < names.length; ++j)
                 if (_helpNorm(names[j]) === want)
@@ -318,9 +294,9 @@ ApplicationWindow {
     function _helpModeBarControl(name) {
         var want = _helpNorm(name)
         if (want === "" || want === "mode")
-            return _modeSelector
+            return _modeBar.selector
         if (want === "manage modes")
-            return _manageModesButton
+            return _modeBar.manageModesButton
         return null
     }
 
@@ -497,7 +473,7 @@ ApplicationWindow {
         _helpFront()
         if (parts[0] === "toolbar") {
             var button = _helpToolbarButton(rest.join("/"))
-            _helpScrollTo(button, _toolbarFlick)
+            _helpScrollTo(button, _toolbar.flick)
             _helpPulse(button)
             return ""
         }
@@ -576,8 +552,8 @@ ApplicationWindow {
     }
 
     function refreshDestBound() {
-        if (_destBound)
-            _destBound.text = _moduleModel.boundLine(configTitleName)
+        if (_pageHost.title.destBound)
+            _pageHost.title.destBound.text = _moduleModel.boundLine(configTitleName)
     }
     // Module Setup: one at a time, also kept in the shared window list.
     property var configureWin: null
@@ -698,15 +674,15 @@ ApplicationWindow {
 
     // The joystick Device Bindings page (05 S121-S131).
     function deviceBindingsPane() {
-        return _deviceBindingsPageLoader.item
+        return _pageHost.deviceBindingsPageLoader.item
     }
 
     function outputPane() {
-        return _outputLoader.item
+        return _pageHost.outputLoader.item
     }
 
     function syncOutputView() {
-        var view = _outputLoader.item
+        var view = _pageHost.outputLoader.item
         if (!view)
             return
         view.guid = uiState ? uiState.currentDevice : ""
@@ -715,7 +691,7 @@ ApplicationWindow {
 
     // The Device Bindings page shows the open device under its module name.
     function syncDeviceBindingsPage() {
-        var page = _deviceBindingsPageLoader.item
+        var page = _pageHost.deviceBindingsPageLoader.item
         if (!page || !uiState || uiState.currentTab !== "physical")
             return
         var guid = String(uiState.currentDevice || "")
@@ -724,12 +700,12 @@ ApplicationWindow {
     }
 
     function logicalPane() {
-        return _logicalLoader.item
+        return _pageHost.logicalLoader.item
     }
 
     // The OSC page (09 S129): the Logical Device page's pane rules.
     function oscPane() {
-        return _oscPageLoader.item
+        return _pageHost.oscPageLoader.item
     }
 
     // Tools > OSC Monitor (09 S138): the OSC page with its Monitor shown.
@@ -828,7 +804,7 @@ ApplicationWindow {
             go()
             return
         }
-        _actionPaneGate.confirmThen("Unsaved Changes",
+        _dialogs.actionPaneGate.confirmThen("Unsaved Changes",
                                     "You have unsaved changes in the action editor.",
                                     "Discard", go, null, true)
     }
@@ -857,7 +833,7 @@ ApplicationWindow {
             _root.show()
         _root.raise()
         _root.requestActivate()
-        _runGate.ask("Save or discard the open action first?")
+        _dialogs.runGate.ask("Save or discard the open action first?")
     }
 
     function _closeActionPanesThenRun() {
@@ -896,7 +872,7 @@ ApplicationWindow {
 
     // The Keyboard page (CF-Q7).
     function keyboardPane() {
-        return _keyboardPageLoader.item
+        return _pageHost.keyboardPageLoader.item
     }
 
     // Unsaved Output View display options or an edited action pane on the
@@ -972,8 +948,8 @@ ApplicationWindow {
     function openDeviceList() {
         if (!openDeviceListData())
             return
-        var anchor = _configTitle.visible ? _configTitle : _deviceListArrow
-        _deviceMenu.popup(anchor, 0, anchor.height)
+        var anchor = _pageHost.title.configTitle.visible ? _pageHost.title.configTitle : _pageHost.title.deviceListArrow
+        _pageHost.title.deviceMenu.popup(anchor, 0, anchor.height)
     }
 
     // The devices < and > step through, in their order (the Logical Device
@@ -1411,9 +1387,9 @@ ApplicationWindow {
 
     // File > Save As: never carries a follow-up left from an earlier quit.
     function openSaveAs() {
-        _saveProfileFileDialog.afterSave = null
-        _saveProfileFileDialog.afterSaveQuitting = false
-        _saveProfileFileDialog.open()
+        _dialogs.saveProfileFileDialog.afterSave = null
+        _dialogs.saveProfileFileDialog.afterSaveQuitting = false
+        _dialogs.saveProfileFileDialog.open()
     }
 
     // Saves the profile to path, asking first when the save would leave
@@ -1427,7 +1403,7 @@ ApplicationWindow {
             doSave()
             return
         }
-        _unfinishedGate.confirmThen("Unfinished Actions", unfinishedMessage(unfinished),
+        _dialogs.unfinishedGate.confirmThen("Unfinished Actions", unfinishedMessage(unfinished),
                                     "Save without them", doSave, onCancel || null, true)
     }
 
@@ -1618,7 +1594,7 @@ ApplicationWindow {
         _moduleModel.setFocus(card.slug)
         _comeToFront()
         Qt.callLater(function() {
-            var page = _statusLoader.item
+            var page = _pageHost.statusLoader.item
             var item = page && page.cardBySlug ? page.cardBySlug(card.slug) : null
             var flick = item ? item.parent : null
             while (flick && flick.contentY === undefined)
@@ -1670,14 +1646,14 @@ ApplicationWindow {
     }
 
     function offerForgetRecent(path, why) {
-        _lastProfileGate.confirmThen(
+        _dialogs.lastProfileGate.confirmThen(
             "Recent Profile Didn't Open",
             "This profile didn't open:\n" + path + "\n\n" + why
             + "\n\nForget it, so it isn't listed under Recent or opened at start? "
             + "The file itself stays.",
             "Forget It",
             function() { backend.forgetProfile(path) })
-        _lastProfileGate.cancelText = "Keep"
+        _dialogs.lastProfileGate.cancelText = "Keep"
     }
 
     function fileNameOf(path) {
@@ -1785,12 +1761,12 @@ ApplicationWindow {
     // the restart request.
     function guardUnsavedChanges(action, quitting) {
         if (backend && backend.profileContainsUnsavedChanges) {
-            _saveBeforeContinueDialog.pendingAction = action
-            _saveBeforeContinueDialog.quitting = !!quitting
-            _saveBeforeContinueDialog.detail = quitting
+            _dialogs.saveBeforeContinueDialog.pendingAction = action
+            _dialogs.saveBeforeContinueDialog.quitting = !!quitting
+            _dialogs.saveBeforeContinueDialog.detail = quitting
                 ? "You have unsaved changes in the current profile. If you quit now, they'll be lost."
                 : "You have unsaved changes in the current profile. If you continue now, they'll be lost."
-            _saveBeforeContinueDialog.ask()
+            _dialogs.saveBeforeContinueDialog.ask()
         } else {
             action()
         }
@@ -1806,7 +1782,7 @@ ApplicationWindow {
             // The profile was written but a file its Save also writes was
             // not (04 S13): that message names the file.
             var problem = backend ? backend.saveProblem() : ""
-            _saveResultDialog.announce(false, problem !== ""
+            _dialogs.saveResultDialog.announce(false, problem !== ""
                 ? problem : "This isn't saved yet. It's only on this screen until you save.")
             if (backend)
                 backend.noteSave(problem !== "" ? problem : "The profile wasn't saved.")
@@ -1968,13 +1944,13 @@ ApplicationWindow {
     // card at all): says so, with Open Device Mapping Editor on that device.
     function _tellNoInputModule(card) {
         var name = cardDeviceName(card) || "This device"
-        _noModuleGate.confirmThen("No Input Module",
+        _dialogs.noModuleGate.confirmThen("No Input Module",
             name + " has no input module, so its bindings can't be shown here.",
             "Open Device Mapping Editor",
             function() {
                 openDeviceMappingEditorForCard({ "name": name, "guid": String(card.guid || "") })
             })
-        _noModuleGate.cancelText = "Close"
+        _dialogs.noModuleGate.cancelText = "Close"
     }
 
     // The row key the pages use ("parent:button:5"); a key's [scan code,
@@ -2056,174 +2032,13 @@ ApplicationWindow {
         id: _notificationDialog
     }
 
-    DismissibleDialog {
-        id: _saveBeforeContinueDialog
-
-        property var pendingAction: null
-        property bool quitting: false
-
-        function takeAction() {
-            var action = pendingAction
-            pendingAction = null
-            return action
-        }
-
-        onSaveChosen: {
-            var action = takeAction()
-            if (!backend || !action)
-                return
-            var fpath = backend.profilePath()
-            var wasQuitting = quitting
-            if (fpath === "") {
-                _saveProfileFileDialog.afterSave = action
-                _saveProfileFileDialog.afterSaveQuitting = wasQuitting
-                _saveProfileFileDialog.open()
-            } else {
-                saveProfileChecked(fpath, function(ok) {
-                    if (ok) {
-                        action()
-                    } else {
-                        showSaveResult(false, fpath)
-                        if (wasQuitting)
-                            cancelQuitRequest()
-                    }
-                }, function() {
-                    if (wasQuitting)
-                        cancelQuitRequest()
-                })
-            }
-        }
-        onDiscardChosen: {
-            var action = takeAction()
-            // The Logical Device's and OSC's edits are discarded with the
-            // profile's (D-04-LD-FILE, D-09-OSC-FILE).
-            if (backend) {
-                backend.discardLogicalDevice()
-                backend.discardOscDevice()
-                // The Device Bindings page's groups, order and names (CS1).
-                backend.discardDeviceBindingsLayouts()
-            }
-            if (action)
-                action()
-        }
-        onCancelled: {
-            takeAction()
-            if (quitting)
-                cancelQuitRequest()
-        }
-    }
-
     // The one locked-while-running rule (B5a, 06 S13): Run asks about
     // open action panes only when it starts a Run.
     readonly property EditLock _editLock: EditLock {}
 
-    // toggleRun(): Save / Discard / Cancel for an action pane with changes.
-    DismissibleDialog {
-        id: _runGate
-        onSaveChosen: {
-            if (_root._saveChangedPanes())
-                _root._closeActionPanesThenRun()
-        }
-        onDiscardChosen: _root._closeActionPanesThenRun()
-    }
-
-    // closeActionPanes(): Discard / Cancel for an action pane with changes.
-    DismissibleDialog {
-        id: _actionPaneGate
-    }
-
-    // Asks before a save leaves out unfinished actions (saveProfileChecked).
-    DismissibleDialog {
-        id: _unfinishedGate
-    }
-
-    // The profile used last didn't open at start: forget it, or keep it
-    // (to fix the file, or plug in the drive it is on).
-    DismissibleDialog {
-        id: _lastProfileGate
-    }
-
-    // A Search result for a device with no input module (_tellNoInputModule).
-    DismissibleDialog {
-        id: _noModuleGate
-    }
-
-    DismissibleDialog {
-        id: _saveResultDialog
-
-        confirmText: "OK"
-    }
-
-    // 01 S143: opens in the last folder used for profiles.
-    FilePicker {
-        id: _saveProfileFileDialog
-        kind: "profile"
-        mode: "save"
-        title: "Save Profile As"
-
-        // Set by guardUnsavedChanges: runs after a successful save.
-        property var afterSave: null
-        // That follow-up is a quit: cancelling calls it off.
-        property bool afterSaveQuitting: false
-
-        acceptLabel: "Save"
-        defaultSuffix: "xml"
-        nameFilters: ["Profile files (*.xml)"]
-        folder: backend ? backend.profilesFolderUrl() : ""
-
-        onPicked: (file) => {
-            if (!backend) {
-                return
-            }
-            var next = afterSave
-            var wasQuitting = afterSaveQuitting
-            afterSave = null
-            afterSaveQuitting = false
-            saveProfileChecked(file, function(ok) {
-                if (next) {
-                    if (ok) {
-                        next()
-                    } else {
-                        showSaveResult(false, "")
-                        if (wasQuitting)
-                            cancelQuitRequest()
-                    }
-                } else {
-                    showSaveResult(ok, backend.profilePath())
-                }
-            }, function() {
-                if (wasQuitting)
-                    cancelQuitRequest()
-            })
-        }
-        // Closing the file window without saving calls off what waited on
-        // the save, quit included; the next Save As starts clean.
-        onCancelled: () => {
-            var wasQuitting = afterSaveQuitting
-            afterSave = null
-            afterSaveQuitting = false
-            if (wasQuitting)
-                cancelQuitRequest()
-        }
-    }
-
-    FilePicker {
-        id: _loadProfileFileDialog
-        kind: "profile"
-        mode: "open"
-        title: "Open Profile"
-
-        acceptLabel: "Open"
-        defaultSuffix: "xml"
-        nameFilters: ["Profile files (*.xml)"]
-        folder: backend ? backend.profilesFolderUrl() : ""
-
-        onPicked: (file) => {
-            if (backend)
-                leaveDisplayThen(function() {
-                    guardUnsavedChanges(function() { backend.loadProfile(file) })
-                })
-        }
+    MainDialogs {
+        id: _dialogs
+        mainWindow: _root
     }
 
     HintsTooltip {
@@ -2234,127 +2049,8 @@ ApplicationWindow {
 
     // The menu bar, shortcuts and command palette all come from one list of
     // commands (main_commands.js). Menus show only what can be used now.
-    menuBar: ThemedMenuBar {
-        ThemedMenu {
-            title: qsTr("File")
-
-            ThemedMenuItem { command: "file.new" }
-            ThemedMenuItem { command: "file.load" }
-            ThemedMenu {
-                id: _recentMenu
-                title: qsTr("Recent")
-
-                Instantiator {
-                    model: backend ? backend.recentProfiles : []
-                    delegate: ThemedMenuItem {
-                        required property var modelData
-                        actionId: "main.recent.load"
-                        text: _root.fileNameOf(modelData)
-                        PointerTip {
-                            text: modelData
-                            show: true
-                        }
-                        onTriggered: () => { _root.loadRecent(modelData) }
-                    }
-                    onObjectAdded: (index, object) => _recentMenu.insertItem(index, object)
-                    onObjectRemoved: (index, object) => _recentMenu.removeItem(object)
-                }
-            }
-            ThemedMenuItem { command: "file.save" }
-            ThemedMenuItem { command: "file.saveAs" }
-            ThemedMenuSeparator {}
-            ThemedMenuItem { command: "file.programFolder" }
-            ThemedMenuItem { command: "file.dataFolder" }
-            ThemedMenuSeparator {}
-            ThemedMenuItem { command: "file.exit" }
-        }
-
-        ThemedMenu {
-            title: qsTr("View")
-
-            ThemedMenuItem { command: "view.home" }
-            ThemedMenuItem { command: "view.deviceBindings" }
-            ThemedMenuSeparator {}
-            ThemedMenu {
-                title: qsTr("Home Layout")
-                ThemedMenuItem { command: "view.layout.single" }
-                ThemedMenuItem { command: "view.layout.side" }
-                ThemedMenuItem { command: "view.layout.stacked" }
-            }
-            ThemedMenuSeparator {}
-            ThemedMenuItem { command: "view.palette" }
-        }
-
-        ThemedMenu {
-            title: qsTr("Tools")
-
-            ThemedMenu {
-                title: qsTr("Viewers")
-                ThemedMenuItem { command: "tools.vjoyViewer" }
-                ThemedMenuItem { command: "tools.inputTester" }
-            }
-            ThemedMenu {
-                title: qsTr("Device Setup")
-                ThemedMenuItem { command: "tools.calibration" }
-                ThemedMenuItem { command: "tools.hidhide" }
-                ThemedMenuItem { command: "tools.configureInput" }
-                ThemedMenuItem { command: "tools.configureOutput" }
-                ThemedMenuItem { command: "tools.deviceInfo" }
-                ThemedMenuItem { command: "tools.deviceLibrary" }
-                ThemedMenuItem { command: "tools.devicePack" }
-            }
-            ThemedMenu {
-                title: qsTr("Mapping")
-                ThemedMenuItem { command: "tools.logical" }
-                ThemedMenuItem { command: "tools.deviceMappingEditor" }
-                ThemedMenuItem { command: "tools.autoMappingTool" }
-                ThemedMenuItem { command: "tools.manageModes" }
-                ThemedMenuItem { command: "tools.search" }
-                ThemedMenuItem { command: "tools.health" }
-            }
-            ThemedMenuSeparator {}
-            ThemedMenuItem { command: "tools.oscMonitor" }
-            ThemedMenuItem { command: "tools.screenSaverMode" }
-            ThemedMenuItem { command: "tools.drivers" }
-            ThemedMenuItem { command: "tools.history" }
-            ThemedMenuItem { command: "tools.options" }
-        }
-
-        ThemedMenu {
-            id: _pluginsMenu
-            title: qsTr("Plugins")
-
-            ThemedMenuItem { command: "plugins.window" }
-            ThemedMenuSeparator { visible: _root.enabledPlugins.length > 0 }
-            Instantiator {
-                model: _root.enabledPlugins
-                delegate: ThemedMenuItem {
-                    required property var modelData
-                    command: "plugin.open." + modelData.id
-                }
-                // After Plugins… and its separator.
-                onObjectAdded: (index, object) => _pluginsMenu.insertItem(index + 2, object)
-                onObjectRemoved: (index, object) => _pluginsMenu.removeItem(object)
-            }
-        }
-
-        ThemedMenu {
-            title: qsTr("Debug")
-
-            ThemedMenuItem { command: "debug.liveLog" }
-            ThemedMenuItem { command: "debug.tracing" }
-            ThemedMenuItem { command: "debug.saveWindowState" }
-        }
-
-        ThemedMenu {
-            title: qsTr("Help")
-
-            ThemedMenuItem { command: "help.guide" }
-            ThemedMenuItem { command: "help.updates" }
-            ThemedMenuItem { command: "help.whatsNew" }
-            ThemedMenuItem { command: "help.diagnostics" }
-            ThemedMenuItem { command: "help.about" }
-        }
+    menuBar: MainMenuBar {
+        mainWindow: _root
     }
 
     // A shortcut for each command that has one.
@@ -2375,182 +2071,9 @@ ApplicationWindow {
     header: ColumnLayout {
         spacing: 0
 
-        ToolBar {
+        MainToolbar {
             id: _toolbar
-            Layout.fillWidth: true
-
-            // Scrolls sideways only when even the icons don't fit (a high UI
-            // scale on a small screen), so every button stays reachable.
-            Flickable {
-                id: _toolbarFlick
-                anchors.fill: parent
-                implicitHeight: _toolbarRow.implicitHeight
-                                + (_toolbarScroll.visible ? _toolbarScroll.height : 0)
-                contentWidth: Math.max(width, Math.ceil(_root._toolbarWidth(false)))
-                contentHeight: height
-                flickableDirection: Flickable.HorizontalFlick
-                boundsBehavior: Flickable.StopAtBounds
-                interactive: contentWidth > width
-                clip: true
-
-                ScrollBar.horizontal: ScrollBar {
-                    id: _toolbarScroll
-                    visible: _toolbarFlick.contentWidth > _toolbarFlick.width
-                    policy: ScrollBar.AlwaysOn
-                }
-
-                RowLayout {
-                    id: _toolbarRow
-                    x: _homeButton.rightPadding + spacing + _toggleButton.sideSlack
-                    // As wide as its buttons: they stay on the left with their
-                    // usual gap (a full-width row would spread them out).
-                    width: implicitWidth
-                    height: implicitHeight
-                    spacing: Style.dp(8)
-
-                    JGToolButton {
-                        id: _homeButton
-                        actionId: "view.home"
-                        compact: _root.toolbarCompact
-                        text: "\uF425"
-                        caption: "Home"
-                        color: (!uiState || uiState.currentRoom === "status") ? Style.accent : Style.foreground
-                        tooltip: qsTr("Home screen")
-
-                        onClicked: () => { Commands.trigger("view.home") }
-                    }
-                    JGToolButton {
-                        id: _toggleButton
-                        actionId: "main.toggleRun"
-                        compact: _root.toolbarCompact
-                        text: "\uF448"
-                        // Glossary: Run / Stop.
-                        caption: backend && backend.gremlinActive ? "Stop" : "Run"
-                        color: backend && backend.gremlinActive ? Style.accent : Style.foreground
-                        tooltip: backend && backend.gremlinActive ? qsTr("Stop the profile") : qsTr("Run the profile")
-
-                        onClicked: () => { _root.runOwnAction("main.toggleRun") }
-                    }
-
-                    JGToolButton {
-                        id: _vjoyViewerButton
-                        actionId: "main.vjoyViewer.toggle"
-                        compact: _root.toolbarCompact
-                        text: "\uF788"
-                        tooltip: qsTr("Show or hide the vJoy Viewer")
-                        caption: "vJoy Viewer"
-
-                        onClicked: () => { _root.runOwnAction("main.vjoyViewer.toggle") }
-                    }
-
-                    // 01 S58 (D-01-INPUT-TESTER-BUTTON): starts the separate
-                    // Input Tester, as Tools › Viewers › Input Tester… does.
-                    JGToolButton {
-                        id: _inputTesterButton
-                        actionId: "tools.inputTester"
-                        compact: _root.toolbarCompact
-                        text: ""
-                        tooltip: qsTr("Input Tester: see what other programs see through HidHide")
-                        caption: "Input Tester"
-
-                        onClicked: () => { Commands.trigger("tools.inputTester") }
-                    }
-
-                    // 01 S58 (D-01-SEARCH): every use of an input, output,
-                    // mode or action type, as Tools › Mapping › Search… does.
-                    JGToolButton {
-                        id: _searchButton
-                        actionId: "tools.search"
-                        compact: _root.toolbarCompact
-                        text: ""
-                        tooltip: qsTr("Search every profile: keys, actions, names and outputs")
-                        caption: "Search"
-
-                        onClicked: () => { Commands.trigger("tools.search") }
-                    }
-
-                    // 01 S197 (D-01-HEALTH): bindings whose output isn't found
-                    // in the open profile; opens Tools › Health.
-                    JGToolButton {
-                        id: _healthButton
-                        actionId: "tools.health"
-                        objectName: "healthToolbarButton"
-                        readonly property int brokenCount: (backend ? backend.healthBrokenCount : 0)
-                            + (_root.pluginNoticesInRedNumber ? _root.pluginNotices.length : 0)
-                        compact: _root.toolbarCompact
-                        text: ""
-                        caption: "Health"
-                        color: brokenCount > 0 ? Style.danger : Style.fgMuted
-                        tooltip: brokenCount > 0
-                                 ? (brokenCount === 1 ? qsTr("1 binding output not found in this profile") : qsTr("%1 binding outputs not found in this profile").arg(brokenCount))
-                                 : qsTr("No problems found")
-
-                        onClicked: () => { Commands.trigger("tools.health") }
-
-                        // The number, in red at the icon's top right (none at 0);
-                        // shown with or without the caption.
-                        Label {
-                            objectName: "healthCount"
-                            visible: _healthButton.brokenCount > 0
-                            text: _healthButton.brokenCount
-                            color: Style.danger
-                            font.bold: true
-                            font.pixelSize: Style.dp(16)
-                            x: (_healthButton.width + _healthButton.compactWidth) / 2
-                               - _healthButton.rightPadding - implicitWidth / 2
-                            y: _healthButton.topPadding
-                        }
-                    }
-
-                    JGToolButton {
-                        id: _deviceMappingEditorButton
-                        actionId: "tools.deviceMappingEditor"
-                        compact: _root.toolbarCompact
-                        text: "\uF47F"
-                        tooltip: qsTr("Device Mapping Editor: Open a blank device map")
-                        caption: "Mapping Editor"
-
-                        onClicked: () => { Commands.trigger("tools.deviceMappingEditor") }
-                    }
-
-                    // Every page (01 S58, 10 S2): the window on no device.
-                    JGToolButton {
-                        id: _deviceLibraryButton
-                        actionId: "tools.deviceLibrary"
-                        compact: _root.toolbarCompact
-                        text: "\uF447"
-                        tooltip: qsTr("Every device and its configurations")
-                        caption: "Device Library"
-
-                        onClicked: () => { Commands.trigger("tools.deviceLibrary") }
-                    }
-
-                    JGToolButton {
-                        id: _logicalButton
-                        actionId: "tools.logical"
-                        compact: _root.toolbarCompact
-                        text: "\uF2D6"
-                        caption: "Logical Device"
-                        color: (uiState && uiState.currentRoom === "configuration" && uiState.currentTab === "logical") ? Style.accent : Style.foreground
-                        tooltip: qsTr("Open the Logical Device page")
-
-                        onClicked: () => { Commands.trigger("tools.logical") }
-                    }
-
-                    JGToolButton {
-                        id: _optionsButton
-                        actionId: "tools.options"
-                        compact: _root.toolbarCompact
-                        text: "\uF3E5"
-                        // The program's settings and, under This profile, the open
-                        // profile's own and its scripts (04 S96).
-                        caption: "Options"
-                        tooltip: qsTr("Options: settings for the whole program")
-
-                        onClicked: () => { Commands.trigger("tools.options") }
-                    }
-                }
-            }
+            mainWindow: _root
         }
 
         // After an update, when Show What's New after an update is on:
@@ -2564,255 +2087,14 @@ ApplicationWindow {
         // Under the toolbar on every page (01 S58a): Mode, its list and
         // Manage Modes always on the left, a divider, then the open page's
         // own controls (its pageBar, if it has one).
-        Item {
+        MainModeBar {
             id: _modeBar
-            objectName: "modeBar"
-            Layout.fillWidth: true
-            implicitHeight: _modeBarRow.implicitHeight + Style.dp(12)
-
-            RowLayout {
-                id: _modeBarRow
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Style.dp(12)
-                anchors.rightMargin: Style.dp(12)
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Style.dp(8)
-
-                    Label {
-                        id: _modeLabel
-                        Layout.rightMargin: Style.dp(10)
-
-                        // One mode: the one you edit is the one that runs.
-                        text: "Mode"
-                    }
-
-                    TooltipComboBox {
-                        id: _modeSelector
-                        objectName: "modeSelector"
-
-                        // Narrows (down to its minimum) only when the toolbar is short of room.
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: _root._modeListWidth
-                        Layout.maximumWidth: _root._modeListWidth
-                        Layout.minimumWidth: _root._modeListMinWidth
-                        Layout.rightMargin: Style.dp(10)
-
-                        model: _root._modeList
-                        textRole: "name"
-                        valueRole: "name"
-
-                        background: Rectangle {
-                            implicitWidth: Style.dp(120)
-                            implicitHeight: Style.dp(32)
-                            border.width: Style.dp(1)
-                            border.color: _modeSelector.down || _modeSelector.hovered
-                                    ? _modeSelector.U.Universal.baseMediumColor
-                                    : _modeSelector.U.Universal.baseMediumLowColor
-                            color: _modeSelector.down
-                                    ? _modeSelector.U.Universal.listMediumColor
-                                    : (Style.isDarkMode ? _modeSelector.U.Universal.altMediumLowColor : Style._light.item)
-                        }
-
-                        delegate: DropdownRow {
-                            combo: _modeSelector
-                            noAction: "Only picks a value of the drop-down list."
-                        }
-
-                        onActivated: () => {
-                            if (backend)
-                                backend.selectMode(currentText)
-                            else if (uiState)
-                                uiState.setCurrentMode(currentText)
-                        }
-
-                        Connections {
-                            target: _modeList
-                            function onModelReset() {
-                                // After the ComboBox's own reset, or it clears this again and the
-                                // box shows blank (New Profile, Load, Save As).
-                                Qt.callLater(function() {
-                                    if (!uiState)
-                                        return
-                                    var index = _modeSelector.find(uiState.currentMode)
-                                    _modeSelector.currentIndex = index >= 0 ? index : (_modeSelector.count > 0 ? 0 : -1)
-                                })
-                            }
-                        }
-
-                        Component.onCompleted: () => {
-                            if (uiState) {
-                                currentIndex = find(uiState.currentMode)
-                            }
-                        }
-
-                        PointerTip {
-                            text: qsTr("Mode: the one you edit is the one that runs.")
-                        }
-                    }
-
-                    Button {
-                        id: _manageModesButton
-                        actionId: "tools.manageModes"
-                        text: "Manage Modes"
-                        Layout.rightMargin: Style.dp(10)
-                        onClicked: () => { Commands.trigger("tools.manageModes") }
-                    }
-
-                    // The mode as 04 S102 shows it (header, "(held)", pill).
-                    ModeBadge {
-                        id: _modeBadge
-                        objectName: "mainModeBadge"
-                        Layout.rightMargin: Style.dp(10)
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
-                    Rectangle {
-                        id: _modeBarDivider
-                        objectName: "modeBarDivider"
-                        Layout.preferredWidth: Style.dp(1)
-                        Layout.fillHeight: true
-                        Layout.rightMargin: Style.dp(10)
-                        color: Style.line
-                    }
-
-                    // The page's own controls; they scroll sideways only
-                    // when even the narrowed mode list leaves too little room,
-                    // so the Mode group never moves.
-                    Flickable {
-                        id: _pageBarFlick
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        // Takes what the Mode group leaves; the mode list
-                        // narrows first only when there is none.
-                        Layout.preferredWidth: 0
-                        implicitHeight: _pageBarLoader.implicitHeight
-                                        + (_pageBarScroll.visible ? _pageBarScroll.height : 0)
-                        contentWidth: Math.max(width, _pageBarLoader.implicitWidth)
-                        contentHeight: height
-                        flickableDirection: Flickable.HorizontalFlick
-                        boundsBehavior: Flickable.StopAtBounds
-                        interactive: contentWidth > width
-                        clip: true
-
-                        ScrollBar.horizontal: ScrollBar {
-                            id: _pageBarScroll
-                            visible: _pageBarFlick.contentWidth > _pageBarFlick.width
-                            policy: ScrollBar.AlwaysOn
-                        }
-
-                        Loader {
-                            id: _pageBarLoader
-                            objectName: "pageBarLoader"
-                            width: _pageBarFlick.contentWidth
-                            sourceComponent: _root.currentPageBar
-                        }
-                    }
-                }
-            }
+            mainWindow: _root
+        }
     }
 
-    footer: Rectangle {
-        id: _footer
-
-        height: Style.dp(30)
-        color: (Style.isDarkMode ? U.Universal.chromeMediumColor : Style._light.bar)
-
-        RowLayout {
-            anchors.fill: parent
-
-            RowLayout {
-                Layout.preferredWidth: Math.max(Style.dp(200), implicitWidth)
-                spacing: 0
-
-                Label {
-                    padding: Style.dp(5)
-
-                    color: backend && backend.gremlinActive ? Style.foreground : Style.fgMuted
-                    text: "<B>Status: </B>" +
-                        // Starting: Run was asked of the input thread and it
-                        // hasn't confirmed yet (06 S102).
-                        (backend && backend.gremlinStarting ? "Starting"
-                            : Helpers.selectText(
-                                backend && backend.gremlinActive, "Running", "Stopped"
-                            ))
-                }
-
-                // A yellow tag beside Running, only while paused (06 S2, 109).
-                Rectangle {
-                    id: _pausedTag
-                    objectName: "pausedTag"
-                    visible: !!(backend && backend.gremlinActive && backend.gremlinPaused)
-                    Layout.preferredWidth: _pausedText.implicitWidth + Style.dp(16)
-                    Layout.preferredHeight: _pausedText.implicitHeight + Style.dp(4)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: Style.dp(4)
-                    color: Style.gold
-
-                    Label {
-                        id: _pausedText
-                        anchors.centerIn: parent
-                        text: "Paused"
-                        font.bold: true
-                        color: Style.onGold
-                    }
-                }
-
-                Label {
-                    padding: Style.dp(5)
-                    color: backend && backend.gremlinActive ? Style.foreground : Style.fgMuted
-                    // Started with edits that are not saved yet: they run too.
-                    text: Helpers.selectText(
-                        backend && backend.gremlinActive && _root.profileDirty, " (unsaved changes)", ""
-                    )
-                    visible: text.length > 0
-                }
-            }
-
-            Label {
-                id: _savedLine
-                Layout.fillWidth: true
-                padding: Style.dp(5)
-                color: Style.fg
-                elide: Text.ElideMiddle
-                text: _root.lastSaveText
-                HoverHandler {
-                    id: _savedHover
-                }
-                PointerTip {
-                    text: _savedLine.text
-                    show: _savedLine.text.length > 0
-                }
-            }
-
-            // The newest plugin notice, with the plugin's name; a click opens Health, where
-            // the Plugins part lists every notice with Dismiss. Plain text: a plugin's text
-            // is untrusted.
-            Label {
-                id: _noticeLine
-                objectName: "pluginNoticeLine"
-                visible: _root.newestPluginNotice !== null
-                Layout.maximumWidth: Math.round(_footer.width * 0.5)
-                padding: Style.dp(5)
-                color: _root.newestPluginNotice && _root.newestPluginNotice.level === "warning"
-                       ? Style.gold : Style.fg
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-                text: _root.newestPluginNotice
-                      ? _root.newestPluginNotice.plugin + ": " + _root.newestPluginNotice.text : ""
-                TapHandler {
-                    property string actionId: "tools.health"
-                    onTapped: Commands.trigger("tools.health")
-                }
-                HoverHandler {
-                    cursorShape: Qt.PointingHandCursor
-                }
-                PointerTip {
-                    text: _noticeLine.text
-                    show: _noticeLine.visible
-                }
-            }
-        }
+    footer: MainFooter {
+        mainWindow: _root
     }
 
     BootstrapIcons {
@@ -2838,7 +2120,7 @@ ApplicationWindow {
             var osc = oscPane()
             if (osc)
                 osc.setMode(uiState.currentMode)
-            _modeSelector.currentIndex = _modeSelector.find(uiState.currentMode)
+            _modeBar.selector.currentIndex = _modeBar.selector.find(uiState.currentMode)
         }
     }
     // backend.recentProfileFailed (B4's side of 04 Q15); ignored until the
@@ -2853,14 +2135,14 @@ ApplicationWindow {
         target: backend
 
         function onLastProfileFailed(path, why) {
-            _lastProfileGate.confirmThen(
+            _dialogs.lastProfileGate.confirmThen(
                 "Last Profile Didn't Open",
                 "The profile used last didn't open:\n" + path + "\n\n" + why
                 + "\n\nA new, empty profile is open instead. Forget this profile, so it "
                 + "isn't opened at start or listed under Recent? The file itself stays.",
                 "Forget It",
                 function() { backend.forgetProfile(path) })
-            _lastProfileGate.cancelText = "Keep"
+            _dialogs.lastProfileGate.cancelText = "Keep"
         }
 
         // Open action panes belong to the old profile; nothing unsaved is left by now.
@@ -2994,388 +2276,8 @@ ApplicationWindow {
         Qt.quit()
     }
 
-    ColumnLayout {
-        id: _columnLayout
-
-        anchors.fill: parent
-
-        property bool onStatus: !uiState || uiState.currentRoom === "status"
-
-        Connections {
-            target: _moduleModel
-            function onClaimsChanged() { refreshDestBound() }
-            function onTargetsChanged() { refreshDestBound() }
-            function onNamesChanged() { _root.namesRev++ }
-            function onPanesChanged() { _root.refreshSourceModuleCount() }
-            function onModelReset() { _root.refreshSourceModuleCount() }
-        }
-
-        // Home stays loaded while the window shows; unloaded in the tray.
-        PageLoader {
-            id: _statusLoader
-            traceName: "Home"
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            active: !_root.trayed
-            visible: active && (!uiState || uiState.currentRoom === "status")
-            sourceComponent: StatusPage {
-                model: _moduleModel
-                onFocusSlug: function(slug) {
-                    _moduleModel.setFocus(slug)
-                }
-                onOpenDeviceBindings: function(card) {
-                    openDeviceBindingsForCard(card)
-                }
-                onOpenDeviceMappingEditor: function(card) {
-                    openDeviceMappingEditorForCard(card)
-                }
-                onOpenOutputView: function(card) {
-                    openOutputViewForCard(card)
-                }
-                onConfigureModule: function(card) {
-                    // The Xbox card's item is Xbox Setup… (D-XBOX-PADS).
-                    if (card && (card.bus === "XInput" || card.tab === "xbox" || card.slug === "xbox"))
-                        openXboxSetup()
-                    else
-                        openConfigureModule(card.direction === "dest" ? "dest" : "source", card)
-                }
-                onClaimUnclaimedOutputs: function(card) {
-                    claimUnclaimedForCard(card)
-                }
-                onOpenAutoMappingTool: function(card) {
-                    Helpers.createComponent("DialogAutoMappingTool.qml", {
-                        // The card's device folder (found by its id), as the
-                        // window's list names it; card.slug is its card key.
-                        "initialSlug": String(_moduleModel.moduleFileFor(card.guid || "",
-                                card.rawName || card.name || "") || card.slug || "")
-                    })
-                }
-                onOpenPairing: function(card) {
-                    pairingForCard(card)
-                }
-                onOpenCalibration: function(card) {
-                    Helpers.createComponent("DialogCalibration.qml", {
-                        // The card's device folder (found by its id), as the
-                        // window's list names it; card.slug is its card key.
-                        "initialSlug": String(_moduleModel.moduleFileFor(card.guid || "",
-                                card.rawName || card.name || "") || card.slug || "")
-                    })
-                }
-                onOpenDeviceInformation: function(card) {
-                    Helpers.createComponent("DialogDeviceInformation.qml", {"initialGuid": card.guid || ""})
-                }
-                // The card menu's Save / Copy / Swap / Change vJoy Output (10 S2,
-                // S75, 03 S88).
-                onOpenDeviceLibrary: function(card, action) {
-                    // _root's function: here a bare openDeviceLibrary is this
-                    // page's own signal, which would fire itself.
-                    _root.openDeviceLibrary(card ? String(card.rawName || card.name || "") : "",
-                                      card ? String(card.guid || "") : "", action)
-                }
-                onIgnoreDevice: function(card) {
-                    _moduleModel.ignoreSlug(card.slug)
-                }
-                onDeviceDeleted: function(card) {
-                    closeDeletedDevice(card)
-                }
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: uiState && uiState.currentRoom === "configuration"
-            spacing: 0
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: Style.dp(16)
-                Layout.rightMargin: Style.dp(12)
-                Layout.topMargin: Style.dp(16)
-                Layout.bottomMargin: Style.dp(14)
-                spacing: Style.dp(12)
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Style.dp(2)
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Style.dp(8)
-                        Label {
-                            visible: configDirection === "dest"
-                            text: "Output View"
-                            font.pixelSize: Style.dp(22)
-                            font.bold: true
-                        }
-                        Label {
-                            visible: configDirection !== "dest" && configDirection !== "logical"
-                            text: "Device Bindings"
-                            font.pixelSize: Style.dp(22)
-                            font.bold: true
-                        }
-                        Label {
-                            visible: configDirection === "logical"
-                            text: "Logical Device"
-                            font.pixelSize: Style.dp(22)
-                            font.bold: true
-                            TapHandler {
-                                property string actionId: "main.device.list"
-                                enabled: _root.deviceListOffered
-                                onTapped: _root.runOwnAction("main.device.list")
-                            }
-                        }
-                        IconButton {
-                            actionId: "main.module.previous"
-                            text: "\uF284"
-                            font.pixelSize: Style.dp(18)
-                            visible: configDirection !== ""
-                            enabled: (configDirection === "dest" ? _root.destModuleCount : _root.sourceModuleCount) > 1
-                            opacity: enabled ? 1 : 0.35
-                            onClicked: _root.runOwnAction("main.module.previous")
-                            PointerTip {
-                                text: configDirection === "dest" ? "Previous output module" : "Previous input module"
-                                show: true
-                            }
-                        }
-                        IconButton {
-                            actionId: "main.module.next"
-                            text: "\uF285"
-                            font.pixelSize: Style.dp(18)
-                            visible: configDirection !== ""
-                            enabled: (configDirection === "dest" ? _root.destModuleCount : _root.sourceModuleCount) > 1
-                            opacity: enabled ? 1 : 0.35
-                            onClicked: _root.runOwnAction("main.module.next")
-                            PointerTip {
-                                text: configDirection === "dest" ? "Next output module" : "Next input module"
-                                show: true
-                            }
-                        }
-                        // A click on the device's name opens the list of the devices
-                        // (the ones < and > step through); the current one is marked.
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Style.dp(4)
-                            Label {
-                                id: _configTitle
-                                visible: configDirection !== "logical"
-                                // The user's name for the device (10 S7).
-                                text: configTitleName.length ? _root.configTitleShown() : "device"
-                                font.pixelSize: Style.dp(22)
-                                font.bold: true
-                                elide: Text.ElideRight
-                                // Its own width, or what is left of the row: the arrow stays
-                                // beside it.
-                                Layout.fillWidth: true
-                                Layout.maximumWidth: Math.ceil(implicitWidth)
-                                TapHandler {
-                                    property string actionId: "main.device.list"
-                                    enabled: _root.deviceListOffered
-                                    onTapped: _root.runOwnAction("main.device.list")
-                                }
-                            }
-                            IconButton {
-                                id: _deviceListArrow
-                                objectName: "deviceListArrow"
-                                actionId: "main.device.list"
-                                text: "\uF282"
-                                font.pixelSize: Style.dp(14)
-                                visible: _root.deviceListOffered
-                                onClicked: _root.runOwnAction("main.device.list")
-                            }
-                            Item { Layout.fillWidth: true }
-                            ThemedMenu {
-                                id: _deviceMenu
-                                objectName: "deviceListMenu"
-                                Instantiator {
-                                    model: _root._deviceChoices
-                                    delegate: ThemedMenuItem {
-                                        required property var modelData
-                                        actionId: "main.device.choose"
-                                        text: modelData.label
-                                        highlighted: String(modelData.slug) === _root._deviceChoiceCurrent
-                                        onTriggered: () => { _root.chooseDevice(modelData.card) }
-                                    }
-                                    onObjectAdded: (index, object) => _deviceMenu.insertItem(index, object)
-                                    onObjectRemoved: (index, object) => _deviceMenu.removeItem(object)
-                                }
-                            }
-                        }
-                    }
-                    Label {
-                        id: _destBound
-                        objectName: "destBound"
-                        visible: configDirection === "dest"
-                        text: "Driven by: [nothing]"
-                        color: Style.fgMuted
-                        font.pixelSize: Style.dp(12)
-                        wrapMode: Text.WordWrap
-                        Layout.fillWidth: true
-                    }
-                    // OSC's full name under its title (D-09-OSC-CARD-LINE).
-                    Label {
-                        objectName: "oscFullName"
-                        visible: configDirection === "source" && !!uiState
-                                 && uiState.currentTab === "osc"
-                        text: "Open Sound Control (OSC)"
-                        color: Style.fgMuted
-                        font.pixelSize: Style.dp(12)
-                        Layout.fillWidth: true
-                    }
-                }
-                // Not on the Xbox page: its list has its own Appearance
-                // button on the page bar (XboxDevice.qml pageBar, 03 S139).
-                Button {
-                    objectName: "outputAppearanceButton"
-                    actionId: "main.outputAppearance.toggle"
-                    visible: configDirection === "dest" && !(uiState && uiState.currentTab === "xbox")
-                    text: outputViewPanel ? "Hide Appearance" : "Appearance…"
-                    // Hiding goes through the panel's close, which asks about unsaved
-                    // display options and then hides it.
-                    onClicked: _root.runOwnAction("main.outputAppearance.toggle")
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Style.dp(1)
-                color: Style.line
-            }
-        }
-
-        PageLoader {
-            id: _outputLoader
-            traceName: "Output View"
-
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-            active: uiState && uiState.currentRoom === "configuration"
-                    && _root.configDirection === "dest"
-                    && uiState.currentTab !== "xbox"
-                    && _root._configLive
-            visible: active
-            onLoaded: _root.syncOutputView()
-            sourceComponent: OutputModuleView {
-                moduleModel: _moduleModel
-                showPanel: _root.outputViewPanel
-                onClosePanel: {
-                    _root.outputViewPanel = false
-                    _root.rememberDisplayPanel()
-                }
-                onLeaveResolved: _root.continueDisplayLeave()
-                onLeaveCancelled: _root.cancelDisplayLeave()
-            }
-        }
-
-        PageLoader {
-            id: _logicalLoader
-            traceName: "Logical Device"
-
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-            active: uiState && uiState.currentRoom === "configuration" && uiState.currentTab === "logical"
-                    && _root._configLive
-            visible: active
-            source: "LogicalPage.qml"
-            onLoaded: {
-                if (uiState)
-                    item.setMode(uiState.currentMode)
-            }
-
-            Connections {
-                target: _root._paneOf(_logicalLoader.item)
-                ignoreUnknownSignals: true
-                function onLeaveResolved() { _root.continueDisplayLeave() }
-                function onLeaveCancelled() { _root.cancelDisplayLeave() }
-            }
-        }
-
-        // The OSC page (09 S129): built like the Logical Device page.
-        PageLoader {
-            id: _oscPageLoader
-            traceName: "OSC"
-
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-            active: uiState && uiState.currentRoom === "configuration" && uiState.currentTab === "osc"
-                    && _root.configDirection !== "dest"
-                    && _root._configLive
-            visible: active
-            source: "OscPage.qml"
-            onLoaded: {
-                if (uiState)
-                    item.setMode(uiState.currentMode)
-                if (_root._oscMonitorWanted) {
-                    _root._oscMonitorWanted = false
-                    item.showMonitor()
-                }
-            }
-
-            Connections {
-                target: _root._paneOf(_oscPageLoader.item)
-                ignoreUnknownSignals: true
-                function onLeaveResolved() { _root.continueDisplayLeave() }
-                function onLeaveCancelled() { _root.cancelDisplayLeave() }
-            }
-        }
-
-        // The joystick Device Bindings page (05 S121-S131): built like the
-        // Logical Device page.
-        PageLoader {
-            id: _deviceBindingsPageLoader
-            traceName: "Device Bindings"
-
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-            active: uiState && uiState.currentRoom === "configuration" && uiState.currentTab === "physical"
-                    && _root.configDirection !== "dest"
-                    && _root._configLive
-            visible: active
-            source: "DeviceBindingsPage.qml"
-            onLoaded: _root.syncDeviceBindingsPage()
-
-            Connections {
-                target: _root._paneOf(_deviceBindingsPageLoader.item)
-                ignoreUnknownSignals: true
-                function onLeaveResolved() { _root.continueDisplayLeave() }
-                function onLeaveCancelled() { _root.cancelDisplayLeave() }
-            }
-        }
-
-        // The Keyboard page (CF-Q7): the same layout.
-        PageLoader {
-            id: _keyboardPageLoader
-            traceName: "Keyboard"
-
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-            active: uiState && uiState.currentRoom === "configuration" && uiState.currentTab === "keyboard"
-                    && _root.configDirection !== "dest"
-                    && _root._configLive
-            visible: active
-            source: "KeyboardPage.qml"
-
-            Connections {
-                target: _root._paneOf(_keyboardPageLoader.item)
-                ignoreUnknownSignals: true
-                function onLeaveResolved() { _root.continueDisplayLeave() }
-                function onLeaveCancelled() { _root.cancelDisplayLeave() }
-            }
-        }
-
-        PageLoader {
-            id: _xboxLoader
-            traceName: "Xbox Output View"
-
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-            active: uiState && uiState.currentRoom === "configuration" && uiState.currentTab === "xbox"
-                    && _root._configLive
-            visible: active
-            sourceComponent: XboxDevice {}
-        }
-        // The Xbox Output View's "Open Xbox Setup" (D-XBOX-PADS).
-        Connections {
-            target: _xboxLoader.item
-            function onXboxSetupRequested() { _root.openXboxSetup() }
-        }
+    MainPageHost {
+        id: _pageHost
+        mainWindow: _root
     }
 }

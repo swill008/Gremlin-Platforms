@@ -107,14 +107,16 @@ fn device_name_opens_the_list_the_arrows_step_through() {
     assert!(data.contains("deviceStepList(\"source\")"));
     let open = cut(&main, "function openDeviceList() {", "\n    }\n");
     assert!(open.contains("openDeviceListData()"));
-    assert!(open.contains("_deviceMenu.popup("));
+    assert!(open.contains("_pageHost.title.deviceMenu.popup("));
+    // The title row is the main window's page title piece (to-do 224).
+    let title = qml(include_str!("../../../../qml/MainPageTitle.qml"));
     // A click on the name and on the small arrow beside it opens it.
-    assert!(main.contains("onTapped: _root.runOwnAction(\"main.device.list\")"));
+    assert!(title.contains("onTapped: mainWindow.runOwnAction(\"main.device.list\")"));
     let commands = include_str!("../../../../qml/main_commands.js");
     assert!(
         commands.contains("run: function() { openDeviceList() } }"),
         "the action opens the list"
     );
-    assert!(main.contains("objectName: \"deviceListArrow\""));
-    assert!(main.contains("onTriggered: () => { _root.chooseDevice(modelData.card) }"));
+    assert!(title.contains("objectName: \"deviceListArrow\""));
+    assert!(title.contains("onTriggered: () => { mainWindow.chooseDevice(modelData.card) }"));
 }

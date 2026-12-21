@@ -23,7 +23,7 @@ function commandList() {
         { id: "file.new", text: "New Profile", group: "File", shortcut: "Ctrl+N",
           run: function() { requestNewProfile() } },
         { id: "file.load", text: "Load Profile…", group: "File", shortcut: "Ctrl+O",
-          keywords: "open", run: function() { _loadProfileFileDialog.open() } },
+          keywords: "open", run: function() { _dialogs.loadProfileFileDialog.open() } },
         { id: "file.save", text: "Save Profile", group: "File", shortcut: "Ctrl+S",
           run: function() { saveCurrentProfile() } },
         { id: "file.saveAs", text: "Save Profile As…", group: "File", shortcut: "Ctrl+Shift+S",

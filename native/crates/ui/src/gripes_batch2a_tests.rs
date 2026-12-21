@@ -141,7 +141,10 @@ fn the_error_box_fits_its_text_and_the_notices_use_it() {
 fn paused_is_a_tag_beside_running() {
     let main = main_qml();
     assert!(!main.contains("\" (Paused)\""));
-    let tag = block(&main, "id: _pausedTag", 700);
+    // The status bar is the main window's footer piece (to-do 224).
+    let footer = src(include_str!("../../../../qml/MainFooter.qml"));
+    assert!(!footer.contains("\" (Paused)\""));
+    let tag = block(&footer, "id: _pausedTag", 700);
     assert!(tag.contains("backend.gremlinPaused"), "{tag}");
     assert!(tag.contains("text: \"Paused\""), "{tag}");
 }
