@@ -3098,3 +3098,30 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | FIX-OSERR-CORE: per-kind setting words (exhaustive), vanished file not damaged (Sonnet) | agent fix | 3-8 min | 1 min | 08:48–08:49 |
 | 2026-12-21 | OLDNAMES-UI-MZ: ui m-z old-code names, 73 files (Sonnet) | agent docs | ~15 min | 2 min | 08:49–08:51 |
 | 2026-12-21 | OLDNAMES-APP: app old-code names, 60 files, 208 lines (Sonnet) | agent docs | ~12 min | 2 min | 08:49–08:51 |
+| 2026-12-21 | TRUTHY-REST: truthy copies, 1 merged, 7 documented (Sonnet) | agent refactor | 5-10 min | 3 min | 08:48–08:51 |
+| 2026-12-21 | SPEC-TIDY: decided lines into section 12 (Sonnet) | agent docs | ~6 min | 1 min | 08:50–08:51 |
+| 2026-12-21 | FIX-OSERR-ACT: OSC log flood, HRESULT words, ctl path, bundle folder (Sonnet, no cargo) | agent fix | 3-8 min | 3 min | 08:48–08:51 |
+| 2026-12-21 | OLDNAMES-TESTS: test-file old names, 115 files; quality pass partial (Sonnet) | agent docs | ~15 min | 4 min | 08:48–08:52 |
+| 2026-12-21 | OLDNAMES-CORE: core old-code names, 109 files (Sonnet) | agent docs | ~15 min | ~3 min | 08:49–08:52 |
+| 2026-12-21 | POLISH-UI-MZ: 52 thin docs rewritten, signal/notice checked (Sonnet) | agent docs | 3-8 min | 1 min | 08:51–08:52 |
+| 2026-12-21 | OLDNAMES-UI-AL: ui a-l + backends old names, 86 files (Sonnet) | agent docs | ~15 min | 7 min | 08:48–08:55 |
+| 2026-12-21 | TEXTS-B2: last approved texts 18 #4/#8-#11, 20 #4, sensitivity (Sonnet, no cargo) | agent fix | ~12 min | 3 min | 08:50–08:53 |
+| 2026-12-21 | POLISH-APP: read ~210 app comment lines, 9 fixed (Sonnet) | agent docs | 3-8 min | <1 min | 08:53 |
+| 2026-12-21 | TESTS-OP-REST: ~418 'old program' test comment lines read, 36 rewritten (Sonnet) | agent docs | ~12 min | 1 min | 08:53–08:54 |
+| 2026-12-21 | TESTS-OP-CORE: 139 core test lines read, 35 rewritten (Sonnet) | agent docs | ~12 min | 1 min | 08:53–08:54 |
+| 2026-12-21 | POLISH-CORE: read 777 core comment lines, 27 docs added/fixed, 9 broken sentences (Sonnet) | agent docs | ~10 min | 1 min | 08:53–08:54 |
+| 2026-12-21 | POLISH-UI-AL: ~75 ui a-l comment fixes, all J1/J2 port markers gone from ui (Sonnet) | agent docs | ~10 min | 1-2 min | 08:53–08:54 |
+| 2026-12-21 | SCOUT-PROPTEXT: 3 leftover texts traced, 2 reach the screen (Sonnet, read-only) | review | ~6 min | 3 min | 08:53–08:56 |
+| 2026-12-21 | SCOUT-PICDIFF: expected picture differences for 62 pairs (Sonnet) | review | ~8 min | 2 min | 08:55–08:57 |
+| 2026-12-21 | SCOUT-HELPTEXT: quotes of changed texts in Help/docs/release notes (Sonnet) | review | ~8 min | 2 min | 08:55–08:57 |
+| 2026-12-21 | DOC-RELNOTES: What's New lines for today's texts + Help line (Sonnet) | agent docs | ~6 min | <1 min | 08:58 |
+| 2026-12-21 | TEXTS-HISTSET: History setting restore texts, 26 a (Sonnet, no cargo) | agent fix | 3-8 min | 1-2 min | 08:57–08:58 |
+| 2026-12-21 | TEXTS-PROPS: damaged action setting texts, one owner in props.rs, 26 a (Sonnet, no cargo) | agent fix | 3-8 min | 2 min | 08:57–08:59 |
+| 2026-12-21 | MAP-NEW: map/doc guards on the merged tree, to-do 201 removed (Sonnet) | agent docs | ~10 min | 1 min | 09:00–09:01 |
+| 2026-12-21 | HELD-UI: held ui files, 59 files, 269 lines (Sonnet, scripted) | agent docs | ~10 min | 1 min | 09:00–09:01 |
+| 2026-12-21 | REVIEW-FIXES: review of 6 code-fix commits (Opus, read-only) | review | 5-10 min | 6 min | 08:55–09:01 |
+| 2026-12-21 | HELD-APP: held app files, 35 files, 166 hits to 0 (Sonnet) | agent docs | ~10 min | 2 min | 09:00–09:01 |
+| 2026-12-21 | HELD-CORE: held core files, 68 files, 317 hits to 0 (Sonnet) | agent docs | ~10 min | ~3 min (agent clock unclear) | 08:59–09:02 |
+| 2026-12-21 | DOC-TESTNAMES: gone test names in live docs (Sonnet) | agent docs | ~6 min | 1 min | 09:01–09:02 |
+| 2026-12-21 | POLISH-HELD-APP: 5 docs, 10 wraps (Sonnet) | agent docs | ~8 min | 1 min | 09:02–09:03 |
+| 2026-12-21 | POLISH-HELD-UI: ~110 garbled/thin ui comments fixed, 30 wraps (Sonnet) | agent docs | ~10 min | 3 min | 09:01–09:04 |
