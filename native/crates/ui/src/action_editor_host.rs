@@ -97,7 +97,7 @@ pub fn try_call(handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, P
 }
 
 /// A typed call on the installed backend: the error when it failed (or there is none).
-fn typed_try<T>(
+pub(crate) fn typed_try<T>(
     f: impl FnOnce(&RustEditorBackend) -> Result<Option<T>, PyError>,
 ) -> Result<Option<T>, PyError> {
     match installed() {
@@ -111,7 +111,7 @@ fn typed_try<T>(
 
 /// [`typed_try`] with a failure logged as `<what> raised: ...`; None after it (and for an
 /// editor whose binding is gone).
-fn typed<T>(
+pub(crate) fn typed<T>(
     what: &str,
     f: impl FnOnce(&RustEditorBackend) -> Result<Option<T>, PyError>,
 ) -> Option<T> {
@@ -134,6 +134,11 @@ pub trait Sink {
     /// `feedbackChanged`). A sink with no such signal overrides it.
     fn feedback_changed(&mut self) {
         self.signal("actionChanged");
+    }
+    /// A `Program` effect: the program's notice of this name. A model whose program lines
+    /// mean more (Condition's `showNotification:...`) overrides it.
+    fn program(&mut self, handle: Handle, name: &'static str) {
+        typed(name, |be| be.program_notice(handle, name).map(Some));
     }
     /// A model-specific `Backend` effect; the default asks the backend to run it by name.
     fn backend_effect(&mut self, handle: Handle, name: &'static str, arg: &str) {
@@ -176,9 +181,7 @@ pub fn replay(handle: Handle, effects: Vec<Effect>, sink: &mut dyn Sink) {
                     Ok(Some(()))
                 });
             }
-            Effect::Program(name) => {
-                typed(name, |be| be.program_notice(handle, name).map(Some));
-            }
+            Effect::Program(name) => sink.program(handle, name),
             Effect::Later(name, arg) => {
                 typed(name, |be| {
                     be.later(handle, name, arg);

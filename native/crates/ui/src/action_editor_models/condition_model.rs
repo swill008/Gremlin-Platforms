@@ -244,54 +244,6 @@ fn counted<T>(outcome: &Outcome<T>) -> u64 {
     u64::try_from(count).unwrap_or(u64::MAX)
 }
 
-/// [`host::finish`] for a Condition outcome: its program lines (a refused add's
-/// `showNotification:Condition:<text>`, a notice by its signal name) are the Condition's
-/// own (`ConditionCalls::program`), played in their place among the other effects.
-fn cond_finish<T>(
-    handle: Handle,
-    slot: &str,
-    outcome: Outcome<T>,
-    sink: &mut dyn Sink,
-) -> Option<T> {
-    let mut run = Vec::new();
-    for effect in outcome.effects {
-        if let Effect::Program(name) = effect {
-            host::replay(handle, std::mem::take(&mut run), sink);
-            editor_call(handle, name, |cx| cx.backend.condition()?.program(cx, name));
-        } else {
-            run.push(effect);
-        }
-    }
-    host::replay(handle, run, sink);
-    match outcome.result {
-        Ok(v) => Some(v),
-        Err(e) => {
-            host::log_raise(slot, &e);
-            None
-        }
-    }
-}
-
-/// [`host::finish_changed`] over [`cond_finish`]: when `changed`, the action's feedback is
-/// re-read once unless the effects already did it.
-fn cond_finish_changed<T>(
-    handle: Handle,
-    slot: &str,
-    outcome: Outcome<T>,
-    sink: &mut dyn Sink,
-    changed: bool,
-) -> Option<T> {
-    let says = outcome
-        .effects
-        .iter()
-        .any(|e| matches!(e, Effect::ActionsChanged | Effect::Signal("actionChanged")));
-    let result = cond_finish(handle, slot, outcome, sink);
-    if changed && !says {
-        sink.feedback_changed();
-    }
-    result
-}
-
 /// Replays a condition's, comparator's or the list's effects on the editors' objects.
 struct CondSink {
     handle: Handle,
@@ -314,6 +266,12 @@ impl CondSink {
 }
 
 impl Sink for CondSink {
+    /// The Condition's program lines (a refused add's `showNotification:Condition:<text>`, a
+    /// notice by its signal name) are its own (`ConditionCalls::program`).
+    fn program(&mut self, handle: Handle, name: &'static str) {
+        editor_call(handle, name, |cx| cx.backend.condition()?.program(cx, name));
+    }
+
     fn signal(&mut self, name: &'static str) {
         let model = shared_of(self.handle).map_or(0, |s| s.model);
         if model != 0 {
@@ -379,7 +337,7 @@ fn run_cond<T>(
         ckey: None,
     };
     let changed = after != before || edits > 0;
-    cond_finish_changed(handle, slot, outcome, &mut sink, changed)
+    host::finish_changed(handle, slot, outcome, &mut sink, changed)
 }
 
 /// One comparator's rule.
@@ -412,7 +370,7 @@ fn run_cmp<T>(
         (Some(a), b) => Some(a) != b.as_ref() || edits > 0,
         _ => false,
     };
-    cond_finish_changed(handle, slot, outcome, &mut sink, changed)
+    host::finish_changed(handle, slot, outcome, &mut sink, changed)
 }
 
 /// A condition's comparator editor (made on first use; null: no comparator).
@@ -901,7 +859,7 @@ impl qobject::ConditionModel {
                 cx.backend.condition()?.set_operator(cx, op, edits)
             });
         }
-        cond_finish(h, "logicalOperator", outcome, &mut self.list_sink());
+        host::finish(h, "logicalOperator", outcome, &mut self.list_sink());
     }
 
     fn add_condition(self: Pin<&mut Self>, a0: i32) {
@@ -924,7 +882,7 @@ impl qobject::ConditionModel {
                 cx.backend.condition()?.note(cx, edits)
             });
         }
-        cond_finish(h, "addCondition", outcome, &mut self.list_sink());
+        host::finish(h, "addCondition", outcome, &mut self.list_sink());
     }
 
     fn remove_condition(self: Pin<&mut Self>, a0: i32) {
@@ -955,6 +913,6 @@ impl qobject::ConditionModel {
                 });
             }
         }
-        cond_finish(h, "removeCondition", outcome, &mut self.list_sink());
+        host::finish(h, "removeCondition", outcome, &mut self.list_sink());
     }
 }

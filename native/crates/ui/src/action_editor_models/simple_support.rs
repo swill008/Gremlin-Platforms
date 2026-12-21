@@ -52,10 +52,8 @@ fn val_json(v: &Val) -> Value {
 }
 
 /// Runs one rule of the table-driven editor `name` on the data as it is now: the fields are
-/// read from Python first (no copy is kept, so every read is live as Python's was), the rule
-/// runs, and the fields it changed are written back before anything is replayed (a value
-/// by assignment, which counts the edit as Python's did; a list Python changed in place
-/// back into the same list).
+/// read from the action first (no copy is kept, so every read is live), the rule runs, and
+/// the fields it changed are written back before anything is replayed.
 fn simple_run<T>(
     handle: Handle,
     name: &str,
@@ -66,43 +64,38 @@ fn simple_run<T>(
         log::error!("{slot}: no editor table for {name}");
         return None;
     };
-    let mut fields: Vec<&str> = Vec::new();
+    let mut fields: Vec<String> = Vec::new();
     for prop in spec.props {
-        if !fields.contains(&prop.field) {
-            fields.push(prop.field);
+        if !fields.iter().any(|f| f == prop.field) {
+            fields.push(prop.field.to_owned());
         }
     }
     for field in simple::rule_fields(name) {
-        if !fields.contains(field) {
-            fields.push(field);
+        if !fields.iter().any(|f| f == field) {
+            fields.push((*field).to_owned());
         }
     }
-    let state = host::try_call(handle, "simple_state", vec![json!(fields)]);
-    let state = match state {
+    let state = match host::typed_try(|be| be.simple_state(handle, &fields)) {
         Ok(state) => state,
         Err(e) => {
             log::error!("{slot} raised: {e}");
             return None;
         }
     };
+    // An editor whose binding is gone reads no fields.
+    let (found, first_mode, enumeration_index) = state.map_or_else(
+        || (Map::new(), String::new(), 0),
+        |s| (s.fields, s.first_mode, s.enumeration_index),
+    );
     let mut data = std::collections::BTreeMap::new();
-    if let Some(found) = state.get("fields").and_then(Value::as_object) {
-        for (field, value) in found {
-            if let Some(v) = val_of(value) {
-                data.insert(field.clone(), v);
-            }
+    for (field, value) in &found {
+        if let Some(v) = val_of(value) {
+            data.insert(field.clone(), v);
         }
     }
     let mut editor = SimpleEditor::new(spec, data);
-    editor.first_mode = state
-        .get("first_mode")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
-    editor.enumeration_index = state
-        .get("enumeration_index")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
+    editor.first_mode = first_mode;
+    editor.enumeration_index = enumeration_index;
     let before = editor.data().clone();
     let outcome = f(&mut editor);
     let mut changed = Map::new();
@@ -113,30 +106,7 @@ fn simple_run<T>(
         }
     }
     if !changed.is_empty() {
-        let in_place: Vec<&str> = editor
-            .in_place_fields()
-            .iter()
-            .map(String::as_str)
-            .collect();
-        // Python set a list it changed in place back on the data (Change Mode's modes):
-        // an EditNoted the changed values alone don't account for. The write-back sets
-        // the same list again, which counts it the same way.
-        let noted = outcome
-            .effects
-            .iter()
-            .filter(|e| **e == Effect::EditNoted)
-            .count();
-        let assigned = changed
-            .keys()
-            .filter(|f| !in_place.contains(&f.as_str()))
-            .count();
-        let set_again = noted > assigned;
-        host::call(
-            handle,
-            slot,
-            "simple_write",
-            vec![Value::Object(changed), json!(in_place), json!(set_again)],
-        );
+        host::typed(slot, |be| be.simple_write(handle, &changed));
     }
     Some(outcome)
 }

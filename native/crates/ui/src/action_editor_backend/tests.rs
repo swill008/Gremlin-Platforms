@@ -280,6 +280,34 @@ pub(crate) fn golden_call(
                 })
             }))
         }
+        "simple_state" => {
+            let wanted: Vec<String> = args
+                .first()
+                .and_then(Value::as_array)
+                .map(|l| {
+                    l.iter()
+                        .filter_map(|v| v.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default();
+            base(backend.simple_state(handle, &wanted).map(|state| {
+                state.map(|s| {
+                    json!({
+                        "fields": s.fields,
+                        "first_mode": s.first_mode,
+                        "enumeration_index": s.enumeration_index,
+                    })
+                })
+            }))
+        }
+        "simple_write" => {
+            let values = args
+                .first()
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            base(backend.simple_write(handle, &values).map(|_| None))
+        }
         "can_move" => {
             let container = args.get(2).and_then(Value::as_str);
             let (source, target) = (arg_i64(&args, 0)?, arg_i64(&args, 1)?);

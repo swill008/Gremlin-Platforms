@@ -651,62 +651,6 @@ impl RustEditorBackend {
     /// One shared call (Python `_BASE_CALLS`).
     fn base_call(&self, r: &mut Record, name: &str, args: &[Value]) -> Result<Value, PyError> {
         match name {
-            "simple_state" => {
-                let wanted: Vec<String> = args
-                    .first()
-                    .and_then(Value::as_array)
-                    .map(|l| {
-                        l.iter()
-                            .filter_map(|v| v.as_str().map(str::to_owned))
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let tag = r.tag.clone();
-                let index = r.enumeration_index;
-                let hidden = self.hidden_of(&r.action);
-                self.with_profile(|m| {
-                    let a = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
-                    let found = fields::read(m, &tag, a, &hidden, &wanted)?;
-                    Ok(json!({
-                        "fields": found,
-                        "first_mode": m.first_mode(),
-                        "enumeration_index": index,
-                    }))
-                })
-            }
-            "simple_write" => {
-                let values = args
-                    .first()
-                    .and_then(Value::as_object)
-                    .cloned()
-                    .unwrap_or_default();
-                let tag = r.tag.clone();
-                let hidden = self.hidden_of(&r.action);
-                let (kept, released, error) = self.with_profile(|m| {
-                    let action = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
-                    let first_mode = m.first_mode();
-                    let ids: std::collections::HashSet<String> = m
-                        .library()
-                        .iter()
-                        .filter_map(|a| a.attribute("id").map(str::to_owned))
-                        .collect();
-                    let has = |id: &str| ids.contains(id);
-                    let cx = fields::WriteCx {
-                        first_mode: &first_mode,
-                        has_action: &has,
-                    };
-                    let (new, kept, released, error) =
-                        fields::write(m.rules(), &tag, action, &hidden, &values, &cx);
-                    m.edit_action(&r.action, |a| *a = new);
-                    Ok((kept, released, error))
-                })?;
-                self.set_hidden(&r.action, kept);
-                r.released = released;
-                match error {
-                    Some(e) => Err(e),
-                    None => Ok(Value::Null),
-                }
-            }
             // Lines of the rules whose answers were asked first.
             "library.create" | "binding.can_move_action" => Ok(Value::Null),
             "action.start_new" => {

@@ -12,7 +12,7 @@
 
 use std::sync::Arc;
 
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
 use gremlin_core::notices::{Notice, Topic};
@@ -84,6 +84,15 @@ impl BaseProp {
 pub struct LibraryCreated {
     pub behavior: &'static str,
     pub created: Option<Created>,
+}
+
+/// What a table-driven editor reads (Python `_simple_state`): the wanted fields by name, the
+/// profile's first mode and the input's enumeration index.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SimpleState {
+    pub fields: Map<String, Value>,
+    pub first_mode: String,
+    pub enumeration_index: i64,
 }
 
 /// Another input that shares the editor's action: device, control and mode as shown.
@@ -328,6 +337,79 @@ impl RustEditorBackend {
         };
         let nodes = self.tree(&r.at).child_actions(r.node, selector);
         Ok(Some(self.world.editor_objects(&r.at, &nodes)))
+    }
+
+    /// A table-driven editor's fields `wanted` as the action holds them.
+    pub fn simple_state(
+        &self,
+        handle: Handle,
+        wanted: &[String],
+    ) -> Result<Option<SimpleState>, PyError> {
+        if self.is_detached(handle) {
+            return Err(key_error("simple_state"));
+        }
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let hidden = self.hidden_of(&r.action);
+        self.with_profile(|m| {
+            let a = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
+            let fields = fields::read(m, &r.tag, a, &hidden, wanted)?;
+            Ok(Some(SimpleState {
+                fields,
+                first_mode: m.first_mode(),
+                enumeration_index: r.enumeration_index,
+            }))
+        })
+    }
+
+    /// A table-driven editor's changed fields into the action (Python `_simple_write`); the
+    /// ids a list field let go are kept for the `library.release` that follows. Merge Axis
+    /// writes its operation by the stored name ([`super::merge_axis::simple_write`]).
+    pub fn simple_write(
+        &self,
+        handle: Handle,
+        values: &Map<String, Value>,
+    ) -> Result<Option<()>, PyError> {
+        if self.is_detached(handle) {
+            return Err(key_error("simple_write"));
+        }
+        let Some(mut r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        if r.tag == "merge-axis" {
+            let cx = super::CallCx {
+                backend: self,
+                record: r,
+            };
+            return super::merge_axis::simple_write(&cx, values).map(Some);
+        }
+        let hidden = self.hidden_of(&r.action);
+        let (kept, released, error) = self.with_profile(|m| {
+            let action = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
+            let first_mode = m.first_mode();
+            let ids: std::collections::HashSet<String> = m
+                .library()
+                .iter()
+                .filter_map(|a| a.attribute("id").map(str::to_owned))
+                .collect();
+            let has = |id: &str| ids.contains(id);
+            let cx = fields::WriteCx {
+                first_mode: &first_mode,
+                has_action: &has,
+            };
+            let (new, kept, released, error) =
+                fields::write(m.rules(), &r.tag, action, &hidden, values, &cx);
+            m.edit_action(&r.action, |a| *a = new);
+            Ok((kept, released, error))
+        })?;
+        self.set_hidden(&r.action, kept);
+        r.released = released;
+        self.update_record(&r);
+        match error {
+            Some(e) => Err(e),
+            None => Ok(Some(())),
+        }
     }
 
     // ---- the program's notices an editor's flow sends ----------------------------------

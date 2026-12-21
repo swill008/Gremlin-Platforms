@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Merge Axis' own backend calls (`action_plugins/merge_axis/model.py`): its operation list
-//! ([`MergeAxisCalls::operation_list`], typed) and its replacements of the table calls `simple_state` and
-//! `simple_write`, which keep the operation by the name profiles store
-//! (`MergeOperation.to_string`) and refuse a name that isn't an operation. The axis pair
+//! Merge Axis' own backend calls (`action_plugins/merge_axis/model.py`), typed: its operation
+//! list ([`MergeAxisCalls::operation_list`]) and its table write ([`simple_write`]), which
+//! keeps the operation by the name profiles store (`MergeOperation.to_string`) and refuses a
+//! name that isn't an operation. The axis pair
 //! calls are `axis_pair.rs`'s, shared with Dual Axis Deadzone.
 
 use std::sync::Arc;
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value};
 
 use crate::action_editor_host::PyError;
 
@@ -70,75 +70,49 @@ impl MergeAxisCalls {
                 )
             })
     }
+}
 
-    fn simple_state(cx: &CallCx<'_>, args: &[Value]) -> Result<Value, PyError> {
-        let wanted: Vec<String> = args
-            .first()
-            .and_then(Value::as_array)
-            .map(|l| {
-                l.iter()
-                    .filter_map(|v| v.as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let hidden = cx.backend.hidden_of(&cx.record.action);
-        cx.with_action(|m, id| {
-            let a = action_of(m, id)?;
-            let found = fields::read(m, "merge-axis", a, &hidden, &wanted)?;
-            Ok(json!({
-                "fields": found,
-                "first_mode": m.first_mode(),
-                "enumeration_index": cx.record.enumeration_index,
-            }))
-        })
+/// The table's changes into the data, the operation last and by its stored name (the table
+/// write of [`RustEditorBackend::simple_write`](super::RustEditorBackend::simple_write) for
+/// Merge Axis).
+pub(super) fn simple_write(cx: &CallCx<'_>, values: &Map<String, Value>) -> Result<(), PyError> {
+    let mut rest = values.clone();
+    let operation = rest.shift_remove("operation");
+    let hidden = cx.backend.hidden_of(&cx.record.action);
+    let (kept, error) = cx.with_action(|m, id| {
+        let action = action_of(m, id)?.clone();
+        let first_mode = m.first_mode();
+        let ids: std::collections::HashSet<String> = m
+            .library()
+            .iter()
+            .filter_map(|a| a.attribute("id").map(str::to_owned))
+            .collect();
+        let has = |i: &str| ids.contains(i);
+        let wcx = fields::WriteCx {
+            first_mode: &first_mode,
+            has_action: &has,
+        };
+        let (new, kept, _released, error) =
+            fields::write(m.rules(), "merge-axis", &action, &hidden, &rest, &wcx);
+        m.edit_action(id, |a| *a = new);
+        Ok((kept, error))
+    })?;
+    cx.backend.set_hidden(&cx.record.action, kept);
+    if let Some(e) = error {
+        return Err(e);
     }
-
-    /// The table's changes into the data, the operation last and by its stored name.
-    fn simple_write(cx: &CallCx<'_>, args: &[Value]) -> Result<Value, PyError> {
-        let mut rest: Map<String, Value> = args
-            .first()
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        let operation = rest.shift_remove("operation");
-        let hidden = cx.backend.hidden_of(&cx.record.action);
-        let (kept, error) = cx.with_action(|m, id| {
-            let action = action_of(m, id)?.clone();
-            let first_mode = m.first_mode();
-            let ids: std::collections::HashSet<String> = m
-                .library()
-                .iter()
-                .filter_map(|a| a.attribute("id").map(str::to_owned))
-                .collect();
-            let has = |i: &str| ids.contains(i);
-            let wcx = fields::WriteCx {
-                first_mode: &first_mode,
-                has_action: &has,
-            };
-            let (new, kept, _released, error) =
-                fields::write(m.rules(), "merge-axis", &action, &hidden, &rest, &wcx);
-            m.edit_action(id, |a| *a = new);
-            Ok((kept, error))
+    if let Some(op) = operation {
+        let stored = MergeAxisCalls::stored(op.as_str().unwrap_or_default())?;
+        super::rest_world::commit(cx, "merge-axis", |a| {
+            set_property(a, "operation", "string", stored);
         })?;
-        cx.backend.set_hidden(&cx.record.action, kept);
-        if let Some(e) = error {
-            return Err(e);
-        }
-        if let Some(op) = operation {
-            let stored = Self::stored(op.as_str().unwrap_or_default())?;
-            super::rest_world::commit(cx, "merge-axis", |a| {
-                set_property(a, "operation", "string", stored);
-            })?;
-        }
-        Ok(Value::Null)
     }
+    Ok(())
 }
 
 impl TagCalls for MergeAxisCalls {
     fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
         match name {
-            "simple_state" => Some(Self::simple_state(cx, args)),
-            "simple_write" => Some(Self::simple_write(cx, args)),
             _ => self.pair.rule_line(cx, name, args),
         }
     }
@@ -157,7 +131,10 @@ pub(crate) fn golden(
         "ap_operation_list" => Some(
             backend
                 .on_editor(handle, |cx| {
-                    Ok(json!(cx.backend.axis_pair()?.operation_list(cx)))
+                    Ok(serde_json::json!(cx
+                        .backend
+                        .axis_pair()?
+                        .operation_list(cx)))
                 })
                 .map(|answer| answer.unwrap_or(Value::Null)),
         ),
