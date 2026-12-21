@@ -247,21 +247,10 @@ struct Scripted {
     answers: VecDeque<String>,
     calls: Vec<Value>,
     logs: Vec<String>,
-    scan_open: bool,
-    scans_left_open: bool,
 }
 
 impl InstanceCheck for Scripted {
     type Lock = String;
-
-    fn begin_scan(&mut self) {
-        self.scan_open = true;
-    }
-
-    fn end_scan(&mut self) {
-        self.scan_open = false;
-        self.scans_left_open = false;
-    }
 
     fn acquire_lock(&mut self) -> Option<String> {
         let value = self.locks.pop_front().unwrap();
@@ -333,8 +322,6 @@ fn the_second_copy_flow_makes_the_same_calls_as_python() {
             answers: strings(&script["answers"]).into(),
             calls: Vec::new(),
             logs: Vec::new(),
-            scan_open: false,
-            scans_left_open: true,
         };
         let (lock, start) = check_second_copy(&mut host, false);
         let name = case["name"].as_str().unwrap();
@@ -345,10 +332,6 @@ fn the_second_copy_flow_makes_the_same_calls_as_python() {
             "{name}"
         );
         assert_eq!(start, case["start"].as_bool().unwrap(), "{name}");
-        assert!(
-            !host.scan_open && !host.scans_left_open,
-            "the scan is closed: {name}"
-        );
     }
 }
 
@@ -362,8 +345,6 @@ fn test_mode_runs_no_check_at_all() {
         answers: VecDeque::new(),
         calls: Vec::new(),
         logs: Vec::new(),
-        scan_open: false,
-        scans_left_open: true,
     };
     let (lock, start) = check_second_copy(&mut host, true);
     assert!(lock.is_none() && start);

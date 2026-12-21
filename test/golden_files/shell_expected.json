@@ -895,41 +895,6 @@
   "start": true,
   "message": "Test mode: second-copy check skipped (no instance lock)"
  },
- "command_line": {
-  "args": [
-   "powershell",
-   "-NoProfile",
-   "-Command",
-   "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'gremlin_platforms.exe' -or $_.Name -eq 'joystick_gremlin.exe' -or (($_.Name -eq 'python.exe' -or $_.Name -eq 'pythonw.exe') -and $_.CommandLine -and ($_.CommandLine -match 'joystick_gremlin\\.py'))} | ForEach-Object { $_.ProcessId }"
-  ],
-  "timeout": 4,
-  "creationflags": 134217728,
-  "parse": [
-   {
-    "stdout": "123\r\n  45 \nabc\n\n6x\n7\n",
-    "pids": [
-     7,
-     45,
-     123
-    ]
-   },
-   {
-    "stdout": "",
-    "pids": []
-   },
-   {
-    "stdout": "\n\n",
-    "pids": []
-   },
-   {
-    "stdout": "0\n99999999999\n",
-    "pids": [
-     0,
-     99999999999
-    ]
-   }
-  ]
- },
  "shutdown_cleanup": {
   "order": [
    "event listener terminate",

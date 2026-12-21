@@ -267,29 +267,14 @@ fn the_image_name_is_the_programs_file_name_in_lower_case() {
 }
 
 #[test]
-fn the_command_line_query_and_its_answer_read_as_python_did() {
-    let g = golden();
-    let c = &g["command_line"];
-    let args: Vec<String> = c["args"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|v| v.as_str().unwrap().to_owned())
-        .collect();
-    assert_eq!(command_line_query(), args);
-    assert_eq!(c["timeout"].as_u64().unwrap(), COMMAND_LINE_LIMIT.as_secs());
-    assert_eq!(
-        c["creationflags"].as_u64().unwrap(),
-        u64::from(CREATE_NO_WINDOW)
-    );
-    for case in c["parse"].as_array().unwrap() {
-        let wanted: BTreeSet<u32> = case["pids"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter_map(|v| u32::try_from(v.as_u64().unwrap()).ok())
-            .collect();
-        assert_eq!(parse_pids(case["stdout"].as_str().unwrap()), wanted);
+fn the_program_scan_finds_only_gremlin_platforms_exe() {
+    // Read-only: this test program is not called gremlin_platforms.exe, so it is never found,
+    // and every process found has that program file.
+    let found = gremlin_process_ids();
+    assert!(!found.contains(&std::process::id()));
+    for pid in found {
+        let name = process_image_name(pid);
+        assert!(name.is_empty() || name == GREMLIN_EXE_NAME, "{pid}: {name}");
     }
 }
 

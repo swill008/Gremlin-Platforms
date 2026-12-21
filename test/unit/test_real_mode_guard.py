@@ -56,7 +56,7 @@ _GUARDED = {
     # GUARD-QT: the Qt side, driver DLLs, OSC sockets, process control
     "drivers/src/tester_probe.rs": 1,  # the XInput system DLL load
     "drivers/src/dll.rs": 1,  # every driver DLL load (dill, vJoy, ViGEm)
-    "os_win/src/instance_win.rs": 3,  # run_bounded (starts programs), terminate_processes, message_box
+    "os_win/src/instance_win.rs": 2,  # terminate_processes (also taskkill), message_box
     "os_win/src/osc_net.rs": 1,  # OSC listener bound beyond loopback
     "os_win/src/osc_discovery/mdns.rs": 1,  # route probe and name lookup
     "ui/src/live_debug_model.rs": 2,  # clipboard, open a folder
