@@ -3158,3 +3158,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | Window audit against the end build: found Convert Spine and Delete Spine declared twice in the Device Mapping Editor; fixed (QML only, no rebuild), pin list updated, audit 8/8 | test + lead fix | rough guess 2-5 min | 15 min (7 min test compile) | 11:01–11:16 |
 | 2026-12-21 | Open every window (script) on the new build: 1 warning = the Convert Spine duplicate in the stale deployed QML; re-deployed, 34 ok / 0 warnings | window check | ~8 min | 1 min + 1 min | 11:12–11:13 |
 | 2026-12-21 | FIX-ELITE-TICK: Elite Allow-writing race in ReplyHandler.qml (Opus, QML only) | agent fix | 10-16 min | 3 min | 11:28–11:31 |
+| 2026-12-21 | Window suite re-run (GREMLIN_TEST_PART_LIMIT=2400, deployed program): 442 passed, 1 failed (Elite tick), 2 skipped | full run (windows) | 11-12 min | 10.5 min | 11:27–11:38 |
