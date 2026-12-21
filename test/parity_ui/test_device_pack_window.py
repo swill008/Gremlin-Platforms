@@ -281,7 +281,11 @@ def test_import_shows_who_made_it_and_keeps_the_list_in_its_own_area(
     # Every section and row open: the list stays below Open All, and Import
     # below the list (it used to draw over the buttons).
     ui.act(T, "devicePack.openAll")
-    items = ph.wait_rows(ui, lambda r: len(ph.sections(r)) >= 3, "the open list")
+    # The list scrolls (it shows only the rows that fit), so how many section
+    # titles are in view varies; an open row ("Checked controls") shows it opened.
+    items = ph.wait_rows(
+        ui, lambda r: "Checked controls" in texts(r), "the open list"
+    )
     listing = named(items, "packList")
     open_all = next(i for i in items if i["text"] == "Open All")
     button = named(items, "packImport")
