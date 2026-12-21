@@ -180,15 +180,19 @@ fn no_profile_is_known_to_the_window() {
     assert!(rules(base()).has_profile().unwrap());
 }
 
-const QML: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../../qml/DialogDevicePack.qml"
-));
+/// The window and the pieces it was split into (`qml/DevicePack*.qml`, 2026-12-20).
+const QML_FILES: [&str; 5] = [
+    include_str!("../../../../../qml/DialogDevicePack.qml"),
+    include_str!("../../../../../qml/DevicePackExportPage.qml"),
+    include_str!("../../../../../qml/DevicePackImportPage.qml"),
+    include_str!("../../../../../qml/DevicePackWarnDialog.qml"),
+    include_str!("../../../../../qml/DevicePackMark.qml"),
+];
 
 /// Source pins where the QML can't be run here (X6 drives the window).
 #[test]
 fn the_window_source_keeps_the_fixed_shapes() {
-    let window = QML.replace("\r\n", "\n");
+    let window = QML_FILES.join("\n").replace("\r\n", "\n");
     // 19: the output names are set before the rows that read them.
     let targets = window.find("        targets = names\n").expect("targets");
     let sections = window.find("        sections = rows\n").expect("sections");
@@ -203,6 +207,6 @@ fn the_window_source_keeps_the_fixed_shapes() {
     assert!(!window.contains("Qt.NoFocus"));
     // G11: the new-device page does not say "choose below".
     assert!(window.contains(
-        "importTarget === \"existing\"\n                                  ? \"This is the Windows name"
+        "_win.importTarget === \"existing\"\n                      ? \"This is the Windows name"
     ));
 }

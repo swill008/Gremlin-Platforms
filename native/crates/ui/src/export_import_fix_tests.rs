@@ -17,7 +17,7 @@
 //! own scope (its ids, functions and the stand-ins). What a script reads is returned as text.
 //!
 //! What the script needs from the window, so a change there is known to break these tests:
-//! the ids `_hw`, `_saveAs`, `_message`, `_warn`, `_warnText`, `_ignored`, `_ignoredText`; the
+//! the ids `_hw`, `_importPage` (`.saveAs`), `_message`, `_warn` (`.warnText`, `.links`), `_ignored`, `_ignoredText`; the
 //! functions `openFile`, `askImport`, `runImport`, `selectionJson`, `reloadDevices`,
 //! `refreshExport`; the object names `packImport`, `packUndo`, `packReplace`,
 //! `packExportButton`; the backend calls `packDevices`, `peekPackDeviceById`, `peekPackZip`,
@@ -346,10 +346,60 @@ const DEFAULTS: &str = r#"({
     canUndo: false
 })"#;
 
+/// The window's pieces (`qml/DevicePack*.qml`, the split of 2026-12-20): the window and the
+/// stand-in are one file here, so each piece is put in as an inline component of that file.
+const PIECES: [(&str, &str); 4] = [
+    (
+        "DevicePackExportPage",
+        include_str!("../../../../qml/DevicePackExportPage.qml"),
+    ),
+    (
+        "DevicePackImportPage",
+        include_str!("../../../../qml/DevicePackImportPage.qml"),
+    ),
+    (
+        "DevicePackWarnDialog",
+        include_str!("../../../../qml/DevicePackWarnDialog.qml"),
+    ),
+    (
+        "DevicePackMark",
+        include_str!("../../../../qml/DevicePackMark.qml"),
+    ),
+];
+
+/// The window's text with every piece added as `component Name: Root { ... }` before the
+/// root's closing brace (the pieces' imports and header comments are left out).
+fn window_with_pieces() -> String {
+    let mut text = src(include_str!("../../../../qml/DialogDevicePack.qml"));
+    let close = text.rfind("\n}").expect("the window's closing brace") + 1;
+    let mut inline = String::new();
+    for (name, file) in PIECES {
+        let file = src(file);
+        let mut lines = file
+            .lines()
+            .filter(|l| !l.starts_with("import "))
+            .skip_while(|l| l.trim().is_empty() || l.starts_with("//"));
+        let root = lines.next().expect("the piece's root line");
+        let kind = root.strip_suffix(" {").expect("a root type");
+        inline.push_str(&format!("\n    component {name}: {kind} {{\n"));
+        for line in lines {
+            if line.is_empty() {
+                inline.push('\n');
+            } else {
+                inline.push_str("    ");
+                inline.push_str(line);
+                inline.push('\n');
+            }
+        }
+    }
+    text.insert_str(close, &inline);
+    text
+}
+
 /// The real window's source, made into a test file: the program's imports taken out, the
 /// program's types and `Style` pointed at the stand-ins, the root's own start renamed.
 fn window_qml(overrides: &str, script: &str) -> String {
-    let text = src(include_str!("../../../../qml/DialogDevicePack.qml"));
+    let text = window_with_pieces();
     let mut kept = String::new();
     // The window's own JavaScript files (`import "confirm.js" as Confirm`), from its folder.
     let mut js_imports = String::new();
@@ -516,7 +566,7 @@ fn the_name_box_takes_the_files_device_name_when_nothing_else_is_suggested() {
               sections: [{ id: "in", kind: "input", title: "Input module", items: [{ id: "in/module", title: "Module file", checked: true }] }] } })"#,
         r#"
         openFile("file:///C:/files/evo.gmap")
-        return [_saveAs.text, xNamed("packImport").enabled].join("|")
+        return [_importPage.saveAs.text, xNamed("packImport").enabled].join("|")
         "#,
     ) else {
         return;
@@ -665,7 +715,7 @@ fn a_refused_import_shows_the_refusal_and_no_question() {
         _hw.answers.preview = { ok: true, device: "Test Stick", pieces: ["The input module"], modes: [], hasModuleFile: true,
                                 refused: "Test Stick already has a device folder here, so this file can't be imported as a new device. Nothing was changed." }
         askImport()
-        return [_message.text, _message.failed, _warn.visible, _warnText.text.length].join("|")
+        return [_message.text, _message.failed, _warn.visible, _warn.warnText.text.length].join("|")
         "#,
     ) else {
         return;
@@ -692,7 +742,7 @@ fn the_question_lists_what_the_file_brings() {
                                 otherDevices: ["Throttle"], missingOsc: ["OSC Button 4"], oscTargets: ["Lights"],
                                 wrongModes: ["Night Flight"] }
         askImport()
-        var t = _warnText.text
+        var t = _warn.warnText.text
         var parts = ["Uses another device: Throttle.", "Will be added to OSC:", "OSC Button 4", "Lights", "Night Flight"]
         var seen = []
         for (var i = 0; i < parts.length; ++i)
@@ -737,7 +787,7 @@ fn the_question_links_programs_and_says_what_the_file_does() {
         // Another question starts with nothing linked, and an empty one shows no titles.
         _hw.answers.preview = asked([], [])
         askImport()
-        shown.push(JSON.stringify(_links.chosen), _links.visible, xNamed("packFactsTitle").visible)
+        shown.push(JSON.stringify(_warn.links.chosen), _warn.links.visible, xNamed("packFactsTitle").visible)
         return shown.join("|")
         "#,
     ) else {
@@ -770,7 +820,7 @@ fn a_file_goes_onto_the_one_device_it_is_for() {
             _hw.answers.zip = { ok: true, suggestedName: "", exportedName: "Gladiator", match: match, notes: {}, drivers: [],
                                 photoUrl: "", sections: [] }
             openFile("file:///C:/files/evo.gmap")
-            return [importTarget, _saveAs.text, importGuid, xNamed("packImportDevice").currentIndex].join(",")
+            return [importTarget, _importPage.saveAs.text, importGuid, xNamed("packImportDevice").currentIndex].join(",")
         }
         var all = [opened({ name: "Gladiator", guid: "{BBBB}" })]
         // There and back keeps the twin.
@@ -952,7 +1002,7 @@ fn the_message_line_height_is_settable_and_the_window_sets_it() {
     let line = src(include_str!("../../../../qml/MessageLine.qml"));
     assert!(line.contains("    property real maxTextHeight: Style.dp(120)"));
     assert!(!line.contains("readonly property real maxTextHeight"));
-    let window = src(include_str!("../../../../qml/DialogDevicePack.qml"));
+    let window = window_with_pieces();
     assert!(window.contains("maxTextHeight: Style.dp(60)"));
     assert!(window.contains("Layout.minimumHeight: Style.dp(96)"));
 }
