@@ -5,7 +5,8 @@
 //! both, so a card for the new name and the OLD device was made first, worked out that
 //! device's chips, worked out the new device's chips when the id followed, and was thrown
 //! away. The real device change, card key and card id are cut out of
-//! `qml/DialogDeviceMappingEditor.qml` (so an old or new source is what runs) and run
+//! `qml/DialogDeviceMappingEditor.qml` and its map area part
+//! `qml/DeviceMapCanvas.qml` (so an old or new source is what runs) and run
 //! off-screen over an `Instantiator` in the `Repeater`'s place. The child copy of the test
 //! program is the one-application-per-process guard (the platform is set inside Qt and
 //! asserted before any Qt work).
@@ -28,6 +29,8 @@ fn cut<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
 fn card_qml() -> String {
     let editor =
         include_str!("../../../../qml/DialogDeviceMappingEditor.qml").replace("\r\n", "\n");
+    // To-do 224 moved the map card's delegate into the editor's map area part.
+    let canvas = include_str!("../../../../qml/DeviceMapCanvas.qml").replace("\r\n", "\n");
     let tpl = r#"
 import QtQml
 import QtQml.Models
@@ -85,7 +88,7 @@ QtObject {
     .replace(
         "GUID",
         cut(
-            &editor,
+            &canvas,
             "property string dGuid:",
             "property string dName: _editorWin",
         ),
