@@ -699,7 +699,8 @@ fn run_in_folder(
     // The folder only lets SYSTEM, Administrators and the owner in: a result file made by the
     // elevated cmd would be Administrators' and unreadable here, so make it now and let the
     // batch append to it.
-    std::fs::File::create(&result_path).map_err(|e| RunError::Os(work_file_error(&e, &result_path)))?;
+    std::fs::File::create(&result_path)
+        .map_err(|e| RunError::Os(work_file_error(&e, &result_path)))?;
     launch(&script, folder_text)?;
     Ok(match std::fs::read(&result_path) {
         Ok(bytes) => parse_results(&String::from_utf8_lossy(&bytes), ids),
@@ -775,10 +776,9 @@ fn elevated_launch(script: &str, folder: &str) -> Result<(), RunError> {
             return Err(RunError::Cancelled);
         }
         log::info!(target: "system", "[Errno {code}] ShellExecuteExW failed");
-        let io = std::io::Error::from_raw_os_error(i32::try_from(code).unwrap_or(0));
         return Err(RunError::Os(format!(
             "Windows couldn't start the elevated step: {}",
-            gremlin_core::os_errors::plain_reason(&io)
+            gremlin_core::os_errors::plain_reason_code(code)
         )));
     }
     let process: HANDLE = info.hProcess;

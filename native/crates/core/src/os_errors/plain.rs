@@ -46,6 +46,12 @@ pub fn plain_reason(e: &io::Error) -> Cow<'static, str> {
     Cow::Borrowed(words)
 }
 
+/// [`plain_reason`] for a Windows code as the system returned it: an HRESULT above `i32::MAX`
+/// (such as 0x800704C7) is bit-cast, so Windows' own words for it appear, never "success".
+pub fn plain_reason_code(code: u32) -> Cow<'static, str> {
+    plain_reason(&io::Error::from_raw_os_error(code as i32))
+}
+
 /// "reason (file name)": [`plain_reason`] with the file's name only, never the whole path.
 pub fn plain_reason_named(e: &io::Error, path: &Path) -> String {
     let name = path

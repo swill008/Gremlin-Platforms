@@ -673,11 +673,19 @@ fn reserve_new_failure_is_plain_words() {
     let file = dir.join("missing-folder").join("a.zip");
     let err = reserve_new(&file).unwrap_err();
     assert_eq!(err.code, Code::Failed);
-    assert!(err.text.contains("a.zip"), "{}", err.text);
+    // The file is new, so the text names the missing folder, not the zip.
+    assert_eq!(
+        err.text,
+        "Could not make the file: the folder isn't there (missing-folder)."
+    );
     for bad in ["Errno", "WinError", "os error", "(os"] {
         assert!(!err.text.contains(bad), "{}", err.text);
     }
-    assert!(!err.text.contains("missing-folder"), "{}", err.text);
+    assert!(
+        !err.text.contains(dir.to_string_lossy().as_ref()),
+        "{}",
+        err.text
+    );
 }
 
 /// `reserve_new` never takes a name that exists (the check and the write are one step).

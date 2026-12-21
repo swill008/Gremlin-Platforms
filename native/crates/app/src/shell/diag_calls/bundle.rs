@@ -51,6 +51,17 @@ pub(super) fn reserve_new(dest: &Path) -> Result<(), CallError> {
             ),
             Code::Refused,
         )),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            log::info!(target: "system", "Save Diagnostics couldn't make {}: {e}", dest.display());
+            // The file is new, so what is missing is its folder.
+            let folder = dest
+                .parent()
+                .and_then(Path::file_name)
+                .map_or_else(|| "the folder".into(), |n| n.to_string_lossy().into_owned());
+            Err(CallError::failed(format!(
+                "Could not make the file: the folder isn't there ({folder})."
+            )))
+        }
         Err(e) => {
             log::info!(target: "system", "Save Diagnostics couldn't make {}: {e}", dest.display());
             Err(CallError::failed(gremlin_core::os_errors::plain_file_problem(
