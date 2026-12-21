@@ -15,6 +15,9 @@ use sha2::{Digest, Sha256};
 
 use super::{test_seams, PageSetup, QImage};
 
+/// How far one colour channel may differ in the pictures Qt scales or converts (see `soft`).
+const TOLERANCE: i32 = 2;
+
 fn golden() -> Value {
     serde_json::from_str(include_str!("../../testdata/pictures.json")).expect("golden file")
 }
@@ -124,12 +127,95 @@ fn size_of(v: &Value) -> (i32, i32) {
     )
 }
 
+/// Whether `exact_page` of this source at this size scales it or converts it from premultiplied
+/// colour (format 3). Qt takes processor-specific paths for both (CI run 50896833250, an
+/// Intel Family 6 Model 207 runner: a pixel was 1-2 off), so these results are pinned as pixels
+/// compared within `TOLERANCE` and not as a hash. Everything else stays exact.
+fn soft(src: &Value, size: (i32, i32)) -> bool {
+    let (w, h, f, _) = spec(src);
+    w != 0 && (f == 3 || (w, h) != size)
+}
+
+/// The picture's bytes as `image_raw` hands them over: 3 x i32 (width, height, format), the
+/// pixel ratio as f64, then the pixel rows (Qt memory order, so B G R A for the 32-bit formats).
+fn pixels_json(image: &QImage) -> Value {
+    let raw = super::image_raw(image);
+    let int = |at: usize| i32::from_le_bytes(raw[at..at + 4].try_into().expect("int"));
+    let ratio = f64::from_le_bytes(raw[12..20].try_into().expect("ratio"));
+    let body: String = raw[20..].iter().map(|b| format!("{b:02x}")).collect();
+    serde_json::json!({"w": int(0), "h": int(4), "fmt": int(8), "ratio": ratio, "bytes": body})
+}
+
+/// The first difference between the picture and the pinned pixels: size, format and ratio
+/// exactly, every channel within `TOLERANCE`.
+fn pixel_difference(want: &Value, image: &QImage) -> Option<String> {
+    let got = pixels_json(image);
+    for field in ["w", "h", "fmt", "ratio"] {
+        if got[field] != want[field] {
+            return Some(format!(
+                "{field}: expected {} got {}",
+                want[field], got[field]
+            ));
+        }
+    }
+    let hexed = |v: &Value| -> Vec<u8> {
+        let t = v["bytes"].as_str().expect("bytes");
+        (0..t.len() / 2)
+            .map(|i| u8::from_str_radix(&t[2 * i..2 * i + 2], 16).expect("hex"))
+            .collect()
+    };
+    let (want_bytes, got_bytes) = (hexed(want), hexed(&got));
+    if want_bytes.len() != got_bytes.len() {
+        return Some(format!(
+            "pixel data: expected {} bytes got {}",
+            want_bytes.len(),
+            got_bytes.len()
+        ));
+    }
+    let width = want["w"].as_i64().expect("w") as usize;
+    let per_pixel = want_bytes.len() / (width * want["h"].as_i64().expect("h") as usize).max(1);
+    for (at, (e, g)) in want_bytes.iter().zip(&got_bytes).enumerate() {
+        if (i32::from(*e) - i32::from(*g)).abs() > TOLERANCE {
+            let pixel = at / per_pixel;
+            let channel = if per_pixel == 4 {
+                ["B", "G", "R", "A"][at % 4].to_owned()
+            } else {
+                format!("byte {}", at % per_pixel)
+            };
+            return Some(format!(
+                "first differing pixel ({}, {}) channel {channel}: expected {e} got {g} (allowed +-{TOLERANCE})",
+                pixel % width,
+                pixel / width
+            ));
+        }
+    }
+    None
+}
+
+/// One soft result: its pixels against those pinned under `key`, each channel within
+/// `TOLERANCE`.
+fn soft_pixels(key: &str, image: &QImage) {
+    let want = &golden()["pixels"][key];
+    assert!(!want.is_null(), "no pinned pixels for {key}");
+    if let Some(diff) = pixel_difference(want, image) {
+        panic!("{key}: {diff}");
+    }
+}
+
+fn case_key(what: &str, case: &Value) -> String {
+    format!("{what} {}", serde_json::json!([case["src"], case["size"]]))
+}
+
 fn exact_page_matches_python() {
     for case in golden()["exact_page"].as_array().expect("cases") {
         let (w, h) = size_of(&case["size"]);
         let page = super::exact_page(&source(&case["src"]), w, h);
-        let got = page.as_ref().map_or(Value::Null, digest);
-        assert_eq!(got, case["out"], "exact_page: {case}");
+        if let (true, Some(page)) = (soft(&case["src"], (w, h)), page.as_ref()) {
+            soft_pixels(&case_key("exact_page", case), page);
+        } else {
+            let got = page.as_ref().map_or(Value::Null, digest);
+            assert_eq!(got, case["out"], "exact_page: {case}");
+        }
         if let Some(page) = page {
             assert_eq!(
                 super::device_pixel_ratio(&page),
@@ -164,7 +250,13 @@ fn save_image_matches_python() {
         let _ = std::fs::remove_file(&path);
         let ok = super::save_image(&page, &path, case["kind"].as_str().expect("kind"));
         assert_eq!(ok, case["ok"].as_bool().expect("ok"), "save_image: {case}");
-        assert_eq!(file_sha(&path, false), case["file"], "save_image: {case}");
+        if soft(&case["src"], (w, h)) {
+            // The saved picture, read back: the page's pixels are what vary, not the encoder.
+            let key = format!("{} {}", case_key("save_image", case), case["kind"]);
+            soft_pixels(&key, &super::load_picture(&path));
+        } else {
+            assert_eq!(file_sha(&path, false), case["file"], "save_image: {case}");
+        }
     }
 }
 
@@ -183,11 +275,21 @@ fn save_area_matches_python() {
         let _ = std::fs::remove_file(&path);
         let ok = super::save_area(&image, w, h, &path, fmt, &setup_of(&case["setup"]));
         assert_eq!(ok, case["ok"].as_bool().expect("ok"), "save_area: {case}");
-        assert_eq!(
-            file_sha(&path, fmt.to_lowercase() == "pdf"),
-            case["file"],
-            "save_area: {case}"
-        );
+        let pdf = fmt.to_lowercase() == "pdf";
+        if !image.is_null() && !bad_folder && soft(&case["src"], (w, h)) {
+            if pdf {
+                // A PDF holds the page as deflated bytes that cannot be read back here, so its
+                // hash cannot be given a tolerance: the page's pixels are pinned by the
+                // exact_page cases and the file only has to be a PDF.
+                let bytes = std::fs::read(&path).expect("pdf");
+                assert!(bytes.starts_with(b"%PDF-"), "save_area: {case}");
+            } else {
+                let key = format!("{} {fmt:?} {}", case_key("save_area", case), case["setup"]);
+                soft_pixels(&key, &super::load_picture(&path));
+            }
+        } else {
+            assert_eq!(file_sha(&path, pdf), case["file"], "save_area: {case}");
+        }
     }
 }
 
