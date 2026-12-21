@@ -362,8 +362,19 @@ pub fn rows(
     mine: &[Mine],
     own: bool,
 ) -> Vec<Value> {
-    devices
-        .iter()
+    // Most used first, except the vJoy lines: they take the places the vJoy lines hold, in
+    // Elite's vJoy number order (vJoy 1 before vJoy 2), as the approved picture shows.
+    let mut ordered: Vec<&TheirDevice> = devices.iter().collect();
+    let slots: Vec<usize> = (0..ordered.len())
+        .filter(|&i| ordered[i].kind == Kind::Vjoy)
+        .collect();
+    let mut vjoys: Vec<&TheirDevice> = slots.iter().map(|&i| ordered[i]).collect();
+    vjoys.sort_by_key(|d| d.index);
+    for (slot, d) in slots.iter().zip(vjoys) {
+        ordered[*slot] = d;
+    }
+    ordered
+        .into_iter()
         .map(|d| {
             let name = match d.kind {
                 Kind::Keyboard => "Keyboard".to_string(),

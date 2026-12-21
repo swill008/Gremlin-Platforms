@@ -75,3 +75,45 @@ def test_check_on_a_hardware_row_asks_for_a_control(rig: Rig) -> None:
         lambda i: not has_text(i, "Esc to cancel"),
         "the popup closed by Esc",
     )
+
+
+def test_wide_window_keeps_the_order_on_the_row_line_and_vjoy_1_first(rig: Rig) -> None:
+    """The approved picture: the order controls sit on the SAME line as the vJoy row (when there
+    is room), and vJoy 1 is listed above vJoy 2. The installed 2.0.7 build put them on a second
+    line and listed vJoy 2 first (it has more commands)."""
+    open_real_general(rig)
+    wtools.resize(rig.ui, ELITE_WINDOW, 1800, 1100)
+    items = rig.wait(
+        ELITE_WINDOW,
+        lambda i: len(vjoy_rows(i)) == 2 and named(i, "eliteCheck_0") is not None,
+        "both vJoy rows in a wide window",
+    )
+    rows = vjoy_rows(items)
+    assert [r["text"] for r in rows] == ["vJoy (Elite's vJoy 1)", "vJoy (Elite's vJoy 2)"], rows
+    for n, row in enumerate(rows):
+        check = named(items, f"eliteCheck_{n}")
+        centre = check["y"] + check["height"] / 2
+        # The first line of the row: its name label's own height.
+        name_line = next(
+            x for x in items if x.get("kind") == "text" and x.get("text") == row["text"]
+        )
+        assert name_line["y"] - 8 <= centre <= name_line["y"] + name_line["height"] + 8, (
+            name_line,
+            check,
+        )
+        assert check["x"] > name_line["x"] + name_line["width"], (name_line, check)
+
+
+def test_narrow_window_still_shows_the_order_controls(rig: Rig) -> None:
+    open_real_general(rig)
+    wtools.resize(rig.ui, ELITE_WINDOW, 760, 1000)
+    items = rig.wait(
+        ELITE_WINDOW,
+        lambda i: len(vjoy_rows(i)) == 2 and named(i, "eliteCheck_1") is not None,
+        "both vJoy rows in a narrow window",
+    )
+    g = wtools.geometry(rig.ui, ELITE_WINDOW)
+    for n in (0, 1):
+        check = named(items, f"eliteCheck_{n}")
+        assert check["x"] >= 0 and check["x"] + check["width"] <= g["width"], (check, g)
+    assert has_text(items, "is vJoy device 1") and has_text(items, "is vJoy device 2"), texts(items)

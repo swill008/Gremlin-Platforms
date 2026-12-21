@@ -231,75 +231,82 @@ ColumnLayout {
                 color: Style.bgSelected
             }
             spacing: Style.dp(4)
-            RowLayout {
+            // One line: name, count, arrow, note or drop-down, then the vJoy order controls. A
+            // window too narrow for all of it wraps the order controls to a second line.
+            Flow {
                 Layout.fillWidth: true
+                Layout.preferredHeight: childrenRect.height
                 spacing: Style.dp(12)
 
                 Label {
-                    Layout.preferredWidth: Style.dp(260)
+                    width: Style.dp(260)
                     text: _line.modelData.name
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font.bold: true
                     color: Style.fgStrong
+                    height: _box.implicitHeight
+                    verticalAlignment: Text.AlignVCenter
                 }
                 Label {
-                    Layout.preferredWidth: Style.dp(110)
+                    width: Style.dp(110)
                     text: _line.modelData.commands === 1 ? qsTr("1 command")
                         : qsTr("%1 commands").arg(_line.modelData.commands)
                     color: Style.fgMuted
+                    height: _box.implicitHeight
+                    verticalAlignment: Text.AlignVCenter
                 }
                 Label {
                     text: "\u2192"
                     color: Style.fgMuted
+                    height: _box.implicitHeight
+                    verticalAlignment: Text.AlignVCenter
                 }
                 Label {
                     visible: _root._noSwap(_line.modelData.kind)
-                    Layout.fillWidth: true
+                    width: visible ? Style.dp(290) : 0
                     text: _root._note(_line.modelData.kind)
                     color: Style.fgMuted
+                    elide: Text.ElideRight
+                    height: _box.implicitHeight
+                    verticalAlignment: Text.AlignVCenter
                 }
                 ComboBox {
                     id: _box
                     objectName: "eliteHardwareSwap_" + _line.index
                     visible: !_root._noSwap(_line.modelData.kind)
-                    Layout.preferredWidth: Style.dp(300)
+                    width: visible ? Style.dp(300) : 0
                     readonly property var _choices: _root.choicesFor(_line.modelData)
                     model: _choices.map(c => c.text)
                     currentIndex: _root._indexOf(_line.modelData)
                     displayText: currentIndex < 0 ? qsTr("Choose one of yours") : currentText
                     onActivated: (i) => _root.swapChosen(_line.modelData.key, _choices[i].swap)
                 }
-                Item {
-                    visible: !_root._noSwap(_line.modelData.kind)
-                    Layout.fillWidth: true
-                }
-            }
-            RowLayout {
-                visible: _line.orderIdx >= 0
-                Layout.leftMargin: Style.dp(12)
-                spacing: Style.dp(12)
-                Label {
-                    color: Style.fg
-                    text: _line.orderIdx < 0 ? ""
-                        : qsTr("is vJoy device %1").arg(_root.vjoyOrder[_line.orderIdx].vjoy)
-                }
-                StatePill {
-                    text: _line.orderIdx >= 0 && _root.vjoyOrder[_line.orderIdx].confirmed
-                        ? qsTr("Confirmed") : qsTr("Not confirmed")
-                    tone: _line.orderIdx >= 0 && _root.vjoyOrder[_line.orderIdx].confirmed ? "ok" : "warn"
-                }
-                Button {
-                    objectName: "eliteCheck_" + _line.orderIdx
-                    actionId: "plugin.eliteDangerous.order.check"
-                    text: qsTr("Check")
-                    enabled: _root.checkEnabled
-                    onClicked: _root.checkRequested(_line.orderIdx,
-                        _root.vjoyOrder[_line.orderIdx].eliteIndex)
-                }
-                HelpMark {
-                    noAction: "Only shows its help text; nothing to run"
-                    text: qsTr("Move a control that sends to this vJoy device. Gremlin checks it matches the order Elite expects.")
+                RowLayout {
+                    visible: _line.orderIdx >= 0
+                    spacing: Style.dp(12)
+                    Label {
+                        color: Style.fg
+                        text: _line.orderIdx < 0 ? ""
+                            : qsTr("is vJoy device %1").arg(_root.vjoyOrder[_line.orderIdx].vjoy)
+                    }
+                    StatePill {
+                        text: _line.orderIdx >= 0 && _root.vjoyOrder[_line.orderIdx].confirmed
+                            ? qsTr("Confirmed") : qsTr("Not confirmed")
+                        tone: _line.orderIdx >= 0 && _root.vjoyOrder[_line.orderIdx].confirmed ? "ok" : "warn"
+                    }
+                    Button {
+                        objectName: "eliteCheck_" + _line.orderIdx
+                        actionId: "plugin.eliteDangerous.order.check"
+                        text: qsTr("Check")
+                        enabled: _root.checkEnabled
+                        onClicked: _root.checkRequested(_line.orderIdx,
+                            _root.vjoyOrder[_line.orderIdx].eliteIndex)
+                    }
+                    HelpMark {
+                        noAction: "Only shows its help text; nothing to run"
+                        text: qsTr("Move a control that sends to this vJoy device. Gremlin checks it matches the order Elite expects.")
+                    }
                 }
             }
         }
