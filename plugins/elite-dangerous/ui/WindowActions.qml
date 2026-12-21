@@ -249,17 +249,13 @@ QtObject {
               reason: function () { return qsTr("Only a folder you typed needs this.") },
               checked: function () { return win._settings.allowWriteBindingsFolder === true },
               run: function (a) {
-                  var s = win._settings
-                  s.allowWriteBindingsFolder = !!a.value
-                  win._settings = s
+                  win._settings = Object.assign({}, win._settings, { allowWriteBindingsFolder: !!a.value })
                   win.askQuiet("save_settings", { allowWriteBindingsFolder: !!a.value }, "saved") } },
             { id: P + "watch", text: qsTr("Watch Elite's keybinds in the background"),
               args: [{ name: "value", type: "bool", required: true, about: qsTr("On or off.") }],
               checked: function () { return win._settings.watch !== false },
               run: function (a) {
-                  var s = win._settings
-                  s.watch = !!a.value
-                  win._settings = s
+                  win._settings = Object.assign({}, win._settings, { watch: !!a.value })
                   win.askQuiet("save_settings", { watch: !!a.value }, "saved") } },
             { id: P + "update", text: qsTr("Update"),
               args: _rowArg(qsTr("The changed command's shown name."), function () { return win._changed.map(function (c) { return c.name }) }),
