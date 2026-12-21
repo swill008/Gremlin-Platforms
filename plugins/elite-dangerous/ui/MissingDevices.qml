@@ -7,7 +7,12 @@
 // (the raw line is in a tooltip). Elite skips a keybinds file it can't fully load, which is why
 // binds seem to vanish. Hidden when nothing is missing and the log has no lines.
 //
-//   MissingDevices { missing: [{name, vid, pid, perArea}]; log: [{raw, plain}] }
+//   MissingDevices { missing: [{name, vid, pid, perArea}]; log: [{raw, plain, kind, params}] }
+//
+// A "Missing devices" log line lists each device Elite did not find: what it is (joystick, Xbox-style
+// controller), your own device that matches it, how many commands use it with up to 3 examples,
+// and a Show in Hardware link (signal showInHardware(row); action
+// plugin.eliteDangerous.missing.showInHardware {row}; 15 S43).
 //
 // detailsOpen is true while the Details window is open (the window's Esc must wait for it).
 
@@ -63,6 +68,23 @@ Rectangle {
     border.color: Style.warn
     border.width: 1
     radius: Style.dp(4)
+
+    // Show in Hardware: closes Details and asks the window to scroll to and highlight the row of
+    // that device (its Elite name, e.g. "GamePad" or "231D0200") in the Hardware section.
+    signal showInHardware(string row)
+    onShowInHardware: _popup.close()
+
+    // The Elite names of the devices the log says were not found (for the action's row list).
+    function notFoundRows() {
+        var rows = []
+        for (var i = 0; i < _log.length; i++) {
+            var ps = _log[i].kind === "missing_devices" && Array.isArray(_log[i].params) ? _log[i].params : []
+            for (var j = 0; j < ps.length; j++)
+                if (ps[j] && ps[j].row)
+                    rows.push(ps[j].row)
+        }
+        return rows
+    }
 
     function showDetails() { _popup.open() }
     function hideDetails() { _popup.close() }
@@ -167,18 +189,67 @@ Rectangle {
                     spacing: Style.dp(4)
                     Repeater {
                         model: _root._log
-                        delegate: Label {
+                        delegate: ColumnLayout {
+                            id: _line
                             required property var modelData
                             required property int index
-                            objectName: "eliteMissingLog_" + index
+                            // A "Missing devices" line carries one structured entry per device
+                            // (raw, kindText, matched, count, examples, row, sentence).
+                            readonly property var devices: modelData.kind === "missing_devices"
+                                && Array.isArray(modelData.params)
+                                ? modelData.params.filter(d => d && typeof d === "object" && d.sentence)
+                                : []
                             Layout.fillWidth: true
-                            text: modelData.plain && modelData.plain.length > 0 ? modelData.plain : modelData.raw
-                            textFormat: Text.PlainText
-                            wrapMode: Text.Wrap
-                            color: Style.fg
-                            ToolTip.visible: _hover.hovered && !!modelData.raw
-                            ToolTip.text: modelData.raw || ""
-                            HoverHandler { id: _hover }
+                            spacing: Style.dp(4)
+                            Label {
+                                objectName: "eliteMissingLog_" + _line.index
+                                visible: _line.devices.length === 0
+                                Layout.fillWidth: true
+                                text: _line.modelData.plain && _line.modelData.plain.length > 0 ? _line.modelData.plain : _line.modelData.raw
+                                textFormat: Text.PlainText
+                                wrapMode: Text.Wrap
+                                color: Style.fg
+                                ToolTip.visible: _hover.hovered && !!_line.modelData.raw
+                                ToolTip.text: _line.modelData.raw || ""
+                                HoverHandler { id: _hover }
+                            }
+                            Label {
+                                visible: _line.devices.length > 0
+                                Layout.fillWidth: true
+                                text: qsTr("Elite did not find:")
+                                color: Style.fg
+                            }
+                            Repeater {
+                                model: _line.devices
+                                delegate: RowLayout {
+                                    required property var modelData
+                                    required property int index
+                                    objectName: "eliteNotFoundRow_" + _line.index + "_" + index
+                                    Layout.fillWidth: true
+                                    spacing: Style.dp(10)
+                                    Label {
+                                        objectName: "eliteNotFoundText_" + _line.index + "_" + index
+                                        Layout.fillWidth: true
+                                        text: modelData.sentence
+                                        textFormat: Text.PlainText
+                                        wrapMode: Text.Wrap
+                                        color: Style.fg
+                                    }
+                                    Button {
+                                        objectName: "eliteShowInHardware_" + _line.index + "_" + index
+                                        actionId: "plugin.eliteDangerous.missing.showInHardware"
+                                        text: qsTr("Show in Hardware")
+                                        onClicked: _root.showInHardware(modelData.row)
+                                    }
+                                }
+                            }
+                            Label {
+                                visible: _line.devices.length > 0
+                                Layout.fillWidth: true
+                                text: qsTr("Plug it in, or use Hardware to move its binds to another device.")
+                                wrapMode: Text.Wrap
+                                color: Style.fgMuted
+                            }
                         }
                     }
                 }
