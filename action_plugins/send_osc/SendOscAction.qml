@@ -167,6 +167,7 @@ Item {
                 Layout.fillWidth: true
 
                 ComboBox {
+                    objectName: "sendOscValueSource_" + _row.index
                     Layout.preferredWidth: Style.dp(130)
 
                     model: ["Fixed", "Input value"]
@@ -180,6 +181,7 @@ Item {
                 }
 
                 JGTextField {
+                    objectName: "sendOscValue_" + _row.index
                     Layout.fillWidth: true
 
                     visible: _row.modelData.source !== "input"
@@ -198,6 +200,7 @@ Item {
                 }
 
                 ComboBox {
+                    objectName: "sendOscValueType_" + _row.index
                     Layout.preferredWidth: Style.dp(90)
 
                     model: _root.typeNames
@@ -242,6 +245,7 @@ Item {
                 }
 
                 FloatSpinBox {
+                    objectName: "sendOscInputMin"
                     minValue: -100000
                     maxValue: 100000
                     stepSize: 0.1
@@ -261,6 +265,7 @@ Item {
                 }
 
                 FloatSpinBox {
+                    objectName: "sendOscInputMax"
                     minValue: -100000
                     maxValue: 100000
                     stepSize: 0.1

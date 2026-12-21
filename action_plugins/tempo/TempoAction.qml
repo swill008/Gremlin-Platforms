@@ -48,6 +48,7 @@ Item {
                     text: "Long-press threshold (sec)"
                 }
                 FloatSpinBox {
+                    objectName: "tempoThreshold"
                     minValue: 0
                     maxValue: 100
                     value: _root.action.threshold

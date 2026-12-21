@@ -39,6 +39,7 @@ Item {
                     text: "Hold time (sec)"
                 }
                 FloatSpinBox {
+                    objectName: "smartToggleDelay"
                     minValue: 0
                     maxValue: 10
                     value: _root.action.delay

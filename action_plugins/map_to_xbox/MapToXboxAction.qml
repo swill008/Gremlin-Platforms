@@ -40,6 +40,7 @@ Item {
                 Label { text: "Xbox" }
                 // Xbox output modules (one pad for now).
                 ComboBox {
+                    objectName: "xboxPad"
                     id: _pad
                     // As wide as its widest pad name (or the shown "⚠ <pad>"),
                     // never squeezed below it.
@@ -82,6 +83,7 @@ Item {
 
                 Label { text: "Target" }
                 ComboBox {
+                    objectName: "xboxTarget"
                     id: _target
                     // As wide as its widest control name.
                     implicitContentWidthPolicy: ComboBox.WidestText
@@ -108,6 +110,7 @@ Item {
             spacing: Style.dp(8)
 
             ComboBox {
+                objectName: "xboxTriggerRange"
                 visible: _root.action.xboxTargetKind === "trigger"
                 implicitContentWidthPolicy: ComboBox.WidestText
                 textRole: "label"

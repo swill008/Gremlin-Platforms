@@ -130,6 +130,7 @@ Item {
                 sourceComponent: _root.useCompact ? _compactSpinBox : _baseSpinBox
 
                 onLoaded: {
+                    item.objectName = "mapToMouseButtonMinSpeed"
                     item.from  = _root.limitLow
                     item.to    = Qt.binding(() => _max_speed_button.item ? _max_speed_button.item.value : _root.limitHigh)
                     item.value = Qt.binding(() => _root.action.minSpeed)
@@ -151,6 +152,7 @@ Item {
                 sourceComponent: _root.useCompact ? _compactSpinBox : _baseSpinBox
 
                 onLoaded: {
+                    item.objectName = "mapToMouseButtonMaxSpeed"
                     item.from  = Qt.binding(() => _min_speed_button.item ? _min_speed_button.item.value : _root.limitLow)
                     item.to    = _root.limitHigh
                     item.value = Qt.binding(() => _root.action.maxSpeed)
@@ -170,6 +172,7 @@ Item {
                 sourceComponent: _root.useCompact ? _compactFloatSpinBox : _baseFloatSpinBox
 
                 onLoaded: {
+                    item.objectName = "mapToMouseButtonTime"
                     item.minValue = 0
                     item.maxValue = 60
                     item.stepSize = 1.0
@@ -191,6 +194,7 @@ Item {
                 sourceComponent: _root.useCompact ? _compactSpinBox : _baseSpinBox
 
                 onLoaded: {
+                    item.objectName = "mapToMouseButtonDirection"
                     item.from     = 0
                     item.to       = 360
                     item.stepSize = 15
@@ -246,6 +250,7 @@ Item {
                     sourceComponent: _root.useCompact ? _compactSpinBox : _baseSpinBox
 
                     onLoaded: {
+                        item.objectName = "mapToMouseAxisMinSpeed"
                         item.from  = _root.limitLow
                         item.to    = Qt.binding(() => _max_speed_axis.item ? _max_speed_axis.item.value : _root.limitHigh)
                         item.value = Qt.binding(() => _root.action.minSpeed)
@@ -265,6 +270,7 @@ Item {
                     sourceComponent: _root.useCompact ? _compactSpinBox : _baseSpinBox
 
                     onLoaded: {
+                        item.objectName = "mapToMouseAxisMaxSpeed"
                         item.from  = Qt.binding(() => _min_speed_axis.item ? _min_speed_axis.item.value : _root.limitLow)
                         item.to    = _root.limitHigh
                         item.value = Qt.binding(() => _root.action.maxSpeed)
@@ -296,6 +302,7 @@ Item {
                 sourceComponent: _root.useCompact ? _compactSpinBox : _baseSpinBox
 
                 onLoaded: {
+                    item.objectName = "mapToMouseHatMinSpeed"
                     item.from  = _root.limitLow
                     item.to    = Qt.binding(() => _max_speed_hat.item ? _max_speed_hat.item.value : _root.limitHigh)
                     item.value = Qt.binding(() => _root.action.minSpeed)
@@ -315,6 +322,7 @@ Item {
                 sourceComponent: _root.useCompact ? _compactSpinBox : _baseSpinBox
 
                 onLoaded: {
+                    item.objectName = "mapToMouseHatMaxSpeed"
                     item.from  = Qt.binding(() => _min_speed_hat.item ? _min_speed_hat.item.value : _root.limitLow)
                     item.to    = _root.limitHigh
                     item.value = Qt.binding(() => _root.action.maxSpeed)
@@ -332,6 +340,7 @@ Item {
                 sourceComponent: _root.useCompact ? _compactFloatSpinBox : _baseFloatSpinBox
 
                 onLoaded: {
+                    item.objectName = "mapToMouseHatTime"
                     item.minValue = 0
                     item.maxValue = 30
                     item.stepSize = 1.0

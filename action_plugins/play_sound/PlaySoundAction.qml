@@ -136,6 +136,7 @@ Item {
             }
 
             JGSpinBox {
+                objectName: "playSoundVolume"
                 Layout.preferredWidth: Style.dp(100)
 
                 value: action.soundVolume

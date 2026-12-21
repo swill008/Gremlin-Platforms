@@ -32,6 +32,7 @@ Item {
         }
 
         JGTextField {
+            objectName: "descriptionText"
             id: _description
 
             Layout.fillWidth: true

@@ -95,6 +95,7 @@ Item {
             }
 
             ComboBox {
+                objectName: "macroRepeatMode"
                 id: _repeatMode
 
                 textRole: "text"
@@ -120,6 +121,7 @@ Item {
             }
 
             FloatSpinBox {
+                objectName: "macroRepeatDelay"
                 visible: ["count", "toggle", "hold"].includes(_repeatMode.currentValue)
 
                 value: _root.action.repeatDelay
@@ -137,6 +139,7 @@ Item {
             }
 
             JGSpinBox {
+                objectName: "macroRepeatCount"
                 visible: _repeatMode.currentValue === "count"
 
                 value: _root.action.repeatCount
@@ -311,6 +314,7 @@ Item {
             Layout.topMargin: Style.dp(10)
 
             ComboBox {
+                objectName: "macroAddKind"
                 id: _macroAction
 
                 Layout.preferredWidth: Style.dp(150)
@@ -379,6 +383,7 @@ Item {
                         }
                     }
                     Compact.FloatSpinBox {
+                        objectName: "macroJoystickAxis_" + index
                         visible: modelData.inputType === "axis"
 
                         minValue: -1.0
@@ -391,6 +396,7 @@ Item {
                         }
                     }
                     Compact.ComboBox {
+                        objectName: "macroJoystickHat_" + index
                         visible: modelData.inputType === "hat"
 
                         textRole: "text"
@@ -493,6 +499,7 @@ Item {
                         visible: modelData.inputType === "axis"
 
                         Compact.FloatSpinBox {
+                            objectName: "macroLogicalAxis_" + index
                             minValue: -1.0
                             maxValue: 1.0
                             decimals: Style.decimalsPrecise
@@ -504,6 +511,7 @@ Item {
                         }
 
                         Compact.ComboBox {
+                            objectName: "macroLogicalAxisMode_" + index
                             model: ["Absolute", "Relative"]
 
                             Component.onCompleted: () => {
@@ -518,6 +526,7 @@ Item {
                         }
                     }
                     Compact.ComboBox {
+                        objectName: "macroLogicalHat_" + index
                         visible: modelData.inputType === "hat"
 
                         textRole: "text"
@@ -570,6 +579,7 @@ Item {
                     }
 
                     Compact.ComboBox {
+                        objectName: "macroOscInput_" + index
                         visible: !modelData.needsInput
                         Layout.preferredWidth: Style.dp(220)
 
@@ -601,6 +611,7 @@ Item {
                     }
 
                     Compact.FloatSpinBox {
+                        objectName: "macroOscAxis_" + index
                         visible: modelData.inputType === "axis"
 
                         minValue: -1.0
@@ -663,6 +674,7 @@ Item {
                         text: "X-Axis"
                     }
                     Compact.SpinBox {
+                        objectName: "macroMouseDx_" + index
                         from: -10000
                         to: 10000
                         stepSize: 5
@@ -677,6 +689,7 @@ Item {
                         leftPadding: Style.dp(25)
                     }
                     Compact.SpinBox {
+                        objectName: "macroMouseDy_" + index
                         from: -10000
                         to: 10000
                         stepSize: 5
@@ -700,6 +713,7 @@ Item {
 
                 actionItem: RowLayout {
                     Compact.FloatSpinBox {
+                        objectName: "macroPauseDuration_" + index
                         minValue: 0.0
                         maxValue: 10.0
                         value: modelData.duration
@@ -761,6 +775,7 @@ Item {
                         visible: modelData.inputType === "axis"
 
                         Compact.FloatSpinBox {
+                            objectName: "macroVjoyAxis_" + index
                             minValue: -1.0
                             maxValue: 1.0
                             decimals: Style.decimalsPrecise
@@ -772,6 +787,7 @@ Item {
                         }
 
                         Compact.ComboBox {
+                            objectName: "macroVjoyAxisMode_" + index
                             model: ["Absolute", "Relative"]
 
                             Component.onCompleted: () => {
@@ -786,6 +802,7 @@ Item {
                         }
                     }
                     Compact.ComboBox {
+                        objectName: "macroVjoyHat_" + index
                         visible: modelData.inputType === "hat"
 
                         textRole: "text"

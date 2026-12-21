@@ -116,6 +116,7 @@ Item {
                     }
 
                     FloatSpinBox {
+                        objectName: "logicalAxisScaling"
                         minValue: 0
                         maxValue: 100
                         value: _root.action.axisScaling

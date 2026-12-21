@@ -35,6 +35,7 @@ Item {
             }
 
             FloatSpinBox {
+                objectName: "axisDeltaThreshold"
                 minValue: 0.0001
                 maxValue: 2.0
                 stepSize: 0.05

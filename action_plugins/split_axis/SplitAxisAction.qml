@@ -32,6 +32,7 @@ Item {
             }
 
             FloatSpinBox {
+                objectName: "splitAxisValue"
                 minValue: -1.0
                 maxValue: 1.0
                 stepSize: 0.05

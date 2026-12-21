@@ -49,6 +49,7 @@ Item {
                     text: "Double-tap threshold (sec)"
                 }
                 FloatSpinBox {
+                    objectName: "doubleTapThreshold"
                     minValue: 0
                     maxValue: 100
                     value: _root.action.threshold

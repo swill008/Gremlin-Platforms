@@ -74,6 +74,7 @@ Item {
                 text: "When "
             }
             ComboBox {
+                objectName: "conditionLogicalOperator"
                 id: _logicalOperatorSelector
                 implicitContentWidthPolicy: ComboBox.WidestText
                 model: _root.action.logicalOperators
@@ -112,6 +113,7 @@ Item {
             }
 
             ComboBox {
+                objectName: "conditionNewKind"
                 id: _condition
 
                 implicitContentWidthPolicy: ComboBox.WidestText
@@ -217,6 +219,7 @@ Item {
 
                 conditionItem: RowLayout {
                     Comparator {
+                        namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator
                     }
 
@@ -261,6 +264,7 @@ Item {
                     }
 
                     Comparator {
+                        namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator
                         canSwitch: modelData.canSwitch
                     }
@@ -292,6 +296,7 @@ Item {
                     }
 
                     Comparator {
+                        namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator
                         canSwitch: modelData.canSwitch
                     }
@@ -324,6 +329,7 @@ Item {
                     Label { text: "<b>True</b> when" }
 
                     Comparator {
+                        namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator
                     }
 
@@ -362,6 +368,7 @@ Item {
                     Label { text: "<b>True</b> when" }
 
                     Comparator {
+                        namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator
                     }
 

@@ -106,6 +106,7 @@ Item {
                     }
 
                     FloatSpinBox {
+                        objectName: "vjoyAxisScaling"
                         minValue: 0
                         maxValue: 100
                         stepSize: 0.1
@@ -129,6 +130,7 @@ Item {
 
                 Label { text: "Button moves the axis to" }
                 ComboBox {
+                    objectName: "vjoyButtonMovesAxis"
                     implicitContentWidthPolicy: ComboBox.WidestText
                     textRole: "label"
                     valueRole: "value"
@@ -154,6 +156,7 @@ Item {
 
                 Label { text: "Direction" }
                 ComboBox {
+                    objectName: "vjoyHatDirection"
                     implicitContentWidthPolicy: ComboBox.WidestText
                     textRole: "label"
                     valueRole: "value"

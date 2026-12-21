@@ -27,6 +27,7 @@ Item {
         anchors.right: parent.right
 
         JGTextField {
+            objectName: "textToSpeechText"
             Layout.fillWidth: true
 
             wrapMode: TextArea.Wrap
@@ -48,6 +49,7 @@ Item {
             spacing: Style.dp(10)
 
             ComboBox {
+                objectName: "textToSpeechMode"
                 implicitContentWidthPolicy: ComboBox.WidestText
 
                 readonly property var _labels: ["Interrupt", "Queue Front", "Queue Back"]
@@ -75,6 +77,7 @@ Item {
 
                 // Shown 0-100 like Play Sound's; the profile keeps 0-1.
                 FloatSpinBox {
+                    objectName: "textToSpeechVolume"
                     value: _root.action !== null ? _root.action.playbackVolume * 100 : 100
                     minValue: 0
                     maxValue: 100
@@ -96,6 +99,7 @@ Item {
                 }
 
                 FloatSpinBox {
+                    objectName: "textToSpeechRate"
                     value: _root.action !== null ? _root.action.playbackRate : 0.0
                     minValue: -1.0
                     maxValue: 1.0
@@ -116,6 +120,7 @@ Item {
                 }
 
                 FloatSpinBox {
+                    objectName: "textToSpeechPitch"
                     value: _root.action !== null ? _root.action.playbackPitch : 0.0
                     minValue: -1.0
                     maxValue: 1.0

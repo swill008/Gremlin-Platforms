@@ -98,6 +98,7 @@ Item {
             // Curvature
             Label { text: "Curvature" }
             Slider {
+                objectName: "axisSensitivityCurvatureSlider"
                 Layout.fillWidth: true
                 Layout.minimumWidth: Style.dp(60)
                 Layout.preferredWidth: Style.dp(60)
@@ -111,6 +112,7 @@ Item {
                 ToolTip.text: _root.curvatureTip
             }
             RangeBox {
+                objectName: "axisSensitivityCurvature"
                 from: -100
                 to: 100
                 value: _root.action.curvature
@@ -122,6 +124,7 @@ Item {
             // Output range
             Label { text: "Output range" }
             Slider {
+                objectName: "axisSensitivityRangeSlider"
                 Layout.fillWidth: true
                 Layout.minimumWidth: Style.dp(60)
                 Layout.preferredWidth: Style.dp(60)
@@ -134,6 +137,7 @@ Item {
             }
             RowLayout {
                 RangeBox {
+                    objectName: "axisSensitivityRange"
                     from: 10
                     to: 100
                     value: _root.action.outputRange

@@ -64,6 +64,7 @@ Item {
             anchors.fill: parent
 
             JGTextField {
+                objectName: "dualAxisDeadzoneLabel"
                 id: _actionLabel
 
                 width: Style.dp(400)
@@ -104,6 +105,7 @@ Item {
             }
 
             LabelValueComboBox {
+                objectName: "dualAxisDeadzoneInstance"
                 id: _instanceRow
 
                 model: _root.deadzoneListModel
@@ -163,6 +165,7 @@ Item {
                 }
 
                 FloatSpinBox {
+                    objectName: "dualAxisDeadzoneInner"
                     id: _innerValue
 
                     minValue: 0.0
@@ -184,6 +187,7 @@ Item {
                 }
 
                 FloatSpinBox {
+                    objectName: "dualAxisDeadzoneOuter"
                     id: _outerValue
 
                     minValue: 0.0
