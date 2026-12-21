@@ -126,6 +126,10 @@ pub trait Cards {
     /// What sends to each given vJoy (id, device id) and which of its used outputs the output
     /// module doesn't claim (03 S159; the count is `bound_unclaimed`).
     fn vjoy_uses(&self, vjoys: &[(i64, String)]) -> Vec<VJoyUse>;
+    /// `core::modules::xbox_output_enabled` (03 S147): the Xbox card reads Off while false.
+    fn xbox_output_on(&self) -> bool {
+        true
+    }
 }
 
 /// The vJoy output cards: (vJoy number, device id).
@@ -231,6 +235,7 @@ impl Home {
         put("hasPhoto", json!(!row.photo.is_empty()));
         put("hasImage", json!(row.has_image));
         put("connected", json!(row.connected));
+        put("outputOff", json!(row.output_off));
         map
     }
 
@@ -450,6 +455,9 @@ impl Home {
             let guid = self.rows[idx].guid.clone();
             self.rows[idx].photo = be.photo(&name, &guid);
             self.rows[idx].has_image = be.has_image(&self.rows[idx]);
+            if self.rows[idx].tab == "xbox" {
+                self.rows[idx].output_off = !be.xbox_output_on();
+            }
             // By the card's device id: twins share a name (decision F4).
             let saved = be.module_exists(&name, &guid);
             self.rows[idx].is_module = saved;
@@ -747,6 +755,10 @@ impl Home {
         let images: Vec<bool> = rows.iter().map(|r| be.has_image(r)).collect();
         for (row, image) in rows.iter_mut().zip(images) {
             row.has_image = image;
+        }
+        let output_on = be.xbox_output_on();
+        for row in rows.iter_mut().filter(|r| r.tab == "xbox") {
+            row.output_off = !output_on;
         }
 
         if self.focus.is_empty() && !rows.is_empty() {

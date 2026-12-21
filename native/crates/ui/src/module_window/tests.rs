@@ -707,6 +707,9 @@ impl Cards for FakeCards {
             .map(cant_send_of)
             .collect()
     }
+    fn xbox_output_on(&self) -> bool {
+        self.tables["xbox_output_off"] != true
+    }
     fn vjoy_uses(&self, _vjoys: &[(i64, String)]) -> Vec<VJoyUse> {
         // The golden scenarios have no bound-but-unclaimed data: only the 03 S159 tests do.
         Vec::new()
@@ -1168,8 +1171,8 @@ fn the_card_menu_has_sensitivity_and_greys_only_what_needs_the_device_itself() {
     ));
     assert!(card.contains("_row(\"Remove Device Image\""));
     // The tag, and Enter / double-click open Device Bindings, plugged in or not.
-    assert!(card.contains("text: \"Not connected\""));
-    assert!(card.contains("opacity: _card.connected ? 1 : 0.55"));
+    assert!(card.contains("\"Not connected\""));
+    assert!(card.contains("opacity: (_card.connected && !_card.outputOff) ? 1 : 0.55"));
     assert!(card.contains("Keys.onReturnPressed: _openBindings()"));
     assert!(card.contains("_card._openBindings()"));
 }
@@ -1297,7 +1300,7 @@ fn the_keyboard_card_offers_add_image_without_a_module() {
 fn the_card_title_keeps_room_for_the_tag_only_in_compact_view() {
     let card = qml(include_str!("../../../../../qml/StatusCard.qml"));
     assert!(card.contains(
-        "Layout.rightMargin: (_card.compactView && !_card.connected)\n                        ? _notConnectedTag.width + Style.dp(4) : 0"
+        "Layout.rightMargin: (_card.compactView && _notConnectedTag.visible)\n                        ? _notConnectedTag.width + Style.dp(4) : 0"
     ));
     assert!(!card.contains("Layout.rightMargin: _card.connected ? 0"));
 }
@@ -1387,7 +1390,7 @@ fn a_vjoy_that_is_fine_and_every_other_card_read_nothing_extra() {
 
 /// The keys the Rust card map has that the old program's golden doesn't (the vJoy state of a card,
 /// `the_card_map_carries_the_vjoy_state_to_qml`): left out of the golden comparison only.
-const NEW_CARD_KEYS: [&str; 3] = ["vjoyState", "vjoyCount", "vjoyTip"];
+const NEW_CARD_KEYS: [&str; 4] = ["vjoyState", "vjoyCount", "vjoyTip", "outputOff"];
 
 fn without_new_card_keys(mut map: Map<String, Value>) -> Value {
     for key in NEW_CARD_KEYS {
@@ -1468,4 +1471,34 @@ fn an_input_cards_last_line_is_the_friendly_name_with_the_hardware_name_on_hover
         &no_osc,
     );
     assert_eq!(line(&home), (json!("Axis 2"), json!("axis 2")));
+}
+
+/// 03 S143: while Xbox output is off the Xbox card reads off (greyed, tagged Off) and no other
+/// card does; on again, it reads on. Fails on the old code: the card map had no `outputOff`
+/// and the card list never asked whether Xbox output is on.
+#[test]
+fn the_xbox_card_reads_off_while_xbox_output_is_off() {
+    let st = Fake::new(&json!({}));
+    let mut tables = gone_tables();
+    tables["xbox_output_off"] = json!(true);
+    let mut home = Home::new();
+    home.reload(&st, &FakeCards { tables });
+    assert_eq!(home.card_map("xbox")["outputOff"], json!(true));
+    assert!(home.card_map("xbox")["connected"] == json!(true));
+    assert_eq!(home.card_map("alpha-stick")["outputOff"], json!(false));
+    assert_eq!(home.card_map("keyboard")["outputOff"], json!(false));
+
+    let mut tables = gone_tables();
+    tables["xbox_output_off"] = json!(false);
+    home.refresh_inplace(&st, &FakeCards { tables });
+    assert_eq!(home.card_map("xbox")["outputOff"], json!(false));
+
+    let card = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../qml/StatusCard.qml"
+    ))
+    .unwrap();
+    assert!(card.contains("property bool outputOff: false"));
+    assert!(card.contains("opacity: (_card.connected && !_card.outputOff) ? 1 : 0.55"));
+    assert!(card.contains("text: _card.connected ? \"Off\" : \"Not connected\""));
 }

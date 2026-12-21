@@ -31,6 +31,8 @@ struct World {
     pads: Vec<i64>,
     report: Option<PadReport>,
     installed: bool,
+    /// Xbox output is switched off (03 S147).
+    output_off: bool,
     version: String,
     problem: (String, String),
     opened: Mutex<Vec<String>>,
@@ -76,6 +78,9 @@ impl XboxPageWorld for World {
     }
     fn driver_problem(&self) -> (String, String) {
         self.problem.clone()
+    }
+    fn output_on(&self) -> bool {
+        !self.output_off
     }
     fn open_url(&self, url: &str) {
         lock(&self.opened).push(url.to_owned());
@@ -246,6 +251,32 @@ fn the_driver_line_reads_the_version_only_when_installed() {
     }));
     let s = missing.driver();
     assert!(!s.installed && !s.ready && s.version.is_empty());
+}
+
+/// 03 S139: while Xbox output is off the page reads "off", and shows its muted line with the
+/// Open Xbox Setup link instead of the red driver line. Fails on the old code: `output_on`,
+/// `DriverStatus::output_off` and the page's `outputOff` did not exist, so the page could only
+/// show the driver line.
+#[test]
+fn the_page_says_xbox_output_is_off_instead_of_the_driver_line() {
+    let on = RustXboxBackend::new(Arc::new(World {
+        installed: true,
+        ..World::default()
+    }));
+    assert!(!on.driver().output_off);
+    let off = RustXboxBackend::new(Arc::new(World {
+        installed: true,
+        output_off: true,
+        ..World::default()
+    }));
+    assert!(off.driver().output_off);
+
+    let qml = repo_file("qml/XboxDevice.qml");
+    assert!(qml.contains("visible: _driver.outputOff || !_driver.ready"));
+    assert!(qml.contains("Xbox output is off, so nothing is sent to the Xbox pads."));
+    assert!(qml.contains("_driver.outputOff ? Style.fgMuted : Style.danger"));
+    let model = repo_file("native/crates/ui/src/xbox_device_model.rs");
+    assert!(model.contains("#[qproperty(bool, output_off, READ, NOTIFY = changed)]"));
 }
 
 #[test]
