@@ -97,7 +97,7 @@ impl Engine {
     }
 
     /// Hands what the driver queued to the input thread, keeping the input state current:
-    /// calibrated, cached, then only what its input module claims (06 S100).
+    /// calibrated, cached, then to the input thread's claim check (06 S100).
     /// `first`: the event that ended the pump thread's wait, handed on before the queue.
     pub(super) fn pump(&self, mut first: Option<DriverEvent>) {
         let receiver = lock(&self.receiver);
@@ -114,9 +114,10 @@ impl Engine {
         }
     }
 
-    /// One joystick input from the driver (or the control API's `input.simulate`, which makes
-    /// the same data without a driver): calibrated, cached, then handed on only if its input
-    /// module claims it (06 S100).
+    /// One joystick input from the driver queue (the driver's, or the control API's
+    /// `input.simulate`, which queues the same data without a driver), on the pump thread:
+    /// calibrated, cached, then handed to the input thread, where its input module's claim
+    /// check runs (06 S100).
     pub(super) fn feed_input(&self, data: &JoystickInputData) {
         // Timing probes (01 S179): the driver's call is t0, the emitted event t1.
         let t0 = gremlin_core::trace_timing::counter();
@@ -132,6 +133,26 @@ impl Engine {
         self.screen_saver.joystick_event(&event);
         // Likewise the input listener (Record Inputs, Search's Listen).
         self.listen.emit_joystick(&event);
+        self.queue_joystick(event);
+    }
+
+    /// Hands a joystick event to the input thread, behind what is queued there, for
+    /// [`Engine::joystick_heard`]: every stick input (the driver's, `input.simulate`'s and an
+    /// unplugged stick's releases) is checked and dispatched there in arrival order (06 S100).
+    /// Refused only when the input thread doesn't run (the program is closing).
+    pub(super) fn queue_joystick(&self, event: Event) {
+        let weak = self.me.clone();
+        let _ = self.input.call(move || {
+            if let Some(engine) = weak.upgrade() {
+                engine.joystick_heard(event);
+            }
+        });
+    }
+
+    /// On the input thread (`InputModuleRuntime._on_hid`): only what the stick's input module
+    /// claims goes on, to the module feed's screens and, while a Run is on, the wiring
+    /// (06 S100).
+    pub(super) fn joystick_heard(&self, event: Event) {
         if !self
             .modules
             .forward_joystick(&event.device_guid, event.event_type, &event.identifier)
@@ -139,8 +160,10 @@ impl Engine {
             return;
         }
         self.tell_module_listeners(&event);
-        // Refused while no Run is on: the event is dropped, as in Python.
-        let _ = self.input.deliver(event);
+        // No Run on: dropped, as in Python (as a key is, `key_heard`).
+        if lock(&self.state).running {
+            self.handle_event(event);
+        }
     }
 
     /// OSC's inputs, from where they are made, to the listeners that asked for them (Home's
@@ -153,8 +176,8 @@ impl Engine {
         }
     }
 
-    /// `InputModuleRuntime().event`: the screens that show live input, for the driver's events
-    /// from the pump thread; the models queue it to their own thread.
+    /// `InputModuleRuntime().event`: the screens that show live input, for the driver's events,
+    /// on the input thread after the claim check; the models queue it to their own thread.
     pub(super) fn tell_module_listeners(&self, event: &Event) {
         let listeners: Vec<ModuleEventListener> = lock(&self.module_listeners).clone();
         for listener in listeners {

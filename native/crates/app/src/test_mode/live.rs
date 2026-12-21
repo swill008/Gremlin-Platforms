@@ -6,8 +6,8 @@
 //!
 //! Layer rule: every read is of a state the owner already keeps (the vJoy driver's
 //! read-back, the input table every driver event fills, the output ring, the Run's `Outputs`);
-//! the one write that reaches the Run, `input.simulate`, enters at the input module layer
-//! (the same step the driver's events take, [`Engine::feed_input`]) and so goes through the
+//! the one write that reaches the Run, `input.simulate`, enters the driver's queue (the same
+//! steps the driver's events take, [`Engine::feed_input`]) and so goes through the
 //! bindings; nothing here touches the joystick driver, vJoy or the keyboard directly. State
 //! of the input thread (what is held, the Pause) is only read or changed by a job on the
 //! input thread ([`Engine::on_input`], bounded).
@@ -362,9 +362,10 @@ impl Engine {
         Ok(json!({"released": {"keys": keys, "mouse": mouse}}))
     }
 
-    /// `input.simulate`: a made-up input from a plugged-in device, entering at the input
-    /// module layer exactly where the driver's events do, so it is calibrated, cached, gated
-    /// by the device's input module and then runs the bindings. Only while a Run is on. It
+    /// `input.simulate`: a made-up input from a plugged-in device, queued where the driver's
+    /// events are, so it is calibrated, cached, gated by the device's input module and then
+    /// runs the bindings, in order with the driver's input (06 S100); `handled` is false if
+    /// the queue was full or it wasn't handled in time. Only while a Run is on. It
     /// never reaches the joystick driver or the device; a press stays pressed until a
     /// release is simulated (or the Run stops).
     pub(crate) fn live_simulate(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
@@ -390,13 +391,19 @@ impl Engine {
             e.text = e.text.replace("test.send_input", "input.simulate");
             e
         })?;
-        self.feed_input(&JoystickInputData {
+        // Into the driver's own queue, behind what the driver queued before it: the pump
+        // thread, then the input thread, take it in arrival order (06 S100).
+        let queued = self.pump_wake.push(DriverEvent::Input(JoystickInputData {
             device_guid: guid,
             input_type,
             input_index: index,
             value: raw,
-        });
-        let handled = self.input.call_wait(|| (), INPUT_WAIT).is_ok();
+        }));
+        let handled = queued && {
+            let count = self.pump_requested.fetch_add(1, Ordering::SeqCst) + 1;
+            self.wake_pump();
+            self.wait_pump(count, INPUT_WAIT) && self.input.call_wait(|| (), INPUT_WAIT).is_ok()
+        };
         self.settle_keys();
         Ok(json!({"device": guid_text(&guid), "raw": raw, "handled": handled}))
     }
@@ -594,7 +601,7 @@ mod tests {
     }
 
     /// input.simulate: refused with no Run; with one, a simulated press runs the bindings (the
-    /// key loopback sets vJoy button 2) without going through the fake driver's queue; a bad
+    /// key loopback sets vJoy button 2) without reaching the fake driver; a bad
     /// value or device is refused. Fails on the old code: no `live_simulate`.
     #[test]
     fn a_simulated_input_runs_the_bindings_without_the_driver() {
@@ -611,7 +618,7 @@ mod tests {
         assert_eq!(engine.vjoy_out.read()["1"]["buttons"], json!([2]));
         assert!(
             lock(&engine.moved).is_empty(),
-            "it did not go through the driver's queue"
+            "it never reached the fake driver"
         );
         simulate(&engine, "button", 1, json!(false)).unwrap();
         assert_eq!(engine.vjoy_out.read()["1"]["buttons"], json!([]));

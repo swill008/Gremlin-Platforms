@@ -55,7 +55,7 @@ impl Engine {
     }
 
     /// Follows the input module feed (`InputModuleRuntime().event.connect`): each joystick
-    /// event its module lets through, on the pump thread.
+    /// event its module lets through, on the input thread.
     #[cfg_attr(
         not(feature = "qt"),
         allow(
@@ -269,7 +269,9 @@ impl Engine {
     }
 
     /// `EventListener._let_go`: an unplugged stick's pressed buttons are let go and its hats
-    /// centred, as its own input would (axes stay where they were).
+    /// centred, as its own input would (axes stay where they were): each release passes its
+    /// input module's claim check on the input thread, like any stick input (06 S100,
+    /// question 18 a, 2026-12-21).
     pub(super) fn let_go(&self, guid: &str) {
         let wanted = norm(guid);
         let mut buttons: Vec<u8> = Vec::new();
@@ -299,7 +301,7 @@ impl Engine {
                 InputValue::Button(false),
             );
             self.table.set(&event);
-            let _ = self.input.deliver(event);
+            self.queue_joystick(event);
         }
         for &index in &hats {
             let event = Event::new(
@@ -309,7 +311,7 @@ impl Engine {
                 InputValue::Hat(gremlin_core::event::HatDirection::Center),
             );
             self.table.set(&event);
-            let _ = self.input.deliver(event);
+            self.queue_joystick(event);
         }
         // 05 S105: its axes read centred from now on, and every Merge Axis and Dual Axis
         // Deadzone that reads it works its output out again, in order after the releases.

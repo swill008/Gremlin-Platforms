@@ -51,7 +51,7 @@ impl AppCurveWorld {
                     })
                     .collect();
                 for (handle, value) in hits {
-                    // Emitted on the pump thread: queued to the main-thread editor.
+                    // Emitted on the input thread: queued to the main-thread editor.
                     let target = Arc::clone(&objects);
                     let at = Arc::clone(&objects);
                     at.post(Box::new(move || target.live_value(handle, value)));
