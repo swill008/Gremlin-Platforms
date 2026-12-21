@@ -54,11 +54,6 @@ pub(super) fn repr_of(error: &GremlinError) -> String {
     }
 }
 
-/// Whether an owner's error was a `PermissionError` (`_remove_pictures_soon` waits for one).
-pub(super) fn is_permission(error: &GremlinError) -> bool {
-    matches!(error, GremlinError::Io { source, .. } if source.kind() == io::ErrorKind::PermissionDenied)
-}
-
 /// `Path.as_uri()` of an absolute Windows path: `file:///C:/a%20b/c`.
 pub fn as_uri(path: &Path) -> String {
     let text = py_path_text(path).replace('\\', "/");

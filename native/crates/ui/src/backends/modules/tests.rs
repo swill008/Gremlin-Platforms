@@ -588,7 +588,6 @@ fn run_op(rig: &Rig, op: &Value, kept: &mut BTreeMap<String, Value>) -> Value {
                 "setup"
             )
             .unwrap()),
-        "remove_pictures_soon" => unreachable!(),
         "store_call" => {
             let args: Vec<&str> = (2..op.as_array().unwrap().len())
                 .map(|i| s(op, i))
