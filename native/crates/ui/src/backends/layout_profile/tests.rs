@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `RustLayoutProfile` against the Python it replaces
-//! (`rust_install._LayoutProfileBackend`): `testdata/expected.json` holds saved answers, kept by hand; first recorded over the profile fixtures and the
+//! `RustLayoutProfile` against the old it replaces
+//! (`the old layout profile backend`): `testdata/expected.json` holds saved answers, kept by hand; first recorded over the profile fixtures and the
 //! usages generator's faked program states. Each run replays a script of calls and compares,
 //! after every call, the answer (or the exception's class and `str(exc)`), the pane's mode
 //! and the profile's XML text.
@@ -158,7 +158,7 @@ fn call(
     })
 }
 
-/// The mode of the pane's open draft (Python `backend.pane_shadow.mode`).
+/// The mode of the pane's open draft (`backend.pane_shadow.mode`).
 fn pane_mode(world: &TestWorld, layout: &RustLayoutProfile) -> Value {
     let open = *lock(&layout.draft);
     open.and_then(|open| world.run_model(|m| m.draft(open.id).map(|d| d.item().mode.clone())))
@@ -220,7 +220,7 @@ fn every_call_gives_python_s_answer_pane_and_profile() {
             ) {
                 committed = false;
             }
-            // Python kept the pane's emptied shadow after OK until Cancel; the Rust pane has no
+            // The old program kept the pane's emptied shadow after OK until Cancel; the Rust pane has no
             // draft then, so `make_pane_model` gives 0 (accepted: nothing makes a pane model
             // between OK and the page's next `draft_reopen`).
             let mode = pane_mode(&world, &layout);

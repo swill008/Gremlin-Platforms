@@ -4,7 +4,7 @@
 //! It is only ever written to the log as `<what> raised: <error>`; no text of it reaches the
 //! screen (the `loadError` role is a script's own load error text, not one of these).
 //!
-//! Replaced the Python-style `PyError` (a class name such as `KeyError` and its text) on
+//! Replaced the old-style `PyError` (a class name such as `KeyError` and its text) on
 //! 2026-12-21 (user, question 13 a). The scripts owner's own error (`ScriptError`) is turned
 //! into the matching variant.
 

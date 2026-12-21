@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Precision button of the Sensitivity window (PACK-SENS piece D; Python
+//! The Precision button of the Sensitivity window (PACK-SENS piece D; the old program
 //! `_SensButton` and `c_make_button`, `c_button_name`, `c_button_test`): a stick button or
-//! a keyboard key, told apart by its ident (JSON text as Python's `json.dumps` writes it),
+//! a keyboard key, told apart by its ident (JSON text as the old program's `json.dumps` writes it),
 //! its shown name, its state now, and the Condition's test it becomes when the axis is
 //! written (05 S157, S160, S161).
 

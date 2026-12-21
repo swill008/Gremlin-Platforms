@@ -9,12 +9,12 @@
 //! its recovery copies: `ProfileHost`), [`RunPort`] (the Run, the modes, input highlighting:
 //! the runtime) and [`ProgramPort`] (program facts, folders, the shared Logical Device and OSC
 //! files); the settings are the [`ConfigOwner`] and every program-wide signal goes to the
-//! [`NoticeHub`]. What this file does is what Python did on top of them: the JSON form of a
+//! [`NoticeHub`]. What this file does is what the old program did on top of them: the JSON form of a
 //! setting the rules read and write, the Recent list's update, a chosen file's local path, the
 //! folders' `file:` addresses, the properties and the Restore, Discard and profile change
 //! steps, with the same signals in the same order.
 //!
-//! Qt-free and Python-free: it builds and tests with no feature; the Qt objects are made by
+//! Qt-free and host-free: it builds and tests with no feature; the Qt objects are made by
 //! `install` (`qt_base`).
 
 use std::path::{Path, PathBuf};
@@ -113,11 +113,11 @@ pub trait RunPort: Send + Sync {
     fn input_call(&self, command: &InputCommand) -> Result<(), MainError>;
     /// `fn(*args)` on this thread.
     fn run_direct(&self, command: &InputCommand) -> Result<(), MainError>;
-    /// `shared_state.hold_input_highlighting(holder)`.
+    /// `hold_input_highlighting(holder)`.
     fn hold_highlight(&self, holder: &str);
-    /// `shared_state.release_input_highlighting(holder)`.
+    /// `release_input_highlighting(holder)`.
     fn release_highlight(&self, holder: &str);
-    /// `shared_state.suspend_input_highlighting()`.
+    /// `suspend_input_highlighting()`.
     fn suspend_highlight(&self) -> bool;
     /// `device_disable.devices_switching()`.
     fn devices_switching(&self) -> bool;
@@ -128,7 +128,7 @@ pub trait RunPort: Send + Sync {
 /// Program facts, folders and the shared files (the shell and the stores).
 pub trait ProgramPort: Send + Sync {
     /// What reading the Logical Device and OSC files at start-up warned of (logical, osc),
-    /// handed over once (`Backend.__init__`'s `_load_logical_device()`, `_load_osc_device()`).
+    /// handed over once (`Backend.the constructor's `_load_logical_device()`, `_load_osc_device()`).
     fn take_start_warnings(&self) -> (Vec<String>, Vec<String>) {
         (Vec::new(), Vec::new())
     }
@@ -213,7 +213,7 @@ pub fn config_json(value: &ConfigValue) -> Value {
 }
 
 /// The value `Configuration().set` stores for a JSON value the rules hand over, by the
-/// setting's type; `None` when it does not fit (Python's set raised).
+/// setting's type; `None` when it does not fit (the old program's set raised).
 pub fn config_value_of(data_type: PropertyType, value: &Value) -> Option<ConfigValue> {
     Some(match (data_type, value) {
         (PropertyType::Bool, Value::Bool(b)) => ConfigValue::Bool(*b),
@@ -256,7 +256,7 @@ pub fn resolved_text(path: &str) -> String {
     }
 }
 
-/// A `\\?\` path as Python shows it: `\\?\C:\x` is `C:\x`, `\\?\UNC\s\x` is `\\s\x`.
+/// A `\\?\` path as the old program shows it: `\\?\C:\x` is `C:\x`, `\\?\UNC\s\x` is `\\s\x`.
 fn without_verbatim(text: &str) -> String {
     if let Some(unc) = text.strip_prefix("\\\\?\\UNC\\") {
         format!("\\\\{unc}")
@@ -319,7 +319,7 @@ pub fn updated_recent_profiles(recent: &[Value], path: &str, limit: i64) -> Vec<
             out.push(entry.clone());
         }
     }
-    // A negative limit cuts from the end, as a Python slice does.
+    // A negative limit cuts from the end, as a slice does.
     let len = out.len() as i64;
     let keep = if limit < 0 {
         (len + limit).max(0)
@@ -384,14 +384,14 @@ impl RustBackendLink {
         }
     }
 
-    /// `_tell_load_warnings(self._notes(logical, osc))`.
+    /// `_tell_load_warnings(notes(logical, osc))`.
     fn tell_load_warnings(&self, logical: &[String], osc: &[String]) {
         for (title, text) in BackendRules::load_notes(logical, osc) {
             self.send(Notice::ShowNotification { title, text });
         }
     }
 
-    /// `_profile_change_handler`, then the Backend's own `profileChanged` (Python's relay was
+    /// `_profile_change_handler`, then the Backend's own `profileChanged` (the old program's relay was
     /// connected first, so it ran before QML's handlers).
     fn profile_changed(&self, object: &dyn BackendObject) {
         self.ports.program.profile_changed();
@@ -507,7 +507,7 @@ impl BackendLink for RustBackendLink {
             Restored::Done => {
                 let answer = object.call("activate_gremlin", &json!([false]));
                 if let Some(error) = answer.get("error") {
-                    // Python's slot raised here and answered nothing (read as False).
+                    // The old program's slot raised here and answered nothing (read as False).
                     self.report(&MainError::from_answer(
                         error["what"].as_str().unwrap_or_default(),
                         error["message"].as_str().unwrap_or_default(),
@@ -580,7 +580,7 @@ impl BackendLink for RustBackendLink {
     }
 }
 
-/// One call out of the rules (`gremlin/ui/backend_host.py`'s `BackendHost`, method by method).
+/// One call out of the rules (the old backend_host code's `BackendHost`, method by method).
 struct RustHost<'a> {
     link: &'a RustBackendLink,
     object: &'a dyn BackendObject,
@@ -755,7 +755,7 @@ impl BackendHost for RustHost<'_> {
         self.ports().program.persist_log(text);
     }
     fn log_system(&mut self, level: &str, text: &str) {
-        // "exception": an error; Python also printed the traceback (no Python traceback,
+        // "exception": an error; the old program also printed the traceback (no the old program traceback,
         // user 2026-12-12).
         match level {
             "debug" => log::debug!(target: "system", "{text}"),
@@ -870,7 +870,7 @@ pub struct Installed {
     subscriptions: Vec<gremlin_core::notices::SubscriptionId>,
 }
 
-/// `EventListener.device_change_event`, to everything Python connected to it, in Python's
+/// the device-change event, to everything the old program connected to it, in the old program's
 /// connection order: the UIState (02 S33), the device list, the device models, the Logical
 /// Device selector, then the Backend at `backend`'s `_device_change` (02 S32), given what
 /// changed ("Name was unplugged."). Main thread only (the app queues each device change here).
@@ -911,8 +911,8 @@ impl Drop for Installed {
 
 /// Makes the main window's `UIState` and `Backend` (owned by the QObject at `parent`, 0:
 /// none) over the Rust owners, installs the device models' facts, and connects the
-/// program-wide notices Python connected (`backend.py`'s constructor, `device_models.install`,
-/// `ui_state.py`, `input_identifier.py`), in Python's order. Main thread only. The caller sets
+/// program-wide notices the old program connected (the old backend code's constructor, `device_models.install`,
+/// The old ui_state code, the old input_identifier code), in the old program's order. Main thread only. The caller sets
 /// the context properties `backend` and `uiState` to the two addresses, then sends the start's
 /// `profileChanged` (`installed.call("profile_changed", &json!([]))`) once QML is loaded.
 #[cfg(feature = "qt_base")]
@@ -940,7 +940,7 @@ pub fn install(ports: MainPorts, parent: usize) -> Installed {
     let mut on = |topic: Topic, handler: gremlin_core::notices::Handler| {
         subscriptions.push(notices.subscribe(topic, Delivery::Auto, handler));
     };
-    // `ui_state.py`, `device_models.install`: profileChanged, in that order.
+    // The old ui_state code, `device_models.install`: profileChanged, in that order.
     on(
         Topic::ProfileChanged,
         Arc::new(|_| {
@@ -949,7 +949,7 @@ pub fn install(ports: MainPorts, parent: usize) -> Installed {
             crate::device_model::deliver(1, 0);
         }),
     );
-    // `input_identifier.py`, `device_models.install`: deviceNamesChanged.
+    // The old input_identifier code, `device_models.install`: deviceNamesChanged.
     on(
         Topic::DeviceNamesChanged,
         Arc::new(|_| {

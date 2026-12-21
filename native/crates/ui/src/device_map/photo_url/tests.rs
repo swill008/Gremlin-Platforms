@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: `testdata/photo_url_golden.json` was made by running the real
-//! `hardware_profile.py` photo functions (saved answers, kept by hand) over real files with fixed
+//! The old hardware_profile code photo functions (saved answers, kept by hand) over real files with fixed
 //! times, the real store's plane rules and two faked store questions.
 
 use std::cell::RefCell;

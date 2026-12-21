@@ -2,10 +2,10 @@
 
 //! An input's bindings (`InputItemModel`: delete, reorder) and one binding
 //! (`InputItemBindingModel`: its input type, Treat as, the virtual button, the warnings),
-//! from `gremlin/ui/profile.py`, over the open profile: a real input or a pane's draft copy
+//! from the old profile code, over the open profile: a real input or a pane's draft copy
 //! of one ([`ItemRef`]).
 //!
-//! A binding is found by its root action's id ([`BindingAt`]): Python held the
+//! A binding is found by its root action's id ([`BindingAt`]): the old program held the
 //! `InputItemBinding` object and made a new binding model when its root action was
 //! replaced (`_binding_model`), so the root is the binding's identity here too.
 //!
@@ -88,7 +88,7 @@ impl BindingAt {
     }
 }
 
-/// A text Python's `uuid.UUID(text)` reads (32 hex digits after dropping `urn:`, `uuid:`,
+/// A text the old program's `uuid.UUID(text)` reads (32 hex digits after dropping `urn:`, `uuid:`,
 /// braces and dashes), normalized; None when it raises `ValueError`.
 fn parse_uuid(text: &str) -> Option<String> {
     let t = text.replace("urn:", "").replace("uuid:", "");
@@ -107,7 +107,7 @@ pub struct InputItem {
     enumeration_index: i32,
 }
 
-/// A row move Python's `dropAction` makes: `source` goes to `fin`; `destination` is
+/// A row move the old program's `dropAction` makes: `source` goes to `fin`; `destination` is
 /// `beginMoveRows`' destination.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RowMove {
@@ -152,7 +152,7 @@ impl InputItem {
     }
 
     /// The row a binding would be removed from by `deleteActionSequnce` (None: refused while
-    /// the profile runs, or not a binding of this input: Python's `ValueError` is passed).
+    /// the profile runs, or not a binding of this input: the old program's `ValueError` is passed).
     pub fn delete_row(&self, port: &dyn ProfilePort, root: &str) -> Option<usize> {
         if edit_refused(port) {
             return None;
@@ -269,7 +269,7 @@ impl InputItem {
     }
 }
 
-/// One warning of a binding (`{"type": 1 | 2 | 3, "message": ...}`): Python's `UserFeedback`.
+/// One warning of a binding (`{"type": 1 | 2 | 3, "message": ...}`): the old program's `UserFeedback`.
 pub use gremlin_core::action_analysis::Feedback;
 
 /// `InputItemBindingModel`: one binding of an input.
@@ -280,7 +280,7 @@ pub struct ItemBinding {
     last_feedback_check: Option<Duration>,
 }
 
-/// The binding model's rate limit on warning refreshes (Python's 0.1 s).
+/// The binding model's rate limit on warning refreshes (the old program's 0.1 s).
 pub const FEEDBACK_INTERVAL: Duration = Duration::from_millis(100);
 
 impl ItemBinding {

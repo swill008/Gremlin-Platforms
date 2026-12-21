@@ -6,7 +6,7 @@
 use super::*;
 
 /// An Advanced curve: a private Response Curve (`ResponseCurveData`) the window edits.
-/// `id` is the data's own id; the fingerprint (Python's XML of the data) is its id, curve
+/// `id` is the data's own id; the fingerprint (the old program's XML of the data) is its id, curve
 /// type, deadzone and points, so two curves with the same id and content are the same.
 #[derive(Debug, Clone)]
 pub struct Advanced {
@@ -52,7 +52,7 @@ impl Advanced {
         })
     }
 
-    /// `response_value(data, x)`: the deadzone, then the curve (NaN where Python raises).
+    /// `response_value(data, x)`: the deadzone, then the curve (NaN where the old program raises).
     pub fn value(&self, x: f64) -> f64 {
         response_value(&self.deadzone, &self.curve, x)
     }
@@ -62,7 +62,7 @@ impl Advanced {
         try_response_value(&self.deadzone, &self.curve, x).ok_or(MathsError::SameX)
     }
 
-    /// What tells two curves apart (Python: the data's XML).
+    /// What tells two curves apart (the old program: the data's XML).
     pub fn fingerprint(&self) -> String {
         format!(
             "{}|{}|{:?}|{:?}|{}",
@@ -71,7 +71,7 @@ impl Advanced {
     }
 }
 
-/// The precision button as the rules know it: `id` tells two apart the way Python's object
+/// The precision button as the rules know it: `id` tells two apart the way the old program's object
 /// identity does, `ident` is `_Button.ident()` (kind, device, input or key code) and `name`
 /// its shown name.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,7 +81,7 @@ pub struct Button {
     pub name: String,
 }
 
-/// Signals the Python model emits, counted (`changed`, `liveChanged`, `historyChanged`).
+/// Signals the old model emits, counted (`changed`, `liveChanged`, `historyChanged`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Signals {
     pub changed: u32,
@@ -101,7 +101,7 @@ pub type ButtonTest = Box<dyn Fn(&str, Works) -> bool>;
 /// Asks the slot's editor for its kept curves (None without an editor).
 pub type KeptSource = Box<dyn Fn(Slot) -> Option<Kept>>;
 
-/// What the Advanced editors need after a call (Python's `_set_advanced` / `_drop_editor`).
+/// What the Advanced editors need after a call (the old program's `_set_advanced` / `_drop_editor`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum EditorEvent {
     /// A new editor on the slot's (new) Advanced curve.
@@ -112,9 +112,9 @@ pub enum EditorEvent {
     RestoreKept(Slot, Option<Kept>),
 }
 
-/// One thing the Python model did, in the order it did it: a trace line, a signal or an
+/// One thing the old model did, in the order it did it: a trace line, a signal or an
 /// editor change. The model replays these so a signal reaches its listeners at the same
-/// point in the call as Python's.
+/// point in the call as the old program's.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Ev {
     Trace(String),

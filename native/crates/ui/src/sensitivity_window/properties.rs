@@ -214,7 +214,7 @@ impl Rules {
         &self.pane_held
     }
 
-    /// `_problem` read live: `item` and `pane` ask the page only where Python did (Run off:
+    /// `_problem` read live: `item` and `pane` ask the page only where the old program did (Run off:
     /// the axis row; then the held panes).
     pub fn problem_live(
         &self,

@@ -3,7 +3,7 @@
 //! Options > This profile (04 S50-S54): the Startup Mode list (`StartupModeModel`), the
 //! macro delay (`ProfileSettingsModel`), the vJoy Behavior switches
 //! (`VJoyInputOrOutputModel`) and the vJoy Initial Values (`OutputVJoyListModel`, one
-//! `OutputVJoyInitialValuesModel` per output vJoy), from `gremlin/ui/profile.py`. The vJoy
+//! `OutputVJoyInitialValuesModel` per output vJoy), from the old profile code. The vJoy
 //! devices are the vJoy output module's (GL-253, 04 R13), through the port.
 
 use gremlin_core::notices::{Notice, Topic};
@@ -221,8 +221,8 @@ impl VjoyModes {
             return Ok(Vec::new());
         }
         with_open(port, |m| {
-            // Python assigns `vjoy_as_input[vid] = value` every time: a device set to output
-            // that wasn't listed takes its place in the order then (Python's dict did), an
+            // The old program assigns `vjoy_as_input[vid] = value` every time: a device set to output
+            // that wasn't listed takes its place in the order then (the old program's dict did), an
             // unchanged entry changes nothing.
             let entry = m
                 .settings()

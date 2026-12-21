@@ -3,8 +3,8 @@
 //! The four layout pages' questions to the open profile, Rust implementation (J2 wave 3,
 //! PG-P; 05 S142): [`RustLayoutProfile`] is [`ProfileAccess`] and [`LayoutHost`] for the
 //! Device Bindings (hardware), Keyboard, Logical Device and OSC pages, over the open profile
-//! ([`ProfileModel`], through [`LayoutWorld`]'s `OpenProfile`). Python:
-//! `gremlin.ui.rust_install._LayoutProfileBackend` (one call per question, named as the Rust
+//! ([`ProfileModel`], through [`LayoutWorld`]'s `OpenProfile`). The old program:
+//! The old layout profile backend (one call per question, named as the Rust
 //! side calls it), .
 //!
 //! What the pages need from the model is the model's own rules: an input by (device, type,
@@ -12,12 +12,12 @@
 //! (`ProfileModel::open_draft`, `commit`, `discard`), the kept copy for Undo
 //! (`input_snapshot_keeping_empty`, `put_input`) and the one removal rule (`release`). This
 //! file only maps the page's key and answers onto them, and adds `input_scan` (the one walk
-//! of an input's uses, `gremlin/ui/control_layout.py`).
+//! of an input's uses, the old control_layout code).
 //!
 //! A keyboard key's id is the page's `key_id` (scan code, extended flag in bit 16); the
 //! profile holds `extended << 8 | scan code`, so the id is converted at this edge. Scan codes
 //! are 8 bits in the profile file, so a key with a scan code over 255 reads back as its low
-//! byte (Python kept the wider number in memory until the next save).
+//! byte (the old program kept the wider number in memory until the next save).
 //!
 //! The pane's `InputItemModel` stays behind [`PaneModels`]; QML-PROFILE (fu21-qmlprof) ports
 //! that model and implements the port (its `make` gets the page model's `QObject*` address and
@@ -51,7 +51,7 @@ pub(crate) mod test_world;
 #[cfg(test)]
 mod tests;
 
-/// The pane's Python `InputItemModel` (`InputItemModel(draft.item, 0, model)`), made and
+/// The pane's `InputItemModel` (`InputItemModel(draft.item, 0, model)`), made and
 /// dropped by the program; the profile owner of the pane model is QML-PROFILE's port.
 pub trait PaneModels: Send + Sync {
     /// A pane model over the open draft; `page_model` is the page model's `QObject*` address.
@@ -123,7 +123,7 @@ fn to_page(key: &CoreKey) -> InputKey {
     }
 }
 
-/// Python's `repr` of the key tuple `_no_input` names, or `None`.
+/// The old program's `repr` of the key tuple `_no_input` names, or `None`.
 fn key_repr(key: Option<&InputKey>) -> String {
     match key {
         None => "None".to_owned(),
@@ -137,7 +137,7 @@ fn key_repr(key: Option<&InputKey>) -> String {
     }
 }
 
-/// A refused step made here: Python's `GremlinError` constructor logs it (`logging.getLogger("system")`,
+/// A refused step made here: the old program's `GremlinError` constructor logs it (`logging.getLogger("system")`,
 /// no traceback: the accepted difference of 2026-12-12) and `str(exc)` is `repr(value)`.
 fn gremlin_error(make: fn(String) -> PageError, text: &str) -> PageError {
     log::error!(target: "system", "{text}");
@@ -180,7 +180,7 @@ fn snapshot_json(snapshot: &InputSnapshot) -> Value {
     json!({"input": snapshot.input, "actions": snapshot.actions})
 }
 
-/// The kept copy as the page held it (`json.loads` of Python's `json.dumps`).
+/// The kept copy as the page held it (`json.loads` of the old program's `json.dumps`).
 fn snapshot_of(side: &Value) -> Res<InputSnapshot> {
     let text = |v: &Value| v.as_str().map(str::to_owned);
     let input = side
@@ -343,7 +343,7 @@ impl RustLayoutProfile {
         .unwrap_or_default()
     }
 
-    /// The leaves of the binding `index` of an input (`collect_leaves(root)`); the Python
+    /// The leaves of the binding `index` of an input (`collect_leaves(root)`); the old program
     /// call raised for an input or binding that is not there, which reads as no leaves here
     /// (logged).
     pub fn sequence_leaves(&self, real: &InputKey, index: usize) -> Vec<Leaf> {
@@ -578,7 +578,7 @@ impl ProfileAccess for RustLayoutProfile {
         });
         match done {
             None => Err(no_input(Some(real))),
-            // DraftOutdated leaves the draft open, as the Python model's did.
+            // DraftOutdated leaves the draft open, as the old model's did.
             Some(Err(raised)) => Err(raised),
             Some(Ok(index)) => {
                 *lock(&self.draft) = None;

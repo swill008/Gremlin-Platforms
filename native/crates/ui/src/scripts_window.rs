@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Options > Scripts, the model rules (04 S84-S89, S96; moved from `gremlin/ui/script.py`): the
+//! Options > Scripts, the model rules (04 S84-S89, S96; moved from the old script code): the
 //! list of the profile's scripts (`ScriptListModel`) and the settings of one script, one
 //! model per variable (`BoolVariableModel` ... `VirtualInputVariableModel`).
 //!
@@ -71,8 +71,8 @@ impl Kind {
     }
 }
 
-/// A variable's value as it crosses the backend (the Python types a model reads and writes).
-/// Numbers compare by value, as Python's `1 == 1.0`.
+/// A variable's value as it crosses the backend (the old types a model reads and writes).
+/// Numbers compare by value, as the old program's `1 == 1.0`.
 #[derive(Debug, Clone)]
 pub enum Val {
     Bool(bool),
@@ -170,7 +170,7 @@ pub enum Field {
     LoadError,
 }
 
-/// What the window needs from the Python scripts owner (`profile.ScriptManager`,
+/// What the window needs from the old scripts owner (`profile.ScriptManager`,
 /// `user_script`).
 pub trait ScriptsBackend: Send + Sync {
     // ---- the list (ScriptManager) ----
@@ -225,7 +225,7 @@ pub trait ScriptsBackend: Send + Sync {
     /// valid types and stores that control's permanent id; false (nothing written) for a
     /// type the variable doesn't take.
     fn ld_choose(&self, var: Handle, input_type: &str, input_id: i64) -> Res<bool>;
-    /// A new `InputIdentifier` (a Python QObject) for the Logical Device's control (type
+    /// A new `InputIdentifier` (a QObject) for the Logical Device's control (type
     /// name, number), a child of the QObject at address `parent`; its address.
     fn identifier_object(&self, parent: usize, input_type: &str, input_id: i64) -> Res<usize>;
     /// The (type name, number) of the `InputIdentifier` QObject at `address`.

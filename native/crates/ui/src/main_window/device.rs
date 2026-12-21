@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `gremlin/ui/device.py` as Qt-free rules (H25 part a; spec 01 S-main-window, 02 S10, S-input
+//! The old device code as Qt-free rules (H25 part a; spec 01 S-main-window, 02 S10, S-input
 //! labels): `InputIdentifier`, `DeviceListModel` and `Device` (the per-device input list and
-//! its identifier cache). Each method has the same name in snake case as the old Python method; the file and
+//! its identifier cache). Each method has the same name in snake case as the old method; the file and
 //! line of the old code is named where it is not obvious.
 //!
 //! No Qt. What the rules read from outside the file comes in through two small traits, so the
@@ -12,10 +12,10 @@
 //! - [`DeviceFacts`]: names, labels and hardware counts ([`InputIdentifier`], [`Device`]).
 //! - [`DeviceSource`]: the device lists ([`DeviceListRules`]).
 //!
-//! Signals and model resets the Python object emits come back in order from `take_emits`,
+//! Signals and model resets the old object emits come back in order from `take_emits`,
 //! so the Qt model can emit the same ones in the same order. Where the old model raised, the
 //! rules return a [`MainError`] with the signals sent up to that point still queued (a
-//! `beginResetModel` without its `endResetModel` is what Python does too).
+//! `beginResetModel` without its `endResetModel` is what the old program does too).
 
 use super::{py_index, MainError};
 use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
@@ -59,18 +59,18 @@ pub trait DeviceFacts {
 
 // ---- InputIdentifier --------------------------------------------------------------------
 
-/// The identifier of one input item (`device.py:51`). The Qt object holds one of these and
+/// The identifier of one input item (the old device code). The Qt object holds one of these and
 /// emits `changed` whenever `signal.deviceNamesChanged` fires (the label carries the device's
 /// shown name).
 #[derive(Debug, Clone, PartialEq)]
 pub struct InputIdentifier {
-    /// `str(uuid)`, lower case with dashes; `None` is Python's `None`.
+    /// `str(uuid)`, lower case with dashes; `None` is the old program's `None`.
     device_guid: Option<String>,
     input_type: Option<InputType>,
     input_id: Option<IdKey>,
 }
 
-/// Python's `uuid.UUID` text for a device id: lower case, dashes at 8-4-4-4-12.
+/// The old program's `uuid.UUID` text for a device id: lower case, dashes at 8-4-4-4-12.
 pub fn uuid_text(guid: &str) -> String {
     let key = guid_key(guid);
     if key.len() != 32 {
@@ -222,7 +222,7 @@ pub struct DeviceRow {
     pub vjoy_id: i64,
 }
 
-/// `gremlin.device_initialization`: the device lists and the shown name.
+/// `device_initialization`: the device lists and the shown name.
 pub trait DeviceSource {
     fn input_devices(&self) -> Result<Vec<DeviceRow>, MainError>;
     fn physical_devices(&self) -> Result<Vec<DeviceRow>, MainError>;
@@ -237,7 +237,7 @@ pub trait DeviceSource {
     }
 }
 
-/// A signal or reset the Python model sends, in order.
+/// A signal or reset the old model sends, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Emit {
     /// `beginResetModel()`.
@@ -267,7 +267,7 @@ pub enum Cell {
     Int(i64),
 }
 
-/// Python's `f"{value:04X}"`.
+/// The old program's `f"{value:04X}"`.
 fn hex4(value: i64) -> String {
     if value < 0 {
         format!("-{:03X}", value.unsigned_abs())
@@ -281,7 +281,7 @@ pub const LIST_ROLES: [&str; 10] = [
     "name", "axes", "buttons", "hats", "pid", "vid", "guid", "joy_id", "vjoy_id", "note",
 ];
 
-/// `DeviceListModel` (`device.py:152`).
+/// `DeviceListModel` (the old device code).
 pub struct DeviceListRules {
     selected_index: i64,
     devices: Vec<DeviceRow>,
@@ -292,7 +292,7 @@ pub struct DeviceListRules {
 
 impl DeviceListRules {
     /// The constructor: the input devices are read, then the "all" list (the constructor's
-    /// `_reload_devices`; the first read is dropped as in Python).
+    /// `_reload_devices`; the first read is dropped as in the old program).
     pub fn new(source: &dyn DeviceSource) -> Result<Self, MainError> {
         let mut model = Self {
             selected_index: -1,
@@ -354,7 +354,7 @@ impl DeviceListRules {
         match LIST_ROLES[(role - USER_ROLE - 1) as usize] {
             "name" => Ok(Cell::Text(source.shown_name(&device.guid)?)),
             "note" => {
-                // `self._notes[row] if row < len(self._notes) else ""`
+                // `notes[row] if row < len(notes) else ""`
                 if row < self.notes.len() as i64 {
                     let note = py_index(self.notes.len(), row).ok_or_else(MainError::no_row)?;
                     Ok(Cell::Text(self.notes[note].clone()))
@@ -420,7 +420,7 @@ impl DeviceListRules {
     }
 
     /// `selectedIndex` setter: no signal is sent (`selectedIndexChanged` is declared but
-    /// never emitted in Python).
+    /// never emitted in the old program).
     pub fn set_selected_index(&mut self, index: i64) {
         if 0 <= index && index < self.devices.len() as i64 && index != self.selected_index {
             self.selected_index = index;
@@ -436,7 +436,7 @@ pub const DEVICE_ROLE_DESCRIPTION: i32 = USER_ROLE + 5;
 
 /// What `Device` reads from the profile and the device database.
 pub trait DeviceInputFacts: DeviceFacts {
-    /// `references.input_label(type, id, mapping=self._device_mapping)`.
+    /// `references.input_label(type, id, mapping=device_mapping)`.
     fn mapped_input_label(
         &self,
         input_type: InputType,
@@ -454,7 +454,7 @@ pub trait DeviceInputFacts: DeviceFacts {
     ) -> Result<Option<String>, MainError>;
 }
 
-/// `Device` (`device.py:296`): the inputs of one device as a list.
+/// `Device` (the old device code): the inputs of one device as a list.
 pub struct DeviceRules {
     device: Option<(String, DeviceInfo)>,
     mode: String,
@@ -695,7 +695,7 @@ impl DeviceRules {
 
 // ---- the signals each model listens to (the constructors' `connect` calls) ---------------
 
-/// What `DeviceListModel` is connected to: `EventListener().device_change_event`,
+/// What `DeviceListModel` is connected to: the device-change event,
 /// `signal.profileChanged` (both `update_model`) and `signal.deviceNamesChanged`
 /// (`_names_changed`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -773,7 +773,7 @@ pub trait LogicalFacts {
 /// `LogicalDeviceSelectorModel.roles`: label, id, type (`USER_ROLE` + 1..=3).
 pub const LOGICAL_ROLES: [&str; 3] = ["label", "id", "type"];
 
-/// `InputType.to_string`: the type text of the Python enum.
+/// `InputType.to_string`: the type text of the old enum.
 fn type_text(t: InputType) -> &'static str {
     t.name()
 }
@@ -817,7 +817,7 @@ pub enum SelectorCell {
     Int(i64),
 }
 
-/// `LogicalDeviceSelectorModel` (`device.py:470`).
+/// `LogicalDeviceSelectorModel` (the old device code).
 pub struct LogicalSelectorRules {
     valid_types: Vec<InputType>,
     current_index: i64,
@@ -894,7 +894,7 @@ impl LogicalSelectorRules {
     }
 
     /// Whether `validTypes = valid_types` changes the filter (and so resets the list); a type
-    /// that does not exist raises first, before anything is reset, as in Python.
+    /// that does not exist raises first, before anything is reset, as in the old program.
     pub fn types_change(&self, valid_types: &[String]) -> Result<bool, MainError> {
         let mut list = Vec::new();
         for entry in valid_types {
@@ -1007,12 +1007,12 @@ pub struct AxisEvent {
 pub enum SeriesUpdate {
     /// `series.replace(points)`: (x, y) pairs.
     Replace(Vec<(f64, f64)>),
-    /// The time series was empty while old points were dropped: Python logs this text
+    /// The time series was empty while old points were dropped: the old program logs this text
     /// as a warning on the system log and leaves the series alone.
     Warning(String),
 }
 
-/// `DeviceAxisSeries` (`device.py:579`): the last seconds of each axis of one device.
+/// `DeviceAxisSeries` (the old device code): the last seconds of each axis of one device.
 pub struct AxisSeriesRules {
     device: Option<(String, DeviceInfo)>,
     device_uuid: Option<String>,
@@ -1148,7 +1148,7 @@ impl AxisSeriesRules {
         }
     }
 
-    /// `axisCount` getter; raises on no device as Python does.
+    /// `axisCount` getter; raises on no device as the old program does.
     pub fn axis_count(&self) -> Result<i64, MainError> {
         match &self.device {
             Some((_, info)) => Ok(info.axis_count),
@@ -1163,7 +1163,7 @@ impl AxisSeriesRules {
     }
 
     /// `updateSeries(series, identifier)` (slot) with `now = clock.monotonic()` read after the
-    /// short-list check, as Python does (pass the clock as a closure).
+    /// short-list check, as the old program does (pass the clock as a closure).
     pub fn update_series(
         &mut self,
         identifier: i64,

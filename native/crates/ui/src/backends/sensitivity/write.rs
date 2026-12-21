@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Sensitivity window's Save and Remove (05 S156, S159; piece C of
-//! `claude/plans/rust-port-sensitivity-backend.md`; Python
+//! `claude/plans/rust-port-sensitivity-backend.md`; the old program
 //! `_SensitivityBackend.c_save_write`, `c_remove_write`, `_write`, `_new_piece`, `_ours`).
 //!
 //! Each axis is one Undo step on the Device Bindings page (S127): the write sets the page's
@@ -12,7 +12,7 @@
 //! and Precision, and, with a Precision button, a Condition holding them (TRUE = Precision,
 //! FALSE = Normal). The same new actions go to every ticked axis. The edit asks the page
 //! nothing: what it needs of the page (device, mode, the items) is read first and held, as
-//! Python's `rec.held` did, because the page's step is running while the edit runs.
+//! The old program's `rec.held` did, because the page's step is running while the edit runs.
 //!
 //! The functions are free functions over [`WriteEnv`] so the backend struct (piece B) plugs
 //! them in: `save_write` and `remove_write` are the calls of the same names.
@@ -207,7 +207,7 @@ fn create(
     Ok(id)
 }
 
-/// `change(real, binding, others)` of Python's `_write`: rebuilds the binding's root children
+/// `change(real, binding, others)` of the old program's `_write`: rebuilds the binding's root children
 /// (the root is empty); `others` are the actions that were on it besides the window's pieces.
 type Change = dyn Fn(&mut ProfileModel, &InputKey, &str, &[String]) -> Res<()>;
 
@@ -334,7 +334,7 @@ fn write(
     let guid = env.page.device_uuid();
     let mode = env.page.mode();
     let real = InputKey::new(&guid, item.kind, item.id, &mode);
-    // `get_input_item(..., create_if_missing=True)`: before the step, as in Python.
+    // `get_input_item(..., create_if_missing=True)`: before the step, as in the old program.
     let mut open = false;
     env.world.with(&mut |model| {
         if let Some(model) = model {
@@ -367,7 +367,7 @@ fn write(
     done
 }
 
-/// The page's item, or the error Python gave for a missing one.
+/// The page's item, or the error the old program gave for a missing one.
 fn item_of(env: &WriteEnv<'_>, key: &str) -> Result<PageItem, EditorError> {
     env.page.item_info(key).ok_or_else(|| {
         EditorError::NoSuchPart("'NoneType' object has no attribute 'choice_label'".into())
@@ -533,7 +533,7 @@ fn condition_of(
 }
 
 /// `remove_write(key, label)`: takes the window's pieces off the axis, keeps the rest (S159).
-/// Without a label it is Python's own: asked of the page's item.
+/// Without a label it is the old program's own: asked of the page's item.
 pub fn remove_write(
     env: &WriteEnv<'_>,
     key: &str,

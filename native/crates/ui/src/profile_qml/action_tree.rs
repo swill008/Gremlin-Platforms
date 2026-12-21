@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The binding model's action tree (`InputItemBindingModel` in `gremlin/ui/profile.py`:
+//! The binding model's action tree (`InputItemBindingModel` in the old profile code:
 //! `_create_action_models`, `sync_data`, `move_action`, `can_move_action`,
 //! `remove_action`, `get_child_actions`, `is_last_action_in_container`) over the open
 //! profile, through the port. The tree itself is `gremlin_core::action_tree`; this adds
 //! the edit lock (`_edit_refused`), the profile lock and the binding's `rootActionChanged`.
 //!
-//! As Python, the tree is kept between edits and built again only by `sync_data` and by
+//! As the old program, the tree is kept between edits and built again only by `sync_data` and by
 //! the edits that do (an outside change of the profile is seen at the next one).
 
 use gremlin_core::action_tree::{self, ActionTree, Insertion};
@@ -91,7 +91,7 @@ impl BindingTree {
 
     /// `remove_action(index)`: the action leaves its container and, unless used elsewhere,
     /// the library; the tree built again, `rootActionChanged`. The root can't be removed
-    /// (Python's "No action with sequence index None exists").
+    /// (the old program's "No action with sequence index None exists").
     pub fn remove_action(
         &mut self,
         port: &dyn ProfilePort,
@@ -110,7 +110,7 @@ impl BindingTree {
 
     /// `data.insert_action(child, selector)` on the action at `sidx` (an editor's
     /// `appendAction`, after `library.create`): at the end of the container. The tree is not
-    /// built again here (Python's `sync_data` follows).
+    /// built again here (the old program's `sync_data` follows).
     pub fn insert_action(
         &self,
         port: &dyn ProfilePort,
@@ -118,7 +118,7 @@ impl BindingTree {
         child: &str,
         selector: &str,
     ) -> Result<(), SlotError> {
-        // Python's `append_action` was one of the six `_edit_refused` places.
+        // The old program's `append_action` was one of the six `_edit_refused` places.
         if edit_refused(port) {
             return Ok(());
         }
@@ -135,7 +135,7 @@ impl BindingTree {
         self.tree.child_actions(sidx, container)
     }
 
-    /// `is_last_action_in_container(index)`; the root raises `AttributeError` in Python.
+    /// `is_last_action_in_container(index)`; the root raises `AttributeError` in the old program.
     pub fn is_last_in_container(&self, sidx: usize) -> Result<bool, SlotError> {
         self.tree
             .is_last_in_container(sidx)

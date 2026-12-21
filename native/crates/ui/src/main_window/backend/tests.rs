@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against saved answers of the old Python `Backend` methods (golden.json, saved answers, kept by hand; first recorded over a stand-in `self`): the op list and each op's environment are
+//! The rules against saved answers of the old `Backend` methods (golden.json, saved answers, kept by hand; first recorded over a stand-in `self`): the op list and each op's environment are
 //! in the file; the test replays them against a host that logs the same call texts, and
 //! compares the whole log (every call out, in order), the result or the exception, and the
 //! Backend's state after each op.
@@ -17,7 +17,7 @@ fn golden() -> Value {
 
 const STICK: &str = "11111111-2222-3333-4444-555555555555";
 
-/// Python's `json.dumps` (", " and ": " separators).
+/// The old program's `json.dumps` (", " and ": " separators).
 fn py_json(value: &Value) -> String {
     match value {
         Value::Array(items) => {
@@ -733,7 +733,7 @@ fn texts(v: &Value) -> Vec<String> {
         .collect()
 }
 
-// ---- the contract the golden run cannot show (the Python host's fake ignores the event) ----
+// ---- the contract the golden run cannot show (the old host's fake ignores the event) ----
 
 fn plain_host() -> Host {
     Host {
@@ -1000,7 +1000,7 @@ fn a_failed_profile_save_names_the_file_and_says_why() {
 }
 
 /// Question 22 a: a refused write (Windows' own "[WinError 5] Access is denied") reads in
-/// plain words, never Python's form. Fails on the old code: it said the exact text.
+/// plain words, never the old program's form. Fails on the old code: it said the exact text.
 #[test]
 fn a_refused_profile_save_says_it_in_plain_words() {
     let rules = BackendRules::new();
