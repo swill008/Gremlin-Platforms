@@ -37,7 +37,7 @@ use gremlin_core::profile_xml::Input;
 use gremlin_core::py_repr::str_repr;
 use gremlin_core::references::Target;
 use gremlin_core::sync::lock;
-use gremlin_core::usages::{item_usages_alone, Ref, UsageFacts};
+use gremlin_core::usages::{item_usages_for, Ref, UsageFacts};
 use serde_json::{json, Value};
 
 use crate::binding_pages::control_layout::{
@@ -218,11 +218,20 @@ fn output_device(found: &Ref) -> String {
     }
 }
 
-/// `input_scan(real)`: one walk over an input's uses.
+/// `input_scan(real)`: one walk over an input's uses, each question asked of the program once
+/// for it (`item_usages_for`).
 fn input_scan(facts: &dyn UsageFacts, model: &ProfileModel, item: &Input) -> InputScan {
+    let found = gremlin_core::trace_response::timed("list.bindings_rows", || {
+        item_usages_for(model.document(), facts, &[item])
+    });
+    scan_of(found.into_iter().flatten())
+}
+
+/// What an input's uses say of it (`input_scan`).
+fn scan_of(uses: impl Iterator<Item = Ref>) -> InputScan {
     let mut scan = InputScan::default();
     let mut texts: BTreeMap<usize, Vec<String>> = BTreeMap::new();
-    for found in item_usages_alone(model.document(), facts, item) {
+    for found in uses {
         if matches!(&found.target, Target::Action(tag) if tag == "condition") {
             scan.condition = true;
         }

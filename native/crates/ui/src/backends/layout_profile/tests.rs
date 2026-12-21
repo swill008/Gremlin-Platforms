@@ -17,6 +17,7 @@ use super::*;
 use crate::binding_pages::control_layout::PageError;
 use gremlin_core::profile_model::DraftId;
 
+mod scan_count;
 mod walk;
 
 const GOLDEN: &str = include_str!("testdata/expected.json");

@@ -20,7 +20,7 @@ use gremlin_core::notices::{Delivery, Notice, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::pairing::guid_text;
 use gremlin_core::profile_xml::{Input, Profile};
 use gremlin_core::references::{IdKey, Target};
-use gremlin_core::usages::{input_id_of, item_usages_alone, iter_usages, UsageFacts};
+use gremlin_core::usages::{input_id_of, item_usages_for, iter_usages, Ref, UsageFacts};
 
 use crate::xbox_device_window::{BoundRef, Device, DriverStatus, InputKind, Item, XboxBackend};
 
@@ -120,7 +120,7 @@ impl RustXboxBackend {
     }
 
     /// "Button 1", or "Button 1 — Name" for a named Logical Device input.
-    fn input_text(&self, guid: &str, item: &Input) -> String {
+    fn input_text(&self, label: &str, item: &Input) -> String {
         let id = input_id_of(item);
         // `int(item.input_id)`: a key's id is a tuple and a text id may not be a number.
         let number = match &id {
@@ -131,7 +131,7 @@ impl RustXboxBackend {
         let Some(number) = number else {
             return id_text(&id);
         };
-        if self.world.device_label(guid) == "Logical Device" {
+        if label == "Logical Device" {
             if let Some(label) = self.world.logical_label(&item.input_type, number) {
                 return label;
             }
@@ -184,6 +184,76 @@ impl RustXboxBackend {
         out
     }
 
+    /// The page's devices, one pass: the uses of every input are worked out together with one
+    /// answer from the program per question (`item_usages_for`), and a device's label is read
+    /// once for the device, not once per input.
+    fn build_devices(&self) -> Vec<Device> {
+        let facts = self.world.facts();
+        let mut out = Vec::new();
+        self.world.with_profile(&mut |profile| {
+            out.clear();
+            let Some(profile) = profile else {
+                return;
+            };
+            let all: Vec<&Input> = profile.inputs.iter().collect();
+            let uses = gremlin_core::trace_response::timed("map.usages_batch", || {
+                item_usages_for(profile, facts.as_ref(), &all)
+            });
+            let found: Vec<(&Input, Vec<Ref>)> = all.iter().copied().zip(uses).collect();
+            let mut order: Vec<&str> = Vec::new();
+            for item in &profile.inputs {
+                if !order.contains(&item.device_id.as_str()) {
+                    order.push(&item.device_id);
+                }
+            }
+            for device in order {
+                let guid = guid_text(device).unwrap_or_else(|| device.to_owned());
+                // The label is read when the device has a row to show, once.
+                let mut label: Option<String> = None;
+                let mut rows = Vec::new();
+                for (item, refs) in found.iter().filter(|(i, _)| i.device_id == device) {
+                    let maps: Vec<(i64, String)> = refs
+                        .iter()
+                        .filter(|r| {
+                            matches!(r.target, Target::Xbox(..))
+                                && r.usage.role == "sends-output"
+                                && r.usage.own
+                                && r.usage.action_tag == "map-to-xbox"
+                        })
+                        .filter_map(|r| match &r.target {
+                            Target::Xbox(pad, control) => Some((*pad, control.clone())),
+                            _ => None,
+                        })
+                        .collect();
+                    if maps.is_empty() {
+                        continue;
+                    }
+                    rows.push(Item {
+                        kind: kind_of(&item.input_type),
+                        id: match input_id_of(item) {
+                            IdKey::Num(n) => Some(n),
+                            _ => None,
+                        },
+                        text: self.input_text(
+                            label.get_or_insert_with(|| self.world.device_label(&guid)),
+                            item,
+                        ),
+                        maps,
+                    });
+                }
+                // A row was made, so the label was read.
+                if let Some(name) = label {
+                    out.push(Device {
+                        guid,
+                        name,
+                        items: rows,
+                    });
+                }
+            }
+        });
+        out
+    }
+
     /// The page hears these notices: each tells the models what changed (`kind`: "bindings",
     /// "names", "logical", "pads"). The handlers run where the hub delivers (the main thread,
     /// as the signal slots did).
@@ -214,60 +284,7 @@ impl RustXboxBackend {
 
 impl XboxBackend for RustXboxBackend {
     fn devices(&self) -> Vec<Device> {
-        let facts = self.world.facts();
-        let mut out = Vec::new();
-        self.world.with_profile(&mut |profile| {
-            out.clear();
-            let Some(profile) = profile else {
-                return;
-            };
-            let mut order: Vec<&str> = Vec::new();
-            for item in &profile.inputs {
-                if !order.contains(&item.device_id.as_str()) {
-                    order.push(&item.device_id);
-                }
-            }
-            for device in order {
-                let guid = guid_text(device).unwrap_or_else(|| device.to_owned());
-                let mut rows = Vec::new();
-                for item in profile.inputs.iter().filter(|i| i.device_id == device) {
-                    let maps: Vec<(i64, String)> = item_usages_alone(profile, facts.as_ref(), item)
-                        .into_iter()
-                        .filter(|r| {
-                            matches!(r.target, Target::Xbox(..))
-                                && r.usage.role == "sends-output"
-                                && r.usage.own
-                                && r.usage.action_tag == "map-to-xbox"
-                        })
-                        .filter_map(|r| match r.target {
-                            Target::Xbox(pad, control) => Some((pad, control)),
-                            _ => None,
-                        })
-                        .collect();
-                    if maps.is_empty() {
-                        continue;
-                    }
-                    rows.push(Item {
-                        kind: kind_of(&item.input_type),
-                        id: match input_id_of(item) {
-                            IdKey::Num(n) => Some(n),
-                            _ => None,
-                        },
-                        text: self.input_text(&guid, item),
-                        maps,
-                    });
-                }
-                if !rows.is_empty() {
-                    let name = self.world.device_label(&guid);
-                    out.push(Device {
-                        guid,
-                        name,
-                        items: rows,
-                    });
-                }
-            }
-        });
-        out
+        gremlin_core::trace_response::timed("list.xbox_page", || self.build_devices())
     }
 
     fn bound(&self) -> Vec<BoundRef> {
@@ -341,5 +358,7 @@ pub fn install(backend: Arc<RustXboxBackend>) {
     crate::xbox_device_window::set_backend(backend);
 }
 
+#[cfg(test)]
+mod count_tests;
 #[cfg(test)]
 mod tests;

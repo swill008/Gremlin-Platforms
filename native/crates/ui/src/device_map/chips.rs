@@ -48,6 +48,19 @@ pub struct ItemView {
 pub trait Pairing {
     /// `pairing.items_for_guid(guid)`.
     fn items_for_guid(&self, guid: &str) -> Vec<ItemView>;
+    /// The device's inputs with their kind and id and no uses (`refs` empty): what the chips
+    /// and the pool read, which never look at what an input sends. The program's override
+    /// skips the usage walk; the default keeps `items_for_guid`.
+    fn inputs_for_guid(&self, guid: &str) -> Vec<ItemView> {
+        self.items_for_guid(guid)
+    }
+    /// `items_for_guid` narrowed to one kind, for the model that shows only that kind: the
+    /// program's override works out the uses of that kind's inputs alone.
+    fn items_of_kind(&self, guid: &str, kind: ItemKind) -> Vec<ItemView> {
+        let mut items = self.items_for_guid(guid);
+        items.retain(|item| item.kind == kind);
+        items
+    }
     /// `pairing._vjoy_guid(vjoy_id)`.
     fn vjoy_guid(&self, vjoy_id: i64) -> String;
     /// `pairing.device_name(guid)`.
@@ -182,10 +195,7 @@ pub fn mapped_rows(
 ) -> Result<Vec<MappedRow>, ChipsError> {
     let mut rows: Vec<MappedRow> = Vec::new();
     let mut seen: BTreeSet<i64> = BTreeSet::new();
-    for item in p.items_for_guid(guid) {
-        if item.kind != kind {
-            continue;
-        }
+    for item in p.items_of_kind(guid, kind) {
         let Some(identifier) = item.input_id else {
             continue;
         };
@@ -284,7 +294,7 @@ pub fn chips_for_guid(
         _ => json!({}),
     };
     let reported = p.reported_ids(text);
-    let items = p.items_for_guid(text);
+    let items = p.inputs_for_guid(text);
     let stored = profile_input_ids(&items);
     let wide = |ids: Vec<i64>| -> Vec<i128> { ids.into_iter().map(i128::from).collect() };
     let groups = [
