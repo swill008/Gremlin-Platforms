@@ -15,6 +15,7 @@ import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
+import "window_actions.js" as WindowActions
 
 ApplicationWindow {
     id: _mapper
@@ -136,8 +137,8 @@ ApplicationWindow {
         ])
     }
     Component.onCompleted: _declare()
-    Component.onDestruction: Menus.Commands.closeWindow(_actions)
-    onClosing: Menus.Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
+    onClosing: _actions = WindowActions.closeWindow(_actions)
 
     Shortcut { sequence: "Esc"; enabled: !_mapper._question; onActivated: {} }
     Shortcut { sequence: "Return"; enabled: !_mapper._question; onActivated: {} }

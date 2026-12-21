@@ -3,9 +3,9 @@
 
 // Elite window: the commands list (column layout, building the rows from the groups, Find, Not bound, folding groups, the Keyboard and Controller cells).
 // Part of Main.qml (_rowsCode); names it uses are the window's, found through the window's context.
+// Used by: CommandActions, CommandList, ConflictsLogic, MapPanel, ReadAndReload, ReplyHandler, TabRow, WindowActions.
 
 import QtQuick
-import Gremlin.Menus
 import Gremlin.Style
 
 QtObject {
@@ -31,7 +31,7 @@ QtObject {
 
     // The number after a tab's name: its commands, or those with nothing bound while the
     // Not bound box is ticked.
-    function _tabCount(id) {
+    function tabCount(id) {
         var n = _notBound ? _unboundCounts[id] : _areaCounts[id]
         return n ? "  " + n : ""
     }
@@ -49,7 +49,7 @@ QtObject {
     }
 
     // The command row with this shown name (or id), matched without case; null when none.
-    function _cmdByRow(row) {
+    function cmdByRow(row) {
         var key = String(row || "").toLowerCase()
         var rows = _cmdRows()
         for (var i = 0; i < rows.length; i++)
@@ -58,19 +58,19 @@ QtObject {
         return null
     }
 
-    function _cmdNames() {
+    function cmdNames() {
         return _cmdRows().map(function (r) { return r.cmd.name })
     }
 
-    function _groupNames() {
+    function groupNames() {
         return (_lists[area] || []).map(function (g) { return g.name })
     }
 
-    function _tabNames() {
+    function tabNames() {
         return _tabModel.map(function (t) { return t.name })
     }
 
-    function _linkedIds() {
+    function linkedIds() {
         var s = ({})
         for (var i = 0; i < _linked.length; i++)
             if (_linked[i].link && _linked[i].link.command)
@@ -97,7 +97,7 @@ QtObject {
     }
 
     // Nothing bound in Elite (an imported command: nothing in their file).
-    function _isUnbound(c) {
+    function isUnbound(c) {
         if (c.acceptedUnbound) return false
         if (typeof c.theirs === "boolean") return !c.theirs
         var k = c.keyboard ? (c.keyboard.items || []).length : 0
@@ -109,16 +109,16 @@ QtObject {
     // Never rebuild inside a list delegate's own handler: clearing the model deletes the clicked
     // heading or row while its onClicked still runs (Qt aborts). Every caller goes through this
     // one deferred, coalesced call.
-    function rebuild() { Qt.callLater(_doRebuild) }
+    function rebuild() { Qt.callLater(doRebuild) }
 
-    function _doRebuild() {
+    function doRebuild() {
         // A fold, Find or reload in the same area keeps the list where it was (M17); another
         // area starts at the top.
         var keepY = _rebuiltArea === area ? _commandList.list.contentY : -1
         _rebuiltArea = area
         var groups = _lists[area] || []
         var q = _commandList.find.text.trim().toLowerCase()
-        var linked = _linkedIds()
+        var linked = linkedIds()
         var changed = _changedIds()
         var info = ({})
         var shown = []
@@ -134,7 +134,7 @@ QtObject {
                 var c = g.commands[ci]
                 if (linked[c.id]) mapped += 1
                 if (changed[c.id]) toDo += 1
-                var none = _isUnbound(c)
+                var none = isUnbound(c)
                 if (none) unbound += 1
                 if (_matches(c, g.name, q) && (!_notBound || none))
                     cmds.push(c)
@@ -181,7 +181,7 @@ QtObject {
             }
         }
         if (_pendingGoto) {
-            _conflictsCode._finishGoto()
+            _conflictsCode.finishGoto()
         } else if (keepY >= 0) {
             _commandList.list.forceLayout()
             var maxY = _commandList.list.originY + Math.max(0, _commandList.list.contentHeight - _commandList.list.height)

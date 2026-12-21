@@ -5,7 +5,7 @@
 // the Device Mapping Editor asks before it, and the last step quits
 // (Main.qml keeps quitGremlin, guardUnsavedChanges and the window's
 // onClosing, which start it).
-// Part of Main.qml (_mainQuit); the names it uses are the window's.
+// Part of Main.qml (_mainQuit); names it uses are the window's, found through the window's context.
 
 import QtQuick
 import "helpers.js" as Helpers

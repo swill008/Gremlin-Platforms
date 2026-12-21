@@ -14,6 +14,7 @@ import Gremlin.UI
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -461,7 +462,7 @@ ApplicationWindow {
               run: function() { _win.undoImport() } }
         ])
     }
-    Component.onDestruction: Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
     function rowLabel(row) {
         // The "label" role (ui driver_input_window.rs, DriverInputModel roles).

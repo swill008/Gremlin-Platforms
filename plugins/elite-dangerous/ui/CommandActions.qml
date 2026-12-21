@@ -3,10 +3,9 @@
 
 // Elite window: what a picked command does (pick, Map to Control, the preview, Rebind in Elite, In Use choices, Undo, Update, pressing a control, the right-click menus).
 // Part of Main.qml (_cmdCode); names it uses are the window's, found through the window's context.
+// Used by: ConflictsLogic, FilesLogic, InUseBox, Main, MapPanel, ReplyHandler, WindowActions.
 
 import QtQuick
-import Gremlin.Menus
-import Gremlin.Style
 
 QtObject {
     function pick(json, group) {
@@ -20,7 +19,7 @@ QtObject {
     }
 
     // ---- Controls and previews -------------------------------------------------------------
-    function _controlText(c) {
+    function controlText(c) {
         if (!c) return ""
         var kind = c.kind === "axis" ? qsTr("Axis") : c.kind === "hat" ? qsTr("Hat") : qsTr("Button")
         var text = c.isVjoy ? "vJoy " + c.vjoyId : (c.deviceName || "")
@@ -43,7 +42,7 @@ QtObject {
         _pressFor = ""
     }
 
-    function _pressed(c) {
+    function pressed(c) {
         var purpose = _pressFor
         _pressFor = ""
         _pressPopup.done()
@@ -52,16 +51,16 @@ QtObject {
             refreshPreview()
         } else if (purpose === "rebind") {
             _rebindControl = c
-            ask("in_use", _kbCode._kbArgs({ control: c, area: _rebindCmd ? (_rebindCmd.area || area) : area,
+            ask("in_use", _kbCode.kbArgs({ control: c, area: _rebindCmd ? (_rebindCmd.area || area) : area,
                                     command: _rebindCmd ? _rebindCmd.id : "" }), "inuse", "rebind")
         } else if (purpose.indexOf("order:") === 0) {
-            _check = _hwCode._checkReply(parseInt(purpose.substring(6)), c)
+            _check = _hwCode.checkReply(parseInt(purpose.substring(6)), c)
         }
     }
 
     // ---- Rebind in Elite -------------------------------------------------------------------
     function startRebind(cmd) {
-        var it = _kbCode._kbItem()
+        var it = _kbCode.kbItem()
         if (it && !it.active) {
             _error = qsTr("Rebind changes the keybinds that are active in Elite. Make these active first.")
             return
@@ -71,21 +70,21 @@ QtObject {
         startPress("rebind")
     }
 
-    function _doRebind() {
+    function doRebind() {
         if (!_rebindCmd || !_rebindControl) return
         var slot = (_rebindCmd.axis || _rebindCmd.kind === "axis") ? "binding" : "primary"
         ask("rebind_plan", { command: _rebindCmd.id, slot: slot, control: _rebindControl }, "rebindplan")
     }
 
     // After one command's rebind: the other half of an In Use choice goes on.
-    function _continueAfterRebind() {
+    function continueAfterRebind() {
         var next = _afterRebind
         _afterRebind = ""
         if (next === "pending" && _pendingRebind) {
             _rebindCmd = _pendingRebind.cmd
             _rebindControl = _pendingRebind.control
             _pendingRebind = null
-            _doRebind()
+            doRebind()
         } else if (next === "map") {
             refreshPreview()
         }
@@ -128,7 +127,7 @@ QtObject {
     }
 
     // The context menus' choices run the same actions as the buttons (menu key -> action id).
-    function _cmdAction(action, cmd, group) {
+    function cmdAction(action, cmd, group) {
         var ids = { "bind": "command.map", "find": "command.findUses", "goto": "command.goTo",
                     "accept-unbound": "unbound.accept",
                     "remove": "command.removeBinding", "copy-name": "command.copyName",
@@ -137,14 +136,14 @@ QtObject {
         else if (ids[action] && cmd) act(ids[action], { row: cmd.name })
     }
 
-    function _groupAction(action, group) {
+    function groupAction(action, group) {
         var ids = { "open-all": "groups.openAll", "close-all": "groups.closeAll",
                     "close-others": "group.closeOthers", "accept-unbound": "unbound.acceptGroup" }
         if (action === "close-others" || action === "accept-unbound") act(ids[action], { row: group })
         else act(ids[action])
     }
 
-    function _doCmdAction(action, cmd, group) {
+    function doCmdAction(action, cmd, group) {
         if (!cmd) return
         if (action === "bind") {
             pick(JSON.stringify(cmd), group)
@@ -171,7 +170,7 @@ QtObject {
         }
     }
 
-    function _doGroupAction(action, group) {
+    function doGroupAction(action, group) {
         if (action === "open-all") {
             _rowsCode.setAll(true)
         } else if (action === "close-all") {
@@ -197,7 +196,7 @@ QtObject {
             return
         }
         if (!_control) return
-        ask("make_binding", _kbCode._kbArgs({ area: area, command: _sel.id, input: _control }), "preview")
+        ask("make_binding", _kbCode.kbArgs({ area: area, command: _sel.id, input: _control }), "preview")
     }
 
     function _withChoices(req) {
@@ -219,7 +218,7 @@ QtObject {
             var acts = _request.actions || []
             for (var i = 0; i < acts.length; i++)
                 if (acts[i].type === "map-to-vjoy" || acts[i].type === "map-to-keyboard") {
-                    ask("in_use", _kbCode._kbArgs({ control: acts[i], area: area, command: _sel ? _sel.id : "" }),
+                    ask("in_use", _kbCode.kbArgs({ control: acts[i], area: area, command: _sel ? _sel.id : "" }),
                         "inuse", "map")
                     break
                 }
@@ -230,10 +229,10 @@ QtObject {
         _error = ""
         _note = ""
         if (!_sel || !_control) return
-        ask("make_binding", _kbCode._kbArgs({ area: area, command: _sel.id, input: _control }), "map")
+        ask("make_binding", _kbCode.kbArgs({ area: area, command: _sel.id, input: _control }), "map")
     }
 
-    function _doAdd(req) {
+    function doAdd(req) {
         var res
         try {
             res = JSON.parse(plugin.addBindings(JSON.stringify(_withChoices(req))))

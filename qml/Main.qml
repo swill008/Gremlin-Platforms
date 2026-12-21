@@ -21,7 +21,6 @@ import "helpers.js" as Helpers
 import "window_registry.js" as Registry
 import "main_commands.js" as MainCommands
 import "device_library_open.js" as DeviceLibraryOpen
-import "help_links.js" as HelpLinks
 import "control_menu.js" as ControlMenu
 import "action_bridge.js" as ActionBridge
 

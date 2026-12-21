@@ -3,10 +3,9 @@
 
 // Elite window: writing Elite's files (the plan, the host's answer, Undo) and the folder rows (open, Browse, revert).
 // Part of Main.qml (_filesCode); names it uses are the window's, found through the window's context.
+// Used by: CommandActions, FolderRows, HardwareLogic, Main, ReplyHandler, WindowActions.
 
 import QtQuick
-import Gremlin.Menus
-import Gremlin.Style
 
 QtObject {
     // Hands a file request to the host (off the window thread); `then(reply)` runs when
@@ -25,7 +24,7 @@ QtObject {
 
     // Writes the files of a plan (backup, patch, read back: the host does it, off the window
     // thread) and says so; `then(ok)` runs once the host has answered. One at a time.
-    function _applyPlan(plan, doneText, then) {
+    function applyPlan(plan, doneText, then) {
         if (_filesBusy) {
             _error = qsTr("Gremlin is still changing Elite's files. Try again in a moment.")
             return
@@ -67,23 +66,23 @@ QtObject {
         else _cmdCode.undo()
     }
 
-    function _openFolder(path) {
+    function openFolder(path) {
         var r = _j(plugin.openPath(path))
         if (r.ok === false) _error = r.text || qsTr("Gremlin could not open that folder.")
     }
 
-    function _folderPath(field, fallback) {
+    function folderPath(field, fallback) {
         return field.text.trim() || fallback || ""
     }
 
-    function _folderOpenPath(game) {
-        return game ? _folderPath(_folders.gameField, _settings.detectedGame)
-                    : _folderPath(_folders.folderField, _settings.bindingsFolder || _settings.standardFolder)
+    function folderOpenPath(game) {
+        return game ? folderPath(_folders.gameField, _settings.detectedGame)
+                    : folderPath(_folders.folderField, _settings.bindingsFolder || _settings.standardFolder)
     }
 
     // S54: Browse... opens the folder chooser at the folder in the box; the chosen folder fills the
     // box (Use This Folder applies it). A `path` fills the box without the chooser.
-    function _browseFolder(game, path) {
+    function browseFolder(game, path) {
         var field = game ? _folders.gameField : _folders.folderField
         if (path !== undefined && String(path).length) {
             field.text = String(path)
@@ -97,7 +96,7 @@ QtObject {
         pick.open()
     }
 
-    function _revertFolderFields() {
+    function revertFolderFields() {
         _folders.folderField.edited = false
         _folders.gameField.edited = false
         _folders.folderField.text = _settings.bindingsFolder || ""

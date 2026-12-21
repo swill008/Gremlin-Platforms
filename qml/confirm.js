@@ -102,16 +102,6 @@ function noteClosed(dialog) {
     _forget(dialog)
 }
 
-// The question open now in host's window ("" when none).
-function openTitle(host) {
-    var top = _top(_rootItem(host))
-    for (var i = _open.length - 1; i >= 0; --i) {
-        if (_top(_open[i].root) === top)
-            return _open[i].title
-    }
-    return ""
-}
-
 // The newest question still open that opened after mark ("" when none).
 function openSince(mark) {
     for (var i = _open.length - 1; i >= 0; --i) {

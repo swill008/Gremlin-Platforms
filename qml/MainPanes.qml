@@ -5,7 +5,7 @@
 // ones that ask before a leave, and the open panes that Run, a profile
 // change and the tools that change bindings close (Main.qml keeps
 // deviceBindingsPane() and _paneOf(), which other files call).
-// Part of Main.qml (_mainPanes); the names it uses are the window's.
+// Part of Main.qml (_mainPanes); names it uses are the window's, found through the window's context.
 
 import QtQuick
 

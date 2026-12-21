@@ -52,9 +52,9 @@ RowLayout {
         }
         textRole: "text"
         model: (win._kb.items || []).map(function (it) {
-            var n = _kbCode._kbNote(it)
-            return { text: _kbCode._kbTitle(it) + (n ? " " + n : ""),
-                     title: _kbCode._kbTitle(it), note: n }
+            var n = _kbCode.kbNote(it)
+            return { text: _kbCode.kbTitle(it) + (n ? " " + n : ""),
+                     title: _kbCode.kbTitle(it), note: n }
         })
         delegate: ItemDelegate {
             required property var modelData
@@ -102,7 +102,7 @@ RowLayout {
         }
         onActivated: function (i) {
             win._kbId = win._kb.items[i].id
-            _kbCode._switchKeybinds()
+            _kbCode.switchKeybinds()
         }
     }
     Button {
@@ -115,14 +115,14 @@ RowLayout {
         objectName: "eliteKeybindsPropertiesButton"
         actionId: "plugin.eliteDangerous.keybinds.properties"
         text: qsTr("Properties…")
-        enabled: !!_kbCode._kbItem()
+        enabled: !!_kbCode.kbItem()
         onClicked: win.act("keybinds.properties")
     }
     Button {
         objectName: "eliteMakeActive"
         actionId: "plugin.eliteDangerous.make.active"
         text: qsTr("Make Active")
-        enabled: !!_kbCode._kbItem() && !_kbCode._kbItem().active && !win._filesBusy
+        enabled: !!_kbCode.kbItem() && !_kbCode.kbItem().active && !win._filesBusy
         onClicked: win.act("make.active")
     }
     Button {

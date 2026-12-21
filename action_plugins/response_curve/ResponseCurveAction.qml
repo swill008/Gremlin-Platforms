@@ -28,7 +28,6 @@ Item {
 
     property ResponseCurveModel action
     property Deadzone deadzone: action.deadzone
-    property alias widgetSize : _vis.size
     readonly property int handleOffset: Style.dp(5)
     // When > 0 the grid square is this size, whatever the editor's width
     // (the Sensitivity window keeps its chart the same size in every mode).

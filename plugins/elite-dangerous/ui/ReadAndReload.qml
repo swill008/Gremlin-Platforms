@@ -3,19 +3,18 @@
 
 // Elite window: reading the keybinds and the lists again (settings, keybinds, areas, devices, modes), clearing what an earlier read left on show.
 // Part of Main.qml (_reload); names it uses are the window's, found through the window's context.
+// Used by: Banners, CommandActions, FilesLogic, HardwareLogic, KeybindsLogic, Main, MissingDevices, ReplyHandler, WindowActions.
 
 import QtQuick
-import Gremlin.Menus
-import Gremlin.Style
 
 QtObject {
-    function _loadDevices() {
+    function loadDevices() {
         var d = _j(plugin.devices())
         _devices = Array.isArray(d) ? d : (d.devices || [])
-        _loadFeeds()
+        loadFeeds()
     }
 
-    function _loadFeeds() {
+    function loadFeeds() {
         if (typeof plugin.vjoyFeeds !== "function") return
         var f = _parseOr(plugin.vjoyFeeds(), null)
         _feeds = (f && f.ok) ? f : null
@@ -27,40 +26,40 @@ QtObject {
         } catch (e) {
             _linked = []
         }
-        ask("changes", _kbCode._kbArgs({ linked: _linked }), "changes")
+        ask("changes", _kbCode.kbArgs({ linked: _linked }), "changes")
     }
 
     function loadArea() {
         if (_lists[area] === undefined)
-            ask("list_commands", _kbCode._kbArgs({ area: area }), "list", area)
+            ask("list_commands", _kbCode.kbArgs({ area: area }), "list", area)
         else
             _rowsCode.rebuild()
     }
 
     function reloadAll() {
-        _loadDevices()
-        _clearRead()
+        loadDevices()
+        clearRead()
         _readKnown = false
         _error = ""
         ask("settings", {}, "settings")
         ask("keybinds", {}, "keybinds")
-        ask("areas", _kbCode._kbArgs({}), "areas")
+        ask("areas", _kbCode.kbArgs({}), "areas")
         ask("vjoy_order", {}, "order")
         refreshLinks()
         loadArea()
         _loadModes()
-        _loadMyDevices()
+        loadMyDevices()
         _devicesText = plugin.devices()
-        _askExtras()
+        askExtras()
     }
 
     // The pieces that depend on the keybinds on show: hardware, missing devices, conflicts,
     // snapshots.
-    function _askExtras() {
-        ask("hardware", _kbCode._kbArgs({}), "hardware")
-        _askMissing()
-        ask("conflicts", _kbCode._kbArgs({}), "conflicts")
-        ask("accepted_unbound", _kbCode._kbArgs({}), "acceptedUnbound")
+    function askExtras() {
+        ask("hardware", _kbCode.kbArgs({}), "hardware")
+        askMissing()
+        ask("conflicts", _kbCode.kbArgs({}), "conflicts")
+        ask("accepted_unbound", _kbCode.kbArgs({}), "acceptedUnbound")
         ask("snapshots", {}, "snapshots")
     }
 
@@ -70,50 +69,50 @@ QtObject {
         if (sig) ask("dismiss_report", { signature: sig }, "dismissed")
     }
 
-    function _askMissing() {
-        ask("device_check", _kbCode._kbArgs({}), "missing")
+    function askMissing() {
+        ask("device_check", _kbCode.kbArgs({}), "missing")
     }
 
     // Elite's files were written (a restore): read everything again, keeping the open groups,
     // the Find text and the picked command.
-    function _afterFilesWritten() {
+    function afterFilesWritten() {
         _lists = ({})
         ask("keybinds", {}, "keybinds")
-        ask("areas", _kbCode._kbArgs({}), "areas")
+        ask("areas", _kbCode.kbArgs({}), "areas")
         loadArea()
         refreshLinks()
-        _askExtras()
+        askExtras()
     }
 
-    function _afterMakeActive() {
+    function afterMakeActive() {
         ask("keybinds", {}, "keybinds")
         ask("settings", {}, "settings")
         refreshLinks()
-        _askExtras()
+        askExtras()
     }
 
-    function _quietReload() {
+    function quietReload() {
         _lists = ({})
         ask("keybinds", {}, "keybinds")
         ask("settings", {}, "settings")
-        ask("areas", _kbCode._kbArgs({}), "areas")
+        ask("areas", _kbCode.kbArgs({}), "areas")
         loadArea()
         refreshLinks()
-        _askExtras()
+        askExtras()
     }
 
     // Nothing from an earlier read stays on show (gripe 6).
-    function _clearRead() {
+    function clearRead() {
         _areaCounts = ({})
         _lists = ({})
         _groupInfo = ({})
         _changed = []
         _commandList.rows.clear()
-        _clearSel()
+        clearSel()
         _readOk = false
     }
 
-    function _clearSel() {
+    function clearSel() {
         _sel = null
         _preview = null
         _request = null
@@ -121,7 +120,7 @@ QtObject {
         _inUseOk = false
     }
 
-    function _loadMyDevices() {
+    function loadMyDevices() {
         try {
             _myDevices = JSON.parse(plugin.devices())
         } catch (e) {

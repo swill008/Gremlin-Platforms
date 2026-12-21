@@ -7,6 +7,7 @@ import QtQuick.Layouts
 
 import Gremlin.Menus
 import Gremlin.Style
+import "window_actions.js" as WindowActions
 
 // Asks whether a setup imported as a new device is for the stick plugged in now
 // (03 S153). It waits until the main window shows, no profile runs and no other
@@ -72,8 +73,8 @@ Dialog {
               reason: function() { return "" }, run: function() { _dlg.reject(); return {} } }
         ])
     }
-    onClosed: Commands.closeWindow(_actions)
-    Component.onDestruction: Commands.closeWindow(_actions)
+    onClosed: _actions = WindowActions.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
     Connections {
         target: _dlg.setups

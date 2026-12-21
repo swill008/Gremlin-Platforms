@@ -5,7 +5,7 @@
 // edits a crash left, the unfinished actions a save leaves out and a Recent
 // file that won't open (Main.qml keeps the load, save and quit steps,
 // which other files call).
-// Part of Main.qml (_mainProfile); the names it uses are the window's.
+// Part of Main.qml (_mainProfile); names it uses are the window's, found through the window's context.
 
 import QtQuick
 

@@ -4,7 +4,7 @@
 // Going to a Search result on the main window (D-01-SEARCH): the pieces
 // Main.qml's goToSearchRow, goToBinding and its row timer use (those stay
 // in Main.qml, which other windows call).
-// Part of Main.qml (_mainSearch); the names it uses are the window's.
+// Part of Main.qml (_mainSearch); names it uses are the window's, found through the window's context.
 
 import QtQuick
 
@@ -17,7 +17,7 @@ QtObject {
     }
 
     // The row key the pages use ("parent:button:5"); a key's [scan code,
-    // extended] becomes its key id (gremlin.modules.claim.key_id).
+    // extended] becomes its key id (native/crates/core/src/modules/claims.rs, key_id).
     function rowKeyOf(inputType, inputId) {
         var type = Number(inputType)
         var word = type === 2 ? "axis" : (type === 4 ? "hat" : "button")

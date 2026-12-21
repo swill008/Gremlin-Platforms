@@ -245,7 +245,7 @@ ColumnLayout {
                 readonly property bool picked: !!cmd && !!win._sel
                     && win._sel.id === cmd.id
                 readonly property bool mapped: !!cmd && cmd.offer !== "none"
-                    && !!_rowsCode._linkedIds()[cmd.id]
+                    && !!_rowsCode.linkedIds()[cmd.id]
                 visible: kind === "cmd"
                 width: _list.width
                 height: kind === "cmd" ? Style.dp(48) : 0
@@ -332,7 +332,7 @@ ColumnLayout {
                             cmdMenu.mapped = _rowItem.mapped
                             cmdMenu.heading = false
                             cmdMenu.canUndo = win._lastUndo !== "" || plugin.canUndo
-                            cmdMenu.canAcceptUnbound = _rowsCode._isUnbound(_rowItem.cmd)
+                            cmdMenu.canAcceptUnbound = _rowsCode.isUnbound(_rowItem.cmd)
                             cmdMenu.openAt(_rowItem, mouse.x, mouse.y)
                         }
                     }

@@ -3,14 +3,14 @@
 
 // Elite window: Hardware (Reset to Default, Apply, the move check), Show in Hardware and the vJoy Order check.
 // Part of Main.qml (_hwCode); names it uses are the window's, found through the window's context.
+// Used by: Banners, CommandActions, Main, MovePopup, WindowActions.
 
 import QtQuick
-import Gremlin.Menus
 import Gremlin.Style
 
 QtObject {
     // ---- Hardware: Reset to Default and Apply (own keybinds) -------------------------------
-    function _sameSwap(a, b) {
+    function _sameSwapByGuid(a, b) {
         if (!a || !b) return false
         if (a.empty || b.empty) return !!a.empty && !!b.empty
         if (a.same || b.same) return !!a.same && !!b.same
@@ -26,7 +26,7 @@ QtObject {
 
     function applyHardware() {
         if (_filesBusy) return
-        var it = _kbCode._kbItem()
+        var it = _kbCode.kbItem()
         if (it && !it.active) {
             _error = qsTr("Apply changes the keybinds that are active in Elite. Make these active first.")
             return
@@ -35,34 +35,34 @@ QtObject {
         var devs = _hardware.devices || []
         for (var i = 0; i < devs.length; i++) {
             var pick = _hwPicks[devs[i].key]
-            if (pick !== undefined && !_sameSwap(pick, devs[i].default))
+            if (pick !== undefined && !_sameSwapByGuid(pick, devs[i].default))
                 moves.push({ from: devs[i].key, to: pick })
         }
         if (!moves.length) return
         _error = ""
         _note = ""
-        ask("move_plan", _kbCode._kbArgs({ moves: moves }), "movecheck")
+        ask("move_plan", _kbCode.kbArgs({ moves: moves }), "movecheck")
     }
 
-    function _doMove() {
+    function doMove() {
         var plan = _movePlan
         _movePopup.close()
         _movePlan = null
         if (!plan) return
-        _filesCode._applyPlan(plan, qsTr("Moved the binds: %1").arg(plan.label || ""), function (ok) {
+        _filesCode.applyPlan(plan, qsTr("Moved the binds: %1").arg(plan.label || ""), function (ok) {
             if (!ok) return
             _hwPicks = ({})
-            _reload._afterFilesWritten()
+            _reload.afterFilesWritten()
         })
     }
 
-    function _planText(plan) {
+    function planText(plan) {
         var t = plan && plan.text ? plan.text : []
         return Array.isArray(t) ? t : [String(t)]
     }
 
     // Show in Hardware: scroll to the Hardware line of the device named `row` and mark it.
-    function _showDeviceInHardware(row) {
+    function showDeviceInHardware(row) {
         // `row` is the exact Hardware key ("vJoy:1"); device_check gives the same keys.
         var devs = _hardware.devices || []
         var at = -1
@@ -84,7 +84,7 @@ QtObject {
 
     // Follows the pressed control through the open profile (in the window's Mode) to the vJoy
     // devices it sends to, and says what that means for this row of the order.
-    function _checkReply(idx, c) {
+    function checkReply(idx, c) {
         var vjoys = []
         if (c.isVjoy) {
             vjoys.push(c.vjoyId)
@@ -125,7 +125,7 @@ QtObject {
         _check = null
     }
 
-    function _vjoyWarnings() {
+    function vjoyWarnings() {
         var lines = []
         var have = ({})
         try {

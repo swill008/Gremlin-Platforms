@@ -275,7 +275,7 @@ Item {
                                     actionId: "plugin.eliteDangerous.unbound.undo"
                                     flat: true
                                     text: qsTr("Undo")
-                                    Accessible.name: qsTr("Undo accepting %1 as unbound").arg(_urow.modelData.name)
+                                    Accessible.name: qsTr("Undo accepting %1 as not bound").arg(_urow.modelData.name)
                                     contentItem: Label {
                                         text: parent.text
                                         color: Style.link

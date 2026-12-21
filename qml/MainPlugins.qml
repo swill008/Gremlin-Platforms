@@ -4,7 +4,7 @@
 // The main window's plugins (15 S3, S4): one command per plugin that is on,
 // their notices for the footer and Health, and opening a plugin's window.
 // Main.qml keeps _pluginsModel, enabledPlugins and pluginNotices.
-// Part of Main.qml (_mainPlugins); the names it uses are the window's.
+// Part of Main.qml (_mainPlugins); names it uses are the window's, found through the window's context.
 
 import QtQuick
 import Gremlin.Menus
