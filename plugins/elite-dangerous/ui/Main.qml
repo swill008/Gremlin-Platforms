@@ -175,6 +175,16 @@ ApplicationWindow {
     function _loadDevices() {
         var d = _j(plugin.devices())
         _devices = Array.isArray(d) ? d : (d.devices || [])
+        _loadFeeds()
+    }
+
+    // 15 S47: what feeds each vJoy output in the open Gremlin profile (plugin.vjoyFeeds). A host
+    // that doesn't offer it leaves _feeds null and the window behaves as before.
+    property var _feeds: null
+    function _loadFeeds() {
+        if (typeof plugin.vjoyFeeds !== "function") return
+        var f = _parseOr(plugin.vjoyFeeds(), null)
+        _feeds = (f && f.ok) ? f : null
     }
 
     function ask(method, args, kind, ctx) {
@@ -190,6 +200,7 @@ ApplicationWindow {
     function _ask(method, args, kind, ctx, quiet) {
         args = args || {}
         if (_needsDevices.indexOf(method) >= 0) args.devices = _devices
+        if (_feeds && (method === "device_check" || method === "hardware")) args.feeds = _feeds
         var id = plugin.call(method, JSON.stringify(args || {}))
         if (_early[id] !== undefined) {
             var json = _early[id]
@@ -222,7 +233,7 @@ ApplicationWindow {
             _pressPopup.done()
             _root._pressText = text
         }
-        function onProfileChanged() { _root.refreshLinks(); _root._askMissing() }
+        function onProfileChanged() { _root.refreshLinks(); _root._loadFeeds(); _root._askMissing() }
         function onFilesDone(requestId, replyJson) {
             var p = _root._filesPending[requestId]
             if (!p) {
@@ -255,6 +266,13 @@ ApplicationWindow {
                 _root.ask("hardware", _root._kbArgs({}), "hardware")
             }
             _root._devicesText = now
+            if (_root._feeds && _root._feeds.building) {   // the profile index was still building
+                _root._loadFeeds()
+                if (!_root._feeds || !_root._feeds.building) {
+                    _root._askMissing()
+                    _root.ask("hardware", _root._kbArgs({}), "hardware")
+                }
+            }
         }
     }
     property string _devicesText: ""
@@ -1833,6 +1851,7 @@ ApplicationWindow {
                     own: !_root._imported()
                     devices: _root._hardware.devices || []
                     myDevices: _root._myDevices
+                    feedsKnown: _root._feeds !== null
                     picks: _root._hwPicks
                     onSwapChosen: function (key, swap) {
                         if (_root._imported())
