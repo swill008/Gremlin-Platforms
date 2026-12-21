@@ -201,6 +201,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Kept: the user agreed to record the follow-ups (2026-12-20).
 221. PLANNED (checked 2026-12-20) **OLD-WORKTREES** Remove the many merged worktrees under E:\RustBuild\wt (and their test copies E:\RustBuild\act-deploy-*) once 2.0.7 and the next local build are merged.
     Kept: the user agreed to record the follow-ups (2026-12-20).
+227. CLOSED (checked 2026-12-21: no bug, guard test `tst_rig_delete_spine.qml`) **DELETE-SPINE** Delete Spine in the Device Mapping Editor removes only the selected spine (`rig_selection.js deleteSelection()` splices one spine of the selected leader, never touches chips, shapes or pictures); the guard test in test/qml/gremlin_style/ passes on today's code.
 223. PLANNED (checked 2026-12-20) **SET-RANGE-SLIDER** window.set can't set a two-handle range slider (NumericalRangeSlider; native/crates/ui/src/window_plumbing set_kind knows only QQuickSlider); its two number boxes work through window.type. Also window.set on a decimal box takes whole steps (25 = 0.25); consider taking the decimal value. Found by V216-REST.
     Kept: found by V216-REST while naming value boxes (to-do 216, user's choice "make every value box reachable, as recommended", 2026-12-20).
 

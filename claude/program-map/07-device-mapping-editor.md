@@ -621,6 +621,7 @@ Time: `datetime.now()` stamps recovery copies and templates (`savedAt`); `Date.n
 - **OFFLINE-EDIT-UNBUILT** (CLOSED 2026-12-18, built; opened the same day, D-OFFLINE-EDIT; S5, S8, S46): until built, the editor still covers the map of an unplugged stick with "Connect <name> to see its device map."
 
 ## 11. Size and test coverage
+- DELETE-SPINE guard (2026-12-21, to-do 227, checked: no bug; passes on today's code): `test/qml/gremlin_style/tst_rig_delete_spine.qml` (2 cases, with `test/qml/stand_ins/RigEditorStandIn.qml`, run by `test/qml/test_qml_pieces.py`) drives the real `rig_selection.js` `deleteSelection()`: with spine 1 of a two-spine leader selected, exactly that spine goes (the other stays, the selection clears, chips are untouched); with nothing selected nothing changes.
 - ~~OT-2b~~ (removed 2026-12-11, D-RUST-OT-REMOVED): `test_planes_convert_files.py` deleted with the code.
 
 - SUB-OPTIONS (2026-12-13, S58 S163, 01 S201; run green 2026-12-13 (NF-BUILD)): see page 01 section 11: the Editing rows carry `parent` and list Find axes and Filter the pool right after Press to find; the pane groups them in the parent's cell, indented, off while the parent is off.
