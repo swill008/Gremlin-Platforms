@@ -11,8 +11,8 @@ from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import card_helpers as ch
 from .harness import Ui
-from .test_every_window_opens import open_by_command, shown
 from .test_edit_unplugged import base  # noqa: F401  (base is a fixture)
+from .test_every_window_opens import open_by_command, shown
 
 
 def test_output_module_setup_on_the_xbox_card_opens_xbox_setup(
