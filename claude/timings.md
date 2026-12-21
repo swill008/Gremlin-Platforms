@@ -3125,3 +3125,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | DOC-TESTNAMES: gone test names in live docs (Sonnet) | agent docs | ~6 min | 1 min | 09:01–09:02 |
 | 2026-12-21 | POLISH-HELD-APP: 5 docs, 10 wraps (Sonnet) | agent docs | ~8 min | 1 min | 09:02–09:03 |
 | 2026-12-21 | POLISH-HELD-UI: ~110 garbled/thin ui comments fixed, 30 wraps (Sonnet) | agent docs | ~10 min | 3 min | 09:01–09:04 |
+| 2026-12-21 | POLISH-HELD-CORE: ~55 core comment fixes, 30 wraps (Sonnet) | agent docs | ~8 min | 2 min | 09:02–09:04 |
+| 2026-12-21 | DOC-TIMINGS: rules of thumb re-checked against today's ~115 rows (Sonnet) | agent docs | ~6 min | <1 min | 09:04 |
