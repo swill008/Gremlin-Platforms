@@ -12,7 +12,7 @@
 //! unless the thread is [`Quiet`] (the Python `quiet()`), and reads as `repr(value)` as Python's
 //! `str(error)` does. A load that fails for another reason (an entry that isn't an object, an
 //! id that isn't a whole number) is a [`Fail::Unreadable`]; its text is told to the user in the
-//! load warning, so it keeps its old words.
+//! load warning, in plain words (the note names the input and says why).
 
 use std::sync::Arc;
 
@@ -99,7 +99,8 @@ pub enum Fail {
 impl std::fmt::Display for Fail {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Fail::Gremlin(e) => e.fmt(f),
+            // The note says the reason in plain words, not as the `repr` Python's error gives.
+            Fail::Gremlin(e) => f.write_str(&e.value),
             Fail::Unreadable(text) => f.write_str(text),
         }
     }
@@ -421,36 +422,44 @@ fn int_value(value: &Value) -> Option<i64> {
     }
 }
 
-/// `int(value)` of a file's id; Err: the exception's text (`ValueError`, `TypeError`,
-/// `OverflowError`: the load catches them all).
+/// The id as a whole number, as the file gives it. Err: the plain reason the note names
+/// (`the id 'x1' isn't a whole number`).
 pub fn py_int(value: &Value) -> Result<i64, String> {
     const TOO_BIG: &str = "OSC id too large for this program";
+    let not_whole = || format!("the id {} isn't a whole number", value_repr(value));
     match value {
         Value::Bool(b) => Ok(i64::from(*b)),
         Value::Number(n) if !n.is_f64() => n.as_i64().ok_or_else(|| TOO_BIG.to_owned()),
-        Value::Number(n) => float_to_int(n.as_f64().unwrap_or_default()),
+        Value::Number(n) => float_to_int(n.as_f64().unwrap_or_default()).map_err(|big| {
+            if big {
+                TOO_BIG.to_owned()
+            } else {
+                not_whole()
+            }
+        }),
         Value::String(_) if pyjson::json_float(value).is_some() => {
-            float_to_int(pyjson::json_float(value).unwrap_or_default())
+            float_to_int(pyjson::json_float(value).unwrap_or_default()).map_err(|big| {
+                if big {
+                    TOO_BIG.to_owned()
+                } else {
+                    not_whole()
+                }
+            })
         }
         Value::String(s) if pyjson::held_literal(s).is_some() => Err(TOO_BIG.to_owned()),
-        Value::String(s) => pyfloat::python_int(s)
-            .ok_or_else(|| format!("invalid literal for int() with base 10: {}", str_repr(s))),
-        other => Err(format!(
-            "int() argument must be a string, a bytes-like object or a real number, not '{}'",
-            py_type_of(other)
-        )),
+        Value::String(s) => pyfloat::python_int(s).ok_or_else(not_whole),
+        _ => Err(not_whole()),
     }
 }
 
-fn float_to_int(f: f64) -> Result<i64, String> {
-    if f.is_nan() {
-        return Err("cannot convert float NaN to integer".to_owned());
-    }
-    if f.is_infinite() {
-        return Err("cannot convert float infinity to integer".to_owned());
+/// A float as a whole number. Err(true): too big for this program; Err(false): not a
+/// number a whole number can come from (not-a-number, infinity).
+fn float_to_int(f: f64) -> Result<i64, bool> {
+    if f.is_nan() || f.is_infinite() {
+        return Err(false);
     }
     if f.abs() >= 9.0e18 {
-        return Err("OSC id too large for this program".to_owned());
+        return Err(true);
     }
     Ok(f.trunc() as i64)
 }
@@ -603,7 +612,7 @@ pub fn check_settings(settings: &Map<String, Value>) -> Result<Map<String, Value
 
 /// `_deadzone`: (low, high) with -1 < low <= 0 <= high < 1.
 fn deadzone(value: &Value) -> Result<Value, RowError> {
-    let bad = || RowError::new(format!("Invalid OSC deadzone: {}", value_repr(value)));
+    let bad = || RowError::new(format!("the dead zone {} isn't allowed", value_repr(value)));
     let Some([low, high]) = value.as_array().map(Vec::as_slice).and_then(|a| match a {
         [x, y] => Some([x, y]),
         _ => None,
@@ -625,14 +634,23 @@ fn deadzone(value: &Value) -> Result<Value, RowError> {
     Ok(Value::Array(vec![finite_number(l), finite_number(h)]))
 }
 
-/// `_short(entry)`: an entry as text for a warning, cut short.
-fn short(entry: &Value) -> String {
-    let text = value_repr(entry);
-    if text.chars().count() <= 80 {
-        text
-    } else {
-        let cut: String = text.chars().take(77).collect();
-        format!("{cut}...")
+/// How a note names a skipped entry after its place: ` (address /x)` when the entry has an
+/// address (its `label`), nothing when it has none.
+fn address_note(entry: &Value) -> String {
+    match entry.get("label") {
+        Some(Value::String(text)) if !text.trim().is_empty() => format!(" (address {text})"),
+        _ => String::new(),
+    }
+}
+
+/// What a skipped entry is, in plain words (`it should be a set of settings but it is ...`).
+fn what_it_is(entry: &Value) -> &'static str {
+    match py_type_of(entry) {
+        "int" | "float" => "a number",
+        "str" => "text",
+        "bool" => "a Yes or No value",
+        "NoneType" => "empty",
+        _ => "a series of values",
     }
 }
 
@@ -1046,10 +1064,12 @@ impl OscRows {
         for (index, entry) in entries.iter().enumerate() {
             if let Err(fail) = self.load_entry(entry) {
                 skipped.push((index, entry.clone()));
+                let reason = fail.to_string();
+                let stop = if reason.ends_with('.') { "" } else { "." };
                 warnings.push(format!(
-                    "OSC input {} skipped ({}): {fail}. It is kept in the file as it is.",
+                    "OSC input {}{} skipped: {reason}{stop} It is kept in the file as it is.",
                     index + 1,
-                    short(entry)
+                    address_note(entry)
                 ));
             }
         }
@@ -1061,8 +1081,8 @@ impl OscRows {
     fn load_entry(&mut self, entry: &Value) -> Result<(), Fail> {
         let Some(map) = entry.as_object() else {
             return Err(Fail::Unreadable(format!(
-                "'{}' object has no attribute 'get'",
-                py_type_of(entry)
+                "it should be a set of settings but it is {}",
+                what_it_is(entry)
             )));
         };
         let mut kind = match map.get("type") {

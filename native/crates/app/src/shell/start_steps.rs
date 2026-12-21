@@ -311,12 +311,29 @@ pub(crate) struct CallFailed {
 }
 
 impl From<CallFailed> for StartupError {
-    /// What `main` shows for a call that failed: `<what>: <text>`.
+    /// What `main` shows for a call that failed: the message alone (user 2026-12-21, 23 a).
+    /// The kind of error goes to the details, which also go to the log.
     fn from(failed: CallFailed) -> Self {
         Self::new(
-            format!("{}: {}", failed.what, failed.message),
-            format!("Start: {} failed: {}", failed.call, failed.message),
+            failed.message.clone(),
+            format!(
+                "Start: {} failed ({}): {}",
+                failed.call,
+                kind_words(&failed.what),
+                failed.message
+            ),
         )
+    }
+}
+
+/// A kind of error as the details of "could not start" say it (user 2026-12-21, 20 a #2); the
+/// other kinds (a call's error code such as `not_ready`) keep their words.
+fn kind_words(what: &str) -> &str {
+    match what {
+        "not XML" => "unreadable file",
+        "profile data" => "profile",
+        "internal" => "program error",
+        other => other,
     }
 }
 

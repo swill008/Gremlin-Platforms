@@ -201,7 +201,7 @@ fn file_problems_are_said_in_plain_words_gripe_92() {
         "This file can't be read. Check that it's the right file and try again."
     );
     assert_eq!(
-        plain_read_reason(Profile, "invalid literal for int() with base 10: 'abc'"),
+        plain_read_reason(Profile, "the number 'abc' in the file isn't a whole number"),
         "This file can't be read. Check that it's the right file and try again."
     );
     assert_eq!(

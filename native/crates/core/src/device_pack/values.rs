@@ -44,19 +44,13 @@ pub(super) fn py_int(v: &Value) -> Option<i64> {
     }
 }
 
-/// Python `int(x)` that raises: the exception's message.
+/// Python `int(x)` that raises: the plain reason the window gives (`the number 'x1' in the
+/// file isn't a whole number`).
 pub(super) fn py_int_strict(v: &Value) -> Result<i64, String> {
     py_int(v).ok_or_else(|| match v {
-        Value::String(s) => format!("invalid literal for int() with base 10: '{s}'"),
-        Value::Array(_) => {
-            "int() argument must be a string, a bytes-like object or a real number, not 'list'"
-                .to_owned()
-        }
-        Value::Object(_) => {
-            "int() argument must be a string, a bytes-like object or a real number, not 'dict'"
-                .to_owned()
-        }
-        other => format!("cannot convert {other} to int"),
+        Value::String(s) => format!("the number '{s}' in the file isn't a whole number"),
+        Value::Array(_) | Value::Object(_) => "a value in the file isn't a whole number".to_owned(),
+        other => format!("the number {other} in the file isn't a whole number"),
     })
 }
 

@@ -456,7 +456,7 @@ ApplicationWindow {
               enabled: function() { return !!moduleModel },
               reason: function() { return "The module is not loaded." },
               run: function() { _win._askDeleteFile() } },
-            { id: "moduleSetup.undoImport", text: "Undo the import",
+            { id: "moduleSetup.undoImport", text: "Undo the Import",
               enabled: function() { return _win._importUndoOffered },
               reason: function() { return "No import to undo." },
               run: function() { _win.undoImport() } }

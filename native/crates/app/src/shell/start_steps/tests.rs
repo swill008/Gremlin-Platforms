@@ -436,11 +436,11 @@ fn a_failed_call_ends_the_start_and_skips_the_rest() {
         ..StartArgs::default()
     };
     let error = process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap_err();
-    assert_eq!(error.summary, "internal: boom");
-    assert!(
-        error.details.contains("open_last_profile"),
-        "{}",
-        error.details
+    // The box's summary is the message alone; the kind of error is in the details.
+    assert_eq!(error.summary, "boom");
+    assert_eq!(
+        error.details,
+        "Start: open_last_profile failed (program error): boom"
     );
     // Run was not started and the window not minimized.
     assert_eq!(window.seen, ["last L.xml"]);

@@ -31,8 +31,7 @@ pub const LOG_DEBUG: i32 = 10;
 pub const LOG_INFO: i32 = 20;
 pub const LOG_WARNING: i32 = 30;
 /// Shown when the Input Tester program is not built (no link).
-pub const TESTER_NOT_BUILT: &str =
-    "The Input Tester isn't built. From the program folder run: python tools/build_input_tester.py";
+pub const TESTER_NOT_BUILT: &str = "The Input Tester isn't available.";
 /// The name `addInputTesterToList` and `updateTesterPath` give the entry.
 pub const TESTER_ENTRY_NAME: &str = "Gremlin Input Tester";
 /// The error `setCloak` and friends show when the driver gave no text.

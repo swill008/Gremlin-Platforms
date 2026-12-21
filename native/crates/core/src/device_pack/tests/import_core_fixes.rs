@@ -289,7 +289,10 @@ fn an_output_that_cannot_be_merged_stops_the_import_before_any_write() {
         RIGHT,
     );
     assert!(!out.ok);
-    assert_eq!(out.error, "invalid literal for int() with base 10: 'x1'");
+    assert_eq!(
+        out.error,
+        "the number 'x1' in the file isn't a whole number"
+    );
     assert!(
         files_under(&dir.0).is_empty(),
         "{:?}",

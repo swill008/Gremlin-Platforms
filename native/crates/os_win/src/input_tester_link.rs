@@ -39,8 +39,7 @@ use gremlin_core::json_value::truthy;
 pub mod real;
 
 pub const TESTER_EXE: &str = "Gremlin Input Tester.exe";
-pub const NOT_BUILT: &str = "The Input Tester isn't built. From the program folder run: \
-python tools/build_input_tester.py";
+pub const NOT_BUILT: &str = "The Input Tester isn't available.";
 /// How often the watch looks (Python `POLL`).
 pub const POLL: Duration = Duration::from_secs(1);
 pub const VJOY_VID: i64 = 0x1234;

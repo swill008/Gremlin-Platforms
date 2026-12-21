@@ -363,23 +363,6 @@ pub fn pack_modes(inputs: Option<Vec<(String, bool)>>) -> Value {
     )
 }
 
-/// `type(value).__name__` of a parsed JSON value.
-fn py_type_name(value: &Value) -> &'static str {
-    match value {
-        Value::Null => "NoneType",
-        Value::Bool(_) => "bool",
-        Value::Number(n) if n.is_f64() => "float",
-        Value::Number(_) => "int",
-        Value::String(s) => match pyjson::held_literal(s) {
-            Some("NaN" | "Infinity" | "-Infinity") => "float",
-            Some(_) => "int",
-            None => "str",
-        },
-        Value::Array(_) => "list",
-        Value::Object(_) => "dict",
-    }
-}
-
 /// `for x in (value or [])`: what Python iterates; `Err` is a value that is not a list.
 fn iterate(value: Option<&Value>) -> R<Vec<Value>> {
     if !gremlin_core::device_zip::truthy(value) {
@@ -392,35 +375,19 @@ fn iterate(value: Option<&Value>) -> R<Vec<Value>> {
             Ok(s.chars().map(|c| Value::String(c.to_string())).collect())
         }
         // The text reaches the Import window (inside "The program can't read this file").
-        other => Err(PackError::WrongType(format!(
-            "a list was expected but the file has {}",
-            found_words(other)
-        ))),
+        _ => Err(PackError::WrongType(NOT_IN_FORM.to_owned())),
     }
 }
 
-/// What a value that is not a list is called in the Import window's words.
-fn found_words(value: &Value) -> &'static str {
-    match value {
-        Value::Null => "nothing",
-        Value::Bool(_) => "true/false",
-        Value::Number(_) => "a number",
-        Value::String(s) if pyjson::held_literal(s).is_some() => "a number",
-        Value::String(_) => "text",
-        // Lists and objects are iterated before this is reached.
-        Value::Array(_) | Value::Object(_) => "a list or an object",
-    }
-}
+/// What the Import window says when the file holds a different kind of value than a part needs.
+const NOT_IN_FORM: &str = "the file's contents are not in the expected form";
 
 /// `value.get(key)` where what is not a dict has no such part.
 fn get_of<'a>(value: &'a Value, key: &str) -> R<Option<&'a Value>> {
     match value {
         Value::Object(map) => Ok(map.get(key)),
         // The text reaches the Import window (inside "The program can't read this file").
-        other => Err(PackError::NoSuchPart(format!(
-            "'{}' object has no attribute 'get'",
-            py_type_name(other)
-        ))),
+        _ => Err(PackError::NoSuchPart(NOT_IN_FORM.to_owned())),
     }
 }
 
