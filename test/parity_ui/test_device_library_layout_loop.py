@@ -41,7 +41,7 @@ def test_library_window_made_narrower_never_freezes(make_pc: Callable[..., PC]) 
     # The program's own freeze report, so a hang leaves its stack in the log.
     need(pc.p, "option.set", key="global/general/log-when-not-responding", value=True)
     need(pc.p, "option.set", key="ui/general/ui-scale", value=150)
-    wtools.click(pc.ui, LIBRARY, "libraryTab_overview")
+    pc.ui.act(LIBRARY, "library.tab.overview")
     mark = log_mark(pc.p, "layout loop: narrowing")
     for width in range(1900, 1500, -3):
         # A hang shows as this call never answering (the stall watch fails the test).
