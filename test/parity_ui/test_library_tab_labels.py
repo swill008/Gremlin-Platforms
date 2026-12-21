@@ -52,7 +52,6 @@ def test_library_tabs_show_whole_labels_at_150_percent(
         wtools.resize(pc.ui, LIBRARY, w, 900)
         assert widths() == whole, f"tabs shrank at window width {w}"
     # Choosing another tab (bold moves to it) changes no width either.
-    # real click: choosing a tab with the mouse is what moves the bold label
-    wtools.click(pc.ui, LIBRARY, "libraryTab_map")
+    pc.ui.act(LIBRARY, "library.tab.map")
     assert widths() == whole, "choosing a tab changed the tab widths"
     pc.ui.screenshot(LIBRARY, "E:/RustBuild/tmp/tab-labels-fixed.png")

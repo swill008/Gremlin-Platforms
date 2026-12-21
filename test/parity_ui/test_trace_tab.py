@@ -156,10 +156,8 @@ def test_trace_tab_opens_and_a_device_is_ticked_by_a_click(ui: Ui) -> None:
     device = str(_tick(items, "traceTick_device_")["name"])
     unticked = wtools.first(items, device)["color"]
     # The device opens to its controls by a click on its name.
-    row = device.replace("traceTick_", "traceRow_")
     if not wtools.named_all(items, "traceTick_control_X Axis"):
-        # real click: the click on its name opens the device
-        wtools.click_when_still(ui, LOG, row)
+        ui.act(LOG, "liveLog.trace.toggleOpen", row=device.split("_", 2)[2])
     items = wtools.wait(
         ui,
         LOG,

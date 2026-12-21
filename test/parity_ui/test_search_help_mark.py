@@ -16,16 +16,14 @@ def test_search_question_mark_opens_the_how_to_search_list(
     program: Program, ui: Ui
 ) -> None:
     ui.open("tools.search", TITLE)
-    # real click: the "?" HelpMark has no action
-    wtools.click(ui, TITLE, "searchHelp")
+    ui.act(TITLE, "search.help")
     wtools.wait(
         ui,
         TITLE,
         lambda r: any("Look for one thing only" in str(i.get("text", "")) for i in r),
         "the how-to-search list",
     )
-    # real click: the "?" HelpMark has no action
-    wtools.click(ui, TITLE, "searchHelp")
+    ui.act(TITLE, "search.help")
     wtools.wait(
         ui,
         TITLE,

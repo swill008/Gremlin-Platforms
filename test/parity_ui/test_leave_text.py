@@ -46,8 +46,7 @@ def field(ui: Ui, title: str, name: str) -> Item:
 
 def open_library(ui: Ui) -> None:
     ui.open("tools.deviceLibrary", LIBRARY)
-    # real click: the row has no select action
-    wt.click(ui, LIBRARY, STICK_ROW)
+    ui.act(LIBRARY, "library.select", row=STICK_ROW.removeprefix("libraryRow_"))
     ui.wait(
         LIBRARY,
         lambda items: named(items, "libraryDescription") is not None,
@@ -160,8 +159,7 @@ def test_module_setup_click_away_leaves_and_saves(program: Program, ui: Ui) -> N
     assert undo_enabled(ui) is True
     # Close the window as a user would: its Cancel asks, Discard leaves; the
     # window may not stay open at the end (`window.close_all`).
-    # real click: the Cancel and Discard answers are the buttons themselves
-    ui.press(MODULE, "Cancel")
+    ui.act(MODULE, "moduleSetup.cancel")
     ui.wait_for(MODULE, item="Discard")
-    ui.press(MODULE, "Discard")
+    ui.act(MODULE, "message.discard")
     ui.wait_for(MODULE, gone=True)
