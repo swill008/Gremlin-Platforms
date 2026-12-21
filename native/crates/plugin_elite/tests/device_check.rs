@@ -155,8 +155,12 @@ Something nobody has seen before\n";
     );
     assert_eq!(lines[1]["params"], json!(["MouseGUI"]));
     assert!(lines[1]["plain"].as_str().unwrap().contains("harmless"));
-    assert_eq!(lines[3]["params"], json!(["GamePad"]));
-    assert!(lines[3]["plain"].as_str().unwrap().contains("GamePad"));
+    assert_eq!(lines[3]["params"][0]["raw"], json!("GamePad"));
+    assert_eq!(lines[3]["params"][0]["kind"], json!("gamepad"));
+    assert!(lines[3]["plain"]
+        .as_str()
+        .unwrap()
+        .contains("an Xbox-style controller"));
     assert_eq!(lines[4]["plain"], json!("Something nobody has seen before"));
     assert_eq!(lines[4]["raw"], lines[4]["plain"]);
     assert!(lines[0]["raw"].as_str().unwrap().starts_with("There where"));
@@ -214,29 +218,44 @@ fn a_missing_gamepad_says_xbox_style_controller_with_its_command_count() {
     assert_eq!(d["matched"], Value::Null);
     assert_eq!(d["row"], json!("GamePad"));
     let plain = line["plain"].as_str().unwrap();
-    assert!(plain.contains("an Xbox-style controller: 4 commands use it (e.g. "), "{plain}");
+    assert!(
+        plain.contains("an Xbox-style controller: 4 commands use it (e.g. "),
+        "{plain}"
+    );
     assert!(plain.ends_with("Plug it in, or use Hardware to move its binds to another device."));
 }
 
 #[test]
 fn a_missing_stick_named_by_its_ids_shows_the_matching_device_of_the_user() {
     let rows = [("YawLeftButton", "231D0200", 0, "Joy_1")];
-    let mine = json!([{"guid": "G-1", "name": "VKBsim Gladiator EVO R", "vid": "231D", "pid": "0200"}]);
+    let mine =
+        json!([{"guid": "G-1", "name": "VKBsim Gladiator EVO R", "vid": "231D", "pid": "0200"}]);
     let line = missing_line("dc_nf_match", &rows, mine, "Missing devices: 231D0200\n");
     let d = &line["params"][0];
     assert_eq!(d["kind"], json!("stick"));
     assert_eq!(d["matched"], json!("VKBsim Gladiator EVO R"));
     assert_eq!(d["count"], json!(1));
     let plain = line["plain"].as_str().unwrap();
-    assert!(plain.contains("VKBsim Gladiator EVO R (Elite: 231D0200): 1 command uses it (e.g. "), "{plain}");
+    assert!(
+        plain.contains("VKBsim Gladiator EVO R (Elite: 231D0200): 1 command uses it (e.g. "),
+        "{plain}"
+    );
 }
 
 #[test]
 fn a_missing_stick_with_no_matching_device_says_not_connected_now() {
     let rows = [("YawLeftButton", "231D0200", 0, "Joy_1")];
-    let line = missing_line("dc_nf_none", &rows, json!([other_stick()]), "Missing devices: 231D0200\n");
+    let line = missing_line(
+        "dc_nf_none",
+        &rows,
+        json!([other_stick()]),
+        "Missing devices: 231D0200\n",
+    );
     let d = &line["params"][0];
     assert_eq!(d["matched"], Value::Null);
     let plain = line["plain"].as_str().unwrap();
-    assert!(plain.contains("a joystick (Elite: 231D0200), not connected now: 1 command uses it"), "{plain}");
+    assert!(
+        plain.contains("a joystick (Elite: 231D0200), not connected now: 1 command uses it"),
+        "{plain}"
+    );
 }

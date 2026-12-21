@@ -71,7 +71,11 @@ fn notices_show_in_the_footer_and_in_health_but_not_in_the_red_number() {
     let health = code("qml/DialogHealth.qml");
     assert!(health.contains("objectName: \"healthPlugins\""));
     assert!(health.contains("objectName: \"healthPluginDismiss\""));
-    assert!(health.contains("_pluginsModel.dismissNotice(modelData.id)"));
+    // The Dismiss button runs the declared action, which dismisses the notice (S116 action list).
+    assert!(health.contains("run: (a) => { self._pluginsModel.dismissNotice(a.row) }"));
+    assert!(health.contains(
+        "Commands.runOwn(_root._actions, \"health.plugins.dismiss\", {row: String(modelData.id)})"
+    ));
     assert!(!health.contains("pluginNotices.length + ") && !health.contains("healthBrokenCount"));
 }
 

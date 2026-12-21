@@ -38,12 +38,24 @@ fn every_command_in_the_real_keybinds_file_is_known_and_named() {
         if !info.known {
             problems.push(format!("{id}: not in the table"));
         }
-        if info.name.trim().is_empty() || info.name == id {
-            problems.push(format!("{id}: shown name is empty or just the id ({:?})", info.name));
+        // A name may equal its id only when the id is already a plain word (Elite's own
+        // "Supercruise"); ids such as UI_Up or HyperSuperCombination need a real name.
+        let plain_word =
+            id.chars().all(char::is_alphabetic) && id.chars().skip(1).all(|c| !c.is_uppercase());
+        if info.name.trim().is_empty() || (info.name == id && !plain_word) {
+            problems.push(format!(
+                "{id}: shown name is empty or just the id ({:?})",
+                info.name
+            ));
         }
         if info.area.trim().is_empty() || info.group.trim().is_empty() {
             problems.push(format!("{id}: no area or group"));
         }
     }
-    assert!(problems.is_empty(), "{} problems:\n{}", problems.len(), problems.join("\n"));
+    assert!(
+        problems.is_empty(),
+        "{} problems:\n{}",
+        problems.len(),
+        problems.join("\n")
+    );
 }
