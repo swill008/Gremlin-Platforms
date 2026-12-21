@@ -1094,7 +1094,9 @@ ApplicationWindow {
             if (devs[i].key === row) at = i
         _hardwareBox.highlightRow = at
         if (at < 0) return
-        var y = _hardwareBox.mapToItem(_scroll.contentItem, 0, 0).y + _hardwareBox.rowY(at)
+        // In the page's content coordinates: mapping to the Flickable itself gives viewport
+        // coordinates, which move with contentY, so a page already scrolled landed at the top.
+        var y = _hardwareBox.mapToItem(_scroll.contentItem.contentItem, 0, 0).y + _hardwareBox.rowY(at)
         _scroll.contentItem.contentY = Math.max(0, y - Style.dp(80))
     }
 

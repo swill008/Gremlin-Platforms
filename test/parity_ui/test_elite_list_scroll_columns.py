@@ -194,6 +194,10 @@ def test_show_in_hardware_for_vjoy_2_goes_to_the_vjoy_2_row(rig: Rig) -> None:
         lambda i: wtools.named_all(i, "eliteShowInHardware_0"),
         "the Show in Hardware button",
     )
+    # the page is already scrolled when the user presses it (the old code mapped the row into
+    # the Flickable's viewport, so it landed at the top, contentY 0, from any scrolled page)
+    rig.ui.call("window.scroll", window=ELITE_WINDOW, item="elitePage", to="bottom")
+    time.sleep(0.3)
     rig.ui.press(ELITE_WINDOW, "eliteShowInHardware_0")
     time.sleep(0.8)
     rows = [
@@ -205,3 +209,4 @@ def test_show_in_hardware_for_vjoy_2_goes_to_the_vjoy_2_row(rig: Rig) -> None:
     assert len(rows) == 2, rows
     target = min(rows, key=lambda x: abs(x["y"] - 80))
     assert target["text"] == "vJoy (Elite's vJoy 2)", [r["text"] for r in rows]
+    assert abs(target["y"] - 80) <= 40, [(r["text"], r["y"]) for r in rows]
