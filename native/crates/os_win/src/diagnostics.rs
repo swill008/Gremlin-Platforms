@@ -618,7 +618,7 @@ pub struct ProfileFacts {
 }
 
 /// What `collect` asks the running program (the program holds these in `util`, `trace`,
-/// `window_state`, `shared_state`, `input_tester_link`, the input side). A failing read is the
+/// `window_state`, the current profile, `input_tester_link`, the input side). A failing read is the
 /// error the program caught.
 pub trait DiagSource {
     fn logs_dir(&self) -> Result<PathBuf, DiagError>;
@@ -627,7 +627,7 @@ pub trait DiagSource {
     fn tester_dir(&self) -> Result<PathBuf, DiagError>;
     fn devices(&self) -> Value;
     fn versions(&self) -> Value;
-    /// `shared_state.current_profile`; `None` when none is open.
+    /// The current profile; `None` when none is open.
     fn profile(&self) -> Option<ProfileFacts>;
     fn window_state(&self) -> Result<String, DiagError>;
     fn recent_lines(&self) -> Result<Vec<String>, DiagError>;

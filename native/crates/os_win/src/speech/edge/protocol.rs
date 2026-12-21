@@ -140,26 +140,26 @@ const K: [u32; 64] = [
     0x19A4C116, 0x1E376C08, 0x2748774C, 0x34B0BCB5, 0x391C0CB3, 0x4ED8AA4A, 0x5B9CCA4F, 0x682E6FF3,
     0x748F82EE, 0x78A5636F, 0x84C87814, 0x8CC70208, 0x90BEFFFA, 0xA4506CEB, 0xBEF9A3F7, 0xC67178F2,
 ];
-/// `_SHA256_INITIAL`: SHA-256's initial hash.
+/// SHA-256's initial hash.
 const H0: [u32; 8] = [
     0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19,
 ];
-/// `_SHA256_STATE`: the working state after rounds 0-13 of the hidden first block.
+/// The working state after rounds 0-13 of the hidden first block.
 const SALT_STATE: [u32; 8] = [
     0xFD9FBEA2, 0x91243CE7, 0xBE499094, 0xCD2E1E0A, 0x6C006F49, 0x04BD35AB, 0xFEB0A7E4, 0x03EFFBD2,
 ];
-/// `_SHA256_SCHEDULE`: the hidden block's part of schedule words 16-29.
+/// The hidden block's part of schedule words 16-29.
 const SALT_SCHEDULE: [u32; 14] = [
     0xEB24BF9E, 0x1558691F, 0xA0C09EE2, 0x0CFA32BA, 0xA622EE8C, 0xD1DD9491, 0xC0DD25A0, 0xF9E70AB6,
     0xF0C31573, 0x7058CE4E, 0x7188E606, 0x00E5AB33, 0xD258B060, 0x72766564,
 ];
-/// `_SHA256_ADJUSTMENT`: K[14] of the first block (the hidden byte 0x2E of word 14 folded in).
+/// K[14] of the first block (the hidden byte 0x2E of word 14 folded in).
 const ADJUSTMENT: u32 = 0xC9DC06A7;
-/// `_SHA256_SIGMA0_ADJUSTMENT` = sigma0(0x2E000000); `_SHA256_SIGMA1_ADJUSTMENT` =
+/// The sigma0 adjustment, sigma0(0x2E000000); `SIGMA1_ADJUSTMENT` below is
 /// sigma1(0x2E000000).
 const SIGMA0_ADJUSTMENT: u32 = 0x059C0B80;
 const SIGMA1_ADJUSTMENT: u32 = 0x000B92C0;
-/// `_CS64_COEFFICIENTS`: (coefficient, offset).
+/// (coefficient, offset).
 const CS64_COEFFICIENTS: [(u32, u32); 14] = [
     (0xE82E91B1, 0xB32700D0),
     (0x44DE24C6, 0x88DFF51D),

@@ -100,7 +100,7 @@ impl OptionSpec {
     }
 }
 
-/// The program's settings (`gremlin.config.Configuration`). Errors are the exception text.
+/// The program's settings (the configuration file). Errors are the exception text.
 pub trait Settings {
     fn register(&self, option: &OptionSpec) -> Result<(), String>;
     fn get(&self, section: &str, group: &str, name: &str) -> Result<SettingValue, String>;

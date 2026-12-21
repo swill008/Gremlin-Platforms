@@ -16,7 +16,7 @@
 //!   [`RunError::Blocked`] and never creates a process; [`real_present`] only reads.
 //!
 //! The raw rows come from the caller (`list_devices(rows, ..)`); the
-//! walk that makes them from `list_hid_devices` rows (`_rows_from_groups`) is
+//! walk that makes them from `list_hid_devices` rows is
 //! `drivers::hidhide_setup::reset_rows`, because it needs the HID system edge that lives in
 //! the drivers crate. The runner, enumerator and presence check are
 //! arguments. A script that cannot be written in the ANSI code page is

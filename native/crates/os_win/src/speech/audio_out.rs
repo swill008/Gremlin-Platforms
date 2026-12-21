@@ -159,8 +159,7 @@ mod tests {
     use super::*;
 
     /// Qt's states: Ready while synthesising, Speaking once the sound plays; `stop()` says
-    /// Ready only when it was playing; a replaced phrase never says Ready. (Moved from
-    /// winrt.rs's `the_engine_is_ready_until_the_sound_plays`.)
+    /// Ready only when it was playing; a replaced phrase never says Ready. (Test name: `the_engine_is_ready_until_the_sound_plays`.)
     #[test]
     fn the_engine_is_ready_until_the_sound_plays() {
         let gen = Generation::default();
