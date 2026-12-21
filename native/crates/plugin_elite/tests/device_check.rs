@@ -216,7 +216,7 @@ fn a_missing_gamepad_says_xbox_style_controller_with_its_command_count() {
     assert_eq!(d["count"], json!(4));
     assert_eq!(d["examples"].as_array().unwrap().len(), 3);
     assert_eq!(d["matched"], Value::Null);
-    assert_eq!(d["row"], json!("GamePad"));
+    assert_eq!(d["row"], json!("GamePad:0"));
     let plain = line["plain"].as_str().unwrap();
     assert!(
         plain.contains("an Xbox-style controller: 4 commands use it (e.g. "),
@@ -339,7 +339,7 @@ fn a_current_log_naming_a_used_device_is_offered_for_show_in_hardware() {
     let reply = call(&mut p, "device_check", json!({"devices": []}));
     let r = result(&reply);
     assert_eq!(r["log"][0]["params"][0]["used_now"], json!(true));
-    assert_eq!(r["notFoundRows"], json!(["GamePad"]));
+    assert_eq!(r["notFoundRows"], json!(["GamePad:0"]));
 }
 
 #[test]
@@ -364,7 +364,7 @@ fn the_current_check_lists_a_used_device_that_is_not_plugged_in_with_count_and_e
     assert_eq!(d["count"], json!(4));
     assert_eq!(d["commands"], json!(4));
     assert_eq!(d["examples"].as_array().unwrap().len(), 3);
-    assert_eq!(d["row"], json!(STICK));
+    assert_eq!(d["row"], json!(format!("{STICK}:0")));
     assert_eq!(d["used_now"], json!(true));
     assert_eq!(d["name"], json!("Thrust Master Warthog Joystick"));
     assert!(d["sentence"]
@@ -530,4 +530,31 @@ fn hardware_names_the_sticks_feeding_each_vjoy() {
     assert!(keyboard.get("feedsFrom").is_none());
     let reply = call(&mut p, "hardware", json!({"keybinds": "", "devices": []}));
     assert!(result(&reply)["devices"][0].get("feedsFrom").is_none());
+}
+
+#[test]
+fn row_is_the_exact_hardware_key_so_vjoy_2_is_not_vjoy_1() {
+    // Fails on the old code: `row` was the bare "vJoy" for both.
+    let rows = [
+        ("YawLeftButton", "vJoy", 0, "Joy_1"),
+        ("YawRightButton", "vJoy", 1, "Joy_2"),
+    ];
+    let (mut p, bindings) = setup("dc_row_vjoy2", &rows);
+    fs::write(bindings.join(LOG), "Missing devices: vJoy\n").unwrap();
+    let here = json!([{"isVjoy": true, "vjoyId": 1, "name": "vJoy Device"}]);
+    let reply = call(&mut p, "device_check", json!({"devices": here}));
+    let r = result(&reply);
+    let now = r["missingNow"].as_array().unwrap();
+    assert_eq!(now.len(), 1, "{r}");
+    assert_eq!(now[0]["name"], json!("vJoy 2"));
+    assert_eq!(now[0]["row"], json!("vJoy:1"));
+    assert_eq!(r["notFoundRows"], json!(["vJoy:1"]), "{r}");
+    let hw = call(&mut p, "hardware", json!({"keybinds": "", "devices": []}));
+    let keys: Vec<&str> = result(&hw)["devices"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["key"].as_str().unwrap())
+        .collect();
+    assert!(keys.contains(&"vJoy:1"), "{keys:?}");
 }

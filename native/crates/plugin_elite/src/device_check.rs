@@ -133,6 +133,7 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
                 missing.push(row_of(kind, u, &order, &mappings));
                 let mut entry = ctx_log.describe(&u.device);
                 entry["name"] = json!(name_of(kind, u, &order));
+                entry["row"] = json!(crate::import::device_key(&u.device, u.index));
                 entry["commands"] = json!(u.commands());
                 entry["perArea"] = row_of(kind, u, &order, &mappings)["perArea"].clone();
                 missing_now.push(entry);
@@ -147,6 +148,24 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
         Some(f) => read_log(f, &ctx_log),
         None => (false, Vec::new()),
     };
+    // The log names a device without its index: its `row` is the Hardware key of the first device
+    // the keybinds use under that name, a missing one first.
+    let mut log = log;
+    for line in &mut log {
+        for d in line["params"].as_array_mut().into_iter().flatten() {
+            let Some(raw) = d.get("raw").and_then(Value::as_str).map(str::to_string) else {
+                continue;
+            };
+            let same = |u: &&Used| u.device.eq_ignore_ascii_case(&raw);
+            let missing_one = used.iter().filter(same).find(|u| {
+                let kind = hardware::kind_of(&u.device);
+                plugged(kind, u, &order, &mappings, &devices) == Some(false)
+            });
+            if let Some(u) = missing_one.or_else(|| used.iter().find(same)) {
+                d["row"] = json!(crate::import::device_key(&u.device, u.index));
+            }
+        }
+    }
     let mut not_found_rows: Vec<String> = Vec::new();
     for line in &log {
         for d in line["params"].as_array().into_iter().flatten() {
