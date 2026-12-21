@@ -3073,3 +3073,25 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | FIX-APPTESTS: 3 app failures (2 goldens re-recorded after Copy Undo, 1 test race) (Sonnet, cargo) | agent fix | ~10 min | 9 min (6 min first build) | 08:29–08:38 |
 | 2026-12-21 | COMMENTS-UI-A round 1: regex pass, 342 lines, 830 left (Sonnet) | agent docs | ~12 min | 2 min | 08:37–08:39 |
 | 2026-12-21 | Lead: merge 8 branches into act/stage2, 5 conflicts settled by script | lead merge | — | ~4 min | 08:38–08:42 |
+| 2026-12-21 | COMMENTS-UI-B round 1: 74 files, ~170 lines left (Sonnet) | agent docs | ~12 min | 3 min | 08:37–08:40 |
+| 2026-12-21 | OSERR-CORE: Clear History text, option.set/get texts, busy from the error (Sonnet, no cargo) | agent fix | 3-8 min | 4 min | 08:36–08:40 |
+| 2026-12-21 | COMMENTS-APP: 76 files, comment lines only (Sonnet) | agent docs | ~8 min | 4 min | 08:38–08:42 |
+| 2026-12-21 | COMMENTS-UI-B2: ui m-z second round, 55 files (Sonnet) | agent docs | ~10 min | 2 min | 08:40–08:42 |
+| 2026-12-21 | COMMENTS-CORE-B: core subfolders, 76 files, ~450 lines (Sonnet) | agent docs | ~12 min | 6 min | 08:37–08:43 |
+| 2026-12-21 | TEXTS-A: 18/20/23 texts part 1, 31 files (Sonnet, no cargo) | agent fix | rough guess ~15 min | 7 min | 08:36–08:43 |
+| 2026-12-21 | COMMENTS-APP2: app shell + tool hosts, 29 files (Sonnet) | agent docs | ~10 min | 2 min | 08:42–08:44 |
+| 2026-12-21 | COMMENTS-CORE-A: core top-level, 87 files, 770→102 lines (Sonnet) | agent docs | ~12 min | 8 min | 08:37–08:45 |
+| 2026-12-21 | SCOUT-OLDNAMES: old-code citations without the word Python (Sonnet, read-only) | review | 5-10 min | 2 min | 08:42–08:44 |
+| 2026-12-21 | SCOUT-LIVINGDOCS: living documents check (Sonnet, read-only) | review | 5-10 min | 1-2 min | 08:43–08:44 |
+| 2026-12-21 | TEXTS-B1: profile load words, OSC port text (Sonnet, no cargo) | agent fix | 3-8 min | 1 min | 08:44–08:45 |
+| 2026-12-21 | WRITEPROB-ONE: one wording table for write/save failures + tests (Sonnet, core cargo) | agent fix | ~12 min | 6 min | 08:39–08:45 |
+| 2026-12-21 | COMMENTS-UI-A2: ui action_editor/device_map/binding_pages, 74 files, 279→14 (Sonnet) | agent docs | ~12 min | 6 min | 08:39–08:45 |
+| 2026-12-21 | DOC-TODO: 5 stale to-do/index lines (Sonnet) | agent docs | ~6 min | <1 min | 08:46 |
+| 2026-12-21 | COMMENTS-TESTS-CORE: core test comments, 73 files, 243→35 (Sonnet) | agent docs | ~10 min | 2 min | 08:45–08:47 |
+| 2026-12-21 | COMMENTS-TESTS-REST: other test comments, 165 files, 489→38 (Sonnet) | agent docs | ~12 min | 2 min | 08:45–08:47 |
+| 2026-12-21 | COMMENTS-UI-A3: ui backends + a-l, 115 files, 496→13 (Sonnet) | agent docs | ~15 min | 8 min | 08:39–08:47 |
+| 2026-12-21 | REVIEW-OSERR2: second error wave review (Opus, read-only) | review | 5-10 min | 5 min | 08:41–08:46 |
+| 2026-12-21 | DIAG-TOKENS: zip placeholders follow the sentence, 24 a (Sonnet, no cargo) | agent fix | 3-8 min | 1 min | 08:46–08:47 |
+| 2026-12-21 | COMMENTS-REVIEW: read-through and repair of 4 comment commits, 109 files (Sonnet) | agent docs | ~12 min | 3 min | 08:45–08:48 |
+| 2026-12-21 | OLDNAMES-SMALL: old-code names in 9 small crates, 30 files (Sonnet) | agent docs | ~10 min | 2 min | 08:46–08:48 |
+| 2026-12-21 | DOC-S98: Help + S98 follow the program, 25 a (Sonnet) | agent docs | 3-8 min | 1 min | 08:48–08:49 |
