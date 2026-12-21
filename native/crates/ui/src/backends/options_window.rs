@@ -2,17 +2,17 @@
 
 //! J2 backend of the Options window's list models (01 Options): [`RustOptionsWindowBackend`]
 //! is [`OptionsBackend`] over the settings owner, the option rows, the notice hub and two
-//! ports (the configuration, the option metadata and the process monitor). The speech voices are not here: Voice Settings
-//! has its own backend ([`super::voice_settings`]).
+//! ports (the configuration, the option metadata and the process monitor). The speech voices
+//! are not here: Voice Settings has its own backend ([`super::voice_settings`]).
 //!
 //! - The sections, groups, titles and shown words are `settings_layout`, ported in
 //! [`layout`]; its golden is `test/golden_files/options_backend.json`, made from the earlier
 //! own answers (saved answers, kept by hand).
 //! - The settings: [`ConfigOwner`] (`core::config::Config` in the program).
 //! - The rows that are not stored settings (`MetaConfigOption`): [`RowOption`], given by
-//! J1-F's option registry.
-//! - Ports to owners that are not Rust yet: [`StartupEntry`] (Start with Windows, J1-G's
-//! `startup_entry`), [`ProcessList`] (J1-G's `process_paths`).
+//! the option registry.
+//! - Ports to owners that are not Rust yet: [`StartupEntry`] (Start with Windows, the
+//! `startup_entry` owner), [`ProcessList`] (the `process_paths` owner).
 //!
 //! A call that fails is logged as `Options: <call> raised: <what>: <detail>` and reads as
 //! nothing there, as `PyOptionsWindowBackend` did.

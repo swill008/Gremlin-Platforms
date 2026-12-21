@@ -210,7 +210,7 @@ fn map_set(map: &mut Vec<(String, String)>, key: &str, value: &str) {
     }
 }
 
-/// module label for a name that is already read.
+/// The module label for a name that is already read.
 pub fn looks_vjoy(row: &Row) -> bool {
     let name = row_text(row, "name").to_lowercase();
     let instance = row_text(row, "instanceId").to_uppercase();

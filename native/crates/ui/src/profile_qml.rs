@@ -5,7 +5,7 @@
 //! models, and an input's bindings. The Qt objects (`profile_qml_model.rs`, feature
 //! `qt_base`) are thin shells that call these rules and replay their [`Out`]s.
 //!
-//! The open profile is the J1-D2 owner's ([`ProfileModel`] inside the app's `ProfileHost`);
+//! The open profile is the profile owner's ([`ProfileModel`] inside the app's `ProfileHost`);
 //! what lives outside it (the notice hub, the run lock, the running mode stack, the main
 //! window's mode, the vJoy output module's devices, Options' macro delay) comes through one
 //! port, [`ProfilePort`], which the app installs ([`install`]). It reaches the open

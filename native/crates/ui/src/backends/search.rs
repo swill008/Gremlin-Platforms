@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Search window's Rust backend (01 S157-S170, S195), the [`SearchBackend`] over
-//! the Search index, the settings, the binding edits and the notice hub. It does:
+//! the Search index, the settings, the binding edits and the notice hub. It owns:
 //!
 //! - **rows and status**: the index's snapshot, each row with a handle ([`Snapshots`]), and
 //! where the index stands;

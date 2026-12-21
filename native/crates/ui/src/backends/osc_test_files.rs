@@ -2,7 +2,7 @@
 
 //! OSC's file owner over documents in memory, for the backend tests (Server section,
 //! Companion check, Feedback, OSC page): reads give what was set, writes keep what they got
-//! (the owner's own cleaning is the J1-E golden's), and either can be made to fail.
+//! (the owner's own cleaning is the golden file's), and either can be made to fail.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};

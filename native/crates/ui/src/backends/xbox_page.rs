@@ -8,7 +8,7 @@
 //! What this file holds is the rule: which inputs have a Map to Xbox and how they are named
 //! (`devices`), every Map to Xbox in the profile (`bound`), the pad's live values from its
 //! last report (`snapshot_of`) and the driver line's reads. What only the program knows is
-//! [`XboxPageWorld`]: the open profile (the profile owner, `ProfileHost` from J1-D2), the
+//! [`XboxPageWorld`]: the open profile (the profile owner, `ProfileHost`), the
 //! device and Logical Device names, the output module's pads and the OS calls. The page's
 //! notices (`bindingsChanged`, `deviceNamesChanged`, `logicalDeviceModified`,
 //! `xboxPadsChanged`) are [`subscribe`].

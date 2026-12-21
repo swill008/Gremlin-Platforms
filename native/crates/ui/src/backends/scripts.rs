@@ -84,7 +84,7 @@ pub trait ScriptHost: Send + Sync {
     /// `variable.value.label`.
     fn ld_label(&self, var: Handle) -> Res<String>;
     /// The control the variable shows now: its stored uid's control, else the saved type and
-    /// number.
+    /// number (the logical device's variable).
     fn ld_shown(&self, var: Handle) -> Res<(InputType, i64)>;
     /// Points the variable at the control and stores that control's permanent id.
     fn ld_set(&self, var: Handle, input_type: InputType, input_id: i64) -> Res<()>;

@@ -45,7 +45,7 @@ pub mod input_viewer_window; // H17: vJoy Viewer rules
 pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
 pub mod local_file; // the one `QUrl.toLocalFile()` reading of a `file:` URL (Qt)
 #[cfg(feature = "qt_base")]
-pub mod main_thread_qt; // J1-B: the notice hub's way to the Qt main thread
+pub mod main_thread_qt; // The notice hub's way to the Qt main thread
 pub mod main_window; // H25: the main window's models: rules
 pub mod module_window; // H22: Home status cards (ModuleListModel) rules
 pub mod modules_backend; // The module models' backend trait (Qt-free)
@@ -92,7 +92,7 @@ pub mod whats_new_model;
 #[cfg(feature = "qt_base")]
 pub mod xbox_setup_model; // Rust backend `backends::xbox_setup`
 
-// H5 (Calibration window): block kept apart from the other screens' lines. no
+// H5 (Calibration window): block kept apart from the other screens' lines; no
 // adapter inside the models.
 #[cfg(feature = "qt_base")]
 pub mod axis_calibration_model;

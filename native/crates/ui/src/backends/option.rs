@@ -7,11 +7,11 @@
 //! through the option backend; the app installs this one.
 //!
 //! What the setting modules also did and where it went:
-//! - registering the settings (`register`, `ensure_registered`) is J1-F's option registry;
+//! - registering the settings (`register`, `ensure_registered`) is the option registry's;
 //! the backend reads and writes registered settings, and a write to a missing one is
 //! logged as a refusal (`OptionsError::Refused`), as `Configuration.set` raised;
-//! - applying a log level to the loggers is the [`LogLevelApplier`] port (J1-F: `log_feed`
-//! and the system log);
+//! - applying a log level to the loggers is the [`LogLevelApplier`] port (`log_feed` and the system
+//! log);
 //! - History's Restore of the scale and the level calls [`RustOptionBackend::put_back_ui_scale`]
 //! and [`RustOptionBackend::put_back_log_level`] (`register_apply_now`).
 
@@ -44,7 +44,7 @@ const LEVEL_DEFAULT: &str = "Warning";
 
 /// Applies a log level to the program's loggers (after
 /// the name is normalised): Off keeps errors in the system log, the other logs follow the
-/// level, and the Live feed's own catcher keeps catching everything. J1-F's.
+/// level, and the Live feed's own catcher keeps catching everything.
 pub trait LogLevelApplier: Send + Sync {
     /// `level` is one of Off, ALL, Info, Warning, Error.
     fn apply(&self, level: &str);

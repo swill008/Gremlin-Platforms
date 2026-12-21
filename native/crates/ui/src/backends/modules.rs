@@ -46,7 +46,7 @@ use serde_json::Value;
 use helpers::{file_name, stamp_of};
 use python_text::{collapsed, repr_of};
 
-/// `module_model._CFG_SECTION` and cfg group.
+/// The config section and group of the module cards' status.
 pub const SECTION: &str = "display";
 pub const GROUP: &str = "status";
 /// `module_model.LOGICAL_GUID`.

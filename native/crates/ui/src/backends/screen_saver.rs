@@ -3,8 +3,8 @@
 //! Tools > Screen Saver Mode window (12 S1-S43), Rust backend:
 //! [`RustScreenSaverBackend`] is [`ScreenSaverBackend`] over the settings owner, the Screen
 //! Saver Mode core (`core::screen_saver::ScreenSaverMode`), the device disabler and its
-//! helper, the tracer and the device scans, plus the model's side (the settings, the saved Devices and Wake PC
-//! lists, applying the settings to the manager, the helper's start state, the state
+//! helper, the tracer and the device scans, plus the model's side (the settings, the saved
+//! Devices and Wake PC lists, applying the settings to the manager, the helper's start state, the state
 //! snapshot), `hid_report_scan` and `power_requests`.
 //!
 //! The window's rules (what a saved row is, the snapshot text, the helper's messages and

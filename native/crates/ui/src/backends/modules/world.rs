@@ -79,7 +79,7 @@ pub trait ModulesWorld: Send + Sync {
     /// `module_file.report_refused(error)`: the refused-save message in the error dialog
     /// (`module_file_io::refused_report(error)` is its text).
     fn report_refused(&self, error: &ModuleFileDamaged);
-    /// What the old toolkit printed when a slot's `int` result overflowed (see
+    /// What the Qt toolkit printed when a slot's `int` result overflowed (see
     /// [`ModulesBackend::slot_overflow`]).
     fn slot_overflow(&self, value: &str, past_64_bits: bool);
     /// `window_placement.split_ratio("home", old)`.

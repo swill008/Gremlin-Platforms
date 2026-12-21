@@ -422,7 +422,7 @@ pub struct LogicalPageParts {
 /// the page): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`),
 /// `queue` the model's event queue. `logical_layout_model.rs` builds its page as
 /// `LogicalPage::new(install(..))` and feeds it the hub's `logicalDeviceModified` /
-/// `logicalDeviceReloaded` and the input events, as the old relay did.
+/// `logicalDeviceReloaded` and the input events, forwarded to the page's rules.
 pub fn install<P: ProfileAccess>(
     parts: &LogicalPageParts,
     profile: P,

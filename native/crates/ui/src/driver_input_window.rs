@@ -301,7 +301,7 @@ pub struct JoyEvent {
     pub identifier: Option<i64>,
 }
 
-/// on joy after the device check: the (kind, hardware id) a press ticks, or `None`
+/// `on_joy` after the device check: the (kind, hardware id) a press ticks, or `None`
 /// where it returned (a synthetic event, an axis under 0.35, a hat at rest, a release).
 pub fn joy_press(event: &JoyEvent) -> Option<(&'static str, i64)> {
     if event.synthetic {
@@ -507,7 +507,7 @@ impl Input {
     /// `loadDevice` for a stick or the Xbox output: the rows are `hardware_rows` of the
     /// stick's controls (03 S151: plugged in or not; none for a device the program knows
     /// nothing of, and none for the Xbox output, which has no claims). `connected` is
-    /// the plugged-in check by id and name, asked here only for a device that has an id or a name.
+    /// the plugged-in check (by id and name), asked here only for a device that has an id or a name.
     /// Keyboard and OSC load through [`Input::set_rows`] directly.
     pub fn load_device(
         &mut self,
@@ -884,7 +884,7 @@ pub struct SaveParams {
     pub name: String,
     pub direction: String,
     pub guid: String,
-    /// The plugged-in check by id and name, asked only where it was asked before: a device with an id
+    /// The plugged-in check (by id and name), asked only where it was asked before: a device with an id
     /// that is not an output.
     pub connected: bool,
     pub keyboard: bool,

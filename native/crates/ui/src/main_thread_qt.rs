@@ -76,7 +76,7 @@ fn run_main_job(job: Box<MainJob>) {
     }
 }
 
-/// Runs `job` on the main thread at the event loop's next turn (J1-D1: the burst notice's
+/// Runs `job` on the main thread at the event loop's next turn (the burst notice's
 /// zero-length timer, `gremlin_core::burst::Turns::next_turn`). Called on the main thread.
 /// Without an application the job is dropped, not run.
 pub fn next_turn(job: Box<dyn FnOnce() + Send>) {

@@ -235,7 +235,7 @@ pub trait PhotoWork: Send + Sync {
     fn with_key(&self, on_black: &Path, on_white: &Path, key: &str) -> Option<Vec<u8>>;
 }
 
-/// [`PhotoWork`] over Qt's picture code (`ui_shim::pictures_ffi`, J1-H). The caller makes
+/// [`PhotoWork`] over Qt's picture code (`ui_shim::pictures_ffi`). The caller makes
 /// sure the application exists (the off-screen platform in tests).
 #[cfg(feature = "qt_base")]
 pub struct QtPhotoWork;

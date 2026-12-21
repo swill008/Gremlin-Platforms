@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Adds an address or range to the server's Allowed
-//! senders in OSC's file. One owner for the Monitor's "Allow this sender" and (wave 3) the
+//! senders in OSC's file (the `add_sender` step). One owner for the Monitor's "Allow this sender" and (wave 3) the
 //! Server section's list.
 
 use gremlin_core::osc_files::{sender_entry, OscResult};

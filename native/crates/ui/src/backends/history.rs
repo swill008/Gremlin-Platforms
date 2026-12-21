@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W8: the History window's Rust backend (08 S12, S12b), the [`HistoryBackend`] over the
-//! History owner (`gremlin_core::history::History`). It replaces
-//! `rust_install._HistoryBackend`, which called `gremlin.history` and
-//! `gremlin.history_restore` (`_title`, `_matches`, `_thing`, `_day`, `describe`, `restore`).
+//! The History window's Rust backend (08 S12, S12b), the [`HistoryBackend`] over the
+//! History owner (`gremlin_core::history::History`): titles, matches, the thing and day of
+//! an entry, describing and restoring.
 //!
 //! What the window needs and where it comes from:
 //! - **reading**: `History::entries` (every area, newest first), kept with a lookup by id; a

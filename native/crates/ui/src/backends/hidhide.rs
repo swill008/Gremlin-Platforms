@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of the HidHide window (Tools > Device Setup > HidHide, 02 S60-S124):
-//! [`RustHidHideBackend`] is [`HidHideBackend`] over the J1-G owners: the HidHide
+//! [`RustHidHideBackend`] is [`HidHideBackend`] over the owners of the HidHide
 //! driver, the saved setup, the process paths, the device reset and the Input
 //! Tester link.
 //!
@@ -78,7 +78,7 @@ pub trait TesterLink: Send + Sync {
     fn watch(&self) -> Result<(), String>;
 }
 
-/// The controllers Gremlin knows (`joystick_devices()` as dill matches reads them).
+/// The controllers Gremlin knows (`joystick_devices()` as the dill match reads them).
 pub trait DillDevices: Send + Sync {
     fn devices(&self) -> Vec<DillDevice>;
 }

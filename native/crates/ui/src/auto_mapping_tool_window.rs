@@ -5,7 +5,7 @@
 //!
 //! No Qt. Which modules are listed (the claimed input modules of the registry collapsed to one
 //! per device, the vJoy output modules of the output layer) stays with the module owner:
-//! the input and output module lists (page 03). They
+//! the input and output module lists (page 03). The lists
 //! read the module registry, the module files and the device list. The lists reach it through
 //! [`AutoMappingBackend`]. What a role shows, and a reload, are here (`tests.rs` checks them
 //! against the golden files).

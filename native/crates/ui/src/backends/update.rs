@@ -18,7 +18,7 @@
 //!
 //! Notes (recorded): the "source" install kind does not exist in the Rust
 //! program (`gremlin_core::updater` leaves it out on purpose), and the proxy and TLS words of
-//! a failed request are those of `os_win::http` (page 14, J1-I).
+//! a failed request are those of `os_win::http` (page 14).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Health window's Rust backend (01 S197), the [`HealthBackend`] over the Search
-//! index, `gremlin_core::health`, the binding edits and the notice hub. It replaces
+//! index, `gremlin_core::health`, the binding edits and the notice hub. It holds
 //! the stateful half of the health check (the one cached
 //! copy of the results, its listeners and its reset on an index or device change):
 //!
