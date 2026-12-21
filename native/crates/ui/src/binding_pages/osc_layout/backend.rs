@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! What the OSC page needs from OSC: the key and row constants, [`OscInput`], the events and
+//! notices OSC raises, and [`OscBackend`] (OSC's rows, module file, live state and settings edits).
+
+use gremlin_core::event::InputType;
+use gremlin_core::json_value::truthy_opt as truthy;
+use serde_json::{json, Value};
+
+use crate::binding_pages::control_layout::{Event, ProfileAccess, RowChange};
+use crate::binding_pages::keyboard_layout::KeyLayout;
+use crate::osc_feedback_window as fw;
+
 pub const KEY_PREFIX: &str = "osc:";
 pub const TYPE_ORDER: [InputType; 2] = [InputType::JoystickButton, InputType::JoystickAxis];
 

@@ -160,11 +160,12 @@ use std::rc::Rc;
 use cxx_qt::casting::Upcast;
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QList, QString, QVariant};
+use gremlin_core::json_value::truthy_opt;
 
 use crate::backends::layout_profile::RustLayoutProfile;
 use crate::backends::osc_layout::{Notices as OscNotices, RustOscBackend};
 use crate::binding_pages::control_layout::{ControlLayout, Res};
-use crate::binding_pages::osc_layout::{truthy, OscNotice, OscPage};
+use crate::binding_pages::osc_layout::{OscNotice, OscPage};
 use crate::binding_pages::qt_base::{Call, Driver, EventQueue, LayoutDriver};
 use crate::device_library_model::{json_map, json_of, map_value, VariantMap};
 use crate::osc_feedback_window::Arg;
@@ -221,7 +222,7 @@ fn arg_of(variant: &QVariant) -> Arg {
     let value = json_of(variant);
     Arg {
         text: crate::py_value::py_str(&value),
-        truthy: truthy(Some(&value)),
+        truthy: truthy_opt(Some(&value)),
     }
 }
 

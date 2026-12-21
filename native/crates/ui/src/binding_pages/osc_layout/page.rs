@@ -1,6 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// --- The page.
+//! [`OscPage`]: the page over an [`OscBackend`], with the Feedback editor ([`Editor`]) and the
+//! page's own helpers.
+
+use gremlin_core::json_value::truthy_opt as truthy;
+use gremlin_core::search_tags;
+use serde_json::{json, Map, Value};
+
+use super::backend::{
+    extra_defaults, OscBackend, OscEvent, OscInput, ACTION_MISSING, FEEDBACK_GROUP,
+    FEEDBACK_GROUP_TITLE, SHOW_UNDER_NONE,
+};
+use super::page_trait::index_of;
+use super::store::OscStore;
+use super::text::{
+    action_missing, feedback_key, feedback_title, filtering, float_of, obj, pattern_line,
+    placement, settings_line, text_of,
+};
+use crate::binding_pages::control_layout::{Event, Filter, Item, Raise, Row};
+use crate::osc_feedback_window as fw;
 
 /// The pane's Feedback editor: the stored row and its draft.
 #[derive(Debug, Clone, Default)]
@@ -15,21 +33,21 @@ pub struct Editor {
 pub struct OscPage<B: OscBackend> {
     pub b: B,
     pub store: OscStore,
-    patterns_only: bool,
-    seen: Vec<String>,
+    pub(super) patterns_only: bool,
+    pub(super) seen: Vec<String>,
     /// Feedback rows of this rebuild: input uid to page entries; the rest go to the bottom group.
     fb_under: Vec<(String, Vec<Value>)>,
     fb_loose: Vec<Value>,
-    fb_actions: Vec<(String, String)>,
+    pub(super) fb_actions: Vec<(String, String)>,
     fb_message: String,
-    fb_writing: bool,
+    pub(super) fb_writing: bool,
     /// A feedback edit goes on while a profile runs (`_fb_unlocked`).
-    fb_unlocked: bool,
+    pub(super) fb_unlocked: bool,
     pub editor: Editor,
-    baseline: Option<Value>,
-    seen_edit: i64,
+    pub(super) baseline: Option<Value>,
+    pub(super) seen_edit: i64,
     live_uids: Vec<String>,
-    stamp: i64,
+    pub(super) stamp: i64,
 }
 
 impl<B: OscBackend> OscPage<B> {
@@ -72,12 +90,12 @@ impl<B: OscBackend> OscPage<B> {
         self.patterns_only
     }
 
-    fn gremlin(&self, message: &str) -> Raise {
+    pub(super) fn gremlin(&self, message: &str) -> Raise {
         self.b.event(&Event::Log("error", message.to_owned()));
         Raise::new("GremlinError", &gremlin_core::py_repr::str_repr(message))
     }
 
-    fn osc_row(&self, item: Option<&Item>) -> Option<OscInput> {
+    pub(super) fn osc_row(&self, item: Option<&Item>) -> Option<OscInput> {
         let item = item?;
         self.b
             .inputs()
@@ -85,7 +103,7 @@ impl<B: OscBackend> OscPage<B> {
             .find(|r| r.uid == item.identifier)
     }
 
-    fn subtitle_of(&self, row: &OscInput) -> String {
+    pub(super) fn subtitle_of(&self, row: &OscInput) -> String {
         let line = settings_line(row);
         if !row.is_pattern {
             return line;
@@ -94,7 +112,7 @@ impl<B: OscBackend> OscPage<B> {
         format!("{} \u{b7} {line}", pattern_line(seen.len()))
     }
 
-    fn live_index(&mut self, uid: &str) -> i64 {
+    pub(super) fn live_index(&mut self, uid: &str) -> i64 {
         let at = match self.live_uids.iter().position(|u| u == uid) {
             Some(at) => at,
             None => {
@@ -144,7 +162,7 @@ impl<B: OscBackend> OscPage<B> {
         float_of(live.get("axis")).unwrap_or(0.0)
     }
 
-    fn say(&mut self, text: &str) {
+    pub(super) fn say(&mut self, text: &str) {
         if text != self.fb_message {
             self.fb_message = text.to_owned();
             self.b.osc_event(&OscEvent::FeedbackMessageChanged);
@@ -154,7 +172,7 @@ impl<B: OscBackend> OscPage<B> {
     // --- Feedback rows (S153-S158).
 
     /// `_place_feedback`.
-    fn place_feedback(&mut self) {
+    pub(super) fn place_feedback(&mut self) {
         let rows = self.b.read_feedback();
         self.fb_actions = self.b.stateful_labels();
         let logical = if rows
@@ -198,7 +216,13 @@ impl<B: OscBackend> OscPage<B> {
         }
     }
 
-    fn feedback_row(&self, entry: &Value, parent: &str, group: &str, group_name: &str) -> Row {
+    pub(super) fn feedback_row(
+        &self,
+        entry: &Value,
+        parent: &str,
+        group: &str,
+        group_name: &str,
+    ) -> Row {
         let mut row = Row::new(&extra_defaults());
         row.row_kind = "feedback".into();
         row.key = feedback_key(&text_of(entry.get("id")));
@@ -212,7 +236,7 @@ impl<B: OscBackend> OscPage<B> {
         row
     }
 
-    fn under(&self, uid: &str) -> &[Value] {
+    pub(super) fn under(&self, uid: &str) -> &[Value] {
         self.fb_under
             .iter()
             .find(|(u, _)| u == uid)
@@ -220,7 +244,7 @@ impl<B: OscBackend> OscPage<B> {
     }
 
     /// `_loose_rows`: the bottom group "Feedback not tied to an input" and its rows.
-    fn loose_rows(&self, filter: &Filter) -> Vec<Row> {
+    pub(super) fn loose_rows(&self, filter: &Filter) -> Vec<Row> {
         let mut entries: Vec<&Value> = self.fb_loose.iter().collect();
         if filtering(self.patterns_only, filter) {
             if self.patterns_only
@@ -254,14 +278,14 @@ impl<B: OscBackend> OscPage<B> {
         out
     }
 
-    fn stored_row(&self, row_id: &str) -> Option<Value> {
+    pub(super) fn stored_row(&self, row_id: &str) -> Option<Value> {
         let rows = self.b.read_feedback();
         index_of(&rows, row_id).map(|i| rows[i].clone())
     }
 
     /// `_refresh_editor`: after a write (Undo, another window): an unchanged draft follows
     /// the stored row; a deleted row closes the editor.
-    fn refresh_editor(&mut self) {
+    pub(super) fn refresh_editor(&mut self) {
         if self.editor.id.is_empty() {
             return;
         }

@@ -11,6 +11,8 @@ use serde_json::{json, Value};
 
 use super::*;
 use crate::binding_pages::testkit::*;
+use gremlin_core::event::InputType;
+use std::collections::BTreeMap;
 
 mod walk;
 

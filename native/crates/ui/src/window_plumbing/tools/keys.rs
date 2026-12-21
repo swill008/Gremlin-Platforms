@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// ---- Keys ------------------------------------------------------------------------------------
+//! Key names for `window.key` ([`KeyPress`], `parse_keys`), the click and drag target ([`Target`])
+//! and the point and button helpers.
+
+use gremlin_core::pytext;
+use serde_json::Value;
+
+use super::{bad, MAX_KEYS};
+use crate::window_plumbing::windows as cw;
+use crate::window_plumbing::windows::CallError;
 
 /// One key of `window.key`: the name as sent, Qt's key code, modifier bits and text.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -156,7 +164,7 @@ pub fn target_of(v: &Value, call: &str, arg: &str) -> Result<Target, CallError> 
     }
 }
 
-fn button_bit(v: &Value) -> Result<i32, CallError> {
+pub(super) fn button_bit(v: &Value) -> Result<i32, CallError> {
     match v {
         Value::Null => Ok(1),
         Value::String(s) => match s.to_ascii_lowercase().as_str() {
@@ -172,11 +180,11 @@ fn button_bit(v: &Value) -> Result<i32, CallError> {
     }
 }
 
-fn point_text(x: f64, y: f64) -> String {
+pub(super) fn point_text(x: f64, y: f64) -> String {
     format!("{},{}", fmt_num(x), fmt_num(y))
 }
 
-fn fmt_num(n: f64) -> String {
+pub(super) fn fmt_num(n: f64) -> String {
     if n.fract() == 0.0 && n.abs() < 1e15 {
         format!("{}", n as i64)
     } else {

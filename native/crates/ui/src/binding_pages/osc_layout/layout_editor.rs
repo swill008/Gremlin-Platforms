@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The pane's Feedback editor on [`ControlLayout`]: begin, edit, commit and discard.
+
+use serde_json::{json, Value};
+
+use super::backend::{OscBackend, OscEvent};
+use super::page::{Editor, OscPage};
+use super::text::{check_address, feedback_id, feedback_key, set_field, text_of};
+use crate::binding_pages::control_layout::{ControlLayout, Res};
+use crate::osc_feedback_window::Arg;
+
 impl<B: OscBackend> ControlLayout<OscPage<B>> {
     // --- The pane's Feedback editor.
 

@@ -1,5 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The OSC page's slots on [`ControlLayout`]: live line, Patterns, Send Test and Edit Settings.
+
+use gremlin_core::event::InputType;
+use gremlin_core::pytext;
+use serde_json::{json, Map, Value};
+
+use super::backend::OscBackend;
+use super::page::OscPage;
+use super::text::{arg_text, feedback_id, is_axis_input, live_line, obj};
+use crate::binding_pages::control_layout::{parent_key, ControlLayout, Link, Page, Res};
+use crate::osc_feedback_window as fw;
+use crate::osc_feedback_window::Arg;
+
 impl<B: OscBackend> ControlLayout<OscPage<B>> {
     // --- Slots.
 
@@ -30,8 +43,8 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
 
     pub fn kind_of(&self, key: &str) -> String {
         let page = &self.page;
-        match super::control_layout::parse_parent_with(key, || {
-            page.event(&super::control_layout::invalid_type_log());
+        match crate::binding_pages::control_layout::parse_parent_with(key, || {
+            page.event(&crate::binding_pages::control_layout::invalid_type_log());
         }) {
             None => String::new(),
             Some((kind, _)) => if kind == InputType::JoystickAxis {

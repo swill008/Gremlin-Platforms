@@ -1,4 +1,8 @@
-// ---- CardSizes ---------------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-3.0-only
+
+// Included into `module_model.rs` (`include!`), so the cxx-qt bridge sees its private names.
+// Owns two small objects: `CardSizes` (OptionStatusCards.qml: reset every card's size) and
+// `ModuleFileWatch` (DialogDeviceMappingEditor.qml: tells the dialog when a module's files change).
 
 /// Rust state behind `CardSizes` (none).
 #[derive(Default)]

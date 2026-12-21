@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// ---- The item tree with its details ------------------------------------------------------
+//! The item tree the Qt side sends ([`Tree`], [`Extra`]), naming and picking items (`label`,
+//! `pick_any`) and the rows `window.list` and the `window.read` details give (13 S42).
+
+use gremlin_core::pytext;
+use serde_json::{json, Map, Value};
+
+use super::seam::Seam;
+use super::{class, err};
+use crate::window_plumbing::windows as cw;
+use crate::window_plumbing::windows::{CallError, Item, Kind};
 
 /// What `window.read` details add to an item (S42).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -114,12 +123,12 @@ pub fn parse_tree(text: &str) -> Option<Tree> {
 }
 
 impl Tree {
-    fn extra(&self, id: usize) -> Extra {
+    pub(super) fn extra(&self, id: usize) -> Extra {
         self.extra.get(id).cloned().unwrap_or_default()
     }
 
     /// Item `id` and its ancestors (nearest last).
-    fn find(&self, id: usize) -> Option<(&Item, Vec<&Item>)> {
+    pub(super) fn find(&self, id: usize) -> Option<(&Item, Vec<&Item>)> {
         cw::walk(&self.root).into_iter().find(|(it, _)| it.id == id)
     }
 }
@@ -199,7 +208,7 @@ pub fn pick_any(tree: &Tree, wanted: &str, window_title: &str) -> Result<usize, 
 }
 
 /// The popup (its name) an item is in: its own or its nearest ancestor's popup item.
-fn popup_of(tree: &Tree, item: &Item, up: &[&Item]) -> String {
+pub(super) fn popup_of(tree: &Tree, item: &Item, up: &[&Item]) -> String {
     std::iter::once(item)
         .chain(up.iter().rev().copied())
         .find(|it| it.classes & class::POPUP != 0)
@@ -217,7 +226,7 @@ fn popup_kind_of(tree: &Tree, item: &Item, up: &[&Item]) -> String {
 }
 
 /// A popup item's kind, "popup" when the shim named none.
-fn kind_text(e: &Extra) -> String {
+pub(super) fn kind_text(e: &Extra) -> String {
     if e.popup_kind.is_empty() {
         "popup".into()
     } else {

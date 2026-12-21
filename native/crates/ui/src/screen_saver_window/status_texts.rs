@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Status texts ---------------------------------------------------------------------------------
+//! The status texts: the hold sentence, last reset, problems, freeze and last away.
+
+use fancy_regex::Regex;
+use gremlin_core::screen_saver::{LastAway, Status};
+use std::sync::OnceLock;
+
+use super::options::{HOLD_NO_WAKE_DEVICE, WAITING_TEXT};
+use super::parse::duration_text;
+use super::py_strip;
 
 /// `_hold_text`: the On hold sentence for the status's hold ("" for none).
 pub fn hold_text(status: &Status) -> String {

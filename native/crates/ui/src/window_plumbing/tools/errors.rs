@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// ---- window.errors: Qt's warnings and QML's errors -------------------------------------------
+//! `window.errors`: Qt's warnings and QML's errors, kept in a ring.
+
+use gremlin_core::pytext;
+use serde_json::{json, Value};
+use std::collections::VecDeque;
+use std::sync::Mutex;
+
+use super::bad;
+use super::popup_calls::opt_text;
+use super::seam::{done, find, Done, Seam};
+use crate::window_plumbing::windows::CallError;
 
 /// How many messages the ring keeps.
 pub const ERROR_RING_MAX: usize = 500;
@@ -27,7 +37,7 @@ pub struct ErrorEntry {
 /// The last [`ERROR_RING_MAX`] warnings, criticals and fatals Qt wrote.
 #[derive(Debug, Default)]
 pub struct ErrorRing {
-    last: u64,
+    pub(super) last: u64,
     entries: VecDeque<ErrorEntry>,
 }
 
@@ -125,7 +135,7 @@ fn is_benign(text: &str, allow: &[String]) -> bool {
 }
 
 /// `window.errors {since?, clear?, all?, window?, component?, allow?}`.
-fn errors_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn errors_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let since = match args.get("since") {
         None | Some(Value::Null) => 0,
         Some(v) => v

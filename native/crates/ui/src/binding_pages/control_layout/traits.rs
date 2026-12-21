@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The two traits a page implements: [`ProfileAccess`] (the profile questions the rows ask) and
+//! [`Page`] (the layout store, the hooks a page overrides and where events go).
+
+use gremlin_core::event::InputType;
+use serde_json::Value;
+
+use super::events::{DraftInfo, Event, Link, RowChange, Step};
+use super::filter::{default_filtering, default_matches, Filter};
+use super::rows::{count_text, InputKey, InputScan, Item, Leaf, Res, Row, TYPE_ORDER};
+use super::rows_build::{counts, default_child_rows, take_own_items};
+
 /// What the rows ask of the open profile (Python reads it through
 /// `shared_state.current_profile`): inputs by mode, their actions, copies for Undo, and the
 /// pane's draft. One owner for every page.

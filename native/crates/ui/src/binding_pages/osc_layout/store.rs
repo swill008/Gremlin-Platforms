@@ -1,15 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// --- The layout store.
+//! [`OscStore`]: groups, order and your names for OSC's inputs, over OSC's rows.
+
+use gremlin_core::event::InputType;
+use gremlin_core::pytext;
+use serde_json::{json, Value};
+
+use super::backend::{OscBackend, OscInput, KEY_PREFIX, TYPE_ORDER};
+use super::text::text_of;
+use crate::binding_pages::control_layout::{input_type_value, Item, Raise, Res};
+use crate::binding_pages::hardware_layout::{normalize, smap_get, smap_set};
+use crate::binding_pages::keyboard_layout::{squash, KeyLayout};
+use crate::osc_feedback_window as fw;
 
 /// `OscLayoutStore`: groups, order and your names for OSC's inputs, over OSC's rows. Inputs
 /// are known by uid, so a type change (a new number) keeps the place and the name.
 #[derive(Debug, Clone, Default)]
 pub struct OscStore {
-    groups: Vec<String>,
-    order: Vec<String>,
-    group_of: Vec<(String, String)>,
-    names: Vec<(String, String)>,
+    pub(super) groups: Vec<String>,
+    pub(super) order: Vec<String>,
+    pub(super) group_of: Vec<(String, String)>,
+    pub(super) names: Vec<(String, String)>,
 }
 
 fn same_group(a: &str, b: &str) -> bool {
@@ -127,7 +138,7 @@ impl OscStore {
         self.groups.clone()
     }
 
-    fn item(&self, row: &OscInput) -> Item {
+    pub(super) fn item(&self, row: &OscInput) -> Item {
         let group = smap_get(&self.group_of, &row.uid)
             .cloned()
             .unwrap_or_default();

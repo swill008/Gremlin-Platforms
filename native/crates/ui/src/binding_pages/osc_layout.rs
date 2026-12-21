@@ -1,50 +1,39 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC page's rules (D-09-OSC-PAGE, 05 S131, 09 S122, S134, S141, S145-S164; moved from
-//! `gremlin/ui/osc_layout.py`): one parent per OSC input, groups, order and your names kept in
+//! The OSC page's rules (D-09-OSC-PAGE, 05 S131, 09 S122, S134, S141, S145-S164): one parent per
+//! OSC input, groups, order and your names kept in
 //! OSC's rows, the settings line under each title, the live value and last seen, address
 //! patterns, and Feedback rows with the pane's editor. The shared rows, Undo and pane are
 //! [`ControlLayout`](super::control_layout::ControlLayout); this page is a
 //! [`Page`](super::control_layout::Page) over an [`OscBackend`].
 //!
 //! No Qt. OSC's rows, its module file (feedback rows, targets), the live state and the
-//! settings edits come through [`OscBackend`] (their owners stay Python:
-//! `gremlin.osc_rows`, `gremlin.osc_device_file`, `gremlin.osc`, `gremlin.ui.osc_device_model`).
-//! The feedback editor's choices (`OscFeedbackModel`) are not built here: the model asks the
-//! Rust feedback rules (`osc_feedback_window.rs`) for them.
+//! settings edits come through [`OscBackend`]; `backends/osc_layout.rs` implements it over the
+//! core owners (`osc_rows`, `osc_files`, `osc_device`). The feedback editor's choices are not
+//! built here: the model asks the feedback rules in `osc_feedback_window.rs` for them.
 
-use gremlin_core::event::InputType;
-use gremlin_core::py_repr::value_str;
-use gremlin_core::pytext;
-use gremlin_core::search_tags;
-use serde_json::{json, Map, Value};
+mod backend;
+mod layout_editor;
+mod layout_events;
+mod layout_feedback;
+mod layout_slots;
+mod page;
+mod page_trait;
+mod store;
+mod text;
 
-use super::control_layout::{
-    default_filtering, group_key, input_type_value, parent_key, Event, Filter, Item, Link, Page,
-    ProfileAccess, Raise, Res, Row, RowChange,
+pub use backend::{
+    extra_defaults, OscBackend, OscEvent, OscInput, OscNotice, ACTION_MISSING, FEEDBACK_GROUP,
+    FEEDBACK_GROUP_TITLE, FEEDBACK_PREFIX, FEEDBACK_WHO, KEY_PREFIX, LIVE_ROLES, SHOW_UNDER_NONE,
+    TYPE_ORDER,
 };
-use super::hardware_layout::{normalize, smap_get, smap_set};
-use super::keyboard_layout::{squash, KeyLayout};
-use crate::osc_feedback_window::{self as fw, Arg};
-use crate::py_value::{float_value, Raise as PyRaise};
-
-include!("osc_layout/backend.rs");
-
-include!("osc_layout/text.rs");
-
-include!("osc_layout/store.rs");
-
-include!("osc_layout/page.rs");
-
-include!("osc_layout/page_trait.rs");
-
-include!("osc_layout/layout_events.rs");
-
-include!("osc_layout/layout_slots.rs");
-
-include!("osc_layout/layout_feedback.rs");
-
-include!("osc_layout/layout_editor.rs");
+pub use page::{Editor, OscPage};
+pub use store::OscStore;
+pub use text::{
+    action_missing, feedback_id, feedback_key, feedback_title, feedback_what, filtering,
+    follows_press, is_axis_input, last_seen_text, live_fields, live_line, pattern_line, placement,
+    set_field, settings_line,
+};
 
 #[cfg(test)]
 mod tests;

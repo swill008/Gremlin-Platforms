@@ -1,10 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// --- Text rules.
+//! The page's text rules: the settings line, the live value and last seen, Feedback row titles and
+//! what they say, address patterns and typed field edits.
 
-pub use gremlin_core::py_repr::format_g as num;
+use gremlin_core::event::InputType;
+use gremlin_core::json_value::truthy_opt as truthy;
+use gremlin_core::py_repr::{format_g as num, value_str};
+use gremlin_core::pytext;
+use serde_json::{json, Map, Value};
 
-pub(crate) use gremlin_core::json_value::truthy_opt as truthy;
+use super::backend::{OscBackend, OscInput, FEEDBACK_PREFIX};
+use crate::binding_pages::control_layout::{default_filtering, Filter};
+use crate::binding_pages::hardware_layout::smap_get;
+use crate::osc_feedback_window as fw;
+use crate::osc_feedback_window::Arg;
+use crate::py_value::{float_value, Raise as PyRaise};
 
 /// `is_axis_input(mode, enc_output)` (S161).
 pub fn is_axis_input(mode: &str, enc_output: &str) -> bool {
@@ -102,7 +112,7 @@ pub fn last_seen_text(at: f64, now: f64) -> String {
     }
 }
 
-fn float_of(v: Option<&Value>) -> Option<f64> {
+pub(super) fn float_of(v: Option<&Value>) -> Option<f64> {
     match v {
         Some(Value::Number(n)) => n.as_f64(),
         Some(Value::Bool(b)) => Some(f64::from(u8::from(*b))),
@@ -226,11 +236,11 @@ pub fn feedback_id(key: &str) -> String {
     key.strip_prefix(FEEDBACK_PREFIX).unwrap_or("").to_owned()
 }
 
-fn obj(v: &Value) -> Map<String, Value> {
+pub(super) fn obj(v: &Value) -> Map<String, Value> {
     v.as_object().cloned().unwrap_or_default()
 }
 
-fn text_of(v: Option<&Value>) -> String {
+pub(super) fn text_of(v: Option<&Value>) -> String {
     match v {
         None | Some(Value::Null) => String::new(),
         Some(Value::String(s)) => s.clone(),
@@ -365,7 +375,7 @@ pub fn action_missing(row: &Value, actions: &[(String, String)]) -> bool {
     smap_get(actions, &id).is_none()
 }
 
-fn arg_text(arg: &Arg) -> String {
+pub(super) fn arg_text(arg: &Arg) -> String {
     if arg.truthy {
         arg.text.clone()
     } else {
@@ -374,7 +384,7 @@ fn arg_text(arg: &Arg) -> String {
 }
 
 /// `check_address(text)`: why text can't be an outgoing OSC address ("" when it can).
-fn check_address(check_pattern: impl FnOnce(&str) -> String, text: &str) -> String {
+pub(super) fn check_address(check_pattern: impl FnOnce(&str) -> String, text: &str) -> String {
     let address = pytext::strip(text);
     if !address.starts_with('/') || address.contains(' ') {
         return "An OSC address starts with / and has no spaces, for example /fire.".to_owned();
@@ -388,7 +398,7 @@ pub fn filtering(patterns_only: bool, filter: &Filter) -> bool {
 }
 
 /// A raise of Python's `int()` on a non-finite number.
-type FieldRaise = PyRaise;
+pub(super) type FieldRaise = PyRaise;
 
 /// `set_field`: puts one editor field into a stored feedback row (in place); "" or why it
 /// was refused. The same checks as Module Setup's rows. `Err` is what Python raises.

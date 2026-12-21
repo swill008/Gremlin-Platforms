@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The status table ([`StatusRow`], [`View`]): what each row says for the status.
+
+use gremlin_core::screen_saver::Status;
+use serde_json::{json, Value};
+
+use super::options::WAKES_HINT_AT;
+use super::parse::duration_text;
+use super::status_texts::{
+    hold_text, last_away_text, last_reset_text, off_problem_text, problem_text, saver_problem_text,
+};
+
 /// One row of the window's status table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StatusRow {
@@ -11,7 +22,7 @@ pub struct StatusRow {
 }
 
 impl StatusRow {
-    fn new(label: &str, value: &str, detail: &str, tone: &str) -> Self {
+    pub(super) fn new(label: &str, value: &str, detail: &str, tone: &str) -> Self {
         Self {
             label: label.into(),
             value: value.into(),
@@ -51,7 +62,7 @@ pub struct View<'a> {
 
 /// A timer's countdown text, which of the two.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Timer {
+pub(super) enum Timer {
     Saver,
     Off,
 }
@@ -67,11 +78,11 @@ impl View<'_> {
         })
     }
 
-    fn idle_s(&self) -> f64 {
+    pub(super) fn idle_s(&self) -> f64 {
         self.status.map_or(0.0, |s| s.idle_s)
     }
 
-    fn windows_idle_s(&self) -> f64 {
+    pub(super) fn windows_idle_s(&self) -> f64 {
         self.status.map_or(0.0, |s| s.windows_idle_s)
     }
 

@@ -1,11 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! `window.find` and `window.scroll`, and the two test calls `window.close_all` and
+//! `test.animations`.
+
+use gremlin_core::pytext;
+use serde_json::{json, Value};
+
+use super::input_calls::fmt_json;
+use super::popup_calls::opt_text;
+use super::seam::{done, find, text_arg, tree_of, Done, Seam};
+use super::tree::{list_call, pick_any, popup_of, Tree};
+use super::{bad, class, err};
+use crate::window_plumbing::windows as cw;
+use crate::window_plumbing::windows::{CallError, Item, Kind};
+
 /// The most items one `window.find` returns.
 pub const FIND_LIMIT_MAX: i64 = 500;
 
 /// `window.find`'s matches of `wanted`: by objectName, by shown text, or (default) the names and,
 /// when none has that name, the texts (as `pick_any` does). Indexes into `all`.
-fn match_indexes(all: &[(&Item, Vec<&Item>)], wanted: &str, by: &str) -> Vec<usize> {
+pub(super) fn match_indexes(all: &[(&Item, Vec<&Item>)], wanted: &str, by: &str) -> Vec<usize> {
     let want = pytext::strip(wanted);
     let named = || -> Vec<usize> {
         all.iter()
@@ -50,7 +64,7 @@ fn match_indexes(all: &[(&Item, Vec<&Item>)], wanted: &str, by: &str) -> Vec<usi
     }
 }
 
-fn match_row(tree: &Tree, it: &Item, up: &[&Item]) -> Value {
+pub(super) fn match_row(tree: &Tree, it: &Item, up: &[&Item]) -> Value {
     let e = tree.extra(it.id);
     json!({
         "name": cw::name(it, up),
@@ -67,7 +81,7 @@ fn match_row(tree: &Tree, it: &Item, up: &[&Item]) -> Value {
 }
 
 /// `window.find {window, item, by?, limit?}`: every shown item called `item`, with its geometry.
-fn find_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn find_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.find", program)?;
     let wanted = text_arg(args, "item", "window.find")?;
     let by = match args.get("by") {
@@ -104,7 +118,7 @@ fn flickable_for(tree: &Tree, id: usize, own: bool) -> Option<usize> {
 }
 
 /// `window.scroll {window, item?, to?, by?, target?}`.
-fn scroll_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn scroll_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.scroll", program)?;
     let tree = tree_of(seam, &win)?;
     let to = opt_text(args, "to").map(str::to_ascii_lowercase);
@@ -192,7 +206,7 @@ fn scroll_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, Cal
 
 /// `window.close_all` (test mode): closes every shown window but the main one, newest first;
 /// the ones that stayed (asking about unsaved changes) are listed.
-fn close_all_call(seam: &dyn Seam) -> Result<Done, CallError> {
+pub(super) fn close_all_call(seam: &dyn Seam) -> Result<Done, CallError> {
     let wins = seam.windows();
     let titled = cw::titled(
         wins.iter()
@@ -231,7 +245,7 @@ fn close_all_call(seam: &dyn Seam) -> Result<Done, CallError> {
 
 /// `test.animations {off?}`: from now on (default) a running QML animation is finished before
 /// each walk of a window's items.
-fn animations_call(seam: &dyn Seam, args: &Value) -> Result<Done, CallError> {
+pub(super) fn animations_call(seam: &dyn Seam, args: &Value) -> Result<Done, CallError> {
     let off = match args.get("off") {
         None | Some(Value::Null) => true,
         Some(Value::Bool(b)) => *b,

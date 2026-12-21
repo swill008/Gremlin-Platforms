@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// ---- window.popups, menu.read, window.find, window.scroll, window.close_all (batch 1) ---------
+//! `window.popups` and `menu.read`: the shown popups, their entries and the menu lookup.
 
-fn opt_text<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
+use gremlin_core::pytext;
+use serde_json::{json, Map, Value};
+
+use super::seam::{done, find, Done, Seam, WinInfo};
+use super::tree::{kind_text, Extra, Tree};
+use super::{class, err};
+use crate::window_plumbing::windows as cw;
+use crate::window_plumbing::windows::{CallError, Item, Kind};
+
+pub(super) fn opt_text<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
     match args.get(key) {
         Some(Value::String(s)) if !pytext::strip(s).is_empty() => Some(s),
         _ => None,
@@ -143,7 +152,7 @@ fn optional_window(
 }
 
 /// `window.popups`: every popup, menu and dialog open now, with its entries.
-fn popups_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn popups_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let only = optional_window(seam, args, "window.popups", program)?;
     done(json!({"popups": popup_list(seam, only.as_ref())}), None)
 }
@@ -157,7 +166,7 @@ fn is_menu(popup: &Value) -> bool {
 }
 
 /// `menu.read`: the open menus; or the QML Menu called `menu`, open or not.
-fn menu_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn menu_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let only = optional_window(seam, args, "menu.read", program)?;
     let Some(name) = opt_text(args, "menu") else {
         let menus: Vec<Value> = popup_list(seam, only.as_ref())

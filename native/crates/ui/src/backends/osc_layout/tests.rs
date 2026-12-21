@@ -29,7 +29,7 @@ use serde_json::{json, Value};
 use super::*;
 use crate::backends::osc_feedback::{LogicalControls, RustOscFeedbackBackend, VjoyIds};
 use crate::backends::test_support::FakeClipboard;
-use crate::binding_pages::osc_layout::OSC_DEVICE_UUID;
+use gremlin_core::modules::UUID_OSC;
 use crate::binding_pages::testkit::{FakePage, Log};
 
 mod races;
@@ -274,7 +274,7 @@ impl Rig {
 
     pub fn over(rec: Arc<RecHub>) -> Self {
         let hub: Arc<dyn NoticeHub> = rec.clone();
-        let page = json!({"guid": OSC_DEVICE_UUID, "groups": [], "items": [], "inputs": []});
+        let page = json!({"guid": UUID_OSC, "groups": [], "items": [], "inputs": []});
         Self::build(rec, hub, &page)
     }
 
@@ -292,7 +292,7 @@ impl Rig {
             .find(|s| s["name"] == "layout_edits_and_undo")
             .unwrap()["setup"]
             .clone();
-        page["guid"] = json!(OSC_DEVICE_UUID);
+        page["guid"] = json!(UUID_OSC);
         let rec = Arc::new(RecHub::default());
         let hub: Arc<dyn NoticeHub> = rec.clone();
         let mut rig = Self::build(rec, hub, &page);
