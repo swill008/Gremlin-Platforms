@@ -7,10 +7,10 @@
 //!
 //! Order (golden: `test/golden_files/runtime_order_expected.json`, from `main()` over fakes):
 //! - [`Runtime::build_test_mode`] (the fakes) or [`Runtime::build_with`] (the real drivers): the
-//!   device scan (start-up steps 37-38; a failed scan is kept for the shell's `MainFailure.qml`),
+//!   device scan (a failed scan is kept for the shell's `MainFailure.qml`),
 //!   then the event listener with its hot-plug;
 //! - the steps after the window: the vJoy notice, then OSC discovery, OSC's always-listen
-//!   port, Screen Saver Mode and the control API (steps 83-87), each failure logged as `Could not
+//!   port, Screen Saver Mode and the control API, each failure logged as `Could not
 //!   start ...` and the next one still started. The Qt shell starts them one by one
 //!   ([`Runtime::start_step`]); the headless test mode without Qt (CI's parity corpus) all at once
 //!   ([`Runtime::after_window`]);
@@ -279,7 +279,7 @@ pub(crate) struct Runtime {
     engine: Option<Arc<Engine>>,
     /// The control API's calls (the shell adds the window calls).
     api: Option<Arc<ControlApi>>,
-    /// OSC's own file (J1-E `OscFiles`).
+    /// OSC's own file.
     osc_files: Option<Arc<OscFiles>>,
     /// The module files' owner (the Calibration screen writes through it).
     module_store: Option<Arc<dyn ModuleStoreOwner>>,
@@ -497,7 +497,7 @@ impl Runtime {
         engine.screen_saver().recover_at_start();
         // `signal.configChanged` reaches the engine's input modules, also during a Run.
         engine.follow_config_changes(&notices);
-        // Steps 37-38: the device list and the vJoy checks over the fakes.
+        // The device list and the vJoy checks over the fakes.
         let env = device_env::AppDeviceEnv::new(
             Arc::clone(&config),
             clock,
@@ -533,7 +533,7 @@ impl Runtime {
             engine.main_thread(),
         );
         let device_error = devices.initialize().err().map(|e| e.to_string());
-        // Step 55: the event listener and its hot-plug.
+        // The event listener and its hot-plug.
         let hot_plug = HotPlug::new(Arc::clone(&devices), engine.hot_plug_sink());
         engine.set_hot_plug(Arc::clone(&hot_plug));
         // The keyboard hook starts here (the event listener's start), unless `no_hooks`; it stops
@@ -806,7 +806,7 @@ impl Runtime {
         }
     }
 
-    /// One of steps 83-87 on its own (the shell's order, `shell::startup::run`): its failure
+    /// One of the steps after the window on its own (the shell's order, `shell::startup::run`): its failure
     /// (an error or a panic) comes back for the shell to log; a step not built does nothing.
     #[cfg_attr(
         not(feature = "qt"),

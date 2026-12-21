@@ -2,7 +2,7 @@
 
 //! LIB-HIST: each Device Library change is one History entry, and the window's Undo and Redo put
 //! it back and do it again. Replayed against `library_history_expected.json` (first made by the
-//! Python program, since removed; recorded again by the test after a change by design, 10 S72-S82:
+//! old program, since removed; recorded again by the test after a change by design, 10 S72-S82:
 //! `GREMLIN_RECORD_GOLDEN=1`, the diff read against the spec), over the app's real owners: the
 //! Library's owner with History (its writer thread) whose host is the app's History host bound to
 //! the Library, the module store and the open profile. After each step: its answer, Edit's Undo
@@ -394,13 +394,13 @@ fn answer(op: &str, out: &Value) -> Value {
             "error": out.get("error").cloned().unwrap_or(json!("")),
         }),
         "restore" => json!({"ok": out["ok"], "message": out["message"]}),
-        // set_settings answers nothing in Python (None).
+        // set_settings answers nothing (None).
         "set_settings" => Value::Null,
         _ => json!({"ok": out["ok"], "error": out.get("error").cloned().unwrap_or(json!(""))}),
     }
 }
 
-/// Every Library change of the Python run, made again (`today` names the call the program has
+/// Every Library change of the old program's run, made again (`today` names the call the program has
 /// now), is a step Undo and Redo put back, and what it leaves is what was recorded when this
 /// was last reviewed: the answer, Edit's Undo and Redo texts, the History entries it added and
 /// the Library and profiles folders. To record again run this test once with

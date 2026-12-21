@@ -59,7 +59,7 @@ impl Engine {
         Ok(json!({"profile": path}))
     }
 
-    /// What Health asks the running program (`gremlin/health.py` reads the device list, the
+    /// What Health asks the running program (Health reads the device list, the
     /// output module and the OSC and Logical Device files).
     pub(super) fn health_facts(&self) -> TestFacts<'_> {
         TestFacts {

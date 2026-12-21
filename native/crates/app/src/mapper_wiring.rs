@@ -55,7 +55,7 @@ impl MapperSlot {
         *lock(&self.0) = Some(port);
     }
 
-    /// `AutoMappingTool(shared_state.current_profile).generate_module_mappings`.
+    /// The auto-mapping tool's `generate_module_mappings` over the open profile.
     pub(crate) fn run(
         &self,
         sources: &[String],

@@ -341,8 +341,8 @@ fn a_listener_hears_what_send_input_and_the_key_hook_deliver() {
 
 /// HOOKS: the input listener (Record Inputs, Search's Listen) and the Macro recorder's
 /// connections hear the joystick and the keyboard through the engine's one bus, and the
-/// joystick event is emitted BEFORE the input module's gate (as the driver callback did in
-/// Python): a button no module forwards still reaches them.
+/// joystick event is emitted BEFORE the input module's gate (as the driver callback does):
+/// a button no module forwards still reaches them.
 #[test]
 fn listeners_and_the_recorder_hear_through_one_bus_before_the_module_gate() {
     use crate::listener_host::{HighlightHolds, ProgramSource};
@@ -449,7 +449,7 @@ fn a_logical_device_loop_raises_its_notice_once_per_run() {
 
 /// RUST-KBHOOK-DRAIN, end to end: stick button 1 sends key 37 through the key sender,
 /// the fake hook queues it, the input thread drains it, and the key 37 binding sets
-/// vJoy button 2 (`test_own_keys_and_stop_rest.py`).
+/// vJoy button 2 (the own-keys and stop-rest test).
 #[test]
 fn keys_the_program_sends_come_back_as_keyboard_input() {
     let (engine, dir) = behaviour_engine("loopback", KEY_LOOPBACK);
@@ -523,7 +523,7 @@ fn a_run_writes_its_start_restart_mode_and_stop_trace_lines() {
 }
 
 /// An unfinished action (a Map to Keyboard with no keys chosen) is left out of the Run
-/// as Python does (05 Q3, `base_classes.is_unfinished`); the finished action beside it
+/// (05 Q3, `base_classes.is_unfinished`); the finished action beside it
 /// still runs.
 #[test]
 fn an_unfinished_action_is_left_out_of_the_run() {
@@ -709,7 +709,7 @@ fn the_keyboard_hook_starts_once_and_stops_at_the_listener_step() {
 
 /// HOOK-E: a slow input thread does not block the hook side: the callback's push and wake
 /// return at once, only one drain job is queued however many keys come, and the hook's own
-/// queue is bounded (the overflow is dropped, as Python's `put_nowait` did).
+/// queue is bounded (the overflow is dropped).
 #[test]
 fn a_slow_input_thread_does_not_block_the_hook_side() {
     use crate::program_bus::Kind;
@@ -998,7 +998,7 @@ fn the_idle_input_thread_does_not_sleep_on_the_test_clock() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// test/behaviour/test_health.py: the Health count in `state` is the open profile's
+/// The Health test: the Health count in `state` is the open profile's
 /// bindings whose output isn't found, worked out from the vJoy 1 output module's claim
 /// cut to the fake driver (the behaviour suite's user folder).
 #[test]

@@ -436,7 +436,7 @@ fn the_options_macro_delay_reaches_the_macro() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// `{"min": 0.0, "max": 10.0}`: the properties Python registers the option with.
+/// `{"min": 0.0, "max": 10.0}`: the properties the option is registered with.
 fn limits() -> serde_json::Map<String, Value> {
     let Value::Object(map) = json!({"min": 0.0, "max": 10.0}) else {
         unreachable!()
@@ -444,7 +444,7 @@ fn limits() -> serde_json::Map<String, Value> {
     map
 }
 
-/// The Options value is read as Python's `float(...)` with 0.05 for anything unreadable.
+/// The Options value is read as a `float(...)` with 0.05 for anything unreadable.
 #[test]
 fn the_macro_delay_option_reads_like_python() {
     let (engine, dir) = engine("macro-delay-read");
@@ -571,7 +571,7 @@ fn an_osc_file_edit_mid_run_reaches_feedback_at_once() {
             .collect()
     };
     assert_eq!(addresses(&engine), vec!["/fb/mode".to_owned()]);
-    // A row added (an edited row with the same value sends nothing, as in Python).
+    // A row added (an edited row with the same value sends nothing).
     file["feedback"] = json!([
         {"id": "f2", "source": {"kind": "mode"}, "address": "/fb/mode"},
         {"id": "f3", "source": {"kind": "mode"}, "address": "/fb/edited"}

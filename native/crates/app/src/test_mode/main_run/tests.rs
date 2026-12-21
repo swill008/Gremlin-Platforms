@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! ENGINE-RUN: the engine's side of the main window's Run against Python's `RunControl`,
-//! `_to_input` and `_switch_mode` (06 S102, S104, Q3 R3; 04 S54), on the fakes: the events
-//! come back on the main thread (the test thread runs `MainJobs`) in Python's order, the Run
+//! ENGINE-RUN: the engine's side of the main window's Run against the old program's Run control
+//! (06 S102, S104, Q3 R3; 04 S54), on the fakes: the events
+//! come back on the main thread (the test thread runs `MainJobs`) in the old program's order, the Run
 //! runs the window's copy of its one open profile (`ProfileHost`), and Stop / start / mode
 //! commands queued back to back keep their order. Every wait is bounded.
 
@@ -115,7 +115,7 @@ fn two_modes() -> String {
     )
 }
 
-/// Run then Stop: Python's `RunControl.start` emits the start's `mode_changed` (start_run),
+/// Run then Stop: the Run control's start emits the start's `mode_changed` (start_run),
 /// then `runStarted(True, "")`; `stop` emits `runStopped`. All reach the window on the main
 /// thread, posted (nothing is heard before the main thread runs its jobs).
 #[test]
@@ -433,8 +433,8 @@ impl RunEvents for ShowsFailure {
     fn on_activity_changed(&self) {}
 }
 
-/// 06 S102 / Python `signal.display_error("The profile couldn't start.", error)`: a Run
-/// that fails to start sends one `showError` with Python's words and the engine's error as
+/// 06 S102 / `signal.display_error("The profile couldn't start.", error)`: a Run
+/// that fails to start sends one `showError` with the old program's words and the engine's error as
 /// the details; a Run that starts sends nothing. Fails on the old code (no message).
 #[test]
 fn a_run_that_fails_to_start_shows_pythons_error_message() {

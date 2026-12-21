@@ -38,7 +38,7 @@ pub(super) fn outputs_since(answer: &mut Value, since: Option<&Value>) {
     answer["next"] = json!({"keyboard": keyboard, "mouse": mouse, "vjoy": vjoy});
 }
 
-/// (dill input type, raw value) for test.send_input's value (Python `_raw_value`).
+/// (dill input type, raw value) for test.send_input's value.
 pub(super) fn raw_value(kind: &str, value: &Value) -> Result<(u8, i32), CallError> {
     let bad = |text: &str| CallError::new(format!("test.send_input: {text}"), Code::BadArgs);
     match kind {

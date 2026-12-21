@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's host of the Input Tester link (`gremlin_os_win::input_tester_link`; Python
-//! `gremlin/input_tester_link.py`): where the tester exe is (beside the program, as the
-//! installed Python program finds it), the user data folder, the local time from the program
+//! The program's host of the Input Tester link (`gremlin_os_win::input_tester_link`): where the tester exe
+//! is (beside the program, as the installed program finds it), the user data folder, the local time from the program
 //! clock, and the real launcher that starts the tester and raises its window (it refuses under
 //! any test run). The three calls into other owners are ports the program's assembly passes
 //! ([`HostPorts`]); the facts `expected.json` is built from are a `Sources` the program's assembly builds
