@@ -104,8 +104,13 @@ impl MainError {
     }
 
     /// A Backend call's answer read back: `what` and `message` as [`MainError::what`] and
-    /// [`MainError::detail`] gave them (an unknown `what` reads as internal).
-    pub fn from_answer(what: &str, message: &str) -> Self {
+    /// [`MainError::detail`] gave them, and the `code` of a control API call's own answer (an
+    /// unknown `what` reads as internal). A set code always reads back as a [`MainError::Call`],
+    /// since "refused" is both a `what` word and a control API code.
+    pub fn from_answer(what: &str, message: &str, code: Option<&str>) -> Self {
+        if let Some(code) = code {
+            return MainError::call(message, code);
+        }
         let text = message.to_owned();
         match what {
             "not found" => MainError::NotFound(text),
@@ -139,9 +144,22 @@ mod tests {
             MainError::Internal("no host".into()),
             MainError::call("not yet", "not_ready"),
         ] {
-            assert_eq!(MainError::from_answer(e.what(), e.detail()), e);
+            assert_eq!(MainError::from_answer(e.what(), e.detail(), e.code()), e);
         }
         assert_eq!(MainError::call("x", "odd").code(), Some("failed"));
         assert_eq!(MainError::BadValue("x".into()).to_string(), "bad value: x");
+    }
+
+    #[test]
+    fn a_call_answer_with_code_refused_reads_back_as_a_call() {
+        let e = MainError::call("not now", "refused");
+        let back = MainError::from_answer(e.what(), e.detail(), e.code());
+        assert_eq!(back.code(), Some("refused"));
+        assert_eq!(back, e);
+        // Without a code the same word is the program's own refusal.
+        assert_eq!(
+            MainError::from_answer("refused", "no", None),
+            MainError::Refused("no".into())
+        );
     }
 }

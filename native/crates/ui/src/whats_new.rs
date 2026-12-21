@@ -113,12 +113,13 @@ pub fn read_notes(notes_dir: &Path, version: &str) -> String {
             Ok(text) => return text.replace("\r\n", "\n").replace('\r', "\n"),
             // `read_text(encoding="utf-8")` refused the bytes.
             Err(e) => format!(
-                "the file is not valid text (byte {} can't be read)",
+                "{}: the file is not valid text (byte {} can't be read)",
+                path.display(),
                 e.valid_up_to()
             ),
         },
         // `open()` failed: no file, or no right to read it.
-        Err(e) => format!("the file can't be read: {e}"),
+        Err(e) => format!("{}: the file can't be read: {e}", path.display()),
     };
     log::warn!(target: "system", "What's New: no notes for {version} ({failure})");
     String::new()

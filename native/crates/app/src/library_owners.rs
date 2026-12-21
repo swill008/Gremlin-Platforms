@@ -321,7 +321,7 @@ impl LibraryOwners for AppLibraryOwners {
         if out.ok {
             Ok(())
         } else {
-            Err(LibraryError::Refused(out.error))
+            Err(refused_by_library(out.error))
         }
     }
 
@@ -657,6 +657,33 @@ impl LibraryOwners for AppLibraryOwners {
 
     fn save_split(&self, name: &str, value: f64) {
         self.os.save_split(name, value);
+    }
+}
+
+/// The Library window's refusal for a change the Library owner turned down: its own text, or a
+/// sentence when it gave none (lead decision 2026-12-21).
+fn refused_by_library(text: String) -> LibraryError {
+    if text.is_empty() {
+        LibraryError::Refused("The Device Library couldn't make that change.".to_owned())
+    } else {
+        LibraryError::Refused(text)
+    }
+}
+
+#[cfg(test)]
+mod refused_text_tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_refusal_text_gets_the_fallback_sentence() {
+        assert_eq!(
+            refused_by_library(String::new()),
+            LibraryError::Refused("The Device Library couldn't make that change.".to_owned())
+        );
+        assert_eq!(
+            refused_by_library("no".to_owned()),
+            LibraryError::Refused("no".to_owned())
+        );
     }
 }
 
