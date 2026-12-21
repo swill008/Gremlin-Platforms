@@ -635,6 +635,9 @@ plugin.eliteDangerous.groups.openAll
 plugin.eliteDangerous.hardware.apply
 plugin.eliteDangerous.hardware.reset
 plugin.eliteDangerous.import.keybinds
+plugin.eliteDangerous.keybinds.properties
+plugin.eliteDangerous.keybinds.properties.close
+plugin.eliteDangerous.keybinds.rename
 plugin.eliteDangerous.make.active
 plugin.eliteDangerous.missing.close
 plugin.eliteDangerous.missing.details
