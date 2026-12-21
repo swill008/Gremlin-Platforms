@@ -673,7 +673,9 @@ mod tests {
     use super::*;
     use gremlin_core::profile_xml::parse_element;
     use std::collections::BTreeMap;
-    use std::path::Path;
+
+    #[path = "../tests/common/mod.rs"]
+    mod common;
 
     fn action(tag: &str, body: &str) -> Element {
         parse_element(&format!(
@@ -690,37 +692,14 @@ mod tests {
         rules().errors(&action(tag, body))
     }
 
-    /// Every action type the Python plugins declare has a rule with the name Python shows
-    /// (`name = "..."` next to `tag = "..."` in each plugin), and nothing else is
-    /// registered.
+    /// Every action type the old Python program had has a rule with the name Python showed
+    /// (the frozen list in `tests/common/mod.rs`), and nothing else is registered.
     #[test]
     fn every_python_action_type_has_its_name() {
-        let dir =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../reference/python/action_plugins");
-        let mut python: BTreeMap<String, String> = BTreeMap::new();
-        for entry in std::fs::read_dir(&dir).unwrap() {
-            let init = entry.unwrap().path().join("__init__.py");
-            let Ok(source) = std::fs::read_to_string(&init) else {
-                continue;
-            };
-            let mut tag = None;
-            let mut name = None;
-            for line in source.lines() {
-                if let Some(t) = line
-                    .strip_prefix("    tag = \"")
-                    .and_then(|l| l.strip_suffix('"'))
-                {
-                    tag = Some(t.to_owned());
-                }
-                if let Some(n) = line
-                    .strip_prefix("    name = \"")
-                    .and_then(|l| l.strip_suffix('"'))
-                {
-                    name = Some(n.to_owned());
-                }
-            }
-            python.insert(tag.unwrap(), name.unwrap());
-        }
+        let python: BTreeMap<String, String> = common::ACTION_TAGS
+            .iter()
+            .map(|(t, n)| ((*t).to_owned(), (*n).to_owned()))
+            .collect();
         let rules = rules();
         let ours: BTreeMap<String, String> = rules
             .tags()

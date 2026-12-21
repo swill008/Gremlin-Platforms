@@ -1,60 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Keeps the Rust action builders in step with the Python action plugins: every tag a
-//! Python plugin declares has a builder, except the tags in PENDING.
+//! Keeps the Rust action builders in step with the old Python action types (a frozen list):
+//! every tag has a builder, except the tags in PENDING.
 
 use std::collections::BTreeSet;
-use std::fs;
-use std::path::{Path, PathBuf};
 
 use gremlin_core::wiring::ActionFactory;
+
+mod common;
 
 /// Tags the Python program uses that have no Rust builder yet. Remove a tag once its builder
 /// is registered in `register_all`.
 const PENDING: &[&str] = &[];
 
-fn plugins_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../reference/python/action_plugins")
-}
-
-/// The `tag = "..."` line in a plugin's class body (four-space indent, as in `action_plugins`).
-fn class_tag(line: &str) -> Option<&str> {
-    line.strip_prefix("    tag = \"")?.strip_suffix('"')
-}
-
-/// Every action tag the Python plugins declare, `root` excluded (the factory builds it).
+/// Every action tag the old Python program had, `root` excluded (the factory builds it).
 fn python_tags() -> BTreeSet<String> {
-    let dir = plugins_dir();
-    let entries = match fs::read_dir(&dir) {
-        Ok(entries) => entries,
-        Err(e) => panic!("cannot read {}: {e}", dir.display()),
-    };
-    let mut tags = BTreeSet::new();
-    for entry in entries {
-        let path = match entry {
-            Ok(entry) => entry.path(),
-            Err(e) => panic!("cannot list {}: {e}", dir.display()),
-        };
-        let init = path.join("__init__.py");
-        if !path.is_dir() || !init.is_file() {
-            continue;
-        }
-        let source = match fs::read_to_string(&init) {
-            Ok(source) => source,
-            Err(e) => panic!("cannot read {}: {e}", init.display()),
-        };
-        let found: Vec<&str> = source.lines().filter_map(class_tag).collect();
-        assert_eq!(
-            found.len(),
-            1,
-            "{} must declare exactly one class tag",
-            init.display()
-        );
-        if found[0] != "root" {
-            tags.insert(found[0].to_owned());
-        }
-    }
-    tags
+    common::ACTION_TAGS
+        .iter()
+        .map(|(tag, _)| *tag)
+        .filter(|tag| *tag != "root")
+        .map(str::to_owned)
+        .collect()
 }
 
 fn registered() -> ActionFactory {
