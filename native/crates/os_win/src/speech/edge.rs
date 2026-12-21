@@ -309,6 +309,7 @@ impl EdgeFactory {
 
     /// Ok when a phrase may go to Microsoft now: Err("offline") with `GREMLIN_OFFLINE`,
     /// Err("not confirmed") before the one-time confirm. No network.
+    #[cfg(test)]
     pub fn can_speak(&self) -> Result<(), String> {
         self.shared.can_speak()
     }
@@ -343,6 +344,7 @@ impl EdgeFactory {
     }
 
     /// True while a voice-list read runs.
+    #[cfg(test)]
     pub fn is_refreshing(&self) -> bool {
         self.shared.refreshing.load(Ordering::SeqCst)
     }

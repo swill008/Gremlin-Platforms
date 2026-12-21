@@ -180,6 +180,7 @@ impl<P: ProfileAccess + FollowsDevice> RustHardwareBackend<P> {
         &self.profile
     }
 
+    #[cfg(test)]
     pub fn profile_mut(&mut self) -> &mut P {
         &mut self.profile
     }

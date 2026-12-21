@@ -346,6 +346,7 @@ pub fn joy_press(event: &JoyEvent) -> Option<(&'static str, i64)> {
 /// where Python returned (a key the program sent, a release, a text box has the focus, an
 /// identifier that is not (scan, extended)). The model has already checked the event exists
 /// and the loaded device is Keyboard.
+#[cfg(test)]
 pub fn key_event_press(
     synthetic: bool,
     is_pressed: Option<bool>,

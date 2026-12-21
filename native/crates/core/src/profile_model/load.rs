@@ -351,6 +351,7 @@ impl ProfileModel {
     }
 
     /// Action types in the file this program doesn't have.
+    #[cfg(test)]
     pub fn unknown_types(&self) -> &[String] {
         &self.unknown_types
     }

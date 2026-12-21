@@ -13,7 +13,6 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use gremlin_core::py_repr::value_str;
-use gremlin_core::pytext;
 use serde_json::{Map, Value};
 
 use super::edit::{as_uri, device_image_ref};
@@ -203,11 +202,6 @@ pub fn look_source(url: &str, to_local: &dyn Fn(&str) -> PathBuf) -> String {
         Some(rest) => format!(":{rest}"),
         None => to_local(text).display().to_string(),
     }
-}
-
-/// `str(url or "")` then Python's `strip` for the callers that pass the raw slot argument.
-pub fn clean_url(url: &str) -> String {
-    pytext::strip(url).to_owned()
 }
 
 #[cfg(test)]

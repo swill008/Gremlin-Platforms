@@ -279,14 +279,20 @@ impl AppOscHost {
 
     /// Reads the inputs from what the OSC page holds from now on, not from the file on disk
     /// (the server settings still come from the file).
-    #[cfg_attr(not(feature = "qt"), allow(dead_code, reason = "the Qt program (J3)"))]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "used by the Qt program (feature qt)")
+    )]
     pub fn set_rows_source(&self, source: DocSource) {
         *lock(&self.rows_source) = Some(source);
         self.reload();
     }
 
     /// The hub an error to show goes to (`ui_signal.showError`, osc.py:755, 1026).
-    #[cfg_attr(not(feature = "qt"), allow(dead_code, reason = "the Qt program (J3)"))]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "used by the Qt program (feature qt)")
+    )]
     pub fn set_notices(&self, notices: Arc<dyn NoticeHub>) {
         *lock(&self.notices) = Some(notices);
     }

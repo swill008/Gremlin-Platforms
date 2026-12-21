@@ -1,31 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Ctrl-C for a console program (`SetConsoleCtrlHandler`). The handler only
-//! sets a flag and wakes waiters; the program checks [`CtrlC::is_pressed`]
+//! sets a flag; the program checks [`CtrlC::is_pressed`]
 //! between its own bounded waits. The twin of Python's `KeyboardInterrupt`
 //! in `gremlin_ctl/cli.py`.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
+use std::sync::OnceLock;
+#[cfg(test)]
+use std::sync::{Condvar, Mutex, MutexGuard};
+#[cfg(test)]
 use std::time::Duration;
 
 use windows::core::BOOL;
 use windows::Win32::System::Console::{SetConsoleCtrlHandler, CTRL_C_EVENT};
 
 static PRESSED: AtomicBool = AtomicBool::new(false);
+#[cfg(test)]
 static WAKE: Condvar = Condvar::new();
+#[cfg(test)]
 static WAKE_LOCK: Mutex<()> = Mutex::new(());
 static INSTALLED: OnceLock<Result<(), String>> = OnceLock::new();
 
+#[cfg(test)]
 fn lock() -> MutexGuard<'static, ()> {
     WAKE_LOCK.lock().unwrap_or_else(|p| p.into_inner())
 }
 
-/// Runs on a thread Windows makes: no work beyond the flag and the wake.
+/// Runs on a thread Windows makes: no work beyond the flag.
 unsafe extern "system" fn handler(kind: u32) -> BOOL {
     if kind == CTRL_C_EVENT {
         PRESSED.store(true, Ordering::SeqCst);
-        WAKE.notify_all();
         BOOL(1) // handled: the process does not end
     } else {
         BOOL(0) // Ctrl-Break, close, logoff: the default
@@ -60,6 +65,7 @@ impl CtrlC {
     }
 
     /// Waits up to `timeout` for a press; true if pressed. Always bounded.
+    #[cfg(test)]
     pub fn wait_pressed(self, timeout: Duration) -> bool {
         // Short slices up to the timeout: a wake can come early (spurious)
         // or be missed (the handler doesn't take the lock), so the flag is
@@ -84,6 +90,7 @@ impl CtrlC {
     }
 
     /// Test hook: acts as if Ctrl-C was pressed, without a console event.
+    #[cfg(test)]
     pub fn inject_press(self) {
         PRESSED.store(true, Ordering::SeqCst);
         WAKE.notify_all();

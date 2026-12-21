@@ -407,6 +407,7 @@ impl BackendRules {
     }
 
     /// `saveProfile` starts with both cleared; its failure texts are set through these.
+    #[cfg(test)]
     pub fn set_save_texts(&self, problem: &str, failure: &str) {
         *self.save_problem.borrow_mut() = problem.to_owned();
         *self.save_failure.borrow_mut() = failure.to_owned();
@@ -864,6 +865,7 @@ impl BackendRules {
     }
 
     /// What `register_api_calls` registers: (call, summary).
+    #[cfg(test)]
     pub fn api_calls() -> [(&'static str, &'static str); 2] {
         [
             (
@@ -875,11 +877,6 @@ impl BackendRules {
                 "Runs a main window menu command by its id, as the menus do.",
             ),
         ]
-    }
-
-    /// The control API call `commands`.
-    pub fn api_commands(&self, host: &mut dyn BackendHost) -> Result<Vec<CommandRow>, PyError> {
-        self.command_list(host)
     }
 
     /// The control API call `command.run` {id}: an id that isn't a main window command is an

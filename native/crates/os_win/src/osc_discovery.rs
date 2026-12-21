@@ -276,6 +276,7 @@ impl Discovery {
     }
 
     /// True while the worker runs.
+    #[cfg(test)]
     pub fn is_busy(&self) -> bool {
         lock(&self.inner.state).worker.is_some()
     }
@@ -306,11 +307,6 @@ impl Discovery {
             s.logged.push(key);
         }
         log::log!(target: LOG, level, "{message} (shown once; it may keep happening)");
-    }
-
-    /// `log_once.reset()`: every problem may be logged again (a Run starts).
-    pub fn reset_logged(&self) {
-        lock(&self.inner.state).logged.clear();
     }
 
     /// Starts the worker unless it is running (it re-reads the wants each pass).

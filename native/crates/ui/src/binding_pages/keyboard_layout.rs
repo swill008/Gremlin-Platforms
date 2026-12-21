@@ -919,11 +919,6 @@ impl<B: KeyboardBackend> Page for KeyboardPage<B> {
     }
 }
 
-/// `key_id_of` for an event's identifier: a (scan code, extended) pair or an id.
-pub fn key_id_of_pair(scan: i64, extended: bool) -> i64 {
-    key_id(scan, extended)
-}
-
 impl<B: KeyboardBackend> super::control_layout::ControlLayout<KeyboardPage<B>> {
     /// `addKey`: adds the pressed key to the mode being viewed (S73), one Undo step. Returns its
     /// row key for the page to select (`""`: nothing). `code` is the key's identifier.

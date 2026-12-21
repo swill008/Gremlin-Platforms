@@ -781,11 +781,6 @@ pub(crate) fn type_from_text(text: &str) -> Result<InputType, PyError> {
     Err(PyError::gremlin("Invalid type in lookup"))
 }
 
-/// `InputType.to_string` for the facts that need the names.
-pub fn type_name_of(t: InputType) -> &'static str {
-    type_text(t)
-}
-
 /// `InputType.value` (the enum's number, used to sort the filter).
 fn type_value(t: InputType) -> i32 {
     match t {

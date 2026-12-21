@@ -729,6 +729,7 @@ impl LogicalRows {
     }
 
     /// `set_member_group(identifier_or_label, group)`.
+    #[cfg(test)]
     pub fn set_member_group(&mut self, what: Ref<'_>, group: &str) -> RowsResult<()> {
         self.changed();
         let at = self.index(what)?;
@@ -1122,6 +1123,7 @@ impl LogicalRows {
     }
 
     /// `item.to_neutral()`.
+    #[cfg(test)]
     pub fn to_neutral(&self, what: Ref<'_>) -> RowsResult<()> {
         let ident = self.get(what)?.ident();
         if let Some(key) = ident.run_key() {

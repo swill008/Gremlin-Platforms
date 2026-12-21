@@ -737,17 +737,6 @@ pub fn window_trace_save_state() {
     save_state();
 }
 
-/// Tests: set `trayed_at` or `active_line_at` (seconds of the program's clock), or run an
-/// active change now.
-pub fn window_trace_poke(what: &str, value: f64) {
-    match what {
-        "trayed_at" => wt().trayed_at = value,
-        "active_line_at" => wt().gate.line_at = value,
-        "active_changed" => active_changed_now(),
-        _ => {}
-    }
-}
-
 /// Tests: forget the attached window's state.
 pub fn window_trace_reset() {
     let mut st = wt();

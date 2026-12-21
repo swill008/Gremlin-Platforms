@@ -265,6 +265,7 @@ impl Library {
     }
 
     /// `set_last_change`: what Undo puts back.
+    #[cfg(test)]
     pub fn set_last_change(
         &self,
         op: &str,

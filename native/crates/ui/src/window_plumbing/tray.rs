@@ -370,6 +370,7 @@ pub fn leave_failed_warning(cause: &str) -> String {
 pub const SKIPPED_NOTE: &str = "tray: enter skipped (window visible)";
 
 /// Whether the queued adoption brings Qt in line (Windows shows it, Qt has it hidden).
+#[cfg(test)]
 pub fn adopts(shown: bool, qt_shown: bool) -> bool {
     shown && !qt_shown
 }

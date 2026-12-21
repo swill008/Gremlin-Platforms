@@ -101,6 +101,7 @@ impl OutputModule {
     }
 
     /// A busy vJoy was told about this Run (the window's notice reads it).
+    #[cfg(test)]
     pub fn vjoy_busy_told(&self, vjoy_id: u32) -> bool {
         lock(&self.state).told_busy.contains(&vjoy_id)
     }

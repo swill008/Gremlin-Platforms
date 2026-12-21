@@ -299,6 +299,7 @@ impl<E: Send + 'static> InputThread<E> {
     }
 
     /// Inline mode on: calls and events run at once on the caller's thread.
+    #[cfg(test)]
     pub fn set_inline(&self, on: bool) {
         self.shared.inline.store(on, Ordering::SeqCst);
     }

@@ -188,6 +188,7 @@ static POLL_MS_NOW: AtomicU64 = AtomicU64::new(POLL_MS);
 static INLINE_READS: AtomicBool = AtomicBool::new(false);
 
 /// Test hook: the poll interval and whether the vJoy reads run inline.
+#[cfg(test)]
 pub fn set_test_hooks(poll_ms: u64, inline_reads: bool) {
     POLL_MS_NOW.store(poll_ms.max(1), Ordering::SeqCst);
     INLINE_READS.store(inline_reads, Ordering::SeqCst);
@@ -1146,10 +1147,6 @@ impl DriversWindow {
             };
         }
         false
-    }
-
-    pub fn set_progress(&mut self, text: &str) {
-        self.progress = text.to_owned();
     }
 
     // -- what the window reads ------------------------------------------------

@@ -714,6 +714,7 @@ impl Rules {
     }
 
     /// Whether a refused write's action pane is still open with changes.
+    #[cfg(test)]
     pub fn set_pane_holds(&mut self, holds: bool) {
         self.pane_holds = holds;
     }

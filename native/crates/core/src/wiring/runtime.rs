@@ -418,10 +418,6 @@ impl Wiring {
         &self.dispatch.modes
     }
 
-    pub fn modes_mut(&mut self) -> &mut ModeStack {
-        &mut self.dispatch.modes
-    }
-
     pub fn current_mode(&self) -> &str {
         self.dispatch.modes.current()
     }

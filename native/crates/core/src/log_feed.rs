@@ -247,6 +247,7 @@ impl LiveFeed {
 
     /// While the feed runs, every logger passes everything on; the files still drop what is
     /// below their own (Diagnostic logs) level.
+    #[cfg(test)]
     pub fn reassert(&self) {
         let _control = lock(&self.control);
         self.reassert_locked();

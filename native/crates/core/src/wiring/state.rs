@@ -252,6 +252,7 @@ impl InputStateTable {
 
     /// Sets an input named by its uid (`OscState.set_axis(uid, ...)`): read back through
     /// a [`ControlId::Uuid`]. The device counts as plugged in.
+    #[cfg(test)]
     pub fn set_uuid(&self, device_guid: &str, input_type: InputType, uid: &str, value: InputValue) {
         let guid = normalize_guid(device_guid);
         let mut table = lock(&self.0);

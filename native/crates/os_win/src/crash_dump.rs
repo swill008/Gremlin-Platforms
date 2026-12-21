@@ -126,6 +126,7 @@ fn write_dump_name(out: &mut impl fmt::Write, stamp: &Stamp, n: u32) -> fmt::Res
 }
 
 /// `crash-20261212-093005.dmp`; `n` > 1 adds `-n` when the name is taken.
+#[cfg(test)]
 pub fn dump_file_name(stamp: &Stamp, n: u32) -> String {
     let mut name = String::new();
     let _ = write_dump_name(&mut name, stamp, n);
@@ -167,6 +168,7 @@ pub fn write_crash_line(
 }
 
 /// The line as text, for a dump file name and no error (tests and tools).
+#[cfg(test)]
 pub fn crash_line(stamp: &Stamp, code: u32, address: u64, thread: u32, dump: &str) -> String {
     let name: Vec<u16> = dump.encode_utf16().collect();
     let mut line = String::new();

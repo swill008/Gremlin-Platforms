@@ -381,10 +381,6 @@ impl VirtualClock {
         self.inner.state().sleepers.len()
     }
 
-    pub fn is_sleeping(&self, thread: ThreadId) -> bool {
-        self.inner.state().sleepers.contains_key(&thread)
-    }
-
     /// Timers waiting for their time.
     pub fn timers(&self) -> usize {
         self.inner

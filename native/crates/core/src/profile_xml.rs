@@ -622,6 +622,7 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
 
 /// The bytes of the saved file: UTF-8 with a byte order mark, as Python
 /// writes it (`utf-8-sig`).
+#[cfg(test)]
 pub fn to_file_bytes(profile: &Profile) -> Vec<u8> {
     let mut text = String::from(BOM);
     text.push_str(&write(profile));
