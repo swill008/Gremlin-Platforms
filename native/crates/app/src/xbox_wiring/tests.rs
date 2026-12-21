@@ -15,7 +15,11 @@ use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::event::InputType;
 use gremlin_core::health::Facts;
 use gremlin_core::module_store::NoModuleHistory;
-use gremlin_core::modules::{Claim, Kind, MODULE_FILE};
+use gremlin_core::modules::{
+    Claim, Kind, OpenError, OutputModule, VJoyDevices, XboxPads, MODULE_FILE,
+};
+use gremlin_core::output::{VJoyWrite, XboxTarget, XboxValue};
+use gremlin_core::run_scope::RunScope;
 use gremlin_core::notices::{NoticeHub, Topic};
 use gremlin_core::owners::{FileOwner, HistoryOwner, ModuleStoreOwner};
 use gremlin_core::store_host::StoreHost;
@@ -491,7 +495,7 @@ fn xbox_setup_makes_and_deletes_modules_through_the_real_store() {
         Arc::clone(&hub),
     );
     assert_eq!(pads.pad_count(), 1);
-    pads.set_pad_count(3);
+    pads.apply_setup(3, true);
     assert_eq!(names_in(&folder), ["Xbox 360 2", "Xbox 360 3"]);
     assert_eq!(pads.pad_count(), 3);
     // What the store wrote is a module file the output module reads as an Xbox output.
@@ -502,7 +506,7 @@ fn xbox_setup_makes_and_deletes_modules_through_the_real_store() {
     assert_eq!(doc["kind"], "control.hardware");
     assert_eq!(*lock(&refreshed), 2);
     // Turning pads off deletes the modules above, folders and all.
-    pads.set_pad_count(1);
+    pads.apply_setup(1, true);
     assert!(names_in(&folder).is_empty());
     assert!(!folder.join("Xbox 360 3").exists());
     assert_eq!(pads.pad_count(), 1);
@@ -525,4 +529,242 @@ fn xbox_setup_shows_the_installer_version_like_drivers() {
     reg.set(ENTRY, "DisplayName", "ViGEm Bus Driver");
     reg.set(ENTRY, "DisplayVersion", "1.22.0");
     assert_eq!(registry_version("vigembus", &reg, file), "1.22.0");
+}
+
+// ---- The Xbox output switch over the real store and the real output module ---------------------
+
+/// Xbox pads as the output module drives them: plugged in at the first write, unplugged by
+/// `remove` / `remove_all`; every unplug is remembered.
+#[derive(Default)]
+struct PadsFake {
+    plugged: Mutex<BTreeSet<u32>>,
+    sent: Mutex<Vec<u32>>,
+    removed: Mutex<Vec<u32>>,
+}
+
+impl XboxPads for PadsFake {
+    fn apply(&self, pad_id: u32, _: XboxTarget, _: XboxValue) -> Result<(), String> {
+        lock(&self.plugged).insert(pad_id);
+        lock(&self.sent).push(pad_id);
+        Ok(())
+    }
+    fn plugged(&self) -> Vec<u32> {
+        lock(&self.plugged).iter().copied().collect()
+    }
+    fn user_index(&self, _: u32) -> Option<u32> {
+        None
+    }
+    fn remove_all(&self) {
+        let gone = std::mem::take(&mut *lock(&self.plugged));
+        lock(&self.removed).extend(gone);
+    }
+    fn remove(&self, pad: u8) {
+        if lock(&self.plugged).remove(&u32::from(pad)) {
+            lock(&self.removed).push(u32::from(pad));
+        }
+    }
+}
+
+/// No vJoy at all: these tests only send to Xbox pads.
+struct NoVJoy;
+
+impl VJoyDevices for NoVJoy {
+    fn listed(&self, _: u32) -> bool {
+        false
+    }
+    fn vjoy_of_guid(&self, _: &str) -> Option<u32> {
+        None
+    }
+    fn acquire(&self, _: u32) -> Result<(), OpenError> {
+        Err(OpenError::Failed("no vJoy here".into()))
+    }
+    fn relinquish(&self, _: u32) {}
+    fn has(&self, _: u32, _: Kind, _: u32) -> bool {
+        false
+    }
+    fn write(&self, _: u32, _: VJoyWrite) -> Result<(), String> {
+        Err("no vJoy here".into())
+    }
+    fn value(&self, _: u32, _: Kind, _: u32) -> Option<gremlin_core::event::InputValue> {
+        None
+    }
+    fn refresh(&self, _: u32) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+/// A History that remembers the title of every group begun.
+#[derive(Default)]
+struct TitledHistory {
+    groups: Mutex<Vec<String>>,
+}
+
+impl FileOwner for TitledHistory {
+    fn owner_name(&self) -> &'static str {
+        "history"
+    }
+    fn owned_paths(&self) -> Vec<PathBuf> {
+        Vec::new()
+    }
+    fn flush(&self) {}
+}
+
+impl HistoryOwner for TitledHistory {
+    fn entries(&self, _: Option<&str>) -> Vec<gremlin_core::history::Entry> {
+        Vec::new()
+    }
+    fn summary(&self) -> (u64, u64) {
+        (0, 0)
+    }
+    fn clear_all(&self) -> (bool, String, u64, u64) {
+        (true, String::new(), 0, 0)
+    }
+    fn begin_group(&self, title: &str, _: &str, _: Option<gremlin_core::history::Entry>) -> String {
+        lock(&self.groups).push(title.to_owned());
+        title.to_owned()
+    }
+    fn end_group(&self, _: &str) {}
+    fn add_written_listener(&self, _: Box<dyn Fn() + Send>) {}
+    fn add_cleared_listener(&self, _: Box<dyn Fn() + Send>) {}
+    fn close(&self) {}
+}
+
+/// Xbox Setup's backend over the real module store, and the real output module reading the
+/// same folder, as the program wires them (the backend's refresh is the output module's).
+struct Switch {
+    _page: Page,
+    folder: PathBuf,
+    backend: RustPadBackend,
+    output: Arc<OutputModule>,
+    fake: Arc<PadsFake>,
+    history: Arc<TitledHistory>,
+}
+
+fn switch_rig(tag: &str) -> Switch {
+    let page = open_profile(tag);
+    let folder = page.modules.0.clone();
+    let main = Arc::new(crate::runtime::main_jobs::MainJobs::default());
+    let hub: Arc<dyn NoticeHub> = Arc::new(gremlin_core::notices::hub::Hub::new(
+        Arc::clone(&main) as Arc<dyn gremlin_core::notices::MainThread>
+    ));
+    let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
+    let env = AppStoreEnv::new(
+        Arc::new(gremlin_core::modules::DeviceContext::default),
+        Arc::new(ActivityLog::new()),
+        Arc::clone(&hub),
+        Arc::clone(&main) as Arc<dyn gremlin_core::notices::MainThread>,
+        Arc::new(|| Ok(())),
+    );
+    let store: Arc<dyn ModuleStoreOwner> = Arc::new(StoreHost::new(
+        folder.clone(),
+        Arc::new(NoModuleHistory),
+        Arc::clone(&clock),
+        Arc::new(env),
+    ));
+    let fake = Arc::new(PadsFake::default());
+    let output = Arc::new(OutputModule::new(
+        Arc::new(NoVJoy),
+        Arc::clone(&fake) as Arc<dyn XboxPads>,
+        clock,
+        &folder,
+    ));
+    let history = Arc::new(TitledHistory::default());
+    let refresh = Arc::clone(&output);
+    let backend = RustPadBackend::new(
+        store,
+        folder.clone(),
+        Arc::new(move || refresh.refresh()),
+        Arc::new(AppPadUsages::new(
+            Arc::clone(&page.world.host),
+            Arc::new(Quiet),
+            page.names(),
+        )),
+        Arc::clone(&history) as Arc<dyn HistoryOwner>,
+        hub,
+    );
+    Switch {
+        _page: page,
+        folder,
+        backend,
+        output,
+        fake,
+        history,
+    }
+}
+
+impl Switch {
+    /// A Map to Xbox write of pad `pad`'s A button during the Run.
+    fn write(&self, pad: u32) -> bool {
+        self.output
+            .write_xbox_value(pad, XboxTarget::A, XboxValue::Button(true))
+    }
+
+    /// pad 1's module file, as the switch is kept in it.
+    fn pad_one_file(&self) -> Value {
+        let path = self.folder.join("Xbox 360 Controller").join(MODULE_FILE);
+        serde_json::from_str(&std::fs::read_to_string(path).expect("pad 1's module file")).unwrap()
+    }
+
+    fn history_titles(&self) -> Vec<String> {
+        lock(&self.history.groups).clone()
+    }
+}
+
+/// 03 S147, S142; 06 S99. Off at one OK is one History entry; the module file keeps
+/// `output_enabled: false`; a plugged pad is unplugged at once, during the Run; and a Map to
+/// Xbox write after that sends nothing. The old code had no switch: the file kept no key, the
+/// pad stayed plugged and the write went through.
+#[test]
+fn xbox_output_off_through_the_real_store_blocks_writes_and_unplugs() {
+    let r = switch_rig("xbox-off");
+    r.output.run_started(RunScope::new());
+    assert!(r.write(1), "on by default: the write is sent");
+    assert_eq!(r.fake.plugged(), [1]);
+    r.backend.apply_setup(1, false);
+    assert_eq!(r.history_titles(), ["Xbox output: Off"]);
+    assert_eq!(r.pad_one_file()[gremlin_core::modules::XBOX_OUTPUT_KEY], false);
+    assert!(r.fake.plugged().is_empty(), "unplugged at once");
+    let sent = lock(&r.fake.sent).len();
+    assert!(!r.write(1), "off: the write is blocked");
+    assert_eq!(lock(&r.fake.sent).len(), sent, "nothing reached the pad");
+    assert!(r.fake.plugged().is_empty(), "and no pad was plugged in again");
+}
+
+/// 03 S147: on again, each pad is plugged in at its next write; the count was kept. The old
+/// code never wrote the key, so the Off step of this test already fails on it.
+#[test]
+fn turning_xbox_output_on_again_sends_at_the_next_write() {
+    let r = switch_rig("xbox-on-again");
+    r.backend.apply_setup(2, true);
+    r.output.run_started(RunScope::new());
+    r.backend.apply_setup(2, false);
+    assert_eq!(r.backend.pad_count(), 2, "the count is kept while off");
+    assert!(!r.write(1));
+    assert!(!r.write(2));
+    r.backend.apply_setup(2, true);
+    assert_eq!(
+        r.history_titles(),
+        ["Xbox pads: 2", "Xbox output: Off", "Xbox output: On"]
+    );
+    assert_eq!(r.pad_one_file()[gremlin_core::modules::XBOX_OUTPUT_KEY], true);
+    assert!(r.fake.plugged().is_empty(), "nothing is plugged before the write");
+    assert!(r.write(1));
+    assert!(r.write(2));
+    assert_eq!(r.fake.plugged(), [1, 2]);
+}
+
+/// 03 S142 fix 1: lowering the count during a Run unplugs the pads above it at once. The old
+/// code left pad 2 plugged in with its last report until Stop.
+#[test]
+fn lowering_the_count_during_a_run_unplugs_pad_2() {
+    let r = switch_rig("xbox-lower");
+    r.backend.apply_setup(2, true);
+    r.output.run_started(RunScope::new());
+    assert!(r.write(1));
+    assert!(r.write(2));
+    assert_eq!(r.fake.plugged(), [1, 2]);
+    r.backend.apply_setup(1, true);
+    assert_eq!(r.fake.plugged(), [1], "pad 2 is unplugged at once; pad 1 stays");
+    assert_eq!(*lock(&r.fake.removed), [2]);
+    assert!(!r.write(2), "pad 2 is off in Xbox Setup now");
 }
