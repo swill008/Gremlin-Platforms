@@ -488,16 +488,38 @@ pub fn apply_settings(ctx: &Ctx, args: &Value) -> Result<(), SettingsError> {
         }
         *slot = Some(path);
     }
-    // The permission belongs to the folder it was given for (33b).
+    // The permission belongs to the folder it was given for (33b): choosing another folder
+    // clears it, then an allow key in the same call applies to the new folder.
     if stored.bindings_folder != folder_before {
         stored.allow_write = false;
     }
+    apply_allow_write(&mut stored, args)?;
     stored.save(ctx.data).map_err(|e| {
         serr(
             "save_failed",
             format!("The settings could not be saved ({e})."),
         )
     })
+}
+
+/// Applies `allowWriteBindingsFolder` (a boolean) when given; turning it on needs a typed folder.
+fn apply_allow_write(stored: &mut Settings, args: &Value) -> Result<(), SettingsError> {
+    if let Some(v) = args.get(ALLOW_WRITE_KEY) {
+        let on = v.as_bool().ok_or_else(|| {
+            serr(
+                "bad_value",
+                "allowWriteBindingsFolder must be true or false.",
+            )
+        })?;
+        if on && stored.bindings_folder.is_none() {
+            return Err(serr(
+                "no_folder",
+                "Type a Bindings folder and use it first; the standard folder needs no permission.",
+            ));
+        }
+        stored.allow_write = on;
+    }
+    Ok(())
 }
 
 /// Applies `watch` (a boolean) and `lastTab` (see [`tab_ok`]; empty clears) when given.
@@ -514,21 +536,6 @@ fn apply_window_keys(stored: &mut Settings, args: &Value) -> Result<(), Settings
             .filter(|t| tab_ok(t))
             .ok_or_else(|| serr("bad_value", "lastTab must be a short tab name."))?;
         stored.last_tab = tab.to_string();
-    }
-    if let Some(v) = args.get(ALLOW_WRITE_KEY) {
-        let on = v.as_bool().ok_or_else(|| {
-            serr(
-                "bad_value",
-                "allowWriteBindingsFolder must be true or false.",
-            )
-        })?;
-        if on && stored.bindings_folder.is_none() {
-            return Err(serr(
-                "no_folder",
-                "Type a Bindings folder and use it first; the standard folder needs no permission.",
-            ));
-        }
-        stored.allow_write = on;
     }
     if let Some(v) = args.get("columns") {
         let list = v
