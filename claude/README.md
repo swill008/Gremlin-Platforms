@@ -60,7 +60,6 @@ Finished or replaced records. They are kept where they are and are not kept up t
 | `claude/hands-on-results/` | Results of the hands-on checks, one file per spec page. |
 | `claude/progress/` | The catch-up progress page. |
 | `claude/drafts/` | Early spec drafts (device folders, background planes) and the Screen Saver Mode mock-up. |
-| `claude/archive/` | The two archived trackers (2026-10-10 and 2026-11-21), kept as a record. |
+| `claude/archive/` | The two archived trackers (2026-10-10 and 2026-11-21) and the earlier Grok project's standing rules (`claude/archive/grok_rules.md`, plain-text copy `claude/archive/grok_rules`), kept as a record. |
 | `claude/grok-history-handoff.md` | The handoff from the earlier Grok project history (as of 2026-09-30); marked archived in the file itself. |
 | `claude/history-notes.md` | Program-wide history notes and design (2026-10-05), written before audits 2 and 3. |
-| `grok_rules.md` | The standing rules from the earlier Grok project (2026-09, written for the old repository name); no longer read: `AGENTS.md` stopped pointing to it on 2026-12-11. Kept as history. |

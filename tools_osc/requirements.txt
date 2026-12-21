@@ -1,2 +1,0 @@
-python-osc>=1.10.0
-pyvjoy>=1.0.1

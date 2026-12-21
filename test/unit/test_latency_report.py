@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """tools/latency_report.py: fixtures -> expected tables, stall correlation,
---legacy pairing, --compare, and the command line. Pure text, no Qt."""
+--compare, and the command line. Pure text, no Qt."""
 
 # ruff: noqa: E501
 from __future__ import annotations
@@ -36,15 +36,6 @@ SYSTEM = """\
 2026-11-19 10:00:17    WARNING Not responding for 5 s. Where every thread is:
 2026-11-19 10:00:20    WARNING Responding again after 8 s
 2026-11-19 11:30:00    WARNING Not responding for 6 s. Where every thread is:
-"""
-
-LEGACY = """\
-12:00:00.100  Dev  Button 1  RAW  pressed
-12:00:00.102  Dev  Button 1  WIRING  claimed
-12:00:00.105  Dev  Button 1  OUTPUT  vJoy 1 button 1 = on
-12:00:01.000  Dev  Button 2  RAW  pressed
-12:00:05.000  Dev  Button 2  WIRING  claimed
-12:00:05.001  Dev  Button 2  OUTPUT  vJoy 1 button 2 = on
 """
 
 
@@ -110,26 +101,6 @@ def test_midnight_rollover_stays_one_session() -> None:
     ses = lr.parse_trace(lines)
     assert len(ses) == 1
     assert ses[0].stalls[0][0] == dt.datetime(2026, 11, 20, 0, 0, 4, 900000)
-
-
-def test_legacy_pairs_at_ms_resolution() -> None:
-    text = lr.legacy(LEGACY.splitlines())
-    lines = {
-        ln.split()[0] + " " + ln.split()[1] + " " + ln.split()[2]: ln
-        for ln in text.splitlines()
-    }
-    raw = next(ln for ln in text.splitlines() if ln.startswith("RAW to WIRING"))
-    out = next(ln for ln in text.splitlines() if ln.startswith("WIRING to OUTPUT"))
-    assert (
-        "Button" in raw and raw.split()[-5] == "1"
-    )  # one pair; the 4 s one is dropped
-    assert raw.split()[-4] == "2.00"  # median 2 ms
-    assert out.split()[-5] == "2"  # both WIRING -> OUTPUT pairs
-    assert lines
-
-
-def test_legacy_empty() -> None:
-    assert "No RAW" in lr.legacy(["garbage"])
 
 
 def test_compare_side_by_side() -> None:
