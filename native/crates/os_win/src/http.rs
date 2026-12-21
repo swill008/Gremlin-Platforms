@@ -397,7 +397,7 @@ impl HttpClient {
         let request = Request::parse(full_url)?;
         // A name with a user part is looked up as it stands and is not found.
         if request.hostname.contains('@') {
-            return Err(NetError::Url("[Errno 11003] getaddrinfo failed".to_owned()));
+            return Err(NetError::Url(socket_reason(11003, "[Errno 11003] getaddrinfo failed")));
         }
         // Real network only for the real program; tests reach this PC's loopback at most.
         let loopback = matches!(request.hostname.as_str(), "127.0.0.1" | "localhost" | "::1");
@@ -1199,16 +1199,16 @@ fn map_send_failure(
 ) -> NetError {
     match f.code {
         c if c == wh::ERROR_WINHTTP_NAME_NOT_RESOLVED => {
-            NetError::Url("[Errno 11001] getaddrinfo failed".to_owned())
+            NetError::Url(socket_reason(11001, "[Errno 11001] getaddrinfo failed"))
         }
         c if c == wh::ERROR_WINHTTP_TIMEOUT => NetError::Url("timed out".to_owned()),
         c if c == wh::ERROR_WINHTTP_CANNOT_CONNECT => {
             NetError::Url(connect_reason(request, choice, timeout))
         }
-        c if c == wh::ERROR_WINHTTP_CONNECTION_ERROR => NetError::Url(
-            "[WinError 10054] An existing connection was forcibly closed by the remote host"
-                .to_owned(),
-        ),
+        c if c == wh::ERROR_WINHTTP_CONNECTION_ERROR => NetError::Url(socket_reason(
+            10054,
+            "[WinError 10054] An existing connection was forcibly closed by the remote host",
+        )),
         c if c == wh::ERROR_WINHTTP_SECURE_FAILURE
             || c == wh::ERROR_WINHTTP_SECURE_CHANNEL_ERROR
             || c == wh::ERROR_WINHTTP_SECURE_FAILURE_PROXY =>
@@ -1260,11 +1260,23 @@ fn connect_reason(request: &Request, choice: &Choice, timeout: Duration) -> Stri
     }
     match last {
         Some(e) if e.kind() == io::ErrorKind::TimedOut => "timed out".to_owned(),
-        Some(e) => winerror_text(&e),
-        None => "[WinError 10061] No connection could be made because the target machine \
-                 actively refused it"
-            .to_owned(),
+        Some(e) => {
+            log::info!(target: "system", "The connection failed: {}", winerror_text(&e));
+            plain_reason(&e).into_owned()
+        }
+        None => socket_reason(
+            10061,
+            "[WinError 10061] No connection could be made because the target machine \
+             actively refused it",
+        ),
     }
+}
+
+/// A socket error shown in Windows' own plain words (question 22 a); Python's full text
+/// (`full`) goes to the log.
+fn socket_reason(code: i32, full: &str) -> String {
+    log::info!(target: "system", "The connection failed: {full}");
+    plain_reason(&io::Error::from_raw_os_error(code)).into_owned()
 }
 
 /// OpenSSL's words for a certificate problem (`ssl.SSLCertVerificationError`).

@@ -698,6 +698,18 @@ fn redirect_chains_ask_the_same_addresses_as_python() {
     }
 }
 
+/// The saved answer with each `{plain:n}` replaced by Windows' plain reason for socket error `n`.
+fn with_plain_reasons(case: &Value) -> Value {
+    let mut text = case.to_string();
+    while let Some(start) = text.find("{plain:") {
+        let end = start + text[start..].find('}').unwrap();
+        let code: i32 = text[start + 7..end].parse().unwrap();
+        let words = gremlin_core::os_errors::plain_reason(&std::io::Error::from_raw_os_error(code));
+        text.replace_range(start..=end, &words);
+    }
+    serde_json::from_str(&text).unwrap()
+}
+
 #[test]
 fn odd_addresses_and_write_errors_equal_python() {
     let d = doc(include_str!("testdata/net.json"));
@@ -716,6 +728,9 @@ fn odd_addresses_and_write_errors_equal_python() {
             .replace("{dead}", &dead.to_string())
             .replace("{port}", &server.port.to_string());
         let part = tmp.join(format!("o_{name}.part"));
+        // A socket error is shown in Windows' own words, not Python's `[Errno n]` form
+        // (question 22 a); the saved answer holds `{plain:n}` where Python had that form.
+        let case = &with_plain_reasons(case);
         let fetched = scrub(
             fetch_result(
                 &c,
@@ -764,7 +779,7 @@ fn odd_addresses_and_write_errors_equal_python() {
     let want = &d["edge"]["write_missing_dir"];
     assert_eq!(got["kind"], want["kind"]);
     // The text is the plain reason (question 22 a); Python's full text goes to the log.
-    assert_eq!(s(&got["text"]), "it isn't there");
+    assert_eq!(s(&got["text"]), s(&want["text"]));
     for key in ["cancel_at_once", "cancel_after_two"] {
         let (limit, name) = if key == "cancel_at_once" {
             (0, "c0")

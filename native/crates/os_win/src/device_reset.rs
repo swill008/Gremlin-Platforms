@@ -604,15 +604,19 @@ fn encode_ansi(text: &str) -> Result<Vec<u8>, RunError> {
                 n if n < 0x10000 => format!("\\u{n:04x}"),
                 n => format!("\\U{n:08x}"),
             };
-            return Err(RunError::Os(format!(
+            log::info!(
+                target: "system",
                 "'mbcs' codec can't encode character '{shown}' in position {position}: invalid character"
-            )));
+            );
+            return Err(RunError::Os(NAME_CHARACTER_TEXT.to_owned()));
         }
     }
-    Err(RunError::Os(
-        "'mbcs' codec can't encode the text".to_owned(),
-    ))
+    log::info!(target: "system", "'mbcs' codec can't encode the text");
+    Err(RunError::Os(NAME_CHARACTER_TEXT.to_owned()))
 }
+
+/// Shown on the row when the text can't be written in the ANSI code page (the detail is logged).
+const NAME_CHARACTER_TEXT: &str = "the device name has a character Windows can't use here";
 
 /// `tempfile.mkdtemp(prefix="gremlin_reset_")` (see `power_requests::make_work_folder`).
 fn make_work_folder() -> Result<PathBuf, RunError> {
@@ -635,8 +639,9 @@ fn make_work_folder() -> Result<PathBuf, RunError> {
             Err(e) => return Err(RunError::Os(e.message)),
         }
     }
+    log::info!(target: "system", "[Errno 17] No usable temporary directory name found");
     Err(RunError::Os(
-        "[Errno 17] No usable temporary directory name found".to_owned(),
+        "no free name was found for the work folder".to_owned(),
     ))
 }
 
@@ -675,11 +680,11 @@ fn run_in_folder(
     let script = format!("{folder_text}\\reset.cmd");
     let result_path = format!("{folder_text}\\result.txt");
     let bytes = encode_ansi(&batch_text(ids, &result_path, command))?;
-    std::fs::write(&script, bytes).map_err(|e| RunError::Os(os_text(&e, &script)))?;
+    std::fs::write(&script, bytes).map_err(|e| RunError::Os(work_file_error(&e, &script)))?;
     // The folder only lets SYSTEM, Administrators and the owner in: a result file made by the
     // elevated cmd would be Administrators' and unreadable here, so make it now and let the
     // batch append to it.
-    std::fs::File::create(&result_path).map_err(|e| RunError::Os(os_text(&e, &result_path)))?;
+    std::fs::File::create(&result_path).map_err(|e| RunError::Os(work_file_error(&e, &result_path)))?;
     launch(&script, folder_text)?;
     Ok(match std::fs::read(&result_path) {
         Ok(bytes) => parse_results(&String::from_utf8_lossy(&bytes), ids),
@@ -689,17 +694,13 @@ fn run_in_folder(
 
 /// The row's "failed: <reason> (<file name>)" text (question 22 a); Windows' full text with the
 /// path goes to the log.
-fn os_text(e: &std::io::Error, path: &str) -> String {
+fn work_file_error(e: &std::io::Error, path: &str) -> String {
     log::info!(
         target: "system",
         "Reset Devices couldn't use its work file: {}",
         gremlin_core::os_errors::os_error_text(e, path, gremlin_core::os_errors::OsStyle::Errno)
     );
-    let name = std::path::Path::new(path)
-        .file_name()
-        .unwrap_or_default()
-        .to_string_lossy();
-    format!("{} ({name})", gremlin_core::os_errors::plain_reason(e))
+    gremlin_core::os_errors::plain_reason_named(e, std::path::Path::new(path))
 }
 
 /// The real runner: ONE elevated, hidden `cmd.exe` for all the devices.
@@ -758,8 +759,11 @@ fn elevated_launch(script: &str, folder: &str) -> Result<(), RunError> {
         if code == ERROR_CANCELLED {
             return Err(RunError::Cancelled);
         }
+        log::info!(target: "system", "[Errno {code}] ShellExecuteExW failed");
+        let io = std::io::Error::from_raw_os_error(i32::try_from(code).unwrap_or(0));
         return Err(RunError::Os(format!(
-            "[Errno {code}] ShellExecuteExW failed"
+            "Windows couldn't start the elevated step: {}",
+            gremlin_core::os_errors::plain_reason(&io)
         )));
     }
     let process: HANDLE = info.hProcess;

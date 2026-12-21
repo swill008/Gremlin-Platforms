@@ -650,19 +650,13 @@ impl WriteStage {
 }
 
 impl WriteStage {
-    /// The plain words for `e` and the name of the file or folder the step worked on
-    /// (question 22 a); `fallback` names the job file for a step that has no path.
-    pub fn plain_text(&self, e: &std::io::Error, fallback: &Path) -> String {
-        let path = match self {
+    /// The path of the file or folder the step worked on; `fallback` names the job file for a
+    /// step that has no path.
+    fn step_path<'a>(&'a self, fallback: &'a Path) -> &'a Path {
+        match self {
             Self::Mkdir(p) | Self::Open(p) | Self::Replace(_, p) => p.as_path(),
             Self::Write => fallback,
-        };
-        let name = path.file_name().unwrap_or(path.as_os_str());
-        format!(
-            "{} ({})",
-            gremlin_core::os_errors::plain_reason(e),
-            name.to_string_lossy()
-        )
+        }
     }
 }
 
@@ -750,7 +744,7 @@ fn atomic_write_staged(path: &Path, data: &Value) -> Result<(), (std::io::Error,
 pub fn write_jobs(path: &Path, jobs: &[Job]) -> Result<(), String> {
     atomic_write_staged(path, &jobs_value(jobs)).map_err(|(e, stage)| {
         log::info!(target: "system", "The job file couldn't be written: {}", stage.python_text(&e));
-        stage.plain_text(&e, path)
+        gremlin_core::os_errors::plain_reason_named(&e, stage.step_path(path))
     })
 }
 

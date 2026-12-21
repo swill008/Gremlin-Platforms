@@ -31,7 +31,7 @@ use windows::Win32::UI::Shell::{
     ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SEE_MASK_NO_CONSOLE, SHELLEXECUTEINFOW,
 };
 
-use gremlin_core::os_errors::{os_error_text, plain_reason, OsStyle};
+use gremlin_core::os_errors::{os_error_text, plain_reason, plain_reason_named, OsStyle};
 
 use crate::codepage::decode_oem;
 
@@ -692,8 +692,9 @@ pub(crate) fn make_work_folder() -> Result<std::path::PathBuf, RunError> {
             Err(e) => return Err(mkdir_error(e.winerror, &folder.display().to_string(), &e)),
         }
     }
+    log::info!(target: "system", "[Errno 17] No usable temporary directory name found");
     Err(RunError::Os(
-        "[Errno 17] No usable temporary directory name found".to_owned(),
+        "no free name was found for the work folder".to_owned(),
     ))
 }
 
@@ -709,16 +710,7 @@ fn mkdir_error(code: u32, path: &str, e: &gremlin_core::wire::PipeError) -> RunE
         "The work folder couldn't be made: {}",
         os_error_text(&io, path, OsStyle::WinError)
     );
-    RunError::Os(plain_file_text(&io, path))
-}
-
-/// "<reason> (<file name>)" in plain words (question 22 a); callers log Windows' full text.
-fn plain_file_text(e: &std::io::Error, path: &str) -> String {
-    let name = std::path::Path::new(path)
-        .file_name()
-        .unwrap_or_default()
-        .to_string_lossy();
-    format!("{} ({name})", plain_reason(e))
+    RunError::Os(plain_reason_named(&io, std::path::Path::new(path)))
 }
 
 fn real_run(commands: &[String]) -> Result<Outputs, RunError> {
@@ -751,7 +743,7 @@ fn open_error(e: &std::io::Error, path: &str) -> RunError {
         "A powercfg output file couldn't be opened: {}",
         os_error_text(e, path, OsStyle::Errno)
     );
-    RunError::Os(plain_file_text(e, path))
+    RunError::Os(plain_reason_named(e, std::path::Path::new(path)))
 }
 
 /// A file the elevated cmd made would be Administrators' and unreadable here, so make them
@@ -810,8 +802,11 @@ fn elevated_cmd(parameters: &str, folder: &str) -> Result<Option<i64>, RunError>
         if code == ERROR_CANCELLED {
             return Err(RunError::Refused);
         }
+        log::info!(target: "system", "[Errno {code}] ShellExecuteExW failed");
+        let io = std::io::Error::from_raw_os_error(i32::try_from(code).unwrap_or(0));
         return Err(RunError::Os(format!(
-            "[Errno {code}] ShellExecuteExW failed"
+            "Windows couldn't start the elevated step: {}",
+            plain_reason(&io)
         )));
     }
     let process: HANDLE = info.hProcess;

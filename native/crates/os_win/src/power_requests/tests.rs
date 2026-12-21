@@ -382,7 +382,7 @@ fn the_work_folder_mkdir_failure_reads_in_plain_words() {
     assert_eq!(
         mkdir_error(5, r"C:\Windows\System32\gremlin_power_abcd1234", &e),
         RunError::Os(
-            "access was refused (read-only, or the program isn't allowed to write there) (gremlin_power_abcd1234)"
+            "access was refused, because it's read-only or the program isn't allowed to write there (gremlin_power_abcd1234)"
                 .to_owned()
         )
     );

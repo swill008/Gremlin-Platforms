@@ -994,20 +994,13 @@ impl DriversWindow {
         // writer's own steps.
         let written = match std::fs::remove_file(&results_path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                use gremlin_core::os_errors::{os_error_text, plain_reason, OsStyle};
+                use gremlin_core::os_errors::{os_error_text, plain_reason_named, OsStyle};
                 log::info!(
                     target: "system",
                     "The old results file couldn't be removed: {}",
                     os_error_text(&e, &results_path.to_string_lossy(), OsStyle::WinError)
                 );
-                Err(format!(
-                    "{} ({})",
-                    plain_reason(&e),
-                    results_path
-                        .file_name()
-                        .unwrap_or_default()
-                        .to_string_lossy()
-                ))
+                Err(plain_reason_named(&e, &results_path))
             }
             _ => hd::write_jobs(&jobs_path, &jobs),
         };

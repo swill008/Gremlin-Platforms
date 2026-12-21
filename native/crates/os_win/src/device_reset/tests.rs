@@ -626,7 +626,7 @@ fn a_script_the_ansi_page_cannot_hold_still_removes_the_folder() {
     let ids = ["USB\\\u{1F600}".to_owned()];
     let err = run_batch_in(&maker, &ids, &launch, RESTART).expect_err("encode");
     assert!(
-        matches!(err, RunError::Os(ref t) if t.contains("'mbcs' codec can't encode")),
+        matches!(err, RunError::Os(ref t) if t == "the device name has a character Windows can't use here"),
         "{err:?}"
     );
     assert!(!launched.get());
