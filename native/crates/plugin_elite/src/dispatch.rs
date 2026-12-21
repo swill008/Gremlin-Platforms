@@ -158,6 +158,8 @@ impl Plugin {
             "set_vjoy_order" => self.set_vjoy_order(args),
             "changes" => self.changes(args),
             "keybinds" => self.keybinds(),
+            "keybinds_properties" => self.keybinds_properties(args),
+            "set_friendly_name" => self.set_friendly_name(args),
             "import_keybinds" => self.import_keybinds(args),
             "rename_keybinds" => self.rename_keybinds(args),
             "delete_keybinds" => self.delete_keybinds(args),
@@ -667,6 +669,7 @@ impl Plugin {
         let data = self.data()?;
         let names = self.preset_names();
         let store = Store::load(data);
+        let friendly = settings::Settings::load(data).friendly_names;
         let in_elite: Vec<String> = names
             .as_ref()
             .map(|n| n.iter().flatten().cloned().collect())
@@ -697,12 +700,13 @@ impl Plugin {
         let mut items = vec![json!({
             "id": "game", "name": game_name,
             "from": "", "date": "", "note": "", "source": "game",
-            "active": active == "game",
+            "friendlyName": "", "active": active == "game",
         })];
         for e in &store.items {
             items.push(json!({
                 "id": e.id, "name": e.name, "from": e.from, "date": e.date, "note": e.note,
                 "source": "imported", "active": active == e.id,
+                "friendlyName": friendly.get(&e.id).cloned().unwrap_or_default(),
             }));
         }
         let mut reply = json!({"active": active, "items": items});
@@ -780,7 +784,140 @@ impl Plugin {
         }
         let mut st = Store::load(self.data()?);
         st.delete(id).map_err(|t| err("no_keybinds", t))?;
+        let data = self.data()?;
+        let mut stored = settings::Settings::load(data);
+        if stored.friendly_names.remove(id).is_some() {
+            stored.save(data).map_err(|t| err("save_failed", t))?;
+        }
         Ok(json!({}))
+    }
+
+    /// `set_friendly_name {keybinds, name}` -> `{keybinds, friendlyName}` (S50). The name is kept
+    /// in the plugin's settings under the keybinds' id; an empty name clears it. Elite's own
+    /// keybinds can't be renamed (`refused`); unknown ids are `no_keybinds`.
+    fn set_friendly_name(&self, args: &Value) -> Res {
+        let id = text_arg(args, "keybinds").unwrap_or("");
+        if is_active_name(id) {
+            return Err(err(
+                "refused",
+                "Elite's own keybinds can't be renamed here.",
+            ));
+        }
+        let data = self.data()?;
+        self.imported(id)?;
+        let name = store::clean_text(text_arg(args, "name").unwrap_or(""));
+        let mut stored = settings::Settings::load(data);
+        if name.is_empty() {
+            stored.friendly_names.remove(id);
+        } else {
+            stored.friendly_names.insert(id.to_string(), name.clone());
+        }
+        stored
+            .save(data)
+            .map_err(|t| err("save_failed", format!("The name could not be saved ({t}).")))?;
+        Ok(json!({"keybinds": id, "friendlyName": name}))
+    }
+
+    /// `keybinds_properties {keybinds}` (S50) ->
+    /// `{keybinds, file, presetName, imported: {time, from} | null, commands: {total, bound},
+    /// devices: [{key, name, kind, kindText, raw, commands}], active, friendlyName}`.
+    /// `time` is Unix seconds (null when not recorded), `from` the text given at import (null when
+    /// empty). Devices: each one used, most commands first, then a 0 row for keyboard, mouse and
+    /// Xbox-style controller when not used. `key` is the Hardware section's device key.
+    fn keybinds_properties(&self, args: &Value) -> Res {
+        let id = text_arg(args, "keybinds").unwrap_or("");
+        let set = self.set_named(id)?;
+        let list = self.keybinds()?;
+        let active_id = list["active"].as_str().unwrap_or("game").to_string();
+        let (key, commands, devices, file, preset, imported, friendly) = match &set {
+            Set::Game(names) => {
+                let all = self.all_commands(&set);
+                let cmds: Vec<(String, Command)> = all
+                    .iter()
+                    .map(|(info, cmd)| (info.area.clone(), cmd.clone()))
+                    .collect();
+                let mut shown: Vec<String> = Vec::new();
+                for n in names.iter().flatten() {
+                    if !shown.contains(n) {
+                        shown.push(n.clone());
+                    }
+                }
+                let file = self
+                    .area_file(&set, 0)
+                    .ok()
+                    .and_then(|p| p.file_name().map(|f| f.to_string_lossy().to_string()));
+                (
+                    "game".to_string(),
+                    cmds,
+                    self.own_devices()?,
+                    file,
+                    shown.join(", "),
+                    Value::Null,
+                    String::new(),
+                )
+            }
+            Set::Imported(entry, path) => {
+                let file = binds::read_file(path).map_err(|e| err("bad_file", e.0))?;
+                let mappings = hardware::read_mappings(&self.schemes_dirs());
+                let cmds = tagged(&file.commands);
+                let devices = hardware::their_devices(&cmds, &mappings);
+                let imported = json!({
+                    "time": (entry.imported_at > 0).then_some(entry.imported_at),
+                    "from": Some(entry.from.as_str()).filter(|f| !f.is_empty()),
+                });
+                let friendly = settings::Settings::load(self.data()?)
+                    .friendly_names
+                    .get(&entry.id)
+                    .cloned()
+                    .unwrap_or_default();
+                (
+                    entry.id.clone(),
+                    cmds,
+                    devices,
+                    Some(entry.file.clone()),
+                    file.preset_name,
+                    imported,
+                    friendly,
+                )
+            }
+        };
+        let bound = commands
+            .iter()
+            .filter(|(_, c)| !c.bound_slots().is_empty())
+            .count();
+        let mut rows: Vec<Value> = devices
+            .iter()
+            .map(|d| {
+                let name = match d.kind {
+                    hardware::Kind::Keyboard => "Keyboard".to_string(),
+                    hardware::Kind::Mouse => "Mouse".to_string(),
+                    hardware::Kind::Vjoy => format!("vJoy (Elite's vJoy {})", d.index + 1),
+                    _ => hardware::device_name(&d.device),
+                };
+                json!({"key": d.key, "name": name, "kind": d.kind.as_str(),
+                    "kindText": d.kind.text(), "raw": d.device, "commands": d.commands})
+            })
+            .collect();
+        for (kind, raw, name) in [
+            (hardware::Kind::Keyboard, "Keyboard", "Keyboard"),
+            (hardware::Kind::Mouse, "Mouse", "Mouse"),
+            (hardware::Kind::Gamepad, "GamePad", "Xbox-style controller"),
+        ] {
+            if !devices.iter().any(|d| d.kind == kind) {
+                rows.push(json!({"key": "", "name": name, "kind": kind.as_str(),
+                    "kindText": kind.text(), "raw": raw, "commands": 0}));
+            }
+        }
+        Ok(json!({
+            "keybinds": key,
+            "file": file,
+            "presetName": preset,
+            "imported": imported,
+            "commands": {"total": commands.len(), "bound": bound},
+            "devices": rows,
+            "active": active_id == key,
+            "friendlyName": friendly,
+        }))
     }
 
     // ---- their hardware (S23') ----
