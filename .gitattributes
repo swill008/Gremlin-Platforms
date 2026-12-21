@@ -22,3 +22,4 @@ native/crates/core/src/search_index/testdata/** -text
 native/crates/ui/src/device_library_window/testdata/** -text
 *.gz binary
 native/crates/app/src/library_store/testdata/** -text
+native/crates/plugin_elite/tests/fixtures/real_bindings/** -text
