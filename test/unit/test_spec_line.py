@@ -55,7 +55,8 @@ _EXEMPT = {
         "comment-only merge fix on merge-big (rewording after a merge)"
     ),
     "b99da7c366212e4a3701abc0defb2db1b0045641": (
-        "merge-big compile fixes and pack_owners/qt_base comment indent: no behaviour change"
+        "merge-big compile fixes and pack_owners/qt_base comment indent: "
+        "no behaviour change"
     ),
 }
 
