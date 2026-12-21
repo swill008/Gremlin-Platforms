@@ -193,16 +193,6 @@ impl RustEditorBackend {
             .map(|data| data.rc_write(state, replace))
     }
 
-    /// A string-named call of a detached editor: none is left (its calls are typed), so any
-    /// name is an error (None: `handle` is not a detached one).
-    pub(super) fn detached_call(
-        &self,
-        handle: Handle,
-        name: &str,
-    ) -> Option<Result<Value, PyError>> {
-        self.is_detached(handle).then(|| Err(key_error(name)))
-    }
-
     /// `_base_state` of a detached editor (None: `handle` is not a detached one).
     pub(super) fn detached_base_state(&self, handle: Handle) -> Option<BaseState> {
         let all = lock(&self.detached);

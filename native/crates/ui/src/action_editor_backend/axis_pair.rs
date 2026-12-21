@@ -37,9 +37,7 @@ use super::fields::set_property;
 use super::rest_world::{
     action_of, from_py_enum_name, py_enum_name, IdFields, Identifiers, SelectionLists,
 };
-use super::{
-    display_name, gremlin_py_error, py_error, CallCx, Record, RustEditorBackend, TagCalls,
-};
+use super::{display_name, gremlin_py_error, py_error, CallCx, RustEditorBackend};
 
 const TOKEN_BASE: i64 = 1 << 60;
 
@@ -145,8 +143,7 @@ impl RustEditorBackend {
     }
 }
 
-/// Registers Merge Axis' and Dual Axis Deadzone's calls with the backend; the lines of the
-/// switch rule and Merge Axis' table calls are still answered by tag (`register_tag`).
+/// Registers Merge Axis' and Dual Axis Deadzone's calls with the backend.
 pub fn register(
     backend: &RustEditorBackend,
     ids: Arc<dyn Identifiers>,
@@ -166,19 +163,11 @@ pub fn register(
         make("merge-axis"),
         Arc::clone(&lists),
     ));
-    backend.register_tag("dual-axis-deadzone", Arc::clone(&dual) as Arc<dyn TagCalls>);
-    backend.register_tag("merge-axis", Arc::clone(&merge) as Arc<dyn TagCalls>);
     backend.set_family(Arc::new(AxisPairFamily { dual, merge }));
 }
 
 /// Dual Axis Deadzone's calls: the shared ones.
 struct DualAxisDeadzoneCalls(AxisPairCalls);
-
-impl TagCalls for DualAxisDeadzoneCalls {
-    fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
-        self.0.rule_line(cx, name, args)
-    }
-}
 
 fn axis_property(n: usize, what: &str) -> String {
     format!("axis{n}-{what}")
@@ -426,21 +415,17 @@ impl AxisPairCalls {
         })
     }
 
-    /// One line of the switch rule (the rule's `Effect::Backend`, run by name); None for a
-    /// name that is not one.
-    pub fn rule_line(
-        &self,
-        cx: &CallCx<'_>,
-        name: &str,
-        args: &[Value],
-    ) -> Option<Result<Value, PyError>> {
+    /// One line of the switch rule (`action_editors::axis_pair`'s `Effect::Backend`):
+    /// `library.used_elsewhere` (asked before the rule ran), `library.get_action` (the
+    /// picked instance `arg`), `library.adopt`, `binding.append_action` and
+    /// `binding.remove_action` (this editor's own node). `binding.rootActionChanged` is the
+    /// backend's [`RustEditorBackend::root_action_changed`].
+    pub fn rule_line(&self, cx: &CallCx<'_>, name: &str, arg: &str) -> Result<(), PyError> {
         let handle = cx.record.handle;
-        Some(match name {
-            // Lines of the switch rule (see axis_pair.rs of the editors).
-            "library.used_elsewhere" => Ok(Value::Null),
-            "library.get_action" => (|| {
-                let text = args.first().and_then(Value::as_str).unwrap_or_default();
-                let key = py_uuid(text).ok_or_else(|| {
+        match name {
+            "library.used_elsewhere" => Ok(()),
+            "library.get_action" => {
+                let key = py_uuid(arg).ok_or_else(|| {
                     py_error("ValueError", "badly formed hexadecimal UUID string")
                 })?;
                 let found = cx.with_action(|m, _| Ok(m.action(&key).is_some()))?;
@@ -454,9 +439,9 @@ impl AxisPairCalls {
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
                     .insert(handle, key);
-                Ok(Value::Null)
-            })(),
-            "library.adopt" => (|| {
+                Ok(())
+            }
+            "library.adopt" => {
                 let picked = self
                     .picked
                     .lock()
@@ -473,9 +458,9 @@ impl AxisPairCalls {
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
                     .insert(handle, adopted);
-                Ok(Value::Null)
-            })(),
-            "binding.append_action" => (|| {
+                Ok(())
+            }
+            "binding.append_action" => {
                 let picked = self
                     .picked
                     .lock()
@@ -487,22 +472,14 @@ impl AxisPairCalls {
                     tree.tree()
                         .append_action(m, &picked, cx.record.node, None)
                         .map_err(|e| super::gremlin_err(&e))
-                })?;
-                Ok(Value::Null)
-            })(),
+                })
+            }
             "binding.remove_action" => {
-                let mut record: Record = cx.record.clone();
-                let index = json!(cx.record.node.to_string());
-                cx.backend
-                    .base_call(&mut record, "binding.remove_action", &[index])
+                let node = i64::try_from(cx.record.node).unwrap_or(-1);
+                cx.backend.remove_action(handle, node).map(|_| ())
             }
-            "binding.rootActionChanged" => {
-                cx.backend.redraw(&cx.record.at);
-                // `Signal.emit()` answers True.
-                Ok(json!(true))
-            }
-            _ => return None,
-        })
+            other => Err(py_error("KeyError", format!("'{other}'"))),
+        }
     }
 }
 

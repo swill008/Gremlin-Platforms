@@ -1286,15 +1286,6 @@ pub(crate) fn cond_element(cond: &Value) -> Result<Element, PyError> {
 
 /// Only the hook for a closed editor: the calls are typed ([`RustEditorBackend::condition`]).
 impl TagCalls for ConditionCalls {
-    fn call(
-        &self,
-        _cx: &CallCx<'_>,
-        _name: &str,
-        _args: &[Value],
-    ) -> Option<Result<Value, PyError>> {
-        None
-    }
-
     fn closed(&self, record: &Record) -> bool {
         lock(&self.state).remove(&record.handle);
         false

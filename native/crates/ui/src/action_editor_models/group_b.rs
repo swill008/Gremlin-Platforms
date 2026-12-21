@@ -383,7 +383,17 @@ impl Sink for AxisSink {
         if self.failed {
             return;
         }
-        if let Err(e) = host::try_call(handle, name, vec![json!(arg)]) {
+        let done = if name == "binding.rootActionChanged" {
+            host::typed_try(|be| {
+                be.root_action_changed(handle);
+                Ok(Some(()))
+            })
+        } else {
+            editor_try(handle, |cx| {
+                cx.backend.axis_pair()?.of(cx)?.rule_line(cx, name, arg)
+            })
+        };
+        if let Err(e) = done {
             log::error!("{} raised: {e}", self.slot);
             self.failed = true;
         }

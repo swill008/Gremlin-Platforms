@@ -57,7 +57,7 @@ fn the_program_installs_the_editors_over_its_one_profile_and_its_owners() {
     ));
     // The editors' backend is there, and what a new action takes is read from the owners:
     // the first vJoy output (vJoy 1 of the behaviour suite) with its first axis.
-    assert!(gremlin_ui::action_editor_host::backend().is_some());
+    assert!(gremlin_ui::action_editor_backend::installed().is_some());
     let creation = kit.runtime.creation().get().expect("the slot is filled");
     assert_eq!(creation.vjoy_first(), Some((1, Some(1))));
     assert!(INSTALLED.lock().unwrap().is_some());

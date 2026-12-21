@@ -11,6 +11,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+#[cfg(test)]
 use serde_json::json;
 
 use gremlin_core::action_tree::get_actions;
@@ -275,11 +276,8 @@ impl ReferenceCalls {
     /// The rules' `binding.remove_action` line: the placeholder (this editor's own node)
     /// taken out of the binding.
     pub fn remove_placeholder(&self, cx: &CallCx<'_>) -> Result<(), PyError> {
-        let mut record = cx.record.clone();
-        let index = json!(cx.record.node.to_string());
-        cx.backend
-            .base_call(&mut record, "binding.remove_action", &[index])
-            .map(|_| ())
+        let node = i64::try_from(cx.record.node).unwrap_or(-1);
+        cx.backend.remove_action(cx.record.handle, node).map(|_| ())
     }
 
     fn flow<T>(&self, handle: Handle, f: impl FnOnce(&mut Flow) -> T) -> T {

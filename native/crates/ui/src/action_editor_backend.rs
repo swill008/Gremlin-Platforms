@@ -1,23 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The action editors' backend on Rust (ACT-HOSTS part 2): what
-//! `gremlin/ui/rust_action_editors.py`'s `Backend` answered for the editor models
-//! (`action_editor_models.rs`), over the open profile (`ProfilePort`) and each binding's
-//! action tree (`profile_qml::action_tree::BindingTree`). It implements the same
-//! [`EditorBackend`] trait, so the models are unchanged: one entry point, a function by
-//! name for an editor's handle, JSON-like values in and out.
+//! The action editors' backend (ACT-HOSTS part 2; typed calls,
+//! `claude/plans/action-editor-typed-calls.md`): what the editor models
+//! (`action_editor_models.rs`) read and write, over the open profile (`ProfilePort`) and each
+//! binding's action tree (`profile_qml::action_tree::BindingTree`).
 //!
-//! Shape (the contract the editor families build on):
+//! Shape:
 //! - An editor is opened for a node of a binding's tree ([`RustEditorBackend::open_editor`]):
 //!   its [`Record`] keeps the binding, the node, the action and the input's enumeration
 //!   index. [`RustEditorBackend::close_editor`] lets it go.
-//! - The calls every editor shares (Python `_BASE_CALLS`) are here. An action type's own
-//!   calls (Python `register_tag`) are a [`TagCalls`] registered per tag
-//!   ([`RustEditorBackend::register_tag`]); it is asked first, so it can also replace a
-//!   shared call (`behavior`, `detached`, `simple_state`, ...), as Python's `_TAG_CALLS`
-//!   came before `_BASE_CALLS`.
+//! - The calls every editor shares are typed methods by the editor's handle ([`base_calls`]).
+//!   An action type's own calls are typed methods of its family's object, kept by type
+//!   ([`RustEditorBackend::set_family`], each family's accessor such as
+//!   [`RustEditorBackend::xbox`]) and reached through [`RustEditorBackend::on_editor`] or the
+//!   models' [`editor_call`]. An action type that follows its editors' opening and closing
+//!   registers [`TagCalls`] hooks for its tag ([`RustEditorBackend::register_tag`]).
 //! - A table-driven editor's fields are read from and written to the action's XML by
-//!   [`fields`] (Python `_simple_state` / `_simple_write` over the data object).
+//!   [`fields`].
 //! - What lies outside the profile (device names, settings, the WINDOW trace, the Qt
 //!   timer, the editor objects) is the [`EditorWorld`] the app gives.
 //!
@@ -30,16 +29,16 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use serde_json::{json, Value};
+use serde_json::Value;
 
-use gremlin_core::action_tree::{self, Insertion, KNOWN_TAGS};
+use gremlin_core::action_tree::KNOWN_TAGS;
 use gremlin_core::event::InputType;
 use gremlin_core::health::action_name;
 use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::{CreateEnv, ProfileModel};
 use gremlin_core::profile_xml::Element;
 
-use crate::action_editor_host::{EditorBackend, Handle, PyError};
+use crate::action_editor_host::{Handle, PyError};
 use crate::profile_qml::action_tree::BindingTree;
 use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
@@ -124,11 +123,10 @@ pub trait EditorWorld: Send + Sync {
 
 static INSTALLED: Mutex<Option<Arc<RustEditorBackend>>> = Mutex::new(None);
 
-/// Installs the backend: the editor models call it (`action_editor_host::install`) and the
-/// binding models open their editors through it ([`installed`]).
+/// Installs the backend: the editor models call it and the binding models open their
+/// editors through it ([`installed`]).
 pub fn install(backend: Arc<RustEditorBackend>) {
-    *lock(&INSTALLED) = Some(Arc::clone(&backend));
-    crate::action_editor_host::install(backend);
+    *lock(&INSTALLED) = Some(backend);
 }
 
 /// Takes the backend away (program end, tests).
@@ -217,11 +215,9 @@ impl CallCx<'_> {
     }
 }
 
-/// An action type's own backend functions (Python `register_tag`): `call` answers None
-/// for a name it doesn't have (the shared call then runs).
+/// An action type's hooks on its editors' opening and closing (Python `register_tag`'s
+/// record handling); its calls are typed methods of its family object.
 pub trait TagCalls: Send + Sync {
-    fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>>;
-
     /// An editor of this action type was opened (what Python's `model.__call__` did after
     /// the record was made: Macro keeps its record settings and recorder). No backend lock
     /// is held.
@@ -399,12 +395,14 @@ fn input_type_value(t: InputType) -> i64 {
     }
 }
 
+#[cfg(test)]
 fn arg_str(args: &[Value], i: usize) -> Result<&str, PyError> {
     args.get(i)
         .and_then(Value::as_str)
         .ok_or_else(|| py_error("TypeError", format!("argument {i} must be str")))
 }
 
+#[cfg(test)]
 fn arg_i64(args: &[Value], i: usize) -> Result<i64, PyError> {
     args.get(i)
         .and_then(Value::as_i64)
@@ -647,90 +645,6 @@ impl RustEditorBackend {
     fn redraw(&self, at: &BindingAt) {
         self.world.binding_redrawn(at);
     }
-
-    /// One shared call (Python `_BASE_CALLS`).
-    fn base_call(&self, r: &mut Record, name: &str, args: &[Value]) -> Result<Value, PyError> {
-        match name {
-            // Lines of the rules whose answers were asked first.
-            "library.create" | "binding.can_move_action" => Ok(Value::Null),
-            "action.start_new" => {
-                let Some(id) = r.pending.clone() else {
-                    return Ok(Value::Null);
-                };
-                let world = Arc::clone(&self.world);
-                let item = r.at.item.clone();
-                self.with_profile(|m| {
-                    let tag = m
-                        .action(&id)
-                        .and_then(|a| a.attribute("type").map(str::to_owned))
-                        .unwrap_or_default();
-                    world.start_new(m, &tag, &id, &item);
-                    Ok(Value::Null)
-                })
-            }
-            "data.insert_action" => {
-                let arg = arg_str(args, 0)?;
-                let selector = arg.split_once(',').map_or("", |(_, s)| s).to_owned();
-                let child = r
-                    .pending
-                    .take()
-                    .ok_or_else(|| py_error("AssertionError", ""))?;
-                self.with_profile(|m| {
-                    action_tree::insert_action(
-                        m,
-                        &r.action,
-                        &child,
-                        &selector,
-                        Insertion::Append,
-                        None,
-                    )
-                    .map_err(|e| gremlin_err(&e))
-                })?;
-                Ok(Value::Null)
-            }
-            "binding.sync_data" => {
-                let mut tree = self.tree(&r.at);
-                tree.sync_data(&*self.port);
-                self.put_tree(tree);
-                self.redraw(&r.at);
-                Ok(Value::Null)
-            }
-            "library.release" => {
-                let removed = std::mem::take(&mut r.released);
-                self.with_profile(|m| {
-                    m.release(&removed);
-                    Ok(Value::Null)
-                })
-            }
-            "binding.move_action" => {
-                let arg = arg_str(args, 0)?;
-                let mut parts = arg.splitn(3, ',');
-                let source: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
-                let target: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
-                let container = parts.next().filter(|c| *c != "None");
-                let mut tree = self.tree(&r.at);
-                let outs = tree.move_action(&*self.port, source, target, container);
-                self.put_tree(tree);
-                if !outs.map_err(slot_err)?.is_empty() {
-                    self.redraw(&r.at);
-                }
-                Ok(Value::Null)
-            }
-            "binding.remove_action" => {
-                let index: i64 = arg_str(args, 0)?
-                    .parse()
-                    .map_err(|_| py_error("ValueError", "invalid literal for int()"))?;
-                let mut tree = self.tree(&r.at);
-                let outs = tree.remove_action(&*self.port, index);
-                self.put_tree(tree);
-                if !outs.map_err(slot_err)?.is_empty() {
-                    self.redraw(&r.at);
-                }
-                Ok(Value::Null)
-            }
-            other => Err(key_error(other)),
-        }
-    }
 }
 
 impl RustEditorBackend {
@@ -741,40 +655,6 @@ impl RustEditorBackend {
     /// worked and logged nothing; here they answer nothing, also without a log line.
     fn outlived_binding(&self, record: &Record) -> bool {
         with_open(&*self.port, |m| record.at.binding(m).is_none()).unwrap_or(false)
-    }
-}
-
-impl EditorBackend for RustEditorBackend {
-    fn call(&self, handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
-        if let Some(answer) = self.detached_call(handle, name) {
-            return answer;
-        }
-        let Some(mut record) = self.record(handle) else {
-            // The last line of a Merge Axis, Dual Axis Deadzone or Reference switch
-            // (`binding.rootActionChanged`): the switch's own `binding.remove_action` has
-            // redrawn the binding already, which closed this record and sent the signal
-            // itself (`action_tree_editors::redrawn`), so there is nothing left to send
-            // (GC-ACTIONS-3-2: "+" and a pick logged `KeyError: '<handle>'`).
-            if name == "binding.rootActionChanged" {
-                return Ok(json!(true));
-            }
-            return Err(key_error(&handle.to_string()));
-        };
-        if self.outlived_binding(&record) {
-            return Ok(Value::Null);
-        }
-        if let Some(calls) = self.tag_calls(&record.tag) {
-            let cx = CallCx {
-                backend: self,
-                record: record.clone(),
-            };
-            if let Some(answer) = calls.call(&cx, name, &args) {
-                return answer;
-            }
-        }
-        let answer = self.base_call(&mut record, name, &args);
-        self.update_record(&record);
-        answer
     }
 }
 

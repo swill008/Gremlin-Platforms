@@ -15,7 +15,7 @@ use crate::action_editor_host::PyError;
 use super::axis_pair::AxisPairCalls;
 use super::fields::{self, set_property};
 use super::rest_world::{action_of, SelectionLists};
-use super::{gremlin_py_error, CallCx, TagCalls};
+use super::{gremlin_py_error, CallCx};
 
 /// `_NAMES`: the stored name and the shown name of each operation, in `MergeOperation`
 /// order.
@@ -108,14 +108,6 @@ pub(super) fn simple_write(cx: &CallCx<'_>, values: &Map<String, Value>) -> Resu
         })?;
     }
     Ok(())
-}
-
-impl TagCalls for MergeAxisCalls {
-    fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
-        match name {
-            _ => self.pair.rule_line(cx, name, args),
-        }
-    }
 }
 
 /// This family's typed calls as golden steps (`tests::golden_call`): the recorded name's

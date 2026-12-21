@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 use serde_json::{json, Map, Value};
 
+use gremlin_core::action_tree::{self, Insertion};
 use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
 use gremlin_core::notices::{Notice, Topic};
 
@@ -409,6 +410,122 @@ impl RustEditorBackend {
         match error {
             Some(e) => Err(e),
             None => Ok(Some(())),
+        }
+    }
+
+    // ---- the base rules' lines (`Effect::Backend`) ---------------------------------------
+
+    /// `action.start_new`: the action `library_create` made gets its own start (Map to
+    /// vJoy, the axis pairs; 05 S115).
+    pub fn start_new_action(&self, handle: Handle) -> Result<Option<()>, PyError> {
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let Some(id) = r.pending.clone() else {
+            return Ok(Some(()));
+        };
+        let world = Arc::clone(&self.world);
+        let item = r.at.item.clone();
+        self.with_profile(|m| {
+            let tag = m
+                .action(&id)
+                .and_then(|a| a.attribute("type").map(str::to_owned))
+                .unwrap_or_default();
+            world.start_new(m, &tag, &id, &item);
+            Ok(Some(()))
+        })
+    }
+
+    /// `data.insert_action`: the action `library_create` made goes under the editor's action
+    /// at `selector`.
+    pub fn insert_pending(&self, handle: Handle, selector: &str) -> Result<Option<()>, PyError> {
+        let Some(mut r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let child = r
+            .pending
+            .take()
+            .ok_or_else(|| py_error("AssertionError", ""))?;
+        self.update_record(&r);
+        self.with_profile(|m| {
+            action_tree::insert_action(m, &r.action, &child, selector, Insertion::Append, None)
+                .map_err(|e| gremlin_err(&e))
+        })?;
+        Ok(Some(()))
+    }
+
+    /// `binding.sync_data`: the binding's tree read again from the profile, and its editors
+    /// made again.
+    pub fn sync_binding(&self, handle: Handle) -> Result<Option<()>, PyError> {
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let mut tree = self.tree(&r.at);
+        tree.sync_data(&*self.port);
+        self.put_tree(tree);
+        self.redraw(&r.at);
+        Ok(Some(()))
+    }
+
+    /// `library.release`: the ids a table write let go of are released.
+    pub fn release_dropped(&self, handle: Handle) -> Result<Option<()>, PyError> {
+        let Some(mut r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let removed = std::mem::take(&mut r.released);
+        self.update_record(&r);
+        self.with_profile(|m| {
+            m.release(&removed);
+            Ok(Some(()))
+        })
+    }
+
+    /// `binding.move_action`: the action at `source` moved to `target` (`container`: the
+    /// target's container, None to append); the editors are made again when it moved.
+    pub fn move_action(
+        &self,
+        handle: Handle,
+        source: i64,
+        target: i64,
+        container: Option<&str>,
+    ) -> Result<Option<()>, PyError> {
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let mut tree = self.tree(&r.at);
+        let outs = tree.move_action(&*self.port, source, target, container);
+        self.put_tree(tree);
+        if !outs.map_err(slot_err)?.is_empty() {
+            self.redraw(&r.at);
+        }
+        Ok(Some(()))
+    }
+
+    /// `binding.remove_action`: the action at `index` taken out of the binding; the editors
+    /// are made again when it went.
+    pub fn remove_action(&self, handle: Handle, index: i64) -> Result<Option<()>, PyError> {
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let mut tree = self.tree(&r.at);
+        let outs = tree.remove_action(&*self.port, index);
+        self.put_tree(tree);
+        if !outs.map_err(slot_err)?.is_empty() {
+            self.redraw(&r.at);
+        }
+        Ok(Some(()))
+    }
+
+    /// `binding.rootActionChanged`, the last line of a Merge Axis, Dual Axis Deadzone or
+    /// Reference switch: the binding is drawn again. When the switch's own
+    /// `binding.remove_action` has redrawn the binding already, which closed this record and
+    /// sent the signal itself (`action_tree_editors::redrawn`), there is nothing left to send
+    /// (GC-ACTIONS-3-2: "+" and a pick logged `KeyError: '<handle>'`).
+    pub fn root_action_changed(&self, handle: Handle) {
+        if let Some(r) = self.record(handle) {
+            if !self.outlived_binding(&r) {
+                self.redraw(&r.at);
+            }
         }
     }
 

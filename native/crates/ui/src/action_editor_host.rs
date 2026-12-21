@@ -1,34 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! H24 part b: what every Rust action editor model (`action_editor_models.rs`) shares, with
-//! no Qt: the backend that reaches the editor's Python data by handle, and the replay of a
-//! rule's [`Outcome`] on the Qt thread.
+//! What every action editor model (`action_editor_models.rs`) shares, with no Qt: the
+//! base editor's flows over the editors' backend ([`crate::action_editor_backend`], typed
+//! calls by the editor's handle), and the replay of a rule's [`Outcome`] on the Qt thread.
 //!
-//! The action's data stays in Python (the profile saves it and the run-time code reads it),
-//! so each editor call reads what it needs from the data first, runs the rule with no
-//! borrow held across a Python call, writes the changes back, then replays the rule's
-//! effects in the order Python made them. A call made during the replay (a QML handler or
-//! a Python listener calling back into the model) sees the state already written.
+//! Each editor flow reads what it needs from the action first, runs the rule with no lock
+//! held across a call into the backend, writes the changes back, then replays the rule's
+//! effects in order. A call made during the replay (a QML handler calling back into the
+//! model) sees the state already written.
 //!
-//! Effects: `Signal`/`ItemSignal` and model-specific `Backend` lines go to the model's
-//! [`Sink`]; the program-wide ones go to the backend (`actions_changed`, `note_edit`,
-//! `trace`, `item_changed`, `program`, `later` — the last runs Python's own
-//! `QTimer.singleShot(0)`, so the delivery is exactly as late as before). `EditNoted` is not
-//! replayed: writing the attribute back to the `EditNoted` data object counted the edit, as
-//! Python's own assignment did. A [`SlotError`] is logged after the replay as
-//! `<slot> raised: <class>: <text>` (RUST-H8-SLOT-RAISE: a Rust slot cannot raise into
-//! Python or QML; the effects before it were already delivered).
+//! Effects: `Signal`/`ItemSignal`, `Program` and model-specific `Backend` lines go to the
+//! model's [`Sink`]; the program-wide ones go to the backend (`actions_changed`,
+//! `note_edit`, `trace`, `item_changed`, `later`, the last a notice once the current slot
+//! has returned). `EditNoted` is not replayed: the write-back counted the edit. A
+//! [`SlotError`] is logged after the replay as `<slot> raised: <class>: <text>`
+//! (RUST-H8-SLOT-RAISE: the effects before it were already delivered).
 
-use std::sync::{Arc, Mutex};
-
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use crate::action_editor_backend::base_calls::BaseProp;
 use crate::action_editor_backend::{installed, RustEditorBackend};
 use crate::action_editors::base::{self, ActionBase, Activation};
 use crate::action_editors::{Effect, Outcome, SlotError};
 
-/// The backend's number for one editor's Python record (data, binding, indices).
+/// The backend's number for one open editor (its record: binding, node, action, indices).
 pub type Handle = u64;
 
 /// A Python exception raised by a backend call: class and `str()`.
@@ -50,49 +45,6 @@ impl From<SlotError> for PyError {
             class: e.class.to_owned(),
             text: e.text,
         }
-    }
-}
-
-/// The Python side of the editors (`gremlin/ui/rust_action_editors.py`): one entry point,
-/// a function by name for the editor `handle`, JSON-like values in and out (a `QObject`
-/// crosses as its address).
-pub trait EditorBackend: Send + Sync {
-    fn call(&self, handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, PyError>;
-}
-
-static BACKEND: Mutex<Option<Arc<dyn EditorBackend>>> = Mutex::new(None);
-
-/// Installs the backend (replaces an earlier one).
-pub fn install(backend: Arc<dyn EditorBackend>) {
-    *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
-}
-
-/// The installed backend. The lock is released before the caller uses it, so no Rust lock
-/// is held across a Python call.
-pub fn backend() -> Option<Arc<dyn EditorBackend>> {
-    BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
-}
-
-/// A backend call for `handle`; a missing backend or a Python raise is logged as
-/// `<what> raised: ...` and reads as `Value::Null`.
-pub fn call(handle: Handle, what: &str, name: &str, args: Vec<Value>) -> Value {
-    match try_call(handle, name, args) {
-        Ok(v) => v,
-        Err(e) => {
-            log::error!("{what} raised: {e}");
-            Value::Null
-        }
-    }
-}
-
-/// A backend call for `handle`; the Python raise as an error.
-pub fn try_call(handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
-    match backend() {
-        Some(be) => be.call(handle, name, args),
-        None => Err(PyError {
-            class: "RuntimeError".to_owned(),
-            text: "no action editor backend".to_owned(),
-        }),
     }
 }
 
@@ -140,10 +92,49 @@ pub trait Sink {
     fn program(&mut self, handle: Handle, name: &'static str) {
         typed(name, |be| be.program_notice(handle, name).map(Some));
     }
-    /// A model-specific `Backend` effect; the default asks the backend to run it by name.
+    /// A model-specific `Backend` effect; the default is the base rules' own line
+    /// ([`base_line`]).
     fn backend_effect(&mut self, handle: Handle, name: &'static str, arg: &str) {
-        call(handle, name, name, vec![json!(arg)]);
+        base_line(handle, name, arg);
     }
+}
+
+/// One of the base rules' `Backend` lines (`action_editors::base`, the table editors' list
+/// write) on the typed backend, logged as `<line> raised: ...` when it fails.
+pub fn base_line(handle: Handle, name: &'static str, arg: &str) {
+    typed(name, |be| match name {
+        // Lines whose answers the flow asked for first (`library_create`, `can_move`).
+        "library.create" | "binding.can_move_action" => Ok(Some(())),
+        "action.start_new" => be.start_new_action(handle),
+        "data.insert_action" => {
+            let selector = arg.split_once(',').map_or("", |(_, s)| s);
+            be.insert_pending(handle, selector)
+        }
+        "binding.sync_data" => be.sync_binding(handle),
+        "library.release" => be.release_dropped(handle),
+        "binding.move_action" => {
+            let mut parts = arg.splitn(3, ',');
+            let source: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
+            let target: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
+            let container = parts.next().filter(|c| *c != "None");
+            be.move_action(handle, source, target, container)
+        }
+        "binding.remove_action" => match arg.parse::<i64>() {
+            Ok(index) => be.remove_action(handle, index),
+            Err(_) => Err(PyError {
+                class: "ValueError".to_owned(),
+                text: "invalid literal for int()".to_owned(),
+            }),
+        },
+        "binding.rootActionChanged" => {
+            be.root_action_changed(handle);
+            Ok(Some(()))
+        }
+        other => Err(PyError {
+            class: "KeyError".to_owned(),
+            text: format!("'{other}'"),
+        }),
+    });
 }
 
 /// Plays `effects` in order for the editor `handle`.

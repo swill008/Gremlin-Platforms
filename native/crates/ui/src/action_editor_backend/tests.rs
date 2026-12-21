@@ -389,8 +389,67 @@ pub(crate) fn golden_call(
                     return answer;
                 }
             }
-            backend.call(handle, name, args)
+            rule_line(backend, handle, name, &args)
         }
+    }
+}
+
+/// A recorded line of a rule (`Effect::Backend`) the families' own `golden` didn't take: the
+/// switch lines of the axis pairs, else the base rules' lines; any other name was Python's
+/// `KeyError`.
+fn rule_line(
+    backend: &RustEditorBackend,
+    handle: Handle,
+    name: &str,
+    args: &[Value],
+) -> Result<Value, PyError> {
+    let arg = args.first().and_then(Value::as_str).unwrap_or_default();
+    let tag = backend.record(handle).map(|r| r.tag).unwrap_or_default();
+    let axis_pair = tag == "merge-axis" || tag == "dual-axis-deadzone";
+    match name {
+        "binding.rootActionChanged" => {
+            backend.root_action_changed(handle);
+            Ok(json!(true))
+        }
+        "library.used_elsewhere"
+        | "library.get_action"
+        | "library.adopt"
+        | "binding.append_action"
+        | "binding.remove_action"
+            if axis_pair =>
+        {
+            on(backend, handle, |cx| {
+                cx.backend
+                    .axis_pair()?
+                    .of(cx)?
+                    .rule_line(cx, name, arg)
+                    .map(|()| Value::Null)
+            })
+        }
+        "library.create" | "binding.can_move_action" => Ok(Value::Null),
+        "action.start_new" => base(backend.start_new_action(handle).map(|_| None)),
+        "data.insert_action" => {
+            let selector = arg.split_once(',').map_or("", |(_, s)| s);
+            base(backend.insert_pending(handle, selector).map(|_| None))
+        }
+        "binding.sync_data" => base(backend.sync_binding(handle).map(|_| None)),
+        "library.release" => base(backend.release_dropped(handle).map(|_| None)),
+        "binding.move_action" => {
+            let mut parts = arg.splitn(3, ',');
+            let source: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
+            let target: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
+            let container = parts.next().filter(|c| *c != "None");
+            base(
+                backend
+                    .move_action(handle, source, target, container)
+                    .map(|_| None),
+            )
+        }
+        "binding.remove_action" => match arg.parse::<i64>() {
+            Ok(index) => base(backend.remove_action(handle, index).map(|_| None)),
+            Err(_) => Err(py_error("ValueError", "invalid literal for int()")),
+        },
+        other => Err(key_error(other)),
     }
 }
 
@@ -757,9 +816,7 @@ fn a_later_notice_from_an_editor_its_own_redraw_closed_goes_out_without_an_error
     let handle = backend
         .open_editor(&at, 0, ENUMERATION_INDEX)
         .expect("the root's editor");
-    backend
-        .call(handle, "binding.sync_data", vec![])
-        .expect("sync_data");
+    backend.sync_binding(handle).expect("sync_data");
     // What the app's redraw does to the editors of that binding.
     backend.close_editor(handle);
     port.take();
@@ -798,10 +855,10 @@ fn the_switch_s_last_line_after_its_own_redraw_answers_without_an_error() {
         .open_editor(&at, 0, ENUMERATION_INDEX)
         .expect("the root's editor");
     backend.close_editor(handle);
-    assert_eq!(
-        backend.call(handle, "binding.rootActionChanged", vec![]),
-        Ok(json!(true))
-    );
+    // The switch's last line answers without an error and sends nothing.
+    port.take();
+    backend.root_action_changed(handle);
+    assert!(port.take().is_empty());
     // Any other call that reads the record still finds none.
-    assert!(backend.call(handle, "ap_new_instance", vec![]).is_err());
+    assert!(backend.base_state(handle).is_err());
 }

@@ -1618,17 +1618,6 @@ impl TagCalls for MacroTag {
         states.remove(&record.handle);
         false
     }
-
-    /// Macro has no string-named calls: the editor uses [`MacroTag`]'s typed methods
-    /// ([`RustEditorBackend::macro_tag`]); this tag keeps only its hooks.
-    fn call(
-        &self,
-        _cx: &CallCx<'_>,
-        _name: &str,
-        _args: &[Value],
-    ) -> Option<Result<Value, PyError>> {
-        None
-    }
 }
 
 /// A recorded `macro_world` step (`[what, ...]`) over the world, as Python's backend

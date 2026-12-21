@@ -37,7 +37,7 @@ pub struct Registered {
     pub macro_tag: Arc<MacroTag>,
 }
 
-/// The tags registered here, sorted.
+/// The action types with calls of their own (a family each), sorted.
 pub const TAGS: [&str; 10] = [
     "condition",
     "dual-axis-deadzone",
