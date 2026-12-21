@@ -559,7 +559,9 @@ fn a_device_known_only_by_its_module_file_exports_and_previews_without_hanging()
         let planned = worker.plan_pack("OSC", None, &Map::new(), "");
         let written = match planned {
             Ok(Assembled::Built(plan)) => worker.write_pack(plan, &worker_dest),
-            other => Err(PackError::Internal(format!("the plan: {other:?}"))),
+            other => Err(gremlin_ui::device_pack_window::PackError::Internal(
+                format!("the plan: {other:?}"),
+            )),
         };
         let selection = doc_of(&json!(
             r#"{"items": [], "outputs": {}, "createLogical": false}"#
