@@ -126,6 +126,8 @@ fn text_of(value: &Value) -> String {
         Value::Text(t) | Value::Path(t) => t.clone(),
         Value::Bool(_) => "True".to_owned(),
         Value::Int(i) => i.to_string(),
+        // A raw JSON value as Python's `str()` says it (a string as itself, a number as its text).
+        Value::Json(j) => gremlin_core::py_repr::value_str(j),
         other => format!("{other:?}"),
     }
 }
