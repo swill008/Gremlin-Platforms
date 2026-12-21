@@ -35,6 +35,9 @@ import "rig_print_area.js" as RigPrintJs
 import "rig_transform.js" as RigTransform
 import "rig_hotspot.js" as RigHotspot
 import "rig_commands.js" as RigCommands
+import "rig_history.js" as RigHistory
+import "rig_readout.js" as RigReadoutText
+import "rig_repaint.js" as RigRepaint
 
 Item {
     id: _ed
@@ -894,73 +897,9 @@ Item {
         paintLeaders()
     }
 
-    // A drag step: only the dragged items (the selection, and drawings drawn
-    // around them) are drawn again. Tables and their packs move other items
-    // too: those still redraw everything. Letting go makes an undo step,
-    // which redraws everything anyway.
-    function repaintForDrag() {
-        if (dragKind === "tablecell")
-            return repaint()
-        var ids = (selectedIds || []).slice()
-        if (selectedId && ids.indexOf(selectedId) < 0)
-            ids.push(selectedId)
-        var set = {}
-        for (var i = 0; i < ids.length; i++) {
-            var n = nodeAt(ids[i])
-            if (!n || isTable(n) || tablePackOf(n))
-                return repaint()
-            set[n.id] = true
-            // Chips on a picture's snap points follow it (P6a).
-            var socks = socketChipIds(n)
-            for (var si = 0; si < socks.length; si++)
-                set[socks[si]] = true
-        }
-        var list = nodes || []
-        for (var j = 0; j < list.length; j++) {
-            var around = list[j].around || []
-            for (var k = 0; k < around.length; k++) {
-                if (set[around[k]]) {
-                    set[list[j].id] = true
-                    break
-                }
-            }
-        }
-        var same = Object.keys(set).length === Object.keys(liveIds || {}).length
-        for (var key in set) {
-            if (!(liveIds || {})[key])
-                same = false
-        }
-        liveTick++
-        if (!same) {
-            liveIds = set
-            liveLeaderIds = _leadersOn(set)
-            paintLeaders()  // once: the still canvas leaves them out now
-        } else if (_liveLines) {
-            _liveLines.requestPaint()
-        }
-    }
+    function repaintForDrag() { return RigRepaint.repaintForDrag() }
 
-    // The dragged items and those with a leader ending on one of them.
-    function _leadersOn(set) {
-        var out = {}
-        for (var key in set)
-            out[key] = true
-        var list = nodes || []
-        for (var i = 0; i < list.length; i++) {
-            var n = list[i]
-            if (out[n.id] || isDraw(n))
-                continue
-            var ls = leaderList(n)
-            for (var j = 0; j < ls.length; j++) {
-                var ends = [ls[j].from, ls[j].to]
-                for (var e = 0; e < ends.length; e++) {
-                    if (ends[e] && ends[e].id && set[ends[e].id])
-                        out[n.id] = true
-                }
-            }
-        }
-        return out
-    }
+    function _leadersOn(set) { return RigRepaint._leadersOn(set) }
 
     function bump() {
         normalizePlanes()
@@ -975,133 +914,23 @@ Item {
     property bool gestureActive: false
     property string _gestureSnap: ""
 
-    function beginGesture() {
-        if (gestureActive)
-            return
-        // A waiting run of nudges keeps its own step, before the drag's.
-        flushPendingStep()
-        _gestureSnap = snapJson()
-        gestureActive = true
-    }
+    function beginGesture() { return RigHistory.beginGesture() }
 
-    // Ends the gesture: one step if the map changed since beginGesture().
-    // Safe to call when no gesture runs.
-    function endGesture() {
-        if (!gestureActive)
-            return
-        gestureActive = false
-        var changed = snapJson() !== _gestureSnap
-        _gestureSnap = ""
-        if (changed)
-            pushHist()
-    }
+    function endGesture() { return RigHistory.endGesture() }
 
-    // An undo step: the nodes of both planes (pictures, their look and the
-    // background among them), the print area and the ruler guides (07 S57).
-    // View settings (the plane being edited, the faint foreground, the
-    // Background row's eye and Opacity) are not part of it (P1a, P4a).
-    function snapJson() {
-        try {
-            return JSON.stringify({ nodes: nodes || [],
-                                    printArea: printArea,
-                                    guidesX: rulerGuidesX || [], guidesY: rulerGuidesY || [] })
-        } catch (e) {
-            return "[]"
-        }
-    }
+    function snapJson() { return RigHistory.snapJson() }
 
-    function seedHist() {
-        hist = [snapJson()]
-        histAt = 0
-        historyChanged()
-    }
+    function seedHist() { return RigHistory.seedHist() }
 
-    function replaceHistTop() {
-        if (_restoring || !interactive)
-            return
-        flushPendingStep()
-        var cur = hist || []
-        if (histAt < 0 || histAt >= cur.length) {
-            seedHist()
-            return
-        }
-        var next = cur.slice()
-        next[histAt] = snapJson()
-        hist = next
-        historyChanged()
-    }
+    function replaceHistTop() { return RigHistory.replaceHistTop() }
 
-    // The steps made since position at become one (a command that changes
-    // the map in two goes, such as a mirrored copy: S78).
-    function squashHistSince(at) {
-        var cur = hist || []
-        if (at < 0 || histAt <= at + 1 || histAt >= cur.length)
-            return
-        var next = cur.slice(0, at + 1)
-        next.push(cur[histAt])
-        hist = next
-        histAt = next.length - 1
-        historyChanged()
-    }
+    function squashHistSince(at) { return RigHistory.squashHistSince(at) }
 
-    function pushHist() {
-        if (_restoring || !interactive || gestureActive)
-            return
-        // A run still waiting for its pause is its own step, before this
-        // command's: Undo then takes back the command alone (S55).
-        flushPendingStep()
-        _pushSnap(snapJson())
-    }
+    function pushHist() { return RigHistory.pushHist() }
 
-    function _pushSnap(s) {
-        var cur = hist || []
-        if (histAt >= 0 && histAt < cur.length && cur[histAt] === s)
-            return
-        var next = cur.slice(0, histAt + 1)
-        next.push(s)
-        // histCap is the steps back (S56): the start state is kept on top.
-        if (next.length > histCap + 1)
-            next = next.slice(next.length - histCap - 1)
-        hist = next
-        histAt = next.length - 1
-        historyChanged()
-    }
+    function _pushSnap(s) { return RigHistory._pushSnap(s) }
 
-    function applySnap(s) {
-        var doc = null
-        try {
-            doc = JSON.parse(s)
-        } catch (e) {
-            return
-        }
-        var next = Array.isArray(doc) ? doc : (doc.nodes || [])
-        var list = nodes
-        if (!list)
-            return
-        list.splice(0, list.length)
-        for (var i = 0; i < next.length; i++)
-            list.push(next[i])
-        // Adjusted copies follow the look of that step.
-        for (var k = 0; k < list.length; k++) {
-            if (list[k] && list[k].look && isOverlay(list[k]))
-                _queueLookUrl(list[k].id)
-        }
-        if (Array.isArray(doc))
-            return
-        // The print area and guides of that step; the window follows.
-        if (doc.printArea !== undefined
-                && JSON.stringify(doc.printArea) !== JSON.stringify(printArea)) {
-            printArea = doc.printArea
-            printAreaEdited(false)
-        }
-        if (doc.guidesX !== undefined
-                && (JSON.stringify(doc.guidesX) !== JSON.stringify(rulerGuidesX || [])
-                    || JSON.stringify(doc.guidesY || []) !== JSON.stringify(rulerGuidesY || []))) {
-            rulerGuidesX = (doc.guidesX || []).slice()
-            rulerGuidesY = (doc.guidesY || []).slice()
-            rulerGuidesEdited()
-        }
-    }
+    function applySnap(s) { return RigHistory.applySnap(s) }
 
     // Slider changes (a picture's look, the color picker) come many per drag:
     // one undo step once they stop.
@@ -1110,32 +939,11 @@ Item {
     property alias stepPauseMs: _runHist.interval
     readonly property bool stepWaiting: _runHist.running
 
-    // A run of live edits (the color picker) makes one undo step when it
-    // pauses, like a picture's look sliders. Its step is the state after its
-    // latest edit, kept now: a command may change the map before the run's
-    // step goes in.
-    function noteLiveEdit() {
-        if (_restoring || !interactive)
-            return
-        _runSnap = snapJson()
-        _runHist.restart()
-    }
+    function noteLiveEdit() { return RigHistory.noteLiveEdit() }
 
-    // A step still waiting for a pause (nudges, live edits) goes into the
-    // history first, so Undo takes back exactly it.
-    function flushPendingStep() {
-        if (!_runHist.running)
-            return
-        _runHist.stop()
-        _landRun()
-    }
+    function flushPendingStep() { return RigHistory.flushPendingStep() }
 
-    function _landRun() {
-        var s = _runSnap
-        _runSnap = ""
-        if (!_restoring && interactive && s)
-            _pushSnap(s)
-    }
+    function _landRun() { return RigHistory._landRun() }
 
     // The map takes the keys again (arrow nudges) after a click elsewhere,
     // such as a Layers row.
@@ -1143,151 +951,22 @@ Item {
         _pointer.forceActiveFocus()
     }
 
-    function undo() {
-        // Undo during a drag ends the drag first; its step is what goes back.
-        stopGesture()
-        flushPendingStep()
-        if (!canUndo)
-            return
-        histAt = histAt - 1
-        _restoring = true
-        applySnap(hist[histAt])
-        groupEditId = ""
-        selectedMember = -1
-        setSelection([])
-        historyChanged()
-        bump()
-        _restoring = false
-    }
+    function undo() { return RigHistory.undo() }
 
-    function redo() {
-        // Undo during a drag ends the drag first; its step is what goes back.
-        stopGesture()
-        flushPendingStep()
-        if (!canRedo)
-            return
-        histAt = histAt + 1
-        _restoring = true
-        applySnap(hist[histAt])
-        groupEditId = ""
-        selectedMember = -1
-        setSelection([])
-        historyChanged()
-        bump()
-        _restoring = false
-    }
+    function redo() { return RigHistory.redo() }
 
-    // Stops a drag in progress (Undo/Redo or a lost mouse grab): the drag
-    // keeps what it did so far as its one step.
-    function stopGesture() {
-        if (!gestureActive)
-            return
-        if (dragKind === "turn")
-            endTurn()
-        if (dragKind === "groupresize")
-            endGroupResize()
-        dragKind = ""
-        banding = false
-        poolHover = false
-        guideDrag = null
-        clearMoveGuides()
-        endGesture()
-    }
+    function stopGesture() { return RigHistory.stopGesture() }
 
-    // The readout's text for the drag running now (07 S151), or "".
-    function _pctTxt(v) { return (Math.round(v * 1000) / 10).toFixed(1) + " %" }
-    function _signedPct(v) {
-        var t = _pctTxt(Math.abs(v))
-        return (v < -0.0005 ? "−" : "+") + t
-    }
-    function _degTxt(d) { return (Math.round(d * 10) / 10).toFixed(1) + "°" }
+    function _pctTxt(v) { return RigReadoutText._pctTxt(v) }
+    function _signedPct(v) { return RigReadoutText._signedPct(v) }
+    function _degTxt(d) { return RigReadoutText._degTxt(d) }
     // Where an item was at the press, from the gesture's snapshot; parsed
     // once a gesture (kept on a plain object, so no binding follows it).
     property var _readoutCache: ({ key: "", nodes: null })
-    function _gestureStartNode(id) {
-        var c = _readoutCache
-        if (c.key !== _gestureSnap) {
-            c.key = _gestureSnap
-            c.nodes = {}
-            try {
-                var doc = JSON.parse(_gestureSnap)
-                var list = Array.isArray(doc) ? doc : (doc.nodes || [])
-                for (var i = 0; i < list.length; i++)
-                    c.nodes[list[i].id] = list[i]
-            } catch (e) {
-                c.nodes = {}
-            }
-        }
-        return c.nodes[id] || null
-    }
-    function readoutText() {
-        var dk = dragKind
-        if (!dk)
-            return ""
-        var s = spaceRect()
-        if (dk === "turn")
-            return _degTxt(turnAngle)
-        if (dk === "groupresize") {
-            var gb = selectionBounds()
-            return "W " + _pctTxt(gb.w / Math.max(1, s.w)) + "  H " + _pctTxt(gb.h / Math.max(1, s.h))
-        }
-        var n = nodeAt(selectedId)
-        if (!n)
-            return ""
-        if (dk === "draw-rotate")
-            return _degTxt(n.rot || 0)
-        var sizeHandles = ["nw", "ne", "sw", "se", "n", "s", "w", "e"]
-        if (dk.indexOf("draw-") === 0 && sizeHandles.indexOf(dk.slice(5)) >= 0 && isDraw(n) && !isLine(n)) {
-            var g = drawGeom(n)
-            return "W " + _pctTxt(g.w / Math.max(1, s.w)) + "  H " + _pctTxt(g.h / Math.max(1, s.h))
-        }
-        if (dk === "draw" || dk === "chip") {
-            var was = _gestureStartNode(n.id)
-            if (!was)
-                return ""
-            var dx = isDraw(n) ? (n.fx || 0) - (was.fx || 0) : (n.chipFx || 0) - (was.chipFx || 0)
-            var dy = isDraw(n) ? (n.fy || 0) - (was.fy || 0) : (n.chipFy || 0) - (was.chipFy || 0)
-            return "X " + _signedPct(dx) + "  Y " + _signedPct(dy)
-        }
-        return ""
-    }
+    function _gestureStartNode(id) { return RigReadoutText._gestureStartNode(id) }
+    function readoutText() { return RigReadoutText.readoutText() }
 
-    // Esc during a drag (07 S150): everything goes back to how it was at the
-    // press, with no undo step; the selection stays (less items the drag
-    // made, such as Alt-drag copies). The map comes back the way Undo
-    // brings a step back (applySnap). Returns whether a drag was cancelled.
-    function cancelGesture() {
-        if (!gestureActive)
-            return false
-        var snap = _gestureSnap
-        var keep = (selectedIds || []).slice()
-        gestureActive = false
-        _gestureSnap = ""
-        turnStart = null
-        turnAngle = 0
-        groupRz = null
-        cropStart = null
-        dragKind = ""
-        banding = false
-        poolHover = false
-        guideDrag = null
-        clearMoveGuides()
-        if (snap && snapJson() !== snap) {
-            _restoring = true
-            applySnap(snap)
-            var still = []
-            for (var i = 0; i < keep.length; i++) {
-                if (nodeAt(keep[i]))
-                    still.push(keep[i])
-            }
-            setSelection(still)
-            bump()
-            _restoring = false
-        } else {
-            repaint()
-        }
-        return true
-    }
+    function cancelGesture() { return RigHistory.cancelGesture() }
 
     function clearLayout() {
         setSelection([])
@@ -1365,136 +1044,12 @@ Item {
         function onHeightChanged() { paintLeaders(); if (_grid) _grid.requestPaint() }
     }
 
-    // Every node in list order (the last on top) and the leader canvas, which
-    // sits just under the lowest chip.
-    Item {
-        id: _stack
-        anchors.fill: parent
-        z: 2
-
-    Repeater {
-        id: _chips
-        model: { _ed.tick; return (_ed.nodes || []).length }
-        delegate: Item {
-            id: _wrap
-            required property int index
-            readonly property var node: {
-                _ed.tick
-                var list = _ed.nodes || []
-                return (index >= 0 && index < list.length) ? list[index] : null
-            }
-            readonly property bool live: !!(node && _ed.liveIds && _ed.liveIds[node.id])
-            readonly property int rev: _ed.tick + (live ? _ed.liveTick : 0)
-            // tick: hiding changes the node in place, not the node object.
-            // planeShow: the plane's on-screen strength (S115, S120).
-            readonly property real planeShow: {
-                _wrap.rev
-                _ed.editPlane; _ed.interactive; _ed.exporting; _ed.showFgFaint
-                _ed.fgFaint; _ed.bgViewHidden; _ed.bgViewOpacity
-                return _ed.planeOpacity(node)
-            }
-            visible: { _wrap.rev; return node !== null && !node.hidden && planeShow > 0 }
-            x: {
-                _wrap.rev
-                if (!node)
-                    return 0
-                if (_ed.isDraw(node))
-                    return _ed.drawGeom(node).x
-                var x = _ed.fxToX(node.chipFx)
-                if (_ed.isGroup(node))
-                    x += _ed.groupMinX(node)
-                return x
-            }
-            y: {
-                _wrap.rev
-                if (!node)
-                    return 0
-                if (_ed.isDraw(node))
-                    return _ed.drawGeom(node).y
-                var y = _ed.fyToY(node.chipFy)
-                if (_ed.isGroup(node))
-                    y += _ed.groupMinY(node)
-                return y
-            }
-            z: index
-            rotation: { _wrap.rev; return (_ed.isDraw(node) && node.rot) ? node.rot : 0 }
-            opacity: { _wrap.rev; return ((_ed.isDraw(node) && node.opacity !== undefined && node.opacity !== null) ? node.opacity : 1) * planeShow }
-            transformOrigin: Item.Center
-            clip: false
-            width: {
-                _wrap.rev
-                if (!node)
-                    return 40
-                if (_ed.isDraw(node))
-                    return _ed.drawGeom(node).w
-                if (_ed.isGroup(node))
-                    return _ed.groupSpanW(node)
-                return (_body.item && _body.item.implicitWidth > 1) ? _body.item.implicitWidth : _ed.chipWGuess(node, null)
-            }
-            height: {
-                _wrap.rev
-                if (!node)
-                    return 20
-                if (_ed.isDraw(node))
-                    return _ed.drawGeom(node).h
-                if (_ed.isGroup(node))
-                    return _ed.groupSpanH(node)
-                return (_body.item && _body.item.implicitHeight > 1) ? _body.item.implicitHeight : _ed.chipH(node)
-            }
-
-            Loader {
-                id: _body
-                clip: false
-                width: {
-                    _wrap.rev
-                    if (_wrap.node && (_ed.isGroup(_wrap.node) || _ed.isDraw(_wrap.node)))
-                        return _wrap.width
-                    return item ? item.implicitWidth : 0
-                }
-                height: {
-                    _wrap.rev
-                    if (_wrap.node && (_ed.isGroup(_wrap.node) || _ed.isDraw(_wrap.node)))
-                        return _wrap.height
-                    return item ? item.implicitHeight : 0
-                }
-                sourceComponent: {
-                    var n = _wrap.node
-                    if (!n) return _tagComp
-                    if (_ed.isDraw(n)) return _drawComp
-                    return _ed.isGroup(n) ? _groupComp : _tagComp
-                }
-                onLoaded: {
-                    item.node = Qt.binding(function() { return _wrap.node })
-                    item.rev = Qt.binding(function() { return _wrap.rev })
-                    if (_wrap.node && _ed.isGroup(_wrap.node))
-                        _ed.ensureMemberOffsets(_wrap.node)
-                    if (_wrap.node && _ed.isTable(_wrap.node))
-                        _ed.ensureTable(_wrap.node)
-                }
-            }
-        }
-    }
-
-    // Leader lines and hotspots fade with the foreground (P7a).
-    readonly property real fgShow: { _ed.editPlane; _ed.interactive; _ed.exporting; _ed.showFgFaint; _ed.fgFaint; return _ed.foregroundOpacity() }
-    RigLeaderLayer { id: _lines; ed: _ed; part: "still"; z: _ed.leaderLayerZ(); opacity: _stack.fgShow; visible: _stack.fgShow > 0 }
-    RigLeaderLayer { id: _liveLines; ed: _ed; part: "live"; z: _ed.leaderLayerZ(); opacity: _stack.fgShow; visible: _stack.fgShow > 0 }
-    }
-
-    Component {
-        id: _groupComp
-        RigGroupItem { ed: _ed }
-    }
-
-    Component {
-        id: _drawComp
-        RigDrawItem { ed: _ed }
-    }
-
-    Component {
-        id: _tagComp
-        RigChipItem { ed: _ed }
-    }
+    // Every node in list order and the leader canvases (RigChipStack.qml).
+    RigChipStack { id: _stack; ed: _ed }
+    // rig_*.js reach the node repeater and the leader canvases by these names.
+    readonly property var _chips: _stack.chips
+    readonly property var _lines: _stack.stillLines
+    readonly property var _liveLines: _stack.liveLines
 
     // Switching plane is not an edit (S57): what was selected on the other
     // plane is let go, tools and open groups end.
@@ -1610,87 +1165,8 @@ Item {
         font.pixelSize: 12
     }
 
-    // Names, text boxes and table cells: Enter keeps what was typed,
-    // Shift+Enter starts a new line (a chip's name has two rows at most).
-    TextEdit {
-        id: _nameEdit
-        z: 12
-        visible: _ed.showChrome && _ed.renameId.length > 0
-        x: {
-            _ed.anyTick
-            var n = _ed.nodeAt(_ed.renameId)
-            var mem = (_ed.renameMember >= 0 && n && n.members) ? n.members[_ed.renameMember] : null
-            return _ed.chipScreenRect(n, mem).x
-        }
-        y: {
-            _ed.anyTick
-            var n = _ed.nodeAt(_ed.renameId)
-            var mem = (_ed.renameMember >= 0 && n && n.members) ? n.members[_ed.renameMember] : null
-            return _ed.chipScreenRect(n, mem).y
-        }
-        width: {
-            _ed.anyTick
-            var n = _ed.nodeAt(_ed.renameId)
-            var mem = (_ed.renameMember >= 0 && n && n.members) ? n.members[_ed.renameMember] : null
-            return Math.max(Style.dp(48), _ed.chipScreenRect(n, mem).width)
-        }
-        height: {
-            _ed.anyTick
-            var n = _ed.nodeAt(_ed.renameId)
-            var mem = (_ed.renameMember >= 0 && n && n.members) ? n.members[_ed.renameMember] : null
-            return Math.max(18, _ed.chipScreenRect(n, mem).height, contentHeight + topPadding + bottomPadding)
-        }
-        transformOrigin: Item.Center
-        rotation: {
-            _ed.anyTick
-            var n = _ed.nodeAt(_ed.renameId)
-            return (n && _ed.isText(n) && n.rot) ? n.rot : 0
-        }
-        text: _ed.renameDraft
-        color: "#E4E4E7"
-        font.pixelSize: {
-            var n = _ed.nodeAt(_ed.renameId)
-            var mem = (_ed.renameMember >= 0 && n && n.members) ? n.members[_ed.renameMember] : null
-            return _ed.styleVal(n, mem, "fontSize", 10)
-        }
-        horizontalAlignment: TextEdit.AlignHCenter
-        verticalAlignment: TextEdit.AlignVCenter
-        selectByMouse: true
-        clip: true
-        wrapMode: TextEdit.NoWrap
-        leftPadding: Style.dp(4)
-        rightPadding: Style.dp(4)
-        topPadding: Style.dp(2)
-        bottomPadding: Style.dp(2)
-        onTextChanged: _ed.renameDraft = text
-        Keys.onReturnPressed: (event) => _nameEdit.newLineOrKeep(event)
-        Keys.onEnterPressed: (event) => _nameEdit.newLineOrKeep(event)
-        function newLineOrKeep(event) {
-            event.accepted = true
-            if (!(event.modifiers & Qt.ShiftModifier)) {
-                _ed.commitRename()
-                return
-            }
-            var n = _ed.nodeAt(_ed.renameId)
-            var chip = n && !_ed.isText(n) && !_ed.isTable(n)
-            if (chip && text.split("\n").length >= RigChips.CHIP_ROWS)
-                return
-            remove(selectionStart, selectionEnd)
-            insert(cursorPosition, "\n")
-        }
-        Keys.onEscapePressed: (event) => {
-            _ed.cancelRename()
-            event.accepted = true
-        }
-        Rectangle {
-            anchors.fill: parent
-            z: -1
-            radius: Style.dp(4)
-            color: "#18181B"
-            border.color: "#38BDF8"
-            border.width: Style.dp(2)
-        }
-    }
+    // Names, text boxes and table cells are typed into this (RigNameEdit.qml).
+    RigNameEdit { id: _nameEdit; ed: _ed }
 
     RigPrintArea { ed: _ed }
 
@@ -1706,192 +1182,23 @@ Item {
         border.width: Style.dp(1)
     }
 
-    // Several items selected: a dashed box round them, one rotate handle
-    // above it to turn them together, and eight handles to resize them
-    // together (07 S153).
-    Item {
-        id: _turnFrame
-        z: 8
-        visible: { _ed.anyTick; return _ed.showChrome && _ed.canTurnTogether() && _ed.dragKind !== "band" }
-        readonly property var box: { _ed.anyTick; return _ed.selectionBounds() }
-        x: box.x
-        y: box.y
-        width: box.w
-        height: box.h
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            border.color: _ed.handleFill
-            border.width: 1
-            opacity: 0.5
-        }
-        Rectangle {
-            x: parent.width / 2 - 0.5
-            y: -_ed.rotateHandleOffset + 4
-            width: 1
-            height: _ed.rotateHandleOffset - 4
-            color: _ed.handleFill
-        }
-        Rectangle {
-            x: parent.width / 2 - 6
-            y: -_ed.rotateHandleOffset - 6
-            width: 12
-            height: 12
-            radius: 6
-            color: _ed.handleFill
-            border.color: _ed.handleInk
-            border.width: 2
-        }
-        Repeater {
-            model: { _ed.anyTick; return _ed.canGroupResize() ? _ed.groupResizeHandles(_turnFrame.box) : [] }
-            Rectangle {
-                required property var modelData
-                // Centred on the box's edge or corner (07 S155).
-                x: modelData.x - _turnFrame.box.x - width / 2
-                y: modelData.y - _turnFrame.box.y - height / 2
-                width: _ed.groupHandleSize
-                height: _ed.groupHandleSize
-                radius: Style.dp(1)
-                color: _ed.handleFill
-                border.color: _ed.handleInk
-            }
-        }
-    }
+    // Several items selected: the box round them and its handles (RigTurnFrame.qml).
+    RigTurnFrame { ed: _ed }
 
-    // The readout beside the pointer during a resize, rotate, move or group
-    // drag (07 S151): sizes and moves in Properties' units (% of the page),
-    // angles in degrees. Chrome only: never in a print or export (S87).
-    Rectangle {
-        id: _readout
-        readonly property string label: { _ed.anyTick; _ed.turnAngle; return _ed.gestureActive ? _ed.readoutText() : "" }
-        visible: _ed.showChrome && label.length > 0
-        z: 12
-        x: Math.max(0, Math.min(_ed.width - width, _pointer.edMouseX + Style.dp(16)))
-        y: Math.max(0, Math.min(_ed.height - height, _pointer.edMouseY + Style.dp(16)))
-        width: _readoutText.implicitWidth + Style.dp(12)
-        height: _readoutText.implicitHeight + Style.dp(6)
-        radius: Style.dp(3)
-        color: Style.bgRaised
-        border.color: Style.lineStrong
-        border.width: 1
-        Text {
-            id: _readoutText
-            anchors.centerIn: parent
-            color: Style.fgStrong
-            font.pixelSize: Style.dp(11)
-            text: _readout.label
-        }
-    }
+    // The readout beside the pointer during a drag (RigReadout.qml).
+    RigReadout { ed: _ed; pointerX: _pointer.edMouseX; pointerY: _pointer.edMouseY }
 
-    Text {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.margins: Style.dp(6)
-        z: 9
-        visible: _ed.showChrome && text.length
-        color: "#A1A1AA"
-        font.pixelSize: Style.dp(10)
-        text: {
-            if (_ed.findMsg.length)
-                return _ed.findMsg
-            if (_ed.packWarn.length)
-                return _ed.packWarn
-            if (_ed.dragKind === "tablecell")
-                return "You're dragging a free cell. The handles still resize the table."
-            if (_ed.textPaintOn)
-                return "Format painter: click a text box. Press Esc to cancel."
-            if (_ed.drawTool === "text")
-                return "Drag a box to draw text. Double-click to edit it. Press Esc to cancel."
-            if (_ed.drawTool === "table")
-                return "Drag a box to draw a table. It starts as 1×2. Press Esc to cancel."
-            if (_ed.drawTool === "path")
-                return "Click each point to draw a path. Click the first point to close it. To finish, double-click, press Enter or right-click. Hold Shift for angle steps, or press Esc to cancel."
-            if (_ed.drawTool === "pen")
-                return "Draw with the button held down. Press Esc to stop."
-            if (_ed.drawTool === "callout")
-                return "Drag a box, then drag the pointer's tip. Press Esc to cancel."
-            if (_ed.drawTool.length)
-                return "Drag on an empty spot to draw " + _ed.drawTool + ". Press Esc to cancel."
-            if (_ed.groupEditId.length) {
-                var n = _ed.nodeAt(_ed.groupEditId)
-                var mem = _ed.targetMember()
-                var who = mem ? (_ed.roleWord(_ed.fiveWayRole(mem)) || "cell") : "group"
-                return "Editing group " + _ed.groupEditId + " · " + who + ". Drag a cell to nudge it, and press Esc when you're done."
-            }
-            return ""
-        }
-    }
+    // The hint line at the bottom left (RigHintLine.qml).
+    RigHintLine { ed: _ed }
 
-    Canvas {
-        visible: _ed.interactive && _ed.dragKind === "drawnew" && !_ed.isLineTool(_ed.drawTool)
-        // Alt draws from the centre (07 S146): the box comes from rig_draw.js.
-        readonly property var box: {
-            _ed.drawX0; _ed.drawY0; _ed.drawX1; _ed.drawY1; _ed.altHeld; _ed.drawTool
-            return _ed.drawNewBox()
-        }
-        x: box.x
-        y: box.y
-        width: Math.max(1, box.w)
-        height: Math.max(1, box.h)
-        z: 7
-        antialiasing: true
-        onPaint: {
-            var ctx = getContext("2d")
-            ctx.reset()
-            _ed.paintDraw(ctx, { shape: _ed.drawTool || "rect", fill: "hollow", color: "#14532D", border: "#22C55E", stroke: 2 }, width, height)
-        }
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-    }
+    // The box of a shape being drawn (RigDrawBoxPreview.qml).
+    RigDrawBoxPreview { ed: _ed }
 
-    // The Path and Freehand tools' line so far.
-    Canvas {
-        id: _pathPreview
-        anchors.fill: parent
-        visible: _ed.interactive && _ed.pathDraft.length > 0
-        z: 7
-        antialiasing: true
-        onPaint: {
-            var ctx = getContext("2d")
-            ctx.reset()
-            _ed.paintPathDraft(ctx)
-        }
-        Connections {
-            target: _ed
-            function onTickChanged() { if (_pathPreview.visible) _pathPreview.requestPaint() }
-            function onPathDraftChanged() { _pathPreview.requestPaint() }
-        }
-    }
+    // The Path and Freehand tools' line so far (RigPathPreview.qml).
+    RigPathPreview { ed: _ed }
 
-    // Preview of a line or arrow being drawn, over the whole editor so a flat
-    // line is not clipped to its own box.
-    Canvas {
-        id: _linePreview
-        anchors.fill: parent
-        visible: _ed.interactive && _ed.dragKind === "drawnew" && _ed.isLineTool(_ed.drawTool)
-        z: 7
-        antialiasing: true
-        onPaint: {
-            var ctx = getContext("2d")
-            ctx.reset()
-            if (!visible)
-                return
-            var w = Math.max(1, width)
-            var h = Math.max(1, height)
-            _ed.paintDraw(ctx, {
-                shape: "line",
-                border: _ed._drawStyle().border,
-                stroke: 2,
-                headEnd: _ed.drawTool === "arrowline" ? "solid" : "none",
-                ends: [_ed.drawX0 / w, _ed.drawY0 / h, _ed.drawX1 / w, _ed.drawY1 / h]
-            }, w, h)
-        }
-        Connections {
-            target: _ed
-            function onDrawX1Changed() { _linePreview.requestPaint() }
-            function onDrawY1Changed() { _linePreview.requestPaint() }
-        }
-    }
+    // Preview of a line or arrow being drawn (RigLinePreview.qml).
+    RigLinePreview { ed: _ed }
 
     Timer {
         id: _findMsgTimer
@@ -1967,28 +1274,6 @@ Item {
         function close() { if (!_menu.pinned) _menu.close() }
     }
 
-    // The right-click menu: the program's shared one (Gremlin.Menus), fed
-    // by rig_menu.js. Rows that cannot be used now are greyed, not hidden.
-    Menus.ContextMenu {
-        id: _menu
-        build: _ed.menuModel
-        hideUnavailable: false
-        // Stays open while you work and can be dragged by its title; a click
-        // outside it closes it.
-        stayOpen: true
-        // Favourites (07 S137): the block at the top and the ☆ on rows.
-        favouritesEnabled: true
-        favouriteIds: _ed.favourites
-        onFavouriteToggled: function(cmd) { _ed.favouriteToggled(cmd) }
-        onFavouriteRemoved: function(cmd) { _ed.favouriteRemoved(cmd) }
-
-        Connections {
-            target: _ed
-            // Checks and labels follow every change while the menu is open.
-            function onTickChanged() {
-                if (_menu.opened)
-                    _menu.refresh()
-            }
-        }
-    }
+    // The right-click menu (RigContextMenu.qml), fed by rig_menu.js.
+    RigContextMenu { id: _menu; ed: _ed }
 }
