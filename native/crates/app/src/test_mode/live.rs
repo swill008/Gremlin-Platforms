@@ -24,6 +24,7 @@ use gremlin_drivers::abi::{JoystickInputData, XusbReport};
 use gremlin_drivers::xbox_output::MAX_PADS;
 use gremlin_drivers::xbox_pad::{DPAD_DOWN, DPAD_LEFT, DPAD_RIGHT, DPAD_UP};
 
+use super::calls::raw_value;
 use super::*;
 
 /// How many entries one `outputs.recent` answer holds, most.
