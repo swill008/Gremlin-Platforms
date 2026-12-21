@@ -61,17 +61,15 @@ def open_details(rig: Rig) -> None:
 
 
 def hardware_row(items: list[Item]) -> Item:
-    row = next(
-        (
-            x
-            for x in items
-            if str(x.get("name", "")).startswith("eliteHardwareRow_")
-            and str(x.get("text", "")).startswith(DEVICE)
-        ),
-        None,
-    )
-    assert row is not None, texts(items)
-    return row
+    rows = [
+        x
+        for x in items
+        if str(x.get("name", "")).startswith("eliteHardwareRow_")
+        and str(x.get("text", "")).startswith(DEVICE)
+    ]
+    assert rows, texts(items)
+    # Show in Hardware lands the row it names about 80 dp below the top: the nearest one.
+    return min(rows, key=lambda x: abs(x["y"] - 80))
 
 
 def popup_closed(rig: Rig) -> bool:
@@ -112,7 +110,9 @@ def test_show_in_hardware_through_the_control_api(rig: Rig) -> None:
     assert action["text"] == "Show in Hardware", action
     (arg,) = action["args"]
     assert arg["name"] == "row" and arg["type"] == "choice", arg
-    assert arg["choices"] == [DEVICE], arg
+    # A vJoy of the current check is named by its exact Hardware row; the log's bare name stays.
+    assert DEVICE in arg["choices"], arg
+    assert all(str(c).startswith(DEVICE) for c in arg["choices"]), arg
     answer = rig.program.call(
         "action.run", window=ELITE_WINDOW, action=ACTION, args={"row": DEVICE}
     )

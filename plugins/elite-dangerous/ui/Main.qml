@@ -59,9 +59,46 @@ ApplicationWindow {
     readonly property bool _conflictsTab: _tabs.currentIndex === 5
     readonly property bool _commandsTab: _tabs.currentIndex >= 0 && _tabs.currentIndex < 4
     // Column widths shared by the group heading and the rows, so they line up.
-    readonly property real _colKb: Math.round(_list.width * 0.22)
-    readonly property real _colCtl: Math.round(_list.width * 0.28)
-    readonly property real _colTail: Style.dp(170)
+    // The commands list's columns (S45): name, key, controller, then the tail takes the rest.
+    // _colOver holds the widths the user dragged (pixels, 0 = the column's own width).
+    property var _colOver: [0, 0, 0]
+    property real _listOver: 0           // the list's dragged height in pixels (0 = usual)
+    readonly property real _colGap: Style.dp(12)
+    readonly property real _colX0: Style.dp(32)
+    readonly property real _colAvail: Math.max(0, _list.width - Style.dp(32) - Style.dp(12) - 3 * Style.dp(12))
+    readonly property real _colMin: Style.dp(60)
+    readonly property real _defKb: Math.round(_list.width * 0.22)
+    readonly property real _defCtl: Math.round(_list.width * 0.28)
+    readonly property real _defName: Math.max(Style.dp(120), _colAvail - _defKb - _defCtl - Style.dp(170))
+    readonly property real _colName: Math.max(_colMin, Math.min(_colOver[0] || _defName,
+        _colAvail - 2 * _colMin - _colMin))
+    readonly property real _colKb: Math.max(_colMin, Math.min(_colOver[1] || _defKb,
+        _colAvail - _colName - 2 * _colMin))
+    readonly property real _colCtl: Math.max(_colMin, Math.min(_colOver[2] || _defCtl,
+        _colAvail - _colName - _colKb - _colMin))
+    readonly property real _colTail: Math.max(0, _colAvail - _colName - _colKb - _colCtl)
+    readonly property real _xKb: _colX0 + _colName + _colGap
+    readonly property real _xCtl: _xKb + _colKb + _colGap
+    readonly property real _xTail: _xCtl + _colCtl + _colGap
+    readonly property real _listHeight: _listOver > 0 ? _listOver : Style.dp(520)
+
+    function setColumn(i, px, keep) {
+        var o = _colOver.slice()
+        o[i] = Math.max(0, Math.round(px))
+        _colOver = o
+        if (keep) _saveLayout()
+    }
+    function setListHeight(px, keep) {
+        _listOver = px > 0 ? Math.max(Style.dp(200), Math.min(Style.dp(2400), Math.round(px))) : 0
+        if (keep) _saveLayout()
+    }
+    function _saveLayout() {
+        var d = Style.dp(1)
+        askQuiet("save_settings", {
+            columns: [Math.round(_colOver[0] / d), Math.round(_colOver[1] / d), Math.round(_colOver[2] / d)],
+            listHeight: Math.round(_listOver / d)
+        }, "saved")
+    }
     readonly property bool wide: width >= Style.dp(1000)
 
     property var _pending: ({})        // request id -> {kind, ctx}
@@ -81,6 +118,7 @@ ApplicationWindow {
     property bool _tabApplied: false   // the remembered tab was taken from the settings
     property bool _notBound: false     // the Not bound filter
     property var _unboundCounts: ({})  // area id -> commands with nothing bound
+    property bool _layoutApplied: false
     property var _missing: ({ missing: [], log: [] })   // device_check
     property var _snapshots: []        // snapshots, newest first
     property var _conflicts: []        // conflicts pairs
@@ -248,6 +286,12 @@ ApplicationWindow {
         var r = reply.result || {}
         if (kind === "settings") {
             _settings = r
+            if (!_layoutApplied) {
+                _layoutApplied = true
+                var c = r.columns || [0, 0, 0]
+                _colOver = [c[0] * Style.dp(1), c[1] * Style.dp(1), c[2] * Style.dp(1)]
+                _listOver = (r.listHeight || 0) * Style.dp(1)
+            }
             // A field the user is typing in is never overwritten by a reload (it gets the saved
             // value back when Apply takes it, or when the window is left without Apply).
             if (!_folderField.edited) _folderField.text = r.bindingsFolder || ""
@@ -840,13 +884,48 @@ ApplicationWindow {
     }
 
     // Show in Hardware: scroll to the Hardware line of the device named `row` and mark it.
+    // The Hardware row an entry of the current check points at. device_check gives every vJoy
+    // the bare row "vJoy", so a vJoy is named by its Hardware row, "vJoy (Elite's vJoy N)":
+    // N is the Elite number of the vJoy device the entry names ("vJoy 2"), through the order.
+    function _hardwareRowOf(entry) {
+        if (entry.kind !== "vjoy") return entry.row
+        var m = /^vJoy (\d+)$/.exec(String(entry.name))
+        if (!m) return entry.row
+        var number = parseInt(m[1])
+        var elite = number - 1
+        var devs = _order.devices || []
+        for (var i = 0; i < devs.length; i++)
+            if (devs[i].vjoy === number) elite = devs[i].eliteIndex
+        return "vJoy (Elite's vJoy " + (elite + 1) + ")"
+    }
+
+    // device_check's result with each missing device's row made exact for Show in Hardware.
+    readonly property var _boxCheck: {
+        var c = {}
+        for (var k in _missing) c[k] = _missing[k]
+        c.missingNow = (_missing.missingNow || []).map(function (e) {
+            var o = {}
+            for (var p in e) o[p] = e[p]
+            o.row = _hardwareRowOf(e)
+            return o
+        })
+        return c
+    }
+
     function _showDeviceInHardware(row) {
+        // The exact Hardware row first; a bare name (a log line's "vJoy") only when it
+        // names exactly one row.
         var devs = _hardware.devices || []
         var at = -1
         for (var i = 0; i < devs.length && at < 0; i++)
             if (devs[i].name === row) at = i
-        for (var j = 0; j < devs.length && at < 0; j++)
-            if (String(devs[j].name).indexOf(row) >= 0 || row.indexOf(devs[j].name) >= 0) at = j
+        if (at < 0) {
+            var hits = []
+            for (var j = 0; j < devs.length; j++)
+                if (String(devs[j].name).indexOf(row + " ") === 0 || String(devs[j].name) === row)
+                    hits.push(j)
+            if (hits.length === 1) at = hits[0]
+        }
         _hardwareBox.highlightRow = at
         if (at < 0) return
         var y = _hardwareBox.mapToItem(_scroll.contentItem, 0, 0).y + _hardwareBox.rowY(at)
@@ -1613,6 +1692,7 @@ ApplicationWindow {
     // ---- Look ------------------------------------------------------------------------------
     ScrollView {
         id: _scroll
+        Component.onCompleted: contentItem.objectName = "elitePage"  // the page's own flickable, for the tests' scroll
         anchors.fill: parent
         contentWidth: availableWidth
         clip: true
@@ -1655,8 +1735,9 @@ ApplicationWindow {
                     id: _missingBox
                     objectName: "eliteMissingDevices"
                     Layout.fillWidth: true
-                    missing: _root._missing.missing || []
+                    missing: _root._missing.missingNow || []
                     log: _root._missing.log || []
+                    check: _root._boxCheck
                     onShowInHardware: function (row) { _root._showDeviceInHardware(row) }
                 }
                 Label {
@@ -1876,22 +1957,113 @@ ApplicationWindow {
                         }
                     }
                     Rectangle {
+                        id: _listFrame
                         visible: _root._commandsTab
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Style.dp(520)
+                        Layout.preferredHeight: _root._listHeight
                         color: Style.bgWell
                         border.color: Style.line
                         radius: Style.dp(4)
                         clip: true
+
+                        // The column headings: the line between two of them is dragged to
+                        // change a column, double-clicked to set it back (S45).
+                        Rectangle {
+                            id: _colHead
+                            objectName: "eliteColumnHeader"
+                            x: 1
+                            y: 1
+                            width: parent.width - 2
+                            height: Style.dp(30)
+                            color: Style.bgCard
+                            z: 2
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                width: parent.width
+                                height: 1
+                                color: Style.line
+                            }
+                            Label {
+                                x: _root._colX0; width: _root._colName
+                                anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight; color: Style.fgMuted
+                                font.pixelSize: Style.dp(12)
+                                text: qsTr("Command")
+                            }
+                            Label {
+                                x: _root._xKb; width: _root._colKb
+                                anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight; color: Style.fgMuted
+                                font.pixelSize: Style.dp(12)
+                                text: qsTr("Keyboard")
+                            }
+                            Label {
+                                x: _root._xCtl; width: _root._colCtl
+                                anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight; color: Style.fgMuted
+                                font.pixelSize: Style.dp(12)
+                                text: qsTr("Controller")
+                            }
+                            Repeater {
+                                model: 3
+                                delegate: MouseArea {
+                                    id: _edge
+                                    required property int index
+                                    objectName: "eliteColumnEdge"
+                                    property string noAction: "Dragged with the mouse; the width is kept"
+                                    property real _startX: 0
+                                    property real _startW: 0
+                                    readonly property real _w: index === 0 ? _root._colName
+                                        : index === 1 ? _root._colKb : _root._colCtl
+                                    x: (index === 0 ? _root._xKb : index === 1 ? _root._xCtl : _root._xTail)
+                                        - _root._colGap / 2 - width / 2
+                                    width: Style.dp(10)
+                                    height: parent.height
+                                    cursorShape: Qt.SplitHCursor
+                                    preventStealing: true
+                                    onPressed: function (m) {
+                                        _startX = mapToGlobal(m.x, m.y).x
+                                        _startW = _w
+                                    }
+                                    onPositionChanged: function (m) {
+                                        if (pressed)
+                                            _root.setColumn(index, _startW + mapToGlobal(m.x, m.y).x - _startX, false)
+                                    }
+                                    onReleased: _root.setColumn(index, _root._colOver[index], true)
+                                    onDoubleClicked: _root.setColumn(index, 0, true)
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 1
+                                        height: parent.height - Style.dp(10)
+                                        color: _edge.containsMouse || _edge.pressed ? Style.accent : Style.line
+                                    }
+                                    hoverEnabled: true
+                                }
+                            }
+                        }
 
                         ListView {
                             id: _list
                             objectName: "eliteCommandList"
                             anchors.fill: parent
                             anchors.margins: 1
+                            anchors.topMargin: _colHead.height + 1
                             model: _rows
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
+                            // S44: the wheel over the list moves the list only, in every
+                            // case (middle, ends, fast turns); the page behind never gets it.
+                            WheelHandler {
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                onWheel: function (ev) {
+                                    var d = ev.pixelDelta.y !== 0 ? ev.pixelDelta.y
+                                        : ev.angleDelta.y / 120 * Style.dp(60)
+                                    var lo = _list.originY
+                                    var hi = Math.max(lo, lo + _list.contentHeight - _list.height)
+                                    _list.contentY = Math.max(lo, Math.min(hi, _list.contentY - d))
+                                    ev.accepted = true
+                                }
+                            }
                             ScrollBar.vertical: ScrollBar {}
                             section.property: "group"
                             section.criteria: ViewSection.FullString
@@ -1914,38 +2086,27 @@ ApplicationWindow {
                                     height: 1
                                     color: Style.line
                                 }
-                                RowLayout {
+                                Item {
                                     anchors.fill: parent
-                                    anchors.leftMargin: Style.dp(12)
-                                    anchors.rightMargin: Style.dp(12)
-                                    spacing: Style.dp(12)
                                     Label {
+                                        x: Style.dp(12)
+                                        anchors.verticalCenter: parent.verticalCenter
                                         text: _head.info.open ? "▾" : "▸"
                                         color: Style.fgMuted
                                     }
                                     Label {
-                                        Layout.fillWidth: true
+                                        x: _root._colX0
+                                        width: _root._colName + _root._colKb + _root._colCtl + 2 * _root._colGap
+                                        anchors.verticalCenter: parent.verticalCenter
                                         elide: Text.ElideRight
                                         font.bold: true
                                         color: Style.fgStrong
                                         text: _head.section
                                     }
                                     Label {
-                                        Layout.preferredWidth: _root._colKb
-                                        elide: Text.ElideRight
-                                        color: Style.fgMuted
-                                        font.pixelSize: Style.dp(12)
-                                        text: qsTr("Keyboard")
-                                    }
-                                    Label {
-                                        Layout.preferredWidth: _root._colCtl
-                                        elide: Text.ElideRight
-                                        color: Style.fgMuted
-                                        font.pixelSize: Style.dp(12)
-                                        text: qsTr("Controller")
-                                    }
-                                    Label {
-                                        Layout.preferredWidth: _root._colTail
+                                        x: _root._xTail
+                                        width: _root._colTail
+                                        anchors.verticalCenter: parent.verticalCenter
                                         elide: Text.ElideRight
                                         color: _head.info.toDo ? Style.warn : Style.fgMuted
                                         font.pixelSize: Style.dp(12)
@@ -2001,21 +2162,21 @@ ApplicationWindow {
                                     height: 1
                                     color: Style.line
                                 }
-                                RowLayout {
+                                Item {
                                     anchors.fill: parent
-                                    anchors.leftMargin: Style.dp(32)
-                                    anchors.rightMargin: Style.dp(12)
-                                    spacing: Style.dp(12)
                                     Label {
-                                        Layout.fillWidth: true
-                                        Layout.preferredWidth: 5
+                                        x: _root._colX0
+                                        width: _root._colName
+                                        anchors.verticalCenter: parent.verticalCenter
                                         elide: Text.ElideRight
                                         font.bold: true
                                         color: Style.fgStrong
                                         text: _rowItem.cmd ? _rowItem.cmd.name : ""
                                     }
                                     Label {
-                                        Layout.preferredWidth: _root._colKb
+                                        x: _root._xKb
+                                        width: _root._colKb
+                                        anchors.verticalCenter: parent.verticalCenter
                                         elide: Text.ElideRight
                                         color: Style.fgMuted
                                         text: _rowItem.cmd ? _root.cell(_rowItem.cmd, "keyboard") : ""
@@ -2024,7 +2185,9 @@ ApplicationWindow {
                                         HoverHandler { id: _kbHover }
                                     }
                                     Label {
-                                        Layout.preferredWidth: _root._colCtl
+                                        x: _root._xCtl
+                                        width: _root._colCtl
+                                        anchors.verticalCenter: parent.verticalCenter
                                         elide: Text.ElideRight
                                         color: Style.fgMuted
                                         text: _rowItem.cmd ? _root.cell(_rowItem.cmd, "controller") : ""
@@ -2033,8 +2196,10 @@ ApplicationWindow {
                                         HoverHandler { id: _ctlHover }
                                     }
                                     RowLayout {
-                                        Layout.preferredWidth: _root._colTail
-                                        Layout.fillWidth: false  // else this tail takes the spare width and squeezes the name
+                                        // Placed by column, so it can never squeeze the name.
+                                        x: _root._xTail
+                                        width: _root._colTail
+                                        anchors.verticalCenter: parent.verticalCenter
                                         spacing: Style.dp(6)
                                         StatePill {
                                             visible: _rowItem.mapped
@@ -2087,6 +2252,36 @@ ApplicationWindow {
                                 ? qsTr("Every command here has something bound.")
                                 : _root._bindingsMissing ? qsTr("Bindings Not Found")
                                 : qsTr("No commands found for this area. Check Elite's Bindings folder below.")
+                        }
+                    }
+                    // S46: drag this bar to make the list taller or shorter; double-click sets it back.
+                    MouseArea {
+                        id: _sizeBar
+                        visible: _root._commandsTab
+                        objectName: "eliteListResize"
+                        property string noAction: "Dragged with the mouse; the height is kept"
+                        property real _startY: 0
+                        property real _startH: 0
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.dp(14)
+                        hoverEnabled: true
+                        cursorShape: Qt.SplitVCursor
+                        preventStealing: true  // else the page's own flick takes the drag
+                        onPressed: function (m) {
+                            _startY = mapToGlobal(m.x, m.y).y
+                            _startH = _listFrame.height
+                        }
+                        onPositionChanged: function (m) {
+                            if (pressed) _root.setListHeight(_startH + mapToGlobal(m.x, m.y).y - _startY, false)
+                        }
+                        onReleased: _root.setListHeight(_root._listOver, true)
+                        onDoubleClicked: _root.setListHeight(0, true)
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: Style.dp(60)
+                            height: Style.dp(4)
+                            radius: height / 2
+                            color: _sizeBar.containsMouse || _sizeBar.pressed ? Style.accent : Style.line
                         }
                     }
                 }
