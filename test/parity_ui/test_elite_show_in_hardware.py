@@ -10,7 +10,7 @@ The same action is declared for the control API
 (`plugin.eliteDangerous.missing.showInHardware`, argument `row`, choices from the
 box's not-found list).
 
-What the program exposes: the button (objectName eliteShowInHardware_<line>_<n>),
+What the program exposes: the button (objectName eliteShowInHardware_<n>),
 the open popup (`window.list` names `eliteMissingPopup` while it is open), the
 Hardware rows (eliteHardwareRow_<n>, with geometry) and `action.list` / `action.run`.
 The highlight is an unnamed Rectangle inside the row, and `window.read` gives rows
@@ -35,12 +35,12 @@ from .test_plugins_window import (  # noqa: F401  (rig is the module fixture)
     wait_until,
 )
 
-# A device both in the log and in the Hardware section of the fake folder's keybinds
-# (the fixture binds it; it is not plugged in on the test PC).
-DEVICE = "Thrust Master Warthog Joystick"
+# A device the fixture's keybinds use that is not plugged in on the test PC: the Missing
+# devices box offers it as a card (the log's own device is not used, so has no button).
+DEVICE = "vJoy"
 ACTION = "plugin.eliteDangerous.missing.showInHardware"
 POPUP = "eliteMissingPopup"
-BUTTON = "eliteShowInHardware_0_0"
+BUTTON = "eliteShowInHardware_0"
 
 
 def open_details(rig: Rig) -> None:
@@ -55,7 +55,7 @@ def open_details(rig: Rig) -> None:
     rig.ui.press(ELITE_WINDOW, "eliteMissingDetails")
     rig.wait(
         ELITE_WINDOW,
-        lambda i: named(i, "eliteNotFoundText_0_0") is not None,
+        lambda i: named(i, "eliteNotFoundText_0") is not None,
         "the not-found line (the Details list shows one row per device)",
     )
 
@@ -66,7 +66,7 @@ def hardware_row(items: list[Item]) -> Item:
             x
             for x in items
             if str(x.get("name", "")).startswith("eliteHardwareRow_")
-            and x.get("text") == DEVICE
+            and str(x.get("text", "")).startswith(DEVICE)
         ),
         None,
     )
