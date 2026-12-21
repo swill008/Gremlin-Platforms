@@ -50,7 +50,8 @@ def test_the_window_has_the_axis_list_for_a_whole_device() -> None:
     assert "visible: _root.deviceWide" in text
     assert "model: _model.axes" in text
     assert "visible: !!modelData.has" in text
-    assert "onClicked: _root._pickAxis(modelData.key)" in text
+    assert 'onClicked: _root.act("axis.pick", { row: modelData.key })' in text
+    assert "_root._pickAxis(row.key)" in text
     assert "_model.selectAxis(key)" in text
     assert "_model.openDevice(inputKey)" in text
     # The title names the device only.

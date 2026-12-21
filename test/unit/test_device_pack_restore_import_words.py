@@ -70,8 +70,7 @@ def test_an_import_that_changes_nothing_opens_import_ignored() -> None:
     ask = text[text.index("function askImport()"):]
     ask = ask[: ask.index("_warn.open()")]
     assert "p.unchanged === true" in ask
-    assert "_ignored.open()" in ask
-    assert 'title: "Import Ignored"' in text
+    assert '_ignored.inform("Import Ignored",' in ask
     assert "matches what's already on " in text
 
 def test_choosing_the_imported_file_again_keeps_restore_import() -> None:

@@ -395,8 +395,7 @@ fn scan_qml(text: &str) -> Scan {
     }
     for el in all {
         let wide_kind = is_wide_kind(&el.kind) || local_wide.contains(&el.kind);
-        let counted =
-            COUNTED.contains(&el.kind.as_str()) || local.contains(&el.kind) || wide_kind;
+        let counted = COUNTED.contains(&el.kind.as_str()) || local.contains(&el.kind) || wide_kind;
         let link = LINKS.contains(&el.kind.as_str());
         let Some(close) = match_brace(masked.as_bytes(), el.open) else {
             continue;
@@ -404,8 +403,8 @@ fn scan_qml(text: &str) -> Scan {
         let own = own_text(&masked, el.open, close);
         // A mouse area or a value box (which has no `actionId` of its own) declares one with
         // `property string actionId: "..."`; its id is pinned like any other.
-        let action = property_in(&own, "actionId", link || wide_kind)
-            .or_else(|| property(&own, "command"));
+        let action =
+            property_in(&own, "actionId", link || wide_kind).or_else(|| property(&own, "command"));
         if let Some(Value::Literal(id)) = &action {
             scan.ids.push((line_of(text, el.start), id.clone()));
         } else if action.is_none() {
@@ -1094,8 +1093,7 @@ fn every_acting_control_has_an_action_or_a_reason() {
 /// or `HelpMark` that sets neither `actionId` nor `noAction` is a gap too. The tonight's list is
 /// counted here per file and type (`path|Type|count`), so the test passes now and a NEW gap, or a
 /// file not on the list, fails; every closed gap lowers a count (the test prints what can drop).
-const WIDE_ALLOWED: &[&str] = &[
-];
+const WIDE_ALLOWED: &[&str] = &[];
 
 fn wide_gaps() -> (std::collections::BTreeMap<String, Vec<String>>, usize) {
     let mut by_key: std::collections::BTreeMap<String, Vec<String>> = Default::default();
@@ -1445,10 +1443,15 @@ mod scanner {
                     TooltipComboBox { }\nHelpMark { }\nItemDelegate { }\nAbstractButton { }";
         assert_eq!(wide_why(bare).len(), 9);
         assert!(why(bare).is_empty(), "the original check is unchanged");
-        assert!(wide_why("Label { text: \"x\" }\nTabBar { }\nTextField { readOnly: true }").is_empty());
+        assert!(
+            wide_why("Label { text: \"x\" }\nTabBar { }\nTextField { readOnly: true }").is_empty()
+        );
         assert!(wide_why("TextField { actionId: \"a.b\" }").is_empty());
         // S129: a value box is covered by its objectName; an empty one is not
-        assert!(wide_why("TextField { objectName: \"a_b\" }\nSlider { objectName: n + \"_x\" }").is_empty());
+        assert!(
+            wide_why("TextField { objectName: \"a_b\" }\nSlider { objectName: n + \"_x\" }")
+                .is_empty()
+        );
         assert_eq!(wide_why("SpinBox { objectName: \"\" }").len(), 1);
         assert_eq!(wide_why("ItemDelegate { objectName: \"a\" }").len(), 1);
         assert!(wide_why("component Spin: SpinBox { }\nSpin { objectName: \"s\" }").is_empty());
