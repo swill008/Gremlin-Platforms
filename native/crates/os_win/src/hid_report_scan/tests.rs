@@ -388,25 +388,6 @@ fn present_and_device_name_open_only_for_the_name() {
 }
 
 #[test]
-fn format_g_is_python_g() {
-    for (value, text) in [
-        (4.0, "4"),
-        (0.2, "0.2"),
-        (0.01, "0.01"),
-        (2.5, "2.5"),
-        (0.0, "0"),
-        (123456.0, "123456"),
-        (1234567.0, "1.23457e+06"),
-        (0.0001, "0.0001"),
-        (0.00001, "1e-05"),
-        (4.123456789, "4.12346"),
-        (100.0, "100"),
-    ] {
-        assert_eq!(format_g(value), text, "{value}");
-    }
-}
-
-#[test]
 fn the_real_api_refuses_under_a_test() {
     let error = Win32Hid::new().unwrap_err();
     assert!(error

@@ -496,18 +496,6 @@ fn entry_helpers_match_python() {
 }
 
 #[test]
-fn splitlines_matches_python_rules() {
-    assert_eq!(splitlines("a\r\nb\rc\nd"), ["a", "b", "c", "d"]);
-    assert_eq!(splitlines("a\n"), ["a"]);
-    assert_eq!(splitlines("a\n\nb"), ["a", "", "b"]);
-    assert_eq!(
-        splitlines("a\u{2028}b\u{85}c\u{0b}d\u{0c}e"),
-        ["a", "b", "c", "d", "e"]
-    );
-    assert!(splitlines("").is_empty());
-}
-
-#[test]
 fn clear_uses_the_handler_when_it_has_the_file_open() {
     let fake = Arc::new(Fake::default());
     {

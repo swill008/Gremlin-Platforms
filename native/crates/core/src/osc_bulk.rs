@@ -19,8 +19,9 @@ use serde_json::{Map, Value};
 use crate::clock::Clock;
 use crate::osc::{self, py_str};
 use crate::osc_device::OscDevice;
-use crate::osc_device_model::{fmt_g, normalize_settings, AddOutcome};
+use crate::osc_device_model::{normalize_settings, AddOutcome};
 use crate::osc_rows::RowError;
+use crate::py_repr::format_g;
 use crate::pytext;
 use crate::trace::{OscArea, OscOpts};
 
@@ -187,7 +188,7 @@ impl OscDevice {
                 OscArea::Setup,
                 &format!(
                     "Bulk skipped {address} (repeat within {} s)",
-                    fmt_g(DEBOUNCE_S)
+                    format_g(DEBOUNCE_S)
                 ),
                 OscOpts {
                     rate: true,

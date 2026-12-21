@@ -6,14 +6,8 @@ use super::*;
 
 // ---- Python-alike helpers --------------------------------------------------------
 
-use crate::py_repr::value_str as py_str_owner;
-
 pub(super) use crate::json_value::truthy;
-
-/// `str(v)`.
-pub(super) fn py_str(v: &Value) -> String {
-    py_str_owner(v)
-}
+pub(super) use crate::py_repr::value_str as py_str;
 
 /// A value as History's Before and After show it (gripe 100): a switch reads Off / On, not
 /// Python's False / True.

@@ -35,6 +35,10 @@ use gremlin_core::library::{os_error_text, OsStyle};
 
 use crate::codepage::decode_oem;
 
+use gremlin_core::pytext::{is_space as py_space, splitlines as py_splitlines};
+
+pub(crate) use gremlin_core::pytext::strip as py_strip;
+
 const ERROR_ALREADY_EXISTS: u32 = 183;
 
 pub const RUN_TIMEOUT_S: f64 = 60.0;
@@ -154,51 +158,6 @@ pub struct RequestsResult {
 pub type OverrideTypes = HashMap<(String, String), Vec<String>>;
 
 // Python text rules -----------------------------------------------------------
-
-/// Python `str.isspace` for one character: Unicode White_Space plus U+001C..U+001F.
-fn py_space(c: char) -> bool {
-    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
-}
-
-pub(crate) fn py_strip(text: &str) -> &str {
-    text.trim_matches(py_space)
-}
-
-/// Python `str.splitlines()`: splits at \n, \r, \r\n, \v, \f, \x1c-\x1e, \x85, U+2028
-/// and U+2029; no empty last line after a final break.
-fn py_splitlines(text: &str) -> Vec<&str> {
-    let mut lines = Vec::new();
-    let mut start = 0;
-    let mut chars = text.char_indices().peekable();
-    while let Some((i, c)) = chars.next() {
-        let breaks = matches!(
-            c,
-            '\n' | '\r'
-                | '\u{b}'
-                | '\u{c}'
-                | '\u{1c}'
-                | '\u{1d}'
-                | '\u{1e}'
-                | '\u{85}'
-                | '\u{2028}'
-                | '\u{2029}'
-        );
-        if !breaks {
-            continue;
-        }
-        lines.push(&text[start..i]);
-        let mut end = i + c.len_utf8();
-        if c == '\r' && matches!(chars.peek(), Some((_, '\n'))) {
-            chars.next();
-            end += 1;
-        }
-        start = end;
-    }
-    if start < text.len() {
-        lines.push(&text[start..]);
-    }
-    lines
-}
 
 /// `ntpath.basename` (Python 3.13: `splitroot`, then the part after the last separator).
 fn nt_basename(path: &str) -> String {

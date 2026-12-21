@@ -25,6 +25,7 @@ use crate::pyfloat;
 use crate::pyjson;
 use crate::pytext;
 
+pub use crate::json_value::py_eq;
 pub use crate::json_value::truthy;
 
 pub const MODES: [&str; 4] = ["button", "axis", "change", "encoder"];
@@ -343,29 +344,6 @@ fn norm(text: &str) -> Norm {
     match pyfloat::python_float(text) {
         Some(n) if n.is_finite() => Norm::Num(n),
         _ => Norm::Text(text.to_owned()),
-    }
-}
-
-/// Python `a == b` for parsed JSON values (a bool is the number 0 or 1; 1 == 1.0).
-pub fn py_eq(a: &Value, b: &Value) -> bool {
-    let number = |v: &Value| match v {
-        Value::Bool(x) => Some(f64::from(u8::from(*x))),
-        Value::Number(n) => n.as_f64(),
-        _ => None,
-    };
-    if let (Some(x), Some(y)) = (number(a), number(b)) {
-        return x == y;
-    }
-    match (a, b) {
-        (Value::Null, Value::Null) => true,
-        (Value::String(x), Value::String(y)) => x == y,
-        (Value::Array(x), Value::Array(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(p, q)| py_eq(p, q))
-        }
-        (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| py_eq(v, w)))
-        }
-        _ => false,
     }
 }
 

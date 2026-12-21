@@ -2,36 +2,18 @@
 
 // Python value rules (the saved settings are JSON values) ---------------------------------
 
+use gremlin_core::json_value::to_int as py_int;
+use gremlin_core::py_repr::format_g as fmt_g;
+use gremlin_core::py_repr::value_str as py_str;
+
 pub use gremlin_core::json_value::truthy as py_truthy;
-
-/// Python `str.strip()`: Unicode white space plus U+001C..U+001F.
-pub fn py_strip(text: &str) -> &str {
-    text.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
-}
-
-/// Python `str(value)` (core's `py_repr`: floats print as Python's repr does).
-fn py_str(v: &Value) -> String {
-    gremlin_core::py_repr::value_str(v)
-}
+pub use gremlin_core::pytext::strip as py_strip;
 
 /// `str(row.get(key, "") or "")`.
 fn text_of(row: &Map<String, Value>, key: &str) -> String {
     match row.get(key) {
         Some(v) if py_truthy(v) => py_str(v),
         _ => String::new(),
-    }
-}
-
-/// Python `int(value)`; `None` where Python raises `TypeError` or `ValueError`.
-fn py_int(v: &Value) -> Option<i64> {
-    match v {
-        Value::Bool(b) => Some(i64::from(*b)),
-        Value::Number(n) => n.as_i64().or_else(|| {
-            let f = n.as_f64()?;
-            f.is_finite().then_some(f.trunc() as i64)
-        }),
-        Value::String(s) => python_int(s),
-        _ => None,
     }
 }
 
@@ -124,39 +106,6 @@ pub fn duration_text(seconds: f64) -> String {
     } else {
         format!("{h} h")
     }
-}
-
-fn trim_zeros(text: &str) -> String {
-    if text.contains('.') {
-        text.trim_end_matches('0').trim_end_matches('.').to_owned()
-    } else {
-        text.to_owned()
-    }
-}
-
-/// Python's `f"{x:g}"`.
-pub fn fmt_g(x: f64) -> String {
-    if x == 0.0 {
-        return "0".into();
-    }
-    if !x.is_finite() {
-        return if x.is_nan() {
-            "nan".into()
-        } else if x > 0.0 {
-            "inf".into()
-        } else {
-            "-inf".into()
-        };
-    }
-    let sci = format!("{x:.5e}");
-    let (mantissa, exp) = sci.split_once('e').unwrap_or((&sci, "0"));
-    let exp: i32 = exp.parse().unwrap_or(0);
-    if !(-4..6).contains(&exp) {
-        let sign = if exp < 0 { '-' } else { '+' };
-        return format!("{}e{sign}{:02}", trim_zeros(mantissa), exp.abs());
-    }
-    let decimals = (5 - exp).max(0) as usize;
-    trim_zeros(&format!("{x:.decimals$}"))
 }
 
 /// `_minutes_text`: a typed wait as its box shows it, in minutes; "" when none.

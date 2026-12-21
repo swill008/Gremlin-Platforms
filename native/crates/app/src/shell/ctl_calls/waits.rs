@@ -16,10 +16,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use gremlin_core::control::{fmt_g, CallError, Code, ControlApi, Handler};
+use gremlin_core::control::{CallError, Code, ControlApi, Handler};
 use serde_json::{json, Map, Value};
 
 use gremlin_core::json_value::truthy;
+use gremlin_core::py_repr::format_g;
 
 /// The time a wait takes when `timeout_s` isn't given.
 pub(crate) const DEFAULT_WAIT: Duration = Duration::from_secs(10);
@@ -142,7 +143,7 @@ pub(crate) fn until(api: &ControlApi, args: &Map<String, Value>) -> Result<Value
             return Err(CallError::new(
                 format!(
                     "wait.until: '{what}' didn't meet the condition within {} s (last: {shown}).",
-                    fmt_g(wait.as_secs_f64())
+                    format_g(wait.as_secs_f64())
                 ),
                 Code::Timeout,
             ));
@@ -193,7 +194,7 @@ pub(crate) fn idle(
     Err(CallError::new(
         format!(
             "wait.idle: the program didn't settle within {} s.",
-            fmt_g(wait.as_secs_f64())
+            format_g(wait.as_secs_f64())
         ),
         Code::Timeout,
     ))

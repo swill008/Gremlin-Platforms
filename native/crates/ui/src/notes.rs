@@ -11,6 +11,8 @@ use std::sync::LazyLock;
 
 use fancy_regex::{Captures, Regex};
 
+use gremlin_core::pytext::strip as py_strip;
+
 /// Captures of a match in a `str`.
 type Caps<'t> = Captures<'t, str>;
 
@@ -70,16 +72,6 @@ where
 /// Group `i` of a match, "" when it did not take part.
 fn group<'t>(caps: &Caps<'t>, i: usize) -> &'t str {
     caps.get(i).map_or("", |m| m.as_str())
-}
-
-/// Python `str.isspace` (Rust's `char::is_whitespace` lacks U+001C..U+001F).
-fn py_space(c: char) -> bool {
-    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
-}
-
-/// Python `str.strip()`.
-fn py_strip(text: &str) -> &str {
-    text.trim_matches(py_space)
 }
 
 /// Python's `re.split` on a one-group pattern: plain text and code spans alternate, plain

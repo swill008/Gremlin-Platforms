@@ -26,6 +26,8 @@ use super::{
 use crate::py_repr::value_str;
 use crate::stores::{pack_safe_member, PackMembers};
 
+use crate::pytext::strip as py_strip;
+
 /// What the template import reads and writes outside the file itself.
 pub trait TemplateEnv {
     /// `store.makes_device_photo(doc)`.
@@ -167,11 +169,6 @@ fn free_template_name(env: &dyn TemplateEnv, base_name: &str) -> String {
         number += 1;
     }
     name
-}
-
-/// Python `str.strip()` (Unicode whitespace).
-fn py_strip(text: &str) -> &str {
-    text.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
 }
 
 /// `Path(path).stem`.

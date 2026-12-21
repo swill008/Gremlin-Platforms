@@ -26,6 +26,8 @@ use crate::pyfloat::python_int;
 use crate::pyjson::{dumps, Style};
 use crate::sync::lock;
 
+use crate::json_value::to_int as py_int;
+
 /// `store.IMPORTED`: the folder a device keeps its previous files in.
 pub const IMPORTED: &str = "imported";
 
@@ -82,20 +84,6 @@ pub trait ImportEnv {
 }
 
 // ---- pure rules ---------------------------------------------------------------------------
-
-/// Python's `int(value)` of a JSON value; None where Python raises.
-fn py_int(value: &Value) -> Option<i64> {
-    match value {
-        Value::Number(n) => n.as_i64().or_else(|| {
-            n.as_f64()
-                .filter(|f| f.is_finite())
-                .map(|f| f.trunc() as i64)
-        }),
-        Value::String(s) => python_int(s),
-        Value::Bool(b) => Some(i64::from(*b)),
-        _ => None,
-    }
-}
 
 /// `_hid(node)`: the node's `hwId` when it is a positive number.
 fn hid_of(node: &Map<String, Value>) -> Option<i64> {

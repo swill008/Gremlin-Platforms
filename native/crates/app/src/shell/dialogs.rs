@@ -13,6 +13,8 @@ use gremlin_core::pytext;
 
 use super::{ShellOs, BOX_TITLE};
 
+use gremlin_core::pytext::splitlines;
+
 /// `MB_OK | MB_ICONERROR`.
 pub(crate) const FLAGS_ERROR: u32 = 0x10;
 /// `MB_YESNOCANCEL | MB_ICONWARNING`.
@@ -135,41 +137,6 @@ pub(crate) fn confirm_second_instance(
         BOX_TITLE,
         FLAGS_QUESTION,
     ))
-}
-
-/// Python `str.splitlines()`: breaks at `\n`, `\r\n`, `\r` and the other line boundaries.
-fn splitlines(text: &str) -> Vec<&str> {
-    let mut lines = Vec::new();
-    let mut start = 0;
-    let mut chars = text.char_indices().peekable();
-    while let Some((i, c)) = chars.next() {
-        let breaks = matches!(
-            c,
-            '\n' | '\r'
-                | '\u{b}'
-                | '\u{c}'
-                | '\u{1c}'
-                | '\u{1d}'
-                | '\u{1e}'
-                | '\u{85}'
-                | '\u{2028}'
-                | '\u{2029}'
-        );
-        if !breaks {
-            continue;
-        }
-        lines.push(&text[start..i]);
-        let mut end = i + c.len_utf8();
-        if c == '\r' && matches!(chars.peek(), Some((_, '\n'))) {
-            chars.next();
-            end += 1;
-        }
-        start = end;
-    }
-    if start < text.len() {
-        lines.push(&text[start..]);
-    }
-    lines
 }
 
 /// The text of "could not start": the last 12 non-blank lines of the details, then the logs

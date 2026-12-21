@@ -20,6 +20,8 @@
 
 use gremlin_core::{pyfloat, pyjson, pytext, search_tags};
 
+pub use gremlin_core::pytext::splitlines;
+
 /// A row of a log view: its rank and text. Ranks: 0 debug, 1 info, 2 warning, 3 error;
 /// [`DIVIDER`] a session divider; below 0 a dimmed Input Monitor row.
 pub type Entry = (i32, String);
@@ -85,43 +87,6 @@ fn is_word(c: char) -> bool {
 
 fn is_digit(c: char) -> bool {
     pytext::decimal_digit(c).is_some()
-}
-
-/// Python `str.splitlines()`.
-pub fn splitlines(text: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut start = 0;
-    let mut chars = text.char_indices().peekable();
-    while let Some((i, c)) = chars.next() {
-        let is_break = matches!(
-            c,
-            '\n' | '\r'
-                | '\u{0B}'
-                | '\u{0C}'
-                | '\u{1C}'
-                | '\u{1D}'
-                | '\u{1E}'
-                | '\u{85}'
-                | '\u{2028}'
-                | '\u{2029}'
-        );
-        if !is_break {
-            continue;
-        }
-        out.push(&text[start..i]);
-        let mut end = i + c.len_utf8();
-        if c == '\r' {
-            if let Some(&(j, '\n')) = chars.peek() {
-                chars.next();
-                end = j + 1;
-            }
-        }
-        start = end;
-    }
-    if start < text.len() {
-        out.push(&text[start..]);
-    }
-    out
 }
 
 /// The byte length of the time stamp (`dddd-dd-dd dd:dd:dd`, 19 characters) a text starts with.

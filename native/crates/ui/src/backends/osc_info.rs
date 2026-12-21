@@ -7,7 +7,6 @@
 use std::sync::Arc;
 
 use gremlin_core::owners::{Doc, OscFilesOwner};
-use serde_json::Value;
 
 use crate::osc_monitor_window::{InfoBackend, Settings};
 use crate::py_value::py_str;
