@@ -220,6 +220,43 @@ pub(crate) fn golden_call(
                 Err(error) => json!({ "error": error }),
             })
         }),
+        "xboxTarget" => on(backend, handle, |cx| {
+            Ok(json!(cx.backend.xbox()?.target(cx)?))
+        }),
+        "xboxTargetKind" => on(backend, handle, |cx| {
+            Ok(json!(cx.backend.xbox()?.target_kind(cx)?))
+        }),
+        "targetChoices" => on(backend, handle, |cx| {
+            let items = cx.backend.xbox()?.target_choices(cx)?;
+            Ok(Value::Array(
+                items
+                    .into_iter()
+                    .map(|(value, label)| json!({"value": value, "label": label}))
+                    .collect(),
+            ))
+        }),
+        "setXboxTarget" => on(backend, handle, |cx| {
+            let text = args.first().and_then(Value::as_str).unwrap_or_default();
+            Ok(match cx.backend.xbox()?.set_target(cx, text)? {
+                Some(row) => json!({ "item": row }),
+                None => Value::Null,
+            })
+        }),
+        "padChoices" => on(backend, handle, |cx| {
+            let items = cx.backend.xbox()?.pad_choices(cx)?;
+            Ok(Value::Array(
+                items
+                    .into_iter()
+                    .map(|(value, label)| json!({"value": value, "label": label}))
+                    .collect(),
+            ))
+        }),
+        "cantSendText" => on(backend, handle, |cx| {
+            Ok(json!(cx.backend.xbox()?.cant_send_text(cx)?))
+        }),
+        "padLabel" => on(backend, handle, |cx| {
+            Ok(json!(cx.backend.xbox()?.pad_label(cx)?))
+        }),
         _ => backend.call(handle, name, args),
     }
 }
@@ -485,22 +522,25 @@ fn an_editor_whose_panes_draft_is_gone_is_read_without_an_error() {
     let handle = backend
         .open_editor(&at, node, ENUMERATION_INDEX)
         .expect("the editor");
+    let xbox = backend.xbox().unwrap();
     assert!(backend
-        .call(handle, "xboxTarget", vec![])
+        .on_editor(handle, |cx| xbox.target(cx))
         .unwrap()
-        .is_string());
+        .is_some());
     assert!(backend
-        .call(handle, "xboxTargetKind", vec![])
+        .on_editor(handle, |cx| xbox.target_kind(cx))
         .unwrap()
-        .is_string());
+        .is_some());
     with_open(&*port, |m| m.discard(Some(draft)));
     assert_eq!(
-        backend.call(handle, "xboxTarget", vec![]).unwrap(),
-        Value::Null
+        backend.on_editor(handle, |cx| xbox.target(cx)).unwrap(),
+        None
     );
     assert_eq!(
-        backend.call(handle, "padChoices", vec![]).unwrap(),
-        Value::Null
+        backend
+            .on_editor(handle, |cx| xbox.pad_choices(cx))
+            .unwrap(),
+        None
     );
     assert!(backend.call(handle, "id", vec![]).unwrap().is_null());
 }

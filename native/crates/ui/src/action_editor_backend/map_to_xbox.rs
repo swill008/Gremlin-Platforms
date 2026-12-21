@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Map to Xbox's own backend calls (`action_plugins/map_to_xbox/model.py`): the target
-//! (`xboxTarget`, `setXboxTarget`, `xboxTargetKind`, `targetChoices`) and what the output
-//! layer knows of the pads (`padChoices`, `cantSendText`, `padLabel`, from [`XboxWorld`]).
+//! Map to Xbox's own backend calls (`action_plugins/map_to_xbox/model.py`), typed: the
+//! target ([`MapToXboxCalls::target`], `set_target`, `target_kind`, `target_choices`) and
+//! what the output layer knows of the pads (`pad_choices`, `cant_send_text`, `pad_label`,
+//! from [`XboxWorld`]).
 //! The pad number, button inversion and trigger range are table fields (`fields.rs`).
 //!
 //! The notices the editor follows (Xbox output modules added or removed, the pad count
 //! changed; Python's `init`) are the Qt model's own connections, not backend calls.
 
 use std::sync::Arc;
-
-use serde_json::{json, Value};
 
 use gremlin_core::action_write::{first_property, raw_value, read_string_or};
 use gremlin_core::event::InputType;
@@ -21,7 +20,7 @@ use crate::action_editor_host::PyError;
 
 use super::fields::set_property;
 use super::rest_world::action_of;
-use super::{gremlin_py_error, CallCx, RustEditorBackend, TagCalls};
+use super::{gremlin_py_error, CallCx, RustEditorBackend};
 
 /// What Map to Xbox reads from the output layer.
 pub trait XboxWorld: Send + Sync {
@@ -113,9 +112,9 @@ pub struct MapToXboxCalls {
     world: Arc<dyn XboxWorld>,
 }
 
-/// Registers Map to Xbox's calls (`register_tag`).
+/// Registers Map to Xbox's calls with the backend (Python `register_tag`).
 pub fn register(backend: &RustEditorBackend, world: Arc<dyn XboxWorld>) {
-    backend.register_tag("map-to-xbox", Arc::new(MapToXboxCalls { world }));
+    backend.set_xbox(Arc::new(MapToXboxCalls { world }));
 }
 
 impl MapToXboxCalls {
@@ -128,62 +127,76 @@ impl MapToXboxCalls {
             Ok((target_of(a, kind), pad_of(a), kind))
         })
     }
-}
 
-impl TagCalls for MapToXboxCalls {
-    fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
-        Some(match name {
-            "xboxTarget" => Self::data(cx).map(|(t, _, _)| json!(t)),
-            "xboxTargetKind" => {
-                Self::data(cx).map(|(t, _, _)| json!(info(t).map_or("button", |i| i.2)))
+    /// `xboxTarget`: the target's stored value.
+    pub fn target(&self, cx: &CallCx<'_>) -> Result<&'static str, PyError> {
+        Self::data(cx).map(|(t, _, _)| t)
+    }
+
+    /// `xboxTargetKind`: stick, trigger, button or hat.
+    pub fn target_kind(&self, cx: &CallCx<'_>) -> Result<&'static str, PyError> {
+        Self::data(cx).map(|(t, _, _)| info(t).map_or("button", |i| i.2))
+    }
+
+    /// `targetChoices`: (value, label) of the targets the input's type may drive, and the
+    /// action's own target when it is not one of them.
+    pub fn target_choices(
+        &self,
+        cx: &CallCx<'_>,
+    ) -> Result<Vec<(&'static str, &'static str)>, PyError> {
+        Self::data(cx).map(|(target, _, kind)| {
+            let kinds = kinds_for(kind);
+            let mut items: Vec<&str> = TARGETS
+                .iter()
+                .filter(|t| kinds.is_none_or(|k| k.contains(&t.2)))
+                .map(|t| t.0)
+                .collect();
+            if !items.contains(&target) {
+                items.push(target);
             }
-            "targetChoices" => Self::data(cx).map(|(target, _, kind)| {
-                let kinds = kinds_for(kind);
-                let mut items: Vec<&str> = TARGETS
-                    .iter()
-                    .filter(|t| kinds.is_none_or(|k| k.contains(&t.2)))
-                    .map(|t| t.0)
-                    .collect();
-                if !items.contains(&target) {
-                    items.push(target);
-                }
-                Value::Array(
-                    items
-                        .into_iter()
-                        .filter_map(info)
-                        .map(|t| json!({"value": t.0, "label": t.1}))
-                        .collect(),
-                )
-            }),
-            "setXboxTarget" => (|| {
-                let text = args.first().and_then(Value::as_str).unwrap_or_default();
-                let parsed = from_string(text)?;
-                let (current, _, _) = Self::data(cx)?;
-                if parsed == current {
-                    return Ok(Value::Null);
-                }
-                super::rest_world::commit(cx, "map-to-xbox", |a| {
-                    set_property(a, "xbox-target", "string", parsed);
-                })?;
-                Ok(json!({"item": cx.record.enumeration_index}))
-            })(),
-            "padChoices" => Self::data(cx).map(|(_, current, _)| {
-                let mut pads = self.world.pads_on();
-                if !pads.contains(&current) {
-                    pads.push(current);
-                }
-                pads.sort_unstable();
-                Value::Array(
-                    pads.into_iter()
-                        .map(|p| json!({"value": p, "label": self.world.pad_label(p)}))
-                        .collect(),
-                )
-            }),
-            "cantSendText" => {
-                Self::data(cx).map(|(_, pad, _)| json!(self.world.cant_send_text(pad)))
-            }
-            "padLabel" => Self::data(cx).map(|(_, pad, _)| json!(self.world.pad_label(pad))),
-            _ => return None,
+            items
+                .into_iter()
+                .filter_map(info)
+                .map(|t| (t.0, t.1))
+                .collect()
         })
+    }
+
+    /// `xboxTarget = text`: None when the target is the same, else the input's row (its
+    /// `inputItemChanged`).
+    pub fn set_target(&self, cx: &CallCx<'_>, text: &str) -> Result<Option<i64>, PyError> {
+        let parsed = from_string(text)?;
+        let (current, _, _) = Self::data(cx)?;
+        if parsed == current {
+            return Ok(None);
+        }
+        super::rest_world::commit(cx, "map-to-xbox", |a| {
+            set_property(a, "xbox-target", "string", parsed);
+        })?;
+        Ok(Some(cx.record.enumeration_index))
+    }
+
+    /// `padChoices`: (pad, label) of the pads that are on, and the action's own pad.
+    pub fn pad_choices(&self, cx: &CallCx<'_>) -> Result<Vec<(i64, String)>, PyError> {
+        Self::data(cx).map(|(_, current, _)| {
+            let mut pads = self.world.pads_on();
+            if !pads.contains(&current) {
+                pads.push(current);
+            }
+            pads.sort_unstable();
+            pads.into_iter()
+                .map(|p| (p, self.world.pad_label(p)))
+                .collect()
+        })
+    }
+
+    /// `cantSendText`: why the action's pad can't be sent to ("" when it can).
+    pub fn cant_send_text(&self, cx: &CallCx<'_>) -> Result<String, PyError> {
+        Self::data(cx).map(|(_, pad, _)| self.world.cant_send_text(pad))
+    }
+
+    /// `padLabel`: the action's pad as shown.
+    pub fn pad_label(&self, cx: &CallCx<'_>) -> Result<String, PyError> {
+        Self::data(cx).map(|(_, pad, _)| self.world.pad_label(pad))
     }
 }

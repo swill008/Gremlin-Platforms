@@ -220,6 +220,8 @@ pub struct RustEditorBackend {
     hidden: Mutex<HashMap<String, fields::Hidden>>,
     /// The Sensitivity window's private Response Curve data, by editor handle ([`detached`]).
     detached: Mutex<HashMap<Handle, detached::Detached>>,
+    /// Map to Xbox's calls ([`map_to_xbox::register`]).
+    xbox: Mutex<Option<Arc<map_to_xbox::MapToXboxCalls>>>,
     next: AtomicU64,
 }
 
@@ -400,6 +402,7 @@ impl RustEditorBackend {
             tags: Mutex::new(HashMap::new()),
             hidden: Mutex::new(HashMap::new()),
             detached: Mutex::new(HashMap::new()),
+            xbox: Mutex::new(None),
             next: AtomicU64::new(1),
         }
     }
@@ -437,6 +440,18 @@ impl RustEditorBackend {
         } else {
             hidden.insert(action.to_owned(), kept);
         }
+    }
+
+    /// Map to Xbox's calls (replaces earlier ones).
+    pub fn set_xbox(&self, calls: Arc<map_to_xbox::MapToXboxCalls>) {
+        *lock(&self.xbox) = Some(calls);
+    }
+
+    /// Map to Xbox's calls; an error when none were registered.
+    pub fn xbox(&self) -> Result<Arc<map_to_xbox::MapToXboxCalls>, PyError> {
+        lock(&self.xbox)
+            .clone()
+            .ok_or_else(|| py_error("RuntimeError", "no Map to Xbox calls"))
     }
 
     /// An action type's own calls (replaces earlier ones of the tag).

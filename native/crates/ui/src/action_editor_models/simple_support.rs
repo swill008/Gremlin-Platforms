@@ -242,14 +242,6 @@ fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
     list
 }
 
-/// A value the editor's Python data side gives (`register_tag` function `name`), as the
-/// table's rules hold values.
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
-fn py_val(handle: Handle, name: &str, args: Vec<Value>) -> Option<Val> {
-    val_of(&host::call(handle, name, name, args))
-}
-
 /// A typed call of the editor `handle` on the installed backend
 /// ([`on_editor`](crate::action_editor_backend::RustEditorBackend::on_editor)): None when the
 /// editor's binding is gone.
@@ -281,54 +273,28 @@ fn editor_call<T>(
     }
 }
 
-/// A setter changed the data: the program's notice, then the property's notify signal, as
-/// Python's setter emitted them.
-fn setter_changed(handle: Handle, address: usize, what: &str, signal: &'static str) {
-    let outcome: Outcome = Outcome {
-        effects: vec![Effect::ActionsChanged, Effect::Signal(signal)],
-        result: Ok(()),
-    };
-    host::finish(handle, what, outcome, &mut QtSink { address });
-}
-
-/// A value the editor's Python data side gives (`register_tag` function `name`) as QML
-/// reads it (lists and maps included).
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
-fn py_variant(handle: Handle, name: &str) -> QVariant {
-    variant_of(&host::call(handle, name, name, Vec::new()))
-}
-
-/// A setter the editor's Python data side runs (`register_tag` function `name`, given the
-/// value) that answers None for no change, else `{"item": row or None}`: then each of
-/// `signals` with the program's notice before it, as Python's setter emitted them, then
-/// `inputItemChanged(row)` when there is a row.
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
-fn py_setter_then(
+/// A setter changed the data: for each of `signals`, the program's notice and then the
+/// signal, as Python's setter emitted them; then `inputItemChanged(row)` when there is a row.
+fn setter_changed(
     handle: Handle,
     address: usize,
-    name: &str,
-    value: Value,
+    what: &str,
     signals: &[&'static str],
+    row: Option<i64>,
 ) {
-    let answer = host::call(handle, name, name, vec![value]);
-    if answer.is_null() {
-        return;
-    }
     let mut effects = Vec::new();
-    for signal in signals {
+    for &signal in signals {
         effects.push(Effect::ActionsChanged);
         effects.push(Effect::Signal(signal));
     }
-    if let Some(row) = answer.get("item").and_then(Value::as_i64) {
+    if let Some(row) = row {
         effects.push(Effect::ItemChanged(row));
     }
     let outcome: Outcome = Outcome {
         effects,
         result: Ok(()),
     };
-    host::finish(handle, name, outcome, &mut QtSink { address });
+    host::finish(handle, what, outcome, &mut QtSink { address });
 }
 
 /// A QObject the editor's Python data side made (`register_tag` function `name`, which gives

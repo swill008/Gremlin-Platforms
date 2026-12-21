@@ -652,7 +652,7 @@ impl qobject::HatButtonsModel {
             crate::action_editor_backend::hat_set_button_count(cx, count)
         });
         if changed == Some(true) {
-            setter_changed(h, a, "setButtonCount", "changed");
+            setter_changed(h, a, "setButtonCount", &["changed"], None);
         }
     }
     fn button_name(self: Pin<&mut Self>, a0: i32) -> QString {
@@ -875,22 +875,32 @@ impl qobject::MapToXboxModel {
         );
     }
     fn xbox_target_get(&self) -> QString {
-        let (h, _a) = (self.handle(), self.rust().address);
-        val_qstring(py_val(h, "xboxTarget", vec![]))
+        let target = editor_call(self.handle(), "xboxTarget", |cx| {
+            cx.backend.xbox()?.target(cx)
+        });
+        QString::from(target.unwrap_or_default())
     }
     fn xbox_target_set(self: Pin<&mut Self>, value: &QString) {
         let (h, a) = (self.handle(), self.rust().address);
-        py_setter_then(
-            h,
-            a,
-            "setXboxTarget",
-            json!(value.to_string()),
-            &["xboxTargetChanged", "targetChoicesChanged"],
-        );
+        let text = value.to_string();
+        let changed = editor_call(h, "setXboxTarget", |cx| {
+            cx.backend.xbox()?.set_target(cx, &text)
+        });
+        if let Some(Some(row)) = changed {
+            setter_changed(
+                h,
+                a,
+                "setXboxTarget",
+                &["xboxTargetChanged", "targetChoicesChanged"],
+                Some(row),
+            );
+        }
     }
     fn xbox_target_kind_get(&self) -> QString {
-        let (h, _a) = (self.handle(), self.rust().address);
-        val_qstring(py_val(h, "xboxTargetKind", vec![]))
+        let kind = editor_call(self.handle(), "xboxTargetKind", |cx| {
+            cx.backend.xbox()?.target_kind(cx)
+        });
+        QString::from(kind.unwrap_or_default())
     }
     fn button_inverted_get(&self) -> bool {
         let (h, _a) = (self.handle(), self.rust().address);
@@ -915,20 +925,42 @@ impl qobject::MapToXboxModel {
         );
     }
     fn target_choices_get(&self) -> QVariant {
-        let (h, _a) = (self.handle(), self.rust().address);
-        py_variant(h, "targetChoices")
+        let choices = editor_call(self.handle(), "targetChoices", |cx| {
+            cx.backend.xbox()?.target_choices(cx)
+        });
+        choices.map_or_else(QVariant::default, |items| {
+            variant_of(&Value::Array(
+                items
+                    .into_iter()
+                    .map(|(value, label)| json!({"value": value, "label": label}))
+                    .collect(),
+            ))
+        })
     }
     fn pad_choices_get(&self) -> QVariant {
-        let (h, _a) = (self.handle(), self.rust().address);
-        py_variant(h, "padChoices")
+        let pads = editor_call(self.handle(), "padChoices", |cx| {
+            cx.backend.xbox()?.pad_choices(cx)
+        });
+        pads.map_or_else(QVariant::default, |items| {
+            variant_of(&Value::Array(
+                items
+                    .into_iter()
+                    .map(|(value, label)| json!({"value": value, "label": label}))
+                    .collect(),
+            ))
+        })
     }
     fn cant_send_text_get(&self) -> QString {
-        let (h, _a) = (self.handle(), self.rust().address);
-        val_qstring(py_val(h, "cantSendText", vec![]))
+        let text = editor_call(self.handle(), "cantSendText", |cx| {
+            cx.backend.xbox()?.cant_send_text(cx)
+        });
+        QString::from(text.unwrap_or_default().as_str())
     }
     fn pad_label_get(&self) -> QString {
-        let (h, _a) = (self.handle(), self.rust().address);
-        val_qstring(py_val(h, "padLabel", vec![]))
+        let label = editor_call(self.handle(), "padLabel", |cx| {
+            cx.backend.xbox()?.pad_label(cx)
+        });
+        QString::from(label.unwrap_or_default().as_str())
     }
 }
 // END IMPL MapToXboxModel

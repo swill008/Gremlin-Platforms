@@ -172,4 +172,5 @@ Total: rough guess 10-16 agent-hours, plus one lead batch build per 3-5 groups.
 | Group | Status |
 |---|---|
 | G1 table extras | done (typed: `hat_actions_dropped_by`, `hat_set_button_count`, `mouse_button_names`, `play_sound::keep_sound`; `RustEditorBackend::on_editor`; golden replay through `tests::golden_call`) |
-| G2-G13 | not started |
+| G2 Map to Xbox | done (`MapToXboxCalls::target/target_kind/target_choices/set_target/pad_choices/cant_send_text/pad_label`, typed slot `RustEditorBackend::xbox()`; model helpers `py_val`, `py_variant`, `py_setter_then` deleted). One visible difference, on an editor being freed only: a string property read after its binding is gone (or after a logged error) shows "" where the string-named path showed "nan" (the null answer went through the table's float reading) |
+| G3-G13 | not started |
