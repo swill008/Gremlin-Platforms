@@ -9,9 +9,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 14 |
 | PARTLY | 3 |
 | HANDS-ON | 6 |
-| PLANNED | 18 |
-| PARKED | 10 |
-| Total | 51 |
+| PLANNED | 19 |
+| PARKED | 11 |
+| Total | 53 |
 
 ## Open concerns
 
@@ -170,6 +170,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 219. PLANNED (checked 2026-12-20) **PIN-HELPER-ACTION-IDS** Action ids declared by helper files (not by a window's own defineActions) are not in native/crates/app/tests/data/action_ids.txt (e.g. library.page.accept, library.page.cancel); pin them so the guard catches a rename.
 220. PLANNED (checked 2026-12-20) **INPUT-TESTER-ACTIONS** The Input Tester (a separate program) has no action list of its own; give it one like the main program's (13 S119-S123).
 221. PLANNED (checked 2026-12-20) **OLD-WORKTREES** Remove the many merged worktrees under E:\RustBuild\wt (and their test copies E:\RustBuild\act-deploy-*) once 2.0.7 and the next local build are merged.
+222. PARKED (checked 2026-12-20) **ELITE-STICKS-BEHIND-VJOY** Show which physical stick feeds each vJoy in the Elite window: a new program call for every plugin, `plugin.vjoyFeeds()` (what feeds each vJoy output, plugged or not); Missing devices cards per unplugged stick ("VKBsim Gladiator EVO R: not plugged in. 42 Elite commands use it, through vJoy 1."); Hardware's vJoy choices numbered with the stick behind them ("vJoy 1 ← your VKBsim Gladiator EVO R") instead of three identical "vJoy Device" entries. Spec drafted on branch act/feeds (15 S47-S49, not merged); pictures in claude/audits/2026-12-20-missing-devices/mockups/ (missing-sticks-proposed.png, hardware-vjoy-proposed.png); code study: the search index already knows the chain, plugins can't ask for it yet.
+    Kept: the user's choice, 2026-12-20 ("we wont be making the changes now, so just drop it for now").
+223. PLANNED (checked 2026-12-20) **SET-RANGE-SLIDER** window.set can't set a two-handle range slider (NumericalRangeSlider; native/crates/ui/src/window_plumbing set_kind knows only QQuickSlider); its two number boxes work through window.type. Also window.set on a decimal box takes whole steps (25 = 0.25); consider taking the decimal value. Found by V216-REST.
 
 ## Parked (the user's choice)
 
