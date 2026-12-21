@@ -52,3 +52,5 @@ Elite plugin needed a fix.
 Rule for new code: a handler inside a ListView `section.delegate` must not
 change the view's model (or anything its sections depend on) directly; defer
 it with `Qt.callLater`.
+
+Guard: `test/unit/test_section_delegate_guard.py` scans every .qml file for this rule and fails on an undeferred handler in a `section.delegate` (it fails on the pre-fix Elite Main.qml, aa889ccc1).
