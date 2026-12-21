@@ -443,7 +443,7 @@ function topics() {
                 + "</ol>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>It also opens from <b>Tools › Device Setup › Output Module Setup</b>. <a href=\"open:tools.configureOutput\">Open ›</a></li>"
+                + "<li>It also opens from <b>Tools › Device Setup › Output Module Setup</b>. <a href=\"open:tools.configureOutput\">Open ›</a> With the Xbox card selected, it opens Xbox Setup.</li>"
                 + "<li>Saving an output module also saves the profile, if the profile has a file. If the profile has unfinished actions, the program doesn't save it, and the window tells you.</li>"
                 + "<li>The vJoy driver sets the most a device can have. The output module sets what the program may use.</li>"
                 + "<li>An action that sends to an output that isn't ticked sends nothing. The program keeps it and marks it <b>(not claimed)</b>. Tick the output to make it work.</li>"

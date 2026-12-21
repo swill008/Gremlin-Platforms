@@ -27,9 +27,14 @@ QtObject {
         // module must not be saved as an output module.
         if (direction && card && card.slug && (card.direction || "source") !== direction)
             card = _moduleModel.firstCardMap(direction)
-        // The Xbox output has no Module Setup (it claims nothing), and nor
-        // has the Logical Device (GL-146).
-        if (card && (card.bus === "XInput" || card.tab === "xbox" || card.tab === "logical"))
+        // The Xbox output has no Module Setup (it claims nothing): its card
+        // opens Xbox Setup instead (03 S38b). The Logical Device has none
+        // (GL-146).
+        if (card && (card.bus === "XInput" || card.tab === "xbox")) {
+            openXboxSetup()
+            return
+        }
+        if (card && card.tab === "logical")
             return
         if (direction && (!card || !card.slug))
             return

@@ -85,9 +85,9 @@ WINDOW_COMMANDS = [
 ]
 
 # Commands that act on the selected Home card: the card picked first, as a user
-# does. Tools > Output Module Setup opens nothing while the Xbox card is the
-# selected one (03 S39, `openConfigureModule` refuses Xbox), and the xboxView
-# page test leaves it selected (seed 11 order, 2026-12-21).
+# does. Tools > Output Module Setup opens Xbox Setup while the Xbox card is the
+# selected one (03 S38b), and the xboxView page test leaves it selected, so the
+# vJoy card is picked to test the module window itself.
 SELECT_FIRST = {"tools.configureOutput": "vJoy 1"}
 
 # Window-opening commands not opened here, each with its reason.
