@@ -41,7 +41,7 @@ Rectangle {
         if (typeof pa === "number")
             return pa
         var total = 0
-        if (Array.isArray(pa)) {
+        if (typeof pa === "object" && typeof pa.length === "number") {
             for (var i = 0; i < pa.length; i++)
                 total += typeof pa[i] === "number" ? pa[i] : (pa[i].count || 0)
         } else {
@@ -75,10 +75,17 @@ Rectangle {
     onShowInHardware: _popup.close()
 
     // The Elite names of the devices the log says were not found (for the action's row list).
+    /// A list from the program arrives as an array-like object, not a JS Array: Array.isArray
+    /// is false for it, so copy it into one.
+    function _asList(v) {
+        return v && typeof v === "object" && typeof v.length === "number"
+            ? Array.prototype.slice.call(v) : []
+    }
+
     function notFoundRows() {
         var rows = []
         for (var i = 0; i < _log.length; i++) {
-            var ps = _log[i].kind === "missing_devices" && Array.isArray(_log[i].params) ? _log[i].params : []
+            var ps = _log[i].kind === "missing_devices" ? _asList(_log[i].params) : []
             for (var j = 0; j < ps.length; j++)
                 if (ps[j] && ps[j].row)
                     rows.push(ps[j].row)
@@ -196,8 +203,7 @@ Rectangle {
                             // A "Missing devices" line carries one structured entry per device
                             // (raw, kindText, matched, count, examples, row, sentence).
                             readonly property var devices: modelData.kind === "missing_devices"
-                                && Array.isArray(modelData.params)
-                                ? modelData.params.filter(d => d && typeof d === "object" && d.sentence)
+                                ? _root._asList(modelData.params).filter(d => d && typeof d === "object" && d.sentence)
                                 : []
                             Layout.fillWidth: true
                             spacing: Style.dp(4)

@@ -380,7 +380,7 @@ fn plain_line(raw: &str, ctx: &LogCtx) -> Value {
         return json!({
             "raw": raw, "kind": "missing_devices", "params": devices,
             "plain": format!(
-                "Elite did not find: {}. Plug it in, or use Hardware to move its binds to another device.",
+                "Elite did not find: {} Plug it in, or use Hardware to move its binds to another device.",
                 who.join(" ")
             ),
         });
