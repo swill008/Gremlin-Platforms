@@ -31,7 +31,7 @@ fn rust_state(model: &ProfileModel, tree: &ActionTree) -> Value {
         .map(|n| {
             let last = match tree.is_last_in_container(n.index) {
                 Ok(b) => Value::Bool(b),
-                Err(e) => Value::String(format!("AttributeError: {e}")),
+                Err(e) => Value::String(format!("no such part: {e}")),
             };
             serde_json::json!([
                 n.index,

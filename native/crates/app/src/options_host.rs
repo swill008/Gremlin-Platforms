@@ -162,7 +162,7 @@ impl StartupEntry for ProgramStartup {
             Err(error) => {
                 // Python: the OSError is not caught; the call fails and the row reads as the
                 // stored value.
-                log::error!("Options: start-with-windows read raised: OSError: {error}");
+                log::error!("Options: start-with-windows read failed: {error}");
                 None
             }
         }
@@ -186,7 +186,7 @@ impl StartupEntry for ProgramStartup {
                 false
             }
             Some(Err(error)) => {
-                log::error!("Options: start-with-windows write raised: OSError: {error}");
+                log::error!("Options: start-with-windows write failed: {error}");
                 false
             }
             _ => startup_entry::set_enabled(on, store, &self.command),

@@ -6,9 +6,9 @@
 //! couldn't be kept: <detail>." ([`EditorError::detail`]).
 //!
 //! Replaced the Python-style `PyError` (a class name such as `KeyError` and its text) on
-//! 2026-12-21 (user, question 19 a). The rules' own errors (`action_editors::SlotError`,
-//! `profile_qml::SlotError`) still name a Python class; [`From`] turns them into the variant
-//! for what happened.
+//! 2026-12-21 (user, question 19 a). The action rules' own error (`action_editors::SlotError`)
+//! still names a Python class; [`From`] turns it into the variant for what happened.
+//! `profile_qml::SlotError` is already plain.
 
 use std::fmt;
 
@@ -147,7 +147,14 @@ impl From<crate::action_editors::SlotError> for EditorError {
 
 impl From<crate::profile_qml::SlotError> for EditorError {
     fn from(e: crate::profile_qml::SlotError) -> Self {
-        EditorError::of_class(e.class, e.text)
+        use crate::profile_qml::SlotError as S;
+        match e {
+            S::NotFound(t) => EditorError::NotFound(t),
+            S::OutOfRange(t) => EditorError::OutOfRange(t),
+            S::NoSuchPart(t) => EditorError::NoSuchPart(t),
+            S::ProfileData(t) => EditorError::ProfileData(t),
+            S::Refused(t) => EditorError::Refused(t),
+        }
     }
 }
 

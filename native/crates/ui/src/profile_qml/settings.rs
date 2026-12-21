@@ -16,10 +16,7 @@ const SELECTION: Out = Out::Signal("selectionChanged");
 const SETTINGS: Out = Out::Signal("settingsChanged");
 
 fn index_error() -> SlotError {
-    SlotError {
-        class: "IndexError",
-        text: "list index out of range".to_owned(),
-    }
+    SlotError::OutOfRange("no entry at that place".to_owned())
 }
 
 /// `StartupModeModel`: "Last Active", then the modes (`mode_names()`, sorted).

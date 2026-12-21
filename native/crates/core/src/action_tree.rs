@@ -579,7 +579,7 @@ impl ActionTree {
     pub fn is_last_in_container(&self, sidx: usize) -> std::result::Result<bool, String> {
         let node = self.node(sidx).map_err(|e| e.to_string())?;
         let Some(parent) = node.parent else {
-            return Err("'NoneType' object has no attribute 'index'".to_owned());
+            return Err("the root action has no parent".to_owned());
         };
         let siblings = self.child_actions(parent, node.container.as_deref().unwrap_or_default());
         let last = siblings
