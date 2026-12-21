@@ -1056,7 +1056,9 @@ fn qml(src: &str) -> String {
 /// no `showDisconnected` for the card to read.
 #[test]
 fn the_home_band_has_show_disconnected_right_after_compact_view() {
-    let page = qml(include_str!("../../../../../qml/StatusPage.qml"));
+    let home = qml(include_str!("../../../../../qml/StatusPage.qml"));
+    // The Home band is its own file (StatusPageBar.qml, split out of StatusPage.qml).
+    let page = qml(include_str!("../../../../../qml/StatusPageBar.qml"));
     let compact = page.find("text: \"Compact view\"").expect("Compact view");
     let show = page
         .find("text: \"Show disconnected\"")
@@ -1069,12 +1071,12 @@ fn the_home_band_has_show_disconnected_right_after_compact_view() {
         "after Compact view, before Layout"
     );
     assert!(page.contains("objectName: \"homeShowDisconnected\""));
-    assert!(page.contains("_page.model.showDisconnected"));
+    assert!(page.contains("page.model.showDisconnected"));
     // The box runs the action; the action sets the model.
-    assert!(page.contains("_page.runAction(\"home.showDisconnected.set\", {on: checked})"));
-    assert!(page.contains("_page.model.setShowDisconnected(on)"));
+    assert!(page.contains("page.runAction(\"home.showDisconnected.set\", {on: checked})"));
+    assert!(home.contains("_page.model.setShowDisconnected(on)"));
     // The card reads whether its device is plugged in from the model's card map.
-    assert!(page.contains("card.connected = info.connected !== false"));
+    assert!(home.contains("card.connected = info.connected !== false"));
 }
 
 /// Fails on the old source: Open Device Bindings, Device Mapping Editor, Auto Mapping Tool,

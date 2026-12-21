@@ -15,6 +15,22 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../../../qml/StatusPage.qml"),
     ),
     (
+        "StatusPane.qml",
+        include_str!("../../../../qml/StatusPane.qml"),
+    ),
+    (
+        "StatusPageBar.qml",
+        include_str!("../../../../qml/StatusPageBar.qml"),
+    ),
+    (
+        "StatusExplainDialog.qml",
+        include_str!("../../../../qml/StatusExplainDialog.qml"),
+    ),
+    (
+        "StatusDoneDialog.qml",
+        include_str!("../../../../qml/StatusDoneDialog.qml"),
+    ),
+    (
         "DialogConfigureModule.qml",
         include_str!("../../../../qml/DialogConfigureModule.qml"),
     ),
