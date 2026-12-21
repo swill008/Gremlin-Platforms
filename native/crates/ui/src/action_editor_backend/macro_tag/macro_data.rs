@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Macro: the macro's own settings read from its element, list places and the commit of
+//! edits.
+
+use super::*;
+
+// ---- the macro's own settings ----------------------------------------------------------------
+
+pub(super) struct MacroData {
+    pub(super) repeat_mode: &'static str,
+    pub(super) count: i64,
+    pub(super) delay: f64,
+    pub(super) exclusive: bool,
+    pub(super) preemptive: bool,
+}
+
+pub(super) fn profile_error(text: String) -> PyError {
+    gremlin_py_error("ProfileError", &text)
+}
+
+pub(super) fn read_macro(action: &Element) -> Result<MacroData, PyError> {
+    let exclusive = bool_prop(action, "is-exclusive").map_err(profile_error)?;
+    let preemptive = match first_property(action, "is-preemptive") {
+        None => false,
+        Some(_) => bool_prop(action, "is-preemptive").map_err(profile_error)?,
+    };
+    let text = text_prop(action, "repeat-mode", "string").map_err(profile_error)?;
+    let repeat_mode = match gremlin_core::pytext::lower(&text).as_str() {
+        "single" => "Single",
+        "count" => "Count",
+        "toggle" => "Toggle",
+        "hold" => "Hold",
+        _ => return Err(gremlin_error(&format!("Invalid macro repeat mode: {text}"))),
+    };
+    Ok(MacroData {
+        repeat_mode,
+        count: int_prop(action, "repeat-count").map_err(profile_error)?,
+        delay: float_prop(action, "repeat-delay").map_err(profile_error)?,
+        exclusive,
+        preemptive,
+    })
+}
+
+/// Python `list.insert(row, x)`'s place.
+pub(super) fn insert_place(row: i64, len: usize) -> usize {
+    let len = i64::try_from(len).unwrap_or(i64::MAX);
+    let at = if row < 0 {
+        (len + row).max(0)
+    } else {
+        row.min(len)
+    };
+    usize::try_from(at).unwrap_or(0)
+}
+
+/// Python's list index (negative from the end); None when out of range.
+pub(super) fn index_of(row: i64, len: usize) -> Option<usize> {
+    let len = i64::try_from(len).ok()?;
+    let at = if row < 0 { len + row } else { row };
+    (0..len)
+        .contains(&at)
+        .then(|| usize::try_from(at).unwrap_or(0))
+}
+
+/// Applies the edits: the change to the element (counted once by the profile) and the
+/// rest of the count (`_pad`: at least `total` edits).
+pub(super) fn commit(m: &mut ProfileModel, id: &str, total: usize, change: Option<Change<'_>>) {
+    let mut left = total;
+    if let Some(change) = change {
+        m.edit_action(id, change);
+        left = left.saturating_sub(1);
+    }
+    for _ in 0..left {
+        m.note_edit();
+    }
+}
+
+/// A change to the macro's element.
+pub(super) type Change<'a> = Box<dyn FnOnce(&mut Element) + 'a>;
+
+/// The step the key names: its place in the list or a step taken out.
+pub(super) enum Place {
+    At(usize),
+    Gone,
+}
