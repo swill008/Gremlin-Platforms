@@ -3064,3 +3064,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | COMMENTS-ELITE: 19 a comments, scripting 8 files (Sonnet, no cargo) | agent docs | ~6 min | <1 min | 08:30–08:31 |
 | 2026-12-21 | COMMENTS-POLISH: tidy 43 thin comment lines after 19 a (Sonnet, no cargo) | agent docs | 3-8 min | 1 min | 08:31–08:32 |
 | 2026-12-21 | OSERR-FIXUP: REVIEW-OSERR findings, socket/mbcs/work-folder texts (Sonnet, no cargo) | agent fix | 3-8 min | ~1.5 min | 08:31–08:32 |
+| 2026-12-21 | OSERR-CALLERS-B: 5 shown places to plain words + 4 tests (Sonnet, no cargo) | agent fix | 3-8 min | 2 min | 08:29–08:31 |
+| 2026-12-21 | OSERR-CALLERS-C: device file read, profile save failure, History saved answer (Sonnet, no cargo) | agent fix | 3-8 min | 2 min | 08:32–08:34 |
+| 2026-12-21 | OSERR-CALLERS-D: SSM elevated start, OSC network texts (Sonnet, no cargo) | agent fix | 3-8 min | 1 min | 08:33–08:34 |
+| 2026-12-21 | SCOUT-PYFORM: sweep for Python-style text still shown (Sonnet, read-only) | review | 5-10 min | ~6 min | 08:32–08:38 |
