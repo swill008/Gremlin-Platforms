@@ -423,6 +423,7 @@ impl Inner {
             .map_err(|e| e.to_string())
     }
 
+    /// `bool()` of a saved setting; the rule is `json_value::truthy`'s.
     fn truthy(&self, name: &str) -> Result<bool, String> {
         Ok(w::py_truthy(&self.value(name)?))
     }

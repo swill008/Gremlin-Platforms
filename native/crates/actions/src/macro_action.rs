@@ -16,7 +16,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use crate::props::{
-    find as find_property, read_bool, read_float, read_int, read_named, read_string,
+    find as find_property, read_bool, read_float, read_int, read_named, read_string, truthy,
 };
 use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{
@@ -1073,15 +1073,6 @@ impl MacroHandle {
 }
 
 // ---- The action --------------------------------------------------------
-
-/// Truthiness of `value.current` (a hat is an enum member: true).
-fn truthy(value: InputValue) -> bool {
-    match value {
-        InputValue::Button(pressed) => pressed,
-        InputValue::Axis(v) => v != 0.0,
-        InputValue::Hat(_) => true,
-    }
-}
 
 /// The action's functor.
 struct MacroAction {

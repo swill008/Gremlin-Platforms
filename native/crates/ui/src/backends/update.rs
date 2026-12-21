@@ -103,7 +103,8 @@ pub struct RustUpdateBackend {
     opener: Arc<dyn OpenUrl>,
 }
 
-/// Python's truthiness of a setting's value.
+/// Python's truthiness of a setting's value. Differs on purpose from `json_value::truthy` (the
+/// JSON rule): this takes a config `Value`, and a `Json` bool, number or text counts as true.
 fn truthy(value: &Value) -> bool {
     match value {
         Value::Text(t) | Value::Path(t) => !t.is_empty(),

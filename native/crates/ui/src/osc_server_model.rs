@@ -287,6 +287,7 @@ fn text_of(v: &QVariant) -> String {
     }
 }
 
+/// `bool()` of a `QVariant`; takes no JSON, so `json_value::truthy` (the JSON rule) does not apply.
 fn truthy(v: &QVariant) -> bool {
     match v.type_name() {
         "bool" => v.value_or_default::<bool>(),

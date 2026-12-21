@@ -75,7 +75,8 @@ pub(crate) fn sequence_value(value: &Value, value_press: &Value) -> Value {
     sequence
 }
 
-/// Truthiness of `value.current`: an axis unless 0.0, a hat unless centred.
+/// Truthiness of `value.current`: an axis unless 0.0, a hat unless centred. Differs on purpose
+/// from `props::truthy` (a centred hat is true there).
 pub(crate) fn truthy(current: InputValue) -> bool {
     match current {
         InputValue::Button(pressed) => pressed,
