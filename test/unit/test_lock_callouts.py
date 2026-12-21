@@ -216,7 +216,8 @@ def scan_source(path: str, src: str) -> list[str]:
         return False
 
     findings: dict[tuple[int, str], str] = {}
-    file_is_config = path.replace("\\", "/").endswith("/config.rs")
+    norm = path.replace("\\", "/")
+    file_is_config = norm.endswith("/config.rs") or "/core/src/config/" in norm
 
     def report(pos: int, kind: str, why: str) -> None:
         line = _line_of(code, pos)
