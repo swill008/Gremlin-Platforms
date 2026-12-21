@@ -83,7 +83,7 @@ impl HealthCount {
             .collect())
     }
 
-    /// `health.on_changed(self._healthPoked.emit)`: each change of the results queues `emit`
+    /// The health change hook: each change of the results queues `emit`
     /// (`healthChanged`) to the main thread, in order. Following again replaces the earlier
     /// `emit`, so a change is told once.
     pub(crate) fn follow(&self, main: Arc<dyn MainThread>, emit: Callback) {

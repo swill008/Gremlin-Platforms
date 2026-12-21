@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J1 group D: the Device Library's owner in the app (the Rust twin of
-//! `gremlin.device_library`'s list, setups and packs, `gremlin.library_undo`'s steps and
-//! `gremlin.library_profiles`), over the Rust owners: the open profile
+//! the device library's list, setups and packs, the library undo's steps and
+//! the library profiles), over the Rust owners: the open profile
 //! ([`ProfileHost`], the Library's `OpenProfile`), the profile files
 //! ([`AppProfileFiles`], one write path with the open profile's Save), History
 //! (`core::history::History` through [`HistorySteps`] and the profile save record) and the

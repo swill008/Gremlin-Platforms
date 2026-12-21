@@ -168,7 +168,7 @@ pub(crate) fn kit(tag: &str, before: impl FnOnce(&std::path::Path)) -> Kit {
         dir.join("configuration.json"),
         Arc::clone(&clock),
     ));
-    // Every setting registered, as the program's start does (step 12).
+    // Every setting registered, as the program's start does.
     let here = dir.display().to_string();
     gremlin_core::settings_registry::register_with(&config, &here, &here).unwrap();
     let main = Arc::new(MainJobs::default());

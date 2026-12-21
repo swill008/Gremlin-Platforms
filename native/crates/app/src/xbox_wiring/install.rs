@@ -42,7 +42,7 @@ pub(crate) struct XboxInputs {
 }
 
 /// Installs the three backends; the returned sink is the Auto Mapping lists' device change
-/// event (`EventListener().device_change_event`): the event handler calls `changed()`.
+/// event (the listener's device change event): the event handler calls `changed()`.
 pub(crate) fn install(inputs: XboxInputs) -> Arc<dyn AutoMappingSink> {
     let hub = Arc::clone(&inputs.notices);
     // The Xbox page.

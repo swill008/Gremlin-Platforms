@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What Save Diagnostics reads from the program (the devices, versions, profile, window state,
-//! recent events, `_state_text`): the logs folder, the settings file, the Input Tester's folder,
+//! recent events, the state text): the logs folder, the settings file, the Input Tester's folder,
 //! the device list and the module files, the open profile, the trace's recent lines and snapshot.
 //! The window state is the window plumbing's store text; the version facts are D-J3-DIAG-VERSIONS
-//! (Qt and the embedded Python; no PySide6).
+//! (Qt and the embedded Python; no Qt-for-Python binding).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
@@ -178,7 +178,7 @@ pub(crate) struct ProgramDiagSource {
 }
 
 /// `versions()`'s facts (D-J3-DIAG-VERSIONS: the Qt version, and the embedded Python's under
-/// "python"; no PySide6 field). `versions` always writes "frozen": true (the built program).
+/// "python"; no Qt-for-Python field). `versions` always writes "frozen": true (the built program).
 pub(crate) fn version_facts(version: &str) -> VersionFacts {
     let (windows, build, edition) = diagnostics::windows_facts()
         .map_or((String::new(), None, None), |(w, b, e)| (w, Some(b), e));

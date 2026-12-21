@@ -98,7 +98,7 @@ pub(crate) fn install_device_names(
     if let Err(error) = aliases.watch() {
         ::log::error!(target: "system", "Device names: the notice did not start: {error}");
     }
-    // `_scanned` after the start-up scan (already done) and after every later one.
+    // The scanned notice, after the start-up scan (already done) and after every later one.
     let scanned = Arc::downgrade(&aliases);
     let scan = move || {
         if let Some(aliases) = scanned.upgrade() {
@@ -213,7 +213,7 @@ pub(crate) fn install_hardware(
     Some(host)
 }
 
-/// Home's cards, Configure Module and the module file watch (`rust_install.install_modules`):
+/// Home's cards, Configure Module and the module file watch (the modules install):
 /// the Rust `ModulesBackend` over the program's owners, following the program's notices and the
 /// device changes.
 #[allow(clippy::too_many_arguments, reason = "the owners the cards read")]
@@ -276,7 +276,7 @@ pub(crate) fn install_modules(
         _ => world,
     };
     // Live presses (03 S41): Home from the module feed, Configure Module's list from the
-    // program bus's raw streams, each queued to the models' thread (`_ModulesFeed`).
+    // program bus's raw streams, each queued to the models' thread (the modules feed).
     let deliver: crate::modules_feed::Deliver = Arc::new(|class, kind, a, b, n| {
         gremlin_ui::module_model::notice(class, kind, a, b, n, true);
     });
@@ -490,7 +490,7 @@ pub(crate) fn install_viewer(
     )
     .with_history(runtime.history().map(|h| Arc::clone(&h.history)));
     let backend = viewer_owners::install_program(Arc::new(owners));
-    // `InputModuleRuntime().event` to the live device states (`viewer_live_forward`): the Device
+    // The input module runtime's event to the live device states (`viewer_live_forward`): the Device
     // Bindings page's rows tint from them (05 S131). From the input thread, so queued.
     engine.follow_module_events(Arc::new(|event: &gremlin_core::event::Event| {
         let feed = viewer_live_args(event);
@@ -506,7 +506,7 @@ pub(crate) fn install_viewer(
             true,
         );
     }));
-    // `InputModuleRuntime().event` to the vJoy Viewer's cards (`_viewer_live_forward`).
+    // the input module runtime's event to the vJoy Viewer's cards (the live forward).
     engine.follow_module_events(Arc::new(|event: &gremlin_core::event::Event| {
         let feed = viewer_card_args(event);
         gremlin_ui::input_viewer_model::event(
@@ -547,7 +547,7 @@ pub(crate) fn follow_viewer_notices(
     }
 }
 
-/// An input module event as the vJoy Viewer's cards take it (`rust_install.viewer_event_args`).
+/// An input module event as the vJoy Viewer's cards take it (the viewer event arguments).
 #[derive(Debug, PartialEq)]
 pub(crate) struct ViewerCardArgs {
     pub device_key: String,
@@ -599,7 +599,7 @@ pub(crate) fn viewer_card_args(event: &gremlin_core::event::Event) -> ViewerCard
     }
 }
 
-/// An input module event as `DeviceLiveState` takes it (`rust_install.live_event_args`).
+/// An input module event as `DeviceLiveState` takes it (the live event arguments).
 #[derive(Debug, PartialEq)]
 pub(crate) struct ViewerLiveArgs {
     pub device_key: String,
@@ -715,7 +715,7 @@ pub(crate) fn install_device_map_options(config: &Arc<Config>, notices: &Arc<dyn
     }));
 }
 
-/// The program's "bindings changed" notice (`gremlin.pairing`): the sole sender of
+/// The program's "bindings changed" notice (the pairing): the sole sender of
 /// `Topic::BindingsChanged`. None until [`install_bindings_notice`].
 static BINDINGS: std::sync::Mutex<Option<Arc<Pairing>>> = std::sync::Mutex::new(None);
 

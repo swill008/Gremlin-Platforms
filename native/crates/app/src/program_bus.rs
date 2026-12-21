@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's one bus for the `EventListener` signals (HOOKS, page 14; the joystick, keyboard,
+//! The program's one bus for the event listener's signals (HOOKS, page 14; the joystick, keyboard,
 //! mouse and virtual event signals). The old program had one emitter for all four; this is its one
 //! fan-out, so the input listener (Record Inputs, Search's Listen), the Macro recorder, Response
 //! Curve's live dot and the highlight feed all connect here and cannot drift apart.
@@ -114,7 +114,7 @@ impl ProgramBus {
         )
     }
 
-    /// One stream to one sink (`EventListener().<kind>_event.connect(sink)`).
+    /// One stream to one sink (connects the listener's event signal of that kind to the sink).
     pub(crate) fn connect_kind(self: &Arc<Self>, kind: Kind, sink: EventSink) -> Guard {
         let mut kinds = [false; 3];
         kinds[kind.index()] = true;
@@ -163,7 +163,7 @@ impl ProgramBus {
     }
 }
 
-/// `_mouse_handler`'s event: the keyboard's device id, the button as identifier. None for an
+/// The mouse handler's event: the keyboard's device id, the button as identifier. None for an
 /// unknown button.
 pub(crate) fn mouse_event(hook: &MouseEvent) -> Option<Event> {
     let button = hook.button?;

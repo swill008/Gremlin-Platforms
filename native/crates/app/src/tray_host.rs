@@ -258,7 +258,7 @@ impl TrayBackend for TrayHost {
 
     fn set_tray_reader(&self, tray: u64) -> Reply {
         self.tray.store(tray, Ordering::SeqCst);
-        // `window_state.set_tray_state_reader(lambda: self._trayed)`: Save Window State and
+        // The tray state reader: Save Window State and
         // the Not responding dump show the tray's own flag (01 S100's dump, S87).
         window_state::global().set_tray_state_reader(Some(Arc::new(move || tray_trayed(tray))));
         Ok(())

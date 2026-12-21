@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `_apply`: one message on one input, and the live notes it leaves.
+//! One message on one input, and the live notes it leaves.
 
 use super::rows::{scale_axis, shape_axis, text_of, Row, NO_VALUE};
 use super::{g, AppOscHost, Inner, Last, Live, Out};
@@ -8,7 +8,7 @@ use gremlin_core::event::InputType;
 use gremlin_core::osc::{self, Value};
 
 impl AppOscHost {
-    /// `_apply`: one message (received at `address`) on one input.
+    /// One message (received at `address`) on one input.
     pub(super) fn apply_row(
         &self,
         inner: &mut Inner,
@@ -111,7 +111,7 @@ impl AppOscHost {
         inner.state.last.get(&row.state_key(address)) != Some(&current)
     }
 
-    /// `_note_live`.
+    /// Notes the live value and last address.
     pub(super) fn note_live_in(
         &self,
         inner: &mut Inner,

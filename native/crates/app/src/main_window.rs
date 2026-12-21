@@ -478,7 +478,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
             &serde_json::json!([old, new]),
         );
     }));
-    // Health's number and its change notice (`health.on_changed(self._healthPoked.emit)`);
+    // Health's number and its change notice (the health change hook);
     // `state.health` reads the same count.
     if let Some(health) = crate::main_health::program_health() {
         let backend = installed.backend;
@@ -501,7 +501,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
 }
 
 /// Health's number for the engine's `state` and its change notice for the Backend
-/// (`health.on_changed(self._healthPoked.emit)`): each change of the results is queued to `main`
+/// (the health change hook): each change of the results is queued to `main`
 /// and `emit` (`healthChanged`) runs there.
 fn wire_health(
     health: &Arc<crate::main_health::HealthCount>,
@@ -642,7 +642,7 @@ pub(crate) fn window_trace_objects(
     (release as usize, trace as usize)
 }
 
-/// The `devicePhotoMaker` context property (`rust_install.new_device_photo_maker`): the maker
+/// The `devicePhotoMaker` context property (the install step's photo maker): the maker
 /// works through the module files' owner and Qt's picture code, follows the module-files
 /// notice, and is a child of the engine at `engine`. The `QObject*` address.
 pub(crate) fn device_photo_maker(
@@ -697,8 +697,8 @@ pub(crate) fn install_program_types(
 
 // ---- WindowPlacement ---------------------------------------------------------------------
 
-/// `gremlin.ui.window_placement`'s settings (global/internal) and the main window, for the
-/// Rust `WindowPlacement` (`rust_install._PlacementBackend`).
+/// The window placement settings (global/internal) and the main window, for the
+/// Rust `WindowPlacement`.
 pub(crate) struct AppPlacement {
     pub config: Arc<Config>,
     /// The main window's address once `Main.qml` is up.
@@ -801,7 +801,7 @@ impl gremlin_ui::window_placement::PlacementBackend for AppPlacement {
 
 // ---- Tools (the Auto Mapping Tool dialog) ------------------------------------------------
 
-/// `rust_install._ToolsBackend` over the app: the settings auto-mapping-tool/mapper, the hub and
+/// The Tools backend over the app: the settings auto-mapping-tool/mapper, the hub and
 /// the mapper (`AutoMappingTool.generate_module_mappings`, `gremlin_core::auto_mapping`) in the
 /// slot `mapper_wiring` fills once the runtime is up.
 pub(crate) struct AppTools {
@@ -822,7 +822,7 @@ impl AppTools {
 
 impl gremlin_ui::tools_window::ToolsBackend for AppTools {
     fn profile_open(&self) -> bool {
-        // `shared_state.current_profile is not None`: the program always has one open.
+        // The program always has a profile open.
         true
     }
     fn run_mapper(

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W8: the owners Export / Import Device reads and writes through, for the window's Rust
+//! The owners Export / Import Device reads and writes through, for the window's Rust
 //! backend (`gremlin_ui::backends::device_pack`): [`AppPackOwners`] implements `PackOwners`
 //! over the module store ([`LibraryStore`]: `PackStore`, `PackWorld`, `GmapEnv`), the open
 //! profile ([`ProfileHost`]), the disk (`DiskExport`) and the few things only the running
@@ -43,7 +43,7 @@ pub struct AppPackOwners {
     profile: Arc<ProfileHost>,
     export: DiskExport,
     export_dir: PathBuf,
-    /// The program's own folder: pictures it ships (`_install_root`).
+    /// The program's own folder: pictures it ships.
     install_root: PathBuf,
     os: Arc<dyn PackOs>,
     /// The program's one Undo Import book (08 gap #22): Restore Import's slot and Module

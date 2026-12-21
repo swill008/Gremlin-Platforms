@@ -76,7 +76,7 @@ impl AppCurveWorld {
     }
 }
 
-/// `_on_event`: this input's axis value, not one the program made itself.
+/// This input's axis value, not one the program made itself.
 fn axis_value(event: &Event, device: &str, number: u32) -> Option<f64> {
     if event.synthetic || event.event_type != InputType::JoystickAxis {
         return None;

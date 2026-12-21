@@ -327,7 +327,7 @@ fn start_vjoy(model: &mut ProfileModel, action: &str, item: &ItemRef, claims: &d
     let own_kind =
         gremlin_core::action_write::read_text_of(own, "vjoy-input-type", &["input_type"])
             .and_then(|t| InputType::from_name(&t).ok());
-    // `_KIND_OF_BEHAVIOR`: a key sends a button; anything else not listed too.
+    // A key sends a button; anything else not listed too.
     let kind = match own_kind {
         Some(
             k @ (InputType::JoystickAxis | InputType::JoystickButton | InputType::JoystickHat),

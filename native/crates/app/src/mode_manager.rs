@@ -52,7 +52,7 @@ type Follow = Arc<dyn Fn(&str, &str) + Send + Sync>;
 struct State {
     /// The mode the program shows while stopped (and the one a Run starts in).
     stopped_mode: String,
-    /// Last modes changed since the last flush, by profile file (`_pending_last`).
+    /// Last modes changed since the last flush, by profile file.
     pending: Vec<(String, String)>,
     /// The hour's safety flush, moved later by each change (`deferred_write` key "last-mode").
     flush_timer: Option<TimerHandle>,
@@ -196,7 +196,7 @@ impl ModeManager {
         self.rewrite(path, name, None);
     }
 
-    /// `_rewrite_stored_name`: only when the profile's stored last mode is `old`.
+    /// Only when the profile's stored last mode is `old`.
     fn rewrite(&self, path: &str, old: &str, new: Option<&str>) {
         if path.is_empty() {
             return;
@@ -285,7 +285,7 @@ fn last_of(stored: &BTreeMap<String, String>, path: &str) -> Option<String> {
         .map(|(_, mode)| mode.clone())
 }
 
-/// `_put_last_mode`: one entry per file, other spellings of it go.
+/// One entry per file, other spellings of it go.
 fn put(stored: &mut BTreeMap<String, String>, path: &str, mode: Option<&str>) {
     stored.retain(|key, _| !same_path(key, path));
     if let Some(mode) = mode.filter(|m| !m.is_empty()) {

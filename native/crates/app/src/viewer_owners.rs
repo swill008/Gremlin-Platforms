@@ -68,9 +68,9 @@ pub(crate) trait ViewerWorld: Send + Sync {
     /// `DeviceDatabase().get_mapping(device).input_name((type, id))`: the name the device's
     /// own database gives an input.
     fn input_name(&self, guid: &str, kind: &str, id: i64) -> Option<String>;
-    /// `event_handler.EventListener().gremlin_active`.
+    /// The listener's Run-active flag.
     fn gremlin_running(&self) -> bool;
-    /// `shared_state.runtime_active()`.
+    /// Whether a Run is on.
     fn runtime_active(&self) -> bool;
     /// The mode the running profile is in ("" while nothing runs): what the vJoy Viewer's
     /// rows follow (03 S154).
@@ -247,7 +247,7 @@ fn item_row(item: &Input) -> ItemRow {
     }
 }
 
-/// `_ref_row`: one use as the port reads it. Only the sends of Map actions have their target
+/// One use as the port reads it. Only the sends of Map actions have their target
 /// read. An Xbox target is text in the refs too,
 /// so `labelled` is false there as well.
 fn ref_row(r: &Ref) -> RefRow {
@@ -610,7 +610,7 @@ impl ViewerOwners for AppViewerOwners {
         written
     }
 
-    /// `_vjoy_ids_by_guid`: a dict by the comparison id, so a repeated id keeps its first
+    /// A map by the comparison id, so a repeated id keeps its first
     /// place and its last number.
     fn vjoy_ids_by_guid(&self) -> Vec<(String, i64)> {
         let mut found: Vec<(String, i64)> = Vec::new();

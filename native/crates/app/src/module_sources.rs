@@ -124,7 +124,7 @@ impl ModuleSources {
         &self.config
     }
 
-    /// The open profile's vJoy numbers read back as an input (`_vjoy_as_input_ids`).
+    /// The open profile's vJoy numbers read back as an input.
     pub fn set_vjoy_as_input(&self, ids: BTreeSet<u32>) {
         *lock(&self.as_input) = ids;
         self.forget_names();
@@ -381,7 +381,7 @@ impl ModuleSources {
 /// What the module layer told the program (the app has no window in test mode).
 ///
 /// The can't-send change is signalled once per burst of asks, on the main thread's next
-/// turn (`_CantSendNotice`: a zero-interval single-shot timer). Test mode has no such
+/// turn (the can't-send notice: a zero-interval single-shot timer). Test mode has no such
 /// thread: the asks only set a flag and wake the turn ([`Told::set_turn`]); the pump thread
 /// runs [`Told::turn`] after each pass, which sends the one notice for all asks since.
 #[derive(Default)]

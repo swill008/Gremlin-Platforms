@@ -73,7 +73,7 @@ pub(crate) struct ProgramOwners {
     /// The program's one keyboard layout.
     pub(crate) key_layout: Arc<dyn KeyLayout + Send + Sync>,
     /// What reading the Logical Device and OSC files at start-up warned of, told once when
-    /// the window is up (`Backend.__init__`'s `QTimer.singleShot(0, _tell_load_warnings)`).
+    /// the window is up (a zero-delay timer at the Backend's start tells the load warnings).
     pub(crate) start_warnings: Mutex<Option<(Vec<String>, Vec<String>)>>,
 }
 
@@ -272,7 +272,7 @@ impl ProgramOwners {
         lock(&self.start_warnings).take().unwrap_or_default()
     }
 
-    /// The edits the rows hold that their files don't (`_internal_unsaved`: Save writes both).
+    /// The edits the rows hold that their files don't (Save writes both).
     pub(crate) fn unsaved(&self) -> (bool, bool) {
         (self.logical.dirty(), self.osc.dirty())
     }

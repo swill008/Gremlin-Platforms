@@ -107,7 +107,7 @@ impl ConditionEnv for AppConditionEnv {
     }
 
     fn first_claimed_output(&self) -> Result<Option<(i64, It, i64)>, EditorError> {
-        // `_VJOY_KINDS`: a new vJoy condition looks at buttons, axes, hats in that order.
+        // A new vJoy condition looks at buttons, axes, hats in that order.
         let kinds = [
             InputType::JoystickButton,
             InputType::JoystickAxis,

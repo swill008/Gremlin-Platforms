@@ -325,7 +325,7 @@ impl ModulesWorld for ProgramModulesWorld {
         engine.output_module().vjoy_in_use_elsewhere(id)
     }
 
-    /// `id(shared_state.current_profile)`: the open profile's serial.
+    /// The open profile's serial.
     fn profile_id(&self) -> u64 {
         self.profile.serial()
     }
@@ -421,7 +421,7 @@ impl ModulesWorld for ProgramModulesWorld {
             .collect()
     }
 
-    /// The keys `_load_keyboard` walks: the named keys the program's table holds.
+    /// The keys the keyboard load walks: the named keys the program's table holds.
     fn keyboard_listed(&self) -> Vec<Key> {
         lock(&self.owners.keys)
             .static_keys()

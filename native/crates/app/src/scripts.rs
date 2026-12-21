@@ -194,7 +194,7 @@ pub struct LoadWith {
     pub errors: Arc<dyn ScriptErrors>,
 }
 
-/// Loads every script of `profile` one after the other (`_setup_user_scripts`): one that
+/// Loads every script of `profile` one after the other: one that
 /// can't load is logged and named in `failed`. The profile returned has the callbacks bound.
 pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
     let requests: Arc<Mutex<Vec<Request>>> = Arc::default();
@@ -392,7 +392,7 @@ fn saved_int(text: &str) -> Option<i64> {
 /// A `LogicalDeviceVariable`'s saved value: the control the Logical Device found for the
 /// saved reference (its uid, type and number now), else the saved uid and number as they are,
 /// so a control the Logical Device doesn't have stays missing and its last known number is
-/// kept (`_from_xml`'s `_identifier` and `_uid`).
+/// kept (the XML reader's identifier and uid).
 fn saved_logical(
     saved_uid: &str,
     saved_type: InputType,
@@ -672,7 +672,7 @@ fn build_action(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dy
     })
 }
 
-/// The event as the script sees it (`gremlin.types.Event`); a hat's value is its direction.
+/// The event as the script sees it (the script event type); a hat's value is its direction.
 fn script_event(event: &Event) -> ScriptEvent {
     let (input_type, identifier) = match (event.event_type, event.identifier) {
         (InputType::JoystickAxis, InputId::Index(n)) => ("JoystickAxis", i64::from(n)),

@@ -64,7 +64,7 @@ pub fn wire(
     }
 }
 
-/// `_sync_process_monitor`: watch the program in front only while auto-load is on.
+/// Watch the program in front only while auto-load is on.
 fn sync_monitor(monitor: &ProcessMonitor, config: &Config) {
     if auto_loading(config) {
         if let Err(error) = monitor.start() {

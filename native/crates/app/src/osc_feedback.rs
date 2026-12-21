@@ -12,8 +12,8 @@
 //! (D-09-OSC-TRACE).
 //!
 //! What is Qt-free and testable alone: the rows (`osc_device_file.clean_feedback`,
-//! [`FeedbackRow::load`]) and the values ([`value_of`], `_shape`, `_send_types`). The sources are a
-//! trait ([`FeedbackSources`]) the app fills from its engine.
+//! [`FeedbackRow::load`]) and the values ([`value_of`], the shape and the send
+//! types). The sources are a trait ([`FeedbackSources`]) the app fills from its engine.
 //!
 //! Threads (the feedback lives on the input thread, with its own timer and a queued sync signal):
 //! - the poll is one repeating input-thread timer per Run ([`PollHost`], `InputThread::repeat`):
@@ -30,8 +30,8 @@
 //!   and settings again on the input thread ([`Post`], the queued slot `reload`).
 //!
 //! Differences from the old program: no Qt signals. The sync's reply address is noted by the
-//! listener for every message (`OscShared::note_sender`), so `_on_sync`'s `note_sender` step is
-//! already done.
+//! listener for every message (`OscShared::note_sender`), so the sync handler's
+//! `note_sender` step is already done.
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -57,7 +57,7 @@ pub const POLL: Duration = Duration::from_millis(10);
 
 // ---- Rows ------------------------------------------------------------------------------
 
-/// A row's source (`_source`): `device` and `input` as the text of what the file has.
+/// A row's source: `device` and `input` as the text of what the file has.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Source {
     pub kind: String,
@@ -66,7 +66,7 @@ pub struct Source {
     pub action: Option<String>,
 }
 
-/// An off or on value (`_off_on`): a number, or text such as "#2a7a46".
+/// An off or on value: a number, or text such as "#2a7a46".
 #[derive(Clone, Debug, PartialEq)]
 pub enum Fixed {
     Number(f64),
@@ -181,7 +181,7 @@ impl Val {
         }
     }
 
-    /// `str(v)` / `repr(v)` as `_values_text` writes them.
+    /// A value as its text and its repr form, as the values text writes them.
     fn text(&self) -> String {
         match self {
             Self::Int(n) => n.to_string(),
@@ -204,7 +204,7 @@ impl PartialEq for Val {
     }
 }
 
-/// The types a row sends with; None: Auto, the sender picks (`_send_types`).
+/// The types a row sends with; None: Auto, the sender picks.
 pub type Types = Option<Vec<OscType>>;
 
 fn values_text(values: &[Val]) -> String {
@@ -215,7 +215,7 @@ fn scale(fraction: f64, low: f64, high: f64) -> f64 {
     low + fraction * (high - low)
 }
 
-/// `_convert`.
+/// Converts a value to the row's type.
 fn convert(number: f64, kind: &str) -> Val {
     match kind {
         #[allow(clippy::cast_possible_truncation)]
@@ -226,13 +226,13 @@ fn convert(number: f64, kind: &str) -> Val {
     }
 }
 
-/// `_color_address`: Companion's key colours.
+/// Companion's key colours.
 fn color_address(address: &str) -> bool {
     let trimmed = address.trim_end_matches('/');
     trimmed.ends_with("/style/bgcolor") || trimmed.ends_with("/style/color")
 }
 
-/// `_color`: "#rrggbb" or "r g b" as three ints 0-255.
+/// A colour: "#rrggbb" or "r g b" as three ints 0-255.
 fn color(value: &str) -> Option<[i64; 3]> {
     let text = value.trim();
     if text.starts_with('#') && text.chars().count() == 7 {
@@ -256,7 +256,7 @@ fn color(value: &str) -> Option<[i64; 3]> {
     out.iter().all(|n| (0..=255).contains(n)).then_some(out)
 }
 
-/// `_send_types`.
+/// The types a row sends with.
 pub fn send_types(row: &FeedbackRow, values: &[Val]) -> Types {
     if values.len() == 3
         && values.iter().all(|v| matches!(v, Val::Int(_)))
@@ -298,10 +298,10 @@ pub trait FeedbackSources: Send + Sync {
     fn mode(&self) -> String;
     /// `output.vjoy_value`.
     fn vjoy(&self, device: u32, input_type: InputType, input: u32) -> InputValue;
-    /// A Logical Device control by uid, else by label (`_logical`); None when it's gone.
+    /// A Logical Device control by uid, else by label; None when it's gone.
     fn logical(&self, key: &str) -> Option<InputValue>;
     /// An OSC input by uid, else by address: its name and value now (no value yet: the
-    /// neutral one); None when it's gone (`_osc_row`, `_osc_input`).
+    /// neutral one); None when it's gone (row and input lookup).
     fn osc_input(&self, key: &str) -> Option<(String, InputValue)>;
     /// `action_state.read`.
     fn action_state(&self, action: &str) -> Option<bool> {
@@ -408,7 +408,7 @@ pub fn value_of(
     Some(vec![convert(number, &row.kind)])
 }
 
-/// `_shape`: a colour to a colour address goes as three ints r g b (Companion v3+); a
+/// A colour to a colour address goes as three ints r g b (Companion v3+); a
 /// number is converted like Min/Max; other text goes as it is.
 fn shape(row: &FeedbackRow, value: &Fixed, colour: &mut dyn FnMut(&str, [i64; 3])) -> Vec<Val> {
     match value {
@@ -494,9 +494,9 @@ struct State {
     generation: u64,
     timer: Option<Box<dyn HostTimer>>,
     rows: Vec<FeedbackRow>,
-    /// The Run's settings (`self._settings`), read with the rows.
+    /// The Run's settings, read with the rows.
     settings: OscServerSettings,
-    /// The settings held for the sync address (the module's `_settings`, E2): read again
+    /// The settings held for the sync address (E2): read again
     /// at every reload and at once when OSC's file changes, Run or not.
     held: OscServerSettings,
     /// Row id -> (values, types) last sent.
@@ -556,7 +556,7 @@ impl OscFeedback {
         feedback
     }
 
-    /// `_read_server`: the server settings, the defaults when the file has none; a reader
+    /// The server settings, the defaults when the file has none; a reader
     /// that failed is logged (limited) and gives the defaults.
     fn read_settings(&self) -> OscServerSettings {
         match (self.doc)() {
@@ -579,7 +579,7 @@ impl OscFeedback {
         }
     }
 
-    /// `_read_rows`: the feedback rows, none when the file has none; a reader that failed is
+    /// The feedback rows, none when the file has none; a reader that failed is
     /// logged (limited) and gives none.
     fn read_rows(&self) -> Vec<FeedbackRow> {
         match (self.doc)() {
@@ -703,7 +703,7 @@ impl OscFeedback {
     }
 
     /// Any thread: OSC's file changed (written, replaced or restored). The held settings
-    /// are read again at once (`_invalidate`: the sync address follows the file, Run or
+    /// are read again at once (the sync address follows the file, Run or
     /// not); while a Run is on, the rows and settings are read again on the input thread
     /// (the queued `reload`), unless that Run has ended by then.
     pub fn file_changed(&self) {
@@ -766,7 +766,7 @@ impl OscFeedback {
 
     // ---- The poll ----
 
-    /// The poll's one timer for this Run (`self._timer.start()`).
+    /// The poll's one timer for this Run (started once).
     fn schedule_tick(&self, s: &mut State) {
         let (weak, generation) = (self.me.clone(), s.generation);
         s.timer = Some(self.timers.repeat(
@@ -974,7 +974,7 @@ impl OscFeedback {
         count
     }
 
-    /// The mode changed (input thread, `_on_mode_changed`).
+    /// The mode changed (input thread).
     pub fn mode_changed(&self) {
         let mut s = lock(&self.state);
         if !s.running {
