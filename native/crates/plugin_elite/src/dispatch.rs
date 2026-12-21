@@ -860,11 +860,15 @@ impl Plugin {
     fn hardware(&self, args: &Value) -> Res {
         if is_active_name(text_arg(args, "keybinds").unwrap_or("")) {
             let devices = self.own_devices()?;
-            let rows = hardware::rows(&devices, &HashMap::new(), &hardware::mine_of(args), true);
+            let mut rows =
+                hardware::rows(&devices, &HashMap::new(), &hardware::mine_of(args), true);
+            device_check::add_feeds_from(&mut rows, args, &self.order()?);
             return Ok(json!({"devices": rows}));
         }
         let (entry, file) = self.imported_file(args)?;
-        Ok(json!({"devices": self.hardware_rows(&entry, &file, args)?}))
+        let mut rows = self.hardware_rows(&entry, &file, args)?;
+        device_check::add_feeds_from(&mut rows, args, &self.order()?);
+        Ok(json!({"devices": rows}))
     }
 
     /// `set_hardware {keybinds, key, swap, devices?}`: swap `{guid, name, vid?, pid?}`,
