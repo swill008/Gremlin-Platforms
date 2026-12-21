@@ -77,6 +77,10 @@ Every piece of work, not only big batches:
 
 1. **Status line.** Start every message to the user with the one-line status,
    e.g. `[History deltas ▓▓░░░░░░░░ 20% · H1 + H2 building · next: screenshots]`.
+   Status updates ("what is left", progress) are a checklist (user,
+   2026-12-20: "use check lists like this in the future for status
+   updates"): one group per piece of work, `- [x]` done, `- [ ]` open, in
+   the order they happen; prose only for a cause or a choice.
 2. **No artifacts (user, 2026-11-21: "we can drop the artifact tool and
    those products", 20b).** Never publish, update or keep any artifact: no
    tracker, progress pages, reports, studies, mockups or result pages. The
