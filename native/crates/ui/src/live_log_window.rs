@@ -275,6 +275,26 @@ pub enum Event {
     DocDrop(usize),
 }
 
+/// A step's events with each signal sent once: a signal that comes again later in the
+/// step, with no document edit between, is left out. The view reads the model again on
+/// each signal, so a repeat drew the same rows again; a big log took most of a second for
+/// each draw. Document edits and the order of what is kept stay as they were.
+pub fn signals_once(events: Vec<Event>) -> Vec<Event> {
+    let mut seen: Vec<Event> = Vec::new();
+    let mut kept: Vec<Event> = Vec::with_capacity(events.len());
+    for event in events.into_iter().rev() {
+        if matches!(event, Event::DocAppend { .. } | Event::DocDrop(_)) {
+            seen.clear();
+            kept.push(event);
+        } else if !seen.contains(&event) {
+            seen.push(event.clone());
+            kept.push(event);
+        }
+    }
+    kept.reverse();
+    kept
+}
+
 /// A line the log feed caught.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FeedEntry {
@@ -437,6 +457,8 @@ pub struct DebugLog {
     level: String,
     find: String,
     raw: Option<String>,
+    /// `raw` split into entries, once per read (a Show or Find change filters these again).
+    parsed: Option<Vec<Entry>>,
     shown: Vec<Entry>,
     total: usize,
     warn: String,
@@ -468,6 +490,7 @@ impl DebugLog {
             level: "All".into(),
             find: String::new(),
             raw: None,
+            parsed: None,
             shown: Vec::new(),
             total: 0,
             warn: "#F0A30A".into(),
@@ -726,13 +749,16 @@ impl DebugLog {
             }
             self.shown = rows;
         } else {
-            let entries = if self.file == "all" {
-                self.merged.clone().unwrap_or_default()
+            if self.file != "all" && self.parsed.is_none() {
+                self.parsed = Some(debug_entries(self.raw.as_deref().unwrap_or("")));
+            }
+            let entries: &[Entry] = if self.file == "all" {
+                self.merged.as_deref().unwrap_or(&[])
             } else {
-                debug_entries(self.raw.as_deref().unwrap_or(""))
+                self.parsed.as_deref().unwrap_or(&[])
             };
             self.total = entries.len();
-            self.shown = filter_entries(&entries, &self.level, &self.find);
+            self.shown = filter_entries(entries, &self.level, &self.find);
         }
         self.drawn = true;
         self.events.push(Event::Changed);
@@ -872,13 +898,16 @@ impl DebugLog {
             StampState::One(s) => Some(s),
             _ => None,
         };
-        let (data, cut) = self.read(&path, one);
-        if Some(&data) == self.raw.as_ref() && cut == self.cut {
-            return;
-        }
-        self.raw = Some(data);
-        self.cut = cut;
-        self.apply();
+        gremlin_core::trace_response::timed("list.live_log_load", || {
+            let (data, cut) = self.read(&path, one);
+            if Some(&data) == self.raw.as_ref() && cut == self.cut {
+                return;
+            }
+            self.raw = Some(data);
+            self.parsed = None;
+            self.cut = cut;
+            self.apply();
+        });
     }
 
     /// The file's text (its end only when big, unless Load Whole File), and whether it was cut.
@@ -921,6 +950,13 @@ impl DebugLog {
             return;
         }
         self.stamp = state;
+        gremlin_core::trace_response::timed("list.live_log_load", || {
+            self.read_all(&paths, stamps);
+        });
+    }
+
+    /// All logs: the files whose stamp changed read again, every file merged and drawn.
+    fn read_all(&mut self, paths: &[(&str, String)], stamps: Vec<Option<Stamp>>) {
         let mut texts: Vec<(String, String)> = Vec::new();
         let mut cut = false;
         for ((name, path), stamp) in paths.iter().zip(stamps) {
@@ -951,6 +987,7 @@ impl DebugLog {
 
     fn reload(&mut self) {
         self.raw = None;
+        self.parsed = None;
         self.merged = None;
         self.stamp = StampState::None;
         self.texts.clear();
