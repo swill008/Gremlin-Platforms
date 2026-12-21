@@ -268,6 +268,7 @@ fn rig(tag: &str) -> Rig {
         describe: describer(
             Arc::new(move || lock(&list_for_describe).clone()),
             Some(Arc::clone(&pads)),
+            None,
         ),
     };
     let ssm = Ssm::build(
@@ -395,6 +396,30 @@ fn a_pad_gremlin_plugs_in_just_now_is_its_own() {
     r.ssm.joystick_event(&press(&r.real_pad));
     assert_eq!(hold(&r).0, "");
     r.ssm.end();
+}
+
+/// 33h: the describer hands the tracker each stick's own HID instance id, so two sticks of
+/// one model (same vendor and product id) are told apart. Fails on the old code, whose
+/// `ControllerInfo` carried no instance id.
+#[test]
+fn the_describer_reads_each_sticks_own_instance_id() {
+    let first = FakeJoystickSource::new().devices()[0];
+    let mut twin = first;
+    twin.device_guid = gremlin_drivers::fakes::test_guid(0x60, false);
+    let list = vec![first, twin];
+    let reader: HidReader = Arc::new(move |guid: Guid| {
+        if guid == first.device_guid {
+            "HID\\VID_231D&PID_0200\\7&AAA&0&0000".to_owned()
+        } else {
+            "HID\\VID_231D&PID_0200\\7&BBB&0&0000".to_owned()
+        }
+    });
+    let describe = describer(Arc::new(move || list.clone()), None, Some(reader));
+    let a = describe(&crate::test_mode::guid_text(&first.device_guid)).unwrap();
+    let b = describe(&crate::test_mode::guid_text(&twin.device_guid)).unwrap();
+    assert_eq!((a.vendor_id, a.product_id), (b.vendor_id, b.product_id));
+    assert_eq!(a.instance_id, "HID\\VID_231D&PID_0200\\7&AAA&0&0000");
+    assert_eq!(b.instance_id, "HID\\VID_231D&PID_0200\\7&BBB&0&0000");
 }
 
 #[test]

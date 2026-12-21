@@ -43,7 +43,9 @@ use gremlin_core::screen_saver::{
 use gremlin_core::sync::lock;
 use gremlin_core::threads::{self, TimerHandle};
 use gremlin_core::trace;
-use gremlin_drivers::abi::DeviceSummary;
+use gremlin_drivers::abi::{DeviceSummary, Guid};
+use gremlin_drivers::device_paths;
+use gremlin_drivers::tester_probe;
 use gremlin_drivers::xbox_own_pads::OwnPads;
 use gremlin_os_win::screen_saver_win::{RawListener, RealDisablerSeams, WinApi};
 use serde_json::Value;
@@ -174,6 +176,23 @@ impl OutputInfo for OwnOutput {
 /// The driver's device list as the controller tracker reads it.
 pub(crate) type DeviceList = Arc<dyn Fn() -> Vec<DeviceSummary> + Send + Sync>;
 
+/// A device's own HID instance id ("" when it can't be read), the identity two sticks of one
+/// model differ by (12 S7b); `None` where no real device list exists (test mode and tests).
+pub(crate) type HidReader = Arc<dyn Fn(Guid) -> String + Send + Sync>;
+
+/// The real reader: DirectInput's instance path for the device, one call at a time.
+fn directinput_reader() -> HidReader {
+    Arc::new(|guid: Guid| {
+        let mut bytes = [0u8; 16];
+        bytes[..4].copy_from_slice(&guid.data1.to_be_bytes());
+        bytes[4..6].copy_from_slice(&guid.data2.to_be_bytes());
+        bytes[6..8].copy_from_slice(&guid.data3.to_be_bytes());
+        bytes[8..].copy_from_slice(&guid.data4);
+        let number = u128::from_be_bytes(bytes);
+        device_paths::hid_instance(number, Some(&tester_probe::directinput_instance_path))
+    })
+}
+
 /// vJoy's vendor and product id (Python `dill.DeviceSummary.is_virtual`).
 const VJOY_VENDOR: u32 = 0x1234;
 const VJOY_PRODUCT: u32 = 0xBEAD;
@@ -181,7 +200,11 @@ const VJOY_PRODUCT: u32 = 0xBEAD;
 /// What the tracker asks about a device once (Python `controller_activity._describe`: the
 /// driver's summary through `hardware.device_info`; `own` for vJoy, then for a pad Gremlin
 /// plugged in, `vigem.ids.is_vigem_xbox_summary`). None when the device isn't listed now.
-pub(crate) fn describer(devices: DeviceList, own_pads: Option<Arc<OwnPads>>) -> Describe {
+pub(crate) fn describer(
+    devices: DeviceList,
+    own_pads: Option<Arc<OwnPads>>,
+    hid_reader: Option<HidReader>,
+) -> Describe {
     Box::new(move |id: &str| {
         let wanted = gremlin_core::modules::guid_key(id);
         let found = devices().into_iter().find(|summary| {
@@ -200,6 +223,10 @@ pub(crate) fn describer(devices: DeviceList, own_pads: Option<Arc<OwnPads>>) -> 
             name: crate::test_mode::device_name(&found),
             vendor_id: u16::try_from(found.vendor_id).unwrap_or(0),
             product_id: u16::try_from(found.product_id).unwrap_or(0),
+            instance_id: hid_reader
+                .as_ref()
+                .map(|read| read(found.device_guid))
+                .unwrap_or_default(),
             own,
         })
     })
@@ -282,7 +309,11 @@ impl Feeds {
     ) -> Self {
         Self {
             output: Arc::new(OwnOutput(output.clone())),
-            describe: describer(devices, own_pads),
+            describe: describer(
+                devices,
+                own_pads,
+                (!under_test()).then(directinput_reader),
+            ),
         }
     }
 }
