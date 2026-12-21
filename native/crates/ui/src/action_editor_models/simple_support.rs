@@ -157,7 +157,7 @@ fn simple_set(handle: Handle, address: usize, name: &str, qml: &str, value: Val)
 }
 
 /// A slot beyond the properties; its return value.
-// Used by the generated editors per property and slot type (gen_bridge.py).
+// Used by the table-driven editors per property and slot type (kept by hand).
 #[allow(dead_code)]
 fn simple_call(
     handle: Handle,
@@ -178,7 +178,7 @@ fn val_f64(v: Option<Val>) -> f64 {
     }
 }
 
-// Used by the generated editors per property and slot type (gen_bridge.py).
+// Used by the table-driven editors per property and slot type (kept by hand).
 #[allow(dead_code)]
 fn val_i32(v: Option<Val>) -> i32 {
     match v {
@@ -189,13 +189,13 @@ fn val_i32(v: Option<Val>) -> i32 {
     }
 }
 
-// Used by the generated editors per property and slot type (gen_bridge.py).
+// Used by the table-driven editors per property and slot type (kept by hand).
 #[allow(dead_code)]
 fn val_bool(v: Option<Val>) -> bool {
     matches!(v, Some(Val::B(true)))
 }
 
-// Used by the generated editors per property and slot type (gen_bridge.py).
+// Used by the table-driven editors per property and slot type (kept by hand).
 #[allow(dead_code)]
 fn val_qstring(v: Option<Val>) -> QString {
     match v {
@@ -205,7 +205,7 @@ fn val_qstring(v: Option<Val>) -> QString {
     }
 }
 
-// Used by the generated editors per property and slot type (gen_bridge.py).
+// Used by the table-driven editors per property and slot type (kept by hand).
 #[allow(dead_code)]
 fn val_list(v: Option<Val>) -> QList<QVariant> {
     let mut list = QList::<QVariant>::default();
@@ -226,7 +226,7 @@ fn val_list(v: Option<Val>) -> QList<QVariant> {
 }
 
 /// Axis Sensitivity's `graphValues`: the output at x = -1..1 (simple.rs `graph_values`).
-// Used by the generated editors (gen_bridge.py OVERRIDES).
+// Used by the table-driven editors (kept by hand).
 #[allow(dead_code)]
 fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
     let values = simple_run(handle, name, "graphValues", |e| Outcome {
@@ -244,7 +244,7 @@ fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
 
 /// A value the editor's Python data side gives (`register_tag` function `name`), as the
 /// table's rules hold values.
-// Used by the generated editors (gen_bridge.py OVERRIDES).
+// Used by the table-driven editors (kept by hand).
 #[allow(dead_code)]
 fn py_val(handle: Handle, name: &str, args: Vec<Value>) -> Option<Val> {
     val_of(&host::call(handle, name, name, args))
@@ -253,7 +253,7 @@ fn py_val(handle: Handle, name: &str, args: Vec<Value>) -> Option<Val> {
 /// A setter the editor's Python data side runs (`register_tag` function `name`, given the
 /// value; it answers whether the data changed): when it did, the program's notice, then the
 /// property's notify signal, as Python's setter emitted it.
-// Used by the generated editors (gen_bridge.py OVERRIDES).
+// Used by the table-driven editors (kept by hand).
 #[allow(dead_code)]
 fn py_setter(handle: Handle, address: usize, name: &str, value: Value, signal: &'static str) {
     if host::call(handle, name, name, vec![value]).as_bool() == Some(true) {
@@ -266,7 +266,7 @@ fn py_setter(handle: Handle, address: usize, name: &str, value: Value, signal: &
 }
 /// A value the editor's Python data side gives (`register_tag` function `name`) as QML
 /// reads it (lists and maps included).
-// Used by the generated editors (gen_bridge.py OVERRIDES).
+// Used by the table-driven editors (kept by hand).
 #[allow(dead_code)]
 fn py_variant(handle: Handle, name: &str) -> QVariant {
     variant_of(&host::call(handle, name, name, Vec::new()))
@@ -276,7 +276,7 @@ fn py_variant(handle: Handle, name: &str) -> QVariant {
 /// value) that answers None for no change, else `{"item": row or None}`: then each of
 /// `signals` with the program's notice before it, as Python's setter emitted them, then
 /// `inputItemChanged(row)` when there is a row.
-// Used by the generated editors (gen_bridge.py OVERRIDES).
+// Used by the table-driven editors (kept by hand).
 #[allow(dead_code)]
 fn py_setter_then(
     handle: Handle,
@@ -306,7 +306,7 @@ fn py_setter_then(
 
 /// A QObject the editor's Python data side made (`register_tag` function `name`, which gives
 /// its address), as a `QVariant` holding its `QObject*`.
-// Used by the generated editors (gen_bridge.py OVERRIDES).
+// Used by the table-driven editors (kept by hand).
 #[allow(dead_code)]
 fn py_object(handle: Handle, name: &str, args: Vec<Value>) -> QVariant {
     let address = host::call(handle, name, name, args)
@@ -320,7 +320,7 @@ fn py_object(handle: Handle, name: &str, args: Vec<Value>) -> QVariant {
 /// Logical Device goes through the table's rule; any other (another device, no type) is
 /// the Python data side's `setIdentifier`, which compares and assigns as the old model did.
 /// Either way the program's notice, the picker, then the property's signal.
-// Used by the generated editors (gen_bridge.py OVERRIDES).
+// Used by the table-driven editors (kept by hand).
 #[allow(dead_code)]
 fn set_logical_identifier(handle: Handle, address: usize, value: &QVariant) {
     let object = qobject::editor_variant_object(value);
@@ -383,7 +383,7 @@ pub fn set_logical_target(handle: Handle, kind: &str, id: i64) {
 }
 
 /// QML's value for a slot argument or a setter, as the table's rules take it.
-// Used by the generated editors per property and slot type (gen_bridge.py).
+// Used by the table-driven editors per property and slot type (kept by hand).
 #[allow(dead_code)]
 fn val_from_variant(v: &QVariant) -> Val {
     val_of(&json_of(v)).unwrap_or(Val::S(String::new()))

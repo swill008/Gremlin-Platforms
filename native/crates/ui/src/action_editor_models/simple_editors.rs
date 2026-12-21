@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // Included into action_editor_models.rs (`include!`), so the bridge sees its private
-// items: the generated table-driven editors' Rust impls (written by gen_bridge.py).
+// items: the table-driven editors' Rust impls (kept by hand).
 
-// BEGIN IMPL AxisDeltaModel (gen_bridge.py)
+// BEGIN IMPL AxisDeltaModel
 /// Rust state behind `AxisDeltaModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct AxisDeltaModelRust {
@@ -26,7 +26,7 @@ impl qobject::AxisDeltaModel {
     }
 }
 // END IMPL AxisDeltaModel
-// BEGIN IMPL SmartToggleModel (gen_bridge.py)
+// BEGIN IMPL SmartToggleModel
 /// Rust state behind `SmartToggleModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct SmartToggleModelRust {
@@ -49,7 +49,7 @@ impl qobject::SmartToggleModel {
     }
 }
 // END IMPL SmartToggleModel
-// BEGIN IMPL LoadProfileModel (gen_bridge.py)
+// BEGIN IMPL LoadProfileModel
 /// Rust state behind `LoadProfileModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct LoadProfileModelRust {
@@ -78,7 +78,7 @@ impl qobject::LoadProfileModel {
     }
 }
 // END IMPL LoadProfileModel
-// BEGIN IMPL DescriptionModel (gen_bridge.py)
+// BEGIN IMPL DescriptionModel
 /// Rust state behind `DescriptionModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct DescriptionModelRust {
@@ -107,7 +107,7 @@ impl qobject::DescriptionModel {
     }
 }
 // END IMPL DescriptionModel
-// BEGIN IMPL PauseResumeModel (gen_bridge.py)
+// BEGIN IMPL PauseResumeModel
 /// Rust state behind `PauseResumeModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct PauseResumeModelRust {
@@ -130,7 +130,7 @@ impl qobject::PauseResumeModel {
     }
 }
 // END IMPL PauseResumeModel
-// BEGIN IMPL SplitAxisModel (gen_bridge.py)
+// BEGIN IMPL SplitAxisModel
 /// Rust state behind `SplitAxisModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct SplitAxisModelRust {
@@ -153,7 +153,7 @@ impl qobject::SplitAxisModel {
     }
 }
 // END IMPL SplitAxisModel
-// BEGIN IMPL DoubleTapModel (gen_bridge.py)
+// BEGIN IMPL DoubleTapModel
 /// Rust state behind `DoubleTapModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct DoubleTapModelRust {
@@ -184,7 +184,7 @@ impl qobject::DoubleTapModel {
     }
 }
 // END IMPL DoubleTapModel
-// BEGIN IMPL TempoModel (gen_bridge.py)
+// BEGIN IMPL TempoModel
 /// Rust state behind `TempoModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct TempoModelRust {
@@ -215,7 +215,7 @@ impl qobject::TempoModel {
     }
 }
 // END IMPL TempoModel
-// BEGIN IMPL PlaySoundModel (gen_bridge.py)
+// BEGIN IMPL PlaySoundModel
 /// Rust state behind `PlaySoundModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct PlaySoundModelRust {
@@ -287,7 +287,7 @@ impl qobject::PlaySoundModel {
     }
 }
 // END IMPL PlaySoundModel
-// BEGIN IMPL RunCommandModel (gen_bridge.py)
+// BEGIN IMPL RunCommandModel
 /// Rust state behind `RunCommandModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct RunCommandModelRust {
@@ -318,7 +318,7 @@ impl qobject::RunCommandModel {
     }
 }
 // END IMPL RunCommandModel
-// BEGIN IMPL TextToSpeechModel (gen_bridge.py)
+// BEGIN IMPL TextToSpeechModel
 /// Rust state behind `TextToSpeechModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct TextToSpeechModelRust {
@@ -379,7 +379,7 @@ impl qobject::TextToSpeechModel {
     }
 }
 // END IMPL TextToSpeechModel
-// BEGIN IMPL RootModel (gen_bridge.py)
+// BEGIN IMPL RootModel
 /// Rust state behind `RootModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct RootModelRust {
@@ -393,7 +393,7 @@ action_base!(RootModel);
 
 impl qobject::RootModel {}
 // END IMPL RootModel
-// BEGIN IMPL MapToVjoyModel (gen_bridge.py)
+// BEGIN IMPL MapToVjoyModel
 /// Rust state behind `MapToVjoyModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct MapToVjoyModelRust {
@@ -497,7 +497,7 @@ impl qobject::MapToVjoyModel {
     }
 }
 // END IMPL MapToVjoyModel
-// BEGIN IMPL AxisSensitivityModel (gen_bridge.py)
+// BEGIN IMPL AxisSensitivityModel
 /// Rust state behind `AxisSensitivityModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct AxisSensitivityModelRust {
@@ -566,7 +566,7 @@ impl qobject::AxisSensitivityModel {
     }
 }
 // END IMPL AxisSensitivityModel
-// BEGIN IMPL ChangeModeModel (gen_bridge.py)
+// BEGIN IMPL ChangeModeModel
 /// Rust state behind `ChangeModeModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct ChangeModeModelRust {
@@ -627,7 +627,7 @@ impl qobject::ChangeModeModel {
     }
 }
 // END IMPL ChangeModeModel
-// BEGIN IMPL HatButtonsModel (gen_bridge.py)
+// BEGIN IMPL HatButtonsModel
 /// Rust state behind `HatButtonsModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct HatButtonsModelRust {
@@ -664,7 +664,7 @@ impl qobject::HatButtonsModel {
     }
 }
 // END IMPL HatButtonsModel
-// BEGIN IMPL ChainModel (gen_bridge.py)
+// BEGIN IMPL ChainModel
 /// Rust state behind `ChainModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct ChainModelRust {
@@ -699,7 +699,7 @@ impl qobject::ChainModel {
     }
 }
 // END IMPL ChainModel
-// BEGIN IMPL MapToMouseModel (gen_bridge.py)
+// BEGIN IMPL MapToMouseModel
 /// Rust state behind `MapToMouseModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct MapToMouseModelRust {
@@ -769,7 +769,7 @@ impl qobject::MapToMouseModel {
     }
 }
 // END IMPL MapToMouseModel
-// BEGIN IMPL MapToLogicalDeviceModel (gen_bridge.py)
+// BEGIN IMPL MapToLogicalDeviceModel
 /// Rust state behind `MapToLogicalDeviceModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct MapToLogicalDeviceModelRust {
@@ -836,7 +836,7 @@ impl qobject::MapToLogicalDeviceModel {
     }
 }
 // END IMPL MapToLogicalDeviceModel
-// BEGIN IMPL MapToXboxModel (gen_bridge.py)
+// BEGIN IMPL MapToXboxModel
 /// Rust state behind `MapToXboxModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
 pub struct MapToXboxModelRust {
@@ -921,4 +921,4 @@ impl qobject::MapToXboxModel {
     }
 }
 // END IMPL MapToXboxModel
-// IMPLS END (gen_bridge.py)
+// IMPLS END

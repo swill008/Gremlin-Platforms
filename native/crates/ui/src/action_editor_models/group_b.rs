@@ -2,7 +2,7 @@
 
 // Included into action_editor_models.rs (so the bridge sees the methods): hand-written
 // editor models of group B (H24 part b step 6.2): Map to Keyboard, Send OSC
-// and the two Axis Pair editors. The bridges are written by `gen_bridge.py` (kind
+// and the two Axis Pair editors. The bridges are kept by hand (kind
 // `custom`); the rules are in `crate::action_editors::{map_to_keyboard, send_osc,
 // axis_pair}`. Each call reads the data from Python, runs the rule with no borrow across
 // a Python call, writes the changes back before anything is replayed, then replays the
