@@ -6,7 +6,7 @@ use super::*;
 
 #[test]
 fn the_golden_list_reads_into_rows_newest_first() {
-    // test_device_library_LS_store.py::test_set_up_connected_and_deleted_devices_are_listed
+    // test_device_library_LS_store::test_set_up_connected_and_deleted_devices_are_listed
     let f = fx();
     f.write_list(GOLDEN_LIST);
     let rows = f.lib.devices();
@@ -38,7 +38,7 @@ fn the_golden_list_reads_into_rows_newest_first() {
 
 #[test]
 fn a_damaged_list_is_never_written_over() {
-    // test_device_library_LS_store.py::test_a_damaged_library_list_is_never_written_over
+    // test_device_library_LS_store::test_a_damaged_library_list_is_never_written_over
     let f = fx();
     f.module(NAME, GUID);
     f.write_list("{ broken");

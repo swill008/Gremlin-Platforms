@@ -20,12 +20,12 @@ impl Config {
 
     /// Writes the file now: a temporary file, then a swap, so a crash mid-write leaves the old
     /// file. A failure is logged every time and noticed once per session. A write that went
-    /// through is traced and the settings it changed go in History (Python `save_now`).
+    /// through is traced and the settings it changed go in History.
     pub fn save_now(&self) -> Result<()> {
         save_file(&self.path, &self.inner)
     }
 
-    /// Turns the deferred save on (Python `Configuration.save`): from now on every change
+    /// Turns the deferred save on: from now on every change
     /// schedules one write `delay` later on the clock, a later change moves it later, and
     /// [`Config::flush`] writes a waiting one at once. `None` turns it off.
     pub fn defer_saves(&self, delay: Option<Duration>) {
@@ -38,13 +38,13 @@ impl Config {
         }
     }
 
-    /// True while a deferred write is waiting (Python `deferred_write.pending`).
+    /// True while a deferred write is waiting.
     pub fn save_pending(&self) -> bool {
         lock(&self.inner).pending
     }
 
-    /// Runs the write waiting for its delay now, if there is one (Python
-    /// `deferred_write.flush("configuration")`, also what `flush_all` does on quit).
+    /// Runs the write waiting for its delay now, if there is one (also what `flush_all` does on
+    /// quit).
     pub fn flush(&self) {
         let waiting = {
             let mut inner = lock(&self.inner);
@@ -63,7 +63,7 @@ impl Config {
     }
 
     /// A change was made: with the deferred save on, one write is scheduled (the one waiting is
-    /// moved later), as Python `save()` does after every change.
+    /// moved later), and the change hook is called.
     pub(super) fn after_change(&self) {
         let hook = lock(&self.inner).on_change.clone();
         if let Some(hook) = hook {

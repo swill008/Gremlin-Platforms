@@ -80,7 +80,7 @@ fn a_connected_device_is_refused_and_delete_saved_setups_works_for_it() {
 
 #[test]
 fn remove_device_waits_for_delete_device_and_removes_the_folder() {
-    // test_library_device_folders.py::test_remove_from_library_waits_for_delete_device
+    // test_library_device_folders::test_remove_from_library_waits_for_delete_device
     let f = fx();
     f.module(NAME, GUID);
     save(&f, "One");

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! One script variable as the program holds it (Python `gremlin.user_script`'s
-//! `AbstractVariable` and its 11 classes, the program's side: `value`, `is_valid`, `from_xml`,
-//! `to_xml`, the ranges, the options and the references to the Logical Device and OSC).
+//! One script variable as the program holds it (`AbstractVariable` and its 11 classes): its
+//! `value`, `is_valid`, `from_xml` and `to_xml`, the ranges, the options and the references to
+//! the Logical Device and OSC.
 //!
 //! What a script file declares comes from the scripting crate ([`Declared`]); the values live
 //! here, so the Scripts page reads and writes them without the interpreter.
@@ -21,7 +21,7 @@ use crate::pyfloat::{python_float, python_int};
 
 use super::error::ScriptError;
 
-/// A value as the page passes it (the Python types a variable holds).
+/// A value as the page passes it (the types a variable holds).
 #[derive(Clone, Debug)]
 pub enum Value {
     Bool(bool),
@@ -31,7 +31,7 @@ pub enum Value {
 }
 
 impl Value {
-    /// The number Python compares it as (`bool` and `int` are numbers).
+    /// The number the old program compares it as (`bool` and `int` are numbers).
     fn number(&self) -> Option<f64> {
         match self {
             Value::Bool(b) => Some(f64::from(u8::from(*b))),
@@ -123,7 +123,7 @@ impl Class {
         }
     }
 
-    /// The Python class name.
+    /// The saved class name of the variable kind, as the profile file writes it.
     pub fn class_name(self) -> &'static str {
         match self {
             Class::Bool => "BoolVariable",
@@ -140,7 +140,7 @@ impl Class {
         }
     }
 
-    /// The class a saved `<variable type="...">` stands for (Python's `lookup`).
+    /// The class a saved `<variable type="...">` stands for.
     pub fn of_tag(tag: &str) -> Option<Class> {
         Some(match tag {
             "bool" => Class::Bool,
@@ -201,7 +201,8 @@ pub trait LogicalRefs: Send + Sync {
     fn identifier_of_uid(&self, uid: &str) -> Option<Ident>;
     fn uid_of(&self, kind: InputType, id: i64) -> Option<String>;
     fn exists(&self, ident: Ident) -> bool;
-    /// `self[ident].label`; the text of Python's `KeyError` for a control that is not there.
+    /// `self[ident].label`; the text of the old program's `KeyError` for a control that is not
+    /// there.
     ///
     /// # Errors
     /// No such control.
@@ -339,7 +340,8 @@ fn first_type(valid_types: &[InputType]) -> Result<InputType, String> {
         .ok_or_else(|| "This variable can't hold a button, axis or hat.".to_owned())
 }
 
-/// `clamp_value(value, min, max)` with Python's `max` and `min` picking (the first of equals).
+/// `clamp_value(value, min, max)` with the old program's `max` and `min` picking (the first of
+/// equals).
 fn clamp(value: &Value, lo: Value, hi: Value) -> Result<Value, ScriptError> {
     let (lo, hi) = match (lo.number(), hi.number()) {
         (Some(l), Some(h)) if l > h => (hi, lo),
@@ -385,7 +387,7 @@ impl Var {
 
     /// The variable a declaration makes with the script's own defaults. A Logical Device
     /// variable names the first control of its types, making one when there is none
-    /// (`LogicalDeviceVariable.__init__`).
+    /// (`LogicalDeviceVariable`).
     ///
     /// # Errors
     /// The Logical Device refused a new control (the text of the load error).
@@ -780,8 +782,8 @@ impl Var {
 
     /// `variable.to_xml()`: none for a variable that is not valid; a Logical Device or OSC
     /// variable whose control or input is gone is kept. A bool variable that holds 0 or 1
-    /// (valid in Python) is written as the bool it equals, where Python's `to_xml` raised a
-    /// `ProfileError` and the save failed (PY-BOOL-VARIABLE-NOT-BOOL).
+    /// (valid in the old program) is written as the bool it equals, where the old program's
+    /// `to_xml` raised a `ProfileError` and the save failed (PY-BOOL-VARIABLE-NOT-BOOL).
     pub fn to_xml(&self, ctx: &Ctx<'_>) -> Option<Element> {
         let missing = match &self.data {
             Data::LogicalDevice { uid, .. } => Self::logical_missing(uid, ctx),
@@ -1060,7 +1062,7 @@ fn parse_bool(text: Option<&str>) -> Option<bool> {
     }
 }
 
-/// A UUID in Python's `str(uuid.UUID(text))` form, none for text that is no UUID.
+/// A UUID in the old program's `str(uuid.UUID(text))` form, none for text that is no UUID.
 fn python_uuid(text: &str) -> Option<String> {
     let lower = text.to_lowercase();
     let bare = lower.strip_prefix("urn:").unwrap_or(&lower);
@@ -1084,7 +1086,7 @@ fn python_uuid(text: &str) -> Option<String> {
 }
 
 /// `util.read_property(node, name, types)`: the value of the named property, or the text
-/// Python's `ProfileError` gave.
+/// of the profile error it gave.
 fn read(who: &str, node: &Element, name: &str, types: &[Prop]) -> Result<Parsed, String> {
     let property = node
         .elements()

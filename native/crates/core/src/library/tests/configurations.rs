@@ -22,7 +22,7 @@ fn an_unreadable_pack_is_refused_in_pythons_words() {
         let got = fx()
             .lib
             .import_pack("case.gmap", "case", &data, &ImportTexts::default());
-        // Gripe 92: this golden pins Python's words; the plain sentence stands in for the
+        // Gripe 92: this golden pins the old program's words; the plain sentence stands in for the
         // part after "it can read." (a too-big file keeps its own sentence).
         let python = case["error"].as_str().unwrap();
         let want = match python.strip_prefix("case.gmap is not a device file (.gmap) it can read. ")

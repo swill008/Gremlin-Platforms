@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Mirror the Python unit tests: test_history_store.py (append and read
-//! back, damaged line, limits, a picture kept once), test_history_clear.py
+//! Mirror the old unit tests: test_history_store (append and read
+//! back, damaged line, limits, a picture kept once), test_history_clear
 //! (clear keeps "cleared" entries, refused while running), and
-//! test_history_restore.py (settings, whole profile copy, filters, an
-//! input), plus describe texts computed with Python
+//! test_history_restore (settings, whole profile copy, filters, an
+//! input), plus describe texts computed by the old program
 //! (`history_restore.describe`) for the golden sample entries.
 use super::*;
 use crate::clock::VirtualClock;
@@ -153,7 +153,7 @@ fn entry(v: Value) -> Entry {
 
 #[test]
 fn an_entry_is_appended_and_read_back() {
-    // test_history_store.py::test_an_entry_is_appended_and_read_back
+    // test_history_store::test_an_entry_is_appended_and_read_back
     let (h, _, dir, _) = setup(FakeHost::default());
     let id = h.record(
         "settings",
@@ -194,7 +194,7 @@ fn an_unknown_area_is_filed_under_settings_and_made_by_marks_the_title() {
 
 #[test]
 fn a_damaged_line_is_skipped_and_the_next_entry_starts_on_its_own_line() {
-    // test_history_store.py::test_a_damaged_line_is_skipped; S21
+    // test_history_store::test_a_damaged_line_is_skipped; S21
     let (h, _, dir, _) = setup(FakeHost::default());
     h.record(
         "settings",
@@ -229,7 +229,7 @@ fn a_damaged_line_is_skipped_and_the_next_entry_starts_on_its_own_line() {
 
 #[test]
 fn old_entries_and_unneeded_pictures_go() {
-    // test_history_store.py::test_old_entries_and_unneeded_pictures_go
+    // test_history_store::test_old_entries_and_unneeded_pictures_go
     let (h, _, dir, clock) = setup(FakeHost {
         limits: Some((1, 20)),
         ..Default::default()
@@ -257,7 +257,7 @@ fn old_entries_and_unneeded_pictures_go() {
 
 #[test]
 fn a_file_past_its_size_loses_its_oldest_entries() {
-    // test_history_store.py::test_a_file_past_its_size_loses_its_oldest_entries
+    // test_history_store::test_a_file_past_its_size_loses_its_oldest_entries
     let (h, _, dir, _) = setup(FakeHost {
         limits: Some((90, 1)),
         ..Default::default()
@@ -282,8 +282,8 @@ fn a_file_past_its_size_loses_its_oldest_entries() {
 
 #[test]
 fn a_picture_is_kept_once_and_a_cut_short_copy_is_written_again() {
-    // test_history_store.py::test_a_picture_is_kept_once_and_put_back;
-    // test_history_robust.py::test_a_cut_short_kept_copy_is_*
+    // test_history_store::test_a_picture_is_kept_once_and_put_back;
+    // test_history_robust::test_a_cut_short_kept_copy_is_*
     let (h, _, dir, _) = setup(FakeHost::default());
     let a = h.keep_file(b"data", "x.jpg");
     let b = h.keep_file(b"data", "y.jpg");
@@ -299,7 +299,7 @@ fn a_picture_is_kept_once_and_a_cut_short_copy_is_written_again() {
 #[test]
 fn the_golden_history_sample_reads_and_describes_as_python_does() {
     // test/golden_files/stores/samples/history; the texts were computed
-    // with gremlin.history_restore.describe on the same lines.
+    // with history_restore.describe on the same lines.
     let sample = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../test/golden_files/stores/samples/history");
     let (h, _, dir, _) = setup(FakeHost::default());
@@ -394,7 +394,7 @@ fn describe_texts_for_cleared_group_input_and_module() {
 
 #[test]
 fn settings_go_back_through_apply_now_or_the_host() {
-    // test_history_restore.py::test_settings_go_back
+    // test_history_restore::test_settings_go_back
     let (h, host, dir, _) = setup(FakeHost::default());
     h.register_apply_now(("global", "general", "ui-scale"), Box::new(|_| true));
     let id = h.record(
@@ -428,8 +428,8 @@ fn settings_go_back_through_apply_now_or_the_host() {
 
 #[test]
 fn a_whole_profile_is_written_as_a_copy_and_outside_folders_ask() {
-    // test_history_restore.py::test_a_whole_profile_is_written_as_a_copy;
-    // test_history_robust.py::test_a_profile_restore_anywhere_else_asks_and_writes_nothing
+    // test_history_restore::test_a_whole_profile_is_written_as_a_copy;
+    // test_history_robust::test_a_profile_restore_anywhere_else_asks_and_writes_nothing
     let (h, host, dir, _) = setup(FakeHost::default());
     let packed = crate::stores::history_pack_text("<profile>x</profile>");
     let id = h.record(
@@ -482,7 +482,7 @@ fn a_whole_profile_is_written_as_a_copy_and_outside_folders_ask() {
 
 #[test]
 fn a_module_goes_back_with_its_kept_picture_and_a_group_restores_each_part() {
-    // test_history_restore.py::test_a_module_file_and_its_picture_go_back; 10 S51
+    // test_history_restore::test_a_module_file_and_its_picture_go_back; 10 S51
     let (h, host, dir, _) = setup(FakeHost::default());
     let pic = h.keep_file(b"12345", "p.png");
     let token = h.begin_group("Removed X", "modules", None);
@@ -584,7 +584,7 @@ fn a_library_step_says_its_change_once_and_words_its_file_as_restored() {
 
 #[test]
 fn an_input_restore_goes_through_the_host_and_a_missing_entry_is_said() {
-    // test_history_restore.py::test_an_input_goes_back_into_the_open_profile
+    // test_history_restore::test_an_input_goes_back_into_the_open_profile
     let (h, host, dir, _) = setup(FakeHost::default());
     let id = h.record(
         "profile",
@@ -656,7 +656,7 @@ fn a_plugin_file_entry_restores_through_the_host() {
 
 #[test]
 fn filters_match_a_device_id_however_written() {
-    // test_history_restore.py::test_filters_match_a_device_id_however_written
+    // test_history_restore::test_filters_match_a_device_id_however_written
     let host = FakeHost::default();
     let e = entry(json!({"area": "profile", "subject": {"deviceId": "abcdef", "mode": "Default"}}));
     assert!(matches(
@@ -705,7 +705,7 @@ fn repeated_changes_fold_by_thing() {
 
 #[test]
 fn clear_deletes_history_keeps_cleared_entries_and_is_refused_while_running() {
-    // test_history_clear.py::test_clear_deletes_history_only,
+    // test_history_clear::test_clear_deletes_history_only,
     // ::test_refused_while_a_profile_runs, ::test_cleared_entries_stay_*
     let (h, _, dir, _) = setup(FakeHost {
         running: true,
@@ -760,7 +760,7 @@ fn clear_deletes_history_keeps_cleared_entries_and_is_refused_while_running() {
 
 #[test]
 fn close_writes_at_once_and_time_helpers_follow_the_clock() {
-    // test_audit_saving.py::test_history_close_writes_at_once
+    // test_audit_saving::test_history_close_writes_at_once
     let (h, _, dir, _) = setup(FakeHost::default());
     h.record(
         "settings",
@@ -819,7 +819,7 @@ fn writer_gone(h: &History) -> bool {
 
 #[test]
 fn the_writer_writes_what_is_queued_and_ends_by_itself() {
-    // test_history_store.py::test_an_entry_is_appended_and_read_back,
+    // test_history_store::test_an_entry_is_appended_and_read_back,
     // ::test_the_writer_ends_by_itself
     let (h, dir) = shared(FakeHost::default());
     let first = h.record(
@@ -865,7 +865,7 @@ fn the_writer_writes_what_is_queued_and_ends_by_itself() {
 
 #[test]
 fn a_flush_beside_the_writer_keeps_the_order() {
-    // test_history_quit_order.py::test_flush_beside_the_writer_keeps_the_order
+    // test_history_quit_order::test_flush_beside_the_writer_keeps_the_order
     let (h, dir) = shared(FakeHost::default());
     let order = Arc::new(Mutex::new(Vec::<&'static str>::new()));
     // flush() is mid-item (holding the handle lock) when two more are queued and
@@ -886,7 +886,7 @@ fn a_flush_beside_the_writer_keeps_the_order() {
 
 #[test]
 fn close_stops_the_writer_and_later_entries_are_written_at_once() {
-    // test_audit_saving.py::test_history_close_writes_at_once, with the writer
+    // test_audit_saving::test_history_close_writes_at_once, with the writer
     let (h, dir) = shared(FakeHost::default());
     h.record(
         "settings",
@@ -1057,8 +1057,8 @@ fn stored_text_numbers_are_read_as_python() {
     assert_eq!(py_int_or_zero(Some(&json!("\u{ff17}"))), 7);
 }
 
-/// Questions 13 a / 22 a: Clear History on an entry Python could not encode shows plain
-/// words, never Python's `UnicodeEncodeError` text (the detail is logged).
+/// Questions 13 a / 22 a: Clear History on an entry the old program could not encode shows plain
+/// words, never the old program's `UnicodeEncodeError` text (the detail is logged).
 #[test]
 fn clear_with_an_unencodable_entry_shows_plain_words() {
     let (h, _, dir, _) = setup(FakeHost::default());

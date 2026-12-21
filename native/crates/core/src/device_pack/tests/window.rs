@@ -6,21 +6,21 @@ use super::*;
 use std::fs;
 
 // ---- the rest of the import: window rows, warning, drivers, Undo Import, new device ---
-// Mirrors `test_device_pack_import.py` (test_the_warning_says_what_is_replaced,
+// Mirrors `test_device_pack_import` (test_the_warning_says_what_is_replaced,
 // test_the_rows_and_notes, test_opening_a_pack_says_the_vjoy_driver_is_missing,
 // test_the_warning_names_a_vjoy_device_that_is_not_set_up,
 // test_the_xbox_driver_is_checked_when_wires_send_to_xbox, test_undo_import_puts_everything_back,
-// test_a_failed_import_leaves_the_last_one_undoable), `test_batch2_b7.py`
+// test_a_failed_import_leaves_the_last_one_undoable), `test_batch2_b7`
 // (test_undo_import_asks_before_losing_a_later_save, ..._does_not_ask,
-// ..._keeps_a_logical_input_that_has_actions), `test_audit3_modes.py`
-// (test_undo_import_deletes_a_mode_everywhere), `test_audit3_saving.py`
-// (test_an_import_that_wrote_nothing_keeps_undo_import), `test_b2_PACK.py`
+// ..._keeps_a_logical_input_that_has_actions), `test_audit3_modes`
+// (test_undo_import_deletes_a_mode_everywhere), `test_audit3_saving`
+// (test_an_import_that_wrote_nothing_keeps_undo_import), `test_b2_PACK`
 // (test_import_as_new_device_and_undo, ..._refused_when_its_id_has_a_folder,
-// test_peek_says_whether_the_device_has_a_folder) and `test_testlist_packpy.py`
+// test_peek_says_whether_the_device_has_a_folder) and `test_testlist_packpy`
 // (test_the_changed_after_message_names_restore_import); every answer is compared with
-// the one Python gave for the same pack (`testdata/{imp,und,new}*.json`).
+// the one the old program gave for the same pack (`testdata/{imp,und,new}*.json`).
 
-/// Python's driver words (`output.vjoy_driver_problem` / `xbox_driver_problem`) under a
+/// The old program's driver words (`output.vjoy_driver_problem` / `xbox_driver_problem`) under a
 /// state the generator set.
 fn world_for(case: &Value) -> FakeWorld {
     let pair = |v: &Value| {
@@ -42,7 +42,7 @@ fn world_for(case: &Value) -> FakeWorld {
 }
 
 /// The window's rows, the warning, the new-device warning and the driver notes of one
-/// scenario against Python's.
+/// scenario against the old program's.
 fn run_window(g: &Golden, target: &str, guid: &str, items: &[&str], outputs: &[(&str, &str)]) {
     let want: Value = serde_json::from_str(g.json).unwrap();
     let dir = Dir::new();

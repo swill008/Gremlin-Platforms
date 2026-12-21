@@ -174,7 +174,7 @@ fn remove_own(source: &Path) {
     let _ = fs::remove_dir(source);
 }
 
-/// Python's step name (`_bg("remove old Device Library", ...)`).
+/// The old program's step name (`_bg("remove old Device Library", ...)`).
 const REMOVE_STEP: &str = "remove old Device Library";
 
 /// Starts `remove_own(source)` as a named program thread (`threads::start`); the caller never
@@ -188,7 +188,7 @@ fn removal_failure_text(error: &GremlinError) -> String {
     format!("Device Library: {REMOVE_STEP} failed ({error})")
 }
 
-/// After the switch: the old folder's own files go on a background step (Python `_bg`), so the
+/// After the switch: the old folder's own files go on a background step, so the
 /// call returns without waiting for them. A failure is logged, never raised (the move is done).
 fn after_switch(source: &Path, target: &Path, start: &dyn Fn(PathBuf) -> CoreResult<()>) {
     if source.is_dir() && source != target {

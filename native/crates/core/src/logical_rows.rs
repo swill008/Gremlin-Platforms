@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device's rows as data (`gremlin/logical_device.py` `LogicalRows`, J2-W7): the
+//! The Logical Device's rows as data: the
 //! controls with their permanent uid, label, user name, group and hide flag, the groups and
 //! the saved order, the edit rules (create, rename, regroup, place, sort, Undo's memento and
 //! restore), the load of a `to_dict()` layout and the live values the Run writes.
 //!
 //! No lock, no notices, no file: [`crate::logical_device::LogicalDeviceRows`] holds one of
-//! these behind its lock and says the changes. Each edit that Python marked with
+//! these behind its lock and says the changes. Each edit that the old program marked with
 //! `_changed()` counts in [`LogicalRows::changes`], so the owner knows to note the edit and
 //! send `logicalDeviceModified`.
 //!
-//! Python's rules kept: the label lookup is an insertion-ordered dict (a rename moves the
-//! label to the end); `inputs` keep the order they were made in; `_changed()` runs before the
-//! checks, so an edit that raises still counts as a change; a `GremlinError` logs when made
-//! (`osc_rows::RowError`); a lookup by an identifier that isn't there is Python's `KeyError`.
+//! The old program's rules kept: the label lookup is an insertion-ordered dict (a rename moves
+//! the label to the end); `inputs` keep the order they were made in; `_changed()` runs before
+//! the checks, so an edit that raises still counts as a change; a `GremlinError` logs when made
+//! (`osc_rows::RowError`); a lookup by an identifier that isn't there is the old program's
+//! `KeyError`.
 
 use std::collections::HashMap;
 
@@ -245,7 +246,8 @@ impl std::error::Error for RowsError {}
 
 impl From<RowsError> for crate::error::GremlinError {
     fn from(error: RowsError) -> Self {
-        // UNLOGGED: a `RowError` was made (and logged) where Python raised it; this only carries it.
+        // UNLOGGED: a `RowError` was made (and logged) where the old program raised it; this
+        // only carries it.
         crate::error::GremlinError::Gremlin(crate::error::ErrorText::unlogged(error.value()))
     }
 }
@@ -362,7 +364,7 @@ impl LogicalRows {
         Ok(&self.inputs[at])
     }
 
-    /// `exists(identifier_or_label)`. An unknown label is Python's caught `GremlinError`,
+    /// `exists(identifier_or_label)`. An unknown label is the old program's caught `GremlinError`,
     /// which logged when it was made.
     pub fn exists(&self, what: Ref<'_>) -> bool {
         self.resolve(what)
@@ -588,7 +590,7 @@ impl LogicalRows {
                 label
             }
         };
-        // `Input.__init__` takes a fresh uid even when one is given.
+        // An `Input` takes a fresh uid even when one is given.
         let fresh = (self.ids)();
         let uid = uid.filter(|u| !u.is_empty()).map_or(fresh, str::to_owned);
         let group = strip(group).to_owned();
@@ -824,7 +826,7 @@ impl LogicalRows {
 
     /// `sort_within(key_name)`: each group's controls by number ("system") or by the name
     /// shown ("user"), buttons, then axes, then hats; a control whose group isn't listed
-    /// drops out of the saved order (it shows after the others, as Python's did).
+    /// drops out of the saved order (it shows after the others, as the old program's did).
     pub fn sort_within(&mut self, key_name: &str) {
         self.changed();
         let mut folders = vec![String::new()];
@@ -1008,7 +1010,7 @@ impl LogicalRows {
             Some(Value::String(name)) => {
                 let kind = (strip(name) == name && name.trim() == name)
                     .then(|| {
-                        // Quiet: the one ERROR line is the `RowError` below (Python logs once).
+                        // Quiet: the one ERROR line is the `RowError` below.
                         let _quiet = crate::error::Quiet::enter();
                         InputType::from_name(name).ok()
                     })

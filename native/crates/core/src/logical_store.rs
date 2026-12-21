@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device's own module file (`gremlin/logical_device_file.py`, D-04-LD-FILE; J1
-//! group E): the one owner that writes it. The layout (controls and groups) lives under
+//! The Logical Device's own module file (D-04-LD-FILE): the one owner that writes it.
+//! The layout (controls and groups) lives under
 //! "logical-device" in `<modules>/Logical Device/module.json`; every other key of the file is
 //! left as it is. Writes go through the module store ([`ModuleStoreOwner::update_path`]), so
 //! module-file History records them (08 S4, S46). A version 14 profile's own rows are not
 //! read (D-04-LD-NOLEGACY).
 //!
-//! The editing rows (`gremlin.logical_device.LogicalRows`: live inputs with values the Run
-//! reads) are not this owner's: they are runtime state, see the J1-E report and the page 14
+//! The editing rows (`LogicalRows`: live inputs with values the Run
+//! reads) are not this owner's: they are runtime state, see the report and the page 14
 //! block. The notices that follow a reload go out here, through the [`NoticeHub`].
 
 use std::path::PathBuf;

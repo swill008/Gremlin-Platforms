@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Mirrors `test/unit/test_device_pack_import.py` (a ticked mode replaces the device's
+//! Mirrors `test/unit/test_device_pack_import` (a ticked mode replaces the device's
 //! wires, other devices keep theirs, a failed picture puts everything back, the notes),
-//! `test_library_pack_robust.py` (a pack read refuses what it can't read) and
-//! `test_device_zip.py` (`read_gmap`'s refusals), and compares the module files and
-//! the profile Python writes for the same import (`testdata/imp*`, made by
+//! `test_library_pack_robust` (a pack read refuses what it can't read) and
+//! `test_device_zip` (`read_gmap`'s refusals), and compares the module files and
+//! the profile the old program writes for the same import (`testdata/imp*`, made by
 //! saved answers, kept by hand).
 
 use super::*;
@@ -600,7 +600,7 @@ fn norm_urls(v: &Value) -> Value {
     }
 }
 
-/// Python's answers have none of the keys the Export / Import fixes added to the preview.
+/// The old program's answers have none of the keys the Export / Import fixes added to the preview.
 fn without_new_keys(value: &Value) -> Value {
     let mut value = value.clone();
     if let Some(map) = value.as_object_mut() {
@@ -620,10 +620,10 @@ fn without_new_keys(value: &Value) -> Value {
     value
 }
 
-/// Python's text with the two things this program words differently (D-XI-FIXES 16, G11): the
-/// importing PC works the wire sentences out itself, without the exporting PC's "(no output
-/// module)" and "(not claimed)", and the zoom is a whole percent of the shown zoom (a stored
-/// 80 is "8000%").
+/// The old program's text with the two things this program words differently (D-XI-FIXES 16,
+/// G11): the importing PC works the wire sentences out itself, without the exporting PC's
+/// "(no output module)" and "(not claimed)", and the zoom is a whole percent of the shown zoom
+/// (a stored 80 is "8000%").
 fn in_this_programs_words(value: &Value) -> Value {
     match value {
         Value::String(text) => Value::String(

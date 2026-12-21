@@ -2,7 +2,7 @@
 
 //! The scripts owner over a fake loader (no interpreter): starts on their own threads and the
 //! hooks, what a failed or removed script keeps, duplicate names, a bool holding 1, handles
-//! that went stale, and a race of edits against starts. The whole of it against Python's
+//! that went stale, and a race of edits against starts. The whole of it against the old program's
 //! `_ScriptsBackend` is `app/src/script_owner_tests.rs`.
 
 use std::path::{Path, PathBuf};
@@ -90,7 +90,7 @@ struct Fake {
     open: Mutex<bool>,
     changed: Condvar,
     starts: AtomicUsize,
-    /// `bad.py` was fixed: it declares like any other file.
+    /// `bad` was fixed: it declares like any other file.
     fixed: std::sync::atomic::AtomicBool,
 }
 

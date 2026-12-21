@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Stores tests: saved-file round trips against Python's samples, and the parts below.
+//! Stores tests: saved-file round trips against the old program's samples, and the parts below.
 
 use std::collections::BTreeMap;
 
@@ -34,7 +34,7 @@ fn assert_same(a: &Value, b: &Value) {
     assert_eq!(same_json(a, b), Vec::<String>::new());
 }
 
-// -- same_json, the port of compare.py --
+// -- same_json, the port of the old compare code --
 
 #[test]
 fn same_json_follows_compare_py() {
