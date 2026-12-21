@@ -14,6 +14,7 @@ import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
+import "window_actions.js" as WindowActions
 
 // The Sensitivity window (05 S155-S160; layout D-SENS-CLEANUP, the mock-ups in
 // claude/audits/2026-12-13-sensitivity-window-audit/). Opened for a whole
@@ -347,13 +348,6 @@ ApplicationWindow {
     function act(id, args) {
         return _actions.length ? Menus.Commands.runOwn(_actions, "sensitivity." + id, args || {}) : undefined
     }
-    function _undeclare() {
-        if (!_actions.length)
-            return
-        var t = _actions
-        _actions = ""
-        Menus.Commands.closeWindow(t)
-    }
     function _declared() {
         function a(id, text, run, o) {
             var sp = { id: "sensitivity." + id, text: text, run: run }
@@ -440,10 +434,10 @@ ApplicationWindow {
             _actions = Menus.Commands.openWindow(_root, "sensitivity")
             Menus.Commands.defineActions(_actions, _declared())
         } else if (!visible) {
-            _undeclare()
+            _actions = WindowActions.closeWindow(_actions)
         }
     }
-    Component.onDestruction: _undeclare()
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
     // As the Device Bindings page: a focused text box keeps these keys.
     Shortcut {

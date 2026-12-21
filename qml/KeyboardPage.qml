@@ -18,6 +18,7 @@ import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 import "control_menu.js" as ControlMenu
 import Gremlin.UI
+import "value_helpers.js" as ValueHelpers
 
 Item {
     id: _root
@@ -380,13 +381,9 @@ Item {
         _pageMenu.openAt(item, px, py)
     }
 
-    function _sameGroup(first, second) {
-        var clean = (text) => String(text || "").split(/\s+/).filter(Boolean).join(" ").toLowerCase()
-        return clean(first) === clean(second)
-    }
 
     function _groupAs(name) {
-        if (_tree.picked.length === 1 && _menuGroup.length > 0 && !_sameGroup(_menuGroup, name)) {
+        if (_tree.picked.length === 1 && _menuGroup.length > 0 && !ValueHelpers.sameGroup(_menuGroup, name)) {
             _pendingGroup = name
             _moveWarn.confirm("Already in a Group",
                 _menuTitle + " is already in " + _menuGroup + ". Move it to " + name + "?", "Move")

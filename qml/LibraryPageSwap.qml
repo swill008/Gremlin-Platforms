@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import Gremlin.Style
+import "value_helpers.js" as ValueHelpers
 
 // Swap with Another Stick (10 S26-S29), as a page of the Library window: two sticks plugged in
 // now trade the ticked parts; warnings for both directions.
@@ -20,7 +21,7 @@ Item {
     property string crumb: ""
     property string mainText: "Swap"
     property bool mainDanger: false
-    readonly property bool mainEnabled: second !== null && chosenParts().length > 0 && !!lib && !lib.busy
+    readonly property bool mainEnabled: second !== null && ValueHelpers.trueKeys(parts).length > 0 && !!lib && !lib.busy
     property bool dirty: false
     signal done()
 
@@ -90,20 +91,13 @@ Item {
         // The open profile always, ticked (S27, D-10-PROFILES).
         profileTicket = lib.profilesUsing(guids, true)
     }
-    function chosenParts() {
-        var out = []
-        for (var k in parts)
-            if (parts[k])
-                out.push(k)
-        return out
-    }
     function replan() {
         if (!active || !second || !lib || firstKey === "")
             return
-        planTicket = lib.planSwap(firstKey, second.key, chosenParts(), _profiles.chosen())
+        planTicket = lib.planSwap(firstKey, second.key, ValueHelpers.trueKeys(parts), _profiles.chosen())
     }
     function accept() {
-        lib.swap(firstKey, second.key, chosenParts(), _profiles.chosen())
+        lib.swap(firstKey, second.key, ValueHelpers.trueKeys(parts), _profiles.chosen())
     }
 
     Connections {

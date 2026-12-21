@@ -10,6 +10,7 @@ import Gremlin.Style
 import Gremlin.UI
 import QtQuick.Window
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 Item {
     id: _root
@@ -26,12 +27,6 @@ Item {
         "options.logLevel.set": function(a) { if (_model) _model.setLevel(a.level) }
     })
     // A click runs its declared action; with no hosting owner, its own code.
-    function _act(id, args) {
-        if (_own !== "")
-            Commands.runOwn(_own, id, args || {})
-        else
-            _runs[id](args || {})
-    }
     Component.onCompleted: {
         if (_own !== "")
             Commands.defineActions(_own, [
@@ -70,7 +65,7 @@ Item {
                 ToolTip.text: "The program writes nothing to the log except errors, which go to system.log."
                 checked: _model && _model.level === modelData
                 checkable: true
-                onClicked: () => _root._act("options.logLevel.set", { level: modelData })
+                onClicked: () => WindowActions.act(_root._own, _root._runs, "options.logLevel.set", { level: modelData })
             }
         }
     }

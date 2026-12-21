@@ -16,6 +16,7 @@ import Gremlin.UI
 import "confirm.js" as Confirm
 import QtQuick.Window
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 Item {
     id: _library
@@ -66,12 +67,6 @@ Item {
         }
     })
     // A click runs its declared action; with no hosting owner, its own code.
-    function _act(id, args) {
-        if (_own !== "")
-            Commands.runOwn(_own, id, args || {})
-        else
-            _runs[id](args || {})
-    }
     Component.onCompleted: {
         if (_own !== "")
             Commands.defineActions(_own, [
@@ -192,13 +187,13 @@ Item {
                 Button {
                     actionId: "options.style.rename"
                     text: "Rename"
-                    onClicked: _library._act("options.style.rename", { row: modelData.name })
+                    onClicked: WindowActions.act(_library._own, _library._runs, "options.style.rename", { row: modelData.name })
                 }
                 DangerButton {
                     objectName: "styleDelete"
                     actionId: "options.style.delete"
                     text: "Delete"
-                    onClicked: _library._act("options.style.delete", { row: modelData.name })
+                    onClicked: WindowActions.act(_library._own, _library._runs, "options.style.delete", { row: modelData.name })
                 }
             }
         }
@@ -252,13 +247,13 @@ Item {
                 Button {
                     actionId: "options.template.rename"
                     text: "Rename"
-                    onClicked: _library._act("options.template.rename", { row: modelData.name })
+                    onClicked: WindowActions.act(_library._own, _library._runs, "options.template.rename", { row: modelData.name })
                 }
                 DangerButton {
                     objectName: "templateDelete"
                     actionId: "options.template.delete"
                     text: "Delete"
-                    onClicked: _library._act("options.template.delete", { row: modelData.name })
+                    onClicked: WindowActions.act(_library._own, _library._runs, "options.template.delete", { row: modelData.name })
                 }
             }
         }

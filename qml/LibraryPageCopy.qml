@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import Gremlin.Style
+import "value_helpers.js" as ValueHelpers
 
 // Copy to Another Stick (10 S22-S25), as a page of the Library window: From, To (sticks
 // plugged in now), What to copy, the profiles and modes, what won't copy, and what the copy
@@ -21,7 +22,7 @@ Item {
     property string crumb: ""
     property string mainText: "Copy"
     property bool mainDanger: false
-    readonly property bool mainEnabled: target !== null && chosenParts().length > 0 && !!lib && !lib.busy
+    readonly property bool mainEnabled: target !== null && ValueHelpers.trueKeys(parts).length > 0 && !!lib && !lib.busy
                                         && refused.length === 0 && (planned || !fromFile)
     property bool dirty: false
     signal done()
@@ -142,13 +143,6 @@ Item {
     function createShown() { return _before.missing.length > 0 }
     function setCreate(on) { _before.setCreate(on); return {} }
 
-    function chosenParts() {
-        var out = []
-        for (var k in parts)
-            if (parts[k])
-                out.push(k)
-        return out
-    }
     function chosenModes() {
         var out = []
         for (var i = 0; i < modes.length; i++)
@@ -191,11 +185,11 @@ Item {
         if (!active || !target || !lib || sourceKey === "")
             return
         planned = false
-        planTicket = lib.planCopy(sourceKey, target.key, chosenParts(), _profiles.chosen(), chosenModes(),
+        planTicket = lib.planCopy(sourceKey, target.key, ValueHelpers.trueKeys(parts), _profiles.chosen(), chosenModes(),
                                   _before.planChoices())
     }
     function accept() {
-        lib.copy(sourceKey, target.key, chosenParts(), _profiles.chosen(), chosenModes(), _before.choices())
+        lib.copy(sourceKey, target.key, ValueHelpers.trueKeys(parts), _profiles.chosen(), chosenModes(), _before.choices())
     }
 
     Connections {

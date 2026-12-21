@@ -19,6 +19,7 @@ import "help/index.js" as Book
 import "help_search.js" as HelpSearch
 import "help_links.js" as HelpLinks
 import Gremlin.Backend
+import "window_actions.js" as WindowActions
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -214,11 +215,8 @@ ApplicationWindow {
     // The window's declared actions (13 S119, S124). A topic is named by its title or id, a
     // chapter by its title or id, matched without case.
     property string _acts: ""
-    function _closeActions() {
-        if (_acts !== "") { Commands.closeWindow(_acts); _acts = "" }
-    }
-    onClosing: _closeActions()
-    Component.onDestruction: _closeActions()
+    onClosing: _acts = WindowActions.closeWindow(_acts)
+    Component.onDestruction: _acts = WindowActions.closeWindow(_acts)
     function _topicFor(row) {
         var key = String(row === undefined ? "" : row).toLowerCase()
         var all = Book.topics("")

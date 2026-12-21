@@ -9,6 +9,8 @@ import QtQuick.Window
 
 import Gremlin.Menus
 import Gremlin.Style
+import "window_actions.js" as WindowActions
+import "value_helpers.js" as ValueHelpers
 
 // Help > Check for Updates, and the offer after a startup check.
 ApplicationWindow {
@@ -34,16 +36,13 @@ ApplicationWindow {
     // Closing the window is the same as Cancel: no download left running unseen.
     onClosing: {
         if (updater && state_ === "downloading") updater.cancel()
-        _closeActions()
+        _actions = WindowActions.closeWindow(_actions)
     }
 
     // The window's declared actions (13 S119): each button's click runs its
     // own action, so a click and `action.run` cannot drift.
     property string _actions: ""
-    function _closeActions() {
-        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
-    }
-    Component.onDestruction: _closeActions()
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
     Component.onCompleted: {
         _actions = Commands.openWindow(_root, "update")
         Commands.defineActions(_actions, [
@@ -84,24 +83,20 @@ ApplicationWindow {
     }
 
     // The notes' small headings and muted version lines (01 S133).
-    function _css(c) {
-        return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + ","
-            + Math.round(c.b * 255) + "," + c.a.toFixed(3) + ")"
-    }
     function notesStyle() {
         return "<style>"
             + "p { margin-top: 0px; margin-bottom: " + Style.dp(4) + "px; }"
             + "p.kind { margin-top: " + Style.dp(8) + "px; margin-bottom: " + Style.dp(2) + "px; }"
-            + "p.ver { color: " + _css(Style.fgMuted) + "; font-size: "
+            + "p.ver { color: " + ValueHelpers.cssColor(Style.fgMuted) + "; font-size: "
             + Math.round(Style.fontSize * 0.87) + "px; margin-top: " + Style.dp(6) + "px; }"
-            + "p.none { color: " + _css(Style.fgMuted) + "; }"
+            + "p.none { color: " + ValueHelpers.cssColor(Style.fgMuted) + "; }"
             // Half the usual list indent at every level (Qt indents 40 px a
             // level; a negative margin adds up the same way).
             + "ul { margin-top: 0px; margin-bottom: " + Style.dp(2) + "px; margin-left: -20px; }"
             + "li { margin-bottom: " + Style.dp(2) + "px; }"
             // About a line of space above and below the rule between
             // versions (D-01-UPDATE-VERSION-LINE).
-            + "hr { background-color: " + _css(Style.line) + "; margin-top: "
+            + "hr { background-color: " + ValueHelpers.cssColor(Style.line) + "; margin-top: "
             + Style.dp(14) + "px; margin-bottom: " + Style.dp(14) + "px; }"
             + "code { font-family: '" + Style.monoFont + "'; }"
             + "</style>"

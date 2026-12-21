@@ -11,6 +11,7 @@ import Gremlin.Backend
 import Gremlin.Menus
 import Gremlin.Style
 import "confirm.js" as Confirm
+import "window_actions.js" as WindowActions
 
 // Plugins (15 S3-S5, S8, S11; drawings 1 and 2): every plugin found, its state, what it can do
 // and which files it reads, and the buttons Settings, Enable / Disable, Open Plugins Folder and
@@ -117,11 +118,8 @@ ApplicationWindow {
     // The window's declared actions (13 S119, S124): a plugin is named by its shown name
     // (or its id), matched without case.
     property string _acts: ""
-    function _closeActions() {
-        if (_acts !== "") { Commands.closeWindow(_acts); _acts = "" }
-    }
-    onClosing: _closeActions()
-    Component.onDestruction: _closeActions()
+    onClosing: _acts = WindowActions.closeWindow(_acts)
+    Component.onDestruction: _acts = WindowActions.closeWindow(_acts)
     function _infos() {
         var out = []
         for (var i = 0; i < _list.count; i++) {

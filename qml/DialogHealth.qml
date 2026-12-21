@@ -16,6 +16,7 @@ import "confirm.js" as Confirm
 import "helpers.js" as Helpers
 import "search"
 import "search/search_text.js" as SearchText
+import "window_actions.js" as WindowActions
 
 // Health (01 S197, D-01-HEALTH): Search's layout for the bindings with a
 // problem. Left: Look in and the four checks with counts; middle: the
@@ -66,15 +67,12 @@ ApplicationWindow {
         function onEditRefused(title, why) { _root.tell(title, why) }
     }
 
-    onClosing: { _model.close(); _closeActions() }
-    Component.onDestruction: _closeActions()
+    onClosing: { _model.close(); _actions = WindowActions.closeWindow(_actions) }
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
     // The window's declared actions (13 S119, S124). A line is named by its input's shown
     // name (or its custom name), matched without case; without `row`, the line picked now.
     property string _actions: ""
-    function _closeActions() {
-        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
-    }
     function _lineNames(i) {
         var r = _model.get(i) || {}
         return [String(r.inputLabel || ""), String(r.customName || "")].filter(n => n.length > 0)

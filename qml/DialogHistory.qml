@@ -13,6 +13,7 @@ import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
+import "window_actions.js" as WindowActions
 
 // Tools > History: every saved change, newest first, under day headings,
 // repeated changes to one thing folded into one row. Pick one to read what
@@ -242,11 +243,8 @@ ApplicationWindow {
     // The window's declared actions (13 S119, S124). A change is named by its shown
     // title or by its entry id; without `row`, the change selected now.
     property string _actions: ""
-    function _closeActions() {
-        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
-    }
-    onClosing: _closeActions()
-    Component.onDestruction: _closeActions()
+    onClosing: _actions = WindowActions.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
     function _entryFor(row) {
         var key = String(row === undefined ? "" : row).toLowerCase()
         if (key === "")

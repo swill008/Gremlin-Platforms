@@ -10,6 +10,7 @@ import Gremlin.Style
 import "confirm.js" as Confirm
 import QtQuick.Window
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 // Options › Voice Settings (09 S181-S193): the engine, voice, speed and volume of every
 // Text to Speech action, Test voice, and Download / Remove for voices that need files.
@@ -36,12 +37,6 @@ Item {
         "options.voice.remove": function(a) { _model.remove() }
     })
     // A click runs its declared action; with no hosting owner, its own code.
-    function _act(id, args) {
-        if (_own !== "")
-            Commands.runOwn(_own, id, args || {})
-        else
-            _runs[id](args || {})
-    }
     Component.onCompleted: {
         if (_own !== "")
             Commands.defineActions(_own, [
@@ -231,7 +226,7 @@ Item {
                 objectName: "voiceTest"
                 actionId: "options.voice.test"
                 text: _model.testing ? "Stop" : "Test voice"
-                onClicked: _root._act("options.voice.test")
+                onClicked: WindowActions.act(_root._own, _root._runs, "options.voice.test")
             }
         }
 
@@ -252,7 +247,7 @@ Item {
                         actionId: "options.voice.download"
                         visible: _model.downloadVisible && !_model.downloading
                         text: _model.downloadText
-                        onClicked: _root._act("options.voice.download")
+                        onClicked: WindowActions.act(_root._own, _root._runs, "options.voice.download")
                     }
                     ProgressBar {
                         objectName: "voiceProgress"
@@ -272,14 +267,14 @@ Item {
                         actionId: "options.voice.cancelDownload"
                         visible: _model.downloading
                         text: "Cancel"
-                        onClicked: _root._act("options.voice.cancelDownload")
+                        onClicked: WindowActions.act(_root._own, _root._runs, "options.voice.cancelDownload")
                     }
                     Button {
                         objectName: "voiceRemove"
                         actionId: "options.voice.remove"
                         visible: _model.removeVisible
                         text: "Remove"
-                        onClicked: _root._act("options.voice.remove")
+                        onClicked: WindowActions.act(_root._own, _root._runs, "options.voice.remove")
                     }
                 }
                 Label {

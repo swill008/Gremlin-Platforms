@@ -12,6 +12,7 @@ import "confirm.js" as Confirm
 import Gremlin.Style
 import QtQuick.Window
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 
 // Options › Scripts (04 S84-S89, S96): the profile's scripts in a card like
@@ -111,12 +112,6 @@ Item {
         }
     })
     // A click runs its declared action; with no hosting owner, its own code.
-    function _act(id, args) {
-        if (_own !== "")
-            Commands.runOwn(_own, id, args || {})
-        else
-            _runs[id](args || {})
-    }
     Component.onCompleted: {
         if (_own !== "")
             Commands.defineActions(_own, [
@@ -323,7 +318,7 @@ Item {
 
                     text: "Add Script"
 
-                    onClicked: () => _root._act("scripts.add")
+                    onClicked: () => WindowActions.act(_root._own, _root._runs, "scripts.add")
                 }
             }
         }
@@ -509,7 +504,7 @@ Item {
                     ToolTip.visible: hovered
                     ToolTip.text: "Rename this script instance"
 
-                    onClicked: _root._act("scripts.rename", { row: _item.name })
+                    onClicked: WindowActions.act(_root._own, _root._runs, "scripts.rename", { row: _item.name })
                 }
 
                 IconButton {
@@ -520,7 +515,7 @@ Item {
                     ToolTip.text: "Show this script's variables"
                     enabled: _item.loadError === "" && !_item.starting
 
-                    onClicked: _root._act("scripts.configure", { row: _item.name })
+                    onClicked: WindowActions.act(_root._own, _root._runs, "scripts.configure", { row: _item.name })
                 }
 
                 IconButton {
@@ -530,7 +525,7 @@ Item {
                     ToolTip.visible: hovered
                     ToolTip.text: "Remove this script"
 
-                    onClicked: () => _root._act("scripts.remove", { row: _item.name })
+                    onClicked: () => WindowActions.act(_root._own, _root._runs, "scripts.remove", { row: _item.name })
                 }
             }
         }

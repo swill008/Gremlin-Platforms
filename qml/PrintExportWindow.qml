@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Controls.Universal as U
 import Gremlin.Menus
 import Gremlin.Style
+import "window_actions.js" as WindowActions
 
 // Print & Export (Device Mapping Editor, File > Print & Export): the page as it will
 // come out (a preview of the print area on the paper, inside its margins,
@@ -243,17 +244,10 @@ Window {
                 enabled: edArea, reason: function() { return "The device map is not being edited." } })
         ])
     }
-    function _undeclare() {
-        if (!_actions.length)
-            return
-        var t = _actions
-        _actions = ""
-        Commands.closeWindow(t)
-    }
 
     onVisibleChanged: {
         if (!visible) {
-            _undeclare()
+            _actions = WindowActions.closeWindow(_actions)
             return
         }
         if (!_actions.length) {

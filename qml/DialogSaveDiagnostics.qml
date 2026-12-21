@@ -11,6 +11,7 @@ import Gremlin.Backend
 import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
+import "window_actions.js" as WindowActions
 
 // Help → Save Diagnostics… and the Live Log Reader's Debug tab (01 S132, S212, S213; picture 20):
 // one zip of the parts that are ticked, each with its size, the total of the ticked parts
@@ -39,14 +40,11 @@ ApplicationWindow {
     }
 
     // Close during the countdown stops it and puts tracing back as it was (S213).
-    onClosing: { _diag.stopCountdown(); _closeActions() }
+    onClosing: { _diag.stopCountdown(); _actions = WindowActions.closeWindow(_actions) }
 
     // The window's declared actions (13 S119).
     property string _actions: ""
-    function _closeActions() {
-        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
-    }
-    Component.onDestruction: _closeActions()
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
     Component.onCompleted: {
         _actions = Commands.openWindow(_win, "diagnostics")
         Commands.defineActions(_actions, [

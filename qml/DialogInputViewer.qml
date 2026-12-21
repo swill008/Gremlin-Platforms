@@ -13,6 +13,7 @@ import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import "control_menu.js" as ControlMenu
+import "window_actions.js" as WindowActions
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -45,11 +46,8 @@ ApplicationWindow {
 
     // The window's declared actions (13 S119, S124). A card is named by its device's shown name.
     property string _acts: ""
-    function _closeActions() {
-        if (_acts !== "") { Commands.closeWindow(_acts); _acts = "" }
-    }
-    onClosing: _closeActions()
-    Component.onDestruction: _closeActions()
+    onClosing: _acts = WindowActions.closeWindow(_acts)
+    Component.onDestruction: _acts = WindowActions.closeWindow(_acts)
     function _cards() {
         var out = []
         for (var i = 0; i < _cardList.count; i++) {
