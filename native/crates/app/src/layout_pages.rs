@@ -280,6 +280,11 @@ impl UsageFacts for SharedFacts {
     fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
         self.0.device_ids(guid)
     }
+    // The wrapped facts' one-build snapshot (D-WINDOW-SPEED-OWNER): without it an AskOnce over
+    // these pages' facts would list the joysticks per question again.
+    fn snapshot_for_build(&self) -> Option<Box<dyn UsageFacts + '_>> {
+        self.0.snapshot_for_build()
+    }
 }
 
 // ---- the state the pages follow ----------------------------------------------------------
