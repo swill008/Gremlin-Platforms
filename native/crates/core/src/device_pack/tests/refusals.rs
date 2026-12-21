@@ -1,6 +1,6 @@
 use super::*;
-use std::fs;
 use crate::profile_model::LoadContext;
+use std::fs;
 
 // ---- apply_zip's refusals and failures (test_device_pack_import.py) ---------------
 

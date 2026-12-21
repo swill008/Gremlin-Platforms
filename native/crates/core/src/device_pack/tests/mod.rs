@@ -8,13 +8,13 @@
 //! `test/golden_files/make_pack_import_expected.py`).
 
 use super::*;
-use std::fs;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
-use base64::Engine;
 use crate::profile_model::Controls;
 use crate::profile_model::LoadContext;
 use crate::stores::PackMembers;
+use base64::Engine;
+use std::fs;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 const RIGHT: &str = "{12345678-1234-1234-1234-1234567890AB}";
 const THIRD: &str = "{22222222-2222-2222-2222-222222222222}";
@@ -682,14 +682,14 @@ const ALL_ITEMS: [&str; 13] = [
 ];
 
 mod golden;
-mod pack_reading;
-mod small_pieces;
-mod refusals;
 mod library_port;
-mod window;
-mod undo;
 mod new_device;
+mod pack_reading;
+mod refusals;
 mod same_file;
+mod small_pieces;
+mod undo;
+mod window;
 
 #[path = "../xi_fix_x2_tests.rs"]
 mod xi_fix_x2_tests;

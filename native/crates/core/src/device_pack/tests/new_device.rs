@@ -270,7 +270,8 @@ fn peek_says_which_device_the_file_goes_onto_at_first() {
 fn xml_errors_are_worded_as_elementtree_words_them() {
     // `_needs` raises ElementTree's ParseError for a wire action that is not XML, and the
     // window says "This file can't be read (<that text>)."
-    let cases: Vec<Value> = serde_json::from_str(include_str!("../testdata/xml_errors.json")).unwrap();
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../testdata/xml_errors.json")).unwrap();
     for case in cases {
         let text = case["text"].as_str().unwrap();
         let got = xml_error::parse_error_text(text);

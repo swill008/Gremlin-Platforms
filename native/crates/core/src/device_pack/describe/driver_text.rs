@@ -21,7 +21,7 @@ pub fn needs(action_xml: &[String]) -> Result<(BTreeSet<i64>, bool), String> {
     let mut xbox = false;
     for block in action_xml {
         parse_element(block).map_err(|e| {
-            super::xml_error::parse_error_text(block).unwrap_or_else(|| e.to_string())
+            crate::device_pack::xml_error::parse_error_text(block).unwrap_or_else(|| e.to_string())
         })?;
         for named in crate::pack_refs::refs_of(block) {
             match named {

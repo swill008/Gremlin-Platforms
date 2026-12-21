@@ -1,7 +1,7 @@
 use super::*;
+use crate::profile_model::LoadContext;
 use std::fs;
 use std::sync::Mutex;
-use crate::profile_model::LoadContext;
 
 /// What a module file changed on disk, as the Device Mapping Editor would save it.
 fn touch(path: &Path) {
