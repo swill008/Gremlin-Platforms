@@ -426,7 +426,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>Spines show only while you edit. The lines stay on the live map.</li>"
-            + "<li>The menu bar's <b>Leader</b> menu holds the spine commands, the leader end commands and <b>Delete Leader</b>. <b>Convert Spine</b> and <b>Delete Spine</b> are grey there until you select a spine.</li>"
+            + "<li>The menu bar's <b>Leader</b> menu holds the spine commands, the leader end commands and <b>Delete Leader</b>. <b>Convert Spine</b> and <b>Delete Spine</b> are grey there until you select a spine. <b>Delete Spine</b> from the menu bar deletes the spine you right-clicked.</li>"
             + "<li><b>Ctrl+Z</b> undoes a move or a bend. See <a href=\"topic:device-mapping-editor-edit\">Edit and save a device map</a>.</li>"
             + "<li>In the Layers panel, open a chip's row to hide or lock its hotspot or one leader on its own.</li>"
             + "</ul>",
@@ -921,7 +921,7 @@ function topics() {
             + "</ul>"
             + "<h4>The preview</h4>"
             + "<ul>"
-            + "<li>The preview follows the print area as you move or resize it on the map.</li>"
+            + "<li>The preview follows the print area as you move or resize it on the map, and keeps the page's shape.</li>"
             + "<li>Drag in the preview to move the print area.</li>"
             + "<li>Scroll in the preview to zoom. Zooming in shrinks the print area, and zooming out grows it.</li>"
             + "</ul>"
