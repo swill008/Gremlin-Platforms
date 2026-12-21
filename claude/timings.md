@@ -3175,3 +3175,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | FIX-ORDER: 7 of 8 order-dependent window tests fixed (test files only; Sonnet), 1 not reproduced | agent fix | rough guess 25-30 min | 34 min | 11:58–12:32 |
 | 2026-12-21 | Lead: Elite empty-area text (3 b): spec, QML, Help, new test (fails on old), 28 tests, installer rebuilt | lead fix + installer | 3-8 min + ~2 min | ~6 min | 12:24–12:30 |
 | 2026-12-21 | Lead: Elite Hardware row anchors fix, merge FIX-ORDER, redeploy, unit tests 1315 passed, lint | lead fix + quick tests | - | ~4 min | 12:32–12:36 |
+| 2026-12-21 | Random-order window run (seed 244066): 442 passed, 3 failed (order-dependent tests) | window suite | ~11 min | 11 min | 12:33–12:44 |
+| 2026-12-21 | Lead: 2 Elite test order fixes + axis helper save; 4-seed check; behaviour 214 passed | lead fix + targeted tests | - | ~6 min | 12:44–12:50 |
+| 2026-12-21 | FIX-ORDER2: axis editor tests (Device Pack left the stick claiming buttons only) (Sonnet) | agent fix | ~20 min | 2 min | 12:48–12:50 |
+| 2026-12-21 | Random-order window run (seed 7): 444 passed, 1 failed (Elite banner) | window suite | ~11 min | 11 min | 12:50–13:01 |
+| 2026-12-21 | FIX-ORDER3: Elite banner test timing race (Sonnet) | agent fix | ~20 min | 7 min | 13:01–13:08 |
+| 2026-12-21 | Random-order window run (seed 11): 444 passed, 1 failed (Output Module Setup after a 3-min Elite test) | window suite | ~11 min | 11 min | 13:01–13:12 |
