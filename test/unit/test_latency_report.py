@@ -38,6 +38,7 @@ SYSTEM = """\
 2026-11-19 11:30:00    WARNING Not responding for 6 s. Where every thread is:
 """
 
+
 def test_sessions_split_and_aggregate() -> None:
     ses = lr.parse_trace(TRACE.splitlines())
     assert len(ses) == 2
