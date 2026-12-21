@@ -76,7 +76,14 @@ QtObject {
             return true
         }
         if (kind === "saved") {
-            // Saved only: nothing to show or reload.
+            // The two boxes show what the plugin saved. A settings read asked before this save
+            // (Use This Folder asks one) answers first with the old value; this answer, last in
+            // the plugin's queue, puts the box back to what was kept.
+            var s = _settings
+            if (r.watch !== undefined) s.watch = r.watch
+            if (r.allowWriteBindingsFolder !== undefined)
+                s.allowWriteBindingsFolder = r.allowWriteBindingsFolder
+            _settings = s
             return true
         }
         if (kind === "tick") {
