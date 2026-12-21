@@ -119,15 +119,22 @@ def act(ui: Ui, action: str, **args: Any) -> Any:  # noqa: ANN401
     return ui.act(TITLE, action, **args)
 
 
-def type_into(ui: Ui, name: str, text: str, enter: bool = True) -> None:
-    """Clicks the box, replaces its text and (by default) presses Enter,
-    which saves a typed wait (the box also saves when it is left)."""
+def type_keys(ui: Ui, name: str, text: str) -> None:
+    """Types into a number box key by key and presses Enter (a real click,
+    keys: the box's own typing, which window.type does not reach, is tested)."""
     wtools.click(ui, TITLE, name)  # real click: focuses the box to type in
     wtools.key(ui, TITLE, "ctrl+a", item=name)
     if text:
         wtools.key(ui, TITLE, " ".join(text), item=name)
     else:
         wtools.key(ui, TITLE, "Delete", item=name)
+    wtools.key(ui, TITLE, "Return", item=name)
+
+
+def type_into(ui: Ui, name: str, text: str, enter: bool = True) -> None:
+    """Clicks the box, replaces its text and (by default) presses Enter,
+    which saves a typed wait (the box also saves when it is left)."""
+    ui.type(TITLE, name, text)
     if enter:
         wtools.key(ui, TITLE, "Return", item=name)
 

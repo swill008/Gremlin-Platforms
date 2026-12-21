@@ -183,8 +183,8 @@ def test_window_controller_hold_rows(ui: Ui) -> None:
     ) == ("5", "5")
     assert ss.get(items, "ssmControllerMovement")["enabled"]
     assert ss.get(items, "ssmControllerHold")["enabled"]
-    ss.type_into(ui, "ssmControllerMovement", "12")
-    ss.type_into(ui, "ssmControllerHold", "60")
+    ss.type_keys(ui, "ssmControllerMovement", "12")
+    ss.type_keys(ui, "ssmControllerHold", "60")
     items = ss.reopen(ui)
     assert (
         ss.text_of(items, "ssmControllerMovement"),
@@ -202,13 +202,13 @@ def test_window_controller_hold_rows(ui: Ui) -> None:
 def test_controller_hold_boxes_clamp_to_their_ranges(ui: Ui) -> None:
     """S7b: Movement needed 1-50 %, Hold for 1-60 min."""
     ss.open_window(ui)
-    ss.type_into(ui, "ssmControllerMovement", "80")
-    ss.type_into(ui, "ssmControllerHold", "99")
+    ss.type_keys(ui, "ssmControllerMovement", "80")
+    ss.type_keys(ui, "ssmControllerHold", "99")
     items = ss.reopen(ui)
     assert ss.text_of(items, "ssmControllerMovement") == "50"
     assert ss.text_of(items, "ssmControllerHold") == "60"
-    ss.type_into(ui, "ssmControllerMovement", "0")
-    ss.type_into(ui, "ssmControllerHold", "0")
+    ss.type_keys(ui, "ssmControllerMovement", "0")
+    ss.type_keys(ui, "ssmControllerHold", "0")
     items = ss.reopen(ui)
     assert ss.text_of(items, "ssmControllerMovement") == "1"
     assert ss.text_of(items, "ssmControllerHold") == "1"
@@ -316,7 +316,7 @@ def test_window_test_now_button_and_countdown(ui: Ui) -> None:
 def test_window_wait_for_devices_box(ui: Ui) -> None:
     items = ss.open_window(ui)
     assert ss.text_of(items, "ssmDevicesWait") == "10 s"
-    ss.type_into(ui, "ssmDevicesWait", "25")
+    ss.type_keys(ui, "ssmDevicesWait", "25")
     assert ss.text_of(ss.rows(ui), "ssmDevicesWait") == "25 s"
     items = ss.reopen(ui)
     assert ss.text_of(items, "ssmDevicesWait") == "25 s"

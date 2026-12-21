@@ -85,8 +85,9 @@ def _open_copy(ui: Ui) -> list[Item]:
         for i in items
         if i["text"] == "Test Stick" and str(i["name"]).startswith("libraryRowName")
     )
-    # real click: selecting a list row has no action
-    wtools.click_when_still(ui, LIBRARY, str(row["name"]))
+    ui.act(
+        LIBRARY, "library.select", row=str(row["name"]).removeprefix("libraryRowName_")
+    )
     wtools.wait(
         ui,
         LIBRARY,
@@ -222,8 +223,7 @@ def test_undo_of_a_discarded_swap_changes_no_file(program: Program, ui: Ui) -> N
     ui.wait(
         main, lambda r: any(i["text"] == "Discard" for i in r), "the question to save"
     )
-    # real click: the question to save has no action id
-    ui.press(main, "Discard")
+    ui.act(main, "message.discard")
     deadline = time.monotonic() + WAIT_S
     while program.call("state").get("unsaved"):
         assert time.monotonic() < deadline, "the swap was not discarded"

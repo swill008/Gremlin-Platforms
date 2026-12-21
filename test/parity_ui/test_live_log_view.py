@@ -92,27 +92,16 @@ def _box(items: list[Item], which: int) -> Item:
 
 
 def _choose(ui: Ui, which: int, entry: str) -> None:
-    """Opens the Log or Show box and picks `entry`."""
-    items = wtools.read(ui, TITLE)
-    # real click: the Log and Show boxes have no action
-    wtools.click(ui, TITLE, wtools.centre(_box(items, which)))
-    menu = wtools.wait(
-        ui,
+    """Picks `entry` in the Log or Show box (the action of the box)."""
+    ui.act(
         TITLE,
-        lambda i: any(r.get("popup") and r["text"] == entry for r in i),
-        f"the entry '{entry}'",
+        "liveLog.debug.file" if which == LOG_BOX else "liveLog.debug.level",
+        value=entry,
     )
-    row = next(
-        r
-        for r in menu
-        if r.get("popup") and r["text"] == entry and r["kind"] == "button"
-    )
-    # real click: the menu entry has no action
-    wtools.click(ui, TITLE, wtools.centre(row))
     wtools.wait(
         ui,
         TITLE,
-        lambda i: not any(r.get("popup") for r in i),
+        lambda i: _box(i, which)["text"] == entry,
         f"'{entry}' chosen",
     )
 

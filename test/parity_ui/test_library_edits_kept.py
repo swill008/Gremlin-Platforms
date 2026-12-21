@@ -71,9 +71,7 @@ def edited_shown(pc: PC, dev: str, what: str) -> None:
     """The device's rows opened, until a row says 'edited since saved'."""
     keys = [s["key"] for s in rec_of(pc)["setups"]]
     if not any(lh.has(pc.ui, f"libraryRowName_{k}") for k in keys):
-        wtools.click(
-            pc.ui, LIBRARY, f"libraryCaret_{dev}"
-        )  # real click: no action opens one device
+        pc.ui.act(LIBRARY, "library.toggle", row=dev)
     lh.wait_shown(pc.ui, lh.EDITED, what)
 
 
@@ -277,7 +275,7 @@ def test_7_make_active_page_open_while_the_stick_is_edited(
     assert not lh.has(ui, "libraryEdits_new")
     reload(pc, (41, 42))
     lh.wait_has(ui, "libraryEdits_new", "the edits question after the edit")
-    wtools.click(ui, LIBRARY, "libraryEdits_new")  # real click: a choice with no action
+    ui.act(LIBRARY, "library.page.edits", value="new")
     ui.act(LIBRARY, "library.page.accept")
     lh.wait_page_closed(ui, "active", 30.0)
     wait_until("One's bindings", lambda: buttons_now(pc) == BASE, 30.0)
@@ -312,7 +310,7 @@ def test_8_the_bindings_tab_keeps_its_place_after_a_refresh(
     reload(pc, many)
     lh.save_configuration(ui, "Many")
     lh.select_setup(ui, dev, lh.key_named(rec_of(pc), "Many"))
-    wtools.click(ui, LIBRARY, "libraryTab_bindings")  # real click: a tab, no action
+    ui.act(LIBRARY, "library.tab.bindings")
     lh.wait_has(ui, "libraryBindingsList")
     top = list_texts(pc)
     lst = wtools.first(lh.read(ui), "libraryBindingsList")

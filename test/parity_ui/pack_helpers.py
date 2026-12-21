@@ -389,17 +389,9 @@ def export_combo(items: list[Item]) -> list[int]:
     raise AssertionError(f"No device box on the Export tab: {texts(items)}")
 
 
-def choose(ui: Ui, combo: str | list[int], label: str) -> None:
-    """Picks `label` in a combo box's list."""
-    shown = open_list(ui, combo)
-    row = next((r for r in shown if r["text"] == label), None)
-    assert row, (label, texts(shown))
-    # real click: a list row of the combo box has no action
-    wt.click(ui, TITLE, centre(row))
-    deadline = time.monotonic() + WAIT_S
-    while popup_rows(rows(ui)):
-        assert time.monotonic() < deadline, "the list stayed open"
-        time.sleep(POLL_S)
+def choose(ui: Ui, label: str) -> None:
+    """Picks `label` in the Export tab's device box (its action)."""
+    ui.act(TITLE, "devicePack.export.device", value=label)
 
 
 def labels(ui: Ui, combo: str | list[int]) -> list[str]:
@@ -422,7 +414,7 @@ def open_window(ui: Ui) -> list[Item]:
 
 def choose_device(ui: Ui, label: str) -> list[Item]:
     """On the Export tab: picks the device and waits until its modes show."""
-    choose(ui, export_combo(rows(ui)), label)
+    choose(ui, label)
     return wait_rows(
         ui,
         lambda r: any(i["name"].startswith("exportMode:") for i in r),
@@ -479,8 +471,7 @@ def export_to(
     if note:
         ui.type(TITLE, "packNote", note)
     for mode in untick:
-        # real click: a mode tick has no action
-        ui.press(TITLE, f"exportMode:{mode}")
+        ui.act(TITLE, "devicePack.export.mode", row=mode, checked=False)
     path.parent.mkdir(exist_ok=True)
     program.call("test.answer_dialog", path=str(path))
     ui.act(TITLE, "devicePack.export")
@@ -541,8 +532,7 @@ def untick(ui: Ui, title: str) -> None:
             break
         check = now
     assert check["checked"], title
-    # real click: an import tick has no action
-    wt.click(ui, TITLE, centre(check))
+    ui.act(TITLE, "devicePack.import.section", row=title, checked=False)
     deadline = time.monotonic() + WAIT_S
     while section_tick(rows(ui), title)["checked"]:
         assert time.monotonic() < deadline, f"{title} stayed ticked"

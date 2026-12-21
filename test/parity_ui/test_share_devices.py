@@ -1069,8 +1069,7 @@ def test_4_library_copy_to_b_sends_missing_vjoy_to_vjoy_1_and_undo_redo(
     )
     assert create is not None, shown
     if not create["checked"]:
-        # real click: no action for the page's tick box
-        wtools.click(ui, LIBRARY, wtools.centre(create))
+        ui.act(LIBRARY, "library.page.create", checked=True)
     ui.act(LIBRARY, "library.page.accept")
     wait_says(pc, "Copied.", "the copy's message")
     # The setup is B's: bindings, modes, a Logical Device input, the sound.

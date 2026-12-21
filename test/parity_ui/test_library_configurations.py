@@ -32,7 +32,6 @@ import pytest
 from . import card_helpers as ch
 from . import library_helpers as lh
 from . import pack_helpers as ph
-from . import window_tools as wt
 from . import wtools
 from .harness import Ui, idle, next_second
 from .library_helpers import LIBRARY, wait_until
@@ -242,8 +241,7 @@ def test_the_three_edits_choices_each_do_what_they_say(
         lh.wait_has(ui, f"libraryEdits_{name}", f"the '{name}' choice")
     page = lh.shown(ui)
     assert "Two" in page, page
-    # real click: the page's radio choice has no action
-    wtools.click(ui, LIBRARY, f"libraryEdits_{choice}")
+    ui.act(LIBRARY, "library.page.edits", value=choice)
     lh.press_button(ui, "main")
     lh.wait_page_closed(ui, "active", 30.0)
     wait_until("One's bindings", lambda: buttons_now(pc) == [3, 40], 30.0)
@@ -559,9 +557,7 @@ def test_the_bindings_tab_lists_what_the_configuration_binds(
     lh.wait_has(ui, "libraryBindingsFind")
     lh.wait_has(ui, "libraryBindingsMode")
     lh.wait_shown(ui, "Map to vJoy", "the action of the bound inputs")
-    # real click: puts the keyboard focus in the find box (typing is tested)
-    wtools.click(ui, LIBRARY, "libraryBindingsFind")
-    wt.typed(ui, LIBRARY, "zzzznosuchinput")
+    ui.act(LIBRARY, "library.bindings.find", text="zzzznosuchinput")
     lh.wait_not_shown(ui, "Map to vJoy", "the find box to filter")
 
 
@@ -617,8 +613,7 @@ def test_the_compare_tab_shows_the_differences_from_the_active_one(
     )
     assert "Bindings" in lh.shown(ui)
     few = len(lh.read(ui))
-    # real click: the checkbox has no action
-    wtools.click(ui, LIBRARY, "libraryOnlyDifferent")
+    ui.act(LIBRARY, "library.compare.onlyDifferent", checked=False)
     wtools.wait(
         ui,
         LIBRARY,
@@ -675,8 +670,7 @@ def test_pages_go_back_with_back_and_esc_and_ask_when_something_was_typed(
     ui = pc.ui
     lh.press_button(ui, "save")
     lh.wait_page(ui, "save")
-    # real click: the Back button itself is what is tested
-    ui.press(LIBRARY, "libraryPageBack")
+    ui.act(LIBRARY, "library.page.back")
     lh.wait_page_closed(ui, "save")
     lh.press_button(ui, "save")
     lh.wait_page(ui, "save")
@@ -686,8 +680,7 @@ def test_pages_go_back_with_back_and_esc_and_ask_when_something_was_typed(
     lh.press_button(ui, "save")
     lh.wait_page(ui, "save")
     ui.type(LIBRARY, "libraryPageName", "Typed")
-    # real click: the Back button itself is what is tested
-    ui.press(LIBRARY, "libraryPageBack")
+    ui.act(LIBRARY, "library.page.back")
     items = wtools.wait(
         ui,
         LIBRARY,
@@ -696,8 +689,8 @@ def test_pages_go_back_with_back_and_esc_and_ask_when_something_was_typed(
     )
     assert lh.has(ui, "libraryPage_save"), "the page waits for the answer"
     answer = next(str(i["text"]) for i in items if str(i["text"]) in LEAVE_ASKS)
-    # real click: the question's own button is what is tested
-    ui.press(LIBRARY, answer)
+    assert answer == "Leave Page", answer
+    ui.act(LIBRARY, "message.yes")
     lh.wait_page_closed(ui, "save")
     for rec in lh.records(pc.p):
         assert not lh.own_setups(rec), "the typed page was left: nothing stored"

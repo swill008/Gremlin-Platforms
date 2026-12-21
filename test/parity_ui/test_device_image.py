@@ -360,8 +360,7 @@ def test_module_setup_discard_leaves_the_folder_as_it_was(
         "the question",
     )  # fmt: skip
     assert any(i["text"] == "Discard" for i in asked)
-    # real click: Discard is a button of the question box
-    ui.press(SETUP, "Discard")
+    ui.act(SETUP, "message.discard")
     until("Module Setup closed", lambda: SETUP not in ui.titles())
     assert stick.snapshot() == before
     assert stick.ref() == "" and stick.files() == []

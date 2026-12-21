@@ -514,7 +514,7 @@ def test_a_damaged_device_stays_listed_and_says_why(
         assert first_ok in texts(shown), (first_ok, texts(shown))
         assert ph.message(ui)["text"] == ""
         # Picking it says why and takes Export away.
-        ph.choose(ui, ph.export_combo(ph.rows(ui)), "Alpha Stick (file damaged)")
+        ph.choose(ui, "Alpha Stick (file damaged)")
         shown_message = ph.wait_message(
             ui, "the damage", lambda m: "damaged" in m["text"]
         )
@@ -523,7 +523,7 @@ def test_a_damaged_device_stays_listed_and_says_why(
         button = named(ph.rows(ui), "packExportButton")
         assert button is None or not button["enabled"]
         # Back to a device with a file.
-        ph.choose(ui, ph.export_combo(ph.rows(ui)), STICK)
+        ph.choose(ui, STICK)
         items = ph.wait_rows(
             ui,
             lambda r: any(i["name"].startswith("exportMode:") for i in r),
@@ -596,7 +596,7 @@ def test_the_window_has_no_layout_loop_with_a_long_name_and_a_photo(
         base.write_text(json.dumps(doc), encoding="utf-8")
         start = program.log_path.stat().st_size
         ph.open_window(ui)
-        ph.choose(ui, ph.export_combo(ph.rows(ui)), name)
+        ph.choose(ui, name)
         ph.wait_rows(
             ui,
             lambda r: any(i["text"].startswith("File size") for i in r),
