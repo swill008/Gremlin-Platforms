@@ -44,6 +44,10 @@ _EXEMPT = {
         "intermediate snapshot inside batch act/menusep (to-do 216/S51, menu "
         "separators); its final commit a93fff75e carries Spec: 15-plugins S51"
     ),
+    "73aaee04121e5fe7b50264b0e3efc70db6183979": (
+        "records commit whose only code change is a use-line reorder by cargo fmt "
+        "in os_win osc_net/tests.rs (no behaviour change)"
+    ),
 }
 
 

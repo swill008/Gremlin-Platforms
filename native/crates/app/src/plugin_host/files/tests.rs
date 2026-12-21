@@ -617,7 +617,14 @@ fn the_plugins_window_lists_the_typed_folder_only_while_allowed() {
         let settings = json!({"bindingsFolder": typed.display().to_string(), "allowWrite": allow});
         std::fs::write(data.join("settings.json"), settings.to_string()).unwrap();
     };
-    let shown = |rig: &Rig| rig.host.rows().into_iter().find(|r| r.id == ID).unwrap().writes;
+    let shown = |rig: &Rig| {
+        rig.host
+            .rows()
+            .into_iter()
+            .find(|r| r.id == ID)
+            .unwrap()
+            .writes
+    };
 
     write_settings(false);
     assert_eq!(shown(&rig), "The game's own folder");

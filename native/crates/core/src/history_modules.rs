@@ -205,7 +205,6 @@ pub fn changed_keys(
         .collect()
 }
 
-
 /// `" ".join(text.split())`: Python's whitespace.
 fn squeezed(text: &str) -> String {
     text.split(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))

@@ -1440,7 +1440,6 @@ fn json_type_text(v: &Json) -> &'static str {
     Value::Json(v.clone()).python_type_text()
 }
 
-
 /// One saved setting as held in memory (Python `_parse_entry`); an error means the setting
 /// can't be read and falls back to its default.
 fn parse_entry(entry: &Json) -> std::result::Result<Entry, String> {

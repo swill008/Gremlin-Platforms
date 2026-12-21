@@ -318,8 +318,14 @@ fn allow_list_entry_with_an_ipv6_zone_matches_the_sender() {
     let a = list(&["fe80::1%eth0"]);
     assert!(a.allows(ip("fe80::1")));
     assert!(!a.allows(ip("fe80::2")));
-    assert!(!list(&["fe80::1%"]).allows(ip("fe80::1")), "empty zone is bad");
-    assert!(!list(&["10.0.0.1%eth0"]).allows(ip("10.0.0.1")), "IPv4 has no zone");
+    assert!(
+        !list(&["fe80::1%"]).allows(ip("fe80::1")),
+        "empty zone is bad"
+    );
+    assert!(
+        !list(&["10.0.0.1%eth0"]).allows(ip("10.0.0.1")),
+        "IPv4 has no zone"
+    );
 }
 
 #[test]

@@ -3019,3 +3019,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | FU-PACK: q34 a saved answers, q43 a linkSize + test (Sonnet) | agent fix | ~15 min | ~1.5 min | 06:47-06:48 |
 | 2026-12-21 | FU-SMALL: q41 note, q42 typed folder + test, q44/45 sentence + Help (Sonnet) | agent fix | ~15 min | ~1.5 min | 06:47-06:49 |
 | 2026-12-21 | Lead: compile check after 7 merges (fmt + 3 clippy), 1 error fixed (OSC id in a test) | lead compile check | ~5-10 min | 4 min | 06:45-06:49 |
+| 2026-12-21 | TAG-RETAG: 239 statements retagged to real tests, page 10 tags fixed, checker reads QML tests (Sonnet) | agent docs | ~15 min | ~2 min | 06:47-06:49 |
+| 2026-12-21 | GF-UNDO: one Undo Import owner (core import_undo.rs), q35-39, 7 new tests; not compiled (4f9641950) (Opus) | agent feature (shared owner) | no data; not quoted | 13 min build + 3 min design | 06:26-06:29, 06:38-06:51 |
+| 2026-12-21 | Lead: 5 merges, tag-retag line-by-line merge (script), S59b tag, G55/G56 order | lead merge | no data | ~4 min | 06:49-06:50 |
