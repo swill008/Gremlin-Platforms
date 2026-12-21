@@ -945,7 +945,7 @@
    },
    "result": [
     false,
-    "It couldn't be restored: the saved value 'x' isn't a whole number"
+    "It couldn't be restored: the saved value 'x' of 'Days to keep changes' isn't a whole number."
    ],
    "before": {
     "global/ui/ui-scale": "float:1.0",
@@ -969,7 +969,7 @@
    },
    "result": [
     false,
-    "It couldn't be restored: the saved value 'maybe' isn't Yes or No"
+    "It couldn't be restored: the saved value 'maybe' of 'Flag' isn't yes or no."
    ],
    "before": {
     "global/ui/ui-scale": "float:1.0",
@@ -993,7 +993,7 @@
    },
    "result": [
     false,
-    "It couldn't be restored: the saved value 'abc' isn't a number"
+    "It couldn't be restored: the saved value 'abc' of 'UI scale' isn't a decimal number."
    ],
    "before": {
     "global/ui/ui-scale": "float:1.0",
@@ -1017,7 +1017,7 @@
    },
    "result": [
     false,
-    "It couldn't be restored: not enough values to unpack (expected 3, got 2)"
+    "It couldn't be restored: the saved setting name 'global/ui' isn't in the form section/group/name."
    ],
    "before": {
     "global/ui/ui-scale": "float:1.0",
