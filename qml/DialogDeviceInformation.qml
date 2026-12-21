@@ -9,11 +9,22 @@ import QtQuick.Window
 
 import Gremlin.Backend
 import Gremlin.Device
+import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 
 ApplicationWindow {
     id: _info
+
+    // Listed in the action list with no actions of its own (13 S119): `action.list`
+    // answers an empty list once it is open.
+    property string _actions: ""
+    function _closeActions() {
+        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
+    }
+    onClosing: _closeActions()
+    Component.onDestruction: _closeActions()
+    Component.onCompleted: _actions = Commands.openWindow(_info, "deviceInformation")
 
     // Opens at the size it was left at (capped to the screen).
     ToolWindowMemory {
