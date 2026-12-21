@@ -1345,7 +1345,13 @@ fn a_not_written_file_is_said_in_plain_words() {
         Some(Path::new("C:/m/Logical/module.json")),
         &StepFailure::from_error(&error),
     );
-    assert!(said.starts_with("the Logical Device's file (module.json): "), "{said}");
+    assert!(
+        said.starts_with("the Logical Device's file (module.json): "),
+        "{said}"
+    );
     assert!(!said.contains("Couldn't write"), "{said}");
-    assert!(!said.contains("WinError") && !said.contains("Errno"), "{said}");
+    assert!(
+        !said.contains("WinError") && !said.contains("Errno"),
+        "{said}"
+    );
 }

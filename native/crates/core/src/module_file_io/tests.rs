@@ -584,7 +584,10 @@ fn busy_is_decided_by_the_error_not_by_the_words() {
     assert!(!state.reason.is_empty() && !state.busy, "{state:?}");
     fs::write(&bad, [0xffu8, 0xfe]).unwrap();
     let state = damage_state(&bad);
-    assert!(state.reason.starts_with("it can't be read") && !state.busy, "{state:?}");
+    assert!(
+        state.reason.starts_with("it can't be read") && !state.busy,
+        "{state:?}"
+    );
 }
 
 /// A file another program holds open without sharing is busy, not damaged (Windows: sharing

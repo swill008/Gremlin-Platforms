@@ -804,14 +804,20 @@ fn bind_errors_read_as_python_oserror_text() {
         detail.starts_with(gremlin_core::os_errors::plain_reason(&error).as_ref()),
         "{detail}"
     );
-    assert!(!detail.contains("WinError") && !detail.contains("Errno"), "{detail}");
+    assert!(
+        !detail.contains("WinError") && !detail.contains("Errno"),
+        "{detail}"
+    );
     let error = UdpSocket::bind("192.0.2.1:0").expect_err("not this PC's address");
     let detail = bind_error_detail(0, &error);
     assert!(
         detail.starts_with(gremlin_core::os_errors::plain_reason(&error).as_ref()),
         "{detail}"
     );
-    assert!(!detail.contains("WinError") && !detail.contains("Errno"), "{detail}");
+    assert!(
+        !detail.contains("WinError") && !detail.contains("Errno"),
+        "{detail}"
+    );
     assert_eq!(
         bind_error_reason("192.0.2.1", 0, &error),
         "192.0.2.1 isn't an address of this PC"
@@ -852,7 +858,10 @@ fn a_failed_send_reads_as_python_oserror_text() {
         .find(|l| l.2.starts_with("send error"))
         .expect("a send error line");
     let reason = gremlin_core::os_errors::plain_reason(&io::Error::from_raw_os_error(10040));
-    assert_eq!(failed.2, format!("send error Sink 127.0.0.1:{port}: {reason}"));
+    assert_eq!(
+        failed.2,
+        format!("send error Sink 127.0.0.1:{port}: {reason}")
+    );
     assert!(!failed.2.contains("WinError") && !failed.2.contains("Errno"));
     assert!(failed.3, "a warning line");
 }

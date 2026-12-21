@@ -1442,11 +1442,7 @@ fn wrong_type_text_is_pythons() {
             "bool",
             "The setting needs a number but got a yes/no value.",
         ),
-        (
-            "Float",
-            "str",
-            "The setting needs a number but got text.",
-        ),
+        ("Float", "str", "The setting needs a number but got text."),
         (
             "Float",
             "list",
@@ -1552,21 +1548,13 @@ fn wrong_type_text_is_pythons() {
             "dict",
             "The setting needs text but got a table of values.",
         ),
-        (
-            "String",
-            "none",
-            "The setting needs text but got nothing.",
-        ),
+        ("String", "none", "The setting needs text but got nothing."),
         (
             "String",
             "bigint",
             "The setting needs text but got a whole number.",
         ),
-        (
-            "String",
-            "nan",
-            "The setting needs text but got a number.",
-        ),
+        ("String", "nan", "The setting needs text but got a number."),
         (
             "String",
             "path",

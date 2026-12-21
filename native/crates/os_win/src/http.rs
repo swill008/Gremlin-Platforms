@@ -397,7 +397,10 @@ impl HttpClient {
         let request = Request::parse(full_url)?;
         // A name with a user part is looked up as it stands and is not found.
         if request.hostname.contains('@') {
-            return Err(NetError::Url(socket_reason(11003, "[Errno 11003] getaddrinfo failed")));
+            return Err(NetError::Url(socket_reason(
+                11003,
+                "[Errno 11003] getaddrinfo failed",
+            )));
         }
         // Real network only for the real program; tests reach this PC's loopback at most.
         let loopback = matches!(request.hostname.as_str(), "127.0.0.1" | "localhost" | "::1");

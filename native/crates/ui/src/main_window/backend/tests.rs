@@ -1015,7 +1015,10 @@ fn a_refused_profile_save_says_it_in_plain_words() {
     for word in ["WinError", "Errno", "Permission denied", "Access is denied"] {
         assert!(!said.contains(word), "{said}");
     }
-    assert!(host.log.iter().any(|l| l.contains("[WinError 5] Access is denied")));
+    assert!(host
+        .log
+        .iter()
+        .any(|l| l.contains("[WinError 5] Access is denied")));
 }
 
 /// A file that reads: only then Stop, then Run.

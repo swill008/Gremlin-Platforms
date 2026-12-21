@@ -897,8 +897,7 @@ impl Var {
                     read(&name, entry, "is-extended", &[Prop::Bool])?,
                     Parsed::Bool(true)
                 );
-                let code = u32::try_from(scan)
-                    .map_err(|_| "The saved key number is negative.")?;
+                let code = u32::try_from(scan).map_err(|_| "The saved key number is negative.")?;
                 *key = Some(
                     ctx.keys
                         .key_from_code(code, extended)

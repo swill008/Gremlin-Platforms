@@ -165,14 +165,8 @@ fn load_skips_unreadable_rows_with_pythons_reasons() {
     assert_eq!(ld.by_label("it's"), Some((H, 4)));
     let tail = " It is kept in the file as it is.";
     let expected = [
-        (
-            "3",
-            "the control number isn't a whole number from 1",
-        ),
-        (
-            "4",
-            "the control number isn't a whole number from 1",
-        ),
+        ("3", "the control number isn't a whole number from 1"),
+        ("4", "the control number isn't a whole number from 1"),
         ("5", "no control number"),
         ("6", "unknown control type"),
         ("7", "'Invalid type in lookup'"),

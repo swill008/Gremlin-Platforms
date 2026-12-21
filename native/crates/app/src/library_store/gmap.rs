@@ -227,6 +227,9 @@ mod tests {
                 gremlin_core::os_errors::plain_reason(&error)
             )
         );
-        assert!(!said.contains("Permission denied") && !said.contains("Errno"), "{said}");
+        assert!(
+            !said.contains("Permission denied") && !said.contains("Errno"),
+            "{said}"
+        );
     }
 }

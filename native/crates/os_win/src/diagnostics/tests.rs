@@ -987,7 +987,10 @@ fn every_text_of_the_zip_is_scrubbed_of_folders_and_the_name() {
         text("window-state.txt"),
         r"file <user folder>\Documents\a.txt in C:\Program Files\X"
     );
-    assert_eq!(text("recent-window-events.txt"), r"<Device Library folder>\b.json");
+    assert_eq!(
+        text("recent-window-events.txt"),
+        r"<Device Library folder>\b.json"
+    );
     assert_eq!(text("state.txt"), r"<data folder>\c");
     assert!(text("versions.json").contains(r"<user folder>\\v"));
     assert!(!all.iter().any(|(_, t)| t.contains("Zed")), "{all:?}");

@@ -185,10 +185,7 @@ pub fn bind_error_reason(host: &str, port: u16, error: &io::Error) -> String {
     } else if code == Some(ACCESS) {
         format!("Windows refused port {port}")
     } else {
-        plain_reason(error)
-            .trim()
-            .trim_end_matches('.')
-            .to_owned()
+        plain_reason(error).trim().trim_end_matches('.').to_owned()
     }
 }
 

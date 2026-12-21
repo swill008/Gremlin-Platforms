@@ -86,7 +86,13 @@ mod tests {
         for e in &all {
             let text = e.to_string();
             assert!(text.ends_with(": a"), "{text}");
-            for old in ["not XML", "profile data", "bad number", "missing number", "file missing"] {
+            for old in [
+                "not XML",
+                "profile data",
+                "bad number",
+                "missing number",
+                "file missing",
+            ] {
                 assert!(!text.contains(old), "{text}");
             }
         }

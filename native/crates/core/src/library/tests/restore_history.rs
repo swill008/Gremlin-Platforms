@@ -168,7 +168,13 @@ fn a_file_that_cant_be_put_back_says_why_in_plain_words() {
     let kept = KeptMap(HashMap::from([("k1".to_owned(), GMAP.to_vec())]));
     let (ok, text) = f.lib.restore_history(&entry, "before", &kept);
     let name = rel1.rsplit(['/', '\\']).next().unwrap();
-    assert!(!ok && text.starts_with(&format!("{name} couldn't be put back: ")), "{text}");
+    assert!(
+        !ok && text.starts_with(&format!("{name} couldn't be put back: ")),
+        "{text}"
+    );
     assert!(text.ends_with(&format!("({name}).")), "{text}");
-    assert!(!text.contains("WinError") && !text.contains("Errno"), "{text}");
+    assert!(
+        !text.contains("WinError") && !text.contains("Errno"),
+        "{text}"
+    );
 }

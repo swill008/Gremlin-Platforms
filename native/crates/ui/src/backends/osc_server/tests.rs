@@ -491,5 +491,8 @@ fn a_port_that_is_not_a_number_is_said_in_plain_words() {
     assert_eq!(announce_port("9000"), Ok(9000));
     let why = announce_port("x").unwrap_err();
     assert_eq!(why, "the port 'x' isn't a whole number");
-    assert!(!why.contains("invalid literal") && !why.contains("int()"), "{why}");
+    assert!(
+        !why.contains("invalid literal") && !why.contains("int()"),
+        "{why}"
+    );
 }

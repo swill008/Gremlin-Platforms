@@ -862,7 +862,10 @@ fn the_job_file_error_reads_in_plain_words() {
         "{text}"
     );
     assert!(text.ends_with(" (blocker). Try again."), "{text}");
-    assert!(!text.contains("WinError") && !text.contains("Errno"), "{text}");
+    assert!(
+        !text.contains("WinError") && !text.contains("Errno"),
+        "{text}"
+    );
 }
 
 // -- the file errors the Drivers window logs read as the old program's OSError (ERR-TEXT) -----------
