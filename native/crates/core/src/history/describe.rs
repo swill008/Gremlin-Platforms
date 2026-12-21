@@ -2,6 +2,7 @@
 
 //! `describe`: what the window shows for an entry (area, title, what Restore does).
 
+use super::filters::{plugin_files_restorable, plugin_files_text};
 use super::*;
 
 impl History {

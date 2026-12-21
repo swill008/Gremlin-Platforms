@@ -3,6 +3,8 @@
 //! The trace file and the saved settings: the folder, the size limit, the axis rate, Keep On,
 //! and the pending-line flush.
 
+use super::options::register_keep_on;
+use super::state::older_path;
 use super::*;
 
 impl Tracer {
