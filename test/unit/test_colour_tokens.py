@@ -18,7 +18,7 @@ _REMAINING = {
     # The shared list Appearance (05 S125): the Logical page's 11 moved
     # defaults plus the Live colour.
     "qml/ListAppearancePanel.qml": 12,
-    "qml/OutputModuleView.qml": 10,
+    "qml/OutputModuleView.qml": 5,
     # Overlays on the device photo and the colour picker's fixed palette.
     "qml/DialogDeviceMappingEditor.qml": 37,
     # Counted since .js files are scanned too; older than the scan.

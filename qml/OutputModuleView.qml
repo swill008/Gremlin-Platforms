@@ -395,7 +395,7 @@ Item {
         colorLiveSet = Helpers.userColour(v.colorLive, "#22C55E")
         colorMeterSet = Helpers.userColour(v.colorMeter, "#3B82F6")
         colorPressSet = Helpers.userColour(v.colorPress, "#22C55E")
-        colorScreen = v.colorScreen || "#00000000"
+        colorScreen = v.colorScreen || noColour
         screenImage = v.screenImage || ""
         applySections(v.sections)
     }
@@ -500,7 +500,7 @@ Item {
         colorLiveSet = ""
         colorMeterSet = ""
         colorPressSet = ""
-        colorScreen = "#00000000"
+        colorScreen = noColour
         screenImage = ""
         setAllSections(false)
         toastText = "Options were reset"
@@ -711,7 +711,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        visible: _root.colorScreen !== "#00000000"
+        visible: _root.colorScreen !== noColour
         color: _root.colorScreen
     }
     Image {
@@ -1078,10 +1078,10 @@ Item {
                                 Button {
                                     actionId: "outputView.appearance.color.choose"
                                     Layout.fillWidth: true
-                                    text: colorScreen === "#00000000" ? "None" : "Choose…"
+                                    text: colorScreen === noColour ? "None" : "Choose…"
                                     onClicked: _root.runAction("outputView.appearance.color.choose", {target: "screen"})
                                     background: Rectangle {
-                                        color: colorScreen === "#00000000" ? Style.bgRaised : colorScreen
+                                        color: colorScreen === noColour ? Style.bgRaised : colorScreen
                                         border.color: Style.line
                                         border.width: Style.dp(1)
                                         radius: Style.dp(3)
@@ -1096,7 +1096,7 @@ Item {
                                 Button {
                                     actionId: "outputView.appearance.color.reset"
                                     text: "Clear"
-                                    enabled: colorScreen !== "#00000000"
+                                    enabled: colorScreen !== noColour
                                     onClicked: _root.runAction("outputView.appearance.color.reset", {target: "screen"})
                                 }
                             }
