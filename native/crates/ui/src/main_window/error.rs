@@ -132,8 +132,13 @@ impl MainError {
 }
 
 impl fmt::Display for MainError {
+    /// `<what>: <detail>`; only the words for what happened when there is no detail.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}: {}", self.what(), self.detail())
+        if self.detail().is_empty() {
+            f.write_str(self.what())
+        } else {
+            write!(f, "{}: {}", self.what(), self.detail())
+        }
     }
 }
 
@@ -154,6 +159,12 @@ mod tests {
         }
         assert_eq!(MainError::call("x", "odd").code(), Some("failed"));
         assert_eq!(MainError::BadValue("x".into()).to_string(), "bad value: x");
+    }
+
+    /// Fails on the old code: an empty detail left a bare "internal: ".
+    #[test]
+    fn an_empty_detail_shows_only_what_happened() {
+        assert_eq!(MainError::Internal(String::new()).to_string(), "internal");
     }
 
     #[test]

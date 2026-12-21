@@ -7318,7 +7318,7 @@
     "emit:activityChanged",
     "Profile()",
     "from_xml:C:\\p\\b.xml",
-    "system.exception:Failed to load profile C:\\p\\b.xml: internal: ",
+    "system.exception:Failed to load profile C:\\p\\b.xml: internal",
     "assert_main:Backend.activate_gremlin",
     "input_thread.is_running",
     "input_thread.is_inline",

@@ -188,7 +188,7 @@ Installer (S173, batch 7, changed in batch 8; built 2026-11-16)
 - Not linked (S208, SHARE-DEVICES): Health owns no list of its own for it; `core/src/health.rs` reads the profile through `file_refs` (08 S136, `core/src/file_refs.rs`) and asks the Run Command and Load Profile actions which of them wait. The toolbar number counts only "Binding output not found".
 
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S212): the list of Save Diagnostics parts is declared once, in `diagnostics.rs` (`DiagPart`); the dialog, the sizes and the zip all read that list, and a guard test fails when a part has no label.
-- The main window's error (`MainError`, `native/crates/ui/src/main_window/error.rs`, 2026-12-21, question 13 a): what went wrong in the program's own words; the per-window errors are `OptionsError`, `LiveLogError`, `PageError` (this page), `ScriptsError` (04), `OptionError` (07), `PackError` (08), `NumberError` (09), `LibraryError` (10), `ScreenSaverError` (12).
+- The main window's error (`MainError`, `native/crates/ui/src/main_window/error.rs`, 2026-12-21, question 13 a): what went wrong in the program's own words, logged as `<what>: <detail>` or `<what>` alone when there is no detail (test `main_window::error::tests::an_empty_detail_shows_only_what_happened`); the per-window errors are `OptionsError`, `LiveLogError`, `PageError` (this page), `ScriptsError` (04), `OptionError` (07), `PackError` (08), `NumberError` (09), `LibraryError` (10), `ScreenSaverError` (12).
 
 ## 4. Entry points
 
