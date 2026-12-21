@@ -654,7 +654,7 @@ fn make_work_folder() -> Result<PathBuf, RunError> {
 fn folder_error(winerror: u32, folder: &std::path::Path) -> String {
     let code = i32::try_from(winerror).unwrap_or(i32::MAX);
     let os = std::io::Error::from_raw_os_error(code);
-    gremlin_core::os_errors::plain_reason_named(&os, folder).into_owned()
+    gremlin_core::os_errors::plain_reason_named(&os, folder)
 }
 
 /// Shown on the row when no work folder name could be made (the detail is logged).

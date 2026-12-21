@@ -102,7 +102,12 @@ impl RustPadBackend {
             .ensure_device_dir(name, "")
             .map_err(|e| {
                 log::info!(target: "system", "Xbox 360 output: the folder for {name} couldn't be made: {e}");
-                gremlin_core::os_errors::plain_reason(&e).into_owned()
+                match &e {
+                    gremlin_core::error::GremlinError::Io { source, .. } => {
+                        gremlin_core::os_errors::plain_reason(source).into_owned()
+                    }
+                    other => other.to_string(),
+                }
             })?;
         let mut made = |doc: &mut Doc| {
             doc.entry("kind")
