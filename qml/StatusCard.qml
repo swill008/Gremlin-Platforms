@@ -595,12 +595,13 @@ Rectangle {
         }
     }
 
-    // The card size limits (03 S83): 220-1080 wide, 140-780 tall, and never
-    // wider than the page has room for (fitWidth).
-    readonly property int minW: 220
-    readonly property int maxW: 1080
-    readonly property int minH: 140
-    readonly property int maxH: 780
+    // The card size limits (03 S83): 220-1080 wide, 140-780 tall at 100% UI
+    // scale (Style.dp, like the saved sizes), and never wider than the page
+    // has room for (fitWidth). The picture is decoded at maxW x maxH.
+    readonly property int minW: Style.dp(220)
+    readonly property int maxW: Style.dp(1080)
+    readonly property int minH: Style.dp(140)
+    readonly property int maxH: Style.dp(780)
     function _clampW(w) {
         var most = fitWidth > 0 ? Math.max(minW, Math.min(maxW, fitWidth)) : maxW
         return Math.max(minW, Math.min(most, w))

@@ -134,9 +134,6 @@ pub mod qobject {
             settings: &QMap_QString_QVariant,
         );
 
-        #[qinvokable]
-        fn listen_for_input(self: Pin<&mut OscDeviceManagementModel>);
-
         /// Python's `@Slot()` form: no settings, the capture settings stay as they are.
         #[qinvokable]
         #[cxx_name = "listenForCommand"]
@@ -489,14 +486,6 @@ impl qobject::OscDeviceManagementModel {
 
     fn set_capture_settings(mut self: Pin<&mut Self>, settings: &VariantMap) {
         self.as_mut().rust_mut().capture = normalize_settings(&json_map(settings));
-    }
-
-    fn listen_for_input(mut self: Pin<&mut Self>) {
-        self.as_mut().rust_mut().capture_only = false;
-        let owner = self.owner();
-        if let Some(host) = hosts::host() {
-            host.manager.listen_once(false, Some(owner));
-        }
     }
 
     fn listen_for_command_plain(mut self: Pin<&mut Self>) {
