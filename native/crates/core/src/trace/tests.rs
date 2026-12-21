@@ -52,7 +52,7 @@ fn tuple(l: &Line) -> (&str, &str, &str, &str, bool) {
     (&l.stamp, &l.control, &l.point, &l.detail, l.warning)
 }
 
-/// Lines made by Python's gremlin/trace.py with the same steps (TZ=UTC, a fixed clock).
+/// Lines made by the old program's gremlin/trace.py with the same steps (TZ=UTC, a fixed clock).
 #[test]
 fn lines_match_the_python_module() {
     let (t, clock, dir) = make("golden");
@@ -635,7 +635,7 @@ fn the_file_appends_rolls_over_and_clears() {
     t.event("again");
     assert!(std::fs::read_to_string(&path)
         .unwrap()
-        // Python's text mode wrote CR LF on Windows (J2-W5: the Trace tab's golden).
+        // The old program's text mode wrote CR LF on Windows (J2-W5: the Trace tab's golden).
         .ends_with(if cfg!(windows) {
             "EVENT  again\r\n"
         } else {
@@ -727,7 +727,7 @@ fn text(config: &Config, name: &str) -> String {
     }
 }
 
-/// `register_options`: every trace setting, with Python's types, initial values and ranges.
+/// `register_options`: every trace setting, with the old program's types, initial values and ranges.
 #[test]
 fn every_trace_setting_is_registered_as_python_does() {
     let (t, clock, dir) = make("opts");
@@ -778,7 +778,7 @@ fn every_trace_setting_is_registered_as_python_does() {
     );
 }
 
-/// test_trace_core.py `test_ticks_persist_in_config`: every change is saved, in Python's
+/// Every change is saved, in the old program's
 /// `json.dumps(sort_keys=True)` text, and a fresh start reads it back.
 #[test]
 fn ticks_persist_in_config() {
@@ -844,7 +844,7 @@ fn ticks_persist_in_config() {
     assert_eq!(text(&config, "hidhide"), "");
 }
 
-/// A saved text that is not JSON stops the read there (Python `_load` gives up at the first
+/// A saved text that is not JSON stops the read there (the old program's `_load` gives up at the first
 /// exception); a saved size or rate out of range is the first choice.
 #[test]
 fn a_bad_saved_text_stops_the_read_and_a_bad_number_is_the_default() {
@@ -920,8 +920,8 @@ fn set_keep_on_with_a_tracing_change_hook_does_not_deadlock() {
     assert!(t.lines().iter().any(|l| l.detail == "settings changed"));
 }
 
-/// test_trace_snapshot.py `test_keep_on_restores_tracing_at_start`, and the keep-on setting
-/// is never recorded in History (`test_keep_on_is_not_in_history`).
+/// Keep-on restores tracing at start, and the keep-on setting
+/// is never recorded in History.
 #[test]
 fn keep_on_restores_tracing_at_start() {
     let (t, clock, dir) = make("keep");
@@ -950,7 +950,7 @@ fn keep_on_restores_tracing_at_start() {
     assert!(!config.expose("global", "trace", "keep-on").unwrap());
 }
 
-/// test_trace_snapshot.py (Program section) and trace_model.py: while a Profile started or
+/// The Program section: while a Profile started or
 /// stopped line is followed by the snapshot, `run_hint` says which; after it, none.
 #[test]
 fn run_hint_is_set_while_the_program_section_is_written() {
@@ -1010,7 +1010,7 @@ fn snapshot_providers_run_with_the_tracer_lock_free() {
         "a snapshot provider ran under the tracer's lock (deadlock)"
     );
     let details: Vec<String> = t.lines().iter().map(|l| l.detail.clone()).collect();
-    // Python's order: the State line, then the section's lines.
+    // The old program's order: the State line, then the section's lines.
     let at = |text: &str| details.iter().position(|d| d == text);
     let head = at("State (Probe changed)").expect("the State line");
     assert_eq!(

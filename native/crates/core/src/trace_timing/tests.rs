@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Timing probes. The text goldens are what Python's `gremlin/trace_timing.py` makes from
+//! Timing probes. The text goldens are what the old program's `gremlin/trace_timing.py` makes from
 //! the same samples (run once under a temp profile folder, hooks off).
 
 use super::*;
@@ -60,7 +60,7 @@ fn one_event(t: &Tracer, device: &str, queued_ms: u64) {
     t.timing_end();
 }
 
-// Python: _num / percentile / median / summary text.
+// The old program: _num / percentile / median / summary text.
 #[test]
 fn the_summary_text_matches_python() {
     let text = summary_text(
@@ -104,7 +104,7 @@ fn the_summary_text_matches_python() {
     );
 }
 
-// Python: _end_stall text, with and without the Run phase.
+// The old program: _end_stall text, with and without the Run phase.
 #[test]
 fn the_stall_line_matches_python() {
     let (t, _) = tracer();

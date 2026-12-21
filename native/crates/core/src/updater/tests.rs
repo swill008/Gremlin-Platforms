@@ -33,7 +33,7 @@ fn release_doc(version: &str, asset: Value) -> Value {
 
 #[test]
 fn version_from_tag_table() {
-    // test_update_check.py::test_version_from_tag, plus Python-run extras.
+    // The version-from-tag table, plus extras checked against the old program.
     let cases: &[(&str, Option<&str>)] = &[
         ("Gremlin-Platforms-R2-1.0.0", Some("1.0.0")),
         ("Gremlin-Platforms-R2-2.10.3", Some("2.10.3")),
@@ -83,7 +83,6 @@ fn is_newer_table() {
 
 #[test]
 fn should_offer_table() {
-    // test_update_check.py::test_should_offer
     let cases: &[(&str, &str, &str, bool, bool)] = &[
         ("1.0.2", "1.0.2", "", true, false),
         ("1.0.3", "1.0.2", "", false, true),
@@ -121,7 +120,6 @@ fn allowed_url_and_feed_url() {
     for (url, want) in cases {
         assert_eq!(allowed_url(url), *want, "{url:?}");
     }
-    // test_update_check.py::test_feed_url
     let feeds: &[(&str, &str)] = &[
         ("", LATEST_RELEASE_URL),
         (

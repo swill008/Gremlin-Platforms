@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The held layouts against Python's `store.py` rules (`normalize_layout`, `set_pending_layout`,
+//! The held layouts against the old program's `store.py` rules (`normalize_layout`, `set_pending_layout`,
 //! `layout_for`, `discard_pending`, `save_pending`, `_held_parts_of`, `_drop_replaced`); the
-//! page's backend golden (`ui::backends::hardware_layout`) replays Python's calls over this
+//! page's backend golden (`ui::backends::hardware_layout`) replays the old program's calls over this
 //! owner as well.
 
 use std::collections::HashMap;
@@ -91,7 +91,7 @@ impl ModuleStoreOwner for Mem {
         _report: bool,
     ) -> Result<bool> {
         if self.fail.load(Ordering::SeqCst) {
-            // UNLOGGED: a fake store failing as Python's OSError does.
+            // UNLOGGED: a fake store failing as the old program's OSError does.
             return Err(GremlinError::Gremlin(crate::error::ErrorText::unlogged(
                 "disk full",
             )));
@@ -159,7 +159,7 @@ fn normalize_keeps_only_what_a_layout_may_hold() {
         [("x:1".into(), "A".into()), ("y:2".into(), "B".into())]
     );
     assert_eq!(normalize_layout(&json!("junk")), Layout::default());
-    // Python iterated whatever it was given (a number raised, a string split into letters);
+    // The old program iterated whatever it was given (a number raised, a string split into letters);
     // a damaged layout is empty here.
     assert_eq!(normalize_layout(&json!({"groups": 3})), Layout::default());
     assert_eq!(

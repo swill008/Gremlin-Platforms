@@ -268,8 +268,8 @@ fn the_buffer_keeps_the_newest_ten_thousand_and_numbers_go_on() {
     let rig = rig();
     rig.feed.apply_level("ALL");
     rig.feed.start();
-    // The script's first ten lines come before the wrap in Python; here the wrap starts at 0,
-    // so numbers are shifted by what Python had caught already.
+    // The script's first ten lines come before the wrap in the old program; here the wrap starts at 0,
+    // so numbers are shifted by what the old program had caught already.
     let shift = wrap["first_seq_before"].as_u64().unwrap();
     rig.clock.set(1_000_000_100.0);
     let max = wrap["max"].as_u64().unwrap() as usize;

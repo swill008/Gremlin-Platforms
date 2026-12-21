@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC page model's edits against what Python did (`osc_rows_expected.json`, written by
+//! The OSC page model's edits against what the old program did (`osc_rows_expected.json`, written by
 //! saved answers, kept by hand): the pure functions over corpora, then the
 //! edits over the shared rows with their notices, edit note, Setup trace lines and logs.
 
@@ -355,7 +355,7 @@ fn a_refused_or_duplicate_address_is_reported_before_anything_is_added() {
     assert_eq!(fx.device.new_input_problem(&new("/a/2")), "");
 }
 
-/// Gripe 101: Python's golden counts only the chosen rows it could not add ("skipped 0" above a
+/// Gripe 101: the old program's golden counts only the chosen rows it could not add ("skipped 0" above a
 /// line "label (LABEL): not an input, skipped"). The count now includes the controls the layout
 /// left out, so the golden's first line is raised by the number of such lines.
 fn with_left_out_counted(want: &Value) -> Value {

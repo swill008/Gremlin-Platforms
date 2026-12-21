@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `util.with_center_calibration` / `no_center_calibration`.
+//! Parity with the old program's `util.with_center_calibration` / `no_center_calibration`.
 
 use super::Curve;
 

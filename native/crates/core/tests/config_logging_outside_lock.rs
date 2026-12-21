@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! HANG-FIX: a missing calibration key is not an error (Python `get_calibration` checks
+//! HANG-FIX: a missing calibration key is not an error (the old program's `get_calibration` checks
 //! `exists` first), and a Config error line is never written while the Config mutex is held
 //! (D-14, logging outside locks). One process logger for this file: the integration test
 //! owns the global `log` hook, so these tests are here and not in the unit tests.

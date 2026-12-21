@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `util.version_from_tag`.
+//! Parity with the old program's `util.version_from_tag`.
 //!
-//! Known difference, reported not fixed: Python's `\d` also matches other scripts' digits
+//! Known difference, reported not fixed: the old program's `\d` also matches other scripts' digits
 //! ("1.2.\u{663}" gives "1.2.\u{663}"); Rust reads ASCII digits only, so those rows are skipped.
 
 use super::version_from_tag;

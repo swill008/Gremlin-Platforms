@@ -147,7 +147,7 @@ fn test_no_wake_list_yet_counts_every_device() {
 #[test]
 fn test_physical_id_lookup_failure_is_not_counted() {
     let e = wake_env();
-    // A lookup that fails answers "": the device is never counted (Python's broken lookup).
+    // A lookup that fails answers "": the device is never counted (the old program's broken lookup).
     e.input.set_physical_lookup(Arc::new(|_| String::new()));
     e.mode.set_wake_devices(&[KB_ID.into()]);
     e.mode.apply(&both());

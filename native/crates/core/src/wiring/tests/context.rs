@@ -182,7 +182,7 @@ fn actions_write_outputs_through_the_context() {
 #[test]
 fn a_logical_device_send_runs_at_once_inside_the_sending_action() {
     // Button 1: binding A sends to button 5, then writes 1; binding B writes 2.
-    // Button 5 writes 5 and sends to button 6, which writes 6. Python order: the sent
+    // Button 5 writes 5 and sends to button 6, which writes 6. The old program order: the sent
     // input's bindings run inside the send, before the sender's next action.
     let p = profile(
         &[
@@ -246,7 +246,7 @@ fn nested_logical_device_sends_return_to_the_action_after_each_send() {
 
 #[test]
 fn a_mode_change_before_a_send_holds_for_the_sent_input() {
-    // Python's Change Mode acts at once: button 5 is sent in Child (writes 8), not
+    // The old program's Change Mode acts at once: button 5 is sent in Child (writes 8), not
     // Default (writes 5).
     let p = profile(
         &[
@@ -383,7 +383,7 @@ fn the_loop_notice_is_shown_once_per_run_and_stop_resets_it() {
 
 #[test]
 fn a_loop_through_a_run_timer_keeps_its_chain() {
-    // Python's chain travels with the event, however slowly (06 S94a): a macro step or a
+    // The old program's chain travels with the event, however slowly (06 S94a): a macro step or a
     // delayed send continues the chain of the event that started it, so a loop that
     // goes through a pause is stopped too.
     let p = profile(
