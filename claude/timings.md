@@ -3062,3 +3062,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | REVIEW-OSERR: review of plain_reason helper + five callers (Sonnet, read-only) | review | 5-10 min | 3 min | 08:28–08:31 |
 | 2026-12-21 | COMMENTS-OS: 19 a comments, 90 files in 6 crates (Sonnet, no cargo) | agent docs | 3-8 min | 7 min | 08:24–08:31 |
 | 2026-12-21 | COMMENTS-ELITE: 19 a comments, scripting 8 files (Sonnet, no cargo) | agent docs | ~6 min | <1 min | 08:30–08:31 |
+| 2026-12-21 | COMMENTS-POLISH: tidy 43 thin comment lines after 19 a (Sonnet, no cargo) | agent docs | 3-8 min | 1 min | 08:31–08:32 |
+| 2026-12-21 | OSERR-FIXUP: REVIEW-OSERR findings, socket/mbcs/work-folder texts (Sonnet, no cargo) | agent fix | 3-8 min | ~1.5 min | 08:31–08:32 |
