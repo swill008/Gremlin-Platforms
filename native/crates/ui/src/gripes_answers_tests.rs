@@ -30,9 +30,7 @@ fn merge_axis_and_dual_axis_deadzone_say_use_this_axis() {
 /// 33: nothing folds or unfolds Chips for Background mode, so the map keeps its width.
 #[test]
 fn background_mode_leaves_the_chips_panel_alone() {
-    let text = src(include_str!(
-        "../../../../qml/DialogDeviceMappingEditor.qml"
-    ));
+    let text = crate::qml_text_tests::editor_qml();
     assert!(!text.contains("bgFoldChips"));
     assert!(!text.contains("chipsBgFolded"));
     assert!(!text.contains("onBgModeChanged"));

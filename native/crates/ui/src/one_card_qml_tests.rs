@@ -17,8 +17,7 @@ use crate::profile_qml_model::qml_check;
 use crate::qml_text_tests::cut_before;
 
 fn card_qml() -> String {
-    let editor =
-        include_str!("../../../../qml/DialogDeviceMappingEditor.qml").replace("\r\n", "\n");
+    let editor = crate::qml_text_tests::editor_qml();
     // To-do 224 moved the map card's delegate into the editor's map area part.
     let canvas = include_str!("../../../../qml/DeviceMapCanvas.qml").replace("\r\n", "\n");
     let tpl = r#"

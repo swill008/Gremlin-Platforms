@@ -78,7 +78,7 @@ fn action_pane_names_the_mode_it_was_opened_in() {
 
 #[test]
 fn device_name_opens_the_list_the_arrows_step_through() {
-    let main = src(include_str!("../../../../qml/Main.qml"));
+    let main = crate::qml_text_tests::main_window_qml();
     // One owner of the order and the names: the arrows and the list both read it.
     // The order and the steps are the main window's device code (MainDevices.qml, to-do 224).
     let devices = src(include_str!("../../../../qml/MainDevices.qml"));

@@ -10,6 +10,39 @@ pub(crate) fn src(text: &str) -> String {
     text.replace("\r\n", "\n")
 }
 
+/// The Device Mapping Editor's QML source as one text: the files split out of the window (by
+/// subject) first, the window last, so a function is found where it lives and not at the
+/// one-line forwarder the window keeps for it. Test-only.
+pub(crate) fn editor_qml() -> String {
+    [
+        include_str!("../../../../qml/DeviceMapOpening.qml"),
+        include_str!("../../../../qml/DeviceMapSidePanels.qml"),
+        include_str!("../../../../qml/DeviceMapHelpReveal.qml"),
+        include_str!("../../../../qml/DeviceMapMessages.qml"),
+        include_str!("../../../../qml/DeviceMapWindowCalls.qml"),
+        include_str!("../../../../qml/DeviceMapMenuParts.qml"),
+        include_str!("../../../../qml/DeviceMapFileDialogs.qml"),
+        include_str!("../../../../qml/DeviceMapShortcuts.qml"),
+        include_str!("../../../../qml/DialogDeviceMappingEditor.qml"),
+    ]
+    .map(src)
+    .join("\n")
+}
+
+/// The main window's QML source as one text, in the same order as `editor_qml`.
+pub(crate) fn main_window_qml() -> String {
+    [
+        include_str!("../../../../qml/MainWindows.qml"),
+        include_str!("../../../../qml/MainDevicePages.qml"),
+        include_str!("../../../../qml/MainGoTo.qml"),
+        include_str!("../../../../qml/MainProfileSave.qml"),
+        include_str!("../../../../qml/MainRun.qml"),
+        include_str!("../../../../qml/Main.qml"),
+    ]
+    .map(src)
+    .join("\n")
+}
+
 /// The first code line of `text` (comments and blank lines skipped), for the panic messages.
 fn head(text: &str) -> String {
     let line = text

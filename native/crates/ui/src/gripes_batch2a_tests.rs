@@ -8,7 +8,7 @@
 use crate::qml_text_tests::{block_after, src};
 
 fn main_qml() -> String {
-    src(include_str!("../../../../qml/Main.qml"))
+    crate::qml_text_tests::main_window_qml()
 }
 
 /// 15: Esc closes the Device Library, and with a page open goes back from it instead (10 S77).

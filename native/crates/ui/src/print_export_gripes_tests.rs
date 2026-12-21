@@ -6,7 +6,10 @@
 //! 34 Show Print Area goes back to how it was when Print & Export closes;
 //! 72 an export failure is shown in the Print & Export window while it is open.
 
-const EDITOR: &str = include_str!("../../../../qml/DialogDeviceMappingEditor.qml");
+// The window and the files split out of it by subject (the pickers, the opening code, ...).
+fn editor_src() -> String {
+    crate::qml_text_tests::editor_qml()
+}
 // The editor's picture and export code, split out of the window (to-do 224).
 const PICTURES: &str = include_str!("../../../../qml/DeviceMapPictures.qml");
 const EXPORT: &str = include_str!("../../../../qml/DeviceMapExport.qml");
@@ -42,7 +45,7 @@ fn a_file_that_is_not_a_picture_is_refused_before_it_is_kept_and_the_window_says
     );
     assert!(add.contains("say(why, true)"), "{add}");
     // Import Picture (the overlay dialog) asks the same question.
-    let src = EDITOR.replace("\r\n", "\n");
+    let src = editor_src();
     let dialog = &src[src.find("id: _overlayDialog").expect("overlay dialog")..];
     let dialog = &dialog[..dialog.find("FilePicker {").unwrap_or(dialog.len().min(900))];
     assert!(
@@ -68,7 +71,7 @@ fn show_print_area_goes_back_to_how_it_was_when_print_and_export_closes() {
         "{open}"
     );
     assert!(open.contains("!_printWin.visible"), "{open}");
-    let src = EDITOR.replace("\r\n", "\n");
+    let src = editor_src();
     let win = &src[src.find("id: _printWin").expect("print window")..];
     let win = &win[..win.find("\n    }\n").expect("print window ends")];
     assert!(
@@ -83,7 +86,7 @@ fn an_export_failure_shows_in_the_print_and_export_window() {
     let failed = function_of(EXPORT, "exportFailed");
     assert!(failed.contains("_printWin.visible"), "{failed}");
     assert!(failed.contains("_printWin.failure = text"), "{failed}");
-    let src = EDITOR.replace("\r\n", "\n");
+    let src = editor_src();
     let export = EXPORT.replace("\r\n", "\n");
     // Both failures (the map could not be drawn, the file could not be written) go through it.
     assert!(
