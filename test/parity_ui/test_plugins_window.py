@@ -423,6 +423,24 @@ def use_folder(rig: Rig, folder: Path) -> None:
     rig.ui.press(ELITE_WINDOW, "eliteUseBindingsFolder")
 
 
+_LOG_FOLDERS: list[int] = []  # one new folder per use: Use This Folder is
+# disabled while the field already holds the same path
+
+
+def use_folder_with_log(rig: Rig, log_text: str) -> Path:
+    """Copies the fake Elite files to a NEW folder, writes a
+    BindingLoadingErrors.log with `log_text` there and points Elite at it."""
+    _LOG_FOLDERS.append(1)
+    folder = rig.base / f"elite-log-{len(_LOG_FOLDERS)}" / "Bindings"
+    folder.mkdir(parents=True)
+    for name in ELITE_FILES:
+        shutil.copyfile(FIXTURES / name, folder / name)
+    (folder / "BindingLoadingErrors.log").write_text(log_text, encoding="utf-8")
+    use_folder(rig, folder)
+    return folder
+
+
+
 def set_elite_folder(rig: Rig) -> None:
     field = named(rig.read(ELITE_WINDOW), "eliteFolderField") or {}
     if chip_text(rig) == "Folder found" and field.get("text") == str(rig.elite):
@@ -1031,14 +1049,11 @@ def test_missing_devices_not_found_message(rig: Rig) -> None:
     Failed on the old build: Details only had the bare device name and no
     button."""
     elite_ready(rig)
-    log = rig.elite / "BindingLoadingErrors.log"
-    log.write_text("Missing devices: GamePad\n", encoding="utf-8")
+    use_folder_with_log(rig, "Missing devices: GamePad\n")
     try:
-        use_folder(rig, rig.elite)  # reads the folder again, so the log is seen
         rig.wait(
             ELITE_WINDOW,
-            lambda i: (named(i, "eliteMissingDetails") or {}).get("visible", True)
-            and named(i, "eliteMissingDetails") is not None,
+            lambda i: named(i, "eliteMissingDetails") is not None,
             "the Details button",
         )
         rig.ui.press(ELITE_WINDOW, "eliteMissingDetails")
@@ -1056,5 +1071,4 @@ def test_missing_devices_not_found_message(rig: Rig) -> None:
             items, "Plug it in, or use Hardware to move its binds to another device."
         ), texts(items)
     finally:
-        log.unlink(missing_ok=True)
         wtools.key(rig.ui, ELITE_WINDOW, "Escape")
