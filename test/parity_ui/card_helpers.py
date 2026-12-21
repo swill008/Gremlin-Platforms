@@ -96,6 +96,7 @@ def open_menu(ui: Ui, program: Program, name: str) -> list[Item]:
     """Right-clicks the card and returns the menu's rows."""
     main = main_title(program)
     card = wait_card(ui, program, name)
+    # real click: the right-click that opens the menu is what is tested
     wtools.click(ui, main, wtools.centre(card), button="right")
     ui.wait_for(main, stable=True)
     rows = popup(ui, program)
@@ -120,6 +121,7 @@ def open_submenu(ui: Ui, program: Program, submenu: str) -> None:
     ]
     assert heads, f"no '{submenu}' submenu"
     if heads[0]["text"].startswith("▸"):
+        # real click: the menu's own heading has no action
         wtools.click(ui, main, wtools.centre(heads[0]))
         # The submenu's rows are shown (the heading turns to ▾): no sleep.
         ui.wait_for(main, text=f"\u25be {submenu}", stable=True)
@@ -134,6 +136,7 @@ def choose(ui: Ui, program: Program, entry: str, submenu: str = "") -> None:
     ui.wait_for(main, text=entry)
     row = next((i for i in popup(ui, program) if i["text"] == entry), None)
     assert row, f"no menu entry {entry!r}"
+    # real click: the menu row is what is chosen (home.card.menu would skip the menu)
     wtools.click(ui, main, wtools.centre(row))
 
 

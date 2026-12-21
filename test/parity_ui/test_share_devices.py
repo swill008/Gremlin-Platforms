@@ -79,13 +79,11 @@ ASK_NOT_NOW = "Not Now"
 # The editors (S-SOUND, S-LINK): the button that picks a sound, the one that
 # closes the pane, and the Link… buttons.
 SELECT_FILE = "Select File"
-EDITOR_OK = "OK"
 LINK = "Link…"
 # Health (S-LINK): its window, command, and the line of its check.
 HEALTH = "Health"
 HEALTH_COMMAND = "tools.health"
 HEALTH_STATUS = "healthStatus"
-HEALTH_LINE = "healthLineMouse:"
 # The file links (qml/FileLinks.qml in the base).
 FILE_LINK_TITLE = "fileLinkTitle"
 FILE_LINK_PATH = "fileLinkPath"
@@ -174,26 +172,6 @@ def load_text_profile(program: Program, path: Path) -> None:
                 except Exception:  # noqa: BLE001, S110 - a popup that has no OK
                     pass
         time.sleep(POLL_S)
-
-
-def still_row(
-    ui: Ui,
-    title: str,
-    pred: Callable[[Item], bool],
-    what: str,
-    timeout_s: float = WAIT_S,
-) -> Item:
-    """The first row `pred` finds, once three reads in a row find it in the
-    same place (a list slides for a moment after it opens)."""
-    deadline = time.monotonic() + timeout_s
-    places: list[Any] = []
-    while True:
-        found = [i for i in wtools.read(ui, title) if pred(i)]
-        places.append((found[0]["x"], found[0]["y"]) if found else None)
-        if found and len(places) >= 3 and len(set(places[-3:])) == 1:
-            return found[0]
-        assert time.monotonic() < deadline, f"Waited for {what}"
-        time.sleep(0.1)
 
 
 # --- PC A: the sender ---------------------------------------------------------------
@@ -418,8 +396,8 @@ def pick_sound_in_editor(ui: Ui, program: Program, wav: Path) -> None:
     Select File (answered with `wav`) > OK."""
     main = ch.main_title(program)
     wtools.resize(ui, main, 1000, 2400)
-    card = ch.wait_card(ui, program, NAME)
-    wtools.click(ui, main, wtools.centre(card), count=2)
+    ch.wait_card(ui, program, NAME)
+    ui.act(main, "home.card.open", row=NAME)
     items = wtools.wait(
         ui,
         main,
@@ -433,25 +411,15 @@ def pick_sound_in_editor(ui: Ui, program: Program, wav: Path) -> None:
         for i in items
         if i["name"] == "rowName" and re.search(r"\b21\b", str(i["text"]))
     )
-    # The action's line shows after the row is picked, or after a double click.
-    found = False
-    for count in (1, 2):
-        wtools.click(ui, main, wtools.centre(row), count=count)
-        try:
-            wtools.wait(
-                ui,
-                main,
-                lambda r: any(i["text"] == "Play Sound" for i in r),
-                "the Play Sound line",
-                timeout_s=4.0,
-            )
-            found = True
-            break
-        except AssertionError:
-            continue
-    assert found, "Button 21 shows no Play Sound line"
-    line = next(i for i in wtools.read(ui, main) if i["text"] == "Play Sound")
-    wtools.click(ui, main, wtools.centre(line))
+    # The action's line shows after the row is picked; then its editor opens.
+    ui.act(main, "bindings.select", row=str(row["text"]))
+    wtools.wait(
+        ui,
+        main,
+        lambda r: any(i["text"] == "Play Sound" for i in r),
+        "the Play Sound line",
+    )
+    ui.act(main, "bindings.action.open", row=str(row["text"]), action=0)
     wtools.wait(
         ui,
         main,
@@ -459,10 +427,10 @@ def pick_sound_in_editor(ui: Ui, program: Program, wav: Path) -> None:
         "Select File in the Play Sound editor",
     )
     program.call("test.answer_dialog", path=str(wav))
-    ui.press(main, SELECT_FILE)
+    ui.act(main, "editor.playSound.select.file")
     kept = ph.modules(program) / NAME / "sounds" / wav.name
     wait_until(f"{kept} (the sound kept in the stick's folder)", kept.is_file)
-    ui.press(main, EDITOR_OK)
+    ui.act(main, "editor.pane.ok")
     program.call("command.run", id="view.home")
 
 
@@ -500,21 +468,11 @@ def library_export_current(ui: Ui, program: Program, target: Path) -> None:
         for i in items
         if i["text"] == NAME and str(i["name"]).startswith("libraryRowName")
     )
-    wtools.click_when_still(ui, LIBRARY, name)
+    key = name.split("_", 1)[1]
+    ui.act(LIBRARY, "library.select", row=key)
     target.unlink(missing_ok=True)
     program.call("test.answer_dialog", path=str(target))
-    wtools.click(ui, LIBRARY, name, button="right")
-    entry = still_row(
-        ui,
-        LIBRARY,
-        lambda i: (
-            bool(i.get("popup"))
-            and i["kind"] == "text"
-            and str(i["text"]).startswith("Export…")
-        ),
-        "the row menu's Export…",
-    )
-    wtools.click(ui, LIBRARY, wtools.centre(entry))
+    ui.act(LIBRARY, "library.export", row=key)
     wait_until(f"{target.name} to be written", target.is_file, 20.0)
     ui.close_all()
 
@@ -778,7 +736,7 @@ def import_asking(pc: PC, path: Path) -> list[Item]:
 
 def import_done(pc: PC) -> dict[str, str]:
     """Presses Replace; waits for the message with Restore Import."""
-    pc.ui.press(ph.TITLE, "packReplace")
+    pc.ui.act(ph.TITLE, "devicePack.warn.confirm")
     return ph.wait_message(pc.ui, "the import", lambda m: m["link"] == "Restore Import")
 
 
@@ -837,7 +795,7 @@ def test_1_window_import_onto_the_one_stick_of_that_name(
     assert "hello" not in pc.log_since(mark).lower()
     pc.stop_run()
     # Restore Import takes everything back.
-    pc.ui.press(ph.TITLE, "packUndo")
+    pc.ui.act(ph.TITLE, "devicePack.restoreImport")
     ph.wait_message(pc.ui, "the restore", lambda m: m["text"].startswith("Restored"))
     assert not pc.sound().exists()
     assert pc.inputs() == inputs_before
@@ -922,7 +880,7 @@ def test_3a_import_then_plug_in_asks_and_apply_moves_the_setup(
     assert ASK_TITLE in shown, shown
     assert "Sam" in shown and NAME in shown, shown
     assert "autosave" in shown, shown
-    pc.ui.press(pc.main(), ASK_APPLY)
+    pc.ui.act(ASK_TITLE, "importedSetup.apply")
     wait_until(
         "the bindings on B's stick",
         lambda: ("Default", "button", 1) in pc.inputs(),
@@ -951,7 +909,7 @@ def test_3b_not_now_changes_nothing_and_is_not_asked_again(
     assert folder is not None
     pc.plug()
     ask_rows(pc)
-    pc.ui.press(pc.main(), ASK_NOT_NOW)
+    pc.ui.act(ASK_TITLE, "importedSetup.notNow")
     wtools.wait(
         pc.ui,
         pc.main(),
@@ -993,18 +951,7 @@ def lib_import(pc: PC, path: Path, *, own: bool = False) -> dict[str, Any]:
     before = {r["key"] for r in lib_records(pc)}
     before_setups = {s["key"] for r in lib_records(pc) for s in r["setups"]}
     pc.p.call("test.answer_dialog", path=str(path))
-    wtools.click(ui, LIBRARY, [24, 16])
-    row = still_row(
-        ui,
-        LIBRARY,
-        lambda i: (
-            bool(i.get("popup"))
-            and i["kind"] == "button"
-            and i["text"] == "Import Device…"
-        ),
-        "File > Import Device…",
-    )
-    wtools.click(ui, LIBRARY, wtools.centre(row))
+    ui.act(LIBRARY, "library.import")
     # The import page (10 S76): "A separate device" keeps these tests' meaning,
     # a device known by the id in the file; Import stores it.
     lh.wait_page(ui, "import")
@@ -1016,12 +963,13 @@ def lib_import(pc: PC, path: Path, *, own: bool = False) -> dict[str, Any]:
     )
     if not own:
         wtools.set_value(ui, LIBRARY, "libraryPageStick", lh.SEPARATE)
-    ui.press(LIBRARY, "libraryButton_main")
+    ui.act(LIBRARY, "library.page.accept")
     if own:
         wait_until(
             "the new configuration",
-            lambda: {s["key"] for r in lib_records(pc) for s in r["setups"]}
-            - before_setups,
+            lambda: (
+                {s["key"] for r in lib_records(pc) for s in r["setups"]} - before_setups
+            ),
             20.0,
         )
         lh.wait_page_closed(ui, "import", 30.0)
@@ -1038,7 +986,7 @@ def lib_import(pc: PC, path: Path, *, own: bool = False) -> dict[str, Any]:
 
 
 def lib_select(pc: PC, rec: dict[str, Any]) -> None:
-    wtools.click_when_still(pc.ui, LIBRARY, f"libraryRowName_{rec['key']}")
+    pc.ui.act(LIBRARY, "library.select", row=rec["key"])
     wtools.wait(
         pc.ui,
         LIBRARY,
@@ -1121,8 +1069,9 @@ def test_4_library_copy_to_b_sends_missing_vjoy_to_vjoy_1_and_undo_redo(
     )
     assert create is not None, shown
     if not create["checked"]:
+        # real click: no action for the page's tick box
         wtools.click(ui, LIBRARY, wtools.centre(create))
-    ui.press(LIBRARY, "libraryButton_main")
+    ui.act(LIBRARY, "library.page.accept")
     wait_says(pc, "Copied.", "the copy's message")
     # The setup is B's: bindings, modes, a Logical Device input, the sound.
     assert ("Default", "button", 1) in pc.inputs()
@@ -1137,7 +1086,7 @@ def test_4_library_copy_to_b_sends_missing_vjoy_to_vjoy_1_and_undo_redo(
     pc.stop_run()
     after = pc.inputs()
     # Undo takes everything back: inputs, modes, Logical Device inputs, sounds.
-    ui.press(LIBRARY, "undoBarUndo")
+    ui.act(LIBRARY, "library.undo")
     wait_says(pc, "Undone.", "the undo's message")
     assert pc.inputs() == inputs_before
     assert pc.modes() == modes_before
@@ -1146,7 +1095,7 @@ def test_4_library_copy_to_b_sends_missing_vjoy_to_vjoy_1_and_undo_redo(
     assert 9 not in pc.logical_buttons()
     assert not pc.sound().exists()
     # Redo brings it back.
-    ui.press(LIBRARY, "undoBarRedo")
+    ui.act(LIBRARY, "library.redo")
     wait_until(
         "the redo",
         lambda: bool(says(pc)) and not says(pc).startswith("Undone."),
@@ -1185,7 +1134,7 @@ def test_5_library_make_active_puts_the_bindings_in_the_open_profile(
     )
     question = all_text(ask)
     assert "open profile" in question and "b profile" in question, question
-    ui.press(LIBRARY, "libraryButton_main")
+    ui.act(LIBRARY, "library.page.accept")
     wait_until(
         "the bindings in the open profile",
         lambda: ("Default", "button", 1) in pc.inputs(),
@@ -1218,7 +1167,7 @@ def test_6_copy_while_the_profile_runs_is_refused_and_writes_nothing(
                 "the Copy window",
                 timeout_s=4.0,
             )
-            ui.press(LIBRARY, "libraryButton_main")
+            ui.act(LIBRARY, "library.page.accept")
         except Exception:  # noqa: BLE001 - refused at the button
             pass
         wait_until(
@@ -1248,39 +1197,8 @@ def test_7_two_files_of_one_model_stay_two_devices_and_removing_one_keeps_b(
     other = lib_import(pc, second)
     assert first["key"] != other["key"]
     assert first["guid"] != other["guid"], (first, other)
-    name = f"libraryRowName_{first['key']}"
-    wtools.click_when_still(ui, LIBRARY, name)
-    wtools.click(ui, LIBRARY, name, button="right")
-    entry = still_row(
-        ui,
-        LIBRARY,
-        lambda i: (
-            bool(i.get("popup"))
-            and i["kind"] == "text"
-            and str(i["text"]).startswith("Remove from Library")
-        ),
-        "the menu's Remove from Library",
-    )
-    wtools.click(ui, LIBRARY, wtools.centre(entry))
-    ask = wtools.wait(
-        ui,
-        LIBRARY,
-        lambda r: any(
-            i.get("popup")
-            and i["kind"] == "button"
-            and str(i["text"]).startswith("Remove")
-            for i in r
-        ),
-        "the Remove question",
-    )
-    go = next(
-        i
-        for i in ask
-        if i.get("popup")
-        and i["kind"] == "button"
-        and str(i["text"]).startswith("Remove")
-    )
-    wtools.click(ui, LIBRARY, wtools.centre(go))
+    ui.act(LIBRARY, "library.select", row=first["key"])
+    ui.act(LIBRARY, "library.remove", row=first["key"], confirm=True)
     wait_until(
         "the record to go",
         lambda: first["key"] not in {r["key"] for r in lib_records(pc)},
@@ -1327,13 +1245,12 @@ def test_8_health_lists_not_linked_and_link_points_the_program_at_the_file(
     count = int(re.search(r"(\d+) files? not linked", status(items)).group(1))  # type: ignore[union-attr]
     assert count == 2, status(items)  # Run Command and Load Profile
     # Find the line of the program (its Why says so) and press Link….
-    # A line is a row with an object name only: click it by that name.
+    # A line is named by its input; pick each until the program's Why shows.
     chosen = False
-    for number_of_line in range(2, 30):  # 0 and 1 are headings, a click folds them
-        try:
-            wtools.click(ui, HEALTH, f"{HEALTH_LINE}{number_of_line}")
-        except Exception:  # noqa: BLE001 - there is no such line
-            continue
+    select = next(a for a in ui.actions(HEALTH) if a["id"] == "health.select")
+    row_arg = next(x for x in select["args"] if x["name"] == "row")
+    for line_name in row_arg["choices"]:
+        ui.act(HEALTH, "health.select", row=line_name)
         try:
             shown = wtools.wait(
                 ui,
@@ -1349,7 +1266,7 @@ def test_8_health_lists_not_linked_and_link_points_the_program_at_the_file(
         break
     assert chosen, "no line starts a program"
     pc.p.call("test.answer_dialog", path=str(target))
-    ui.press(HEALTH, LINK)
+    ui.act(HEALTH, "health.link")
 
     def linked() -> bool:
         return any(

@@ -83,6 +83,7 @@ def test_the_card_menu_has_export_and_import_device(
     ch.open_submenu(ui, program, "Device")
     saved = [str(i["text"]) for i in ch.popup(ui, program)]
     assert "Export Device…" in saved and "Import Device…" in saved
+    # real key: Esc closing the menu is what is tested
     wtools.key(ui, ch.main_title(program), "Esc")
     # No module file yet: nothing to export, an item that can't be used
     # isn't shown.
@@ -93,6 +94,7 @@ def test_the_card_menu_has_export_and_import_device(
     unsaved = [str(i["text"]) for i in ch.popup(ui, program)]
     assert not any(t.startswith("Export Device") for t in unsaved), unsaved
     assert "Import Device…" in unsaved
+    # real key: Esc closing the menu is what is tested
     wtools.key(ui, ch.main_title(program), "Esc")
 
 
@@ -172,7 +174,7 @@ def test_the_vjoy_cards_claim_link_claims_the_used_outputs(
     answer_load_notice(program)
     main = ch.main_title(program)
     ui.wait_for(main, text="⚠ 1 output used but not claimed")
-    wtools.click(ui, main, "· Claim")
+    ui.act(main, "home.card.claim", row="vJoy 1")
     ui.wait_for(main, text="⚠ 1 output used but not claimed", gone=True)
     doc = ch.doc(ph.modules(program) / "vJoy 1" / "module.json")
     assert 5 in doc["claim"]["buttons"]
