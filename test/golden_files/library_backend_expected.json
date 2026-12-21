@@ -4086,7 +4086,7 @@
         "Phantom stick/Configuration 2026-12-11 103115.gmap": "pack",
         "Right stick/Autosave 2026-12-11 103150.gmap": "pack",
         "Right stick/Configuration 2026-12-11 103040.gmap": "pack",
-        "library.json": "98592732d1e24d1b160e929b413f98bd45499a15"
+        "library.json": "573888988b2df41fcc0fca08facafdcdcc13d3e9"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -4118,6 +4118,24 @@
         "label": "Copy Left stick to Right stick",
         "at": "2026-12-11T10:31:50",
         "undone": false,
+        "detail": {
+          "made": {
+            "logical": [],
+            "osc": [],
+            "oscTargets": [],
+            "modes": [],
+            "files": [
+              {
+                "device": "123456781234123412341234567890AB",
+                "file": "pictures/photo.jpg",
+                "folder": "Right stick",
+                "before": null,
+                "wrote": "a1dfededafb137d13d8ab9863f40843b1aa2e02b"
+              }
+            ],
+            "dirs": []
+          }
+        },
         "open": {
           "path": "",
           "disk": "",
@@ -4587,7 +4605,6 @@
         "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
         "Right stick/module.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
         "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
-        "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
         "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
         "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
       },
@@ -4647,7 +4664,7 @@
         "Right stick/Autosave 2026-12-11 103200.gmap": "pack",
         "Right stick/Autosave 2026-12-11 103201.gmap": "pack",
         "Right stick/Configuration 2026-12-11 103040.gmap": "pack",
-        "library.json": "a08fa3776011c756d9a5bedd9460c91c1ea26e88"
+        "library.json": "d833df7481b5ec369fe1eaba7ec9ee4de8ab44aa"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",

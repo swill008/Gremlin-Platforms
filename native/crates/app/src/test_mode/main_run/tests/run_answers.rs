@@ -65,6 +65,13 @@ fn a_refused_run_or_stop_is_an_error_and_never_answers() {
         .is_err());
     assert!(w.engine.run_stop().is_err());
     open.send(()).unwrap();
+    // The held queue is still full for a moment after the gate opens: a wait asked then is
+    // refused like Run and Stop were, so ask again until the thread has drained it.
+    let mut tries = 0;
+    while !w.engine.wait_input(Duration::from_millis(50)) {
+        tries += 1;
+        assert!(tries < 200, "the input thread never drained its queue");
+    }
     assert!(w.heard().is_empty(), "no answer for a refused command");
     assert!(!w.engine.run_active());
 }
