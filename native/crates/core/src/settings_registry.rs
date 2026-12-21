@@ -58,7 +58,7 @@ pub struct Spec {
 }
 
 /// Every setting, in the order Python registers them.
-pub const SPECS: &[Spec] = TABLE;
+pub static SPECS: &[Spec] = TABLE;
 
 /// The settings of one section and group, in table order.
 pub fn group(section: &str, group: &str) -> impl Iterator<Item = &'static Spec> {

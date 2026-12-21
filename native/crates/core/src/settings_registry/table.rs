@@ -38,6 +38,6 @@ const fn join(parts: &[&[Spec]]) -> [Spec; COUNT] {
     all
 }
 
-const JOINED: [Spec; COUNT] = join(&[ACTIONS_GLOBAL, DISPLAY_DEBUG, DEVICE_MAPPING_EDITOR]);
+static JOINED: [Spec; COUNT] = join(&[ACTIONS_GLOBAL, DISPLAY_DEBUG, DEVICE_MAPPING_EDITOR]);
 
-pub(super) const TABLE: &[Spec] = &JOINED;
+pub(super) static TABLE: &[Spec] = &JOINED;

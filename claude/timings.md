@@ -3030,3 +3030,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | FIX-SIDEPANEL / FIX-TYPED / FIX-DIAG / FIX-EXPORT: 4 test fixes after the compile check (Sonnet/Haiku, shared warm build folder) | agent fix (test) | 5-10 min | 2-6 min each | 07:01-07:07 |
 | 2026-12-21 | GF-G12: one mode chain + one binding text owner (core binding_text.rs), pool search text, 10 new tests; not compiled (2c7b2aa19) (Opus) | refactor (shared owner) | rough guess 15-25 min | 10 min | 07:04-07:14 |
 | 2026-12-21 | FIX-DIAG follow-up: diagnostics backend saved texts scrubbed (Haiku) | agent fix (test) | ~5 min | 4 min | 07:07-07:11 |
+| 2026-12-21 | GF-G12B: Search parent modes on core mode chain, dead pairing column (Sonnet) | agent fix | ~10 min | ~1 min | 07:14-07:15 |
+| 2026-12-21 | SPLIT-UIWIN: search_window 1920->280, module_window 1821->182, main_window/backend 1636->137 (Sonnet) | agent split (Rust module) | 20-30 min | 4 min | 07:15-07:19 |
+| 2026-12-21 | SPLIT-EDIT2: macro_tag 1843->103, sensitivity_window 1784->52, sensitivity_model 1763->354 (Sonnet) | agent split (Rust module) | 20-30 min | 6 min | 07:14-07:20 |
+| 2026-12-21 | SPLIT-AEM: action_editor_models 4143->269, 9 bridges by editor family (Sonnet) | agent split (Rust bridge) | 20-30 min | 7 min | 07:14-07:21 |
+| 2026-12-21 | SPLIT-BRIDGE: profile_qml_model, input_viewer_model, device_library_model impls by subject (Opus) | agent split (Rust bridge) | 20-30 min | 8 min | 07:14-07:22 |
+| 2026-12-21 | SPLIT-CORE: config, search_index, os_errors, settings table by subject (Sonnet) | agent split (Rust module) | 20-30 min | 8 min | 07:14-07:22 |
