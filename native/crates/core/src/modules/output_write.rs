@@ -403,10 +403,19 @@ impl OutputModule {
     }
 
     /// Sends a value to an Xbox control (`output.write_xbox`): a pass-through to ViGEm, to
-    /// the pads Xbox Setup turned on, only while a Run sends (06 Q19).
+    /// the pads Xbox Setup turned on, only while a Run sends (06 Q19); then its OUTPUT (or
+    /// BLOCKED) trace line for a ticked current input (06 S86, 09 S166).
     pub fn write_xbox_value(&self, pad_id: u32, target: XboxTarget, value: XboxValue) -> bool {
+        let result = self.write_xbox_inner(pad_id, target, value);
+        self.trace_xbox(pad_id, target, value, &result);
+        result == "written"
+    }
+
+    /// The Xbox write; its result as the trace line says it (`written`, `blocked (...)`,
+    /// `failed: ...`).
+    fn write_xbox_inner(&self, pad_id: u32, target: XboxTarget, value: XboxValue) -> String {
         if !lock(&self.state).sending {
-            return false;
+            return "blocked (not running)".to_owned();
         }
         if !self.xbox_pads_on().contains(&pad_id) {
             let label = self.xbox_pad_label(pad_id);
@@ -416,7 +425,7 @@ impl OutputModule {
                 format!("xbox-off {pad_id}"),
                 &format!("Not sent: {label} is off in Xbox Setup"),
             );
-            return false;
+            return format!("blocked ({label} is off in Xbox Setup)");
         }
         let was_plugged = self.xbox.plugged().contains(&pad_id);
         let result = self.xbox.apply(pad_id, target, value);
@@ -424,7 +433,7 @@ impl OutputModule {
         match result {
             Ok(()) => {
                 self.note_write(&mut state);
-                true
+                "written".to_owned()
             }
             Err(error) => {
                 Self::log_once(
@@ -437,9 +446,32 @@ impl OutputModule {
                     // Plugged in, then the value failed: the plug counts (12 S42).
                     self.note_write(&mut lock(&self.state));
                 }
-                false
+                format!("failed: {error}")
             }
         }
+    }
+
+    /// `trace.output` for an Xbox write, as [`Self::trace_output`] is for a vJoy one.
+    fn trace_xbox(&self, pad_id: u32, target: XboxTarget, value: XboxValue, result: &str) {
+        self.tap.with(|tracer, labeler| {
+            // Timing probes (01 S179): the first output write of the event (t5).
+            tracer.timing_output();
+            if !tracer.enabled() || trace::current_input().is_none() {
+                return;
+            }
+            let shown = match value {
+                XboxValue::Axis(v) => format!("{v:+.3}"),
+                XboxValue::Button(on) => if on { "True" } else { "False" }.to_owned(),
+                XboxValue::Hat(direction) => format!("HatDirection.{direction:?}"),
+            };
+            let pad = self.xbox_pad_label(pad_id);
+            tracer.xbox_output(&pad, target.name(), &shown, result, || {
+                match trace::current_input() {
+                    Some((device, kind, index)) => labeler(device, kind, index),
+                    None => String::new(),
+                }
+            });
+        });
     }
 
     // ---- Keep-alive (06 S54, S189) ----

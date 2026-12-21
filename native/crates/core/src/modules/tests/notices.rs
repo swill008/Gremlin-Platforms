@@ -11,7 +11,7 @@ use super::{temp_folder, STICK};
 use crate::clock::VirtualClock;
 use crate::event::{HatDirection, InputId, InputType};
 use crate::modules::{GateSources, InputModules, Notice, WriteOutcome, UUID_OSC};
-use crate::output::{VJoyWrite, VJoyWriter};
+use crate::output::{VJoyWrite, VJoyWriter, XboxTarget, XboxValue, XboxWriter};
 use crate::sync::lock;
 use crate::trace::{self, Tracer};
 
@@ -207,6 +207,53 @@ fn a_vjoy_write_is_traced_for_a_ticked_input() {
         lines_of(&tracer, trace::OUTPUT).last().unwrap().0,
         "Stick Button 5"
     );
+}
+
+// 06 S86, 09 S166, G-OSC65: an Xbox write is traced like a vJoy one: OUTPUT when written,
+// BLOCKED when not sent (no Run, a pad off in Xbox Setup). Fails on the old code:
+// `write_xbox_value` made no trace call, so neither list had an Xbox line.
+#[test]
+fn an_xbox_write_is_traced_for_a_ticked_input() {
+    let (mut r, tracer, device) = tracing_rig("trace-xbox");
+    trace::begin_input(device, trace::Kind::Button, 5);
+    assert!(!r
+        .module
+        .write_xbox(1, XboxTarget::A, XboxValue::Button(true)));
+    r.module.run_started(r.scope.clone());
+    assert!(r
+        .module
+        .write_xbox(1, XboxTarget::LeftStickX, XboxValue::Axis(0.5)));
+    assert!(!r
+        .module
+        .write_xbox(2, XboxTarget::A, XboxValue::Button(true)));
+    trace::end_input();
+    let control = format!("{STICK} Button 5");
+    assert_eq!(
+        lines_of(&tracer, trace::OUTPUT),
+        vec![(
+            control.clone(),
+            "Xbox 360 Controller left_stick_x = +0.500 · written".to_owned()
+        )]
+    );
+    assert_eq!(
+        lines_of(&tracer, trace::BLOCKED),
+        vec![
+            (
+                control.clone(),
+                "Xbox 360 Controller a = True · blocked (not running)".to_owned()
+            ),
+            (
+                control,
+                "Xbox 360 2 a = True · blocked (Xbox 360 2 is off in Xbox Setup)".to_owned()
+            ),
+        ]
+    );
+    // No input being handled: nothing is traced.
+    let before = tracer.lines().len();
+    assert!(r
+        .module
+        .write_xbox(1, XboxTarget::B, XboxValue::Button(true)));
+    assert_eq!(tracer.lines().len(), before);
 }
 
 // 01 S179: the first output write after an event's dispatch ends its end-to-end time;

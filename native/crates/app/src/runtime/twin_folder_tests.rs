@@ -384,3 +384,25 @@ fn a_devices_controls_come_from_the_stick_or_from_its_own_folder() {
         Some(gremlin_core::modules::KnownControls::full(vec![1, 2], 4, 0))
     );
 }
+
+/// 02 TW-TWIN-NAME: the list keeps each stick's own driver name beside its numbered shown
+/// name (the Input Tester's Windows name). Fails on the old code: there was no
+/// `driver_name`, the driver's name was lost when the twin was numbered.
+#[test]
+fn a_twin_keeps_its_drivers_own_name() {
+    let rig = Rig::new("driver-name");
+    rig.folder("Pilot (2)", LOW, "Pilot (2)");
+    rig.folder("Pilot", HIGH, "Pilot");
+    rig.plug(LOW, "Pilot");
+    rig.plug(HIGH, "Pilot");
+    let list = rig.list();
+    list.initialize().unwrap();
+    assert_eq!(Rig::names(&list)[LOW], "Pilot (2)");
+    assert_eq!(list.driver_name(LOW).as_deref(), Some("Pilot"));
+    assert_eq!(
+        list.driver_name(&LOW.to_lowercase()).as_deref(),
+        Some("Pilot")
+    );
+    assert_eq!(list.driver_name(HIGH).as_deref(), Some("Pilot"));
+    assert_eq!(list.driver_name("7E570009-0009-7E57-7E57-000000000009"), None);
+}

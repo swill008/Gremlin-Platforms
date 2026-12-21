@@ -8,7 +8,7 @@ use std::cell::RefCell;
 
 use super::*;
 use crate::testkit::*;
-use gremlin_core::event::{InputId, InputKey, UUID_KEYBOARD};
+use gremlin_core::event::{InputId, UUID_KEYBOARD};
 use gremlin_core::modules::UUID_OSC;
 use gremlin_core::output::{Recorder, VJoyWrite};
 use gremlin_core::profile_xml::Profile;
@@ -582,17 +582,19 @@ fn keyboard_and_switched_on_tests() {
     // Switched on reads the on/off, not the pressed state (05 S161).
     let (mut w, table) = single("all", &[keys("switched")]);
     assert_eq!(tap(&mut w), ["false true", "false false"]);
-    table.set_switched(
-        InputKey {
-            device_guid: UUID_KEYBOARD.to_owned(),
-            input_type: InputType::Keyboard,
-            identifier: InputId::Key {
+    // A press and release while a Run is on switch the key on (02 S41a), as the program does.
+    table.run_started();
+    for down in [true, false] {
+        table.set(&Event::new(
+            InputType::Keyboard,
+            InputId::Key {
                 scan_code: 30,
                 extended: false,
             },
-        },
-        true,
-    );
+            UUID_KEYBOARD,
+            InputValue::Button(down),
+        ));
+    }
     assert_eq!(tap(&mut w), ["true true", "true false"]);
 }
 

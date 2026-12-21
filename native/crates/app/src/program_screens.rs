@@ -774,6 +774,21 @@ pub(crate) fn set_backend_owner(address: usize) {
     BACKEND_OWNER.store(address, Ordering::SeqCst);
 }
 
+/// The mode the main window's Mode box shows (Device Bindings' mode): None before the window
+/// exists, off the main thread, or when it shows none. A plugin's new binding goes into it
+/// (15 S16, PLG-MODE).
+pub(crate) fn shown_mode() -> Option<String> {
+    let address = BACKEND_OWNER.load(Ordering::SeqCst);
+    if address == 0 {
+        return None;
+    }
+    gremlin_ui::backend_model::call_address(address, "current_mode", &serde_json::json!([]))
+        .get("ok")
+        .and_then(serde_json::Value::as_str)
+        .filter(|m| !m.is_empty())
+        .map(str::to_owned)
+}
+
 /// The edit lock: nothing in a profile is edited while it runs (`editing_locked`, 06 S13).
 struct ProgramEditLock {
     engine: Weak<Engine>,

@@ -1508,3 +1508,63 @@ fn the_import_limits_of_an_unplugged_stick_are_its_stored_list() {
     assert_eq!(pack["hat"].len(), 1);
     assert!(pack["axis"].contains(&7));
 }
+
+// ---- old pack preview folders (08 "Pack preview pictures", bug 32.16) ----
+
+/// A temp folder of its own, holding pack folder look-alikes.
+fn pack_temp(tag: &str) -> PathBuf {
+    let root = std::env::temp_dir().join(format!(
+        "gremlin-libstore-packtemp-{tag}-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    root
+}
+
+/// A program that ended without its Drop left its pack folder; the next start removes it,
+/// and only it: not this program's, not a running program's, not other names, not a file.
+/// Fails on the old code: nothing removed a pack folder at start-up (no
+/// `remove_stale_pack_folders`).
+#[test]
+fn an_ended_programs_pack_folder_is_removed_at_start() {
+    let temp = pack_temp("one");
+    let me = std::process::id();
+    let dead = temp.join("gremlin-pack-4000000001-0");
+    std::fs::create_dir_all(dead.join("pictures")).unwrap();
+    std::fs::write(dead.join("pictures").join("a.png"), b"x").unwrap();
+    let kept = [
+        format!("gremlin-pack-{me}-3"),
+        "gremlin-pack-123-1".to_owned(),
+        "gremlin-packet-1-2".to_owned(),
+        "gremlin-pack-5-x".to_owned(),
+        "gremlin-pack--1".to_owned(),
+        "other".to_owned(),
+    ];
+    for name in &kept {
+        std::fs::create_dir_all(temp.join(name)).unwrap();
+    }
+    std::fs::write(temp.join("gremlin-pack-4000000002-0"), b"a file").unwrap();
+    let removed = remove_stale_pack_folders(&temp, &|pid| pid == 123);
+    assert_eq!(removed, 1);
+    assert!(!dead.exists());
+    for name in &kept {
+        assert!(temp.join(name).is_dir(), "{name} kept");
+    }
+    assert!(temp.join("gremlin-pack-4000000002-0").is_file());
+    let _ = std::fs::remove_dir_all(&temp);
+}
+
+/// One start removes at most 64; the rest go at the next start. Fails on the old code: no
+/// `remove_stale_pack_folders`.
+#[test]
+fn a_start_removes_at_most_64_pack_folders() {
+    let temp = pack_temp("many");
+    for n in 0..70 {
+        std::fs::create_dir_all(temp.join(format!("gremlin-pack-4000000001-{n}"))).unwrap();
+    }
+    assert_eq!(remove_stale_pack_folders(&temp, &|_| false), 64);
+    assert_eq!(remove_stale_pack_folders(&temp, &|_| false), 6);
+    assert_eq!(remove_stale_pack_folders(&temp, &|_| false), 0);
+    let _ = std::fs::remove_dir_all(&temp);
+}

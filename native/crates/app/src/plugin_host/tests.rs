@@ -1726,3 +1726,27 @@ fn waiting_device_events_merge() {
     coalesce(&mut q, devices(vec![], vec![dev("B")]));
     assert!(q.is_empty(), "{q:?}");
 }
+
+/// 15 S16, PLG-MODE: with no mode in the request, the program's applier puts the binding in
+/// the mode the main window shows, not the profile's first mode. Fails on the old code: the
+/// program built its applier with `current_mode: || None` (there was no
+/// `ApplyWorld::program` taking the shown mode), so the binding landed in "Default".
+#[test]
+fn the_programs_applier_adds_into_the_mode_the_window_shows() {
+    let mut model = ProfileModel::new();
+    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+    model.add_mode("Landing").unwrap();
+    let slot = Arc::new(OpenSlot::new(Some(model)));
+    let applier = Applier::new(ApplyWorld::program(
+        Arc::clone(&slot) as Arc<dyn OpenProfile>,
+        Arc::new(FakeClaims::default()),
+        Arc::new(|| Some("Landing".to_owned())),
+    ));
+    let added = applier.add("elite-dangerous", &request(5, false, keyboard()));
+    assert!(added.undo, "{}", added.preview.refused);
+    let guard = lock(&slot.profile);
+    let model = guard.as_ref().unwrap();
+    let landing = InputKey::new(STICK, InputType::JoystickButton, 5, "Landing");
+    assert_eq!(model.input(&landing).map(|i| i.bindings.len()), Some(1));
+    assert!(model.input(&key(5)).is_none_or(|i| i.bindings.is_empty()));
+}

@@ -126,8 +126,11 @@ pub struct HidRow {
 /// A plugged stick, as Python reads its attributes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Stick {
-    /// `str(dev.name)`.
+    /// `str(dev.name)`: the shown name, "<name> (N)" for a twin.
     pub name: String,
+    /// The driver's own name, before Gremlin numbered a twin: what Windows calls it
+    /// (`expected.json` `windows_name`, 02 TW-TWIN-NAME).
+    pub windows_name: String,
     pub vendor_id: i64,
     pub product_id: i64,
     /// `str(dev.device_guid)`.
@@ -500,7 +503,7 @@ impl TesterLink {
             };
             sticks.push(json!({
                 "name": name,
-                "windows_name": dev.name,
+                "windows_name": dev.windows_name,
                 "vid": dev.vendor_id,
                 "pid": dev.product_id,
                 "guid": guid_text(&dev.guid),
@@ -661,10 +664,9 @@ impl TesterLink {
     // --- launching and watching
     /// True while a tester this program started is still running.
     pub fn running(&self) -> bool {
-        lock(&self.inner.state)
-            .process
-            .clone()
-            .is_some_and(|p| p.running())
+        // The process is asked with the state let go.
+        let process = lock(&self.inner.state).process.clone();
+        process.is_some_and(|p| p.running())
     }
 
     /// Writes expected.json and starts the tester; "" when started (or raised), else the
@@ -751,8 +753,17 @@ impl TesterLink {
 
     /// `stop_watch()`.
     pub fn stop_watch(&self) {
+        self.stop_run(None);
+    }
+
+    /// Ends the watch; with `Some(run)`, only while `run` is still the current watch (a
+    /// newer start owns it otherwise, 02 AUD-THREADS-09).
+    fn stop_run(&self, only: Option<u64>) {
         let old = {
             let mut s = lock(&self.inner.state);
+            if only.is_some_and(|run| run != s.run) {
+                return;
+            }
             s.run += 1;
             s.timer.take()
         };
@@ -802,8 +813,9 @@ impl TesterLink {
         }
         self.poll_once();
         if !self.running() {
-            // A last look already done above; the tester has closed.
-            self.stop_watch();
+            // A last look already done above; the tester has closed. A tester started since
+            // keeps its own watch.
+            self.stop_run(Some(run));
             return;
         }
         self.arm(run);

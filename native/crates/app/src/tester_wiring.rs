@@ -249,9 +249,12 @@ fn unplugged_sticks(
     found
 }
 
-fn stick_of(info: &crate::runtime::devices::DeviceInfo) -> Stick {
+/// A plugged stick for the tester's facts; `driver_name` is its driver's own name, before a
+/// twin's number (`DeviceList::driver_name`), else its shown name.
+fn stick_of(info: &crate::runtime::devices::DeviceInfo, driver_name: Option<String>) -> Stick {
     Stick {
         name: info.name.clone(),
+        windows_name: driver_name.unwrap_or_else(|| info.name.clone()),
         vendor_id: i64::from(info.vendor_id),
         product_id: i64::from(info.product_id),
         guid: info.guid.clone(),
@@ -333,7 +336,7 @@ impl Sources for ProgramSources {
             .devices
             .physical_devices()
             .iter()
-            .map(|d| Some(stick_of(d)))
+            .map(|d| Some(stick_of(d, self.devices.driver_name(&d.guid))))
             .collect())
     }
 

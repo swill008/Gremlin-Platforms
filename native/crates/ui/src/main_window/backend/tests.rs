@@ -1349,3 +1349,61 @@ fn a_broken_action_answer_is_failed() {
         .unwrap_err();
     assert_eq!(code_of(&e), "failed");
 }
+
+// ---- a quick Stop, Run, Stop shows only the last answer (06 THR-QUICK-STOP) ----
+
+fn activity_emits(host: &Host) -> usize {
+    host.log
+        .iter()
+        .filter(|l| *l == "emit:activityChanged")
+        .count()
+}
+
+/// Stop, Run, Stop pressed quickly while the input thread runs: the first two answers are
+/// stale and leave the status alone; only the last Stop's answer shows. The Run's answer
+/// still says it was handled (the control API waits on it). Fails on the old code: the
+/// Run's answer emitted `activityChanged` while the later Stop was still queued, so the
+/// status flickered to running.
+#[test]
+fn a_quick_stop_run_stop_shows_only_the_last_answer() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    host.env["thread_running"] = json!(true);
+    rules.set_wanted_active(true);
+    rules.activate_gremlin(&mut host, false).unwrap();
+    rules.activate_gremlin(&mut host, true).unwrap();
+    rules.activate_gremlin(&mut host, false).unwrap();
+    assert!(!rules.starting() && !rules.wanted_active());
+
+    host.log.clear();
+    rules.on_run_stopped(&mut host);
+    assert_eq!(activity_emits(&host), 0, "first Stop's answer: {:?}", host.log);
+    host.log.clear();
+    rules.on_run_started(&mut host, true, "");
+    assert_eq!(activity_emits(&host), 0, "the Run's answer: {:?}", host.log);
+    assert!(host.log.iter().any(|l| l.starts_with("emit:runStartHandled")));
+    assert!(!rules.wanted_active(), "the later Stop stays wanted");
+    host.log.clear();
+    host.env["runner_running"] = json!(false);
+    rules.on_run_stopped(&mut host);
+    assert_eq!(activity_emits(&host), 1, "last Stop's answer: {:?}", host.log);
+    assert!(!rules.starting() && !rules.wanted_active());
+}
+
+/// After a stale answer the count is back to nothing queued: the next single Run shows its
+/// answer. Passes on the old code too: it pins that the count of queued answers drains.
+#[test]
+fn after_the_queued_answers_a_single_run_shows_its_answer() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    host.env["thread_running"] = json!(true);
+    rules.activate_gremlin(&mut host, true).unwrap();
+    rules.activate_gremlin(&mut host, false).unwrap();
+    rules.on_run_started(&mut host, true, "");
+    rules.on_run_stopped(&mut host);
+    rules.activate_gremlin(&mut host, true).unwrap();
+    host.log.clear();
+    rules.on_run_started(&mut host, true, "");
+    assert_eq!(activity_emits(&host), 1, "{:?}", host.log);
+    assert!(!rules.starting());
+}

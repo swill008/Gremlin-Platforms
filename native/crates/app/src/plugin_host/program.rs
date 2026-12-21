@@ -12,17 +12,15 @@ use std::sync::{Arc, Weak};
 use gremlin_core::auto_mapping::MapperWorld;
 use gremlin_core::clock::Clock;
 use gremlin_core::history::History;
-use gremlin_core::keys::KeyTables;
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::modules::{Claim, Kind};
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::plugins::PluginLibrary;
-use gremlin_core::sync::lock;
 use gremlin_ui::plugins_port::{self, PortEvent};
 use gremlin_ui_shim::app_ffi::app_shim;
 use serde_json::{json, Value};
 
-use super::apply::{Applier, ApplyWorld, ClaimPort};
+use super::apply::{Applier, ApplyWorld, ClaimPort, ShownMode};
 use super::{HostSetup, HostWorld, Loader, PluginHost, PortImpl};
 use crate::mapper_wiring::{claim_world, AppMapperWorld};
 use crate::profile_host::ProfileHost;
@@ -293,6 +291,9 @@ pub(crate) struct PluginParts {
     pub profile: Arc<ProfileHost>,
     pub running: Arc<dyn Fn() -> bool + Send + Sync>,
     pub devices: Option<Arc<DeviceList>>,
+    /// The mode the main window shows (`program_screens::shown_mode`; read on the main
+    /// thread when a plugin adds a binding).
+    pub shown_mode: ShownMode,
 }
 
 /// Makes the plugin host, installs its port for the QML types (before any QML loads), finds
@@ -318,20 +319,11 @@ pub(crate) fn install(parts: PluginParts) -> Arc<PluginHost> {
     });
     // The writer for files outside our folders records into History (15 S27).
     super::files::install(&host, history);
-    let layout = crate::program_key_layout::key_layout();
-    let tables = Arc::new(std::sync::Mutex::new(KeyTables::new()));
-    let applier = Arc::new(Applier::new(ApplyWorld {
-        open: Arc::clone(&parts.profile) as Arc<dyn OpenProfile>,
-        claims: Arc::new(ProgramClaims),
-        key_name: Arc::new(move |scan, extended| {
-            lock(&tables)
-                .key_from_code(&*layout, u32::from(scan), extended)
-                .map(|k| k.name().to_owned())
-                .unwrap_or_else(|_| format!("Scan code {scan}"))
-        }),
-        current_mode: Arc::new(|| None),
-        pane_dirty: Arc::new(plugins_port::pane_has_changes),
-    }));
+    let applier = Arc::new(Applier::new(ApplyWorld::program(
+        Arc::clone(&parts.profile) as Arc<dyn OpenProfile>,
+        Arc::new(ProgramClaims),
+        parts.shown_mode,
+    )));
     plugins_port::install(Arc::new(PortImpl {
         host: Arc::clone(&host),
         applier: Arc::clone(&applier),
