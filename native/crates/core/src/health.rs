@@ -186,6 +186,10 @@ pub trait Facts {
     fn xbox_pad_label(&self, pad: u32) -> String;
     /// ViGEm can be used.
     fn xbox_available(&self) -> bool;
+    /// Xbox Setup's Xbox output switch is on (03 S147).
+    fn xbox_output_on(&self) -> bool {
+        true
+    }
     /// The OSC targets' ids now.
     fn osc_target_ids(&self) -> Vec<String>;
     /// OSC's `output_enabled` setting.
@@ -348,8 +352,12 @@ pub fn vjoy_cant_send_words(
     ))
 }
 
-/// `output.xbox_cant_send_text`.
+/// `output.xbox_cant_send_text`: None when a Map to Xbox pad can be sent to, else why not.
 pub fn xbox_cant_send(facts: &dyn Facts, pad: i64) -> Option<String> {
+    if !facts.xbox_output_on() {
+        // Every Map to Xbox, before the count check (05), as Send OSC says "OSC output is Off.".
+        return Some("Xbox output is Off.".to_owned());
+    }
     let label = |pad: i64| facts.xbox_pad_label(u32::try_from(pad).unwrap_or(0));
     if !(1..=4).contains(&pad) {
         return Some(format!("{} is not Found.", label(pad)));

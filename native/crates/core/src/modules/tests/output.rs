@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -14,8 +14,8 @@ use super::{temp_folder, write_module};
 use crate::clock::{Clock, VirtualClock};
 use crate::event::{HatDirection, InputType, InputValue};
 use crate::modules::{
-    dest_last_change, Claim, Kind, OpenError, OutputModule, VJoyDevices, WriteOutcome, XboxPads,
-    KEEP_ALIVE,
+    dest_last_change, xbox_output_enabled, Claim, Kind, OpenError, OutputModule, VJoyDevices,
+    WriteOutcome, XboxPads, KEEP_ALIVE,
 };
 use crate::output::{VJoyWrite, VJoyWriter, XboxTarget, XboxValue, XboxWriter};
 use crate::run_scope::{HostTimer, RunScope, TimerHost};
@@ -103,6 +103,8 @@ pub(super) struct FakePads {
     pub(super) plugged: Mutex<BTreeSet<u32>>,
     /// The index the bus answers for a plugged pad (`None`: the n-th plugged pad's n).
     index: Mutex<Option<u32>>,
+    /// The pads unplugged one by one, in order.
+    removed: Mutex<Vec<u32>>,
 }
 
 impl XboxPads for FakePads {
@@ -121,6 +123,10 @@ impl XboxPads for FakePads {
     }
     fn remove_all(&self) {
         lock(&self.plugged).clear();
+    }
+    fn remove(&self, pad: u8) {
+        lock(&self.plugged).remove(&u32::from(pad));
+        lock(&self.removed).push(u32::from(pad));
     }
 }
 
@@ -536,4 +542,137 @@ fn an_idle_held_vjoy_is_reset_after_60_s() {
     r.module.keep_alive_check(1, token);
     assert_eq!(lock(&r.host.delays).len(), 3);
     assert!(r.module.keep_alive_armed().is_empty());
+}
+
+/// Pad 1's Xbox output module ("Xbox 360 Controller") with Xbox Setup's switch.
+fn write_xbox_output(folder: &Path, on: bool) {
+    write_module(
+        folder,
+        "Xbox 360 Controller",
+        json!({"device": "Xbox 360 Controller", "direction": "dest", "output_enabled": on}),
+        None,
+    );
+}
+
+// 03 S147, 06 S99: turning Xbox output off during a Run unplugs the plugged pads at once,
+// counts as a write, and the next Xbox write sends nothing. Fails on old code: the switch
+// wasn't read, so pad 1 stayed plugged in and the write after it reached the pad.
+#[test]
+fn xbox_output_off_sends_nothing_and_unplugs_the_pads() {
+    let mut r = rig("xbox-output-off");
+    r.module.run_started(r.scope.clone());
+    assert!(r.module.xbox_output_on());
+    assert!(r
+        .module
+        .write_xbox(1, XboxTarget::A, XboxValue::Button(true)));
+    assert_eq!(r.pads.plugged(), vec![1]);
+    r.clock.step(Duration::from_secs(5));
+    write_xbox_output(&r.folder, false);
+    r.module.refresh();
+    assert!(!r.module.xbox_output_on());
+    assert!(r.pads.plugged().is_empty(), "unplugged at once");
+    assert_eq!(
+        r.module.last_write_age(),
+        Some(Duration::ZERO),
+        "unplugging is a write"
+    );
+    let sent = lock(&r.pads.sent).len();
+    assert!(!r
+        .module
+        .write_xbox(1, XboxTarget::A, XboxValue::Button(false)));
+    assert!(r.pads.plugged().is_empty());
+    assert_eq!(lock(&r.pads.sent).len(), sent, "nothing sent");
+    // The count is kept while off.
+    assert_eq!(r.module.xbox_pads_on(), vec![1]);
+}
+
+// 03 S142 Fix 1: lowering the number of pads unplugs the pads above it at once, during a
+// Run too; the pads still on stay plugged in. Fails on old code: refresh only re-read the
+// modules, so pad 2 stayed plugged in with its last report until Stop.
+#[test]
+fn lowering_the_pad_count_unplugs_the_pads_above_it() {
+    let mut r = rig("pad-count-down");
+    write_module(
+        &r.folder,
+        "Xbox 360 2",
+        json!({"device": "Xbox 360 2", "direction": "dest"}),
+        None,
+    );
+    r.module.run_started(r.scope.clone());
+    assert_eq!(r.module.xbox_pads_on(), vec![1, 2]);
+    assert!(r
+        .module
+        .write_xbox(1, XboxTarget::A, XboxValue::Button(true)));
+    assert!(r
+        .module
+        .write_xbox(2, XboxTarget::A, XboxValue::Button(true)));
+    assert_eq!(r.pads.plugged(), vec![1, 2]);
+    fs::remove_dir_all(r.folder.join("Xbox 360 2")).unwrap();
+    r.module.refresh();
+    assert_eq!(r.module.xbox_pads_on(), vec![1]);
+    assert_eq!(*lock(&r.pads.removed), vec![2]);
+    assert_eq!(r.pads.plugged(), vec![1], "pad 1 stays plugged in");
+}
+
+// 03 S147: on again, a pad is plugged in at its next write, as at a Run start; the
+// "Xbox output is off" line is said once per Run. Fails on old code: the switch wasn't
+// read (it never went off, and `xbox_output_on` didn't exist).
+#[test]
+fn turning_xbox_output_on_again_plugs_a_pad_at_its_next_write() {
+    let mut r = rig("xbox-output-on-again");
+    write_xbox_output(&r.folder, false);
+    r.module.run_started(r.scope.clone());
+    assert!(!r.module.xbox_output_on());
+    assert!(!r
+        .module
+        .write_xbox(1, XboxTarget::A, XboxValue::Button(true)));
+    assert!(!r
+        .module
+        .write_xbox(1, XboxTarget::B, XboxValue::Button(true)));
+    assert!(r.pads.plugged().is_empty());
+    assert!(lock(&r.module.state).blocked.contains("xbox-output-off"));
+    write_xbox_output(&r.folder, true);
+    r.module.refresh();
+    assert!(r.module.xbox_output_on());
+    assert!(r.pads.plugged().is_empty(), "not plugged in until a write");
+    assert!(r
+        .module
+        .write_xbox(1, XboxTarget::A, XboxValue::Button(true)));
+    assert_eq!(r.pads.plugged(), vec![1]);
+}
+
+// 03 S147: the switch is on when pad 1's module file or its key is missing, or the file
+// can't be read; off only for `false`. Fails on old code: `xbox_output_enabled` didn't
+// exist.
+#[test]
+fn xbox_output_enabled_is_on_when_the_file_or_key_is_missing() {
+    let folder = temp_folder("xbox-output-enabled");
+    assert!(xbox_output_enabled(&folder), "no file");
+    write_module(
+        &folder,
+        "Xbox 360 Controller",
+        json!({"device": "Xbox 360 Controller", "direction": "dest"}),
+        None,
+    );
+    assert!(xbox_output_enabled(&folder), "no key");
+    write_xbox_output(&folder, false);
+    assert!(!xbox_output_enabled(&folder));
+    write_xbox_output(&folder, true);
+    assert!(xbox_output_enabled(&folder));
+    fs::write(
+        folder.join("Xbox 360 Controller").join("module.json"),
+        "{damaged",
+    )
+    .unwrap();
+    assert!(xbox_output_enabled(&folder), "can't be read");
+    // Another pad's module doesn't hold the switch.
+    fs::remove_dir_all(folder.join("Xbox 360 Controller")).unwrap();
+    write_module(
+        &folder,
+        "Xbox 360 2",
+        json!({"device": "Xbox 360 2", "direction": "dest", "output_enabled": false}),
+        None,
+    );
+    assert!(xbox_output_enabled(&folder));
+    let _ = fs::remove_dir_all(&folder);
 }

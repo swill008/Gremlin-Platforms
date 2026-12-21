@@ -403,8 +403,9 @@ impl OutputModule {
     }
 
     /// Sends a value to an Xbox control (`output.write_xbox`): a pass-through to ViGEm, to
-    /// the pads Xbox Setup turned on, only while a Run sends (06 Q19); then its OUTPUT (or
-    /// BLOCKED) trace line for a ticked current input (06 S86, 09 S166).
+    /// the pads Xbox Setup turned on while its Xbox output is on (06 S99), only while a Run
+    /// sends (06 Q19); then its OUTPUT (or BLOCKED) trace line for a ticked current input
+    /// (06 S86, 09 S166).
     pub fn write_xbox_value(&self, pad_id: u32, target: XboxTarget, value: XboxValue) -> bool {
         let result = self.write_xbox_inner(pad_id, target, value);
         self.trace_xbox(pad_id, target, value, &result);
@@ -416,6 +417,16 @@ impl OutputModule {
     fn write_xbox_inner(&self, pad_id: u32, target: XboxTarget, value: XboxValue) -> String {
         if !lock(&self.state).sending {
             return "blocked (not running)".to_owned();
+        }
+        if !self.xbox_output_on() {
+            // 06 S99: nothing is sent while Xbox output is off; said once per Run.
+            let mut state = lock(&self.state);
+            Self::log_once(
+                &mut state,
+                "xbox-output-off".to_owned(),
+                "Not sent: Xbox output is off in Xbox Setup",
+            );
+            return "blocked (Xbox output is off in Xbox Setup)".to_owned();
         }
         if !self.xbox_pads_on().contains(&pad_id) {
             let label = self.xbox_pad_label(pad_id);

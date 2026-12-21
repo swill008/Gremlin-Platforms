@@ -69,7 +69,7 @@ pub use gate::{always_forwarded, ConnectedDevice, GateSources, InputGate};
 pub use input::{dest_last_change, InputModules};
 pub use names::{
     is_gremlin_xbox_name, is_internal_input_name, is_output_name, module_direction, plain_slug,
-    vjoy_id_from_name, xbox_pad_name, xbox_pad_of, Direction,
+    vjoy_id_from_name, xbox_output_enabled, xbox_pad_name, xbox_pad_of, Direction, XBOX_OUTPUT_KEY,
 };
 pub use notices::{
     default_control_label, global_control_label, ControlLabeler, Notice, NoticeSink, TraceTap,

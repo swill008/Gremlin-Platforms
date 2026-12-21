@@ -2,7 +2,13 @@
 
 //! Reading input and output names: slugs, vJoy and Xbox pad numbers, direction.
 
+use std::fs;
+use std::path::Path;
+
 use serde_json::{Map, Value};
+
+use super::files::folder_name_for;
+use super::MODULE_FILE;
 
 // ---- Module files --------------------------------------------------------------------------
 
@@ -79,6 +85,24 @@ pub fn xbox_pad_name(pad: u32) -> String {
     } else {
         format!("Xbox 360 {pad}")
     }
+}
+
+/// The key of the Xbox output switch in pad 1's Xbox output module (the same key as OSC
+/// output's, 03 S147).
+pub const XBOX_OUTPUT_KEY: &str = "output_enabled";
+
+/// Xbox Setup's Xbox output switch (03 S147): pad 1's module file read as it is, quietly
+/// (the module read logs a damaged file). On when the file or the key is missing, or the
+/// file can't be read; off only for `false`.
+pub fn xbox_output_enabled(modules_dir: &Path) -> bool {
+    let file = modules_dir
+        .join(folder_name_for(&xbox_pad_name(1)))
+        .join(MODULE_FILE);
+    fs::read_to_string(file)
+        .ok()
+        .and_then(|text| crate::pyjson::parse(text.trim_start_matches('\u{feff}')).ok())
+        .and_then(|doc| doc.get(XBOX_OUTPUT_KEY).and_then(Value::as_bool))
+        .unwrap_or(true)
 }
 
 /// Keyboard, OSC and the Logical Device by folder name
