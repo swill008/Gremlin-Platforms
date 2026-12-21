@@ -645,7 +645,7 @@
    "file": "test/parity_ui/test_elite_keybinds_properties.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 26
+   "count": 16
   },
   {
    "file": "test/parity_ui/test_elite_keybinds_properties.py",
@@ -723,7 +723,7 @@
    "file": "test/parity_ui/test_elite_sticks_behind_vjoy.py",
    "rule": "F811",
    "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
-   "count": 3
+   "count": 2
   },
   {
    "file": "test/parity_ui/test_elite_vjoy_order_in_hardware.py",
