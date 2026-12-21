@@ -355,16 +355,16 @@ QtObject {
                   _conflictsCode.acceptGroupUnbound(a.row)
               } },
             { id: P + "unbound.undo", text: qsTr("Undo"),
-              args: _rowArg(qsTr("The accepted unbound command's shown name."), function () { return conflictsView.unboundNames() }),
+              args: _rowArg(qsTr("The accepted not-bound command's shown name."), function () { return conflictsView.unboundNames() }),
               run: function (a) {
                   if (!conflictsView.undoUnboundRow(a.row))
-                      return { error: qsTr("No accepted unbound command with that name."), code: "bad_args" }
+                      return { error: qsTr("No accepted not-bound command with that name."), code: "bad_args" }
               } },
             { id: P + "unbound.goTo", text: qsTr("Go to"),
-              args: _rowArg(qsTr("The accepted unbound command's shown name."), function () { return conflictsView.unboundNames() }),
+              args: _rowArg(qsTr("The accepted not-bound command's shown name."), function () { return conflictsView.unboundNames() }),
               run: function (a) {
                   var id = _conflictsCode.unboundId(a.row)
-                  if (!id) return { error: qsTr("No accepted unbound command with that name."), code: "bad_args" }
+                  if (!id) return { error: qsTr("No accepted not-bound command with that name."), code: "bad_args" }
                   _conflictsCode.goToCommand(id)
               } },
             { id: P + "folder.browse", text: qsTr("Browse\u2026"),
