@@ -19,7 +19,6 @@ use gremlin_core::keys::{KeyLayout, KeyTables};
 use super::*;
 use crate::action_editor_backend::tests::{replay_with, FakeWorld};
 use crate::action_editor_backend::{EditorWorld, RustEditorBackend};
-use crate::action_editor_host::EditorBackend;
 use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::with_open;
 
@@ -299,8 +298,7 @@ fn macros_calls_answer_write_and_send_as_python() {
         include_str!("../testdata/macro.json"),
         move |backend: &RustEditorBackend| {
             let world = Arc::new(FakeMacroWorld::new(Arc::clone(&backend.world)));
-            let tag = Arc::new(MacroTag::new(world.clone()));
-            backend.register_tag("macro", tag.clone());
+            let tag = register(backend, world.clone());
             *lock(&on_setup) = Some((tag, world));
         },
         move |handle, step| {
@@ -342,8 +340,7 @@ fn macro_editor() -> (
     });
     let backend = RustEditorBackend::new(port.clone(), editor_world.clone());
     let world = Arc::new(FakeMacroWorld::new(editor_world));
-    let tag = Arc::new(MacroTag::new(world.clone()));
-    backend.register_tag("macro", tag.clone());
+    let tag = register(&backend, world.clone());
     let root = "95f173a3-cffd-5664-9e84-408fa5254307";
     let at = with_open(&*port, |m| {
         let input = m
@@ -377,10 +374,36 @@ fn macro_editor() -> (
     (backend, port, world, tag, handle)
 }
 
-fn call(backend: &RustEditorBackend, h: Handle, name: &str, args: Vec<Value>) -> Value {
+/// A typed Macro call of the editor `h` (through the backend, as the editor makes it).
+fn try_on<T>(
+    backend: &RustEditorBackend,
+    h: Handle,
+    f: impl FnOnce(&CallCx<'_>, &MacroTag) -> Result<T, PyError>,
+) -> Result<T, PyError> {
     backend
-        .call(h, name, args)
-        .unwrap_or_else(|e| panic!("{name}: {e}"))
+        .on_editor(h, |cx| f(cx, &cx.backend.macro_tag()?))
+        .map(|answer| answer.expect("the editor's binding is there"))
+}
+
+/// [`try_on`] that must succeed.
+fn on<T>(
+    backend: &RustEditorBackend,
+    h: Handle,
+    f: impl FnOnce(&CallCx<'_>, &MacroTag) -> Result<T, PyError>,
+) -> T {
+    try_on(backend, h, f).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// A new step `create()` makes, with these fields set.
+fn create(tag: &str, fields: Value) -> NewStep {
+    NewStep::Create {
+        tag: tag.to_owned(),
+        fields: fields.as_object().unwrap().clone(),
+    }
+}
+
+fn no_fields() -> StepFields {
+    StepFields::new()
 }
 
 #[test]
@@ -398,30 +421,27 @@ fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
         });
     })
     .unwrap();
-    let keys = call(&backend, h, "macro_steps", vec![]);
-    let keys = keys.as_array().unwrap();
+    let keys = on(&backend, h, |cx, t| t.steps(cx));
     let n = keys.len();
-    assert_eq!(keys[n - 2][1], "unreadable");
-    let odd = call(&backend, h, "step_read", vec![keys[n - 2][0].clone()]);
+    assert_eq!(keys[n - 2].1, "unreadable");
+    let (_, odd) = on(&backend, h, |cx, t| t.step_read(cx, keys[n - 2].0));
     assert_eq!(
-        odd["f"]["problem"],
+        odd["problem"],
         "Unknown step type 'teleport'. The program kept it as it was, and it does nothing."
     );
-    let bad = call(&backend, h, "step_read", vec![keys[n - 1][0].clone()]);
-    assert!(bad["f"]["problem"]
+    let (_, bad) = on(&backend, h, |cx, t| t.step_read(cx, keys[n - 1].0));
+    assert!(bad["problem"]
         .as_str()
         .unwrap()
         .starts_with("This key step can't be read (\"A property named 'scan-code' is missing.\")"));
     // A write to a step kept as saved changes nothing in it.
-    call(
-        &backend,
-        h,
-        "step_write",
-        vec![keys[n - 2][0].clone(), json!({}), json!(0)],
-    );
-    call(&backend, h, "macro_remove", vec![json!(n - 2)]);
-    let after = call(&backend, h, "step_read", vec![keys[n - 2][0].clone()]);
-    assert_eq!(after["tag"], "unreadable");
+    on(&backend, h, |cx, t| {
+        t.step_write(cx, keys[n - 2].0, &no_fields(), 0)
+    });
+    let row = i64::try_from(n - 2).unwrap();
+    on(&backend, h, |cx, t| t.remove(cx, row));
+    let (after, _) = on(&backend, h, |cx, t| t.step_read(cx, keys[n - 2].0));
+    assert_eq!(after, "unreadable");
     assert!(
         port.xml().contains("type=\"key\""),
         "the unreadable key step stays as saved"
@@ -431,36 +451,29 @@ fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
 #[test]
 fn an_unfinished_step_is_marked_and_a_filled_in_one_is_not() {
     let (backend, port, _world, _tag, h) = macro_editor();
-    call(
-        &backend,
-        h,
-        "macro_write",
-        vec![
-            json!({}),
-            json!([{"make": "create", "tag": "key", "f": {"key": null, "is_pressed": true}}]),
-            json!(0),
-        ],
-    );
-    let made = call(&backend, h, "macro_insert", vec![json!(0)]);
+    let new = [create("key", json!({"key": null, "is_pressed": true}))];
+    on(&backend, h, |cx, t| t.write(cx, &no_fields(), &new, 0));
+    let (made, _) = on(&backend, h, |cx, t| t.insert(cx, 0));
     assert!(port.xml().contains("unfinished=\"true\""));
-    call(
-        &backend,
-        h,
-        "step_write",
-        vec![made[0].clone(), json!({"key": ["x", 30, false]}), json!(1)],
-    );
+    let key = json!({"key": ["x", 30, false]});
+    on(&backend, h, |cx, t| {
+        t.step_write(cx, made, key.as_object().unwrap(), 1)
+    });
     assert!(!port.xml().contains("unfinished"));
-    let read = call(&backend, h, "step_read", vec![made[0].clone()]);
-    assert_eq!(read["f"]["key"], json!(["K62", 30, false]));
+    let (_, read) = on(&backend, h, |cx, t| t.step_read(cx, made));
+    assert_eq!(read["key"], json!(["K62", 30, false]));
 }
 
 #[test]
 fn an_editor_deleted_while_recording_keeps_its_record_and_the_other_editors_go() {
     let (backend, _port, world, tag, h) = macro_editor();
     // Opened: the settings were read.
-    let init = call(&backend, h, "macro_init", vec![]);
-    assert_eq!(init["holder"], "record-1");
-    call(&backend, h, "macro_orphaned", vec![]);
+    let init = on(&backend, h, |cx, t| Ok(t.init(cx)));
+    assert_eq!(init.holder, "record-1");
+    on(&backend, h, |cx, t| {
+        t.orphaned(cx);
+        Ok(())
+    });
     backend.close_editor(h);
     assert!(backend.record(h).is_some(), "an orphan keeps its record");
     // Its listener still delivers: the editor is gone, so the world gets the record.
@@ -484,24 +497,18 @@ fn an_editor_deleted_while_recording_keeps_its_record_and_the_other_editors_go()
 #[test]
 fn the_logical_device_identifier_is_made_and_read_through_the_world() {
     let (backend, _port, _world, _tag, h) = macro_editor();
-    let address = call(
-        &backend,
-        h,
-        "macro_ident",
-        vec![json!(7), json!("axis"), json!(3)],
-    );
-    let fields = call(&backend, h, "ident_fields", vec![address]);
-    assert_eq!(fields, json!(["axis", 3]));
-    assert_eq!(
-        call(&backend, h, "ident_fields", vec![json!(0)]),
-        Value::Null
-    );
+    let address = on(&backend, h, |_, t| {
+        Ok(t.world().identifier_make(7, "axis", Some(3)))
+    });
+    let fields = on(&backend, h, |_, t| Ok(t.ident_fields(address)));
+    assert_eq!(fields, Some(("axis".to_owned(), 3)));
+    assert_eq!(on(&backend, h, |_, t| Ok(t.ident_fields(0))), None);
 }
 
 #[test]
 fn events_queued_from_other_threads_reach_the_editor_in_order_on_the_qt_thread_only() {
     let (backend, _port, world, tag, h) = macro_editor();
-    call(&backend, h, "listener.connect", vec![json!("keyboard")]);
+    on(&backend, h, |cx, t| t.listener(cx, true, "keyboard"));
     let event = |scan: i64, synthetic: bool| {
         json!({"kind": "key", "guid": "g", "synthetic": synthetic, "scan": scan,
                "ext": false, "pressed": true})
@@ -550,15 +557,8 @@ fn events_queued_from_other_threads_reach_the_editor_in_order_on_the_qt_thread_o
     assert_eq!(tokens.len(), 80, "every event has its own token");
     // Each queued event's token is gone once delivered (the editor took it or it was not
     // wanted), so a late macro_write for it fails as Python's did.
-    let late = backend.call(
-        h,
-        "macro_write",
-        vec![
-            json!({}),
-            json!([{"make": "recorded", "token": tokens[0]}]),
-            json!(0),
-        ],
-    );
+    let late = [NewStep::Recorded { token: tokens[0] }];
+    let late = try_on(&backend, h, |cx, t| t.write(cx, &no_fields(), &late, 0));
     assert!(late.is_err());
 }
 
@@ -586,25 +586,17 @@ fn the_step_list_calls_note_no_edit_as_python_changed_the_list_unnoted() {
     // Python `_macro_insert` / `_macro_remove` / `_macro_move` only change the list; the
     // editor's own `note_edit` follows.
     let (backend, port, _world, _tag, h) = macro_editor();
-    call(
-        &backend,
-        h,
-        "macro_write",
-        vec![
-            json!({}),
-            json!([
-                {"make": "create", "tag": "pause", "f": {"duration": 0.5}},
-                {"make": "create", "tag": "pause", "f": {"duration": 0.25}}
-            ]),
-            json!(0),
-        ],
-    );
+    let new = [
+        create("pause", json!({"duration": 0.5})),
+        create("pause", json!({"duration": 0.25})),
+    ];
+    on(&backend, h, |cx, t| t.write(cx, &no_fields(), &new, 0));
     let edits = || crate::profile_qml::with_open(&*port, |m| m.edit_count()).unwrap();
     let before = edits();
-    call(&backend, h, "macro_insert", vec![json!(0)]);
-    call(&backend, h, "macro_insert", vec![json!(1)]);
-    call(&backend, h, "macro_move", vec![json!(0), json!(2)]);
-    call(&backend, h, "macro_remove", vec![json!(0)]);
+    on(&backend, h, |cx, t| t.insert(cx, 0));
+    on(&backend, h, |cx, t| t.insert(cx, 1));
+    on(&backend, h, |cx, t| t.move_step(cx, 0, 2));
+    on(&backend, h, |cx, t| t.remove(cx, 0));
     assert_eq!(edits(), before);
 }
 
@@ -660,12 +652,11 @@ fn a_vjoy_button_step_is_read_without_an_axis_mode_error() {
     })
     .unwrap();
     let before = count();
-    let keys = call(&backend, h, "macro_steps", vec![]);
-    let keys = keys.as_array().unwrap();
-    let last = keys.last().unwrap();
-    assert_eq!(last[1], "vjoy");
-    let read = call(&backend, h, "step_read", vec![last[0].clone()]);
-    assert_eq!(read["f"]["input_type"], "button");
-    assert_eq!(read["f"]["axis_mode"], "absolute");
+    let keys = on(&backend, h, |cx, t| t.steps(cx));
+    let (last, tag) = keys.last().unwrap().clone();
+    assert_eq!(tag, "vjoy");
+    let (_, read) = on(&backend, h, |cx, t| t.step_read(cx, last));
+    assert_eq!(read["input_type"], "button");
+    assert_eq!(read["axis_mode"], "absolute");
     assert_eq!(count(), before, "a button step logged a missing axis mode");
 }
