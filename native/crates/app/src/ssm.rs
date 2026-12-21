@@ -264,7 +264,7 @@ pub(crate) trait SsmProgram: Send + Sync {
     fn shutdown(&self);
 }
 
-/// `EventListener().device_change_event` for Screen Saver Mode (the arrival retry, S23, and an
+/// The listener's device change event for Screen Saver Mode (the arrival retry, S23, and an
 /// open window's Wake PC tab): the runtime's hot-plug calls [`Ssm::device_change`] when the
 /// device list changed.
 #[derive(Default)]
@@ -418,7 +418,7 @@ impl Ssm {
         })
     }
 
-    /// `EventListener().joystick_event` for the controller tracker (attaching connects its
+    /// The listener's joystick event for the controller tracker (attaching connects its
     /// slot, detaching disconnects it): every joystick event the driver sent, calibrated, before
     /// any input module's gate, on the pump thread. Does nothing while the tracker isn't
     /// attached (the mode is off or Hold while a game controller is in use is off).
@@ -517,7 +517,7 @@ impl Ssm {
         self.disabler.stop_helper();
     }
 
-    /// S24 (`_recover_devices`): devices the journal lists as not yet enabled are enabled
+    /// S24: devices the journal lists as not yet enabled are enabled
     /// again (the helper starts for it; async).
     pub(crate) fn recover_at_start(&self) {
         self.disabler.recover_at_start();

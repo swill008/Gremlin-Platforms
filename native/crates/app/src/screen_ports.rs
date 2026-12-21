@@ -4,7 +4,7 @@
 //! group 6): their ports over the engine, the module files' owner, OSC's file
 //! owner, the notice hub and the Qt clipboard, and the one call that installs the three
 //! backends ([`install`]). The Calibration, OSC Server and OSC Feedback backends
-//! and `_OscFeedbackBackend` over `gremlin.modules.*`, `osc_discovery` and `action_state`.
+//! and the OSC feedback backend over the modules, `osc_discovery` and `action_state`.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -36,7 +36,7 @@ use crate::test_mode::Engine;
 
 /// Calibration's world: the engine's connected sticks and axes, the module files' folder and
 /// the input modules (`hardware.device_info`, `store.modules_dir`,
-/// `EventListener.reload_calibration`).
+/// the listener's calibration reload).
 pub(crate) struct EngineCalibrationWorld {
     engine: Arc<Engine>,
 }

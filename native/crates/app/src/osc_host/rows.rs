@@ -179,7 +179,7 @@ impl OscRows {
         Self::from_rows(rows)
     }
 
-    /// The rows indexed (`_reindex`).
+    /// The rows indexed.
     pub fn from_rows(rows: Vec<Row>) -> Self {
         let mut exact: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         let mut patterns = Vec::new();

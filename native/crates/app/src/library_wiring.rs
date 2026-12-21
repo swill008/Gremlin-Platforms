@@ -740,7 +740,7 @@ impl PackOs for ProgramPackOs {
     /// was not kept, or "".
     fn autosave(&self, name: &str, guid: &str, label: &str) -> String {
         let profile = self.host.profile();
-        // `_open_profile_paths`: the open profile's file, an empty path (the Library's mark
+        // The open profile's file, an empty path (the Library's mark
         // for the open profile) when it has never been saved.
         let paths = vec![profile
             .profile_path()

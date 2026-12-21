@@ -46,7 +46,7 @@ pub(crate) trait OscRecording: Send + Sync {
 pub(crate) trait RecorderHooks: Send + Sync {
     /// `MouseHook().acquire()` / `release()`.
     fn mouse_hook(&self, acquire: bool);
-    /// `shared_state.hold_input_highlighting` / `release_input_highlighting`.
+    /// Hold or release input highlighting for `holder` ([`HighlightHolds`]).
     fn highlight(&self, hold: bool, holder: &str);
 }
 
@@ -105,7 +105,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// A value as a step holds it (`_value`: a hat as `{"hat": name}`).
+/// A value as a step holds it (a hat as `{"hat": name}`).
 fn step_value(value: InputValue) -> Value {
     match value {
         InputValue::Axis(f) => json!(f),

@@ -71,7 +71,7 @@ impl PlacementBackend for AppPlacement {
                     Map::new(),
                 ),
             };
-            // A value that exists is kept, as `_ensure` read it before registering.
+            // A value that exists is kept, as the ensure step read it before registering.
             let initial = if self.config.exists(SECTION, GROUP, name) {
                 self.config.value(SECTION, GROUP, name).unwrap_or(initial)
             } else {

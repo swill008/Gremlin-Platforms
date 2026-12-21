@@ -143,7 +143,7 @@ impl OscHost for AppOscHost {
             .len()
     }
 
-    /// `release_held` / `_take_held`: auto-releases cancelled, held buttons dropped, one
+    /// Releases what is held: auto-releases cancelled, held buttons dropped, one
     /// release per input however many addresses.
     fn release_held(&self) {
         let mut out = Out::default();

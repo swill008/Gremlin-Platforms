@@ -55,7 +55,7 @@ impl ReportEnv for AppResetReport {
     }
 }
 
-/// `_profile_device_names`: the names of the devices the open profile has actions on, then
+/// The names of the devices the open profile has actions on, then
 /// the plugged-in sticks whose id the profile uses.
 pub(crate) struct AppProfileDevices {
     profile: Option<Arc<dyn OpenProfile>>,
@@ -78,7 +78,7 @@ fn key_of(id: &str) -> String {
 
 impl ProfileDevices for AppProfileDevices {
     fn names(&self) -> Vec<String> {
-        // No profile, no names (`shared_state.current_profile is None`).
+        // No profile, no names (no profile open).
         let Some(profile) = &self.profile else {
             return Vec::new();
         };

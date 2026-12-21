@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The one owner of the keyboard and mouse hooks (HOOK-B; page 14 section 3, with the event
-//! listener's start and stop and `_mouse_handler`).
+//! listener's start and stop and the mouse handler).
 //!
 //! - [`HookPort`]: what the hooks give the program. [`RealHooks`] wraps `os_win`'s `KeyboardHook` /
 //!   `MouseHook` (built only in the real program, never in a test); [`NoHooks`] starts nothing
@@ -12,7 +12,7 @@
 //! - The hook callback wakes the input thread directly (`Wake`, D-HOOK-WAKE-DIRECT): no pump
 //!   thread, no polling. The input thread then calls [`HookHost::drain_keys`] and
 //!   [`HookHost::drain_mouse`]; a mouse event becomes a core `Event` (button as the id, device
-//!   `UUID_KEYBOARD`, as `_mouse_handler`) and goes to the program bus. Events with an unknown
+//!   `UUID_KEYBOARD`, as the mouse handler) and goes to the program bus. Events with an unknown
 //!   button are dropped here too.
 //! - `no_hooks` is the one switch (D-HOOK-ONE-SWITCH): it keeps every hook off and is what the
 //!   program passes to Screen Saver Mode's raw input (its `hooks` flag; the answer "input hooks are
@@ -186,7 +186,7 @@ impl HookHost {
         Self::new(port, feed, no_hooks, wake)
     }
 
-    /// `EventListener.__init__` / `restart`: starts the keyboard hook (once; false when it
+    /// Starts the keyboard hook (once; false when it
     /// is off, already on or did not start). Call where `Step::EventListener` is built.
     pub(crate) fn start(&self) -> bool {
         if self.no_hooks {
@@ -212,7 +212,7 @@ impl HookHost {
         }
     }
 
-    /// `EventListener.terminate()` (quit step S3): stops the keyboard hook and the mouse
+    /// Quit step S3: stops the keyboard hook and the mouse
     /// hook, whatever the count. Safe to call twice.
     pub(crate) fn stop(&self) {
         let mut state = lock(&self.state);

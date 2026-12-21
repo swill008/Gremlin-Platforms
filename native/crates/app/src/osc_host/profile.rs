@@ -19,7 +19,7 @@ pub fn profile_uses_osc(profile: &Profile) -> bool {
         .any(|input| is_osc_device(&input.device_id))
 }
 
-/// `Profile.refresh_osc_items` and `_setup_profile`: every OSC input item takes its uid's
+/// Refreshes the OSC items: every OSC input item takes its uid's
 /// current type and number (a saved uid wins, else type and number find the row); an item
 /// whose input OSC's file doesn't have is dropped. Returns how many were dropped.
 pub fn refresh_osc_items(profile: &mut Profile, rows: &OscRows) -> usize {

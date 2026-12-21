@@ -26,7 +26,7 @@ impl AppOscHost {
         ENC_ACCEL_MAX.min(1.0 + factor * (in_window - 1.0).max(0.0))
     }
 
-    /// `_encoder` (D-09-OSC-ENCODER).
+    /// The encoder input (D-09-OSC-ENCODER).
     #[allow(
         clippy::too_many_arguments,
         reason = "one argument per OSC field; the button takes the same set"

@@ -7,8 +7,8 @@
 //! from the program's OSC file owner.
 //!
 //! The list starts every script again when another profile became the open one (a load, a new
-//! profile, a Restore: [`follow_profile`] on the profile's `profileChanged`, as the
-//! `_profile_change_handler` called `scripts_changed`) and shows the page's rows again after every
+//! profile, a Restore: [`follow_profile`] on the profile's `profileChanged`, as the profile
+//! change handler called the scripts-changed notice) and shows the page's rows again after every
 //! `profileChanged`. A Run's own scripts (`scripts::load`) are the engine's, not this list's.
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -137,7 +137,7 @@ pub(crate) struct ProfileFollow {
     pub refresh: Arc<dyn Fn() + Send + Sync>,
 }
 
-/// `_profile_change_handler`'s `scripts_changed`, on `profileChanged`: the scripts of a
+/// The scripts-changed notice, on `profileChanged`: the scripts of a
 /// profile that just became the open one start again (after the profile's lock is let go: the
 /// notice is sent after the change); the page shows its rows again every time. The profile
 /// open now is the one the list starts from (the caller reloads once).

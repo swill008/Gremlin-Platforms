@@ -7,7 +7,7 @@
 //! the recorder is the one deliberate difference, 13 D-13-TEST-MODE-RECORDS).
 //!
 //! The Run rules, whichever hosts are installed:
-//! - sound is dropped while no Run is on (`AudioPlayer.enqueue`: `_is_ready`, 06 Q8);
+//! - sound is dropped while no Run is on (the audio player's enqueue, 06 Q8);
 //! - speech follows `TTSManager` (the speech host's own rules: dropped while stopped, handed
 //!   to the main thread, dropped there if the Run ended on the way);
 //! - OSC goes only while a Run is on (`osc_output.send` answers False otherwise);

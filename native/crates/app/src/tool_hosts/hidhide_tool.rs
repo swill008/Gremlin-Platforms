@@ -73,7 +73,7 @@ fn result_hook() -> &'static Arc<dyn Fn() + Send + Sync> {
 /// A picture lookup by module name.
 type PhotoUrl = Arc<dyn Fn(&str) -> String + Send + Sync>;
 
-/// The HidHide rows' module pictures (`rust_install._module_photo`): the picture the Device
+/// The HidHide rows' module pictures (the module photo): the picture the Device
 /// Mapping Editor's host gives the module's name, and for a "vJoy N" module without its own the
 /// generic "vJoy" one. "" when the program has no host.
 pub(crate) struct AppModulePhotos {
@@ -120,7 +120,7 @@ impl ModulePhotos for AppModulePhotos {
     }
 }
 
-/// The controllers Gremlin knows (`_dill_matches` reads `joystick_devices()`).
+/// The controllers Gremlin knows (the device match reads the joystick devices).
 pub(crate) struct AppDillDevices {
     pub(super) joysticks: Arc<dyn Fn() -> Vec<crate::runtime::devices::DeviceInfo> + Send + Sync>,
 }
@@ -132,7 +132,7 @@ impl DillDevices for AppDillDevices {
             .map(|d| {
                 let virt = d.is_virtual();
                 DillDevice {
-                    // `_module_label`: "vJoy N" for a virtual device, else its name.
+                    // The module label: "vJoy N" for a virtual device, else its name.
                     label: if virt {
                         format!("vJoy {}", d.vjoy_id)
                     } else {

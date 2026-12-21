@@ -7,9 +7,9 @@
 //!
 //! Order (golden: `test/golden_files/runtime_order_expected.json`, from `main()` over fakes):
 //! - [`Runtime::build_test_mode`] (the fakes) or [`Runtime::build_with`] (the real drivers): the
-//!   device scan (start-up steps 37-38; a failed scan is kept for the shell's `MainFailure.qml`,
-//!   step 68), then the event listener with its hot-plug (step 55);
-//! - the steps after the window: the vJoy notice (step 77), then OSC discovery, OSC's always-listen
+//!   device scan (start-up steps 37-38; a failed scan is kept for the shell's `MainFailure.qml`),
+//!   then the event listener with its hot-plug;
+//! - the steps after the window: the vJoy notice, then OSC discovery, OSC's always-listen
 //!   port, Screen Saver Mode and the control API (steps 83-87), each failure logged as `Could not
 //!   start ...` and the next one still started. The Qt shell starts them one by one
 //!   ([`Runtime::start_step`]); the headless test mode without Qt (CI's parity corpus) all at once
@@ -66,14 +66,14 @@ use devices::{DeviceList, HotPlug};
 use drivers::Drivers;
 use main_jobs::MainJobs;
 
-/// `_QUIT_STOP_LIMIT_S`: the longest quitting waits for the Run's Stop (01 S95).
+/// The longest quitting waits for the Run's Stop (01 S95).
 pub(crate) const QUIT_STOP_LIMIT: Duration = Duration::from_secs(5);
 
 /// One step of the runtime's start or shutdown (the shutdown cleanup blocks, in
 /// their order).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum Step {
-    /// S3: `EventListener.terminate` (hot-plug timer, hooks, driver callbacks).
+    /// S3: the event listener's terminate (hot-plug timer, hooks, driver callbacks).
     EventListener,
     /// S4: the Run stops on the input thread, at most [`QUIT_STOP_LIMIT`].
     RunStop,
@@ -536,7 +536,7 @@ impl Runtime {
         // Step 55: the event listener and its hot-plug.
         let hot_plug = HotPlug::new(Arc::clone(&devices), engine.hot_plug_sink());
         engine.set_hot_plug(Arc::clone(&hot_plug));
-        // The keyboard hook starts here (`EventListener.__init__`), unless `no_hooks`; it stops
+        // The keyboard hook starts here (the event listener's start), unless `no_hooks`; it stops
         // with the part below (S3).
         engine.start_listener();
         let mut parts = Parts::default();
@@ -562,7 +562,7 @@ impl Runtime {
                 Ok(())
             }),
         );
-        // Screen Saver Mode: started after the window (step 85), ended at S9; the helper at S11.
+        // Screen Saver Mode: started after the window, ended at S9; the helper at S11.
         let ssm = Arc::clone(engine.screen_saver());
         parts.insert(Step::ScreenSaverMode, crate::ssm::part(&ssm));
         parts.insert(
@@ -641,7 +641,7 @@ impl Runtime {
         }
     }
 
-    /// The failed start-up scan's text (step 68), if it failed.
+    /// The failed start-up scan's text, if it failed.
     #[cfg_attr(
         not(feature = "qt"),
         allow(
@@ -777,7 +777,7 @@ impl Runtime {
             reason = "the headless test mode without Qt (CI's parity corpus)"
         )
     )]
-    /// The window is up: the vJoy notice (step 77), then steps 83-87 in order.
+    /// The window is up: the vJoy notice, then the later steps in order.
     pub(crate) fn after_window(&self) {
         self.announce_vjoy();
         for step in Step::AFTER_WINDOW {
@@ -799,7 +799,7 @@ impl Runtime {
         lock(&self.parts).insert(step, part);
     }
 
-    /// The vJoy notice (step 77).
+    /// The vJoy notice.
     pub(crate) fn announce_vjoy(&self) {
         if let Some(devices) = &self.devices {
             devices.announce_vjoy_problems();

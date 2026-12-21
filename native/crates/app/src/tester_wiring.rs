@@ -461,7 +461,7 @@ pub(crate) fn build(inputs: TesterInputs<'_>) -> TesterWiring {
     let traced = Arc::clone(&watch_cell);
     let hook = Arc::clone(&link_hooked);
     let ports = HostPorts {
-        // `_setup_fingerprint`: the saved HidHide setup as text; "" when it can't be read.
+        // The saved HidHide setup as text; "" when it can't be read.
         setup_fingerprint: Box::new(move || {
             let read = (
                 fingerprint.hidhide_managed(),

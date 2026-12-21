@@ -8,7 +8,7 @@ use gremlin_core::sync::lock;
 use std::time::Duration;
 
 impl AppOscHost {
-    /// `_button`: one address presses or releases the input. A pattern input is pressed while
+    /// One address presses or releases the input. A pattern input is pressed while
     /// any of its addresses is (OR, S147).
     #[allow(
         clippy::too_many_arguments,
@@ -81,7 +81,7 @@ impl AppOscHost {
         Duration::from_millis(ms)
     }
 
-    /// `_pulse`: press, then release after the input's delay; a new press restarts the wait.
+    /// Press, then release after the input's delay; a new press restarts the wait.
     pub(super) fn pulse(
         &self,
         inner: &mut Inner,
@@ -113,7 +113,7 @@ impl AppOscHost {
             .insert(key.clone(), Timer { generation, handle });
     }
 
-    /// `_release` / `_release_locked`: the wait is over.
+    /// The wait is over.
     fn release_due(&self, uid: &str, key: &Key, generation: u64, address: &str, mode: &str) {
         let mut out = Out {
             now: true,

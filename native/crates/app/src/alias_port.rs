@@ -3,7 +3,7 @@
 //! DEV-DB: the program's [`AliasPort`], what `gremlin_core::device_aliases::DeviceAliases` asks of
 //! the other owners, answered over the Rust ones: the settings (`Config`), the device list
 //! (`DeviceList`: names, plugged-in sticks) and the module store (`StoreHost`: the device's
-//! folder). It is the Rust form of `gremlin/device_aliases._Hooks`.
+//! folder). It holds the hooks the alias store calls.
 //!
 //! The seams the owner's own tests fake are the traits [`AliasDevices`] and [`AliasStore`]; the
 //! settings are a real `Config` over a temporary folder in the tests.

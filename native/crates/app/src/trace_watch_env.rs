@@ -29,7 +29,7 @@ impl WatchEnv for AppWatchEnv {
     fn device(&self, device: DeviceKey) -> Option<WatchDevice> {
         let summary = self.sources.summary_of(device)?;
         let count = usize::try_from(summary.axis_count).unwrap_or(0);
-        // `_axis_indices`: the axis map's indices above 0.
+        // The axis map's indices above 0.
         let axes = summary
             .axis_map
             .iter()

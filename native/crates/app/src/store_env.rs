@@ -25,7 +25,7 @@ use serde_json::Value;
 /// What the connected devices, their twin names and aliases are now (`DeviceContext`).
 pub(crate) type Devices = Arc<dyn Fn() -> DeviceContext + Send + Sync>;
 
-/// `Output.refresh()` and its failure, as the store's `_saved` calls it.
+/// `Output.refresh()` and its failure, as the store's saved hook calls it.
 pub(crate) type Refresh = Arc<dyn Fn() -> Result<(), String> + Send + Sync>;
 
 /// What the device list does when a device's folder is made (name, id) or gone (id key).

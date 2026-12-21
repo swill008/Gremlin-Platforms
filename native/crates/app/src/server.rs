@@ -145,7 +145,7 @@ pub struct ControlSwitch {
     endpoint: PathBuf,
     /// Test mode counts as on (13 S32), the saved setting unchanged.
     test_mode: bool,
-    /// `_state_lock`: held while the pipe opens or closes, never while a notice is sent.
+    /// Held while the pipe opens or closes, never while a notice is sent.
     state: Mutex<SwitchState>,
     me: std::sync::Weak<ControlSwitch>,
 }
@@ -301,7 +301,7 @@ impl ControlSwitch {
 }
 
 impl crate::runtime::Part for ControlSwitch {
-    /// `control_api.start` (step 87).
+    /// Starts the control API.
     fn start(&self) -> std::result::Result<(), String> {
         ControlSwitch::start(self);
         Ok(())

@@ -259,7 +259,7 @@ impl VJoyDevices for VJoyOut {
     fn acquire(&self, vjoy_id: u32) -> Result<(), OpenError> {
         match self.fake.acquire(vjoy_id) {
             // Acquired: the device reset, then every control written with the value the
-            // program last left on it, which is rest (`VJoy.__init__` -> `VJoy.reset`; the
+            // program last left on it, which is rest (open, then reset; the
             // state cache is forgotten at each release at rest, 06 S17).
             Ok(()) => {
                 let state = self.fake.state(vjoy_id);
@@ -459,7 +459,7 @@ impl InputState for AppInputs {
             return 0.0;
         }
         // An axis that has not moved since the program started is read from the driver once
-        // and kept (`EventListener.axis_value`, D-02-Q7).
+        // and kept (the axis value path, D-02-Q7).
         if let ControlId::Index(index) = axis {
             if let Some(value) = self
                 .modules
@@ -822,7 +822,7 @@ mod tests {
             "not running"
         );
         assert_eq!(module.run_started(RunScope::new()), vec![1]);
-        // Opened: every control written at rest first (`VJoy.__init__` -> `reset`).
+        // Opened: every control written at rest first (open, then reset).
         assert_eq!(
             out.read()["1"]["changes"].as_array().unwrap().len(),
             8 + 64 + 2

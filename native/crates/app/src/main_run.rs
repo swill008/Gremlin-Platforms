@@ -6,7 +6,7 @@
 //! - [`MainRun`] is the window's [`RunPort`]: the Run's facts (running, paused, the mode) are the
 //!   engine's, Run / Stop / the toolbar's mode pick go to the engine's input thread as commands
 //!   (`input_call`, no wait; `run_direct` waits, bounded), and the highlight holds are the
-//!   program's one [`HighlightHolds`] (`shared_state`).
+//!   program's one [`HighlightHolds`].
 //! - What the Run did comes back through [`WindowEvents`] (the engine's `RunEvents`, on the main
 //!   thread): `on_run_started`, `on_run_stopped` and `on_mode_changed` are called on the Backend,
 //!   which tells QML (`activityChanged`) and the control API's waiters ([`RunWaits`],
@@ -58,7 +58,7 @@ pub(crate) trait BackendCalls: Send + Sync {
         self.call("on_run_started", &json!([ok, error]));
         true
     }
-    /// `EventListener().joystick_event`: the axis series, then the Backend's highlight.
+    /// The joystick event stream: the axis series, then the Backend's highlight.
     fn joystick(&self, event: &Event);
 }
 
@@ -452,7 +452,7 @@ impl RunPort for MainRun {
         }
     }
 
-    /// `ModeManager().reset()`: the mode a Run of the open profile starts in (a named start-up
+    /// The mode manager's reset: the mode a Run of the open profile starts in (a named start-up
     /// mode, else Last Active), which the stopped program shows.
     fn reset_modes(&self) -> String {
         let mode = self.modes.reset(&self.profile);

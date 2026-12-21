@@ -234,7 +234,7 @@ pub(crate) fn feed() -> Option<Arc<LiveFeed>> {
     INSTALLED.get().map(|i| Arc::clone(&i.feed))
 }
 
-/// `gremlin.error_report.install` (01 S100): a hard crash in native code leaves a minidump and
+/// The error report's install (01 S100): a hard crash in native code leaves a minidump and
 /// a line in `crash.log` ([`gremlin_os_win::crash_dump`]), and a Rust panic is appended there
 /// with its place and backtrace. Called once the log files are open, with
 /// the logs folder. The panic is already in the system log (the hook `main` installs first),

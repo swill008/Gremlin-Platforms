@@ -275,7 +275,7 @@ impl SpeechService for RecordingSpeech {
     }
 
     /// `enqueue`: dropped while stopped, else handed to the main thread (`threads.main_call`)
-    /// and dropped there if the Run ended on the way (`_enqueue_now`).
+    /// and dropped there if the Run ended on the way.
     fn speak(&mut self, request: SpeechRequest, mode: SpeechQueueMode) {
         if !self.running.load(Ordering::SeqCst) {
             return;
@@ -350,7 +350,7 @@ fn text_setting(config: &Config, section: &str, group: &str, name: &str) -> Stri
     }
 }
 
-/// The saved playback mode (`AudioPlayer.__init__` and `refresh` read it the same way).
+/// The saved playback mode (the audio player reads it the same way).
 pub(crate) fn playback_mode_setting(config: &Config) -> PlaybackMode {
     PlaybackMode::from_name(&text_setting(
         config,

@@ -8,9 +8,9 @@
 //! value through `profile_qml::install` (TMP-83's line "profile_qml::install").
 //!
 //! It reads the current profile, sends the profile signals, and asks about editing locks, the macro
-//! delay and the vJoy axes, `EventListener.instance.gremlin_active` and the `ModeManager` calls of
+//! delay and the vJoy axes, the listener's Run-active flag and the mode manager calls of
 //! a mode rename (stopped only: mode edits are refused while a Run goes, 04 S49; they reach
-//! [`ModeManager`]'s stored last mode and the window's mode follow).
+//! the mode manager's stored last mode and the window's mode follow).
 
 use std::sync::{Arc, Weak};
 
