@@ -23,10 +23,10 @@
 pub(crate) mod device_env;
 pub(crate) mod devices;
 pub(crate) mod drivers;
-pub(crate) mod hosts;
-pub(crate) mod main_jobs;
 #[cfg(test)]
 mod hidhide_log_tests;
+pub(crate) mod hosts;
+pub(crate) mod main_jobs;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

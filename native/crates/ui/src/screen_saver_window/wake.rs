@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::options::{how_note, HOW_CLICK, HOW_KEY, HOW_UNTICK, HOW_YOU, IN_USE_S, KINDS};
 use super::parse::text_of;
-use super::py_strip;
+use super::{py_strip, py_truthy};
 
 /// A Wake PC row.
 #[derive(Debug, Clone, PartialEq)]

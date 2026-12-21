@@ -11,7 +11,6 @@ use super::text::text_of;
 use crate::binding_pages::control_layout::{input_type_value, Item, Raise, Res};
 use crate::binding_pages::hardware_layout::{normalize, smap_get, smap_set};
 use crate::binding_pages::keyboard_layout::{squash, KeyLayout};
-use crate::osc_feedback_window as fw;
 
 /// `OscLayoutStore`: groups, order and your names for OSC's inputs, over OSC's rows. Inputs
 /// are known by uid, so a type change (a new number) keeps the place and the name.

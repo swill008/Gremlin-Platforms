@@ -29,8 +29,8 @@ use serde_json::{json, Value};
 use super::*;
 use crate::backends::osc_feedback::{LogicalControls, RustOscFeedbackBackend, VjoyIds};
 use crate::backends::test_support::FakeClipboard;
-use gremlin_core::modules::UUID_OSC;
 use crate::binding_pages::testkit::{FakePage, Log};
+use gremlin_core::modules::UUID_OSC;
 
 mod races;
 mod walk;

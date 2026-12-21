@@ -10,6 +10,7 @@ use gremlin_core::config::Config;
 use gremlin_core::held_layouts::{HeldLayouts, LayoutFiles};
 use gremlin_core::keys::{KeyLayout as CoreKeyLayout, KeyTables};
 use gremlin_core::logical_device::LogicalDeviceRows;
+use gremlin_core::modules::UUID_OSC;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Topic};
 use gremlin_core::osc_device::OscDevice;
 use gremlin_core::owners::OscFilesOwner;
@@ -24,7 +25,6 @@ use gremlin_ui::backends::logical_layout::{self, LogicalPageEnv, LogicalPagePart
 use gremlin_ui::backends::osc_feedback::StatefulActions;
 use gremlin_ui::backends::osc_layout::{self, Notices, OscPageParts};
 use gremlin_ui::binding_pages::osc_layout::OscNotice;
-use gremlin_core::modules::UUID_OSC;
 use gremlin_ui::binding_pages::qt_base::EventQueue;
 use gremlin_ui::control_layout_model::deliver_notice;
 use gremlin_ui::layout_pages::{

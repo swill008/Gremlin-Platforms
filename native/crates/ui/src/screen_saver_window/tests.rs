@@ -4,8 +4,6 @@
 //! (`gremlin/ui/screen_saver_mode_model.py`) answered over fakes, saved answers, kept by hand. Every case calls the Rust rule with the same input and compares.
 
 use super::*;
-use gremlin_core::pyfloat::python_float;
-use gremlin_core::pytime::datetime_fromisoformat;
 use gremlin_core::screen_saver::{LastAway, Status};
 use serde_json::json;
 use serde_json::Value;

@@ -88,7 +88,7 @@ fn js(v: &Value) -> String {
 impl OFake {
     fn new(sc: &Value, log: Log) -> Self {
         let mut base_sc = sc.clone();
-        base_sc["guid"] = json!(OSC_DEVICE_UUID);
+        base_sc["guid"] = json!(gremlin_core::modules::UUID_OSC);
         Self {
             base: FakePage::new(&base_sc, log.clone()),
             log,
