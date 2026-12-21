@@ -14,6 +14,7 @@ from pathlib import Path
 
 from behaviour.harness import (  # pyright: ignore[reportMissingImports]
     STICK,
+    USER_SEED,
     Program,
 )
 
@@ -95,9 +96,7 @@ def test_process_cancel_closes_the_list_and_keeps_the_old_program(
     assert not _enabled(ui, OPTIONS, "options.autoLoad.processOk")
     assert _program_of(ui, entry) == before == ""
     # Nothing to answer once it is closed.
-    refused = ui.call(
-        "action.run", window=OPTIONS, action="options.autoLoad.processOk"
-    )
+    refused = ui.call("action.run", window=OPTIONS, action="options.autoLoad.processOk")
     assert refused["ran"] is False
 
 
@@ -107,6 +106,14 @@ def test_process_cancel_closes_the_list_and_keeps_the_old_program(
 def _open_axis_editor(program: Program, ui: Ui, profile: str) -> str:
     """Loads a behaviour profile (axis 1 of the Test Stick, one action) and
     opens the editor of X Axis; returns the main window's title."""
+    # The Device Pack tests leave the Test Stick's module claiming buttons only
+    # (pack_helpers.restore_seed); this editor needs its axes as first started.
+    ph.write_if_changed(
+        ph.modules(program) / STICK / "module.json",
+        (USER_SEED / "Gremlin Platforms" / "modules" / STICK / "module.json").read_text(
+            encoding="utf-8"
+        ),
+    )
     path = program.home / "profiles" / profile
     path.parent.mkdir(exist_ok=True)
     path.write_text(
@@ -201,7 +208,7 @@ def test_dual_axis_deadzone_rename_cancel_keeps_the_name(
 
 # --- Device Pack: the Import Ignored notice (message.ok) ----------------------
 
-from .test_device_pack_window import exported, pack  # noqa: E402, F401 - fixture
+from .test_device_pack_window import exported, pack  # noqa: E402, F401, F811 - fixture
 
 
 def test_import_ignored_notice_closes_by_message_ok(
@@ -217,8 +224,7 @@ def test_import_ignored_notice_closes_by_message_ok(
     ui.act(ph.TITLE, "devicePack.import")
     ui.wait_for(ph.TITLE, text="Import Ignored")
     assert any(
-        "there's nothing to import." in str(i.get("text"))
-        for i in ui.read(ph.TITLE)
+        "there's nothing to import." in str(i.get("text")) for i in ui.read(ph.TITLE)
     )
     assert _enabled(ui, ph.TITLE, "message.ok")
     ui.act(ph.TITLE, "message.ok")
