@@ -3181,3 +3181,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | Random-order window run (seed 7): 444 passed, 1 failed (Elite banner) | window suite | ~11 min | 11 min | 12:50–13:01 |
 | 2026-12-21 | FIX-ORDER3: Elite banner test timing race (Sonnet) | agent fix | ~20 min | 7 min | 13:01–13:08 |
 | 2026-12-21 | Random-order window run (seed 11): 444 passed, 1 failed (Output Module Setup after a 3-min Elite test) | window suite | ~11 min | 11 min | 13:01–13:12 |
+| 2026-12-21 | HANG-CHECK: seed-11 Output Module Setup failure: no hang (log stamps are run-relative), Xbox card left selected; test fixed (Opus) | agent investigation + fix | rough guess 25 min | 6 min | 13:13–13:19 |
