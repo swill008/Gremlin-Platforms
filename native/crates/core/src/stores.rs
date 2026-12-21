@@ -1025,33 +1025,59 @@ fn py_utf8_error(data: &[u8], error: &std::str::Utf8Error) -> String {
     }
 }
 
-/// The file's name and why it wasn't written, in plain words (gripe 93).
-fn save_failure_parts(path: &str, class: &str, text: &str) -> (String, &'static str) {
+/// The Windows error code behind Python's error class and text: `[WinError n]` as it is, a
+/// C-runtime `[Errno n]` as the Windows code it comes from, else the class's own code
+/// (refused 5, not found 2). `None` when nothing names a cause.
+fn recovered_code(class: &str, text: &str) -> Option<i32> {
+    let number_after = |tag: &str| -> Option<i32> {
+        let rest = &text[text.find(tag)? + tag.len()..];
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        digits.parse().ok()
+    };
+    if let Some(code) = number_after("[WinError ").or_else(|| number_after("(os error ")) {
+        return Some(code);
+    }
+    if text.contains("used by another process") {
+        return Some(32);
+    }
+    if let Some(errno) = number_after("[Errno ") {
+        return Some(match errno {
+            2 => 2,
+            13 => 5,
+            17 => 183,
+            22 => 123,
+            28 => 112,
+            39 => 145,
+            other => other,
+        });
+    }
+    if text.contains("No space left") {
+        return Some(112);
+    }
+    match class {
+        "PermissionError" => Some(5),
+        "FileNotFoundError" => Some(2),
+        _ => None,
+    }
+}
+
+/// The file's name and why it wasn't written, in plain words (gripe 93). The words come from
+/// `os_errors::plain_reason`, the one owner (D-WRITE-PROBLEM-ONE).
+fn save_failure_parts(path: &str, class: &str, text: &str) -> (String, String) {
     let name = path.rsplit(['\\', '/']).next().unwrap_or(path);
     let name = if name.is_empty() { "The file" } else { name };
-    let reason = if text.contains("WinError 32") || text.contains("used by another process") {
-        "another program has the file open"
-    } else if class == "PermissionError" {
-        // "Read-only" only when the file really has that attribute; any other refusal is
-        // the program not being allowed to write there.
-        if std::fs::metadata(path).is_ok_and(|m| m.permissions().readonly()) {
-            "the file is read-only"
-        } else {
-            "the program isn't allowed to write there"
+    let reason = match recovered_code(class, text) {
+        Some(code) => {
+            crate::os_errors::plain_reason(&std::io::Error::from_raw_os_error(code)).into_owned()
         }
-    } else if class == "FileNotFoundError" {
-        "its folder isn't there"
-    } else if text.contains("Errno 28") || text.contains("No space left") {
-        "the disk is full"
-    } else {
-        "it couldn't be written"
+        None => "it couldn't be written".to_owned(),
     };
     (name.to_owned(), reason)
 }
 
 /// The box's sentence for a file that was not written (gripe 93): "name.xml wasn't saved:
-/// the file is read-only. Your changes are still open." The file's own name and the reason
-/// in plain words; `class` and `text` are Python's error class and text, which the caller
+/// another program has it open. Your changes are still open." The file's own name and the
+/// reason in `os_errors::plain_reason`'s words; `class` and `text` are Python's error class and text, which the caller
 /// logs as the exact cause.
 pub fn plain_save_failure(path: &str, class: &str, text: &str) -> String {
     let (name, reason) = save_failure_parts(path, class, text);

@@ -920,5 +920,8 @@ fn write_problem_words_are_the_shared_ones() {
     #[allow(clippy::permissions_set_readonly_false)]
     perms.set_readonly(false);
     std::fs::set_permissions(&file, perms).unwrap();
-    assert_eq!(got, "the file is read-only or open in another program");
+    assert_eq!(
+        got,
+        "access was refused, because it's read-only or the program isn't allowed to write there"
+    );
 }
