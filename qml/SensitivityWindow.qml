@@ -392,6 +392,12 @@ ApplicationWindow {
             a("kind.set", "Curve kind", function(args) { _root._setKind(_root._which, args.kind) },
               { args: [ { name: "kind", type: "choice", required: true, about: "Basic or Advanced.", choices: function() { return ["basic", "advanced"] } } ],
                 enabled: function() { return _root._editable }, reason: function() { return "The profile is running." } }),
+            a("axis.pick", "Pick an axis", function(args) {
+                  var row = Menus.Commands.matchRow(_model.axes, args.row, function(r) { return String(r.name) },
+                                              function(r) { return String(r.key) })
+                  _root._pickAxis(row.key)
+              },
+              { args: rowArg, enabled: function() { return !_pressPopup.opened }, reason: function() { return "Bind Button is listening." } }),
             a("editing.set", "Curve being edited", function(args) { _root.editing = args.which },
               { args: [ { name: "which", type: "choice", required: true, about: "Normal or Precision.", choices: function() { return ["normal", "precision"] } } ] }),
             a("pick", "Start from", function(args) {
@@ -878,10 +884,11 @@ ApplicationWindow {
                         delegate: ItemDelegate {
                             required property var modelData
                             objectName: "sensitivityAxis_" + modelData.key
+                            actionId: "sensitivity.axis.pick"
                             width: ListView.view.width
                             highlighted: modelData.key === _model.inputKey
                             enabled: !_pressPopup.opened
-                            onClicked: _root._pickAxis(modelData.key)
+                            onClicked: _root.act("axis.pick", { row: modelData.key })
                             contentItem: RowLayout {
                                 spacing: Style.dp(10)
                                 Label {

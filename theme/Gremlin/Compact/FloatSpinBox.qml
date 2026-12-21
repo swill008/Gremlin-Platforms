@@ -5,5 +5,5 @@ import Gremlin.Base as Base
 import Gremlin.Compact as Compact
 
 Base.FloatSpinBox {
-    spinboxComponent: Compact.SpinBox {}
+    spinboxComponent: Compact.SpinBox { objectName: "floatSpinBoxTemplate" }
 }

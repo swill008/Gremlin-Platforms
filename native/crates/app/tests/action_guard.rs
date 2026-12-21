@@ -408,6 +408,12 @@ fn scan_qml(text: &str) -> Scan {
             .or_else(|| property(&own, "command"));
         if let Some(Value::Literal(id)) = &action {
             scan.ids.push((line_of(text, el.start), id.clone()));
+        } else if action.is_none() {
+            // Any element may declare its own id inline (`property string actionId: "a.b"`,
+            // a find box that is a custom component); it is pinned like any other (to-do 219).
+            if let Some(Value::Literal(id)) = property_in(&own, "actionId", true) {
+                scan.ids.push((line_of(text, el.start), id));
+            }
         }
         // A dialog's stock buttons (`standardButtons: Dialog.Ok | Dialog.Cancel`) are drawn by
         // Qt: they carry no `actionId` and the control API cannot press them (to-do 216).
@@ -479,7 +485,62 @@ fn scan_qml(text: &str) -> Scan {
             (None, None) => scan.findings.push(finding("no actionId and no noAction")),
         }
     }
+    scan.ids.extend(helper_ids(&masked));
     scan
+}
+
+/// Ids declared through a helper function (to-do 219): a file defines `function NAME(id, ...)`
+/// that builds an action spec, and its calls pass the id as a literal first argument
+/// (`NAME("library.page.accept", ...)`). The helper's own id parameter is not a literal.
+fn helper_ids(masked: &str) -> Vec<(usize, String)> {
+    let mut helpers: Vec<String> = Vec::new();
+    let mut from = 0;
+    while let Some(p) = masked[from..].find("function ") {
+        let at = from + p + 9;
+        from = at;
+        let rest = masked[at..].trim_start();
+        let name: String = rest
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_')
+            .collect();
+        let after = rest[name.len()..].trim_start();
+        if let Some(args) = after.strip_prefix('(') {
+            let first: String = args
+                .trim_start()
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect();
+            let next = args.trim_start()[first.len()..].trim_start().chars().next();
+            if first == "id" && matches!(next, Some(',') | Some(')')) && !name.is_empty() {
+                helpers.push(name);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for name in helpers {
+        let mut from = 0;
+        while let Some(p) = masked[from..].find(&name) {
+            let at = from + p;
+            from = at + name.len();
+            let before = masked[..at].chars().next_back();
+            if before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.') {
+                continue;
+            }
+            let Some(args) = masked[from..].strip_prefix('(') else {
+                continue;
+            };
+            let Some(body) = args.trim_start().strip_prefix('"') else {
+                continue;
+            };
+            if let Some(end) = body.find('"') {
+                let id = &body[..end];
+                if id_matches_pattern(id) {
+                    out.push((line_of(masked, at), id.to_owned()));
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Right-click menu rows built by `qml/rig_menu.js`'s own helpers (13 S127): the lines of
@@ -1034,20 +1095,9 @@ fn every_acting_control_has_an_action_or_a_reason() {
 /// counted here per file and type (`path|Type|count`), so the test passes now and a NEW gap, or a
 /// file not on the list, fails; every closed gap lowers a count (the test prints what can drop).
 const WIDE_ALLOWED: &[&str] = &[
-    "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml|standardButtons|1",
-    "action_plugins/map_to_mouse/MapToMouseAction.qml|FloatSpinBox|2",
-    "action_plugins/map_to_mouse/MapToMouseAction.qml|SpinBox|2",
-    "action_plugins/merge_axis/MergeAxisAction.qml|standardButtons|1",
-    "qml/DialogConfigureModule.qml|standardButtons|1",
-    "qml/DialogDevicePack.qml|standardButtons|1",
-    "qml/LabelValueComboBox.qml|OptionDelegate|1",
-    "qml/LogicalDeviceSelector.qml|TooltipComboBox|2",
-    "qml/OptionProfileAutoLoading.qml|standardButtons|1",
-    "qml/SectionHeading.qml|HelpMark|1",
-    "qml/SensitivityWindow.qml|ItemDelegate|1",
-    "qml/VJoySelector.qml|TooltipComboBox|2",
-    "theme/Gremlin/Base/FloatSpinBox.qml|SpinBox|1",
-    "theme/Gremlin/Compact/FloatSpinBox.qml|SpinBox|1",
+    // Only the Elite Dangerous plugin's folder is left (F222-UI owns it).
+    "plugins/elite-dangerous/ui/Main.qml|ComboBox|1",
+    "plugins/elite-dangerous/ui/Main.qml|HelpMark|4",
 ];
 
 fn wide_gaps() -> (std::collections::BTreeMap<String, Vec<String>>, usize) {
@@ -1435,6 +1485,29 @@ mod scanner {
         assert!(!id_matches_pattern("library.Delete"));
         assert!(!id_matches_pattern("library.delete_all"));
         assert!(!id_matches_pattern("library..delete"));
+    }
+
+    /// Fails on the old scanner: ids passed to a helper (`_plain("a.b", ...)`) were not seen.
+    #[test]
+    fn ids_passed_to_a_helper_function_are_collected() {
+        let s = scan_qml(&wrap(
+            "function _plain(id, text) { return { id: id } }\n\
+             function _tab(name) { return _plain(\"a.tab.\" + name, name) }\n\
+             property var x: [ _plain(\"library.page.accept\", \"OK\"), _plain(\"library.page.cancel\", \"Cancel\") ]",
+        ));
+        let ids: Vec<String> = s.ids.into_iter().map(|(_, i)| i).collect();
+        assert_eq!(ids, vec!["library.page.accept", "library.page.cancel"]);
+    }
+
+    /// Fails on the old scanner: a custom component's inline `property string actionId: "..."`
+    /// (the find box) was ignored.
+    #[test]
+    fn an_inline_declared_action_id_on_a_custom_component_is_collected() {
+        let s = scan_qml(&wrap(
+            "SearchBox { objectName: \"x\"\n property string actionId: \"library.bindings.find\" }",
+        ));
+        let ids: Vec<String> = s.ids.into_iter().map(|(_, i)| i).collect();
+        assert_eq!(ids, vec!["library.bindings.find"]);
     }
 
     #[test]

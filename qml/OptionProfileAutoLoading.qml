@@ -84,6 +84,8 @@ Item {
             _executableSelectorDialog.associatedField = _root._entry(a.row).executableField
             _executableSelectorDialog.open()
         },
+        "options.autoLoad.processOk": function(a) { _executableSelectorDialog.accept() },
+        "options.autoLoad.processCancel": function(a) { _executableSelectorDialog.reject() },
         "options.autoLoad.pickProcess": function(a) {
             var model = _processListViee.model
             for (var i = 0; i < model.rowCount(); i++) {
@@ -151,7 +153,15 @@ Item {
                 { id: "options.autoLoad.pickProcess", text: "Pick a running program",
                   args: [{ name: "row", type: "string", required: true,
                            about: "The running program's shown path." }],
-                  run: _runs["options.autoLoad.pickProcess"] }
+                  run: _runs["options.autoLoad.pickProcess"] },
+                { id: "options.autoLoad.processOk", text: "OK in the running programs list",
+                  enabled: function() { return _executableSelectorDialog.opened },
+                  reason: function() { return "The running programs list is not open." },
+                  run: _runs["options.autoLoad.processOk"] },
+                { id: "options.autoLoad.processCancel", text: "Cancel the running programs list",
+                  enabled: function() { return _executableSelectorDialog.opened },
+                  reason: function() { return "The running programs list is not open." },
+                  run: _runs["options.autoLoad.processCancel"] }
             ])
     }
     Component.onDestruction: {
@@ -232,8 +242,27 @@ Item {
         property var associatedField
 
         title: "Choose Program"
-        standardButtons: Dialog.Ok | Dialog.Cancel
         modal: true
+
+        // The program's own OK and Cancel (actions), not Qt's stock buttons.
+        footer: RowLayout {
+            Item { Layout.fillWidth: true }
+            Button {
+                objectName: "autoLoadProcessCancel"
+                actionId: "options.autoLoad.processCancel"
+                text: "Cancel"
+                Layout.margins: Style.dp(8)
+                onClicked: _root._act("options.autoLoad.processCancel")
+            }
+            Button {
+                objectName: "autoLoadProcessOk"
+                actionId: "options.autoLoad.processOk"
+                text: "OK"
+                highlighted: true
+                Layout.margins: Style.dp(8)
+                onClicked: _root._act("options.autoLoad.processOk")
+            }
+        }
 
         parent: Overlay.overlay
         anchors.centerIn: parent

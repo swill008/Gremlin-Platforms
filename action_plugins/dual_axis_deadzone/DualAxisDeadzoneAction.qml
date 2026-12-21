@@ -27,6 +27,14 @@ Item {
             function(n, a) { n.action.newDeadzone() }),
         ActionKinds.press("editor.dualAxisDeadzone.rename.deadzone", "Rename",
             function(n, a) { n.openRename() }),
+        ActionKinds.press("editor.dualAxisDeadzone.rename.accept", "OK (Rename box)",
+            function(n, a) { n.acceptRename() },
+            { enabled: function(n) { return n.renameOpen },
+              reason: function(n) { return "The Rename box is not open." } }),
+        ActionKinds.press("editor.dualAxisDeadzone.rename.cancel", "Cancel (Rename box)",
+            function(n, a) { n.cancelRename() },
+            { enabled: function(n) { return n.renameOpen },
+              reason: function(n) { return "The Rename box is not open." } }),
         ActionKinds.press("editor.dualAxisDeadzone.set.axis.first", "Use This Axis (first axis)",
             function(n, a) { n.action.axis1 = uiState.currentInput }),
         ActionKinds.press("editor.dualAxisDeadzone.set.axis.second", "Use This Axis (second axis)",
@@ -36,6 +44,9 @@ Item {
 
     // The Rename action's own step: the name box.
     function openRename() { _dialog.open() }
+    readonly property bool renameOpen: _dialog.opened
+    function acceptRename() { _dialog.accept() }
+    function cancelRename() { _dialog.reject() }
 
     implicitHeight: _content.height
 
@@ -54,7 +65,25 @@ Item {
 
         anchors.centerIn: Overlay.overlay
 
-        standardButtons: Dialog.Ok | Dialog.Cancel
+        // The program's own OK and Cancel (actions), not Qt's stock buttons.
+        footer: RowLayout {
+            Item { Layout.fillWidth: true }
+            Button {
+                objectName: "dualAxisDeadzoneRenameCancel"
+                actionId: "editor.dualAxisDeadzone.rename.cancel"
+                text: "Cancel"
+                Layout.margins: Style.dp(8)
+                onClicked: _root.cancelRename()
+            }
+            Button {
+                objectName: "dualAxisDeadzoneRenameOk"
+                actionId: "editor.dualAxisDeadzone.rename.accept"
+                text: "OK"
+                highlighted: true
+                Layout.margins: Style.dp(8)
+                onClicked: _root.acceptRename()
+            }
+        }
         modal: true
         focus: true
 
