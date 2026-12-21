@@ -130,6 +130,89 @@ pub trait Cards {
     fn xbox_output_on(&self) -> bool {
         true
     }
+    /// [`disconnected_devices`](Self::disconnected_devices) for one build: a module file it
+    /// reads is kept in `reads` for the cards that follow.
+    fn disconnected_devices_in(&self, _reads: &BuildReads) -> Vec<DisconnectedDevice> {
+        self.disconnected_devices()
+    }
+    /// Everything one card build asks of a device's module file, read once: whether it is
+    /// saved, its photo, damage, claimed counts and device image. `reads` lives for one
+    /// build only. The damage and counts are given whether or not the file is saved (the
+    /// caller uses them as the card needs).
+    fn module_reads(&self, _reads: &BuildReads, name: &str, guid: &str) -> ModuleReads {
+        ModuleReads {
+            saved: self.module_exists(name, guid),
+            photo: self.photo(name, guid),
+            damaged: self.module_damage(name, guid),
+            counts: self.claimed_counts(name, guid),
+            image: None,
+        }
+    }
+    /// What Home and Module Setup need of the open profile's usages, from ONE walk of them:
+    /// the wires, the can't-send list and the vJoy senders for `vjoys`.
+    fn usage_report(&self, vjoys: &[(i64, String)]) -> UsageReport {
+        UsageReport {
+            wires: self.wires(),
+            cant_send: self.cant_send_bindings(),
+            vjoy_uses: self.vjoy_uses(vjoys),
+        }
+    }
+}
+
+/// The open profile's usages as the cards need them (one walk).
+#[derive(Debug, Clone, Default)]
+pub struct UsageReport {
+    pub wires: Vec<Wire>,
+    pub cant_send: Vec<CantSend>,
+    pub vjoy_uses: Vec<VJoyUse>,
+}
+
+/// A device's module file as one card build reads it (see [`Cards::module_reads`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ModuleReads {
+    pub saved: bool,
+    pub photo: String,
+    pub damaged: String,
+    pub counts: (usize, usize, usize),
+    /// Whether the module file names a device image that is there; `None` when the owner
+    /// didn't read it (the card is then asked through [`Cards::has_image`]).
+    pub image: Option<bool>,
+}
+
+/// The module files one build has read, by path: dropped when the build ends, never kept
+/// for the next one.
+#[derive(Default)]
+pub struct BuildReads {
+    docs: std::cell::RefCell<std::collections::HashMap<std::path::PathBuf, FileRead>>,
+}
+
+/// A module file read once: its document and why it can't be read ("" when it can).
+pub type FileRead = (std::sync::Arc<Map<String, Value>>, String);
+
+impl BuildReads {
+    /// The file at `path`, read by `load` the first time this build asks.
+    pub fn file(&self, path: &std::path::Path, load: impl FnOnce() -> FileRead) -> FileRead {
+        if let Some(found) = self.docs.borrow().get(path) {
+            return found.clone();
+        }
+        let read = load();
+        self.docs.borrow_mut().insert(path.to_path_buf(), read.clone());
+        read
+    }
+
+    /// How many files this build has read.
+    pub fn loads(&self) -> usize {
+        self.docs.borrow().len()
+    }
+}
+
+/// The card's picture flag from what was read: the owner's answer for an input card, else the
+/// card is asked.
+fn card_image(be: &dyn Cards, row: &Card, reads: &ModuleReads) -> bool {
+    match reads.image {
+        Some(image) => takes_image(row) && image,
+        None => be.has_image(row),
+    }
 }
 
 /// The vJoy output cards: (vJoy number, device id).
@@ -145,7 +228,13 @@ fn user_roles(numbers: &[i32]) -> Vec<i32> {
 }
 
 /// The card of a device seen before that is not plugged in (03 S96).
-fn disconnected_card(be: &dyn Cards, slug: String, gone: &DisconnectedDevice) -> Card {
+fn disconnected_card(
+    be: &dyn Cards,
+    reads: &BuildReads,
+    slug: String,
+    gone: &DisconnectedDevice,
+) -> (Card, Option<bool>) {
+    let file = be.module_reads(reads, &gone.name, &gone.guid);
     let mut row = Card {
         slug,
         raw_name: gone.name.clone(),
@@ -155,17 +244,17 @@ fn disconnected_card(be: &dyn Cards, slug: String, gone: &DisconnectedDevice) ->
         direction: "source".into(),
         tab: "physical".into(),
         bus: "DirectInput".into(),
-        photo: be.photo(&gone.name, &gone.guid),
+        photo: file.photo.clone(),
         is_stub: false,
         is_module: true,
         connected: false,
-        damaged: be.module_damage(&gone.name, &gone.guid),
+        damaged: file.damaged.clone(),
         ..Card::default()
     };
-    let (b, a, h) = be.claimed_counts(&gone.name, &gone.guid);
+    let (b, a, h) = file.counts;
     set_claimed_counts(&mut row, b, a, h);
     row.status = card_status(&row, &|id| be.vjoy_in_use_elsewhere(id));
-    row
+    (row, file.image)
 }
 
 /// A card's name: the user's name for the device, else its own; never empty (gripe 49).
@@ -263,10 +352,18 @@ impl Home {
         {
             return self.row_map(row);
         }
-        be.disconnected_devices()
+        let reads = BuildReads::default();
+        be.disconnected_devices_in(&reads)
             .iter()
             .find(|gone| gremlin_core::modules::norm_id(&gone.guid) == want)
-            .map(|gone| self.row_map(&disconnected_card(be, be.card_key(&gone.name), gone)))
+            .map(|gone| {
+                let (mut card, image) =
+                    disconnected_card(be, &reads, be.card_key(&gone.name), gone);
+                if let Some(image) = image {
+                    card.has_image = takes_image(&card) && image;
+                }
+                self.row_map(&card)
+            })
             .unwrap_or_default()
     }
 
@@ -385,7 +482,7 @@ impl Home {
     /// The vJoy cards' states again (03 S159), after the profile, the claims or a module file
     /// changed.
     pub fn refresh_vjoy_states(&mut self, be: &dyn Cards) {
-        let uses = be.vjoy_uses(&vjoy_cards(&self.rows));
+        let uses = be.usage_report(&vjoy_cards(&self.rows)).vjoy_uses;
         let changed = apply_vjoy_states(&mut self.rows, &uses);
         if !changed.is_empty() {
             // The cards are read again whole (their maps), as for a can't-send change.
@@ -417,14 +514,16 @@ impl Home {
         }
         if changed {
             // Driven by lists the other cards by name.
-            self.refresh_targets(&be.wires(), &be.cant_send_bindings());
+            let report = be.usage_report(&[]);
+            self.refresh_targets(&report.wires, &report.cant_send);
         }
         self.fx(Effect::NamesChanged);
     }
 
     /// `boundLine`: "Driven by: [..]" for a device, fresh as of now.
     pub fn bound_line(&mut self, be: &dyn Cards, device_name: &str) -> String {
-        self.refresh_targets(&be.wires(), &be.cant_send_bindings());
+        let report = be.usage_report(&[]);
+        self.refresh_targets(&report.wires, &report.cant_send);
         for row in &self.rows {
             if row.raw() == device_name {
                 let target = if row.target.is_empty() {
@@ -445,7 +544,10 @@ impl Home {
             self.reload(st, be);
             return;
         }
-        apply_bound_targets(&mut self.rows, &be.wires());
+        // One walk of the usages and one read of each module file for this refresh.
+        let report = be.usage_report(&vjoy_cards(&self.rows));
+        let reads = BuildReads::default();
+        apply_bound_targets(&mut self.rows, &report.wires);
         for idx in 0..self.rows.len() {
             let name = if self.rows[idx].raw_name.is_empty() {
                 self.rows[idx].name.clone()
@@ -453,24 +555,25 @@ impl Home {
                 self.rows[idx].raw_name.clone()
             };
             let guid = self.rows[idx].guid.clone();
-            self.rows[idx].photo = be.photo(&name, &guid);
-            self.rows[idx].has_image = be.has_image(&self.rows[idx]);
+            let file = be.module_reads(&reads, &name, &guid);
+            self.rows[idx].photo = file.photo.clone();
+            self.rows[idx].has_image = card_image(be, &self.rows[idx], &file);
             if self.rows[idx].tab == "xbox" {
                 self.rows[idx].output_off = !be.xbox_output_on();
             }
             // By the card's device id: twins share a name (decision F4).
-            let saved = be.module_exists(&name, &guid);
+            let saved = file.saved;
             self.rows[idx].is_module = saved;
             self.rows[idx].is_stub = !saved;
             // Checked again: a file fixed elsewhere (History Restore) is no longer damaged
             // (03 S65). vJoy cards are not checked, as at a full reload.
             self.rows[idx].damaged = if saved && self.rows[idx].vjoy_id == 0 {
-                be.module_damage(&name, &guid)
+                file.damaged.clone()
             } else {
                 String::new()
             };
             if saved {
-                let (b, a, h) = be.claimed_counts(&name, &guid);
+                let (b, a, h) = file.counts;
                 set_claimed_counts(&mut self.rows[idx], b, a, h);
             }
             self.rows[idx].status =
@@ -478,8 +581,7 @@ impl Home {
             self.data_changed(idx, idx, &[2, 6, 8, 9, 10, 11, 12, 13, 15, 21, 24]);
         }
         // Silent: ClaimsChanged below reads the cards again (03 S159).
-        let uses = be.vjoy_uses(&vjoy_cards(&self.rows));
-        apply_vjoy_states(&mut self.rows, &uses);
+        apply_vjoy_states(&mut self.rows, &report.vjoy_uses);
         self.fx(Effect::ClaimsChanged);
     }
 
@@ -556,7 +658,15 @@ impl Home {
     /// The card list read from the devices, in the saved order. The kept-stub
     /// release, the saved order and a renamed stick's layout are written after the read.
     pub fn reload(&mut self, st: &dyn Status, be: &dyn Cards) {
+        gremlin_core::trace_response::timed("list.home_cards", || self.reload_cards(st, be));
+    }
+
+    fn reload_cards(&mut self, st: &dyn Status, be: &dyn Cards) {
         self.fx(Effect::ClearClaimCaches);
+        // The module files this build has read, dropped when it ends.
+        let reads = BuildReads::default();
+        // Each card's image answer, by (device id, name): its module file was read already.
+        let mut images: BTreeMap<(String, String), Option<bool>> = BTreeMap::new();
         let hidden = hidden_slugs(st);
         // The names of the hidden cards (Home menu, Hidden Cards).
         let mut hidden_names: BTreeMap<String, String> = BTreeMap::new();
@@ -572,7 +682,9 @@ impl Home {
                 hidden_names.insert(slug, dev.name.clone());
                 continue;
             }
-            let saved = be.module_exists(&dev.name, &dev.guid);
+            let file = be.module_reads(&reads, &dev.name, &dev.guid);
+            images.insert((dev.guid.clone(), dev.name.clone()), file.image);
+            let saved = file.saved;
             if !show_unconfigured(&slug, saved, show, &kept, &mut released) {
                 continue;
             }
@@ -587,14 +699,14 @@ impl Home {
                 bus: "DirectInput".into(),
                 vid: format!("{:04X}", dev.vendor_id),
                 pid: format!("{:04X}", dev.product_id),
-                photo: be.photo(&dev.name, &dev.guid),
+                photo: file.photo.clone(),
                 ..Card::default()
             };
             if saved {
                 row.is_stub = false;
                 row.is_module = true;
-                row.damaged = be.module_damage(&dev.name, &dev.guid);
-                let (b, a, h) = be.claimed_counts(&dev.name, &dev.guid);
+                row.damaged = file.damaged.clone();
+                let (b, a, h) = file.counts;
                 set_claimed_counts(&mut row, b, a, h);
                 row.status = card_status(&row, &|id| be.vjoy_in_use_elsewhere(id));
             } else {
@@ -612,7 +724,7 @@ impl Home {
         // saved order like the others, while Show disconnected is ticked. A hidden one stays
         // hidden; its name is listed with the other hidden cards.
         if show_disconnected(st) {
-            for gone in be.disconnected_devices() {
+            for gone in be.disconnected_devices_in(&reads) {
                 let slug = be.card_key(&gone.name);
                 if hidden.contains(&slug) {
                     hidden_names.insert(slug, gone.name.clone());
@@ -621,13 +733,16 @@ impl Home {
                 if rows.iter().any(|r| r.slug == slug) {
                     continue;
                 }
-                rows.push(disconnected_card(be, slug, &gone));
+                let (card, image) = disconnected_card(be, &reads, slug, &gone);
+                images.insert((gone.guid.clone(), gone.name.clone()), image);
+                rows.push(card);
             }
         }
 
         // Keyboard, OSC and the Logical Device always have a card, with or without a module
         // file (D-03-S71-ALWAYS); `show_unconfigured` here only releases a kept card.
         let extra = |rows: &mut Vec<Card>,
+                     images: &mut BTreeMap<(String, String), Option<bool>>,
                      hidden_names: &mut BTreeMap<String, String>,
                      released: &mut BTreeSet<String>,
                      (slug, name, guid, tab, bus, direction): (
@@ -642,7 +757,9 @@ impl Home {
                 hidden_names.insert(slug.to_string(), name.to_string());
                 return;
             }
-            let saved = be.module_exists(name, &guid);
+            let file = be.module_reads(&reads, name, &guid);
+            images.insert((guid.clone(), name.to_string()), file.image);
+            let saved = file.saved;
             show_unconfigured(slug, saved, show, &kept, released);
             let mut row = Card {
                 slug: slug.to_string(),
@@ -655,12 +772,12 @@ impl Home {
                 bus: bus.to_string(),
                 is_module: saved,
                 is_stub: !saved,
-                photo: be.photo(name, &guid),
+                photo: file.photo.clone(),
                 ..Card::default()
             };
             if saved {
-                row.damaged = be.module_damage(name, &guid);
-                let (b, a, h) = be.claimed_counts(name, &guid);
+                row.damaged = file.damaged.clone();
+                let (b, a, h) = file.counts;
                 set_claimed_counts(&mut row, b, a, h);
             }
             row.status = card_status(&row, &|id| be.vjoy_in_use_elsewhere(id));
@@ -668,6 +785,7 @@ impl Home {
         };
         extra(
             &mut rows,
+            &mut images,
             &mut hidden_names,
             &mut released,
             (
@@ -681,6 +799,7 @@ impl Home {
         );
         extra(
             &mut rows,
+            &mut images,
             &mut hidden_names,
             &mut released,
             ("osc", "OSC", osc_guid(), "osc", "OSC", "source"),
@@ -693,7 +812,9 @@ impl Home {
                 hidden_names.insert(slug, name);
                 continue;
             }
-            let stub = !be.module_exists(&name, &vdev.guid);
+            let file = be.module_reads(&reads, &name, &vdev.guid);
+            images.insert((vdev.guid.clone(), name.clone()), file.image);
+            let stub = !file.saved;
             let mut row = Card {
                 slug,
                 raw_name: name.clone(),
@@ -709,12 +830,12 @@ impl Home {
                 ..Card::default()
             };
             row.status = card_status(&row, &|id| be.vjoy_in_use_elsewhere(id));
-            row.photo = be.photo(&name, &vdev.guid);
+            row.photo = file.photo.clone();
             if row.photo.is_empty() {
                 row.photo = be.photo("vJoy", "");
             }
             if row.is_module {
-                let (b, a, h) = be.claimed_counts(&name, &vdev.guid);
+                let (b, a, h) = file.counts;
                 set_claimed_counts(&mut row, b, a, h);
             } else {
                 row.buttons = vdev.button_count;
@@ -726,6 +847,7 @@ impl Home {
 
         extra(
             &mut rows,
+            &mut images,
             &mut hidden_names,
             &mut released,
             (
@@ -740,6 +862,7 @@ impl Home {
         // Always a card, as Keyboard and OSC (03 S71, D-04-LD-FILE).
         extra(
             &mut rows,
+            &mut images,
             &mut hidden_names,
             &mut released,
             (
@@ -752,9 +875,15 @@ impl Home {
             ),
         );
 
-        let images: Vec<bool> = rows.iter().map(|r| be.has_image(r)).collect();
-        for (row, image) in rows.iter_mut().zip(images) {
-            row.has_image = image;
+        for row in rows.iter_mut() {
+            let hint = images
+                .get(&(row.guid.clone(), row.raw_name.clone()))
+                .copied()
+                .flatten();
+            row.has_image = match hint {
+                Some(image) => takes_image(row) && image,
+                None => be.has_image(row),
+            };
         }
         let output_on = be.xbox_output_on();
         for row in rows.iter_mut().filter(|r| r.tab == "xbox") {
@@ -792,10 +921,11 @@ impl Home {
         let visible: Vec<String> = rows.iter().map(|r| r.slug.clone()).collect();
         let merged = merged_order(&order, &visible);
 
-        apply_bound_targets(&mut rows, &be.wires());
-        apply_cant_send(&mut rows, &be.cant_send_bindings());
-        let uses = be.vjoy_uses(&vjoy_cards(&rows));
-        apply_vjoy_states(&mut rows, &uses);
+        // One walk of the usages gives the wires, the can't-send list and the vJoy senders.
+        let report = be.usage_report(&vjoy_cards(&rows));
+        apply_bound_targets(&mut rows, &report.wires);
+        apply_cant_send(&mut rows, &report.cant_send);
+        apply_vjoy_states(&mut rows, &report.vjoy_uses);
 
         self.fx(Effect::BeginReset);
         self.rows = rows;

@@ -1502,3 +1502,173 @@ fn the_xbox_card_reads_off_while_xbox_output_is_off() {
     assert!(card.contains("opacity: (_card.connected && !_card.outputOff) ? 1 : 0.55"));
     assert!(card.contains("text: _card.connected ? \"Off\" : \"Not connected\""));
 }
+
+// ---- One build reads each module file once and walks the usages once --------------------------
+
+/// The scenario's tables behind a counter: which device files a build asked for, how many usage
+/// reports it asked for, and every single-question call (photo, damage, counts, exists, wires,
+/// can't-send, vJoy senders) that a card build must no longer make one by one.
+struct CountingCards {
+    inner: FakeCards,
+    file_reads: RefCell<Vec<String>>,
+    reports: std::cell::Cell<usize>,
+    one_by_one: std::cell::Cell<usize>,
+}
+
+impl CountingCards {
+    fn new(tables: Value) -> Self {
+        CountingCards {
+            inner: FakeCards { tables },
+            file_reads: RefCell::default(),
+            reports: std::cell::Cell::new(0),
+            one_by_one: std::cell::Cell::new(0),
+        }
+    }
+
+    fn one(&self) {
+        self.one_by_one.set(self.one_by_one.get() + 1);
+    }
+
+    fn forget(&self) {
+        self.file_reads.borrow_mut().clear();
+        self.reports.set(0);
+        self.one_by_one.set(0);
+    }
+}
+
+impl Cards for CountingCards {
+    fn physical_devices(&self) -> Vec<PhysicalDevice> {
+        self.inner.physical_devices()
+    }
+    fn vjoy_devices(&self) -> Vec<VJoyDevice> {
+        self.inner.vjoy_devices()
+    }
+    fn disconnected_devices(&self) -> Vec<DisconnectedDevice> {
+        self.inner.disconnected_devices()
+    }
+    fn card_key(&self, name: &str) -> String {
+        self.inner.card_key(name)
+    }
+    fn module_exists(&self, name: &str, guid: &str) -> bool {
+        self.one();
+        self.inner.module_exists(name, guid)
+    }
+    fn shown(&self, key: &str, raw: &str) -> String {
+        self.inner.shown(key, raw)
+    }
+    fn photo(&self, name: &str, guid: &str) -> String {
+        self.one();
+        self.inner.photo(name, guid)
+    }
+    fn module_damage(&self, name: &str, guid: &str) -> String {
+        self.one();
+        self.inner.module_damage(name, guid)
+    }
+    fn claimed_counts(&self, name: &str, guid: &str) -> (usize, usize, usize) {
+        self.one();
+        self.inner.claimed_counts(name, guid)
+    }
+    fn has_image(&self, row: &Card) -> bool {
+        self.inner.has_image(row)
+    }
+    fn vjoy_in_use_elsewhere(&self, id: i64) -> bool {
+        self.inner.vjoy_in_use_elsewhere(id)
+    }
+    fn old_card_key(&self, guid: &str) -> Option<String> {
+        self.inner.old_card_key(guid)
+    }
+    fn wires(&self) -> Vec<Wire> {
+        self.one();
+        self.inner.wires()
+    }
+    fn cant_send_bindings(&self) -> Vec<CantSend> {
+        self.one();
+        self.inner.cant_send_bindings()
+    }
+    fn vjoy_uses(&self, vjoys: &[(i64, String)]) -> Vec<VJoyUse> {
+        self.one();
+        self.inner.vjoy_uses(vjoys)
+    }
+    fn xbox_output_on(&self) -> bool {
+        self.inner.xbox_output_on()
+    }
+    fn module_reads(&self, _reads: &BuildReads, name: &str, guid: &str) -> ModuleReads {
+        self.file_reads.borrow_mut().push(table_key(name, guid));
+        // The tables answer; the counted questions above are not asked.
+        ModuleReads {
+            saved: contains(&self.inner.tables["saved"], &table_key(name, guid)),
+            photo: self.inner.photo(name, guid),
+            damaged: self.inner.module_damage(name, guid),
+            counts: self.inner.claimed_counts(name, guid),
+            image: None,
+        }
+    }
+    fn usage_report(&self, vjoys: &[(i64, String)]) -> UsageReport {
+        self.reports.set(self.reports.get() + 1);
+        UsageReport {
+            wires: self.inner.wires(),
+            cant_send: self.inner.cant_send_bindings(),
+            vjoy_uses: self.inner.vjoy_uses(vjoys),
+        }
+    }
+}
+
+/// Fails on the old code: a card build asked the device's photo, damage, counts and whether it
+/// is saved one question at a time (each its own read of the module file), and the wires, the
+/// can't-send list and the vJoy senders one at a time (each its own walk of the open profile's
+/// usages). Now one `module_reads` per device and one `usage_report` per build, and a later
+/// build asks again (nothing is kept) so it sees what changed.
+#[test]
+fn a_card_build_reads_each_device_once_and_walks_the_usages_once() {
+    let st = Fake::new(&json!({}));
+    let be = CountingCards::new(gone_tables());
+    let mut home = Home::new();
+    home.reload(&st, &be);
+    assert_eq!(be.one_by_one.get(), 0, "no question asked one by one");
+    assert_eq!(be.reports.get(), 1, "one walk of the usages");
+    let mut reads = be.file_reads.borrow().clone();
+    reads.sort();
+    let mut unique = reads.clone();
+    unique.dedup();
+    assert_eq!(reads, unique, "each device's file read once: {reads:?}");
+    assert!(reads.contains(&"Alpha Stick|G1".to_string()), "{reads:?}");
+    assert!(reads.contains(&"Beta Pedals|G2".to_string()), "{reads:?}");
+
+    // The in-place refresh: one walk, each device's file once.
+    be.forget();
+    home.refresh_inplace(&st, &be);
+    assert_eq!(be.one_by_one.get(), 0);
+    assert_eq!(be.reports.get(), 1);
+    let mut reads = be.file_reads.borrow().clone();
+    reads.sort();
+    let mut unique = reads.clone();
+    unique.dedup();
+    assert_eq!(reads, unique, "{reads:?}");
+
+    // The next build sees a change made in between.
+    let mut changed = CountingCards::new(gone_tables());
+    changed.inner.tables["damaged"] = json!({"Alpha Stick|G1": "it is not valid JSON"});
+    home.reload(&st, &changed);
+    assert_eq!(home.card_map("alpha-stick")["damaged"], json!("it is not valid JSON"));
+    assert_eq!(changed.reports.get(), 1);
+}
+
+/// Fails on the old code: `BuildReads` did not exist, so every question about a module file
+/// read it again. The first ask loads the file; the same build gets that read back; a new
+/// build starts empty (nothing is kept across builds).
+#[test]
+fn a_builds_reads_are_kept_for_that_build_only() {
+    let loads = std::cell::Cell::new(0);
+    let load = || {
+        loads.set(loads.get() + 1);
+        (std::sync::Arc::new(Map::new()), String::new())
+    };
+    let build = BuildReads::default();
+    let path = std::path::Path::new("a/module.json");
+    build.file(path, load);
+    build.file(path, load);
+    assert_eq!(loads.get(), 1);
+    assert_eq!(build.loads(), 1);
+    BuildReads::default().file(path, load);
+    assert_eq!(loads.get(), 2);
+}

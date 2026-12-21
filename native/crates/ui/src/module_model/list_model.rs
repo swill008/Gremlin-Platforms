@@ -184,10 +184,14 @@ impl qobject::ModuleListModel {
                 let row = &self.home.rows[idx];
                 (row.raw().to_string(), row.guid.clone())
             };
-            let photo = be.photo(&name, &guid);
-            self.as_mut().rust_mut().home.rows[idx].photo = photo;
+            // The photo and the image flag from one read of the module file.
+            let file = be.module_reads(&mw::BuildReads::default(), &name, &guid);
+            self.as_mut().rust_mut().home.rows[idx].photo = file.photo.clone();
             let row = self.home.rows[idx].clone();
-            let image = be.has_image(&row);
+            let image = match file.image {
+                Some(image) => mw::takes_image(&row) && image,
+                None => be.has_image(&row),
+            };
             self.as_mut().rust_mut().home.rows[idx].has_image = image;
             let ix = self.index(idx as i32, 0, &QModelIndex::default());
             self.as_mut()

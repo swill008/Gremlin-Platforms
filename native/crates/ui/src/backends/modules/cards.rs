@@ -3,30 +3,51 @@
 //! The page's `Cards` (Home's cards and Configure Module's list).
 
 use std::path::Path;
+use std::sync::Arc;
 
 use gremlin_core::device_class;
 use gremlin_core::module_file_io::damage_reason;
 use gremlin_core::modules::{self, is_output_name, plain_slug, Claim};
+use gremlin_core::owners::Doc;
 use serde_json::Value;
 
 use super::RustModulesBackend;
 use crate::module_window::{
-    CantSend, Card, Cards, DisconnectedDevice, PhysicalDevice, VJoyDevice, VJoyUse, Wire,
+    BuildReads, CantSend, Card, Cards, DisconnectedDevice, FileRead, ModuleReads, PhysicalDevice,
+    UsageReport, VJoyDevice, VJoyUse, Wire,
 };
 
-impl Cards for RustModulesBackend {
-    fn physical_devices(&self) -> Vec<PhysicalDevice> {
-        self.world.physical_devices()
+impl RustModulesBackend {
+    /// The module file at `path`, read once for this build: its document and why it can't be
+    /// read ("" when it can; a missing file reads as `{}` and fine).
+    fn file_in(&self, reads: &BuildReads, path: &Path) -> FileRead {
+        reads.file(path, || {
+            let doc = self.read_path(path);
+            let damage = if doc.is_empty() {
+                damage_reason(path)
+            } else {
+                String::new()
+            };
+            (Arc::new(doc), damage)
+        })
     }
 
-    fn vjoy_devices(&self) -> Vec<VJoyDevice> {
-        self.world.vjoy_devices()
+    /// `read_doc_of` over the build's read: `None` for a file that can't be read.
+    fn doc_in(&self, reads: &BuildReads, path: &Path) -> Option<Arc<Doc>> {
+        let (doc, damage) = self.file_in(reads, path);
+        (!(doc.is_empty() && !damage.is_empty())).then_some(doc)
     }
 
-    /// Every input device with a module file that is not plugged in (03 S96): a folder with
-    /// a device id and a module file, whose id no live stick or vJoy has, that is not the
-    /// Keyboard, OSC, the Logical Device or an output.
-    fn disconnected_devices(&self) -> Vec<DisconnectedDevice> {
+    /// [`Cards::disconnected_devices`] over one build's reads.
+    fn disconnected_in(&self, reads: &BuildReads) -> Vec<DisconnectedDevice> {
+        self.disconnected_with(&|file| self.doc_in(reads, file))
+    }
+
+    /// The disconnected devices, each module file read by `read`.
+    fn disconnected_with(
+        &self,
+        read: &dyn Fn(&Path) -> Option<Arc<Doc>>,
+    ) -> Vec<DisconnectedDevice> {
         let mut skip: Vec<String> = device_class::ALL_KINDS
             .iter()
             .filter_map(|k| k.fixed_id())
@@ -68,7 +89,7 @@ impl Cards for RustModulesBackend {
             if !file.is_file() {
                 continue;
             }
-            let doc = self.read_doc_of(&file).unwrap_or_default();
+            let doc = read(&file).unwrap_or_default();
             let text = |key: &str| match doc.get(key) {
                 Some(v) if crate::module_window::truthy(v) => {
                     gremlin_core::py_repr::value_str(v).trim().to_owned()
@@ -99,6 +120,66 @@ impl Cards for RustModulesBackend {
             found.push(DisconnectedDevice { name, guid });
         }
         found
+    }
+}
+
+impl Cards for RustModulesBackend {
+    fn physical_devices(&self) -> Vec<PhysicalDevice> {
+        self.world.physical_devices()
+    }
+
+    fn vjoy_devices(&self) -> Vec<VJoyDevice> {
+        self.world.vjoy_devices()
+    }
+
+    /// Every input device with a module file that is not plugged in (03 S96): a folder with
+    /// a device id and a module file, whose id no live stick or vJoy has, that is not the
+    /// Keyboard, OSC, the Logical Device or an output.
+    fn disconnected_devices(&self) -> Vec<DisconnectedDevice> {
+        self.disconnected_in(&BuildReads::default())
+    }
+
+    fn disconnected_devices_in(&self, reads: &BuildReads) -> Vec<DisconnectedDevice> {
+        self.disconnected_in(reads)
+    }
+
+    fn module_reads(&self, reads: &BuildReads, name: &str, guid: &str) -> ModuleReads {
+        let path = self.module_file(name, guid);
+        let saved = path.is_file();
+        let mut found = ModuleReads {
+            saved,
+            photo: self.world.photo(name, guid),
+            ..ModuleReads::default()
+        };
+        if !saved {
+            found.image = Some(false);
+            return found;
+        }
+        // The one read of the file answers the damage, the claimed counts and the image.
+        found.damaged = self.file_in(reads, &path).1;
+        let doc = self.load_module_doc_with(name, guid, |p| {
+            self.doc_in(reads, p).map(|d| Doc::clone(&d))
+        });
+        let claim = Claim::read(&doc);
+        found.counts = (claim.buttons.len(), claim.axes.len(), claim.hats.len());
+        let image_doc = Value::Object(
+            self.doc_in(reads, &path)
+                .map(|d| Doc::clone(&d))
+                .unwrap_or_default(),
+        );
+        let reference = self.store.device_image_ref(&image_doc);
+        found.image = Some(
+            !reference.is_empty()
+                && self
+                    .store
+                    .find_picture(path.parent().unwrap_or(Path::new("")), &reference, None)
+                    .is_some(),
+        );
+        found
+    }
+
+    fn usage_report(&self, vjoys: &[(i64, String)]) -> UsageReport {
+        self.world.usage_report(vjoys)
     }
 
     fn card_key(&self, name: &str) -> String {

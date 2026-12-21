@@ -160,8 +160,12 @@ pub(crate) fn cant_send_bindings(
     profile: &Profile,
     facts: &dyn UsageFacts,
 ) -> Vec<CantSendBinding> {
-    iter_usages(profile, facts)
-        .into_iter()
+    cant_send_of(iter_usages(profile, facts))
+}
+
+/// [`cant_send_bindings`] from usages already walked.
+pub(crate) fn cant_send_of(refs: Vec<gremlin_core::usages::Ref>) -> Vec<CantSendBinding> {
+    refs.into_iter()
         .filter(|r| r.usage.role == "sends-output" && !r.usage.why.is_empty())
         .map(|r| {
             let use_ = r.usage;

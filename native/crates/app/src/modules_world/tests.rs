@@ -544,3 +544,26 @@ fn an_unplugged_stick_lists_what_its_folder_keeps() {
         .is_none());
     p.w.finish();
 }
+
+/// Fails on the old code: `wires`, `cant_send_bindings` and `vjoy_uses` each copied the open
+/// profile and walked its usages (three copies and three walks for one card build, and
+/// `vjoy_uses` asked `wires` on top). The world now has one walk (`usage_report`) and the
+/// three answers come from it. A source scan, like the other guards: the world's code has one
+/// usage walk, one copy of the profile, and the other two answers do not walk.
+#[test]
+fn the_cards_world_walks_the_usages_once_per_report() {
+    let source = include_str!("../modules_world.rs");
+    let code = source.split("#[cfg(test)]").next().unwrap_or(source);
+    assert_eq!(code.matches("iter_usages(").count(), 1, "one usage walk");
+    assert_eq!(code.matches(".with_open(").count(), 1, "one copy of the profile");
+    assert_eq!(
+        code.matches("main_health::cant_send_bindings(").count(),
+        0,
+        "can't-send comes from the walk's refs"
+    );
+    for answer in ["fn wires(", "fn cant_send_bindings(", "fn vjoy_uses("] {
+        let at = code.find(answer).expect(answer);
+        let body: String = code[at..].lines().take(4).collect::<Vec<_>>().join("\n");
+        assert!(body.contains("self.usage_report("), "{answer}: {body}");
+    }
+}

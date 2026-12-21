@@ -10,7 +10,7 @@ use gremlin_core::modules::{Claim, Kind};
 use serde_json::Value;
 
 use crate::driver_input_window::{DeviceInfo, Key, OscItem};
-use crate::module_window::{CantSend, PhysicalDevice, VJoyDevice, VJoyUse, Wire};
+use crate::module_window::{CantSend, PhysicalDevice, UsageReport, VJoyDevice, VJoyUse, Wire};
 
 /// What the page asks of the rest of the program, until each owner is built in Rust.
 pub trait ModulesWorld: Send + Sync {
@@ -39,6 +39,16 @@ pub trait ModulesWorld: Send + Sync {
     /// What sends to each vJoy (number, device id) and which used outputs its output module
     /// doesn't claim (03 S159).
     fn vjoy_uses(&self, vjoys: &[(i64, String)]) -> Vec<VJoyUse>;
+    /// [`wires`](Self::wires), [`cant_send_bindings`](Self::cant_send_bindings) and
+    /// [`vjoy_uses`](Self::vjoy_uses) from one walk of the open profile's usages (what a card
+    /// build or refresh asks). The default asks the three one by one.
+    fn usage_report(&self, vjoys: &[(i64, String)]) -> UsageReport {
+        UsageReport {
+            wires: self.wires(),
+            cant_send: self.cant_send_bindings(),
+            vjoy_uses: self.vjoy_uses(vjoys),
+        }
+    }
     /// `output.vjoy_in_use_elsewhere(id)`.
     fn vjoy_in_use_elsewhere(&self, id: i64) -> bool;
     /// The identity of the current profile.
