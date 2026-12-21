@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Generated from test/golden_files/settings_registry_expected.json (made by
-//! test/golden_files/make_settings_registry_expected.py); the Rust test `table_equals_python_golden`
+//! Generated from test/golden_files/settings_registry_expected.json (saved answers,
+//! kept by hand); the Rust test `table_equals_python_golden`
 //! keeps it equal. Registration order is Python's.
 
 use super::{Def, Spec};

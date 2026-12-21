@@ -2,7 +2,7 @@
 
 //! End to end over a temporary folder: the Device Library, the `.gmap` build chain and
 //! `LibraryBuild`. The expected entries are Python's (`device_zip/testdata`, made by
-//! `test/golden_files/make_gmap_expected.py`).
+//! saved answers, kept by hand).
 
 use std::path::PathBuf;
 use std::sync::Arc;

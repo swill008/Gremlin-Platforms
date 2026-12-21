@@ -10,7 +10,7 @@
 //! is [`crate::tester_probe::directinput_instance_path`], handed in as the reader. Reading
 //! only; nothing here fails: "" means "could not be read".
 //!
-//! Golden: `test/golden_files/device_paths_expected.json` (`make_device_paths_expected.py`).
+//! Golden: `test/golden_files/device_paths_expected.json` (saved answers, kept by hand).
 
 use std::sync::Mutex;
 

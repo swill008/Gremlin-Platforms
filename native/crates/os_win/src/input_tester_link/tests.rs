@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests against `test/golden_files/input_tester_link_expected.json` (made by today's
-//! Python module, `make_input_tester_link_expected.py`): every scenario is replayed over fakes
+//! Python module, saved answers, kept by hand): every scenario is replayed over fakes
 //! (a fake launcher, a recording clock, fake facts) and a temporary folder, and each step is
 //! compared with what Python answered, wrote and noticed. Nothing here starts a process, reads
 //! a device or touches the real data folder.

@@ -898,7 +898,7 @@ mod tests {
     }
 
     /// The real rules on the shared scenario: what Python's `_xml_text`, `unfinished_actions`
-    /// and `prune_for_save` give (`test/golden_files/make_profile_model_edits.py`).
+    /// and `prune_for_save` give (saved answers, kept by hand).
     #[test]
     fn the_real_rules_leave_out_and_prune_what_python_does() {
         use gremlin_core::profile_model::{LoadContext, ProfileModel};

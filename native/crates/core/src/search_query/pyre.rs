@@ -10,7 +10,7 @@
 //! - [`emit`] writes the tree for `fancy_regex`: `\w` `\W` `\b` `\B` `\d` `\s` as Python
 //!   defines them (`str.isalnum` or `_`, `str.isdecimal`, `str.isspace`), `^` and `$` as
 //!   Python reads them, and `IGNORECASE` as `sre` does it (a letter matches its class from
-//!   `testdata/python_icase.txt`, made from Python's own `_sre` by `make_search_query.py`;
+//!   `testdata/python_icase.txt`, taken from Python's own `_sre`, kept by hand;
 //!   with the `a` flag only ASCII letters fold). Nothing is left to `fancy_regex`'s case
 //!   rules.
 //!

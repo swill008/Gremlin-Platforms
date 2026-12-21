@@ -349,7 +349,7 @@ mod tests {
     use super::*;
     use serde_json::Value;
 
-    /// The fixed layout stored in the golden file (see make_key_tables.py).
+    /// The fixed layout stored in the golden file (kept by hand).
     struct FakeLayout {
         scan_to_vk: HashMap<u32, u32>,
         vk_to_scan: HashMap<u32, u32>,

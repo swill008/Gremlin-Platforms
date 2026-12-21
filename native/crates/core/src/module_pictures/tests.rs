@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The pictures and staged edits against the Python store's own results
-//! (`test/golden_files/make_module_pictures_expected.py`): each case's results, the events
+//! (saved answers, kept by hand): each case's results, the events
 //! in order (trace lines, History's calls, log lines, claims refresh, refused-save dialog,
 //! folder index resets) and the files afterwards (real PNGs, as SHA-1 and size); then the
 //! races: a commit while a reader reads, two staged edits on one device, a recovery after a

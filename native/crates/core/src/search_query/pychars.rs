@@ -3,7 +3,7 @@
 //! The Python character rules `search_query` needs besides `core::pytext`: `str.isspace`
 //! (also what `\s`, `split()` and `strip()` use), and `str.isupper` / `str.islower` of
 //! one character. The tables `testdata/python_isupper.txt` and `python_islower.txt` come
-//! from Python 3.13 (written by `testdata/make_search_query.py`).
+//! from Python 3.13 (kept by hand).
 
 use std::sync::OnceLock;
 

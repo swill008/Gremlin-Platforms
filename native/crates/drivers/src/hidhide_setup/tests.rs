@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests against `test/golden_files/hidhide_setup_expected.json` (made by today's
-//! Python, `make_hidhide_setup_expected.py`): the options, the saved setup's readers and
+//! saved answers, kept by hand): the options, the saved setup's readers and
 //! writers, forgetting devices, and `apply_on_start` / `apply_saved_list` over a scripted
 //! driver, a dict-backed settings store and a recording log. No driver is touched.
 

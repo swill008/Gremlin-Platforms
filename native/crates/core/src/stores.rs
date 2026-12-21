@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Reading and writing the saved files other than the profile XML, with the
-//! same MEANING as today's Python program (user decision 3a in
+//! same MEANING as the retired Python program (user decision 3a in
 //! `claude/plans/rust-port.md`; layout may differ). Covered: settings
 //! (`configuration.json`), module files and `device.json`, History lines,
 //! the Device Library list and its index, recovery copies, the control

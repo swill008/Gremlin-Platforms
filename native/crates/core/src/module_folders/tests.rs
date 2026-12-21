@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The device-folder writers against the Python store's own results
-//! (`test/golden_files/make_module_folders_expected.py`, made by 4cb9187a's Python): each
+//! (saved answers, kept by hand, made by 4cb9187a's Python): each
 //! case's result, the events in order (trace line, folder index reset, burst notice, claims
 //! refresh) and the folder's files afterwards.
 

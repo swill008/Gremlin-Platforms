@@ -2,7 +2,7 @@
 
 //! Parity with Python `gremlin/error.py`: each Rust variant is the Python class of the same
 //! name (the vJoy family included) and shows the Python `.value` text.
-//! Golden: `test/golden_files/parity_helpers_expected.json` (`make_parity_helpers_expected.py`).
+//! Golden: `test/golden_files/parity_helpers_expected.json` (saved answers, kept by hand).
 //! Known difference: Python's `str(error)` is `repr(value)` (quoted); Rust shows the bare text.
 
 use crate::error::GremlinError;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! History's own text against today's Python
-//! (`test/golden_files/history_describe.json`, made by `make_history_describe.py`):
+//! (`test/golden_files/history_describe.json`, kept by hand):
 //! `describe`, `when` / `time` / `day`, `original_title`, `restore_title`,
 //! `is_restore` and `tags`. Text Python gets from other subsystems is answered
 //! by the fake host with what Python answered, so only history.rs's own text

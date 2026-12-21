@@ -280,7 +280,7 @@ pub fn blocks(diff_rows: &[Row]) -> Vec<usize> {
 mod tests {
     use super::*;
 
-    /// `gremlin.text_diff` on 57 texts (`make_text_diff_expected.py`): every row, its spans,
+    /// `gremlin.text_diff` on 57 texts (saved answers, kept by hand): every row, its spans,
     /// its block and the block starts.
     #[test]
     fn every_case_lines_up_as_python_does() {

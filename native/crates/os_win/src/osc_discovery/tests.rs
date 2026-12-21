@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Discovery over a fake transport: golden against `gremlin/osc_discovery.py` over its
-//! stand-in zeroconf library (`test/golden_files/make_osc_discovery_expected.py`), plus
+//! stand-in zeroconf library (saved answers, kept by hand), plus
 //! races and the `mdns-sd` conversions. Nothing here opens a socket.
 
 use std::collections::HashMap;

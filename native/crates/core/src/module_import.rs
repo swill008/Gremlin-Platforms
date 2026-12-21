@@ -6,7 +6,7 @@
 //! `unique_archive`, `move_aside`): the module store's import and undo half, one owner
 //! ([`ModuleImport`], which keeps the Undo records, 03 S59). What the program owns (the
 //! module store's writer, the folders, the connected devices) is reached through
-//! [`ImportEnv`]. GAP-IMPORT closes TMP-319's store half.
+//! [`ImportEnv`]. GAP-IMPORT: the store's import and undo half.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;

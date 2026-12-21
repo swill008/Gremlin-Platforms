@@ -4,7 +4,7 @@
 //! `to_xml()` does, for the `.gmap` wires (`gremlin_core::device_zip::normal_action`).
 //! One file per type, one owner each; the shared readers and writers are
 //! `gremlin_core::action_write`. Golden cases: `testdata/gmap_in/<tag>.xml`, the text
-//! Python wrote: `testdata/gmap_out/<tag>.json` (`test/golden_files/make_gmap_actions_expected.py`),
+//! Python wrote: `testdata/gmap_out/<tag>.json` (saved answers, kept by hand),
 //! compared by `tests/gmap_write.rs`.
 
 use gremlin_core::profile_model::ActionRules;

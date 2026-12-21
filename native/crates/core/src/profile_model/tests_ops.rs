@@ -2,7 +2,7 @@
 
 //! The editor drafts, copies, `change` rollback, save-time pruning, OSC refresh and script
 //! editing of the profile model. Expected texts under `testdata/` were written by Python's
-//! `Profile._xml_text` after the same steps (`test/golden_files/make_profile_model_edits.py`,
+//! `Profile._xml_text` after the same steps (saved answers, kept by hand,
 //! `uuid.uuid4` counting from 1 after the profile was loaded).
 
 use std::sync::Mutex;

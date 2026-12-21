@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The expected results come from Python (`test/golden_files/make_gtemplate_expected.py`,
+//! The expected results come from Python (saved answers, kept by hand,
 //! which runs `device_zip.import_gtemplate` and `store._local_path` on the input files in
 //! `testdata/gtemplate/inputs`). Compared: the answer and every file written under the
 //! templates folder, byte for byte.
@@ -211,7 +211,7 @@ fn local_path_matches_python() {
 }
 
 // ---- build_gtemplate (RUST-GTEMPLATE-BUILD) -----------------------------------------
-// Expected results: `test/golden_files/make_gtemplate_build_expected.py`. Python stamps
+// Expected results: saved answers, kept by hand. Python stamps
 // every zip member with the time of the call, so names, order, contents and the
 // compression method are compared (not timestamps); Python lists the pictures in set
 // order, so they are compared sorted, after `template.json`.

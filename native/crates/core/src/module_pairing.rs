@@ -7,8 +7,8 @@
 //! names, the built-in inputs' own labels) comes through [`ModulePairingPort`], on top of
 //! [`PairingPort`] for the open profile's inputs and their refs.
 //!
-//! Golden: `test/golden_files/module_pairing_expected.json`, made by
-//! `make_module_pairing_expected.py` from the frozen Python modules, which records what each
+//! Golden: `test/golden_files/module_pairing_expected.json`, kept by hand (saved answers from the
+//! frozen Python modules), which records what each
 //! seam answered for each call; the Rust test answers the same calls from that record.
 
 use std::collections::HashSet;

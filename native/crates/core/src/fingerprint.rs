@@ -158,8 +158,8 @@ fn windows_lower_table() -> &'static HashMap<char, char> {
 /// one character with no special cases (Rust's `to_lowercase` follows
 /// Unicode, which Windows does not: it leaves U+01C5 and the Georgian and
 /// Cherokee capitals it has no mapping for alone, and has no final sigma).
-/// The table is Windows' own, written by
-/// `test/golden_files/make_fingerprint_tables.py`.
+/// The table is Windows' own, kept by hand
+/// as saved answers.
 pub fn windows_lower(text: &str) -> String {
     let table = windows_lower_table();
     text.chars()
@@ -508,7 +508,7 @@ mod tests {
 
     const GUID: &str = "{6C3D1E20-1111-2222-3333-444455556666}";
 
-    /// The 1x1 PNG of `test/golden_files/stores/make_samples.py`.
+    /// The 1x1 PNG sample, kept by hand.
     fn png_1x1() -> Vec<u8> {
         hex::decode(
             "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4\
@@ -695,8 +695,7 @@ mod tests {
 
     // ---- Gap fixes: values below come from the Python code (store.id_key with
     // `store.live_devices` faked to one virtual device 1A2B3C4D-5E6F-1A2B-3C4D-5E6F1A2B3C4D,
-    // registry.plain_slug, ntpath.normcase), run on this Windows by
-    // test/golden_files/make_fingerprint_tables.py's companion probe.
+    // registry.plain_slug, ntpath.normcase), run on this Windows and kept by hand.
 
     fn live(key: &str) -> bool {
         key == "1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d"

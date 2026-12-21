@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests against `test/golden_files/hidhide_watch_expected.json` (made by today's
-//! Python, `make_hidhide_watch_expected.py`): each scenario's steps are replayed over fakes
+//! saved answers, kept by hand): each scenario's steps are replayed over fakes
 //! (the driver, the trace, the saved setup, the processes, the Input Tester link, the plugged
 //! sticks) and a virtual clock, and every step's lines, timers, reads and calls are compared
 //! with what Python's `gremlin.hidhide_watch` did. Then a run over [`FakeHidHide`], and the

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `binding_summary` against the Python it ports: `testdata/expected.json` was made by
-//! `testdata/make_binding_summary_expected.py` with commit 4cb9187a's `gremlin/
+//! `binding_summary` against the Python it ports: `testdata/expected.json` holds saved answers, kept
+//! by hand, from commit 4cb9187a's `gremlin/
 //! binding_summary.py` and `gremlin/sensitivity_shape.py`, over the usages fixtures and
 //! `testdata/shapes.xml` (written by that Python from its own action objects), under the
 //! usages generator's faked program states.

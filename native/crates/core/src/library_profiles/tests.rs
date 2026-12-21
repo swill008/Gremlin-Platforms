@@ -714,7 +714,7 @@ fn read_gives_the_open_profile_as_it_is() {
     );
 }
 
-/// Python's own bytes for one batch edit (`make_library_profiles_expected.py`): the
+/// Python's own bytes for one batch edit (saved answers, kept by hand): the
 /// saved profile is the same meaning, byte for byte, and the rows and result match.
 #[test]
 fn one_batch_edit_saves_the_bytes_python_saves() {

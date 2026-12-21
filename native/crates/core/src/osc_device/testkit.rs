@@ -17,7 +17,7 @@ use crate::osc_files::{OscFiles, OscFilesHooks};
 use crate::owners::{FileOwner, ModuleStoreOwner};
 use crate::trace::OscArea;
 
-/// The golden file Python's `make_osc_rows_expected.py` wrote.
+/// The golden file of saved answers (OSC rows), kept by hand.
 pub fn golden() -> Value {
     crate::pyjson::parse(include_str!(
         "../../../../../test/golden_files/osc_rows_expected.json"
@@ -25,7 +25,7 @@ pub fn golden() -> Value {
     .expect("the golden file reads")
 }
 
-/// The golden file Python's `make_osc_tosc_bulk_expected.py` wrote (TouchOSC import, Bulk
+/// The golden file of saved answers, kept by hand (TouchOSC import, Bulk
 /// capture).
 pub fn golden_tosc_bulk() -> Value {
     crate::pyjson::parse(include_str!(

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The OSC page model's edits against what Python did (`osc_rows_expected.json`, written by
-//! `test/golden_files/make_osc_rows_expected.py`): the pure functions over corpora, then the
+//! saved answers, kept by hand): the pure functions over corpora, then the
 //! edits over the shared rows with their notices, edit note, Setup trace lines and logs.
 
 use serde_json::{json, Value};

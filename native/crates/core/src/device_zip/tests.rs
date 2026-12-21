@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The expected entries come from Python (`test/golden_files/make_gmap_expected.py`,
+//! The expected entries come from Python (saved answers, kept by hand,
 //! which mirrors `test/unit/test_device_zip.py`, `test_b2_zip.py` and `test_ld_pack.py`).
 //! Compared: the entry names (pictures sorted, Python's order is a set's), every entry's
 //! text exactly, and the wires as JSON. Zip timestamps and compression bytes are not

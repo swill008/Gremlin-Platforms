@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests against `test/golden_files/process_paths_expected.json` (made by today's
-//! Python, `make_process_paths_expected.py`) plus the seam's own checks. Nothing here opens a
+//! saved answers, kept by hand) plus the seam's own checks. Nothing here opens a
 //! process other than the read-only list check at the end.
 
 use std::collections::HashSet;
@@ -154,7 +154,7 @@ fn filetime_conversion_matches_python_in_a_fixed_zone() {
     let g = golden();
     for row in g["filetime"].as_array().expect("rows") {
         let ticks = row[0].as_i64().expect("ticks");
-        // Out of range (before 1970, after the year 3000) is unknown in Python too (J1-G-2).
+        // Out of range (before 1970, after the year 3000) is unknown (J1-G-2).
         let got = filetime_to_local(ticks, &plus_five).map(iso);
         assert_eq!(got.as_deref(), row[1].as_str(), "{ticks}");
     }

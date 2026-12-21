@@ -32,7 +32,7 @@ impl DillReader {
         })
     }
 
-    /// dill's `init` (Python calls `DILL.init()` before every device list).
+    /// dill's `init` (called before every device list).
     pub fn init(&self) {
         // SAFETY: `init` takes nothing and belongs to the loaded `self.dill`.
         unsafe { (self.dill.functions().init)() };

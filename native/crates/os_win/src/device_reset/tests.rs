@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests against `test/golden_files/device_reset_expected.json` (made by today's
-//! Python, `make_device_reset_expected.py`) with a fake clock, presence, runner and launcher.
+//! saved answers, kept by hand) with a fake clock, presence, runner and launcher.
 //! Nothing here lists, resets or elevates a real device: the real runner and launcher are
 //! checked to refuse.
 
@@ -611,7 +611,7 @@ fn report_back_matches_python() {
 
 #[test]
 fn a_script_the_ansi_page_cannot_hold_still_removes_the_folder() {
-    // Regression (J1-G-1): Python left the folder behind here; both remove it now.
+    // Regression (J1-G-1): the folder was left behind here; it is removed now.
     let made: RefCell<Option<PathBuf>> = RefCell::new(None);
     let maker = || {
         let folder = make_work_folder()?;

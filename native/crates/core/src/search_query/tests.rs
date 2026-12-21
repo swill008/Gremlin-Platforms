@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Search query tests: every answer of Python's `gremlin/search_query.py` for a broad
-//! corpus (`testdata/expected.json`, made by `testdata/make_search_query.py`: queries x
+//! corpus (`testdata/expected.json`, kept by hand: queries x
 //! flags x rows for parse and match, tokens, display, prefix texts, distance, did you
 //! mean, suggestions), compared exactly (scores as the same `f64`), then a few direct
 //! checks.
@@ -14,7 +14,7 @@ use super::*;
 
 const EXPECTED: &str = include_str!("testdata/expected.json");
 
-/// The label rules `make_search_query.py` puts in place of the program's.
+/// The label rules the saved answers use in place of the program's.
 struct FakeLabels;
 
 impl Labels for FakeLabels {

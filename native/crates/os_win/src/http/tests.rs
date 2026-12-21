@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The updater's HTTP against today's Python (`test/golden_files/make_http_expected.py`):
+//! The updater's HTTP against today's Python (saved answers, kept by hand):
 //! address handling, the proxy choice, and `fetch` / `download` over a scripted server on
 //! 127.0.0.1 with an OS-picked port (the same script Python was run against). Nothing here
 //! leaves this PC.
