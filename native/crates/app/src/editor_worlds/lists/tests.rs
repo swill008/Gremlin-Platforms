@@ -161,7 +161,7 @@ fn an_axis_pair_has_one_view_per_axis_made_when_first_asked() {
     );
 }
 
-// Python's `ControlPicker(self)` is made with the editor, a child of it, and is the editor's
+// The old program's `ControlPicker(self)` is made with the editor, a child of it, and is the editor's
 // one for its life.
 #[test]
 fn the_control_picker_is_the_editors_own_child_made_once() {

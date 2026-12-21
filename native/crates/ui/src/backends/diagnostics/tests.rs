@@ -39,7 +39,7 @@ fn fresh(tag: &str) -> PathBuf {
     base
 }
 
-/// Python's `mark`: the folder written as `<ROOT>` (also its scrubbed form).
+/// The old program's `mark`: the folder written as `<ROOT>` (also its scrubbed form).
 fn mark(text: &str, base: &Path) -> String {
     let raw = base.display().to_string();
     let doubled = raw.replace('\\', "\\\\");

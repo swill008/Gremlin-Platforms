@@ -382,7 +382,7 @@ fn listener_drops_blocked_senders_and_counts_them() {
 
 #[test]
 fn incoming_signal_comes_for_allowed_and_blocked_senders_but_not_keep_alives() {
-    // `OscRuntime.incoming`: every message but /noop, before the allow-list (J2-W2A).
+    // `OscRuntime.incoming`: every message but /noop, before the allow-list.
     let l = listener();
     let heard: Arc<Mutex<Vec<(String, usize, IpAddr)>>> = Arc::default();
     let sink = Arc::clone(&heard);
@@ -578,7 +578,7 @@ fn missing_server_and_targets_give_the_defaults() {
     assert!(OscRoutes::from_module(&empty).targets.is_empty());
 }
 
-// --- trace taps (texts from gremlin/osc.py and gremlin/osc_output.py) ---
+// --- trace taps (texts of the old program) ---
 
 fn tracer() -> Tracer {
     use gremlin_core::clock::VirtualClock;
@@ -615,7 +615,7 @@ fn row(control: &str, point: &str, detail: &str, warning: bool) -> (String, Stri
 
 #[test]
 fn python_value_texts() {
-    // Values from gremlin.osc.args_text and osc_output._tags/_shown run in Python.
+    // Values from gremlin.osc.args_text and osc_output._tags/_shown run in the old program.
     assert_eq!(args_text(&[]), "(no values)");
     let args = [
         Value::Double(0.5),
@@ -791,7 +791,7 @@ fn nothing_is_written_with_the_area_off() {
     assert!(osc_lines(&tracer).is_empty());
 }
 
-// --- error texts (golden from Python: gremlin/osc.py, gremlin/osc_output.py) ---
+// --- error texts (golden from the old program) ---
 
 #[test]
 fn bind_errors_read_as_python_oserror_text() {
@@ -814,7 +814,7 @@ fn bind_errors_read_as_python_oserror_text() {
         bind_error_reason("192.0.2.1", 0, &error),
         "192.0.2.1 isn't an address of this PC"
     );
-    // Any other code: Python's `strerror`, no code, no final period.
+    // Any other code: the old program's `strerror`, no code, no final period.
     assert_eq!(
         bind_error_reason("h", 1, &io::Error::from_raw_os_error(10051)),
         "A socket operation was attempted to an unreachable network"
@@ -888,7 +888,7 @@ fn netmask_entries_and_the_bad_entry_warning_read_as_python() {
 
 #[test]
 fn ints_past_31_bits_go_as_64_bit_h_like_python_osc() {
-    // Bytes from python-osc's builder for `int(round(value))` (venv Python, temporary
+    // Bytes from python-osc's builder for `int(round(value))` (venv the old program, temporary
     // USERPROFILE): the tag is `h` once `bit_length() > 31`, so -2**31 is `h` too.
     let golden: [(f64, &str); 6] = [
         (2_147_483_647.0, "2f6100002c6900007fffffff"),
@@ -939,7 +939,7 @@ fn ints_past_31_bits_go_as_64_bit_h_like_python_osc() {
 
 #[test]
 fn nan_and_infinity_go_the_way_python_sends_them() {
-    // Python (`osc_output.convert` then python-osc's builder), venv Python, temporary
+    // The old program (`osc_output.convert` then python-osc's builder), venv the old program, temporary
     // USERPROFILE. Float: the IEEE bytes. Int: NaN falls back to text, infinity raises
     // OverflowError (nothing is sent). Bool: true. Text: `str(value)`.
     let nan = f64::NAN;
@@ -1022,7 +1022,7 @@ fn nan_and_infinity_go_the_way_python_sends_them() {
     let lines = osc_lines(&tracer);
     let has = |text: &str| lines.iter().any(|l| l.2 == text);
     assert!(has("/a value nan is not int: sent as text"), "{lines:?}");
-    // The text 'nan' says the same again at once: rate limited per address, as Python.
+    // The text 'nan' says the same again at once: rate limited per address, as the old program.
     assert!(
         has(&format!(
             "send error Sink 127.0.0.1:{port}: cannot convert float infinity to integer"

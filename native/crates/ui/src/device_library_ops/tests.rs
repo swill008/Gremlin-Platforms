@@ -2,7 +2,7 @@
 
 //! The Device Library's changes, plans and steps driven by a test host: a fake backend, the
 //! Qt thread as a task queue the test pumps, timers on a [`VirtualClock`]. Expected values
-//! are the Python model's (`gremlin/ui/device_library_model.py`, `gremlin/library_undo.py`).
+//! are the old program model's (its Library model and undo).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -1093,7 +1093,7 @@ fn a_size_that_cant_be_read_shows_none() {
     assert!(!host.ops.borrow().lib.status_text().contains("Library:"));
 }
 
-// | Python's order and Python's raises (h14 parts 2-3b)
+// | the old program's order and the old program's raises (h14 parts 2-3b)
 
 #[test]
 fn a_refresh_asked_for_inside_a_step_runs_at_its_end() {
@@ -1180,12 +1180,12 @@ fn a_responsive_scope_that_raises() {
         .lock()
         .unwrap()
         .insert("responsive_enter".to_owned());
-    // A change: on_main stops before the work (busy stays on, as in Python).
+    // A change: on_main stops before the work (busy stays on, as in the old program).
     host.copy();
     host.pump();
     assert!(host.be.called("copy").is_empty());
     assert!(host.ops.borrow().busy());
-    // A plan: the scope's raise is the plan's failure (Python's try caught it).
+    // A plan: the scope's raise is the plan's failure (the old program's try caught it).
     let mut planned = ready();
     planned
         .be

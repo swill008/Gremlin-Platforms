@@ -170,7 +170,7 @@ fn result_texts_and_outcome_codes_match_python() {
             "not_found" => Outcome::NotFound,
             "declined" => Outcome::Declined,
             "failed" => Outcome::Failed,
-            // Python keeps any text; the Rust outcome is a closed set.
+            // The old program keeps any text; the Rust outcome is a closed set.
             _ => continue,
         };
         let result = ResetResult {
@@ -277,8 +277,8 @@ fn reset_matches_python_over_scripted_presence() {
     }
 }
 
-/// The 10 s edge in Python's float arithmetic. Started at 18_752_192 ns, `started + 10.0` is
-/// 10.018752192000001 as a float while the clock after 100 polls reads 10.018752192: Python
+/// The 10 s edge in the old program's float arithmetic. Started at 18_752_192 ns, `started + 10.0` is
+/// 10.018752192000001 as a float while the clock after 100 polls reads 10.018752192: the old program
 /// polls once more (10.1 s after the start), a device back at 10.05 s is seen, and its time is the
 /// float difference. Values checked by running `device_reset._wait_back` on a clock with the same
 /// nanosecond values.

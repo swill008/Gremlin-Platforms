@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Xbox Setup backend against fakes: the rules of `output.set_xbox_pad_count`,
-//! `xbox_pad_count` and `xbox_bindings_on_pads` (`gremlin/modules/output.py`), and the hub subscription.
+//! `xbox_pad_count` and `xbox_bindings_on_pads` (the old program's output module), and the hub subscription.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -352,7 +352,7 @@ fn a_make_that_fails_ends_the_step_and_tells_no_one() {
     let m = made_with(modules, events, Vec::new());
     listen(&m);
     m.backend.set_pad_count(3);
-    // Python's exception left `finally: end_group` and skipped `refresh()` and the notice.
+    // The old program's exception left `finally: end_group` and skipped `refresh()` and the notice.
     assert_eq!(
         m.events.all(),
         ["refresh", "begin Xbox pads: 3 (modules)", "end token"]

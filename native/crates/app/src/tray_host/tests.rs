@@ -286,7 +286,7 @@ fn the_tray_host_passes_the_window_memory_calls_to_the_program() {
 #[cfg(not(feature = "qt"))]
 #[test]
 fn the_tray_gives_the_window_state_its_trayed_flag() {
-    // Python: `window_state.set_tray_state_reader(lambda: self._trayed)` at the tray's install.
+    // The old program: `window_state.set_tray_state_reader(lambda: self._trayed)` at the tray's install.
     let (host, _) = make(None, None, (None, false));
     window_state::global().set_tray_state_reader(None);
     assert_eq!(window_state::global().tray_says(), None);

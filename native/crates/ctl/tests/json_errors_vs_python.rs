@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The endpoint file's error texts against Python's: the JSON parse error
+//! The endpoint file's error texts against the old program's: the JSON parse error
 //! (`tests/fixtures/json_errors.json`, saved answers, kept by hand from `json.loads`), the
 //! UTF-8 decode error, and the OS detail of an unreadable file, all through the real
 //! `client::connect` path.
@@ -98,7 +98,7 @@ fn bytes_that_are_not_utf8_show_pythons_decode_error() {
 #[test]
 fn an_endpoint_path_that_is_a_folder_shows_pythons_os_error() {
     let dir = temp_dir("oserr");
-    // Python: Path(dir).read_text() raises PermissionError: [Errno 13] Permission denied: '<dir>'
+    // The old program: Path(dir).read_text() raises PermissionError: [Errno 13] Permission denied: '<dir>'
     let shown = dir.to_string_lossy().replace('\\', "\\\\");
     assert_eq!(
         unreadable(&dir),

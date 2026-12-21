@@ -102,7 +102,7 @@ fn world_over(tag: &str, hooks: Arc<Hooks>, used: Arc<dyn RecorderHooks>) -> Wor
     }
 }
 
-// `_plain(event)`: the editor's view of a queued event, as Python's `_plain` writes it.
+// `_plain(event)`: the editor's view of a queued event, as the old program's `_plain` writes it.
 #[test]
 fn a_queued_event_is_plain_as_the_editor_reads_it() {
     let event = |t, id, value| Event::new(t, id, STICK, value);

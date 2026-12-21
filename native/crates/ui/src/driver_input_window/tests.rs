@@ -33,12 +33,12 @@ fn effect_json(effect: &Effect) -> Value {
         Effect::UndoChanged => json!(["UndoChanged"]),
         Effect::RowActivated(i) => json!(["RowActivated", i]),
         Effect::DataChanged { first, last, roles } => json!(["DataChanged", first, last, roles]),
-        // Python's two calls, as the fake model recorded them.
+        // The old program's two calls, as the fake model recorded them.
         Effect::RowInserted(at) => json!(["Inserted", at]),
     }
 }
 
-/// Python records `BeginInsert, EndInsert` for the insert; fold them to one entry.
+/// The old program records `BeginInsert, EndInsert` for the insert; fold them to one entry.
 fn fold_inserts(effects: &[Value]) -> Vec<Value> {
     let mut out = Vec::new();
     let mut i = 0;
@@ -79,7 +79,7 @@ fn state_json(m: &Input) -> Value {
     })
 }
 
-/// A row as Python's dict holds it, with `lit` and the rest compared field by field.
+/// A row as the old program's dict holds it, with `lit` and the rest compared field by field.
 fn rows_equal(got: &Value, want: &Value, what: &str) {
     let got = got.as_array().unwrap();
     let want = want.as_array().unwrap();
@@ -128,7 +128,7 @@ fn every_input_scenario_replays_like_python() {
     let mut steps_run = 0;
     let mut saves_run = 0;
     for scn in g["input"]["scenarios"].as_array().unwrap() {
-        // D-OFFLINE-EDIT (03 S46, S150): Python refused every edit and Save of an unplugged
+        // D-OFFLINE-EDIT (03 S46, S150): the old program refused every edit and Save of an unplugged
         // stick; it is edited now. That scenario is covered by the Rust tests below.
         if s(&scn["name_"]) == "stick unplugged" {
             continue;
@@ -180,7 +180,7 @@ fn every_input_scenario_replays_like_python() {
                     if m.is_keyboard() {
                         let mut saved: Vec<i64> =
                             claim.keys.iter().map(|k| i64::from(*k)).collect();
-                        // Python walks `set(ints)`; the golden's own set order is not
+                        // The old program walks `set(ints)`; the golden's own set order is not
                         // reproduced here: rows for unlisted keys are checked by id below.
                         saved.sort_unstable();
                         let want_order: Vec<i64> = scn["set_order"]
@@ -211,7 +211,7 @@ fn every_input_scenario_replays_like_python() {
                 }
                 "_on_joy" => {
                     if m.rows.is_empty() {
-                        // Python returns before looking at the event.
+                        // The old program returns before looking at the event.
                     } else if let Some((kind, hid)) = joy_press(&joy_of(&op[1])) {
                         m.mark_pressed(kind, hid);
                     }
@@ -241,14 +241,14 @@ fn every_input_scenario_replays_like_python() {
             let effects: Vec<Value> = m.take_effects().iter().map(effect_json).collect();
             let mut want = fold_inserts(step["effects"].as_array().unwrap());
             // 03 S150: a stick going or coming back tells the window, which shows or hides its
-            // line. Python said nothing.
+            // line. The old program said nothing.
             if op[0] == "_device_list_changed" && m.connected != was_connected {
                 want.insert(0, effect_json(&Effect::Changed));
             }
             assert_eq!(effects, want, "effects of {label}");
             let got = state_json(&m);
             let want_state = &step["state"];
-            // Gripe 94: the golden is Python's "Axis N"; a stick's axis rows now read the one
+            // Gripe 94: the golden is the old program's "Axis N"; a stick's axis rows now read the one
             // axis-name table ("X Axis", 02 S150). OSC rows keep their own wording.
             let mut want_rows = want_state["rows"].clone();
             if info.is_some() {
@@ -277,7 +277,7 @@ fn every_input_scenario_replays_like_python() {
                 assert_eq!(got[key], want_state[key], "{key} after {label}");
             }
         }
-        // Save, on a fresh document each time, as Python did (the rows are as the steps left
+        // Save, on a fresh document each time, as the old program did (the rows are as the steps left
         // them).
         for save in scn["saves"].as_array().unwrap() {
             saves_run += 1;

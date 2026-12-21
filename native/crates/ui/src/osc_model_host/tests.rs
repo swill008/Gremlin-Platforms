@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC models' Qt-free rules, against what `gremlin/ui/osc_device_model.py` answers.
+//! The OSC models' Qt-free rules, against what the old program's OSC device model answers.
 //! They fail on the old code because none of them existed in the Rust program: the OSC
 //! page's Add / Import windows made `OscDeviceManagementModel` through `ModelFactory`, which
 //! knew no such type.
@@ -44,7 +44,7 @@ fn import_text_refuses_a_big_or_missing_file_with_pythons_words() {
         read_import_text(missing.to_str().unwrap()),
         (
             String::new(),
-            // Python: `os.path.getsize` raises the Windows error, whose text is kept.
+            // The old program: `os.path.getsize` raises the Windows error, whose text is kept.
             "The file can't be read: The system cannot find the file specified".to_owned()
         )
     );
@@ -90,7 +90,7 @@ fn a_learned_message_takes_the_capture_settings() {
     assert_eq!(axis["data"], json!([]));
     let button = learned_settings(&none, "/b", &[Osc::Int(1)]);
     assert_eq!(button["mode"], json!("button"));
-    // A mode in the capture stays; data mode keeps every value as Python's `str()`.
+    // A mode in the capture stays; data mode keeps every value as the old program's `str()`.
     let mut capture = Map::new();
     capture.insert("mode".into(), Value::from("encoder"));
     capture.insert("cmd_mode".into(), Value::from("data"));

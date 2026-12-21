@@ -436,7 +436,7 @@ fn two_on_foot_commands_on_one_key_conflict() {
 
 #[test]
 fn a_tap_and_a_hold_of_one_key_do_not_conflict() {
-    // (S34 rule) Elite tells a tap and a hold apart (VoidCompass rules.py:243-245). On the old
+    // (S34 rule) Elite tells a tap and a hold apart . On the old
     // code the hold was not read, so these two were a pair.
     let body =
         key("HumanoidJumpButton", "Key_C", false) + &key("HumanoidCrouchButton", "Key_C", true);

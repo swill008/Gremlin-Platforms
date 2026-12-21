@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Keyboard page's Rust backend: its calls against what Python's `_KeyboardBackend` answered
+//! The Keyboard page's Rust backend: its calls against what the old program's `_KeyboardBackend` answered
 //! over the real module store and a fake key layout
 //! (`test/golden_files/keyboard_page_backend_expected.json`, saved answers, kept by hand), the page's signals and notes, the page's rules
 //! over the Rust backend (journey j11's random walk, over the real profile questions too) and
@@ -164,7 +164,7 @@ impl KeyboardSink for Reloads {
     }
 }
 
-// -- the calls against Python ------------------------------------------------------------
+// -- the calls against the old program ------------------------------------------------------------
 
 fn golden() -> Value {
     gremlin_core::pyjson::parse(include_str!(
@@ -300,7 +300,7 @@ fn every_call_gives_python_s_answer_notices_and_held_layouts() {
             };
             assert_eq!(got, step["ok"], "{at}: answer");
             if direct_notice {
-                // Python's store listeners heard nothing; ours heard the hand-made notice.
+                // The old program's store listeners heard nothing; ours heard the hand-made notice.
                 assert_eq!(step["events"], json!([]), "{at}: the golden's notices");
             } else {
                 assert_eq!(
@@ -438,7 +438,7 @@ fn the_key_tables_name_a_key_once_and_keep_the_name_when_the_layout_changes() {
     assert_eq!(b.key_name((0x3B, false)), "F1");
 }
 
-/// PY-FRIENDLY-NOT-OBJECT (Python bug log): a module file whose `claim.friendly` is a list, text
+/// PY-FRIENDLY-NOT-OBJECT (the old program bug log): a module file whose `claim.friendly` is a list, text
 /// or number made `store.friendly_name` raise `AttributeError` out of the page's load; here the
 /// file simply names no key.
 #[test]

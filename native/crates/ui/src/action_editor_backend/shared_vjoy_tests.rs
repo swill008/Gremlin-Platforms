@@ -3,13 +3,13 @@
 //! CHECK-BC finding B (J3-SMOKE2): a Map to vJoy shared by inputs of different types (the
 //! golden's `7073f0f2`: an axis action under Axis Delta's "Positive change", Merge Axis'
 //! output and a Button's root) is shown by its pane as `vJoy 1 / Button 3`, and OK then saves
-//! it as a button. Python does the same: the pane's `MapToVjoyAction.qml` starts the vJoy
+//! it as a button. The old program does the same: the pane's `MapToVjoyAction.qml` starts the vJoy
 //! picker with `actionBehavior` (button, for an action inside Axis Delta), the picker answers
 //! `selectionChanged(1, "button", 3)`, the QML writes `vjoyInputType = "button"` into the
-//! pane's copy and OK carries it to the shared action. Python's run of these steps (a real
+//! pane's copy and OK carries it to the shared action. The old program's run of these steps (a real
 //! `VJoySelector.qml` over the real `OutputModuleDevices`, then `Library.draft` / `commit`
 //! over `actions_all.xml`) saved the action as `button`, `button-inverted` False, with the
-//! axis mode and scaling left out. Matches Python: nothing here is a Rust-only change.
+//! axis mode and scaling left out. Matches the old program: nothing here is a Rust-only change.
 
 #![allow(clippy::unwrap_used, reason = "test code")]
 
@@ -60,8 +60,8 @@ fn ok_with_no_edit_keeps_the_shared_action_as_read() {
     assert_eq!(text_of(&model, SHARED_VJOY), before);
 }
 
-/// The pane's picker wrote `vjoyInputType = "button"` (as Python's does): OK saves a button
-/// with `button-inverted` False and no axis mode or scaling, as Python's run did.
+/// The pane's picker wrote `vjoyInputType = "button"` (as the old program's does): OK saves a button
+/// with `button-inverted` False and no axis mode or scaling, as the old program's run did.
 #[test]
 fn the_pickers_button_type_is_carried_by_ok_as_python_does() {
     let mut model = load();

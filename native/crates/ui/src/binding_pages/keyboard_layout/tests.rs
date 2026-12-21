@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Keyboard page against saved answers of the old Python `KeyboardLayoutModel` and its store (golden.json,
+//! The Keyboard page against saved answers of the old program's `KeyboardLayoutModel` and its store (golden.json,
 //! saved answers, kept by hand): the key list, groups, names, Undo, Add Key, Delete and
 //! the live tint, step by step.
 

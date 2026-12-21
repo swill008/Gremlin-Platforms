@@ -378,7 +378,7 @@ fn matches_the_python_model_step_by_step() {
                 effects.extend(o.effects);
             };
             // 118 (D-06-Q15): a Logical Device or OSC step with nothing to choose is no longer
-            // added; only the notice shows. The golden is the Python model, which added it,
+            // added; only the notice shows. The golden is the old program model, which added it,
             // so its later states differ: this op is checked here and the scenario ends.
             let nothing = |name: &str| match Kind::lookup(name) {
                 Some(Kind::Logical) => world

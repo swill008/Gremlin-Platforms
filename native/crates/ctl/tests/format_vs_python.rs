@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Readable text and --json output against what the Python CLI printed for
+//! Readable text and --json output against what the old program printed for
 //! the same results (tests/fixtures/format_python.txt, made with
 //! `cli._print_result`).
 

@@ -4,7 +4,7 @@
 //! the Condition action of `actions_all.xml`), replayed over the backend's typed calls,
 //! and the parts the golden cannot reach (the editors' watchers, the Qt objects).
 //!
-//! The golden recorded Python's string-named calls; [`golden`] gives each recorded name to
+//! The golden recorded the old program's string-named calls; [`golden`] gives each recorded name to
 //! the typed call that does its job now and turns the answer back into the recorded JSON.
 
 use std::collections::HashMap;
@@ -68,7 +68,7 @@ fn view_json(v: &CondView) -> Value {
     })
 }
 
-/// The program around the editor, as the generator's Python saw it: every answer the
+/// The program around the editor, as the generator's the old program saw it: every answer the
 /// golden recorded for a `cond_env` call, by the call's name and arguments.
 struct FakeEnv {
     answers: HashMap<String, Result<Value, EditorError>>,
@@ -263,7 +263,7 @@ fn on(
 }
 
 /// One recorded call over the typed backend; None for one whose arguments no typed call
-/// can be given (a kind or a question that doesn't exist: Python raised for them).
+/// can be given (a kind or a question that doesn't exist: the old program raised for them).
 fn golden(
     backend: &RustEditorBackend,
     handle: Handle,
@@ -390,7 +390,7 @@ fn dump(e: &Element) -> Value {
     Value::Object(out)
 }
 
-/// Each condition as `to_xml` writes it; "invalid" when Python's `to_xml` raises.
+/// Each condition as `to_xml` writes it; "invalid" when the old program's `to_xml` raises.
 fn xml_of(action: &Element) -> Value {
     let found: Vec<Value> = action
         .elements()
@@ -421,8 +421,8 @@ fn binding_at(model: &ProfileModel, root: &str) -> BindingAt {
     }
 }
 
-/// Every recorded call answers as Python's did (or raises the same), notes the same
-/// edits, tells the program the same and leaves the conditions' XML as Python's `to_xml`
+/// Every recorded call answers as the old program's did (or raises the same), notes the same
+/// edits, tells the program the same and leaves the conditions' XML as the old program's `to_xml`
 /// wrote them.
 #[test]
 fn the_condition_calls_answer_and_write_as_python() {
@@ -463,7 +463,7 @@ fn the_condition_calls_answer_and_write_as_python() {
                     (Err(e), None, Some(want)) => assert_eq!(&e.to_string(), want, "{what}"),
                     _ => panic!("{what}: got {got:?}, Python {step}"),
                 },
-                // Arguments no typed call takes: Python raised for them.
+                // Arguments no typed call takes: the old program raised for them.
                 None => assert!(step.get("error").is_some(), "{what}: Python answered"),
             }
             let after = counts();

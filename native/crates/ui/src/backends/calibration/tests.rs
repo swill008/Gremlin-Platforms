@@ -161,7 +161,7 @@ impl ConfigOwner for Settings {
         if found.is_none() {
             lock(&self.missing_reads).push(format!("{section}/{group}/{name}"));
         }
-        // UNLOGGED: a missing entry is a KeyError in Python's config, not a GremlinError.
+        // UNLOGGED: a missing entry is a KeyError in the old program's config, not a GremlinError.
         found.ok_or_else(|| GremlinError::Gremlin(ErrorText::unlogged("no such entry")))
     }
     fn set(&self, section: &str, group: &str, name: &str, value: ConfigValue) -> Result<()> {
@@ -566,7 +566,7 @@ fn write_axes_refuses_what_the_next_load_would_drop_and_what_it_cannot_find() {
 
 #[test]
 fn a_calibration_entry_that_is_not_a_table_is_left_alone() {
-    // Python: `dict(doc["calibration"])` raised, so nothing was written.
+    // The old program: `dict(doc["calibration"])` raised, so nothing was written.
     let f = fixture();
     let path = f.module(
         "pJoy Pro",
@@ -582,7 +582,7 @@ fn a_calibration_entry_that_is_not_a_table_is_left_alone() {
 
 #[test]
 fn the_id_key_is_the_stores() {
-    // `test_device_id_of_gives_the_rows_id_key`; expected from Python's `store.id_key`.
+    // `test_device_id_of_gives_the_rows_id_key`; expected from the old program's `store.id_key`.
     let f = fixture();
     assert_eq!(
         f.backend.device_id_key("pJoy Pro", A),
@@ -650,10 +650,10 @@ fn only_hardware_axis_events_with_a_raw_value_reach_the_models() {
     assert_eq!(*lock(&seen.devices), 1);
 }
 
-// ---- the Python program's answers -------------------------------------------------------
+// ---- the old program's answers -------------------------------------------------------
 
 /// `test/golden_files/calibration_expected.json`, saved answers, kept by hand
-/// from Python's `rust_install._CalibrationBackend` over temp module folders and fakes.
+/// from the old program's `rust_install._CalibrationBackend` over temp module folders and fakes.
 const GOLDEN: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../../test/golden_files/calibration_expected.json"
@@ -672,7 +672,7 @@ fn relative(path: &str, root: &Path) -> String {
         .to_owned()
 }
 
-/// Python's module path (under its own temp folder) as `<folder>/module.json`; "" stays "".
+/// The old program's module path (under its own temp folder) as `<folder>/module.json`; "" stays "".
 fn python_path(path: &str) -> String {
     let path = path.replace('\\', "/");
     path.rsplit("/modules/").next().unwrap_or("").to_owned()

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Expected values come from running the Python `gremlin.input_tester.compare` on the
+//! Expected values come from running the old program's compare on the
 //! same input (the scenario below), with a temporary profile folder.
 
 use super::*;

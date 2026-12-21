@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests: `testdata/golden.json` is what the Python OSC Monitor model, card line and
+//! Golden tests: `testdata/golden.json` is what the old program OSC Monitor model, card line and
 //! Add window text (copies kept in the old program) said for the same inputs, over fakes
 //! (saved answers, kept by hand). The Qt models only add Qt's signals around these rules.
 
@@ -96,7 +96,7 @@ impl MonitorBackend for FakeMonitor {
     }
 }
 
-/// The Qt model's orchestration over the rules, with its signals written as the Python
+/// The Qt model's orchestration over the rules, with its signals written as the old program
 /// model's event names.
 struct Driver {
     st: Monitor,
@@ -271,8 +271,8 @@ fn the_card_line_matches_python() {
     }
 }
 
-/// Python's model, except one deliberate fix (S176): a message shown at once stops a throttle
-/// timer still armed, where Python left it to show a second line within 250 ms (see
+/// The old program's model, except one deliberate fix (S176): a message shown at once stops a throttle
+/// timer still armed, where the old program left it to show a second line within 250 ms (see
 /// `a_late_throttle_timer_never_shows_two_lines_within_250_ms`).
 #[test]
 fn the_card_timers_follow_the_python_model() {
@@ -320,7 +320,7 @@ fn the_card_timers_follow_the_python_model() {
                     Effect::StartThrottle(ms) => throttle = ms,
                     Effect::StopThrottle => {
                         throttle = 0;
-                        // Python still had the timer armed here.
+                        // The old program still had the timer armed here.
                         let step = &mut want[got.len()];
                         assert_eq!(step["throttle"], json!(true), "{name}");
                         step["throttle"] = json!(false);
@@ -395,7 +395,7 @@ fn flood(late: f64) -> (Vec<f64>, String) {
 fn a_late_throttle_timer_never_shows_two_lines_within_250_ms() {
     // S176: at most 4 changes a second during a flood, ending on the newest. A timer due
     // while queued messages are still handled used to show a second line a few ms after the
-    // at-once one (seen as 7 changes in 1.15 s under CPU load; the Python model did it too).
+    // at-once one (seen as 7 changes in 1.15 s under CPU load; the old program model did it too).
     for late in [0.0, 0.004, 0.02, 0.04, 0.07, 0.12, 0.2] {
         let (changes, last) = flood(late);
         assert_eq!(last, "From 127.0.0.1: /burst 99", "late {late}");

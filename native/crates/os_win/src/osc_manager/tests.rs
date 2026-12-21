@@ -507,7 +507,7 @@ fn no_input_and_data_mismatch_lines() {
 #[test]
 fn a_monitor_hold_alone_reads_messages_into_the_monitor_and_the_trace() {
     // OSC-RX (finding 9): the program never called `start_pump` or `poll`, so a received
-    // message waited in the listener's queue: no Monitor row, no "in" line. Python's
+    // message waited in the listener's queue: no Monitor row, no "in" line. The old program's
     // listener hands every packet on from the moment it binds (`_from_thread`); here the
     // port that opens starts the pump. Nobody polls in this test.
     let fake = fake_with_port0();
@@ -533,7 +533,7 @@ fn a_monitor_hold_alone_reads_messages_into_the_monitor_and_the_trace() {
 
 #[test]
 fn listen_changed_reaches_the_host_and_the_signal_listeners_in_that_order() {
-    // `OscRuntime.listenChanged` (J2-W2A) comes from Listen and from a port change; the
+    // `OscRuntime.listenChanged` comes from Listen and from a port change; the
     // host is told first, then the listeners, once each.
     let fake = fake_with_port0();
     let (m, _tr) = manager("signal", &fake);
@@ -623,7 +623,7 @@ fn bulk_listen_keeps_capturing_until_cancelled() {
 
 #[test]
 fn every_packet_reaches_incoming_once_with_address_data_and_peer() {
-    // `OscRuntime().incoming` (osc.py:1180): all packets, matched or not, Listen or not.
+    // `OscRuntime().incoming`: all packets, matched or not, Listen or not.
     let fake = fake_with_port0();
     let (m, _tr) = manager("incoming", &fake);
     assert!(m.listen_bulk(None));

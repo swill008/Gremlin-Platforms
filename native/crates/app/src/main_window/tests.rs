@@ -68,7 +68,7 @@ fn health_count_reaches_the_engine_and_a_change_reaches_the_backend() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// `input_devices` (Python `device_initialization.input_devices`): the physical devices and the
+/// `input_devices` (the old program's `device_initialization.input_devices`): the physical devices and the
 /// vJoy devices the open profile marks as inputs; a device that is not plugged in is named by
 /// the one naming rule, not "".
 #[test]

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tests of [`RustHidHideBackend`]: what the Python class added to the owners, against
+//! Tests of [`RustHidHideBackend`]: what the old program class added to the owners, against
 //! `test/golden_files/hidhide_backend.json` (saved answers, kept by hand), and the calls that go
 //! straight to an owner against fakes of the owner's traits. Nothing here talks to the
 //! HidHide driver, lists real devices, starts the Input Tester or opens a program.
@@ -449,7 +449,7 @@ fn device_rows_have_the_keys_python_gave_in_its_order() {
         rows: devices,
         ..Setting::default()
     });
-    // The fake driver returns the rows as they are, as the Python test's did; the filter is the
+    // The fake driver returns the rows as they are, as the old program's did; the filter is the
     // driver's.
     let got = rig.backend.list_hid_devices(false);
     let want: Vec<Row> = g["list"].as_array().unwrap().iter().map(row_json).collect();
@@ -570,7 +570,7 @@ fn the_tester_result_matches_python() {
         let want = &case["answer"];
         let got_json =
             serde_json::json!([got.result.map(|(a, b)| vec![a, b]), got.clock, got.stale]);
-        // Python's "no result" is (None, None, False); a result with an unreadable time has
+        // The old program's "no result" is (None, None, False); a result with an unreadable time has
         // an empty clock.
         assert_eq!(got_json, *want, "{case}");
         assert_eq!(rig.env.lines(), lines_of(&case["log"]), "{case}");
@@ -883,7 +883,7 @@ fn the_saved_setup_goes_through_the_setup_owner() {
         loaded.iter().map(|g| g.name.as_str()).collect::<Vec<_>>(),
         ["a", "B"]
     );
-    // A setting that cannot be read reads as Python's guard did: nothing, logged.
+    // A setting that cannot be read reads as the old program's guard did: nothing, logged.
     rig.settings
         .put("cloak", SettingValue::Text("maybe".into()));
     assert_eq!(rig.backend.saved_cloak(), None);

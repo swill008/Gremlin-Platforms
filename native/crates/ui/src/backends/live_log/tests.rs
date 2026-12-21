@@ -315,11 +315,11 @@ fn the_remembered_choices_start_empty_and_the_log_level_match_python() {
     assert!(bare.backend.logging_on());
     bare.backend.save_choice("tab", "x");
     // `live_debug._save_choice` lets the refusal of `Configuration().set` out of the slot
-    // (`gremlin/ui/live_debug.py:187-190`); the line says it was refused.
+    // (the old program's Live Log code); the line says it was refused.
     assert!(lines()
         .iter()
         .any(|l| l.starts_with("ERROR: Live Log Reader: save_choice raised: refused: ")));
-    // `_set_start_empty` (`gremlin/ui/live_debug.py:520-523`) lets the same error out.
+    // `_set_start_empty` (the old program's Live Log code) lets the same error out.
     bare.backend.set_start_empty(true);
     assert!(lines()
         .iter()

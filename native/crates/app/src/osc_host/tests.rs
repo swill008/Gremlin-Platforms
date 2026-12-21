@@ -2,7 +2,7 @@
 
 //! The OSC host driven the way the manager drives it: a fake message through
 //! `OscManager::dispatch` (nothing listens in test mode, 13 S32). Expected values follow the
-//! Python code named at each test (`gremlin/osc.py` `_apply` and its helpers).
+//! The old program code named at each test (`_apply` and its helpers).
 
 use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::input_thread::InputThread;
@@ -148,7 +148,7 @@ fn float(v: f64) -> Value {
     Value::Double(v)
 }
 
-// ---- Rows (osc_rows.py matches, answered_by) ---------------------------------------------
+// ---- Rows (matches, answered_by) ---------------------------------------------
 
 #[test]
 fn rows_load_with_their_settings_and_numbers() {
@@ -585,7 +585,7 @@ fn a_missing_condition_input_is_logged_ten_times_per_run() {
     );
 }
 
-// ---- RUST-OSCMGR-THREADS: Python's main / input thread split (`_from_thread`) ----
+// ---- RUST-OSCMGR-THREADS: the old program's main / input thread split (`_from_thread`) ----
 
 const WAIT: Duration = Duration::from_secs(5);
 
@@ -619,7 +619,7 @@ fn hold_input(input: &InputThread<Event>) -> Arc<gremlin_core::sync::Event> {
     gate
 }
 
-/// Python applies a routed message on the input thread (`_on_input`), in order with the
+/// The old program applies a routed message on the input thread (`_on_input`), in order with the
 /// Run's Stop there: a message that arrives after Stop was queued reaches no input (the
 /// button is refused as not running), so Stop releases nothing it did not see pressed.
 /// Applying it on the receiving thread pressed it before Stop and released it in Stop.
@@ -683,7 +683,7 @@ fn routed_inputs_run_on_the_input_thread_and_live_values_at_once() {
 }
 
 /// A press applied on the input thread reaches the profile before anything queued after the
-/// message (Python's emit there is direct, `release_held`'s "reach the profile before this
+/// message (the old program's emit there is direct, `release_held`'s "reach the profile before this
 /// returns"): a Stop queued behind it releases a press the profile has seen. Wired as the
 /// engine wires it (sink `deliver`, `set_sink_now` with `deliver_now`); with `deliver` only
 /// the press is queued behind Stop, whose handler swap drops it.

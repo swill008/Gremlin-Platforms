@@ -431,7 +431,7 @@ fn the_three_lists_come_from_the_device_list_the_store_and_the_output_module() {
     assert!(axes[0].dest_claimed);
     let editor = viewer_device_rows(owners).unwrap();
     // The list keeps the ids as lower-case text; the name is the one naming rule's (02
-    // S151): this world knows Left stick only by the name the open profile stored (step 5).
+    // S151): this world knows Left stick only by the name the open profile stored.
     let row = editor
         .iter()
         .find(|d| d.guid == LEFT.to_lowercase())
@@ -644,7 +644,7 @@ fn the_vjoy_number_is_found_by_the_driver_the_name_and_the_id() {
     let owners = &*r.owners;
     assert_eq!(owners.resolve_vjoy("vJoy 1", ""), 1);
     assert_eq!(owners.resolve_vjoy("Pedals", VJOY), 1, "by its id");
-    // Python's order: a name with "vjoy" in it gives the name's number (none here) before
+    // The old program's order: a name with "vjoy" in it gives the name's number (none here) before
     // the id is tried.
     assert_eq!(owners.resolve_vjoy("vJoy Device", VJOY), 0);
     assert_eq!(owners.resolve_vjoy("Left stick", LEFT), 0);
@@ -735,7 +735,7 @@ fn built_in_names_and_labels_and_the_inputs_own_names() {
     );
 }
 
-/// VIEWERAPP-AXIS-LOOKUP: Python's lookup is the driver's whole axis map as a dict, linear
+/// VIEWERAPP-AXIS-LOOKUP: the old program's lookup is the driver's whole axis map as a dict, linear
 /// indexes as the driver gave them and the slots past `axis_count` too; an axis number that
 /// is not in the first `axis_count` slots still finds its row through it.
 #[test]
@@ -754,7 +754,7 @@ fn the_axis_lookup_is_the_drivers_whole_axis_map_with_its_linear_indexes() {
     assert_eq!(live.lookup, vec![(4, 3), (2, 1), (7, 1), (0, 0)]);
 }
 
-/// VIEWERAPP-XBOX-LABEL: Python's refs hold a Map to Xbox target as text too
+/// VIEWERAPP-XBOX-LABEL: the old program's refs hold a Map to Xbox target as text too
 /// (`references.xbox` makes `str(value)`), so `labelled` is never true there; the flag only
 /// kept the "Unknown Xbox target" line out of the log, which no valid target raises.
 #[test]
@@ -812,7 +812,7 @@ fn a_map_to_xbox_target_is_never_labelled_and_a_valid_one_logs_nothing() {
     }
 }
 
-/// VIEWERAPP-OUTPUT-DOC: Python's `output_for_vjoy` is the first output module (folder
+/// VIEWERAPP-OUTPUT-DOC: the old program's `output_for_vjoy` is the first output module (folder
 /// order) whose own name and bound id resolve to that vJoy, not the first of a name.
 #[test]
 fn the_output_module_of_a_vjoy_is_the_first_one_that_resolves_to_it() {
