@@ -5,7 +5,6 @@
 
 use gremlin_core::py_repr::float_repr;
 
-use super::*;
 use crate::action_editors::{py_repr_str, SlotError};
 
 /// `dill.UUID_Invalid`.

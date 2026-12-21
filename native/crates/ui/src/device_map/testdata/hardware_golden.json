@@ -1543,7 +1543,7 @@
     "",
     "fb"
    ],
-   "result": "Export failed.  couldn't be written to .: a folder has that name.",
+   "result": "Export failed.  couldn't be written to .: the folder doesn't exist.",
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
