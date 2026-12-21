@@ -880,135 +880,139 @@ Item {
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.bottom: _notClaimed.visible ? _notClaimed.top : parent.bottom
+                        anchors.bottom: parent.bottom
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
                         // Columns wrap to fit, so nothing sits off to the side.
                         flickableDirection: Flickable.VerticalFlick
                         contentWidth: Math.max(width, _btnGrid.implicitWidth)
-                        contentHeight: Math.max(height, _btnGrid.implicitHeight)
+                        contentHeight: Math.max(height, _btnCol.implicitHeight)
                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-                        GridLayout {
-                            id: _btnGrid
-                            // The Columns setting is a maximum: use fewer when the view is narrower.
-                            readonly property real cellW: Style.dp(Math.max(40, _root.buttonWidth))
-                            columns: Math.max(1, Math.min(_root.buttonColumns,
-                                Math.floor((_buttons.width + columnSpacing) / (cellW + columnSpacing))))
-                            columnSpacing: Style.dp(6)
-                            rowSpacing: Style.dp(6)
+                        // The claimed buttons, then (03 S158) the not-claimed section right under
+                        // them, scrolling with them.
+                        Column {
+                            id: _btnCol
+                            width: _buttons.width
+                            spacing: Style.dp(12)
 
-                            Repeater {
-                                model: buttonModel
-                                delegate: Rectangle {
-                            required property int idx
-                            required property int hw
-                            required property string name
-                            Layout.preferredWidth: Style.dp(Math.max(40, _root.buttonWidth))
-                            Layout.preferredHeight: _root.btnCellH
-                            Layout.minimumWidth: Style.dp(Math.max(40, _root.buttonWidth))
-                            Layout.maximumWidth: Style.dp(Math.max(40, _root.buttonWidth))
-                            Layout.minimumHeight: _root.btnCellH
-                            Layout.maximumHeight: _root.btnCellH
-                            Layout.fillWidth: false
-                            property bool on: liveVal(idx) > 0.5 && _root.showLive
-                            color: {
-                                if (!on)
-                                    return Style.background
-                                return Qt.rgba(0.133, 0.773, 0.369, 0.45)
-                            }
-                            border.color: on ? _root.colorPress : Style.lowColor
-                            border.width: Style.dp(1)
-                            radius: Style.dp(3)
+                            GridLayout {
+                                id: _btnGrid
+                                objectName: "claimedButtons"
+                                // The Columns setting is a maximum: use fewer when the view is narrower.
+                                readonly property real cellW: Style.dp(Math.max(40, _root.buttonWidth))
+                                columns: Math.max(1, Math.min(_root.buttonColumns,
+                                    Math.floor((_buttons.width + columnSpacing) / (cellW + columnSpacing))))
+                                columnSpacing: Style.dp(6)
+                                rowSpacing: Style.dp(6)
 
-                            Row {
-                                anchors.centerIn: parent
-                                spacing: Style.dp(6)
-                                Column {
-                                    spacing: 0
-                                    Label {
-                                        text: "Button"
-                                        color: on ? Style.fgStrong : Style.fgMuted
-                                        font.pixelSize: _root.buttonSize === "small" ? Style.dp(9) : Style.dp(11)
-                                        horizontalAlignment: Text.AlignHCenter
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                    }
-                                    Label {
-                                        text: "" + hw
-                                        color: on ? Style.fgStrong : Style.fg
-                                        font.pixelSize: _root.buttonSize === "small" ? Style.dp(12) : Style.dp(14)
-                                        font.bold: true
-                                        horizontalAlignment: Text.AlignHCenter
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                    }
-                                }
-                            }
-                                }
-                            }
-                        }
-                    }
-
-                    // 03 S158: outputs a binding sends to that the module doesn't claim. Greyed,
-                    // read-only except for the one Claim button.
-                    Rectangle {
-                        id: _notClaimed
-                        objectName: "notClaimedSection"
-                        visible: _claimed.notClaimedCount > 0
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: Math.min(parent.height / 2, _ncCol.implicitHeight + Style.dp(16))
-                        color: Style.bgCard
-                        border.color: Style.lowColor
-                        border.width: Style.dp(1)
-                        radius: Style.dp(3)
-                        opacity: 0.85
-
-                        ColumnLayout {
-                            id: _ncCol
-                            anchors.fill: parent
-                            anchors.margins: Style.dp(8)
-                            spacing: Style.dp(6)
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Label {
-                                    objectName: "notClaimedTitle"
-                                    text: _claimed.notClaimedTitle
-                                    color: Style.fgMuted
-                                    font.bold: true
-                                    font.pixelSize: Style.dp(12)
-                                    wrapMode: Text.WordWrap
-                                    Layout.fillWidth: true
-                                }
-                                Button {
-                                    objectName: "claimNotClaimed"
-                                    actionId: "outputView.claim"
-                                    text: "Claim"
-                                    onClicked: _root.runAction("outputView.claim")
-                                    PointerTip { text: "Claim these outputs on the output module so they are sent." }
-                                }
-                            }
-                            Flow {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                spacing: Style.dp(6)
                                 Repeater {
-                                    model: _claimed.notClaimedCount
+                                    model: buttonModel
                                     delegate: Rectangle {
-                                        required property int index
-                                        width: Style.dp(Math.max(40, _root.buttonWidth))
-                                        height: Style.dp(24)
-                                        color: Style.background
-                                        border.color: Style.lowColor
-                                        border.width: Style.dp(1)
-                                        radius: Style.dp(3)
+                                required property int idx
+                                required property int hw
+                                required property string name
+                                Layout.preferredWidth: Style.dp(Math.max(40, _root.buttonWidth))
+                                Layout.preferredHeight: _root.btnCellH
+                                Layout.minimumWidth: Style.dp(Math.max(40, _root.buttonWidth))
+                                Layout.maximumWidth: Style.dp(Math.max(40, _root.buttonWidth))
+                                Layout.minimumHeight: _root.btnCellH
+                                Layout.maximumHeight: _root.btnCellH
+                                Layout.fillWidth: false
+                                property bool on: liveVal(idx) > 0.5 && _root.showLive
+                                color: {
+                                    if (!on)
+                                        return Style.background
+                                    return Qt.rgba(0.133, 0.773, 0.369, 0.45)
+                                }
+                                border.color: on ? _root.colorPress : Style.lowColor
+                                border.width: Style.dp(1)
+                                radius: Style.dp(3)
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: Style.dp(6)
+                                    Column {
+                                        spacing: 0
                                         Label {
-                                            anchors.centerIn: parent
-                                            text: _claimed.notClaimedLabelAt(index)
-                                            color: Style.fgMuted
-                                            font.pixelSize: Style.dp(10)
+                                            text: "Button"
+                                            color: on ? Style.fgStrong : Style.fgMuted
+                                            font.pixelSize: _root.buttonSize === "small" ? Style.dp(9) : Style.dp(11)
+                                            horizontalAlignment: Text.AlignHCenter
+                                            anchors.horizontalCenter: parent.horizontalCenter
                                         }
-                                        PointerTip { text: _claimed.notClaimedTipAt(index) }
+                                        Label {
+                                            text: "" + hw
+                                            color: on ? Style.fgStrong : Style.fg
+                                            font.pixelSize: _root.buttonSize === "small" ? Style.dp(12) : Style.dp(14)
+                                            font.bold: true
+                                            horizontalAlignment: Text.AlignHCenter
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                        }
+                                    }
+                                }
+                                    }
+                                }
+                            }
+
+                            // 03 S158 (picture 11): outputs a binding sends to that the module doesn't claim:
+                            // a red title, one blue Claim button, the outputs greyed below.
+                            Rectangle {
+                                id: _notClaimed
+                                objectName: "notClaimedSection"
+                                visible: _claimed.notClaimedCount > 0
+                                width: parent.width
+                                height: _ncCol.implicitHeight
+                                color: "transparent"
+
+                                ColumnLayout {
+                                    id: _ncCol
+                                    anchors.fill: parent
+                                    spacing: Style.dp(6)
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Label {
+                                            objectName: "notClaimedTitle"
+                                            text: _claimed.notClaimedTitle
+                                            color: Style.dangerText
+                                            font.bold: true
+                                            font.pixelSize: Style.dp(12)
+                                            wrapMode: Text.WordWrap
+                                            Layout.maximumWidth: _ncCol.width - _claimBtn.implicitWidth - Style.dp(12)
+                                        }
+                                        Button {
+                                            id: _claimBtn
+                                            objectName: "claimNotClaimed"
+                                            highlighted: true
+                                            actionId: "outputView.claim"
+                                            text: "Claim"
+                                            onClicked: _root.runAction("outputView.claim")
+                                            PointerTip { text: "Claim these outputs on the output module so they are sent." }
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                    }
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: Style.dp(6)
+                                        Repeater {
+                                            model: _claimed.notClaimedCount
+                                            delegate: Rectangle {
+                                                required property int index
+                                                width: Style.dp(Math.max(40, _root.buttonWidth))
+                                                height: Style.dp(24)
+                                                color: Style.background
+                                                border.color: Style.lowColor
+                                                border.width: Style.dp(1)
+                                                radius: Style.dp(3)
+                                                Label {
+                                                    anchors.centerIn: parent
+                                                    text: _claimed.notClaimedLabelAt(index)
+                                                    color: Style.fgMuted
+                                                    font.pixelSize: Style.dp(10)
+                                                }
+                                                PointerTip { text: _claimed.notClaimedTipAt(index) }
+                                            }
+                                        }
                                     }
                                 }
                             }

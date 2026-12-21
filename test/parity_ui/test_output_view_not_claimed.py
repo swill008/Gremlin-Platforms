@@ -139,3 +139,38 @@ def test_claim_works_while_the_profile_runs(
         (ph.modules(program) / "vJoy 1" / "module.json").read_text(encoding="utf-8")
     )
     assert 5 in doc["claim"]["buttons"]
+
+
+def test_the_section_sits_under_the_claimed_buttons_with_a_red_title(
+    program: Program, ui: Ui, base: None
+) -> None:
+    """03 S158 (D-03-NOT-CLAIMED-LOOK, picture 11): right under the claimed buttons,
+    the title in the warning red."""
+    # Fails on the old code: the section was a grey box docked at the pane's bottom,
+    # far below the four claimed buttons, with a muted grey title.
+    path = ph.modules(program) / "vJoy 1" / "module.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["claim"] = {"buttons": [1, 2, 3, 4], "axes": [], "hats": []}
+    path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+    # The binding sends to button 5, which isn't claimed.
+    ph.load_profile(program, [(1, "Default", "vjoy", 5)])
+    main = ch.main_title(program)
+    deadline = time.monotonic() + 3.0
+    while time.monotonic() < deadline:
+        if any(
+            i.get("popup") and i.get("popupKind") == "message"
+            for i in program.call("window.read", window=main, details=True)["items"]
+        ):
+            ui.act(main, "message.ok")
+            break
+        time.sleep(POLL_S)
+    main = open_output_view(ui, program)
+    rows = wt.rows(ui, main)
+    grid = named(rows, "claimedButtons")
+    section = named(rows, SECTION)
+    title = named(rows, TITLE)
+    assert grid is not None and section is not None and title is not None
+    grid_bottom = grid["y"] + grid["height"]
+    assert grid["height"] > 0
+    assert grid_bottom <= section["y"] <= grid_bottom + 40, (grid, section)
+    assert str(title["color"]).lower() in {"#f87171", "#991b1b"}, title["color"]
