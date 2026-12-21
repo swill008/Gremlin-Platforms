@@ -713,7 +713,7 @@ impl qobject::Backend {
     }
 
     /// The calls the program makes: `{"ok": value}` or `{"error": {"what", "message", "code"}}`
-    /// ([`MainError::from_answer`] reads it back; the link keeps the error itself).
+    /// ([`MainError::from_answer`] reads it back).
     fn call(&self, name: &QString, args_json: &QString) -> QString {
         let name = name.to_string();
         let args: Value = serde_json::from_str(&args_json.to_string()).unwrap_or(Value::Null);
