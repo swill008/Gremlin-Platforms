@@ -672,7 +672,12 @@ ApplicationWindow {
     // How the Keybinds drop-down shows one keybinds (S50): the default name, or the friendly
     // name with Elite's name and "imported" after it in grey.
     function _kbTitle(it) {
-        if (it.source !== "imported") return it.name
+        if (it.source !== "imported") {
+            // Your own keybinds: a friendly name replaces "Your keybinds", the presets stay.
+            if (!it.friendlyName) return it.name
+            var at = it.name.indexOf(" (")
+            return it.friendlyName + (at >= 0 ? it.name.substring(at) : "")
+        }
         return it.friendlyName ? it.friendlyName : qsTr("%1 (imported)").arg(it.name)
     }
     function _kbNote(it) {
@@ -714,7 +719,11 @@ ApplicationWindow {
     }
     // The menu opens for the entry; for Elite's own keybinds (which can use several presets) it
     // first asks which file Duplicate and Export copy, to name it ("Export Custom.4.2.binds...").
-    function openKbMenu(it, item, x, y) {
+    // The row of the open drop-down the right-click menu acts on (-1: no menu). It shows
+    // highlighted and keeps the list open while the menu is up (S51).
+    property int _kbMenuIndex: -1
+    function openKbMenu(it, item, x, y, index) {
+        _kbMenuIndex = index === undefined ? -1 : index
         _menuKb = it
         _kbMenu.entry = it
         _kbMenu.fileName = ""
@@ -1074,15 +1083,14 @@ ApplicationWindow {
             { id: P + "keybinds.rename", text: qsTr("Rename"),
               args: [{ name: "name", type: "string", required: true,
                        about: qsTr("The friendly name Gremlin shows for the chosen keybinds; empty brings back the default name.") }],
-              enabled: function () { return _imported() },
-              reason: function () { return qsTr("Your own keybinds keep their name.") },
+              enabled: function () { return !!_kbItem() },
+              reason: function () { return qsTr("No keybinds are chosen.") },
               run: function (a) { renameKeybinds(String(a.name === undefined ? "" : a.name)) } },
             { id: P + "keybinds.menu.properties", text: qsTr("Properties…"), args: kbRow,
               enabled: needKb, reason: function () { return kbWhy },
               run: function (a) { _selectKb(_kbByRow(a.row)); openProperties() } },
             { id: P + "keybinds.menu.rename", text: qsTr("Rename…"), args: kbRow,
-              enabled: function (a) { return needKb(a) && _kbByRow(a.row).source === "imported" },
-              reason: function (a) { return needKb(a) ? qsTr("Your own keybinds keep their name.") : kbWhy },
+              enabled: needKb, reason: function () { return kbWhy },
               run: function (a) { _selectKb(_kbByRow(a.row)); _renameNext = true; openProperties() } },
             { id: P + "keybinds.menu.makeActive", text: qsTr("Make Active"), args: kbRow,
               enabled: function (a) { return needKb(a) && !_kbByRow(a.row).active && !_filesBusy },
@@ -1946,6 +1954,22 @@ ApplicationWindow {
                         ToolTip.visible: hovered && _root._kbTextWidth + Style.dp(56) > width
                         ToolTip.text: currentText
                         popup.width: Math.max(width, _root._kbTextWidth + Style.dp(56))
+                        // The list stays open behind the right-click menu.
+                        popup.closePolicy: _root._kbMenuIndex >= 0 ? Popup.NoAutoClose
+                            : (Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent)
+                        // The menu takes the keyboard focus and a ComboBox hides its list when
+                        // it loses focus: while a menu is up for a row, the list is put back
+                        // (without taking the focus from the menu).
+                        popup.onClosed: {
+                            if (_root._kbMenuIndex >= 0 && _kbMenu.entry) {
+                                _kbBox.popup.focus = false
+                                Qt.callLater(function () {
+                                    if (_root._kbMenuIndex >= 0) _kbBox.popup.open()
+                                })
+                            } else {
+                                _kbBox.popup.focus = true
+                            }
+                        }
                         textRole: "text"
                         model: (_root._kb.items || []).map(function (it) {
                             var n = _root._kbNote(it)
@@ -1958,7 +1982,16 @@ ApplicationWindow {
                             width: ListView.view ? ListView.view.width : implicitWidth
                             text: modelData.text
                             noAction: "Only picks a row of the Keybinds drop-down; the drop-down's chosen row is its value."
-                            highlighted: _kbBox.highlightedIndex === index
+                            highlighted: _kbBox.highlightedIndex === index || _root._kbMenuIndex === index
+                            property bool menuRow: _root._kbMenuIndex === index
+                            // Readable mark that the open right-click menu acts on this row.
+                            MouseArea {
+                                objectName: "eliteKeybindsMenuRow_" + index
+                                visible: parent.menuRow
+                                enabled: false
+                                width: 2; height: 2
+                                property string noAction: "Marks the row the right-click menu acts on."
+                            }
                             // Right-click: the menu of this entry (S51).
                             MouseArea {
                                 objectName: "eliteKeybindsRow_" + index
@@ -1966,7 +1999,7 @@ ApplicationWindow {
                                 acceptedButtons: Qt.RightButton
                                 property string noAction: "Opens the entry's right-click menu, whose rows are the actions."
                                 onClicked: function (mouse) {
-                                    _root.openKbMenu(_root._kb.items[index], parent, mouse.x, mouse.y)
+                                    _root.openKbMenu(_root._kb.items[index], parent, mouse.x, mouse.y, index)
                                 }
                             }
                             contentItem: RowLayout {
@@ -3051,7 +3084,15 @@ ApplicationWindow {
 
     KeybindsMenu {
         id: _kbMenu
+        // Esc or a click outside: the list stays, with the keyboard back on it.
+        onClosed: {
+            _root._kbMenuIndex = -1
+            _kbBox.popup.focus = true
+            if (_kbBox.popup.visible) _kbBox.popup.forceActiveFocus()
+        }
         onChosen: function (key) {
+            _root._kbMenuIndex = -1
+            _kbBox.popup.close()
             var it = _root._menuKb
             if (it) _root.act("keybinds.menu." + key, { row: _root._kbTitle(it) })
         }

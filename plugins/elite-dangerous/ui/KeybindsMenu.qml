@@ -4,10 +4,10 @@
 // The right-click menu of an entry in the Elite window's Keybinds drop-down (15 S51), on the
 // program's shared ContextMenu.
 //
-// Rows: Properties..., Rename... (imported only), Make Active (not the active keybinds), Undo in
+// Rows: Properties..., Rename..., Make Active (not the active keybinds), Undo in
 // Elite (only the active keybinds), Compare with Active (not the active keybinds), Duplicate,
-// Export..., Show in Folder, Delete (imported only; asks first). For your own keybinds Rename
-// and Delete stay on show, greyed, and say why on hover. `fileName` names the file Duplicate
+// Export..., Show in Folder, Delete (imported only; asks first). For your own keybinds Delete
+// stays on show, greyed, and says why on hover. `fileName` names the file Duplicate
 // and Export copy when it is one of Elite's own (your keybinds can use several presets).
 // Dividers (MenuModel.separator()) sit between Properties/Rename, the Make Active group,
 // Duplicate/Export/Show in Folder and Delete. Each row carries the id of the action it runs (13 S119). Choosing a row emits chosen(key),
@@ -45,9 +45,8 @@ ContextMenu {
         return MenuModel.menu("eliteKeybinds", title, [
             MenuModel.action(qsTr("Properties\u2026"), _root._pick("properties"), true,
                              { actionId: "plugin.eliteDangerous.keybinds.menu.properties" }),
-            MenuModel.action(qsTr("Rename\u2026"), _root._pick("rename"), !own,
-                             { shownOff: true, actionId: "plugin.eliteDangerous.keybinds.menu.rename",
-                               tip: qsTr("Your own keybinds keep their name.") }),
+            MenuModel.action(qsTr("Rename\u2026"), _root._pick("rename"), true,
+                             { actionId: "plugin.eliteDangerous.keybinds.menu.rename" }),
             MenuModel.separator(),
             it.active ? null : MenuModel.action(qsTr("Make Active"), _root._pick("makeActive"),
                              !_root.busy, { actionId: "plugin.eliteDangerous.keybinds.menu.makeActive" }),

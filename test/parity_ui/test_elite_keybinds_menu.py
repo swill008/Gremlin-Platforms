@@ -123,8 +123,8 @@ def test_the_menu_opens_on_right_click_and_lists_the_items(rig: Rig) -> None:
     close_menus(rig)
 
 
-def test_your_own_keybinds_grey_rename_and_delete_and_name_the_file(rig: Rig) -> None:
-    """S51: for your own keybinds Rename and Delete are greyed, Undo in Elite shows (they are
+def test_your_own_keybinds_grey_delete_and_name_the_file(rig: Rig) -> None:
+    """S51: for your own keybinds Delete is greyed (Rename is usable), Undo in Elite shows (they are
     active), Make Active and Compare with Active are not offered, and Duplicate and Export name
     the file they copy. Failed on the old build: no menu."""
     ensure_imported(rig)
@@ -175,15 +175,24 @@ def test_duplicate_export_and_delete_through_the_actions(rig: Rig) -> None:
     assert imported_row(rig), "the original is untouched"
 
 
-def test_delete_is_refused_for_your_own_keybinds(rig: Rig) -> None:
-    """S51: Delete and Rename do nothing for your own keybinds (the action is not usable)."""
+def test_delete_is_refused_but_rename_works_for_your_own_keybinds(rig: Rig) -> None:
+    """S51: Delete does nothing for your own keybinds (the action is not usable); Rename opens
+    the box on its Name box, and a name typed there is kept and can be cleared."""
     ensure_imported(rig)
     reopen(rig)
     own = next(t for t in dropdown(rig) if t.startswith("Your keybinds"))
-    for action in ("delete", "rename"):
-        answer = rig.ui.act(ELITE_WINDOW, P + action, row=own, **({"confirm": True} if action == "delete" else {}))
-        assert answer.get("ran") is False and answer.get("reason"), answer
-    assert any(x.startswith("Your keybinds") for x in dropdown(rig))
+    answer = rig.ui.act(ELITE_WINDOW, P + "delete", row=own, confirm=True)
+    assert answer.get("ran") is False and answer.get("reason"), answer
+    answer = rig.ui.act(ELITE_WINDOW, P + "rename", row=own)
+    assert answer.get("ran") is True, answer
+    rig.wait(ELITE_WINDOW, lambda i: named(i, "eliteKeybindsName") is not None, "the Name box")
+    rig.ui.type(ELITE_WINDOW, "eliteKeybindsName", "Menu named")
+    wtools.key(rig.ui, ELITE_WINDOW, "Return", "eliteKeybindsName")
+    suffix = own.removeprefix("Your keybinds")
+    wait_until("the own name", lambda: f"Menu named{suffix}" in dropdown(rig))
+    close_box(rig)
+    rig.ui.act(ELITE_WINDOW, "plugin.eliteDangerous.keybinds.rename", name="")
+    wait_until("Your keybinds back", lambda: own in dropdown(rig))
 
 
 def test_properties_rename_and_compare_from_the_menu(rig: Rig) -> None:
@@ -218,3 +227,39 @@ def wait_until_text(rig: Rig, start: str) -> bool:
             return True
         time.sleep(0.2)
     return False
+
+
+def test_right_click_keeps_the_list_open_and_marks_the_row(rig: Rig) -> None:
+    """S51: a right-click on a row of the open drop-down keeps the list open behind the menu and
+    marks that row (the one the menu acts on); Esc closes only the menu; choosing Properties
+    opens the box for THAT entry and closes the list. Failed on the old build: the list closed
+    and the row was not marked."""
+    ensure_imported(rig)
+    reopen(rig)
+    rows = open_dropdown(rig)
+    index = next(n for n, t in enumerate(rows) if "imported" in t and "(copy" not in t)
+    marker = f"eliteKeybindsMenuRow_{index}"
+
+    def list_open() -> bool:
+        return any(row_text(i) == rows[index] for p in rig.ui.popups() for i in p.get("items", []))
+
+    wtools.click(rig.ui, ELITE_WINDOW, f"eliteKeybindsRow_{index}", button="right")
+    wait_until("the right-click menu", lambda: bool(menu_rows(rig)))
+    assert rig.ui.find(ELITE_WINDOW, marker), "marker"
+    assert list_open(), ("the drop-down list stays open behind the menu", [(p.get("name"), p.get("popupKind"), [row_text(i) for i in p.get("items", [])][:3]) for p in rig.ui.popups()])
+    assert rig.ui.find(ELITE_WINDOW, marker), "the right-clicked row is marked"
+    wtools.key(rig.ui, ELITE_WINDOW, "Escape")
+    wait_until("the menu to close", lambda: not menu_rows(rig))
+    assert list_open(), "the list stays open after the menu closes"
+    assert not rig.ui.find(ELITE_WINDOW, marker)
+    wtools.click(rig.ui, ELITE_WINDOW, f"eliteKeybindsRow_{index}", button="right")
+    wait_until("the right-click menu", lambda: bool(menu_rows(rig)))
+    target = next(r for r in menu_rows(rig) if row_text(r).startswith("Properties"))
+    x, y, w, h = target["rect"]
+    wtools.click(rig.ui, ELITE_WINDOW, [x + w / 2, y + h / 2])
+    items = rig.wait(ELITE_WINDOW, lambda i: named(i, "eliteKeybindsName") is not None,
+                     "the Properties box")
+    wait_until("the list to close", lambda: not list_open())
+    # The window was on Elite's own keybinds: the box is the right-clicked imported entry's.
+    assert any("from Downloads" in t for t in texts(items)), texts(items)
+    close_box(rig)
