@@ -66,3 +66,28 @@ one build (bash /e/RustBuild/stage2-build.sh) → open every window → full run
 
 ## Standing rule added 08:18
 - Keep ten agents busy (CLAUDE.md section + memory keep-ten-agents-busy.md): a 3-minute SLOT-CHECK Monitor, re-armed at every 30-minute expiry in the same turn; each check starts agents or lists the blocked work with reasons. User asked twice for more agents and once why the timer wasn't reset.
+
+## 08:25 state (read first after a compaction)
+act/stage2 HEAD 284286ce4+ (everything below "merged" is in it). Full check (fmt + 3 clippy + all crate tests, app twice) running on it (task check7; os_win 1 failure now fixed on branch fix-oswin-diag 13b42b860-amended, core/app/drivers/elite/actions/helper pass; ui result pending).
+### Merged into act/stage2
+gap fixes (gf-*, fu-*), tag-retag, tag-honest, 8 splits (by subject), FIX-UIQT/FIX-APPOS compile fixes, merge-docs (doc-records/map/help/notes, tag-partly, ui-small, retry-owner(+fec4369b1 sharing violation), entity-data, spine-test, split-qml, sweep-paths, fix-installer, fix-libtests), gf-copyundo (+review fixes d78d1b498), fix-elitetick, merge-2 (fix-confirm, fix-ui-nits, fix-applog, pyerr-b, pyerr-c, fix-runq), fix-runq2 (+15 a), q19-pyerror, size guard test_file_sizes.py (passes), rules commits.
+### Waiting to merge
+- merge-pyerr (MERGE-PYERR agent, target E:/RustBuild/split-rust2): merging pyerr-a, pyerr-d, pyerr-e, screen-words, pyerr-f onto act/stage2 + compile fixes + crate tests. Known overlaps: app main_run.rs PyError (fix-runq) vs MainError; chips ChipsError vs DestError.
+- fix-oswin-diag, doc-notes2 (617cad849; merge its "Allow writing" line with the earlier one), doc-glossary (42706d9e9), doc-help2 (f62d87005), doc-tmptracker (8b5947609).
+- Being written: oserr-helper (core os_errors/plain.rs, 22 a), oserr-callers-a (5 verified places, 22 a), comments-os, comments-actions (19 a).
+### Queued after merge-pyerr (all approved "as recommended", 2026-12-21)
+- 18 a: 12 on-screen texts (OSC load note x3, Logical Device note, History "couldn't be restored", Device Pack get_of + py_int_strict, Scripts x4 (thread, negative key, type mismatch, property mismatch + missing quote), Tools window Auto Mapping RUN path mapper_wiring.rs:69 "No profile is open, so Auto Mapping can't run." — screen-words wrongly gave :69 the undo text).
+- 20 a: glossary fixes — "The Run ended with an internal error (see the log)."; box words not XML/profile data/internal → unreadable file/profile/program error; Device Pack "the file's contents are not in the expected form"; Scripts "This variable can't hold a button, axis or hat."; Input Tester "The Input Tester isn't available." everywhere (input_tester_link.rs:42, hidhide_window.rs:35); Save Diagnostics "<user name>" and "Device Library folders"/"<Device Library folder>". Small detail done by lead: menu "Undo the import" → "Undo the Import" (D15) — STILL TO DO.
+- 19 a: comments in core/ui/app (≈3,900 lines) reworded, 4 agents by crate; helper renames (py_* etc., ≈2,700 uses) AFTER the release.
+- 22 a: remaining 6 places (editor_install, history_search, library_rows, library_store gmap, move_to, profile_host failed_file + module_pictures save) after SCOUT-OSERR2 trace.
+- Spec rows: move "[decided 2026-12-21]" lines (screen-words pages 02/04/08, pyerr-c page 05) into section-12 tables; page 01 row for 16 a.
+### Today's answers (all "approve as recommended" unless noted)
+1 a SSM twin rows; 2 a honest tags; 3 a 02 S30; 4 a shared write_problem wording; 5 a G12 one label owner; split big files by subject; 6 a Copy Undo one owner; 7 a picture removal retry (held open only); 8-11 a Copy Undo details; 12 a no stale start-failed box; 13 a plain error words; 14 a Make Active asks; 15 a refused Stop answers at once; 16 a start box own words; 17 a six screen texts; 18 a/19 a/20 a/22 a (via 21 a).
+### Prepared for the end
+- Picture compare: E:\Claude\claude\s\697978981186\scratchpad\pictures\ (README, run_picture_compare.sh, test_piccmp_shots.py, pairs.json — PREP-PICTURES finishing the "needs a state" pairs; 5 known differences in README).
+- Open every window: E:\Claude\claude\s\697978981186\scratchpad\windows\open_every_window.py (off-screen test mode, temp home on E:, 480 s limit).
+- CI mirror now runs every ci.yml step incl. cargo deny, Python check job, package manifest (E:\RustBuild\ci-mirror-stage.sh, .bak kept); stage2-inst.sh runs the manifest check.
+### End sequence
+merge all → fmt + 3 clippy + crate tests → build (stage2-build.sh) → open every window (script) → full run → CI mirror → picture compare (script) → map/README recount + living docs → installer → ask the user to install → push only with the user.
+### Rules added today
+keep-files-split (CLAUDE.md + test_file_sizes.py), keep-ten-agents-busy (CLAUDE.md, 3-min SLOT-CHECK re-armed every 30 min), full status form, commit only named paths while agents work in act-stage2 (`git commit -- <paths>`).
