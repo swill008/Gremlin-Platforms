@@ -865,7 +865,7 @@
    },
    "result": [
     false,
-    "Test Stick/module.json couldn't be put back. [WinError 5] Access is denied: {paths}"
+    "module.json wasn't saved: the program isn't allowed to write there."
    ],
    "before": {
     "Test Stick/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA000000000000000000000001\",\n  \"name\": \"Test Stick\"\n}\n",

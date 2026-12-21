@@ -452,6 +452,7 @@ Approved by the user, 2026-10-08 (wording as drafted; Q1 dropped).
 | Decision | Summary |
 |---|---|
 | D-10-LIBRARY | Device Library: every device, current, unplugged, deleted and shared |
+| error texts | 2026-12-21: the Device Library shows Windows file errors in plain words: History's "<file> couldn't be put back: <reason> (<file name>).", Move...'s "The Device Library couldn't be moved to <folder>: <reason>." and a device folder's "<folder> couldn't be read (<reason>)."; a configuration's device file that can't be read says "The configuration's device file couldn't be read (<reason>)." (export, Look at, Library search); Windows' full text goes to the log (user, question 22 a) |
 | D-10-NAMES | Rename and describe every device and saved setup |
 | D-10-ROWS | Saved setups under a caret, newest first; autosaves marked |
 | D-10-AUTOSAVE | Autosave triggers, reason in the name, newest 10 kept, renamed ones kept |

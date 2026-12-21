@@ -1330,3 +1330,22 @@ fn a_new_map_to_logical_device_has_the_logical_device_make_its_control() {
         [InputType::JoystickAxis, InputType::JoystickButton]
     );
 }
+
+/// Question 22 a: a file error in the Save's "not written" line is the plain reason with the
+/// file's name once, never Python-style or doubled text. Fails on the old code: the line
+/// carried "<context>: <context>: [WinError ...]".
+#[test]
+fn a_not_written_file_is_said_in_plain_words() {
+    let error = gremlin_core::error::GremlinError::Io {
+        context: "Couldn't write logical.json".into(),
+        source: std::io::Error::from_raw_os_error(5),
+    };
+    let said = failed_file(
+        "the Logical Device's file",
+        Some(Path::new("C:/m/Logical/module.json")),
+        &StepFailure::from_error(&error),
+    );
+    assert!(said.starts_with("the Logical Device's file (module.json): "), "{said}");
+    assert!(!said.contains("Couldn't write"), "{said}");
+    assert!(!said.contains("WinError") && !said.contains("Errno"), "{said}");
+}

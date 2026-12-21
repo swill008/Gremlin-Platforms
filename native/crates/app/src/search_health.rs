@@ -337,12 +337,7 @@ impl ProfileEnv for ProgramProfileEnv {
         self.held
             .save_pending()
             .map(|_| ())
-            .map_err(|error| StepFailure {
-                filename: None,
-                strerror: None,
-                text: error.to_string(),
-                class: "OSError".to_owned(),
-            })
+            .map_err(|error| StepFailure::from_error(&error))
     }
 
     /// `osc_persist.resolve_osc_reference(uid, type, number)` over OSC's rows: a uid wins (one

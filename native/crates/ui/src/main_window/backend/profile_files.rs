@@ -70,8 +70,12 @@ impl BackendRules {
                 );
                 *self.save_notice.borrow_mut() =
                     gremlin_core::stores::plain_save_failure(&path, &class, &text);
-                *self.save_failure.borrow_mut() =
-                    format!("The profile wasn't saved. {exact}. Check the folder and try again.");
+                // Question 22 a: what last_save_problem says is plain words too; the exact
+                // text above stays in the log.
+                *self.save_failure.borrow_mut() = format!(
+                    "{} Check the folder and try again.",
+                    gremlin_core::stores::plain_save_failure_closed(&path, &class, &text)
+                );
                 return false;
             }
         }

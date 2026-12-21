@@ -309,6 +309,10 @@ impl BackendHost for Host {
                 class: "RuntimeError".to_owned(),
                 text: String::new(),
             }),
+            Some("refused") => Err(SaveIssue::Failed {
+                class: "PermissionError".to_owned(),
+                text: "[WinError 5] Access is denied: 'C:\\p\\a.xml'".to_owned(),
+            }),
             _ => Ok(()),
         }
     }
@@ -985,6 +989,33 @@ fn a_failed_profile_save_names_the_file_and_says_why() {
         .log
         .iter()
         .any(|l| l == "system.exception:Failed to save profile C:\\p\\a.xml: disk full"));
+    // Question 22 a: what last_save_problem says (the control API's answer) is plain words;
+    // the exact text stays in the log. Fails on the old code: it said the exact text.
+    let said = rules.last_save_problem();
+    assert_eq!(
+        said,
+        "a.xml wasn't saved: it couldn't be written. Check the folder and try again."
+    );
+    assert!(!said.contains("disk full"), "{said}");
+}
+
+/// Question 22 a: a refused write (Windows' own "[WinError 5] Access is denied") reads in
+/// plain words, never Python's form. Fails on the old code: it said the exact text.
+#[test]
+fn a_refused_profile_save_says_it_in_plain_words() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    host.env["to_xml"] = json!("refused");
+    assert!(!rules.save_profile(&mut host, Some("C:\\p\\a.xml")));
+    let said = rules.last_save_problem();
+    assert_eq!(
+        said,
+        "a.xml wasn't saved: the program isn't allowed to write there. Check the folder and try again."
+    );
+    for word in ["WinError", "Errno", "Permission denied", "Access is denied"] {
+        assert!(!said.contains(word), "{said}");
+    }
+    assert!(host.log.iter().any(|l| l.contains("[WinError 5] Access is denied")));
 }
 
 /// A file that reads: only then Stop, then Run.
