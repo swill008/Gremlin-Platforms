@@ -163,6 +163,9 @@ impl Plugin {
             "import_keybinds" => self.import_keybinds(args),
             "rename_keybinds" => self.rename_keybinds(args),
             "delete_keybinds" => self.delete_keybinds(args),
+            "duplicate_keybinds" => self.duplicate_keybinds(args),
+            "export_keybinds" => self.export_keybinds(args),
+            "keybinds_file" => self.keybinds_file(args),
             "hardware" => self.hardware(args),
             "set_hardware" => self.set_hardware(args),
             "compare" => self.compare(args),
@@ -790,6 +793,114 @@ impl Plugin {
             stored.save(data).map_err(|t| err("save_failed", t))?;
         }
         Ok(json!({}))
+    }
+
+    /// The file of the keybinds a menu call names: an imported one's kept copy, or (for Elite's
+    /// own keybinds) the first area's file, and the entry's name, from, date, note.
+    fn menu_source(&self, args: &Value) -> Result<(PathBuf, Entry), PluginError> {
+        let id = text_arg(args, "keybinds").unwrap_or("");
+        match self.set_named(id)? {
+            Set::Imported(entry, path) => Ok((path, entry)),
+            Set::Game(names) => {
+                let set = Set::Game(names.clone());
+                let (idx, path) = (0..AREAS.len())
+                    .find_map(|i| self.area_file(&set, i).ok().map(|p| (i, p)))
+                    .ok_or_else(|| err("no_preset", "Elite's keybinds file was not found."))?;
+                let name = names[idx].clone().unwrap_or_default();
+                let entry = Entry {
+                    id: "game".to_string(),
+                    name,
+                    from: String::new(),
+                    date: store::file_date(&path),
+                    note: String::new(),
+                    file: String::new(),
+                    made_active_as: String::new(),
+                    imported_at: 0,
+                };
+                Ok((path, entry))
+            }
+        }
+    }
+
+    /// `duplicate_keybinds {keybinds}` -> the new entry as `keybinds` lists it (S51): a copy of
+    /// the file kept as imported keybinds named "<name> (copy)" (and "<friendly> (copy)").
+    fn duplicate_keybinds(&self, args: &Value) -> Res {
+        let data = self.data()?;
+        let (path, src) = self.menu_source(args)?;
+        let bytes =
+            store::read_bytes_limited(&path, 16 * 1024 * 1024).map_err(|t| err("bad_file", t))?;
+        let mut st = Store::load(data);
+        let name = format!("{} (copy)", src.name);
+        let entry = st
+            .add(&bytes, &name, &src.from, &src.date, &src.note)
+            .map_err(|t| err("save_failed", t))?;
+        let mut friendly = String::new();
+        if src.id != "game" {
+            let mut stored = settings::Settings::load(data);
+            if let Some(f) = stored.friendly_names.get(&src.id).cloned() {
+                friendly = store::clean_text(&format!("{f} (copy)"));
+                stored
+                    .friendly_names
+                    .insert(entry.id.clone(), friendly.clone());
+                stored.save(data).map_err(|t| err("save_failed", t))?;
+            }
+        }
+        Ok(json!({
+            "id": entry.id, "name": entry.name, "from": entry.from, "date": entry.date,
+            "note": entry.note, "source": "imported", "active": false,
+            "friendlyName": friendly,
+        }))
+    }
+
+    /// `export_keybinds {keybinds, path}` -> `{path}` (S51): writes the file's bytes to a full
+    /// path the user chose. Refused (`bad_request`) for a path that is not absolute, and
+    /// (`refused`) for one inside Elite's Bindings folder or the plugin's store.
+    fn export_keybinds(&self, args: &Value) -> Res {
+        let data = self.data()?;
+        let Some(target) = text_arg(args, "path").filter(|p| !p.is_empty()) else {
+            return Err(err("bad_request", "export_keybinds needs a path."));
+        };
+        let target = PathBuf::from(target);
+        if !target.is_absolute() || target.file_name().is_none() {
+            return Err(err(
+                "bad_request",
+                "Choose a full file path to save the keybinds to.",
+            ));
+        }
+        let Some(parent) = target.parent().filter(|p| p.is_dir()) else {
+            return Err(err("not_found", "That folder does not exist."));
+        };
+        let store_dir = Store::load(data).dir().to_path_buf();
+        let mut guarded: Vec<PathBuf> = self.bindings_folder().into_iter().collect();
+        guarded.push(store_dir);
+        if guarded.iter().any(|g| settings::is_under(g, parent)) {
+            return Err(err(
+                "refused",
+                "Save the keybinds somewhere else: not in Elite's Bindings folder or Gremlin's own store.",
+            ));
+        }
+        if !self.allowed(parent) {
+            return Err(err(
+                "refused",
+                "In test mode the plugin writes only inside the test folder.",
+            ));
+        }
+        let (path, _) = self.menu_source(args)?;
+        let bytes =
+            store::read_bytes_limited(&path, 16 * 1024 * 1024).map_err(|t| err("bad_file", t))?;
+        std::fs::write(&target, bytes)
+            .map_err(|e| err("save_failed", format!("The file could not be saved ({e}).")))?;
+        Ok(json!({"path": path_text(&target)}))
+    }
+
+    /// `keybinds_file {keybinds}` -> `{path}` (S51): the keybinds' file on disk, for Show in
+    /// Folder (the window asks the program to open the folder).
+    fn keybinds_file(&self, args: &Value) -> Res {
+        let (path, _) = self.menu_source(args)?;
+        if !path.is_file() {
+            return Err(err("not_found", "That keybinds file is not on disk."));
+        }
+        Ok(json!({"path": path_text(&path)}))
     }
 
     /// `set_friendly_name {keybinds, name}` -> `{keybinds, friendlyName}` (S50). The name is kept
