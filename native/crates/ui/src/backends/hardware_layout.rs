@@ -33,6 +33,8 @@ use crate::binding_pages::keyboard_layout::KeyLayout;
 use crate::binding_pages::logical_layout::Claim;
 use crate::binding_pages::qt_base::EventQueue;
 
+use gremlin_core::json_value::truthy as py_truthy;
+
 mod notes;
 #[cfg(test)]
 mod tests;
@@ -237,18 +239,6 @@ fn friendly_of(claim: &gremlin_core::modules::Claim, kind: &str, hid: i64) -> St
     match names.get(&format!("{kind}:{hid}")) {
         Some(v) if py_truthy(v) => pytext::strip(&gremlin_core::py_repr::value_str(v)).to_owned(),
         _ => String::new(),
-    }
-}
-
-/// Python truth of a JSON value.
-fn py_truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
     }
 }
 

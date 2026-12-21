@@ -53,6 +53,8 @@ use crate::hidhide::{
     HidDevice, HidHide, HidHideState, Mark, ERROR_ACCESS_DENIED,
 };
 
+use gremlin_core::json_value::truthy;
+
 /// How often the watch looks (Python `INTERVAL`).
 pub const INTERVAL: Duration = Duration::from_secs(5);
 /// How long after a device change the sticks are checked (Python `DEVICE_CHANGE_DELAY`).
@@ -387,17 +389,6 @@ fn what_changed(old: &HidHideState, new: &HidHideState) -> &'static str {
         changed[0]
     } else {
         "settings"
-    }
-}
-
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
     }
 }
 

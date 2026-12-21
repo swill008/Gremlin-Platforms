@@ -36,7 +36,10 @@ use crate::pack_refs::{refs_of, rewrite, FileMoves, PackRef, RefMoves};
 use crate::profile_model::actions::{child_ids, et_tostring, property};
 use crate::profile_model::{normalize_uuid, ActionRules, ProfileModel, WriteCtx, Written};
 use crate::profile_xml::{input_element, Element, Input, Node};
-use crate::stores::{python_float_text, DevicePack};
+use crate::py_repr::float_repr;
+use crate::stores::DevicePack;
+
+pub use crate::json_value::truthy_opt as truthy;
 
 pub const GMAP_JSON: &str = "gmap.json";
 pub const GMAP_FORMAT: &str = "gremlin-device";
@@ -180,18 +183,6 @@ pub trait GmapEnv: WireEnv {
 
 // ---- Python values -------------------------------------------------------------------
 
-/// Python truthiness of a JSON value.
-pub fn truthy(value: Option<&Value>) -> bool {
-    match value {
-        None | Some(Value::Null) | Some(Value::Bool(false)) => false,
-        Some(Value::Bool(true)) => true,
-        Some(Value::Number(n)) => n.as_f64() != Some(0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
-}
-
 fn str_of(value: Option<&Value>) -> String {
     match value {
         Some(Value::String(s)) => s.clone(),
@@ -200,7 +191,7 @@ fn str_of(value: Option<&Value>) -> String {
         Some(Value::Bool(false)) => "False".into(),
         Some(Value::Number(n)) => match n.as_i64() {
             Some(i) => i.to_string(),
-            None => n.as_f64().map(python_float_text).unwrap_or_default(),
+            None => n.as_f64().map(float_repr).unwrap_or_default(),
         },
         Some(other) => other.to_string(),
     }

@@ -16,6 +16,8 @@ use serde_json::{Map, Value};
 
 use crate::py_value;
 
+use gremlin_core::json_value::truthy;
+
 pub const KEY_X: &str = "window-x";
 pub const KEY_Y: &str = "window-y";
 pub const KEY_W: &str = "window-width";
@@ -177,18 +179,6 @@ fn dumps_sorted(value: &Value) -> String {
 }
 
 // ---- Python's value rules ----------------------------------------------------------------
-
-/// Python truthiness of a JSON value.
-fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_none_or(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
-}
 
 /// `int(v)`: `None` when Python raises `TypeError` or `ValueError`.
 fn py_int_of(v: &Value) -> Option<i64> {

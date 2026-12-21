@@ -19,6 +19,8 @@ use super::osc_server::write_failed;
 use crate::osc_feedback_window::{FeedbackBackend, Notice, WHO};
 use crate::py_value::py_str;
 
+use gremlin_core::json_value::truthy;
+
 /// `LogicalDevice().to_dict()["controls"]`: the Logical Device's controls in memory,
 /// unsaved ones included (D-01-OWNER-NOTICES 5a).
 pub trait LogicalControls: Send + Sync {
@@ -59,17 +61,6 @@ pub struct RustOscFeedbackBackend {
     actions: Arc<dyn StatefulActions>,
     tracer: Tracer,
     take: TakeNotices,
-}
-
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_none_or(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
 }
 
 /// `str(row.get(key) or "")`.

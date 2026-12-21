@@ -49,6 +49,8 @@ use serde_json::{Map, Value};
 use crate::library_host::LibraryHost;
 use crate::profile_host::ProfileHost;
 
+pub(super) use gremlin_core::json_value::truthy;
+
 /// The names and choices Options shows (`gremlin/settings_layout.py`): the one table the
 /// Options window and History share. The program gives the Options window's own functions
 /// (`gremlin_ui::options_window::layout`); tests give the same ones.
@@ -175,10 +177,6 @@ impl AppHistoryHost {
 }
 
 // ---- Python-alike helpers --------------------------------------------------------------
-
-pub(super) fn truthy(v: &Value) -> bool {
-    gremlin_core::device_zip::truthy(Some(v))
-}
 
 /// `str(v or "")`.
 fn text_or_empty(v: Option<&Value>) -> String {

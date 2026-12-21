@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+use gremlin_core::json_value::truthy;
+
 fn key_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.key", program)?;
     let keys = parse_keys(args.get("keys").and_then(Value::as_str).unwrap_or(""))?;
@@ -126,18 +128,6 @@ pub fn set_kind(item: &Item) -> Option<i32> {
     .into_iter()
     .find(|(bit, _)| item.classes & bit != 0)
     .map(|(_, k)| k)
-}
-
-/// Python's truth of a `details` flag.
-fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
 }
 
 fn value_text(v: &Value) -> String {

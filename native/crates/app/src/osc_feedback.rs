@@ -53,6 +53,8 @@ use serde_json::Value as Json;
 
 use crate::osc_host::AppOscHost;
 
+use gremlin_core::json_value::truthy;
+
 /// How often the sources are read while feedback runs (`POLL_MS`).
 pub const POLL: Duration = Duration::from_millis(10);
 /// A row's target when none is set (`osc_device_file.REPLY`).
@@ -100,18 +102,6 @@ pub struct FeedbackRow {
     pub kind: String,
     pub off_value: Option<Fixed>,
     pub on_value: Option<Fixed>,
-}
-
-/// Python's `bool(value)` of a JSON value.
-fn truthy(value: &Json) -> bool {
-    match value {
-        Json::Null => false,
-        Json::Bool(b) => *b,
-        Json::Number(n) => n.as_f64() != Some(0.0),
-        Json::String(s) => !s.is_empty(),
-        Json::Array(a) => !a.is_empty(),
-        Json::Object(o) => !o.is_empty(),
-    }
 }
 
 /// Python's `str(value)` of a JSON value.

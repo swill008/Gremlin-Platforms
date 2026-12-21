@@ -19,6 +19,8 @@ use std::time::Duration;
 use gremlin_core::control::{fmt_g, CallError, Code, ControlApi, Handler};
 use serde_json::{json, Map, Value};
 
+use gremlin_core::json_value::truthy;
+
 /// The time a wait takes when `timeout_s` isn't given.
 pub(crate) const DEFAULT_WAIT: Duration = Duration::from_secs(10);
 /// The time between polls when `interval_ms` isn't given.
@@ -44,17 +46,6 @@ fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
         _ => a == b,
-    }
-}
-
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64() != Some(0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
     }
 }
 

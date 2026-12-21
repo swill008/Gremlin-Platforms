@@ -5,6 +5,8 @@
 
 use serde_json::Value;
 
+pub use gremlin_core::json_value::truthy;
+
 /// Python `str.splitlines()`: splits on `\n`, `\r`, `\r\n`, `\v`, `\f`, `\x1c`-`\x1e`,
 /// `\x85`, `\u2028` and `\u2029`; no empty last line after a final break.
 pub fn splitlines(text: &str) -> Vec<String> {
@@ -40,18 +42,6 @@ pub fn splitlines(text: &str) -> Vec<String> {
 /// Lists and dicts use Python's repr form (`gremlin_core::py_repr`, the one owner).
 pub fn py_str(value: &Value) -> String {
     gremlin_core::py_repr::value_str(value)
-}
-
-/// Python truthiness of a parsed JSON value.
-pub fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
 }
 
 /// Python `int(value)` for a value the shape check let through (number or numeric text);

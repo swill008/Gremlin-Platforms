@@ -15,6 +15,8 @@ use serde_json::{json, Value};
 use crate::pytext::casefold;
 use crate::trace::{OscArea, OscOpts, Tracer};
 
+use crate::json_value::truthy;
+
 /// Companion's OSC listen port as it ships (`osc_device_file.COMPANION_PORT`).
 pub const COMPANION_DEFAULT_PORT: i64 = 12321;
 /// The Companion target's name and host (`COMPANION_TARGET`, `COMPANION_HOST`).
@@ -70,18 +72,6 @@ pub struct Server {
     pub host: String,
     pub output_enabled: bool,
     pub feedback_enabled: bool,
-}
-
-/// Python truthiness of a JSON value (`bool(value)`).
-fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
 }
 
 impl Server {

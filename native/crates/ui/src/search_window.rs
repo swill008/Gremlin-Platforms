@@ -25,6 +25,8 @@ use gremlin_core::search_query::{self, Labels, Match, QueryRow, TargetKey};
 use gremlin_core::search_tags;
 use serde_json::{json, Map, Value};
 
+use gremlin_core::json_value::truthy;
+
 /// Typing waits this long before searching (ms).
 pub const DEBOUNCE_MS: i32 = 120;
 /// Open-profile notices wait this long before the index rebuilds it (ms).
@@ -148,18 +150,6 @@ fn is_space(c: char) -> bool {
 
 fn py_strip(text: &str) -> &str {
     text.trim_matches(is_space)
-}
-
-/// Python truthiness of a JSON value (the remembered state's flags).
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
 }
 
 /// `str(value)` of a JSON value as the remembered state holds it.

@@ -14,6 +14,8 @@ use gremlin_core::profile_xml::Element;
 use gremlin_core::pyjson;
 use serde_json::Value;
 
+use gremlin_core::json_value::truthy;
+
 /// Flip to true when `write` is done and its golden cases pass.
 pub(super) const DONE: bool = true;
 
@@ -62,18 +64,6 @@ fn py_str(value: &Value) -> String {
     match value {
         Value::String(s) => held(s).unwrap_or_else(|| s.clone()),
         other => repr(other),
-    }
-}
-
-/// Python truthiness of a parsed JSON value.
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null | Value::Bool(false) => false,
-        Value::Number(n) => n.as_f64() != Some(0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-        Value::Bool(true) => true,
     }
 }
 

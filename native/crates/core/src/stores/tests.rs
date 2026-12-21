@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 use serde_json::json;
 
 use super::*;
+use crate::profile_xml::py_bool;
+use crate::py_repr::float_repr;
 use crate::fingerprint::{
     background_key, history_picture_name, library_device_key, profile_recovery_key, stored_guid_key,
 };
@@ -94,20 +96,17 @@ fn settings_round_trip_and_values() {
 
 #[test]
 fn settings_value_forms_are_python_str_forms() {
-    assert_eq!(python_float_text(1e-05), "1e-05");
-    assert_eq!(python_float_text(1e16), "1e+16");
-    assert_eq!(python_float_text(1.0), "1.0");
-    assert_eq!(
-        python_float_text(0.30000000000000004),
-        "0.30000000000000004"
-    );
-    assert_eq!(python_float_text(f64::INFINITY), "inf");
-    assert_eq!(python_bool_text(true), "True");
+    assert_eq!(float_repr(1e-05), "1e-05");
+    assert_eq!(float_repr(1e16), "1e+16");
+    assert_eq!(float_repr(1.0), "1.0");
+    assert_eq!(float_repr(0.30000000000000004), "0.30000000000000004");
+    assert_eq!(float_repr(f64::INFINITY), "inf");
+    assert_eq!(py_bool(true), "True");
     let cfg = ConfigFile::read(sample!("configuration.json")).unwrap();
     for (name, f) in [("ratio", 1e-05), ("big", 1e16), ("whole", 1.0)] {
         assert_eq!(
             cfg.get("global", "general", name).unwrap().value,
-            python_float_text(f)
+            float_repr(f)
         );
     }
 }

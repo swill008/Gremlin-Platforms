@@ -22,12 +22,15 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::config::{Config, PropertyType, Value as ConfigValue};
+use gremlin_core::profile_xml::py_bool;
 use gremlin_core::py_repr::{str_repr, value_str};
 use gremlin_core::pyjson::{self, Style};
 use gremlin_core::pytext;
 use serde_json::{Map, Value};
 
 use crate::hidhide::{gaming_only_rows, vid_pid, HidDevice, HidHide, HidSystem};
+
+use gremlin_core::json_value::truthy_opt as truthy;
 
 pub const CFG_SECTION: &str = "display";
 pub const CFG_GROUP: &str = "hidhide";
@@ -268,17 +271,6 @@ pub struct Setup<'a> {
     pub driver: &'a dyn HidHide,
     pub env: &'a dyn SetupEnv,
     settings_error: Arc<Mutex<String>>,
-}
-
-fn truthy(value: Option<&Value>) -> bool {
-    match value {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
 }
 
 /// `Path(path).stem`.
@@ -790,14 +782,6 @@ impl<'a> Setup<'a> {
             self.env.log_exception("HidHide change not noted");
         }
         Ok(())
-    }
-}
-
-fn py_bool(value: bool) -> &'static str {
-    if value {
-        "True"
-    } else {
-        "False"
     }
 }
 

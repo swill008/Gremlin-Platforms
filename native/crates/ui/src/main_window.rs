@@ -20,6 +20,8 @@
 //! Where an operation fails, the rules return a [`PyError`] (class name and text) and the model
 //! layer logs it as a failing slot (RUST-H8-SLOT-RAISE).
 
+pub use gremlin_core::json_value::truthy as py_truthy;
+
 pub mod backend;
 pub mod device;
 pub mod hosts; // MAIN-HOSTS (J3): the installed facts and the Backend's link
@@ -220,18 +222,5 @@ pub fn path_name(text: &str) -> String {
         String::new()
     } else {
         name
-    }
-}
-
-/// Python truthiness of a JSON value (a config value, a dictionary entry).
-pub fn py_truthy(value: &serde_json::Value) -> bool {
-    use serde_json::Value;
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
     }
 }

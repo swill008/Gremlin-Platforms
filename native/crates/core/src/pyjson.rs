@@ -851,7 +851,7 @@ pub fn dumps(value: &Value, style: &Style) -> String {
                     } else if let Some(u) = n.as_u64() {
                         out.push_str(&u.to_string());
                     } else if let Some(f) = n.as_f64() {
-                        out.push_str(&crate::stores::python_float_text(f));
+                        out.push_str(&crate::py_repr::float_repr(f));
                     }
                 }
                 Value::String(s) => match held_literal(s) {

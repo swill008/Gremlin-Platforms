@@ -8,6 +8,8 @@ use serde_json::{Map, Value};
 
 use crate::event::InputType;
 
+pub(super) use crate::json_value::truthy as py_truthy;
+
 // ---- Ids and claims -----------------------------------------------------------------------
 
 /// Python `ids.guid_key`: lower case, no braces or dashes; compare with it, never save it.
@@ -67,18 +69,6 @@ pub(super) fn py_int(value: &Value) -> Option<i64> {
         }),
         Value::String(s) => s.trim().parse().ok(),
         _ => None,
-    }
-}
-
-/// Python `bool(x)`.
-pub(super) fn py_truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
     }
 }
 

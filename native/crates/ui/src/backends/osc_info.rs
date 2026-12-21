@@ -12,6 +12,8 @@ use serde_json::Value;
 use crate::osc_monitor_window::{InfoBackend, Settings};
 use crate::py_value::py_str;
 
+use gremlin_core::json_value::truthy;
+
 /// OSC's file, as the Add window reads it.
 pub struct RustOscInfoBackend {
     files: Arc<dyn OscFilesOwner>,
@@ -39,18 +41,6 @@ impl RustOscInfoBackend {
             output_enabled: get("output_enabled").is_some_and(truthy),
             targets: targets.iter().map(target_text).collect::<Result<_, _>>()?,
         })
-    }
-}
-
-/// `bool(value)` of a JSON value as Python sees it.
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_none_or(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
     }
 }
 
