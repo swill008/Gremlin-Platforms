@@ -62,7 +62,7 @@ function topics() {
                     "Choose <b>Plugins › Elite Dangerous: Commands</b>.",
                     "Pick a tab: <b>General</b>, <b>Ship</b>, <b>SRV</b> or <b>On Foot</b>. The window opens on <b>General</b> the first time, then on the tab you used last.",
                     "Open a group to see its commands, or type in <b>Find</b>. Groups with a match open by themselves.",
-                    "Right-click a command for <b>Map to Control…</b>, <b>Find uses…</b>, <b>Go to Binding</b>, <b>Remove Binding</b>, <b>Copy Name</b>, <b>Copy Key</b>, <b>Rebind in Elite…</b>, \"Accept Unbound\" and <b>Undo</b>. Right-click a group heading for <b>Open All</b>, <b>Close All</b>, <b>Close Other Groups</b> and \"Accept All Unbound in This Group\"."
+                    "Right-click a command for <b>Map to Control…</b>, <b>Find uses…</b>, <b>Go to Binding</b>, <b>Remove Binding</b>, <b>Copy Name</b>, <b>Copy Key</b>, <b>Rebind in Elite…</b>, <b>Accept Not Bound</b> and <b>Undo</b>. Right-click a group heading for <b>Open All</b>, <b>Close All</b>, <b>Close Other Groups</b> and <b>Accept All Not Bound in This Group</b>."
                 ])
                 + _see([
                     "Elite's own groups, in Elite's order. A closed group shows how many commands it holds.",
@@ -179,7 +179,7 @@ function topics() {
                     "Tick the filter \"Not bound\" to list the commands that have nothing bound in the game. Each tab shows its own count.",
                     "Read <b>Missing devices</b> at the top. It checks your current keybinds against the devices plugged in now.",
                     "Open the <b>Conflicts</b> tab to see keys used by two commands that are active at the same moment. Each key has one card. Choose <b>Change</b> and the command's name, or <b>Keep Both</b>.",
-                    "The <b>Accepted</b> tab lists <b>Accepted conflicts</b> and <b>Accepted unbound</b>. Choose <b>Undo</b> on a line to bring it back.",
+                    "The <b>Accepted</b> tab lists <b>Accepted conflicts</b> and <b>Accepted not bound</b>. Choose <b>Undo</b> on a line to bring it back.",
                     "In the <b>Hardware</b> section, pick which of your devices each device in the keybinds should be. Choose <b>Reset to Default</b> to put the drop-downs back, then <b>Apply</b>."
                 ])
                 + _see([
