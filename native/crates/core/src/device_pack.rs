@@ -47,7 +47,7 @@ const LOGICAL_KEY: &str = "logical-device";
 const OSC_KEYS: [&str; 4] = ["inputs", "server", "targets", "feedback"];
 const OSC_NAME: &str = "osc:";
 const KEY_NAME: &str = "key:";
-pub(crate) const MAP_VIEW_KEYS: [&str; 10] = [
+pub(crate) const MAP_VIEW_KEYS: [&str; 11] = [
     "gridOn",
     "snapOn",
     "snapEntOn",
@@ -58,6 +58,7 @@ pub(crate) const MAP_VIEW_KEYS: [&str; 10] = [
     "guidesX",
     "guidesY",
     "guidesOn",
+    "linkSize",
 ];
 const PRINT_KEYS: [&str; 2] = ["printArea", "print"];
 const VIEW_WORDS: [&str; 16] = [
