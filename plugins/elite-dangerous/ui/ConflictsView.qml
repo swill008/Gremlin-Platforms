@@ -282,7 +282,7 @@ Item {
                                         horizontalAlignment: Text.AlignHCenter
                                         verticalAlignment: Text.AlignVCenter
                                     }
-                                    onClicked: _root.undoUnbound(_urow.modelData.command)
+                                    onClicked: _conflictsCode.undoUnbound(_urow.modelData.command)
                                 }
                             }
                         }

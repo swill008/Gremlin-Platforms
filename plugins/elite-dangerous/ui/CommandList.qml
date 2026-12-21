@@ -41,7 +41,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: Style.dp(36)
             placeholderText: qsTr("Find a command, key or button…")
-            onTextChanged: win.rebuild()
+            onTextChanged: _rowsCode.rebuild()
         }
         CheckBox {
             objectName: "eliteNotBound"
@@ -135,10 +135,10 @@ ColumnLayout {
                     }
                     onPositionChanged: function (m) {
                         if (pressed)
-                            win.setColumn(index, _startW + mapToGlobal(m.x, m.y).x - _startX, false)
+                            _rowsCode.setColumn(index, _startW + mapToGlobal(m.x, m.y).x - _startX, false)
                     }
-                    onReleased: win.setColumn(index, win._colOver[index], true)
-                    onDoubleClicked: win.setColumn(index, 0, true)
+                    onReleased: _rowsCode.setColumn(index, win._colOver[index], true)
+                    onDoubleClicked: _rowsCode.setColumn(index, 0, true)
                     Rectangle {
                         anchors.centerIn: parent
                         width: 1
@@ -174,8 +174,8 @@ ColumnLayout {
                 height: Style.dp(44)
                 color: Style.bgCard
                 activeFocusOnTab: true
-                Keys.onSpacePressed: Qt.callLater(win.toggleGroup, section)
-                Keys.onReturnPressed: Qt.callLater(win.toggleGroup, section)
+                Keys.onSpacePressed: Qt.callLater(_rowsCode.toggleGroup, section)
+                Keys.onReturnPressed: Qt.callLater(_rowsCode.toggleGroup, section)
                 Rectangle {
                     anchors.bottom: parent.bottom
                     width: parent.width
@@ -245,7 +245,7 @@ ColumnLayout {
                 readonly property bool picked: !!cmd && !!win._sel
                     && win._sel.id === cmd.id
                 readonly property bool mapped: !!cmd && cmd.offer !== "none"
-                    && !!win._linkedIds()[cmd.id]
+                    && !!_rowsCode._linkedIds()[cmd.id]
                 visible: kind === "cmd"
                 width: _list.width
                 height: kind === "cmd" ? Style.dp(48) : 0
@@ -277,7 +277,7 @@ ColumnLayout {
                         anchors.verticalCenter: parent.verticalCenter
                         elide: Text.ElideRight
                         color: Style.fgMuted
-                        text: _rowItem.cmd ? win.cell(_rowItem.cmd, "keyboard") : ""
+                        text: _rowItem.cmd ? _rowsCode.cell(_rowItem.cmd, "keyboard") : ""
                         ToolTip.visible: _kbHover.hovered && truncated
                         ToolTip.text: text
                         HoverHandler { id: _kbHover }
@@ -288,7 +288,7 @@ ColumnLayout {
                         anchors.verticalCenter: parent.verticalCenter
                         elide: Text.ElideRight
                         color: Style.fgMuted
-                        text: _rowItem.cmd ? win.cell(_rowItem.cmd, "controller") : ""
+                        text: _rowItem.cmd ? _rowsCode.cell(_rowItem.cmd, "controller") : ""
                         ToolTip.visible: _ctlHover.hovered && truncated
                         ToolTip.text: text
                         HoverHandler { id: _ctlHover }
@@ -332,7 +332,7 @@ ColumnLayout {
                             cmdMenu.mapped = _rowItem.mapped
                             cmdMenu.heading = false
                             cmdMenu.canUndo = win._lastUndo !== "" || plugin.canUndo
-                            cmdMenu.canAcceptUnbound = win._isUnbound(_rowItem.cmd)
+                            cmdMenu.canAcceptUnbound = _rowsCode._isUnbound(_rowItem.cmd)
                             cmdMenu.openAt(_rowItem, mouse.x, mouse.y)
                         }
                     }
@@ -372,10 +372,10 @@ ColumnLayout {
             _startH = _listFrame.height
         }
         onPositionChanged: function (m) {
-            if (pressed) win.setListHeight(_startH + mapToGlobal(m.x, m.y).y - _startY, false)
+            if (pressed) _rowsCode.setListHeight(_startH + mapToGlobal(m.x, m.y).y - _startY, false)
         }
-        onReleased: win.setListHeight(win._listOver, true)
-        onDoubleClicked: win.setListHeight(0, true)
+        onReleased: _rowsCode.setListHeight(win._listOver, true)
+        onDoubleClicked: _rowsCode.setListHeight(0, true)
         Rectangle {
             anchors.centerIn: parent
             width: Style.dp(60)

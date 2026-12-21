@@ -52,8 +52,8 @@ ColumnLayout {
             elide: Text.ElideRight
             color: Style.fgMuted
             text: win._sel
-                ? win.areaName() + " · " + win._selGroup + " · "
-                  + win.boundText(win._sel)
+                ? _rowsCode.areaName() + " · " + win._selGroup + " · "
+                  + _rowsCode.boundText(win._sel)
                 : ""
         }
 
@@ -73,7 +73,7 @@ ColumnLayout {
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
                     color: win._control ? Style.fgStrong : Style.fgMuted
-                    text: win._control ? win._controlText(win._control)
+                    text: win._control ? _cmdCode._controlText(win._control)
                                          : qsTr("No control yet")
                 }
             }
@@ -102,7 +102,7 @@ ColumnLayout {
             objectName: "eliteMode"
             Layout.fillWidth: true
             model: win._modes.all
-            onActivated: win.applyPreview()
+            onActivated: _cmdCode.applyPreview()
         }
 
         RowLayout {

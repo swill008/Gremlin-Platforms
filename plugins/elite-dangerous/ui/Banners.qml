@@ -49,8 +49,8 @@ ColumnLayout {
         missing: win._missing.missingNow || []
         log: win._missing.log || []
         check: win._missing
-        onShowInHardware: function (row) { win._showDeviceInHardware(row) }
-        onDismissReport: win.dismissReport()
+        onShowInHardware: function (row) { _hwCode._showDeviceInHardware(row) }
+        onDismissReport: _reload.dismissReport()
     }
     Label {
         visible: win._note.length > 0
