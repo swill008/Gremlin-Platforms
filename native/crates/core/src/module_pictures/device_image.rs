@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MOD-PICS-LEFT (J2-W9A): the module store's device photo and Device Image writers
-//! (the photo and image setters and remover, `shown_photo_ref`, `photo_files` and what they stand on: `fit_in_box`,
-//! `background_picture_node`, `device_image_name`). A separate block of `core::module_pictures`
-//! so the Modules page and the Device Map's photo maker use one copy.
+//! MOD-PICS-LEFT (J2-W9A): the module store's device photo and Device Image writers (the photo and
+//! image setters and remover, `shown_photo_ref`, `photo_files` and what they stand on:
+//! `fit_in_box`, `background_picture_node`, `device_image_name`). A separate block of
+//! `core::module_pictures` so the Modules page and the Device Map's photo maker use one copy.
 //!
 //! Same rules as [`PictureWorld`]'s other writers: every file goes through the store's atomic
-//! write, a module file through [`ModuleStore::update_path`], and `StoreHost` runs the writers
-//! one at a time under its one edit lock.
+//! write, a module file through [`ModuleStore::update_path`], and `StoreHost` runs the writers one
+//! at a time under its one edit lock.
 
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};

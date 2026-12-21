@@ -21,7 +21,7 @@ pub fn is_draft_outdated(error: &GremlinError) -> bool {
     matches!(error, GremlinError::Gremlin(text) if text == DRAFT_OUTDATED)
 }
 
-/// An open draft.
+/// An open draft: an action editor's working copy of an input, written back on OK.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DraftId(u64);
 

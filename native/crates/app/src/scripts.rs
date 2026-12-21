@@ -109,7 +109,8 @@ pub fn register(factory: &mut ActionFactory) {
     factory.on_build(take_macro_scheduler);
 }
 
-/// Build hook: hands the Run's scripts the wiring's macro scheduler (the one macro manager), whether or not a callback is bound (a periodic-only script).
+/// Build hook: hands the Run's scripts the wiring's macro scheduler (the one macro manager),
+/// whether or not a callback is bound (a periodic-only script).
 fn take_macro_scheduler(ctx: &BuildContext<'_>) {
     let run = lock(&ACTIVE).clone();
     if let Some(run) = run {
@@ -123,8 +124,8 @@ fn take_macro_scheduler(ctx: &BuildContext<'_>) {
 /// limit plus a margin (the load error waits up to the time limit).
 const PROFILE_LOAD_WAIT: Duration = Duration::from_secs(7);
 
-/// What a Run asks of the one owner of each script's load error (its load error, retry and failed state; the Scripts list in the program). Scripts are named
-/// by their id in the profile.
+/// What a Run asks of the one owner of each script's load error (its load error, retry and failed
+/// state; the Scripts list in the program). Scripts are named by their id in the profile.
 pub trait ScriptErrors: Send + Sync {
     /// `script.load_error`, waiting for a start still going: "" when it loaded (or the owner
     /// does not know the script).
@@ -774,8 +775,8 @@ impl Action for CallbackAction {
 
 // ---- Periodic callbacks ------------------------------------------------------------------
 
-/// The loop runs a callback only when its deadline is strictly before now; the timers here fire at or after their
-/// time, so each is set this much past the deadline.
+/// The loop runs a callback only when its deadline is strictly before now; the timers here fire at
+/// or after their time, so each is set this much past the deadline.
 const STRICTLY_AFTER: Duration = Duration::from_nanos(1);
 
 /// Starts the periodic callbacks on the Run's timers (`periodic_registry.start`): each first

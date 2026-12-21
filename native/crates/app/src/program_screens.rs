@@ -413,9 +413,10 @@ fn follow_library_changes(
     }
 }
 
-/// The Device Library window's model, the `deviceLibrary` context property: one model over the Library's owners. It reads the Library
-/// again when a device's shown name changes and when a device comes or goes, and says its Undo
-/// steps are empty after History's Clear (`device_library::install`).
+/// The Device Library window's model, the `deviceLibrary` context property: one model over the
+/// Library's owners. It reads the Library again when a device's shown name changes and when a
+/// device comes or goes, and says its Undo steps are empty after History's Clear
+/// (`device_library::install`).
 pub(crate) fn install_library_model(
     engine_address: usize,
     runtime: &Runtime,

@@ -137,7 +137,8 @@ impl ProfileModel {
         Ok(())
     }
 
-    /// Puts a binding back at `index` (clamped to the end): the undo of [`remove_binding`](Self::remove_binding), `binding_edit`.
+    /// Puts a binding back at `index` (clamped to the end): the undo of
+    /// [`remove_binding`](Self::remove_binding), `binding_edit`.
     pub fn insert_binding(&mut self, key: &InputKey, index: usize, binding: Binding) -> Result<()> {
         if self.refuse_edit() {
             return Err(Self::refused_error());

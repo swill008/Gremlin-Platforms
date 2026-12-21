@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `WindowPlacement` (01 S145 and the list pages' Appearance): where windows reopen, the pane and panel settings and the
-//! list pages' Appearance, all kept in the program's settings (`global/internal`).
+//! `WindowPlacement` (01 S145 and the list pages' Appearance): where windows reopen, the pane and
+//! panel settings and the list pages' Appearance, all kept in the program's settings
+//! (`global/internal`).
 //!
 //! No Qt. The settings, the screens and the window are reached through [`Store`], [`Host`] and
-//! [`Window`]; the calls are made in a fixed order (`tests.rs` checks
-//! them, call by call, against saved answers over fakes).
+//! [`Window`]; the calls are made in a fixed order (`tests.rs` checks them, call by call, against
+//! saved answers over fakes).
 
 use std::sync::{Arc, Mutex};
 

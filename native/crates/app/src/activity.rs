@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! When the activity log's waiting lines reach `logs.txt` (held writes are flushed by the activity log's own writer): the
-//! file is made empty at start (lines made while starting are kept) and its start line added;
-//! after that the waiting lines are appended in one write about a second after the last one
-//! (a check each second: written once a tick saw no new line), and always at quit.
+//! When the activity log's waiting lines reach `logs.txt` (held writes are flushed by the activity
+//! log's own writer): the file is made empty at start (lines made while starting are kept) and its
+//! start line added; after that the waiting lines are appended in one write about a second after
+//! the last one (a check each second: written once a tick saw no new line), and always at quit.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

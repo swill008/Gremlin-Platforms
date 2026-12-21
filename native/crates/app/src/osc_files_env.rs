@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What OSC's file owner (`core::osc_files::OscFiles`) asks of the program (its path, write path, trace and new ids): OSC's module file
-//! in its device folder, made with its `device.json` before a write, the "Setup and files"
-//! trace lines, fresh ids, and the engine told when the file changed (09 S155).
+//! What OSC's file owner (`core::osc_files::OscFiles`) asks of the program (its path, write path,
+//! trace and new ids): OSC's module file in its device folder, made with its `device.json` before a
+//! write, the "Setup and files" trace lines, fresh ids, and the engine told when the file changed
+//! (09 S155).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

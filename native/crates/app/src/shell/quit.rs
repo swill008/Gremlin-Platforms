@@ -18,8 +18,8 @@
 //! | S23 | windows hide, the engine goes, the application is released, within 3 s | [`release_qt`] |
 //! | S24 | the process ends | [`after_exec`] |
 //!
-//! S3-S13 are group C's (`runtime::shutdown`) behind `Program::shutdown_cleanup`; each is
-//! bounded there.
+//! S3-S13 are group C's (`runtime::shutdown`) behind `Program::shutdown_cleanup`; each is bounded
+//! there.
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::time::Duration;

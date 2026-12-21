@@ -154,7 +154,8 @@ fn read(path: &Path) -> Option<String> {
         .map(|text| crate::module_file_io::universal_newlines(&text))
 }
 
-/// Equality of two JSON values as the old program compared them: `1 == 1.0 == True`, dicts without regard to order.
+/// Equality of two JSON values as the old program compared them: `1 == 1.0 == True`, dicts without
+/// regard to order.
 pub(crate) fn py_eq(a: &Value, b: &Value) -> bool {
     fn number(v: &Value) -> Option<f64> {
         match v {

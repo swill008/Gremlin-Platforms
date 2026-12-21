@@ -160,9 +160,8 @@ impl Default for LoadContext {
 /// (`(None, None)` when nothing matches).
 pub type OscResolved = (Option<(InputType, i64)>, Option<String>);
 
-/// A uid wins and
-/// one OSC's file doesn't have is missing (None), never re-targeted by number; with no uid
-/// the type and number find the row.
+/// Finds an OSC input in OSC's rows. A uid wins: one OSC's file doesn't have is missing (None),
+/// never re-targeted by number; with no uid the type and number find the row.
 #[derive(Clone)]
 pub struct OscLookup(Arc<OscFn>);
 

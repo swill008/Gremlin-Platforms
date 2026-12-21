@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules of the QML module `Gremlin.Profile`, with no Qt: the mode lists and Manage Modes, the profile
-//! settings and vJoy lists, the label/value lists, the virtual button and hat direction
-//! models, and an input's bindings. The Qt objects (`profile_qml_model.rs`, feature
-//! `qt_base`) are thin shells that call these rules and replay their [`Out`]s.
+//! The rules of the QML module `Gremlin.Profile`, with no Qt: the mode lists and Manage Modes, the
+//! profile settings and vJoy lists, the label/value lists, the virtual button and hat direction
+//! models, and an input's bindings. The Qt objects (`profile_qml_model.rs`, feature `qt_base`) are
+//! thin shells that call these rules and replay their [`Out`]s.
 //!
-//! The open profile is the J1-D2 owner's ([`ProfileModel`] inside the app's `ProfileHost`);
-//! what lives outside it (the notice hub, the run lock, the running mode stack, the main
-//! window's mode, the vJoy output module's devices, Options' macro delay) comes through one
-//! port, [`ProfilePort`], which the app installs ([`install`]). It reaches the open
-//! profile, the notice hub, the mode manager, the Backend, the vJoy axes and `Configuration`
-//! only through that port.
+//! The open profile is the J1-D2 owner's ([`ProfileModel`] inside the app's `ProfileHost`); what
+//! lives outside it (the notice hub, the run lock, the running mode stack, the main window's mode,
+//! the vJoy output module's devices, Options' macro delay) comes through one port, [`ProfilePort`],
+//! which the app installs ([`install`]). It reaches the open profile, the notice hub, the mode
+//! manager, the Backend, the vJoy axes and `Configuration` only through that port.
 //!
-//! Rule: no call into the port is made while [`ProfilePort::with_profile`] runs (the app's
-//! profile lock is held then, and a notice handler may read the profile again); every rule
-//! reads or edits inside the closure and sends afterwards.
+//! Rule: no call into the port is made while [`ProfilePort::with_profile`] runs (the app's profile
+//! lock is held then, and a notice handler may read the profile again); every rule reads or edits
+//! inside the closure and sends afterwards.
 
 use std::sync::{Arc, Mutex};
 

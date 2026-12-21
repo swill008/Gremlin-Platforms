@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Window tracing rules (01 S175-S178, D-01-WINDOW-TRACE): the texts of the main window's lines, the Save Window State
-//! block, the one-line-a-second gate for active changes and whether a page line is a tray
-//! event. No Qt: the window's state comes in as a [`WindowRead`]; the taps are C++
+//! Window tracing rules (01 S175-S178, D-01-WINDOW-TRACE): the texts of the main window's lines,
+//! the Save Window State block, the one-line-a-second gate for active changes and whether a page
+//! line is a tray event. No Qt: the window's state comes in as a [`WindowRead`]; the taps are C++
 //! (`src/window_plumbing.cpp`), the object is `WindowTrace`.
 
 /// Moves settle this long before their one line.

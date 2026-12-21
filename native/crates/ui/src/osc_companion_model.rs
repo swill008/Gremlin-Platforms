@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `OscCompanionCheck`: runs the Companion setup check for the Output tab of OSC's Module
-//! Setup, made by QML (`OscCompanionCheck {}`, `import Gremlin.Backend`). The rules are in [`crate::osc_companion_window`].
+//! `OscCompanionCheck`: runs the Companion setup check for the Output tab of OSC's Module Setup,
+//! made by QML (`OscCompanionCheck {}`, `import Gremlin.Backend`). The rules are in
+//! [`crate::osc_companion_window`].
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

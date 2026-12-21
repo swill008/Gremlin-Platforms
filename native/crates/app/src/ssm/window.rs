@@ -4,7 +4,7 @@
 //! window backend (`gremlin_ui::backends::screen_saver`) over the one mode, its disabler and the
 //! settings, installed before any QML loads; its program calls become the runtime's Screen
 //! Saver Mode part ([`super::SsmProgram`]): `start` after the window (step 85), `shutdown` at S9.
-//! An open window's models follow `configChanged` and the device list's changes as before
+//! An open window's models follow `configChanged` and the device list's changes
 //! (`screen_saver_model::config_changed`, `devices_changed`).
 
 use std::sync::Arc;

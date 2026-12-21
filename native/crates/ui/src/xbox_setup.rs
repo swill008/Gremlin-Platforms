@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Xbox Setup (D-XBOX-PADS, 06): how many Xbox pads the program sends to. The window's rules are here: the pad range, the clamp when
-//! applying, which pads a lower count turns off. The output module's data (the pad count,
-//! setting it, the Map to Xbox bindings on pads) comes through
-//! a [`PadBackend`] installed once (`set_xbox_backend`). No Qt.
+//! Xbox Setup (D-XBOX-PADS, 06): how many Xbox pads the program sends to. The window's rules are
+//! here: the pad range, the clamp when applying, which pads a lower count turns off. The output
+//! module's data (the pad count, setting it, the Map to Xbox bindings on pads) comes through a
+//! [`PadBackend`] installed once (`set_xbox_backend`). No Qt.
 
 use std::sync::{Arc, Mutex};
 

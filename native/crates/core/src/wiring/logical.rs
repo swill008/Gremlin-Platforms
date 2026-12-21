@@ -160,8 +160,8 @@ pub struct LogicalControl {
     pub uid: String,
 }
 
-/// The Logical Device's controls and their values. A shared handle: clones see the same values, so Map to Logical
-/// Device's writes are what Condition reads. The app hands in the controls of the
+/// The Logical Device's controls and their values. A shared handle: clones see the same values, so
+/// Map to Logical Device's writes are what Condition reads. The app hands in the controls of the
 /// Logical Device module file (D-04-LD-FILE).
 #[derive(Clone, Default)]
 pub struct LogicalDevice {

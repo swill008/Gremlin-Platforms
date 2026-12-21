@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `Tools`: the Auto Mapping Tool dialog's `createMappings` and `lastOverwriteUsedInputs`
-//! (08 S96-S98); `DialogAutoMappingTool.qml` (`import Gremlin.Backend`). The rules are in [`crate::tools_window`]; a
-//! mapper that raises is logged and the slot gives an empty text (a Rust slot cannot raise
-//! into QML, RUST-H8-SLOT-RAISE). `createMappings` takes all seven arguments (QML passes them
-//! all).
+//! `Tools`: the Auto Mapping Tool dialog's `createMappings` and `lastOverwriteUsedInputs` (08
+//! S96-S98); `DialogAutoMappingTool.qml` (`import Gremlin.Backend`). The rules are in
+//! [`crate::tools_window`]; a mapper that raises is logged and the slot gives an empty text (a Rust
+//! slot cannot raise into QML, RUST-H8-SLOT-RAISE). `createMappings` takes all seven arguments (QML
+//! passes them all).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

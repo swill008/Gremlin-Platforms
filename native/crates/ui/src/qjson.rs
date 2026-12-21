@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! JSON values as the `QVariant`s the old program's PySide6 layer made of the same values, and back: what a
-//! slot returned to QML (`list`, `dict`, numbers, text) and what QML hands a slot.
-//! A big integer held by `gremlin_core::pyjson` becomes a `double`, as the old PySide6 layer sent an
+//! JSON values as the `QVariant`s the old program's PySide6 layer made of the same values, and
+//! back: what a slot returned to QML (`list`, `dict`, numbers, text) and what QML hands a slot. A
+//! big integer held by `gremlin_core::pyjson` becomes a `double`, as the old PySide6 layer sent an
 //! int beyond 64 bits.
 
 use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QString, QStringList, QVariant};

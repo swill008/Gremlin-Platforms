@@ -28,7 +28,8 @@ fn err<T>(text: &str) -> Result<T, OscError> {
     Err(OscError(text.to_owned()))
 }
 
-/// One OSC argument. The old program got `int` for `Int`, `Int64`, `Rgba`; `float` for `Float`, `Double`.
+/// One OSC argument. The old program got `int` for `Int`, `Int64`, `Rgba`; `float` for `Float`,
+/// `Double`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
     Int(i32),

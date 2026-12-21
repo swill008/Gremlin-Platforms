@@ -3,8 +3,7 @@
 //! [`BuildPort`] over the Device Library and the `.gmap` build chain: the glue
 //! the old Device Library had in `autosave`, `save_setup`, `_keep` and `current_pack`, and
 //! Save Configuration to Library (S75). The first half of `_keep` (build and read back each
-//! pack) is
-//! [`device_zip::keep_drafts`]; the second half (write, read back, list, limit) is
+//! pack) is [`device_zip::keep_drafts`]; the second half (write, read back, list, limit) is
 //! [`Library::keep_setups`]. Nothing here touches the disk itself.
 //!
 //! Spec: `claude/program-map/10-device-library.md` (S12, S14, S16-S20, S22, S73, S75, S81).

@@ -193,7 +193,8 @@ fn str_of(value: Option<&Value>) -> String {
     }
 }
 
-/// JSON text with a two-space indent, as `json.dumps(value, indent=2)` writes it (`ensure_ascii`, keys in insertion order).
+/// JSON text with a two-space indent, as `json.dumps(value, indent=2)` writes it (`ensure_ascii`,
+/// keys in insertion order).
 pub fn dumps_indent2(value: &Value) -> String {
     dumps_indent(value, 2)
 }

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The device-disable decisions of Screen Saver Mode (12 S21-S24, S34, S38): the journal,
-//! the helper's request check, the time away's switch record and the disable / enable flows
-//! per journal state: the decision parts of disabling and the helper's protocol. The helper's link and Windows' device status are
-//! traits ([`DeviceHelper`], [`JobEnv::status`]); the job thread, the helper's start and
-//! the device watch are not here (they stay with the program's wiring).
+//! The device-disable decisions of Screen Saver Mode (12 S21-S24, S34, S38): the journal, the
+//! helper's request check, the time away's switch record and the disable / enable flows per journal
+//! state: the decision parts of disabling and the helper's protocol. The helper's link and Windows'
+//! device status are traits ([`DeviceHelper`], [`JobEnv::status`]); the job thread, the helper's
+//! start and the device watch are not here (they stay with the program's wiring).
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

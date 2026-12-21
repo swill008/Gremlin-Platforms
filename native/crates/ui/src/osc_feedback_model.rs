@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `OscFeedbackModel`: the Feedback section of OSC's Module Setup (09 D-09-OSC-FEEDBACK),
-//! made by QML (`OscFeedbackModel {}`, `import Gremlin.Backend`). The rules are in [`crate::osc_feedback_window`]. OSC's
-//! file and the other owners are behind the backend; the program's
-//! `oscFeedbackChanged`, `oscServerSettingsChanged`, `oscDeviceReloaded` and
-//! `logicalDeviceModified` notices reach every live model through
-//! `gremlin_ui.osc_feedback_reload` and `osc_feedback_logical` (queued: they often come from
-//! a write the model itself is making).
+//! `OscFeedbackModel`: the Feedback section of OSC's Module Setup (09 D-09-OSC-FEEDBACK), made by
+//! QML (`OscFeedbackModel {}`, `import Gremlin.Backend`). The rules are in
+//! [`crate::osc_feedback_window`]. OSC's file and the other owners are behind the backend; the
+//! program's `oscFeedbackChanged`, `oscServerSettingsChanged`, `oscDeviceReloaded` and
+//! `logicalDeviceModified` notices reach every live model through `gremlin_ui.osc_feedback_reload`
+//! and `osc_feedback_logical` (queued: they often come from a write the model itself is making).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

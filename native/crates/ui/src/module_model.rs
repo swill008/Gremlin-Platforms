@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Home's status cards and Configure Module's input list (03), made by QML with
-//! `import Gremlin.Backend`: `ModuleListModel {}` (Main.qml), `DriverInputModel {}`
-//! (DialogConfigureModule.qml), `ModuleFileWatch {}` (DialogDeviceMappingEditor.qml) and
-//! `CardSizes {}` (OptionStatusCards.qml). The rules are in [`crate::module_window`] and
+//! Home's status cards and Configure Module's input list (03), made by QML with `import
+//! Gremlin.Backend`: `ModuleListModel {}` (Main.qml), `DriverInputModel {}`
+//! (DialogConfigureModule.qml), `ModuleFileWatch {}` (DialogDeviceMappingEditor.qml) and `CardSizes
+//! {}` (OptionStatusCards.qml). The rules are in [`crate::module_window`] and
 //! [`crate::driver_input_window`].
 //!
-//! What stays behind the backend ([`ModulesBackend`]): the options and the Home divider, the module store (reads,
-//! Save, Delete Device, Start Fresh, imports, pictures), hardware and vJoy reads, the
-//! keyboard tables, OSC's rows, the text box focus check, the claim caches of the last-input
-//! line and the `_plog` lines (formatted here as quoted-text reprs, for the log's format).
+//! What stays behind the backend ([`ModulesBackend`]): the options and the Home divider, the module
+//! store (reads, Save, Delete Device, Start Fresh, imports, pictures), hardware and vJoy reads, the
+//! keyboard tables, OSC's rows, the text box focus check, the claim caches of the last-input line
+//! and the `_plog` lines (formatted here as quoted-text reprs, for the log's format).
 //!
-//! Order: a slot runs its rules, then their effects in order. Where a slot reads the list in
-//! the middle of a slot after a reload (`dropSlugBefore`, `deleteDevice`) the effects run
-//! there too. the program's notices (`signal.configChanged` and the rest) reach every model at once
-//! through the C++ registry (`module_model_live.cpp`); one that comes while a model's rules
-//! hold it waits for them to let go ([`Gate`]). Timers (reload 200 ms, refresh 50 ms, output
-//! poll 50 ms) run on the program clock and queue to the model's thread.
+//! Order: a slot runs its rules, then their effects in order. Where a slot reads the list in the
+//! middle of a slot after a reload (`dropSlugBefore`, `deleteDevice`) the effects run there too.
+//! The program's notices (`signal.configChanged` and the rest) reach every model at once through
+//! the C++ registry (`module_model_live.cpp`); one that comes while a model's rules hold it waits
+//! for them to let go ([`Gate`]). Timers (reload 200 ms, refresh 50 ms, output poll 50 ms) run on
+//! the program clock and queue to the model's thread.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

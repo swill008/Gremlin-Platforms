@@ -2,14 +2,14 @@
 
 //! The program's `gremlin_ui::profile_qml::ProfilePort` (WIRE-ACT; permanent): what the
 //! `Gremlin.Profile` models and the action editors' backend need of the rest of the program,
-//! answered over the program's one open profile ([`ProfileHost`]), the settings and the
-//! engine. It is built once ([`AppProfileQmlPort::new`]); the action editors take it through
-//! `editor_install::install_program`, and the main window's `Gremlin.Profile` models take the
-//! same value through `profile_qml::install` (TMP-83's line "profile_qml::install").
+//! answered over the program's one open profile ([`ProfileHost`]), the settings and the engine. It
+//! is built once ([`AppProfileQmlPort::new`]); the action editors take it through
+//! `editor_install::install_program`, and the main window's `Gremlin.Profile` models take the same
+//! value through `profile_qml::install` (TMP-83's line "profile_qml::install").
 //!
-//! It reads the current profile, sends the profile signals, and asks about editing locks, the macro delay and the vJoy axes,
-//! `EventListener.instance.gremlin_active` and the `ModeManager` calls of a mode rename
-//! (stopped only: mode edits are refused while a Run goes, 04 S49; they reach
+//! It reads the current profile, sends the profile signals, and asks about editing locks, the macro
+//! delay and the vJoy axes, `EventListener.instance.gremlin_active` and the `ModeManager` calls of
+//! a mode rename (stopped only: mode edits are refused while a Run goes, 04 S49; they reach
 //! [`ModeManager`]'s stored last mode and the window's mode follow).
 
 use std::sync::{Arc, Weak};

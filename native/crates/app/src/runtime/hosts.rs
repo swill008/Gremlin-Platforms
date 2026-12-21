@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The host services the actions reach (RUST-HOST-TRAITS): sound (the audio player), text to speech (`TTSManager`), the program launcher (`QProcess.startDetached`) and the OSC sender.
+//! The host services the actions reach (RUST-HOST-TRAITS): sound (the audio player), text to speech
+//! (`TTSManager`), the program launcher (`QProcess.startDetached`) and the OSC sender.
 //!
-//! The services are `core::output`'s traits (`SoundPlayer`, `SpeechService`,
-//! `CommandLauncher`, `OscSender`). Each is made per call from a cheap handle ([`Make`]: the
-//! real hosts are `Arc` clones, `os_win::{sound, speech, launcher}`, J1-C2), so no lock is
-//! held while a host works. Their Run and quit calls are [`RunLifecycle`] and
-//! [`SpeechLifecycle`]: `AudioPlayer.start` then `TTSManager.start` at each Run's start
-//! (`code_runner._start`), sound then speech at its Stop (the NEUTRAL stage), and the
-//! speech engine's `close` at quit (S8).
+//! The services are `core::output`'s traits (`SoundPlayer`, `SpeechService`, `CommandLauncher`,
+//! `OscSender`). Each is made per call from a cheap handle ([`Make`]: the real hosts are `Arc`
+//! clones, `os_win::{sound, speech, launcher}`, J1-C2), so no lock is held while a host works.
+//! Their Run and quit calls are [`RunLifecycle`] and [`SpeechLifecycle`]: `AudioPlayer.start` then
+//! `TTSManager.start` at each Run's start (`code_runner._start`), sound then speech at its Stop
+//! (the NEUTRAL stage), and the speech engine's `close` at quit (S8).
 //!
-//! Voice Settings (09 S181-S193): normal mode's speech host speaks with the engine chosen
-//! there ([`ProgramEngines`]: Windows, Piper, Kokoro, Microsoft online), its voice files kept
-//! by one [`VoiceDownloads`] under `<data folder>\voices`; [`VoiceParts`] is what the Options
-//! panel (`options_host::ProgramVoice`) asks them. Test mode has none (nothing speaks).
+//! Voice Settings (09 S181-S193): normal mode's speech host speaks with the engine chosen there
+//! ([`ProgramEngines`]: Windows, Piper, Kokoro, Microsoft online), its voice files kept by one
+//! [`VoiceDownloads`] under `<data folder>\voices`; [`VoiceParts`] is what the Options panel
+//! (`options_host::ProgramVoice`) asks them. Test mode has none (nothing speaks).
 //!
-//! `app::host::Host` keeps the rules of the Run every program has (sound and OSC are dropped
-//! while no Run is on; a command has no Run check). Speech's rules are `TTSManager`'s and so
-//! the speech host's own (dropped while stopped, handed to the main thread, dropped there if
-//! the Run ended on the way). Test mode installs [`Hosts::recording`]: every request is
-//! recorded and nothing plays, speaks, starts or is sent.
+//! `app::host::Host` keeps the rules of the Run every program has (sound and OSC are dropped while
+//! no Run is on; a command has no Run check). Speech's rules are `TTSManager`'s and so the speech
+//! host's own (dropped while stopped, handed to the main thread, dropped there if the Run ended on
+//! the way). Test mode installs [`Hosts::recording`]: every request is recorded and nothing plays,
+//! speaks, starts or is sent.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};

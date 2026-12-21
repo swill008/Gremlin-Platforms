@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Update window's rules (01 S115-S118, S121, S133, S183): what the model shows for the
-//! check, the offer, the download, the install and a failed update. The decisions themselves (release parsing, version
-//! compare, the check, the download verdict, the pending install) are `gremlin_core::updater`.
-//! Everything that touches the outside world comes through [`UpdateBackend`], which is
-//! installed once (`set_update_backend`): the settings, the HTTP calls (no HTTP
-//! client is in the workspace, so the program's own code fetches and downloads), starting the
-//! installer and opening the release page. No Qt: the QObject is `update_model.rs`.
+//! The Update window's rules (01 S115-S118, S121, S133, S183): what the model shows for the check,
+//! the offer, the download, the install and a failed update. The decisions themselves (release
+//! parsing, version compare, the check, the download verdict, the pending install) are
+//! `gremlin_core::updater`. Everything that touches the outside world comes through
+//! [`UpdateBackend`], which is installed once (`set_update_backend`): the settings, the HTTP calls
+//! (no HTTP client is in the workspace, so the program's own code fetches and downloads), starting
+//! the installer and opening the release page. No Qt: the QObject is `update_model.rs`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -114,9 +114,9 @@ impl FoundReleases {
             .push(listener);
     }
 
-    /// Keeps `found` as the list and tells the listeners, unless it is empty (a check that
-    /// asked for no notes found nothing new to say) or the same as the list already kept. The listeners are
-    /// called on the calling thread, with no lock held.
+    /// Keeps `found` as the list and tells the listeners, unless it is empty (a check that asked
+    /// for no notes found nothing new to say) or the same as the list already kept. The listeners
+    /// are called on the calling thread, with no lock held.
     fn replace(&self, mut found: Vec<FoundRelease>) {
         found.truncate(MAX_FOUND);
         if found.is_empty() {

@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The QML module `Gremlin.Profile` (the profile's QML types): 12 Qt objects registered under their QML names by
-//! [`register_types`] (`profile_qml.cpp`), thin shells over the rules in
-//! [`crate::profile_qml`]. The open profile and the program around it come through the
-//! installed [`ProfilePort`]; the program's notices reach the models through
-//! [`install_notices`] (one hub subscription per topic, delivered to every live model in
-//! creation order).
+//! The QML module `Gremlin.Profile` (the profile's QML types): 12 Qt objects registered under their
+//! QML names by [`register_types`] (`profile_qml.cpp`), thin shells over the rules in
+//! [`crate::profile_qml`]. The open profile and the program around it come through the installed
+//! [`ProfilePort`]; the program's notices reach the models through [`install_notices`] (one hub
+//! subscription per topic, delivered to every live model in creation order).
 //!
-//! Made by: `ModelFactory.create` for the six that need only a parent ([`make`]); the
-//! program for the rest ([`new_input_item`], [`new_selection`], [`new_hat_directions`];
-//! the binding and virtual button models are an input model's children, the initial value
-//! models the vJoy list's).
+//! Made by: `ModelFactory.create` for the six that need only a parent ([`make`]); the program for
+//! the rest ([`new_input_item`], [`new_selection`], [`new_hat_directions`]; the binding and virtual
+//! button models are an input model's children, the initial value models the vJoy list's).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

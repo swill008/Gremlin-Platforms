@@ -1,37 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC Feedback (D-09-OSC-FEEDBACK): while a profile runs,
-//! OSC's feedback rows send the state of the current mode, vJoy buttons and axes, Logical
-//! Device controls, OSC inputs, actions (`action_state`) and Running / Paused to their target.
+//! OSC Feedback (D-09-OSC-FEEDBACK): while a profile runs, OSC's feedback rows send the state of
+//! the current mode, vJoy buttons and axes, Logical Device controls, OSC inputs, actions
+//! (`action_state`) and Running / Paused to their target.
 //!
-//! Sources are read on the Run's thread (the input thread) on a [`POLL`] timer and a row
-//! sends when its value changes, at most `feedback_rate` messages a second per address (the
-//! latest value wins). A full resend goes out at Run start, on a mode change, on a profile
-//! switch (each behind its own switch) and when a message arrives on the sync address. Every
-//! send happens on the input thread, through the Run's OSC sender. Every step, skip and
-//! refusal is a Feedback line in Trace (D-09-OSC-TRACE).
+//! Sources are read on the Run's thread (the input thread) on a [`POLL`] timer and a row sends when
+//! its value changes, at most `feedback_rate` messages a second per address (the latest value
+//! wins). A full resend goes out at Run start, on a mode change, on a profile switch (each behind
+//! its own switch) and when a message arrives on the sync address. Every send happens on the input
+//! thread, through the Run's OSC sender. Every step, skip and refusal is a Feedback line in Trace
+//! (D-09-OSC-TRACE).
 //!
 //! What is Qt-free and testable alone: the rows (`osc_device_file.clean_feedback`,
-//! [`FeedbackRow::load`]) and the values ([`value_of`], `_shape`, `_send_types`). The sources
-//! are a trait ([`FeedbackSources`]) the app fills from its engine.
+//! [`FeedbackRow::load`]) and the values ([`value_of`], `_shape`, `_send_types`). The sources are a
+//! trait ([`FeedbackSources`]) the app fills from its engine.
 //!
 //! Threads (the feedback lives on the input thread, with its own timer and a queued sync signal):
-//! - the poll is one repeating input-thread timer per Run ([`PollHost`],
-//!   `InputThread::repeat`): one clock timer for the whole Run (the real clock waits on one
-//!   thread, never a new thread per tick), so the program's clock (the fake clock in tests)
-//!   drives it; each tick carries the Run's generation, and a tick of an earlier Run (or one
-//!   that fired across Stop) does nothing;
-//! - a sync message (any thread) is posted to the input thread ([`Post`]), as the queued
-//!   signal; it resends only if the Run is still on when it gets there;
-//! - every send happens with the feedback's lock held, and Stop takes that lock, so nothing
-//!   is sent once `stop` has returned.
+//! - the poll is one repeating input-thread timer per Run ([`PollHost`], `InputThread::repeat`):
+//!   one clock timer for the whole Run (the real clock waits on one thread, never a new thread per
+//!   tick), so the program's clock (the fake clock in tests) drives it; each tick carries the Run's
+//!   generation, and a tick of an earlier Run (or one that fired across Stop) does nothing;
+//! - a sync message (any thread) is posted to the input thread ([`Post`]), as the queued signal; it
+//!   resends only if the Run is still on when it gets there;
+//! - every send happens with the feedback's lock held, and Stop takes that lock, so nothing is sent
+//!   once `stop` has returned.
 //!
-//! - a change to OSC's file ([`OscFeedback::file_changed`], the feedback, server-settings and device-reload notices) drops the held settings at once and,
-//!   while a Run is on, reads the rows and settings again on the input thread ([`Post`], the
-//!   queued slot `reload`).
+//! - a change to OSC's file ([`OscFeedback::file_changed`], the feedback, server-settings and
+//!   device-reload notices) drops the held settings at once and, while a Run is on, reads the rows
+//!   and settings again on the input thread ([`Post`], the queued slot `reload`).
 //!
-//! Differences from the old program: no Qt signals. The sync's reply address is noted by the listener
-//! for every message (`OscShared::note_sender`), so `_on_sync`'s `note_sender` step is
+//! Differences from the old program: no Qt signals. The sync's reply address is noted by the
+//! listener for every message (`OscShared::note_sender`), so `_on_sync`'s `note_sender` step is
 //! already done.
 
 use std::collections::HashMap;
