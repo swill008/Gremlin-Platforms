@@ -27,6 +27,19 @@ const MAX_LOG_LINES: usize = 200;
 /// How much older the log may be than the keybinds file before it counts as out of date.
 const STALE_TOLERANCE_SECS: u64 = 2;
 
+/// A stable name for the log as it is now (S52): its modified time in whole seconds and a hash of
+/// its bytes, e.g. `1766200000-3fa9...`. None when there is no log. A new report differs in time or
+/// bytes, so the signature changes.
+fn log_signature(path: &Path) -> Option<String> {
+    let modified = modified_secs(path)?;
+    let hash = match crate::store::read_bytes_limited(path, MAX_LOG_BYTES) {
+        Ok(bytes) => crate::store::sha256_hex(&bytes),
+        // Too big or unreadable: still a stable name, from the size.
+        Err(_) => format!("size{}", std::fs::metadata(path).map_or(0, |m| m.len())),
+    };
+    Some(format!("{modified}-{}", &hash[..hash.len().min(32)]))
+}
+
 /// A file's modified time in whole seconds since 1970; None when it can't be read.
 fn modified_secs(path: &Path) -> Option<u64> {
     std::fs::metadata(path)
@@ -181,6 +194,12 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
     let log_modified = folder
         .as_deref()
         .and_then(|f| modified_secs(&f.join(LOG_FILE)));
+    let log_signature = folder
+        .as_deref()
+        .and_then(|f| log_signature(&f.join(LOG_FILE)));
+    let log_seen = log_signature
+        .as_deref()
+        .is_some_and(|sig| settings::Settings::load(ctx.data).seen_report == sig);
     let keybinds_modified = (0..AREAS.len())
         .filter_map(|i| plugin.area_file(&set, i).ok())
         .filter_map(|f| modified_secs(&f))
@@ -205,6 +224,8 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
         "log": log,
         "logPresent": log_present,
         "logModified": log_modified,
+        "logSignature": log_signature,
+        "logSeen": log_seen,
         "keybindsModified": keybinds_modified,
         "stale": stale,
         "notFoundRows": not_found_rows,
