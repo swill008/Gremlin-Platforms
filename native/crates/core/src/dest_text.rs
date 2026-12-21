@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! How a wire's destination is described in short, for chips (`vjoy_dest(..., short=True)`,
-//! `xbox_dest(..., short=True)`, `XBOX_SHORT`, `_input_short`) and the claim reads they
-//! stand on (`_ints`, `claim_ids`, `claim_allows`, `kind_of`, `short_name`).
+//! `xbox_dest(..., short=True)`, `XBOX_SHORT`) and the claim reads they
+//! stand on (`claim_ids`, `claim_allows`, `kind_of`, `short_name`).
 //!
 //! The claim is the plain dict the old program held, so a bucket that is no list reads the way
 //! a `for raw in values or []` loop reads it: a string's characters, a dict's keys, and
@@ -68,7 +68,7 @@ pub fn int_of_str(text: &str) -> Option<i128> {
 
 /// The whole number in one JSON value as `crate::pyjson` reads it (a held big integer is its
 /// digits, `NaN` / `Infinity` are floats). Ok(None) for a value that is no whole number; Err for
-/// an infinite float, which `_ints` does not catch.
+/// an infinite float, which the integer reader does not catch.
 pub fn int_of(v: &Value) -> Result<Option<i128>, DestError> {
     Ok(match v {
         Value::Number(n) => match n.as_i64() {

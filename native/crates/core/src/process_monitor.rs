@@ -100,7 +100,8 @@ impl ProcessMonitor {
     }
 }
 
-/// `_update`: the loop.
+/// The monitor loop: on every tick, tells `sink` the path of the foreground program when it
+/// changes.
 fn watch(source: &dyn ForegroundSource, sink: &Sink, period: Duration, stop: &Event) {
     let mut last: Option<u32> = None;
     while !stop.is_set() {

@@ -5,7 +5,7 @@
 //! Pure: the network and the file are the engine's (`os_win::speech::edge`).
 //!
 //! Copied from the SC assistant (the `edge` voice module: `DEFAULT_VOICE`,
-//! `FALLBACK_VOICES`, `_voice_name`, `_to_voices`, the cache rows `{id, name, detail}`).
+//! `FALLBACK_VOICES`, the voice name and list readers, the cache rows `{id, name, detail}`).
 
 use serde_json::{json, Value};
 

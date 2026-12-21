@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! History restore of the list (`_merge`): the three-way merge of the list's JSON.
+//! History restore of the list: the three-way merge of the list's JSON.
 
 use super::*;
 
@@ -21,7 +21,7 @@ pub(super) fn key_of(v: &Value) -> String {
         .unwrap_or_default()
 }
 
-/// `_merge`: `now` with the change `was` to `to` applied; `None` is "not
+/// The merge: `now` with the change `was` to `to` applied; `None` is "not
 /// there". A value changed since (neither `was` nor `to`) stays as it is now.
 fn merge(now: &Slot, was: &Slot, to: &Slot) -> Slot {
     if was == to {
@@ -150,7 +150,7 @@ fn merge_keyed(now: &[Value], was: &[Value], to: &[Value]) -> Vec<Value> {
     out
 }
 
-/// `_merged_list`: `library.json` as it is now with the change of an entry
+/// The merged list: `library.json` as it is now with the change of an entry
 /// (the list `was_text` becoming `to_text`; `None` is "no list") applied. The
 /// outer `None` means the list is to be removed. `Err` when a side or the
 /// list now can't be read.

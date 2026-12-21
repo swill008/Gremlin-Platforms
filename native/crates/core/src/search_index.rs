@@ -85,17 +85,17 @@ pub use state::{Callback, IndexConfig, Lister, Rows, Status};
 
 /// The Bindings text's can't-send mark (`wiring.CANT_SEND`).
 pub const CANT_SEND: &str = "\u{26a0}";
-/// Progress notices while files are read, at most this often (`_NOTIFY_EVERY_S`).
+/// Progress notices while files are read, at most this often.
 pub const NOTIFY_EVERY: Duration = Duration::from_millis(250);
-/// The open profile's rows are rebuilt this long after the last notice (`_follow_program`).
+/// The open profile's rows are rebuilt this long after the last notice.
 pub const FOLLOW_DELAY: Duration = Duration::from_millis(300);
 
-/// The parts of a device folder file `_gmap_parts` reads (`device_library` constants).
+/// The parts of a device folder file the part reader reads.
 const GMAP_MODULE: &str = "module.json";
 const GMAP_WIRES: &str = "bindings/wires.json";
 const GMAP_OUTPUTS: &str = "bindings/outputs/";
 
-/// Roles that belong to the binding, not to one action (`_BINDING_ROLES`).
+/// Roles that belong to the binding, not to one action.
 const BINDING_ROLES: [&str; 3] = ["reads-input", "runs-in-mode", "inherited"];
 
 /// What the rows need of the program (the usages walk's facts), shareable with the

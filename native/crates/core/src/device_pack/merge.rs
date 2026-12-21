@@ -17,7 +17,7 @@ impl<'a> PackImport<'a> {
         !guid.is_empty() && self.store.device_kind(guid, "") == kind
     }
 
-    /// `_merge_module`: the module file after the ticked pieces replace what is here
+    /// The module file after the ticked pieces replace what is here
     /// (checked controls are added, 08 Q3). `limits`: the controls the device has (None:
     /// not known); others are left out.
     #[allow(clippy::too_many_arguments)]

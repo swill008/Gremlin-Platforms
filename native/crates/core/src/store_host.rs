@@ -77,10 +77,10 @@ pub trait StoreEnv: Send + Sync {
     }
 }
 
-/// Who reads a replaced file again (`_reload_internal`: the Logical Device and OSC).
+/// Who reads a replaced file again (the internal reload: the Logical Device and OSC).
 type ReloadListener = Arc<dyn Fn(&Path) + Send + Sync>;
 
-/// The listeners of `_reload_internal`, in the order they were added (the Logical
+/// The listeners of the internal reload, in the order they were added (the Logical
 /// Device first, then OSC); the env's own step runs before them.
 #[derive(Default)]
 struct Reloads {
@@ -319,8 +319,8 @@ impl StoreHost {
         Ok(())
     }
 
-    /// Adds one reader of a replaced file (`_reload_internal`'s `_reload_logical_device` and
-    /// `_reload_osc`): it gets the path of every module file that was replaced as a whole
+    /// Adds one reader of a replaced file (the Logical Device reload and
+    /// the OSC reload): it gets the path of every module file that was replaced as a whole
     /// (Restore, Import, Undo, History Restore) and decides whether it is its own.
     pub fn on_file_replaced(&self, listener: Arc<dyn Fn(&Path) + Send + Sync>) {
         lock(&self.reloads.listeners).push(listener);

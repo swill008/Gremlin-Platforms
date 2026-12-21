@@ -225,7 +225,7 @@ impl Copier<'_> {
         Ok(autosave_keys(&answer))
     }
 
-    /// `_current_wires`: the source device's bindings in a profile as a pack: its path
+    /// The source device's bindings in a profile as a pack: its path
     /// and the modes it has bindings in.
     fn current_wires(
         &self,
@@ -246,7 +246,7 @@ impl Copier<'_> {
         Ok((path, built.modes))
     }
 
-    /// `_copy_checks`: what Copy needs, or why it can't run (S22). `source_key` is a
+    /// What Copy needs, or why it can't run (S22). `source_key` is a
     /// saved setup, or a device: its current settings.
     #[allow(clippy::result_large_err)]
     fn copy_checks(

@@ -139,7 +139,7 @@ pub struct OutputDevices {
 }
 
 impl OutputDevices {
-    /// A picker over `port` with its list read (`__init__`; its `choicesChanged` has no
+    /// A picker over `port` with its list read (its `choicesChanged` has no
     /// listener yet).
     pub fn new(port: Arc<dyn OutputDevicesPort>) -> Self {
         let mut devices = Self {
@@ -154,7 +154,7 @@ impl OutputDevices {
         devices
     }
 
-    /// `_dest_modules`: the claim cut to the ids the vJoy device has; a vJoy the driver
+    /// The claim cut to the ids the vJoy device has; a vJoy the driver
     /// doesn't list is "available: False" and keeps its output module's own claim.
     fn dest_modules(&self) -> Vec<(i64, DestModule)> {
         let kinds = [Kind::Axis, Kind::Button, Kind::Hat];
@@ -195,7 +195,7 @@ impl OutputDevices {
         control_label(claim, kind_of(input_type), input_id, uid)
     }
 
-    /// `_reason`: why this binding can't be sent; "" when it can. Judged on this picker's
+    /// Why this binding can't be sent; "" when it can. Judged on this picker's
     /// own list, so the flag and the list agree.
     fn reason(&self, selection: &InputOption) -> String {
         let module = self.modules.get(&selection.vjoy_id);
@@ -221,7 +221,7 @@ impl OutputDevices {
         .unwrap_or_default()
     }
 
-    /// `_update_choices` (the slot behind `signal.cantSendChanged`).
+    /// Updates the choices (the slot behind the can't-send notice).
     pub fn update_choices(&mut self) -> Vec<Event> {
         self.modules.clear();
         self.choices.clear();

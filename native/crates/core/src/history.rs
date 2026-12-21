@@ -20,7 +20,7 @@
 //! do; `flush` writes on the calling thread, a read waits (bounded) for the
 //! writer, `close` stops it at quit. A store made with [`History::new`] has no
 //! writer thread: `flush` and the reads write what is queued. Reads use the
-//! incremental cache of `_lines` (only what was appended since is parsed).
+//! incremental cache of the parsed lines (only what was appended since is parsed).
 //!
 //! Differences from the old program (reported on page 14): the window's row/word diff
 //! (`text_diff`) is a UI matter and is not part of `describe`.
@@ -67,11 +67,11 @@ pub const KEEP_DAYS: i64 = 90;
 pub const MAX_MEGABYTES: i64 = 20;
 /// Whole-profile copies kept per profile (the newest saves).
 pub const SNAPSHOTS: usize = 20;
-/// The writer ends after this long with nothing queued (`_IDLE`).
+/// The writer ends after this long with nothing queued.
 pub const IDLE: Duration = Duration::from_secs(1);
-/// The longest a read or a flush waits for the writer (`_SETTLE`).
+/// The longest a read or a flush waits for the writer.
 pub const SETTLE: Duration = Duration::from_secs(2);
-/// How much of the end of the read text is kept to tell a rewritten file (`_TAIL`).
+/// How much of the end of the read text is kept to tell a rewritten file.
 const TAIL: usize = 64;
 pub const REFUSED_RUNNING: &str = "Stop the profile first, then clear History again.";
 pub const LIBRARY_AREA: &str = "Device Library";
@@ -128,8 +128,8 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 pub trait HistoryFiles: Send + Sync {
     /// The area file's bytes; `None` when it is not there.
     fn read_area(&self, area: &str) -> Option<Vec<u8>>;
-    /// Its change time (ns) and size; `None` when it is not there (the read cache's
-    /// stat, `_lines`). The default knows none: the file is read whole each time.
+    /// Its change time (ns) and size; `None` when it is not there (what the read
+    /// cache uses to tell a changed file). The default knows none: the file is read whole each time.
     fn area_stat(&self, _area: &str) -> Option<(u128, u64)> {
         None
     }
@@ -214,9 +214,9 @@ pub trait HistoryHost: Send + Sync {
     fn shown_choice(&self, section: &str, group: &str, name: &str, value: &Value) -> String;
     /// `config.settings_history_title(keys)`.
     fn settings_history_title(&self, keys: &[String]) -> String;
-    /// `device_library.history_text(side)`.
+    /// The Library's History text of one side.
     fn library_text(&self, side: Option<&Entry>) -> String;
-    /// `device_library.restore_history(entry, side)`.
+    /// The Library's History restore of one side.
     fn restore_library(&self, entry: &Entry, side: Option<&Entry>) -> (bool, String);
     /// Puts back the files a plugin changed (kind `plugin-file`, 15 S27) as `which`
     /// ("before" or "after") has them; `kept` holds their copies.
@@ -228,9 +228,9 @@ pub trait HistoryHost: Send + Sync {
     ) -> (bool, String) {
         (false, "These files can't be restored here.".into())
     }
-    /// `_restore_input`: puts the input back into the open profile.
+    /// Puts the input back into the open profile.
     fn restore_input(&self, entry: &Entry, side: Option<&Entry>) -> (bool, String);
-    /// `_restore_module`: the module file with its pictures (`kept` is History's
+    /// The module file with its pictures (`kept` is History's
     /// kept copies; the restore is recorded by the module store itself).
     fn restore_module(&self, entry: &Entry, side: &Entry, kept: &dyn KeptFiles) -> (bool, String);
     /// The same restore as a part of a Device Library step: the message reads
@@ -245,7 +245,7 @@ pub trait HistoryHost: Send + Sync {
     ) -> (bool, String) {
         self.restore_module(entry, side, kept)
     }
-    /// `_restore_settings`, step 1: every value worked out first (a value
+    /// Restore of settings, step 1: every value worked out first (a value
     /// that can't be read is an error and nothing is applied).
     fn settings_values(
         &self,
@@ -296,7 +296,7 @@ struct Queue {
     unfinished: usize,
 }
 
-/// What `_lines` knows of one area's file: the entries read, up to `offset`.
+/// What the line cache knows of one area's file: the entries read, up to `offset`.
 struct Read {
     /// (`st_mtime_ns`, `st_size`).
     stat: (u128, u64),
@@ -314,7 +314,7 @@ struct Group {
     extra: Entry,
 }
 
-/// The session's clean-up (`_prune_once`): what the writer does when it first starts.
+/// The session's clean-up: what the writer does when it first starts.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Cleanup {
     /// With the host's Options limits ([`HistoryHost::limits`]) and the store's clock.
@@ -336,7 +336,7 @@ pub struct History {
     queue: Mutex<Queue>,
     not_empty: Condvar,
     all_done: Condvar,
-    /// Who is writing an item (`_handle_lock`, an `RLock`): the thread that holds it asks
+    /// Who is writing an item (a reentrant lock): the thread that holds it asks
     /// again without waiting.
     handle: Mutex<Option<ThreadId>>,
     handle_free: Condvar,
@@ -349,7 +349,7 @@ pub struct History {
     write: Mutex<()>,
     group: Mutex<Option<Group>>,
     closing: AtomicBool,
-    /// The session's clean-up, run once when the writer first starts (`_prune_once`).
+    /// The session's clean-up, run once when the writer first starts.
     cleanup: Mutex<Cleanup>,
     /// Bytes of area files parsed by the read cache (only what was appended is).
     parsed: AtomicU64,
@@ -404,7 +404,7 @@ fn whole(name: &str, data: &[u8]) -> bool {
     !named_by_content(name) || hex::encode(Sha1::digest(data)) == stem
 }
 
-/// A kept copy named by its content: 40 lower-case hex before the first dot (`_HASH_NAME`).
+/// A kept copy named by its content: 40 lower-case hex before the first dot.
 pub fn named_by_content(name: &str) -> bool {
     let stem = name.split('.').next().unwrap_or("");
     stem.len() == 40 && stem.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))

@@ -26,7 +26,7 @@ pub const STICK_TOLERANCE: f64 = 0.05;
 pub const VJOY_TOLERANCE: f64 = 0.02;
 pub const QUIET_S: f64 = 4.0;
 
-/// The vJoy axes by number, with their short names (`gremlin.axis_names.AXES`).
+/// The vJoy axes by number, with their short names (the axis name table).
 const AXES: [(u32, &str); 8] = [
     (1, "X"),
     (2, "Y"),

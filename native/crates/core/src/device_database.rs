@@ -179,8 +179,7 @@ impl DeviceDatabase {
         Self::from_json(&json)
     }
 
-    /// Validates against `_device_database_schema` and makes the database
-    /// (`_parse_database`).
+    /// Validates against the database schema and makes the database.
     pub fn from_json(json: &Json) -> Result<Self, String> {
         let root = json.as_object().ok_or("not an object")?;
         for key in root.keys() {
@@ -219,7 +218,7 @@ impl DeviceDatabase {
         })
     }
 
-    /// `_device_matches` over the list, in order: the first device with the ids decides.
+    /// The match over the list, in order: the first device with the ids decides.
     pub fn lookup(&self, vendor_id: i64, product_id: i64) -> Lookup {
         for device in &self.devices {
             if device.product_id == Some(product_id) && device.vendor_id == Some(vendor_id) {
@@ -326,7 +325,7 @@ fn entry_of(device: &Json) -> Result<Entry, String> {
     })
 }
 
-/// `$defs/mappingEntry` and `_parse_database`: the keys `^Axis [1-8]$`, `^Button [1-9]\d*$`
+/// `$defs/mappingEntry` and the old parser: the keys `^Axis [1-8]$`, `^Button [1-9]\d*$`
 /// and `^Hat [1-4]$` (`$` also matches before one final newline, `\d` is every script's
 /// digit), the values texts; a later key that makes the same input wins.
 fn mapping_of(labels: &Map<String, Json>) -> Result<DeviceMapping, String> {

@@ -57,7 +57,7 @@ impl ProfileModel {
 
     /// Reads a profile file's text; counts as saved.
     pub fn load(text: &str, fpath: Option<PathBuf>, ctx: &LoadContext) -> Result<Self> {
-        // Parsed, the version checked, then `_read_root` reads the
+        // Parsed, the version checked, then the root reader reads the
         // settings first (the elements it requires), then the library, then the inputs.
         let root = profile_xml::parse_element(text)?;
         let readable = root
@@ -126,7 +126,7 @@ impl ProfileModel {
         let inputs = doc.inputs.clone();
         // A binding whose root action the library doesn't
         // have stops the load (a recovery copy or a Run copy of a profile with an unfinished
-        // action inside another has one: `_xml_text` leaves the unfinished action out).
+        // action inside another has one: the XML writer leaves the unfinished action out).
         for input in &inputs {
             let mut shown = input.clone();
             normalize_input(&mut shown);

@@ -14,7 +14,7 @@ use crate::osc_rows::OscRow;
 use crate::osc_tosc::{self, ToscRow};
 use crate::trace::{OscArea, OscOpts, Tracer};
 
-/// What the window shows for each mode (`_KIND_TEXT`).
+/// What the window shows for each mode.
 fn kind_text(mode: &str) -> String {
     match mode {
         "axis" => "Axis".to_owned(),

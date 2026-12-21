@@ -48,7 +48,7 @@ impl InputModules {
         &self.tap
     }
 
-    /// Reads the module files in `folder` again (`reload`, `_init_joysticks`).
+    /// Reads the module files in `folder` again (`reload`).
     pub fn reload(
         &self,
         folder: &Path,
@@ -100,7 +100,7 @@ impl InputModules {
         self.reload_configured()
     }
 
-    /// `EventListener().device_change_event`: a stick was plugged in or removed (even with
+    /// The device-change event: a stick was plugged in or removed (even with
     /// device changes set to Ignore it gets its module's claims).
     pub fn on_device_change(&self) -> bool {
         self.reload_configured()
@@ -123,7 +123,7 @@ impl InputModules {
         self.snapshot().1.apply(device_guid, axis, raw)
     }
 
-    /// `EventListener.axis_value`'s first read: an axis that has not moved since the
+    /// The first axis read: an axis that has not moved since the
     /// program started is read from the driver once (a throttle resting at 80% is not
     /// centre, D-02-Q7). `Some(calibrated value)` the first time, for the caller to keep
     /// as the axis's value; `None` once the axis has had a value. `read_raw` asks the

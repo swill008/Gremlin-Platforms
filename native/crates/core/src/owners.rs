@@ -34,7 +34,7 @@ pub trait FileOwner: Send + Sync {
     fn flush(&self);
 }
 
-/// `configuration.json` (`gremlin.config.Configuration`; owner `core::config::Config`).
+/// `configuration.json` (the settings file; owner `core::config::Config`).
 pub trait ConfigOwner: FileOwner {
     /// `Configuration().value(section, group, name)`.
     fn value(&self, section: &str, group: &str, name: &str) -> Result<Value>;
@@ -108,7 +108,7 @@ impl ConfigOwner for Config {
     }
 }
 
-/// Tools › History (`gremlin.history`; owner `core::history::History::shared`).
+/// Tools › History (the History file; owner `core::history::History::shared`).
 pub trait HistoryOwner: FileOwner {
     /// `history.entries(area)`.
     fn entries(&self, area: Option<&str>) -> Vec<Entry>;
@@ -178,7 +178,7 @@ impl HistoryOwner for History {
     }
 }
 
-/// The module files (`gremlin.modules.store`; core `module_store::ModuleStore` plus the
+/// The module files (the module store; core `module_store::ModuleStore` plus the
 /// app's hooks, J1 group E). Sends [`crate::notices::Topic::ModuleFilesChanged`], the only
 /// owner that may.
 pub trait ModuleStoreOwner: FileOwner {
@@ -208,7 +208,7 @@ pub trait ModuleStoreOwner: FileOwner {
     fn sync_dir_name(&self, name: &str, guid: &str);
 }
 
-/// The Logical Device file (`gremlin.logical_device.LogicalDevice`; J1 group E,
+/// The Logical Device file (the Logical Device; J1 group E,
 /// `core/src/logical_store.rs`). Inputs are named by label; the store resolves identifiers.
 /// Sends `LogicalDeviceModified` and `LogicalDeviceReloaded`.
 pub trait LogicalStoreOwner: FileOwner {
@@ -232,10 +232,10 @@ pub trait LogicalStoreOwner: FileOwner {
     fn sort_groups(&self);
 }
 
-/// What an owner without OSC's module file says to the calls that need it (J2-W3A rows owner).
+/// What an owner without OSC's module file says to the calls that need it.
 const NOT_HELD: &str = "this owner does not hold OSC's module file";
 
-/// OSC's own file (`gremlin.osc_device_file`; J1 group E, `core/src/osc_files.rs`,
+/// OSC's own file (OSC's device file; J1 group E, `core/src/osc_files.rs`,
 /// RUST-OSC-FILE-WRITERS). Every writer calls the engine's `osc_file_changed` and sends the
 /// matching notice (`OscServerSettingsChanged`, `OscFeedbackChanged`, `OscDeviceModified`).
 pub trait OscFilesOwner: FileOwner {
@@ -287,7 +287,7 @@ pub trait OscFilesOwner: FileOwner {
     /// `oscDeviceModified`, `oscServerSettingsChanged`, `oscFeedbackChanged`, then the engine).
     fn reloaded(&self, _warnings: &[String]) {}
     /// `ensure_companion_target(who)`: the Companion target, added (127.0.0.1:12321) when
-    /// there is none (J2-W3A: the Feedback section and the OSC page ask the owner, as
+    /// there is none (the Feedback section and the OSC page ask the owner, as
     /// the old `ensure_companion_target` did).
     fn ensure_companion_target(&self, who: &str) -> OscResult<Doc> {
         let targets = self.read_targets()?;

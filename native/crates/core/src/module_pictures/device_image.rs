@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MOD-PICS-LEFT (J2-W9A): the module store's device photo and Device Image writers (the photo and
+//! MOD-PICS-LEFT: the module store's device photo and Device Image writers (the photo and
 //! image setters and remover, `shown_photo_ref`, `photo_files` and what they stand on:
 //! `fit_in_box`, `background_picture_node`, `device_image_name`). A separate block of
 //! `core::module_pictures` so the Modules page and the Device Map's photo maker use one copy.

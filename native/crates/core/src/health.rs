@@ -533,14 +533,14 @@ fn input_target(
     Some((device, input_type, wide_number(&property(element, id)?)?))
 }
 
-/// How deep the reflective walk of the old program went (`_refs_in`: `depth > 6` stops).
+/// How deep the reflective walk of the old program went (`depth > 6` stops).
 const WALK_DEPTH: usize = 6;
 
 /// The stick controls an action keeps in its own data, each with how deep below the action
 /// the walk finds the object that holds it: a Macro's joystick steps (action, list,
 /// step), a Merge Axis' and Dual Axis Deadzone's two axes (action, `AxisRef`), a
 /// Condition's input states (action, conditions, condition, states, state). Script
-/// variables hold theirs in `_device_guid`, which the walk does not read; they are listed
+/// variables hold theirs in a device guid variable, which the walk does not read; they are listed
 /// apart, after the action rows (`script_rows`).
 fn own_inputs(action: &Element) -> Vec<(usize, String, InputType, u128)> {
     let mut found = Vec::new();
@@ -586,7 +586,7 @@ fn own_inputs(action: &Element) -> Vec<(usize, String, InputType, u128)> {
     found
 }
 
-/// `_refs_in` over one library action: its own controls and, through its
+/// The reference walk over one library action: its own controls and, through its
 /// children (two levels of objects each), theirs, as deep as the walk goes.
 fn walk_inputs(
     profile: &ProfileModel,

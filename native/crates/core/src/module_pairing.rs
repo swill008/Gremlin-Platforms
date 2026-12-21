@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! LIB-VIEW: the lists of the vJoy Viewer and the Device Mapping Editor's device list
-//! (`device_rows`, `_module_pair_rows`). The rules live here; what only the program
+//! (`device_rows`, the module pair rows). The rules live here; what only the program
 //! knows (the device lists, the module files, the output modules' documents, the Home cards'
 //! names, the built-in inputs' own labels) comes through [`ModulePairingPort`], on top of
 //! [`PairingPort`] for the open profile's inputs and their refs.
@@ -214,7 +214,7 @@ pub fn claim_friendly(port: &dyn ModulePairingPort, claim: &Json, kind: &str, hi
     }
 }
 
-/// What `_dest_for_vjoy` gives: the output's shown name, its id and its claim.
+/// What the vJoy destination gives: the output's shown name, its id and its claim.
 struct Dest {
     name: String,
     guid: String,

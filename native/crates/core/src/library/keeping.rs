@@ -5,7 +5,7 @@
 use super::*;
 
 impl Library {
-    /// The second half of `_keep`: writes each draft's `.gmap` into the
+    /// The second half of the keep: writes each draft's `.gmap` into the
     /// device's folder, reads it back, lists the configurations, then applies
     /// the autosave limit. Nothing is kept when one fails (S20).
     /// `mark_deleted`: the device becomes Deleted (a "stick deleted" or
@@ -25,7 +25,7 @@ impl Library {
         }
         // One History entry: the new packs, the list and any autosave pruned.
         let _action = self.fs.action(title, false);
-        // A list that can't be read is reported before any pack is written (`_load` first).
+        // A list that can't be read is reported before any pack is written (the load first).
         let unreadable = self.list_error();
         if !unreadable.is_empty() {
             return LibResult::bad(unreadable);

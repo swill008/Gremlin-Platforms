@@ -141,7 +141,7 @@ pub trait ModulePicturesOwner: ModuleStoreOwner {
         guid: &str,
         used_refs: Option<&[String]>,
     ) -> Vec<PathBuf>;
-    // ---- MOD-PICS-LEFT (J2-W9A): the device photo and Device Image writers ----
+    // ---- MOD-PICS-LEFT: the device photo and Device Image writers ----
     /// `store.folder()`: the modules folder.
     fn folder(&self) -> PathBuf;
     /// `store.edit_temp_dir(name, guid, owner)`.
@@ -383,7 +383,7 @@ fn same_bytes(left: &Path, right: &Path) -> bool {
 }
 
 /// `store.read_text(path)`: a module file's text as it is on disk; None when it is missing or
-/// not UTF-8 (damaged). J2-W9B.
+/// not UTF-8 (damaged).
 pub fn read_text(path: &Path) -> Option<String> {
     String::from_utf8(fs::read(path).ok()?).ok()
 }

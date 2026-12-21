@@ -34,8 +34,8 @@ pub struct LiveDevice {
     pub vjoy_id: i64,
 }
 
-/// The module store an import writes through (`gremlin.modules.store`). Writes record
-/// History in the app; files are plain files, so reads go straight to the disk.
+/// The module store an import writes through (device folders, damage marks and the module
+/// files). Writes record History in the app; files are plain files, so reads go straight to the disk.
 pub trait PackStore {
     /// `store.match_known_device(name, guid)`.
     fn match_known_device(&self, name: &str, guid: &str) -> Option<KnownDevice>;
@@ -64,7 +64,7 @@ pub trait PackStore {
     /// `device_class::device_kind(guid, name)`: "keyboard", "osc", "logical_device",
     /// "xbox", "vjoy" or "" for an external device.
     fn device_kind(&self, guid: &str, name: &str) -> String;
-    /// `_take_device_photo`'s test: the picture's embedded key equals
+    /// The device photo test: the picture's embedded key equals
     /// `store.background_key(doc, base)`.
     fn photo_key_matches(&self, data: &[u8], doc: &Doc, base: &Path) -> bool;
     /// `store.write_device_photo(base, data)`.
@@ -73,7 +73,7 @@ pub trait PackStore {
     fn known_devices(&self) -> Vec<KnownDevice>;
     /// `store.makes_device_photo(doc)`: input modules only.
     fn makes_device_photo(&self, doc: &Doc) -> bool;
-    /// `_stage_images`: writes the pack's pictures where the window can show them and
+    /// Writes the pack's pictures where the window can show them and
     /// returns the picture URLs by file name (the folder is dropped by the caller later).
     fn stage_images(&self, files: &Pictures) -> HashMap<String, String>;
     /// `store.id_key(name, guid)`.

@@ -5,7 +5,7 @@
 use super::*;
 
 impl Library {
-    /// `_record`: the list's record for a device, made when there is none.
+    /// The list's record for a device, made when there is none.
     /// Returns its index in `devices`.
     pub(super) fn record(&self, doc: &mut Map<String, Value>, name: &str, guid: &str) -> usize {
         let at = match_record(devices_of(doc), name, guid);
@@ -39,7 +39,7 @@ impl Library {
         at
     }
 
-    /// `_pack_record`: a Not connected device for a pack whose device isn't in
+    /// A Not connected device for a pack whose device isn't in
     /// the Library (S35), a record of its own, known by the id in the file: the sticks of
     /// two people stay apart (S70). `guid` "": the file has none, and the name decides.
     pub(super) fn pack_record(

@@ -186,7 +186,7 @@ impl DataFolders {
         self.configured_child(&format!("{name}-folder"), name)
     }
 
-    /// The Device Library's folder (`device_library.folder()`): saved setups and autosaves.
+    /// The Device Library's folder (the Library's folder): saved setups and autosaves.
     pub fn library_dir(&self) -> PathBuf {
         self.configured_child("device-library-folder", "device library")
     }

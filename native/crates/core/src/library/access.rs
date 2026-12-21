@@ -48,7 +48,7 @@ impl Library {
     }
 
     /// `with _action(title, quiet):` `f`'s changes are one History entry, named by `title`
-    /// or by the titles of its result (`_name_action`). Nested: part of the outer one.
+    /// or by the titles of its result. Nested: part of the outer one.
     pub(super) fn changing(
         &self,
         title: &str,
@@ -97,7 +97,7 @@ impl Library {
         PrimitiveDateTime::new(t.date(), t.time())
     }
 
-    /// `_iso`: now as "YYYY-MM-DDTHH:MM:SS".
+    /// Now as "YYYY-MM-DDTHH:MM:SS".
     pub fn iso(&self) -> String {
         self.local_now()
             .format(format_description!(
@@ -116,7 +116,7 @@ impl Library {
 
     // ---- reading and writing the list ----
 
-    /// `_load`: the list, an empty one when there is none; `Damaged` when it
+    /// The list, an empty one when there is none; `Damaged` when it
     /// can't be read.
     pub(super) fn load(&self) -> Result<Map<String, Value>, Fail> {
         let bytes = match self.fs.read(LIST_NAME) {
@@ -141,7 +141,7 @@ impl Library {
         Ok(base)
     }
 
-    /// `_load` as `_keep` calls it before reading any profile: "" when the list
+    /// The load as the keep calls it before reading any profile: "" when the list
     /// reads, else the answer's error.
     pub fn list_error(&self) -> String {
         let _guard = lock(&self.lock);
@@ -151,7 +151,7 @@ impl Library {
         }
     }
 
-    /// `_read`: the list, an empty one when it can't be read (logged).
+    /// The list, an empty one when it can't be read (logged).
     pub(super) fn read(&self) -> Map<String, Value> {
         self.load().unwrap_or_else(|f| {
             log::warn!("Device Library: {}", fail_text(&f));
@@ -160,7 +160,7 @@ impl Library {
     }
 
     pub(super) fn save(&self, doc: &Map<String, Value>) -> Result<(), Fail> {
-        // `_save`'s `with _action():` part of the change open now.
+        // The save's open action part of the change open now.
         let _action = self.fs.action("", false);
         let text = LibraryFile { doc: doc.clone() }.write();
         self.fs
@@ -168,7 +168,7 @@ impl Library {
             .map_err(|e| Fail::Io(e.to_string()))
     }
 
-    /// `_editing`: the list to change under the lock, written when `f`
+    /// The list to change under the lock, written when `f`
     /// answers Ok.
     pub(super) fn editing<T>(
         &self,

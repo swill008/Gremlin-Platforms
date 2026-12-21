@@ -26,7 +26,7 @@ pub trait LibraryFs: Send + Sync {
     fn display(&self, rel: &str) -> String;
 }
 
-/// The Library's folder, shared by whoever reads or moves it (`device_library.folder()`, which
+/// The Library's folder, shared by whoever reads or moves it (the Library folder, which
 /// read from the settings on every call): Move… (10 S36) switches it for them all.
 #[derive(Debug, Clone)]
 pub struct LibraryRoot(Arc<RwLock<PathBuf>>);
