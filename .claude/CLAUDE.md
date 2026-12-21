@@ -92,6 +92,24 @@ dosent happpen again".
 - `test/unit/test_file_sizes.py` fails when a program file goes over the
   limit. Pass this section on to any agent you start.
 
+## Keep ten agents busy (required, user 2026-12-21)
+
+"why is only one agent working? we can have up to 10" ... "use more agents if able" ...
+"start a 3 min timer to keep at least 10 agents working if able" ... "where is your agent
+timer? why did you not reset it?" ... "save that to the rules and workflow".
+
+- While approved work exists, keep 10 agents running (the cap). Never wait on the critical
+  path with free slots: start anything that doesn't depend on it — other files in their own
+  worktrees, pre-merges into an integration branch, read-only reviews of fresh code, docs,
+  Help, glossary, release notes, map/records, build-script and CI-mirror checks, picture
+  compare prep, test fixes with their own build folder (at most 4 heavy builds at once).
+- Arm a 3-minute SLOT-CHECK timer (a Monitor) during batch work and re-arm it in the same
+  turn it expires (every 30 min); say so.
+- On every SLOT-CHECK: count the running agents; if under 10, look hard for independent work
+  and start it with the split table, or list each piece of remaining work with the reason it
+  can't start yet. Never just note the count.
+- Pass this section on to any agent that starts its own helpers.
+
 ## Working standard (required, user 2026-10-07)
 
 Every piece of work, not only big batches:

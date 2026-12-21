@@ -63,3 +63,6 @@ one build (bash /e/RustBuild/stage2-build.sh) → open every window → full run
 - New standing rules: keep-files-split (CLAUDE.md section + test/unit/test_file_sizes.py, uncommitted in act-stage2 until the last split lands); status = full checklist form; keep 10 agents busy (3-min SLOT-CHECK Monitor).
 - CI mirror script now runs every ci.yml step incl. cargo deny, the Python check job, package manifest (E:\RustBuild\ci-mirror-stage.sh, .bak kept).
 - End: merge all → fmt + 3 clippy + tests + size guard → build (stage2-build.sh, after the last QML change) → open every window → full run → CI mirror → picture compare → installer (manifest check now in stage2-inst.sh) → ask the user to install → living documents check → push only with the user.
+
+## Standing rule added 08:18
+- Keep ten agents busy (CLAUDE.md section + memory keep-ten-agents-busy.md): a 3-minute SLOT-CHECK Monitor, re-armed at every 30-minute expiry in the same turn; each check starts agents or lists the blocked work with reasons. User asked twice for more agents and once why the timer wasn't reset.
