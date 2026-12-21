@@ -339,6 +339,7 @@ fn the_joystick_claim_check_runs_on_the_input_thread() {
 /// simulated press ran its claim check and the feed on the control API's thread at once,
 /// ahead of the driver's press still in the queue (heard 2, then 1).
 #[test]
+#[allow(clippy::disallowed_methods, reason = "a test waits in real time")]
 fn input_simulate_goes_through_the_driver_queue_in_arrival_order() {
     let w = Frozen::new("simulate-order", AVJOY);
     let heard = hear_module_feed(&w.engine);

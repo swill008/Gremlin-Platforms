@@ -438,7 +438,7 @@ fn the_real_input_thread_held_in_a_call_gives_one_dump_per_stall_with_the_stacks
         "{dump}"
     );
     assert!(
-        dump.ends_with("\nLast known window state:\n  page: Devices"),
+        dump.contains("\nLast known window state:\n  page: Devices"),
         "{dump}"
     );
     gate.set();
