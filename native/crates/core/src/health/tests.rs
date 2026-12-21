@@ -28,6 +28,8 @@ struct Fake {
     vjoy: BTreeMap<u32, VjoyFake>,
     xbox_count: u32,
     xbox_available: bool,
+    /// Xbox Setup's Xbox output switch is off.
+    xbox_output_off: bool,
     osc_targets: Vec<String>,
     osc_enabled: bool,
     osc_inputs: Vec<crate::osc_rows::OscInput>,
@@ -83,6 +85,9 @@ impl Facts for Fake {
     }
     fn xbox_available(&self) -> bool {
         self.xbox_available
+    }
+    fn xbox_output_on(&self) -> bool {
+        !self.xbox_output_off
     }
     fn osc_target_ids(&self) -> Vec<String> {
         self.osc_targets.clone()
@@ -511,6 +516,43 @@ fn the_cant_send_texts() {
         osc_cant_send(&fake, "reply", "").as_deref(),
         Some("OSC output is Off.")
     );
+}
+
+// 05, 03 S147: while Xbox output is off every Map to Xbox says "Xbox output is Off.", before
+// the count check, and counts as Binding output not found, as OSC off does. Fails on old
+// code: the switch wasn't asked, so pad 1 could be sent to and pad 3 said "off in Xbox Setup".
+#[test]
+fn a_map_to_xbox_says_xbox_output_is_off() {
+    let mut fake = Fake {
+        xbox_count: 2,
+        xbox_available: true,
+        ..Fake::default()
+    };
+    assert_eq!(xbox_cant_send(&fake, 1), None);
+    fake.xbox_output_off = true;
+    for pad in [1, 2, 3] {
+        assert_eq!(
+            xbox_cant_send(&fake, pad).as_deref(),
+            Some("Xbox output is Off."),
+            "pad {pad}"
+        );
+    }
+    // Pad 1 (no xbox-device-id).
+    let action =
+        crate::profile_xml::parse_element(r#"<action id="x" type="map-to-xbox"/>"#).unwrap();
+    let references = declared(&action, &fake, None);
+    assert_eq!(references.len(), 1);
+    assert!(references[0].missing());
+    assert_eq!(references[0].why, "Xbox output is Off.");
+    let mut sends = row(1);
+    sends.action_tag = "map-to-xbox".to_owned();
+    sends.target_keys = vec![references[0].target.clone()];
+    sends.references = references;
+    let rows = [sends];
+    let found = compute(&rows, &fake);
+    assert_eq!(checks(&rows, &found, 0), ["notFound"]);
+    assert_eq!(found[0].findings[0].why, "Xbox output is Off.");
+    assert_eq!(counts(&rows, &found)["notFound"], 1);
 }
 
 // ---- The real profile against the old program ----------------------------------------------------

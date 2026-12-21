@@ -9,7 +9,9 @@ use std::time::Duration;
 
 use super::claims::{guid_key, Claim, Kind};
 use super::files::{read_modules, Module};
-use super::names::{is_gremlin_xbox_name, vjoy_id_from_name, xbox_pad_name, xbox_pad_of};
+use super::names::{
+    is_gremlin_xbox_name, vjoy_id_from_name, xbox_output_enabled, xbox_pad_name, xbox_pad_of,
+};
 use super::notices::{Notice, NoticeSink, TraceTap};
 use crate::clock::Clock;
 use crate::event::{HatDirection, InputValue};
@@ -87,6 +89,8 @@ pub trait XboxPads: Send + Sync {
     fn user_index(&self, pad_id: u32) -> Option<u32>;
     /// Unplugs every pad.
     fn remove_all(&self);
+    /// Unplugs one pad; nothing when it isn't plugged in.
+    fn remove(&self, pad: u8);
 }
 
 /// What a vJoy write came to (the trace's words, `output._write_vjoy`).
@@ -110,6 +114,8 @@ pub(super) struct OutputState {
     /// Each pad with its own Xbox output module, and that module's name (the first one
     /// read for the pad, `output._xbox_modules`).
     xbox_pads: BTreeMap<u32, String>,
+    /// Xbox Setup's Xbox output switch is off (03 S147): nothing is sent to any pad.
+    xbox_off: bool,
     pub(super) sending: bool,
     pub(super) keep_alive_on: bool,
     pub(super) scope: Option<RunScope>,
@@ -118,7 +124,7 @@ pub(super) struct OutputState {
     pub(super) failed_at: BTreeMap<u32, Duration>,
     pub(super) vjoy_off: BTreeSet<u32>,
     pub(super) told_busy: BTreeSet<u32>,
-    blocked: HashSet<String>,
+    pub(super) blocked: HashSet<String>,
     pub(super) next_token: u64,
     pub(super) keep_alive: BTreeMap<u32, (u64, ActionTimer)>,
     last_write_at: Option<Duration>,
@@ -255,13 +261,42 @@ impl OutputModule {
                 vjoy_modules.insert(vjoy_id, module.clone());
             }
         }
+        let xbox_off = !xbox_output_enabled(&self.folder);
+        let pad_count = pad_count(&pads);
         let now = self.now();
-        let mut state = lock(&self.state);
-        state.vjoy_claims = claims;
-        state.vjoy_names = names;
-        state.vjoy_modules = vjoy_modules;
-        state.xbox_pads = pads;
-        state.claims_at = Some(now);
+        {
+            let mut state = lock(&self.state);
+            state.vjoy_claims = claims;
+            state.vjoy_names = names;
+            state.vjoy_modules = vjoy_modules;
+            state.xbox_pads = pads;
+            state.xbox_off = xbox_off;
+            state.claims_at = Some(now);
+        }
+        self.unplug_pads_not_on(xbox_off, pad_count);
+    }
+
+    /// Unplugs at once, also during a Run, every pad no longer sent to: all of them while
+    /// Xbox output is off (03 S147), else those above the number of pads (S142). Unplugging
+    /// counts as a write (12 S42), as at Stop.
+    fn unplug_pads_not_on(&self, xbox_off: bool, pad_count: u32) {
+        let gone: Vec<u32> = self
+            .xbox
+            .plugged()
+            .into_iter()
+            .filter(|&pad| xbox_off || pad > pad_count)
+            .collect();
+        if gone.is_empty() {
+            return;
+        }
+        if xbox_off {
+            self.xbox.remove_all();
+        } else {
+            for pad in gone.iter().filter_map(|&pad| u8::try_from(pad).ok()) {
+                self.xbox.remove(pad);
+            }
+        }
+        self.note_write(&mut lock(&self.state));
     }
 
     fn refresh_if_old(&self) {
@@ -341,13 +376,15 @@ impl OutputModule {
     /// pad 1 is always on (`output.xbox_pads_on`, D-XBOX-PADS).
     pub fn xbox_pads_on(&self) -> Vec<u32> {
         self.refresh_if_old();
-        let count = lock(&self.state)
-            .xbox_pads
-            .keys()
-            .max()
-            .copied()
-            .unwrap_or(1);
-        (1..=count.max(1)).collect()
+        let count = pad_count(&lock(&self.state).xbox_pads);
+        (1..=count).collect()
+    }
+
+    /// Xbox Setup's Xbox output switch is on (03 S147): the program sends to the pads that
+    /// are on. Read with the pad modules.
+    pub fn xbox_output_on(&self) -> bool {
+        self.refresh_if_old();
+        !lock(&self.state).xbox_off
     }
 
     /// A pad as the Map to Xbox editor names it: its Xbox output module's name, else its
@@ -498,6 +535,12 @@ impl OutputModule {
             self.notify_cant_send();
         }
     }
+}
+
+/// How many Xbox pads are on: the highest pad with its own Xbox output module; pad 1 is
+/// always on (D-XBOX-PADS).
+fn pad_count(pads: &BTreeMap<u32, String>) -> u32 {
+    pads.keys().max().copied().unwrap_or(1).max(1)
 }
 
 /// Output claims are re-read at most this often (`output._CLAIM_TTL`).
