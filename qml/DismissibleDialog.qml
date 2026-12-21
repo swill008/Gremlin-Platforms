@@ -303,7 +303,10 @@ Popup {
         spacing: Style.dp(12)
 
         Label {
+            objectName: "dismissibleTitle"
             text: _root.titleText
+            // Callers pass file names and other outside text: never read it as formatting.
+            textFormat: Text.PlainText
             font.bold: true
             font.pixelSize: Style.dp(16)
             wrapMode: Text.WordWrap
@@ -312,7 +315,9 @@ Popup {
         }
 
         Label {
+            objectName: "dismissibleMessage"
             text: _root.messageText
+            textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             Layout.preferredWidth: Style.dp(420)
             Layout.fillWidth: true
