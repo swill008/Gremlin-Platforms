@@ -10,8 +10,8 @@
 //!   The root element of a component's own file is its definition, not a use, and is skipped.
 //! * `every_operable_control_kind_has_an_action_or_a_reason` (to-do 216): the same for fields,
 //!   combo boxes, spin boxes, sliders (and the program's wrappers of them), delegates, abstract
-//!   buttons, the `?` mark (`HelpMark`) and a dialog's `standardButtons`; the gaps open tonight
-//!   are the counted `WIDE_ALLOWED` list (TEMP, TMP-997). List them: `... print_wide_gaps --
+//!   buttons, the `?` mark (`HelpMark`) and a dialog's `standardButtons`; a value box is covered by its
+//!   `objectName`. List the gaps: `... print_wide_gaps --
 //!   --ignored --nocapture`.
 //! * `every_literal_action_id_follows_the_pattern`: `<window>.<verb>[.<object>]`, lower
 //!   camelCase parts.
@@ -1119,13 +1119,9 @@ fn every_acting_control_has_an_action_or_a_reason() {
     );
 }
 
-/// TEMP (TMP-997): removed at to-do 216 landing. The widened coverage (13 S127, to-do 216): a text
-/// box, combo box, spin box, slider, list-row delegate (a click handler or an `ItemDelegate`),
-/// or `HelpMark` that sets neither `actionId` nor `noAction` is a gap too. The tonight's list is
-/// counted here per file and type (`path|Type|count`), so the test passes now and a NEW gap, or a
-/// file not on the list, fails; every closed gap lowers a count (the test prints what can drop).
-const WIDE_ALLOWED: &[&str] = &[];
-
+/// The widened coverage (13 S127, S129, to-do 216): a text box, combo box, spin box, slider,
+/// list-row delegate (a click handler or an `ItemDelegate`), or `HelpMark` that sets neither
+/// `actionId` nor `noAction` is a gap too (a value box is covered by its own `objectName`).
 fn wide_gaps() -> (std::collections::BTreeMap<String, Vec<String>>, usize) {
     let mut by_key: std::collections::BTreeMap<String, Vec<String>> = Default::default();
     let mut total = 0;
@@ -1144,43 +1140,19 @@ fn wide_gaps() -> (std::collections::BTreeMap<String, Vec<String>>, usize) {
 
 #[test]
 fn every_operable_control_kind_has_an_action_or_a_reason() {
-    let allowed: HashMap<&str, usize> = WIDE_ALLOWED
-        .iter()
-        .filter_map(|e| {
-            let (key, n) = e.rsplit_once('|')?;
-            Some((key, n.parse().ok()?))
-        })
-        .collect();
     let (gaps, _) = wide_gaps();
-    let mut bad = Vec::new();
-    let mut lower = Vec::new();
-    for (key, rows) in &gaps {
-        let ok = allowed.get(key.as_str()).copied().unwrap_or(0);
-        if rows.len() > ok {
-            bad.extend(rows.iter().cloned());
-        } else if rows.len() < ok {
-            lower.push(format!("{key}|{} (was {ok})", rows.len()));
-        }
-    }
-    for (key, ok) in &allowed {
-        if !gaps.contains_key(*key) {
-            lower.push(format!("{key} (was {ok}, now none)"));
-        }
-    }
-    if !lower.is_empty() {
-        println!("gaps closed, lower WIDE_ALLOWED:\n{}", lower.join("\n"));
-    }
+    let bad: Vec<String> = gaps.values().flatten().cloned().collect();
     assert!(
         bad.is_empty(),
         "{} operable control(s) (field, combo box, spin box, slider, delegate click, HelpMark) \
-         have no `actionId`, no `noAction: \"<reason>\"` and (value boxes) no `objectName` beyond the TEMP list (13 S127, to-do \
+         have no `actionId`, no `noAction: \"<reason>\"` and (value boxes) no `objectName` (13 S127, S129, to-do \
          216):\n{}",
         bad.len(),
         bad.join("\n")
     );
 }
 
-/// Prints every uncovered control of the widened coverage and the `WIDE_ALLOWED` lines for it.
+/// Prints every uncovered control of the widened coverage.
 #[test]
 #[ignore = "prints the widened gap list"]
 fn print_wide_gaps() {
@@ -1190,10 +1162,7 @@ fn print_wide_gaps() {
             println!("{r}");
         }
     }
-    println!("---- {total} uncovered; WIDE_ALLOWED lines:");
-    for (key, rows) in &gaps {
-        println!("    \"{key}|{}\",", rows.len());
-    }
+    println!("---- {total} uncovered");
 }
 
 /// Fails on the old code: a right-click menu row built in code named no action, so the

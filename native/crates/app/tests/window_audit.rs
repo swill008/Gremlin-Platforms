@@ -256,43 +256,6 @@ fn check_window_read(read: &Value) -> Vec<String> {
     out
 }
 
-/// TEMP (TMP-997): removed at to-do 216 landing. Rows of `window.read` that a user operates but
-/// that name no action yet (to-do 216): `(window title, kind, objectName, how many)`. The
-/// widened check (text boxes are `field` rows now, not only buttons and checks) passes while a
-/// window has no more such rows than listed here (an unnamed row is `""`; a spin box's text is
-/// its value, so rows are counted by name, never by text); one more fails, so a NEW gap is
-/// caught, and each closed gap lets its count drop (a count above the rows found is printed as
-/// "can be lowered").
-const ACTION_GAPS: &[(&str, &str, &str, usize)] = &[
-    ("Auto Mapping Tool", "field", "", 1),
-    ("Calibration", "field", "", 1),
-    ("Drivers", "field", "", 3),
-    ("Export / Import Device", "field", "", 1),
-    ("History", "field", "", 1),
-    ("Manage Modes", "field", "", 1),
-    ("Options", "field", "", 1),
-    ("Untitled", "field", "", 4),
-];
-
-/// TEMP (TMP-997): removed at to-do 216 landing. Field names a window may still repeat:
-/// `(window title, objectName, how many rows)`.
-const DUP_NAMES: &[(&str, &str, usize)] = &[("Untitled", "searchField", 2)];
-
-fn allowed_dup_names(window: &str, name: &str) -> usize {
-    DUP_NAMES
-        .iter()
-        .find(|g| g.0 == window && g.1 == name)
-        .map_or(1, |g| g.2)
-}
-
-/// How many rows of this window, kind and objectName `ACTION_GAPS` allows.
-fn allowed_gaps(window: &str, kind: &str, name: &str) -> usize {
-    ACTION_GAPS
-        .iter()
-        .find(|g| g.0 == window && g.1 == kind && g.2 == name)
-        .map_or(0, |g| g.3)
-}
-
 /// The kinds of `window.read` row that a user operates: buttons, checks and (to-do 216) fields.
 /// A combo box, a tab-less list row (a mouse area with no objectName), a `?` mark and a stock
 /// dialog button are not rows of their own in `window.read`; the source guard
@@ -304,7 +267,7 @@ fn operable(kind: Option<&str>) -> bool {
 /// The live half of the action guard (13 S127): what is wrong between one `window.read` answer
 /// (with details) and the same window's `action.list` answer, for the window titled `window`. A
 /// row of kind button, check or field must give an `action` that is in the list, or `exempt:
-/// true` (its `noAction`), or be on the `ACTION_GAPS` list; the listed ids are unique. Hidden
+/// true` (its `noAction`), a field with a unique objectName is covered (13 S129); the listed ids are unique. Hidden
 /// rows are not checked (as in `check_window_read`).
 fn check_action_rows(read: &Value, list: &Value, window: &str) -> Vec<String> {
     let mut out = Vec::new();
@@ -388,31 +351,21 @@ fn check_action_rows(read: &Value, list: &Value, window: &str) -> Vec<String> {
         }
     }
     for (name, n) in field_names {
-        let allowed = allowed_dup_names(window, &name);
-        if n > 1 && n > allowed {
+        if n > 1 {
             out.push(format!(
                 "{n} field rows in '{window}' are named '{name}': a value box's objectName must be \
-                 unique in its window (13 S129) [dup: (\"{window}\", \"{name}\", {n})]"
+                 unique in its window (13 S129)"
             ));
         }
     }
     for ((kind, name), labels) in gaps {
-        let allowed = allowed_gaps(window, &kind, &name);
-        if labels.len() > allowed {
-            out.push(format!(
-                "{} {kind} row(s) named '{name}' have no `action` and are not `exempt` (set \
-                 actionId, or noAction with a reason); {allowed} allowed by ACTION_GAPS \
-                 [gap: (\"{window}\", \"{kind}\", \"{name}\", {})]: {}",
-                labels.len(),
-                labels.len(),
-                labels.join("; ")
-            ));
-        } else if labels.len() < allowed {
-            eprintln!(
-                "ACTION_GAPS can be lowered: ({window}, {kind}, {name}) allows {allowed}, {} found",
-                labels.len()
-            );
-        }
+        out.push(format!(
+            "{} {kind} row(s) named '{name}' have no `action` and are not `exempt` (set \
+             actionId, or noAction with a reason; a field or drop-down: an objectName unique \
+             in its window, 13 S129): {}",
+            labels.len(),
+            labels.join("; ")
+        ));
     }
     out
 }
@@ -1329,8 +1282,8 @@ fn a_window_read_is_checked_against_its_action_list() {
 }
 
 /// To-do 216: a text box is a `field` row and needs an action (or `exempt`) like a button; a
-/// read-only field is a `text` row and is not checked; the gap message names the row so it can
-/// be put on `ACTION_GAPS`. Fails on the old code (fields were not checked).
+/// read-only field is a `text` row and is not checked; the gap message names the row.
+/// Fails on the old code (fields were not checked).
 #[test]
 fn a_field_row_needs_an_action_too() {
     let list = json!({"actions": [{"id": "w.name"}]});
@@ -1345,7 +1298,7 @@ fn a_field_row_needs_an_action_too() {
     let problems = check_action_rows(&bad, &list, "W");
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(
-        problems[0].contains("\"W\", \"field\", \"\", 1"),
+        problems[0].contains("field row(s) named ''"),
         "{problems:?}"
     );
     // 13 S129: a named field is covered with no action; a name shared in one window fails

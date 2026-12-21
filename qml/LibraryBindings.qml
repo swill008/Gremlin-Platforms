@@ -96,6 +96,7 @@ ColumnLayout {
         SearchBox {
             id: _find
             objectName: "libraryBindingsFind"
+            fieldName: "libraryBindingsFindField"
             Layout.fillWidth: true
             Layout.columnSpan: _view.narrow ? 2 : 1
             Layout.alignment: Qt.AlignTop

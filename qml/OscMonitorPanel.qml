@@ -254,6 +254,7 @@ Rectangle {
             SearchBox {
                 id: _filter
                 objectName: "oscMonitorFilter"
+                fieldName: "oscMonitorFilterField"
                 visible: !_root.folded
                 Layout.fillWidth: true
                 tagWindow: "oscMonitor"

@@ -268,6 +268,7 @@ ColumnLayout {
         SearchBox {
             id: _find
             objectName: "traceFind"
+            fieldName: "traceFindField"
             Layout.fillWidth: true
             Layout.minimumWidth: _root.findRoom
             Layout.leftMargin: Style.dp(8)

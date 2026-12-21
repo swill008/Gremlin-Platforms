@@ -56,6 +56,9 @@ T.ComboBox {
     }
 
     contentItem: T.TextField {
+        // The box's text: named from the combo box (empty stays empty), so it is a named
+        // value box in its window (13 S129).
+        objectName: control.objectName.length > 0 ? control.objectName + "Field" : ""
         implicitHeight: contentHeight + topPadding + bottomPadding
 
         leftPadding: control.mirrored ? Style.dp(1) : Style.dp(12)

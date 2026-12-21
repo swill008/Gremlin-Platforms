@@ -76,7 +76,7 @@ Shared pieces (S134-S136, S140-S143; used by many windows, owned here)
 - `theme/GremlinStyle/ToolTip.qml`, `theme/Gremlin/Base/WrappingTooltip.qml`, `Style.tooltipDelayMs` / `tooltipMaxWidth`: the one tooltip (S136).
 - `qml/DangerButton.qml` (37): the red button for a destructive action (S140).
 - `qml/ConfirmDialog.qml` (125), `qml/confirm.js` (83, `Confirm.ask`): the one question before a delete, remove or clear (S140): title, text, last line, red named button, Enter and Esc cancel; from 2026-12-13 an optional `cancelText` names the cancel button (default "Cancel"; the Sensitivity window's "Keep editing", D-SENS-CLEANUP 3a).
-- `qml/SearchBox.qml` (118): the shared search box (S141).
+- `qml/SearchBox.qml` (118): the shared search box (S141). Its text field is `searchField`, or the box's `fieldName` where a window has more than one box (13 S129).
 - `qml/MessageLine.qml` (89): the shared message line with an Undo link (S142).
 - `qml/SectionHeading.qml` (36), `qml/EmptyState.qml` (48), `qml/UndoBar.qml` (78), `qml/FilePicker.qml` (128): section heading, empty-list message, Undo / Redo bar ("Last change" / "Undone", Undo / Redo tips), file and folder chooser that remembers the last folder per kind (S143). Kinds in use: profile, script, picture, module-file, device-pack, log, diagnostics, other. A save picker with nothing remembered suggests a bare name in Documents. [note 2026-12-15, gripe batch 1, from agent E1: `FilePicker.qml` gets `localPath`] (built 2026-12-15, gripe batch 1)
 

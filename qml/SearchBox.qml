@@ -30,6 +30,10 @@ Item {
     // no tags it is the typed text. Follow this one, not text.
     readonly property alias query: _state.query
     property string placeholder: "Search…"
+    // The typed-text field's objectName is "searchField" unless the window has more
+    // than one box, then each gives its own (a value box's name is unique in its
+    // window, 13 S129).
+    property string fieldName: "searchField"
     // -1: no line; 0 or more: "N found" / "Nothing matches" while searching.
     property int count: -1
     // Replaces the line's words when set (shown while searching).
@@ -200,7 +204,7 @@ Item {
 
             JGTextField {
                 id: _field
-                objectName: "searchField"
+                objectName: _box.fieldName
                 Layout.fillWidth: true
                 Layout.preferredHeight: _box.boxHeight
                 placeholderText: _state.tags.length ? "" : _box.placeholder
