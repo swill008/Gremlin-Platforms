@@ -237,7 +237,7 @@ fn a_chains_selectors_count_its_sequences_not_their_numbers() {
 fn a_move_that_would_put_an_action_inside_itself_is_refused() {
     // Root: [Tempo X, Chain C(0: [X])]; X is used twice. Moving C into X's "short" passes
     // The old program's check (X at node 1 is not inside C there) but puts C inside itself through
-    // X (the old program made the loop; its tree build never ended).
+    // X (the old check allowed it, and the tree build then never ended).
     let xml = r#"<?xml version="1.0" ?>
 <profile version="16">
     <inputs>

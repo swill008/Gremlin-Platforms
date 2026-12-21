@@ -48,7 +48,7 @@ pub(super) fn uuid_spans(text: &str) -> Vec<(usize, &str)> {
     out
 }
 
-/// `_swap_ids`: the blocks with each moved action id replaced.
+/// The blocks with each moved action id replaced.
 pub(super) fn swap_ids(blocks: &[String], moves: &[(String, String)]) -> Vec<String> {
     if moves.is_empty() {
         return blocks.to_vec();
@@ -155,7 +155,7 @@ pub(super) fn named_refs(doc: &Doc) -> BTreeSet<String> {
     refs
 }
 
-/// `_gmap_ref`: a device folder's `pictures/x` as the import's `x`.
+/// A device folder's `pictures/x` as the import's `x`.
 pub(super) fn gmap_ref(r: &str) -> String {
     let plain = r.replace('\\', "/");
     match plain.strip_prefix("pictures/") {

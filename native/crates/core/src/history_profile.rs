@@ -34,7 +34,7 @@ pub const SECTIONS: [(&str, &str); 3] = [
     ("scripts", "the scripts"),
 ];
 
-/// An input type in a title (`_WORDS`); any other is capitalized.
+/// An input type in a title; any other is capitalized.
 const WORDS: [(&str, &str); 4] = [
     ("button", "Button"),
     ("axis", "Axis"),
@@ -42,7 +42,7 @@ const WORDS: [(&str, &str); 4] = [
     ("key", "Key"),
 ];
 
-/// How deep an action may name another before it is left as its id (`_resolved`).
+/// How deep an action may name another before it is left as its id.
 const DEEPEST: usize = 50;
 
 /// One change a save made (`changes()` item): kind "input" or "section".

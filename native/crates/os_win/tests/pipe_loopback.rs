@@ -253,7 +253,7 @@ fn accept_stop_timeout_and_close() {
     assert!(rx.recv_timeout(Duration::from_millis(200)).is_err());
     l.close();
     assert!(rx.recv_timeout(WAIT).unwrap().unwrap().is_none());
-    // An accept that starts after the close fails at once, as in the old program.
+    // An accept that starts after the close fails at once.
     let e = l.accept(&go, None, None).unwrap_err();
     assert_eq!(e.code, PipeErrorCode::Closed);
 }

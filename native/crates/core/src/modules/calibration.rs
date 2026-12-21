@@ -107,7 +107,7 @@ pub fn default_calibration(raw: i64) -> f64 {
 /// (`Configuration.get_calibration`); the module file wins over it.
 pub type CalibrationFallback = Arc<dyn Fn(&str, u32) -> Option<Curve> + Send + Sync>;
 
-/// The curves of the connected sticks, by device (`event_handler._calibrations`).
+/// The curves of the connected sticks, by device (the old calibration table).
 #[derive(Clone, Default)]
 pub struct Calibrations {
     pub(super) curves: HashMap<String, BTreeMap<u32, Curve>>,
@@ -200,7 +200,7 @@ impl Calibrations {
         }
     }
 
-    /// A raw axis value of the device as -1..1 (`_apply_calibration`).
+    /// A raw axis value of the device as -1..1.
     pub fn apply(&self, device_guid: &str, axis: u32, raw: i64) -> f64 {
         self.curve(device_guid, axis).apply(raw)
     }

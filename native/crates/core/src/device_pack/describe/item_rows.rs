@@ -4,7 +4,7 @@
 
 use super::super::*;
 
-/// `_clip`: at most 40 lines, then "And N more.".
+/// At most 40 lines, then "And N more.".
 pub(super) fn clip(lines: &[String]) -> String {
     const LIMIT: usize = 40;
     if lines.len() <= LIMIT {
@@ -16,7 +16,7 @@ pub(super) fn clip(lines: &[String]) -> String {
     shown.join("\n")
 }
 
-/// `_item`.
+/// One row of the import window: id, title, body, ticked state and kind.
 pub(super) fn item(id: &str, title: &str, body: &str, checked: bool, kind: &str) -> Doc {
     let mut row = Doc::new();
     row.insert("id".into(), id.into());
@@ -28,7 +28,7 @@ pub(super) fn item(id: &str, title: &str, body: &str, checked: bool, kind: &str)
     row
 }
 
-/// A picture row of a pack document (`_zip_pictures`'s dicts).
+/// A picture row of a pack document (the pack's picture dicts).
 #[derive(Debug, Clone)]
 pub(super) struct PictureRow {
     arc: String,
@@ -36,7 +36,7 @@ pub(super) struct PictureRow {
     pub(super) item: Doc,
 }
 
-/// `_picture_item`.
+/// The row of one picture: ticked, with its address and whether the map uses it.
 fn picture_item(arc: &str, title: &str, url: &str, on_map: bool) -> Doc {
     let mut row = item(&format!("pic:{arc}"), title, title, true, "image");
     row.insert("url".into(), url.into());
@@ -44,7 +44,7 @@ fn picture_item(arc: &str, title: &str, url: &str, on_map: bool) -> Doc {
     row
 }
 
-/// `_zip_pictures`: map pictures the Map row needs (08 S113), the bottom background
+/// Map pictures the Map row needs (08 S113), the bottom background
 /// picture too (it goes with the background, 08 S75).
 pub(super) fn zip_pictures(doc: &Doc, urls: &HashMap<String, String>) -> Vec<PictureRow> {
     let mut pictures: Vec<PictureRow> = Vec::new();
@@ -83,7 +83,7 @@ pub(super) fn zip_pictures(doc: &Doc, urls: &HashMap<String, String>) -> Vec<Pic
     pictures
 }
 
-/// `_image_item`: the "Device image" row (08 S75, 03 S52).
+/// The "Device image" row (08 S75, 03 S52).
 pub(super) fn image_item(
     prefix: &str,
     doc: &Doc,

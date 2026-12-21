@@ -59,7 +59,7 @@ impl ModuleStoreOwner for FakeStore {
         }
         if *self.fail.lock().unwrap() {
             return Err(crate::error::GremlinError::Gremlin(
-                // UNLOGGED: a fake store failing as the old program's OSError does.
+                // UNLOGGED: a fake store failing with an OS error.
                 crate::error::ErrorText::unlogged("write failed"),
             ));
         }
@@ -399,7 +399,7 @@ fn a_failed_write_gives_the_store_s_python_text_and_nothing_after_it() {
         context: python.to_owned(),
         source: std::io::Error::from(std::io::ErrorKind::PermissionDenied),
     };
-    // `Display` adds the OS's words (`context: source`); the old program printed only its own text.
+    // `Display` adds the OS's words (`context: source`); the recorded text is only the store's own words.
     assert_ne!(io.to_string(), python);
     assert_eq!(store_failure_text(&io), python);
     assert_eq!(

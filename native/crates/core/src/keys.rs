@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The keyboard key tables and lookups (`Key`, `key_from_code`,
-//! `key_from_name`, `modifier_keys`, and the `gremlin.keyboard` functions of the script API).
+//! `key_from_name`, `modifier_keys`, and the keyboard functions of the script API).
 //!
 //! The three layout-dependent Windows calls (`MapVirtualKeyExW`, `ToUnicodeEx`,
 //! `VkKeyScanExW`, all on the current keyboard layout) sit behind [`KeyLayout`]; core has no

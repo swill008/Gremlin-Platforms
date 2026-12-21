@@ -7,7 +7,7 @@
 //! - Input modules: [`InputGate`], the claim
 //!   check the input thread makes before the wiring (06 S100); [`Calibrations`], the
 //!   curve applied to a raw axis on the way in (calibration,
-//!   `event_handler._apply_calibration`, `util.with_center_calibration`).
+//!   the old calibration apply and the center-calibration helper).
 //!   [`InputModules`] holds both for the input thread.
 //! - The output module: [`OutputModule`] between the actions
 //!   ([`VJoyWriter`], [`XboxWriter`]) and the drivers ([`VJoyDevices`], [`XboxPads`]): vJoy

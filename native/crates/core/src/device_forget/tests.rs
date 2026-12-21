@@ -30,7 +30,7 @@ impl FakePort {
 
     fn check(&self, call: &'static str) -> Result<()> {
         if self.fail_at == Some(call) {
-            // UNLOGGED: a fake hook raising whatever exception the old program's hook raised.
+            // UNLOGGED: a fake hook raising an exception.
             return Err(GremlinError::Gremlin(crate::error::ErrorText::unlogged(
                 format!("{call} raised"),
             )));

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The module rows and how they are placed in sections: `_module_items`, `_place_pictures`, `_split_sections`.
+//! The module rows and how they are placed in sections: the module items, the picture placing
+//! and the split.
 
 use super::super::*;
 use super::control_text::{
@@ -10,7 +11,7 @@ use super::control_text::{
 use super::item_rows::{clip, image_item, item, PictureRow};
 use super::wire_text::{groups_lines, logical_lines, osc_lines};
 
-/// `_module_items`.
+/// The rows of one module file, each id starting with `prefix`.
 fn module_items(
     prefix: &str,
     doc: &Doc,
@@ -102,7 +103,7 @@ fn module_items(
     items
 }
 
-/// `_place_pictures`.
+/// The module rows with the map picture rows put after the layout row, or at the end.
 fn place_pictures(
     doc: &Doc,
     pictures: &[PictureRow],
@@ -131,7 +132,7 @@ fn place_pictures(
     placed
 }
 
-/// `_split_sections`: the module rows, the Device Mapping Editor rows and the Map
+/// The module rows, the Device Mapping Editor rows and the Map
 /// settings rows.
 pub(super) fn split_sections(
     doc: &Doc,

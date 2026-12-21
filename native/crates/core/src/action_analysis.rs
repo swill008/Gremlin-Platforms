@@ -95,7 +95,7 @@ fn tags_of(model: &ProfileModel, path: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// `_map_to_mouse_analysis` / `_vjoy_analysis`: the first `tag` of a path with a Response
+/// The first `tag` of a path with a Response
 /// Curve or Dual Axis Deadzone from it on.
 fn after_warning(paths: &[Vec<String>], tag: &str, message: &str) -> Vec<Feedback> {
     let mut out = Vec::new();
@@ -116,7 +116,6 @@ fn after_warning(paths: &[Vec<String>], tag: &str, message: &str) -> Vec<Feedbac
     out
 }
 
-/// `_dual_axis_response_curve_analysis`.
 fn dual_axis_response_curve(paths: &[Vec<String>]) -> Vec<Feedback> {
     paths
         .iter()

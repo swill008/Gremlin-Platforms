@@ -238,7 +238,7 @@ fn unordered_children<'a>(profile: &'a Profile, action: &'a Element) -> Vec<&'a 
         .collect()
 }
 
-/// `_action_text`: (name, "name: destination") as the Bindings list shows an action.
+/// (name, "name: destination") as the Bindings list shows an action.
 fn action_text(facts: &dyn UsageFacts, action: &Element) -> (String, String) {
     let (label, dest) = actions::summarize(facts, action);
     let text = if !dest.is_empty() && dest != label {
@@ -291,7 +291,7 @@ pub(crate) fn leaf_actions<'a>(
     }
 }
 
-/// `_binding_text`: the leaves of a binding's root, "; "-joined ("No actions" for none).
+/// The leaves of a binding's root, "; "-joined ("No actions" for none).
 fn binding_text(facts: &dyn UsageFacts, profile: &Profile, root: &Element) -> String {
     let mut leaves = Vec::new();
     collect_leaves(facts, profile, root, &mut leaves);
@@ -339,7 +339,7 @@ fn walk_from<'a>(
     }
 }
 
-/// `_walk` with the names of the actions above each one.
+/// The walk with the names of the actions above each one.
 fn walk_named<'a>(
     facts: &dyn UsageFacts,
     profile: &'a Profile,
@@ -361,7 +361,7 @@ fn walk_named<'a>(
     }
 }
 
-/// `_descendants`: each mode's child modes, in the profile's order.
+/// Each mode's child modes, in the profile's order.
 fn descendants(profile: &Profile) -> HashMap<&str, Vec<&str>> {
     let mut found: HashMap<&str, Vec<&str>> = HashMap::new();
     for mode in &profile.modes {
@@ -372,7 +372,7 @@ fn descendants(profile: &Profile) -> HashMap<&str, Vec<&str>> {
     found
 }
 
-/// `_inheriting`: the modes that run this mode's binding of an input: child modes
+/// The modes that run this mode's binding of an input: child modes
 /// without their own binding for it, and theirs.
 fn inheriting<'a>(
     mode: &str,
@@ -657,7 +657,7 @@ pub fn references_of(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
     actions::references(facts, action, None)
 }
 
-/// `_declared`: what one action declares it uses, an empty text filled with the
+/// What one action declares it uses, an empty text filled with the
 /// action's Bindings text. `held`: the profile holding the action (see [`references_of`]).
 pub fn declared(
     facts: &dyn UsageFacts,
@@ -677,7 +677,7 @@ pub fn declared(
         .collect()
 }
 
-/// `_matches`.
+/// Whether a usage target is what the query asks for.
 fn matches(query: &Query, target: &Target) -> bool {
     match query.kind.as_str() {
         "mode" => return matches!(target, Target::Mode(name) if *name == query.mode),
@@ -761,7 +761,7 @@ type OrderKey = (
     Vec<String>,
 );
 
-/// `_order`.
+/// The sort key of a usage: role, device name, mode, input, binding, path.
 fn order(usage: &Usage) -> OrderKey {
     (
         ROLES

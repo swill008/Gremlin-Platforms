@@ -79,7 +79,8 @@ pub trait SwapStore {
     fn controls(&self, guid: &str) -> Option<Controls>;
     /// `device_class::can(Can::Swap, ..)` (a device id, normalised).
     fn can_swap(&self, uid: &str) -> bool;
-    /// `_refused_word`: "the Keyboard", "the Logical Device", "OSC", "vJoy"...
+    /// How the refused device is named in the reason: "the Keyboard", "the Logical Device",
+    /// "OSC", "vJoy"...
     fn refused_word(&self, uid: &str) -> String;
     /// `store.module_file(name, guid)` as text, to tell two sticks with one file apart.
     fn module_path(&self, name: &str, guid: &str) -> String;
@@ -165,7 +166,7 @@ fn list_controls(items: &[(String, i64)], doc: &Map<String, Value>) -> String {
         .join(", ")
 }
 
-/// `_bound_controls`: the buttons, axes and hats of a device that have bindings.
+/// The buttons, axes and hats of a device that have bindings.
 fn bound_controls(profile: &ProfileModel, ident: &str) -> BTreeMap<String, Vec<i64>> {
     let mut found: BTreeMap<String, Vec<i64>> = KINDS
         .iter()
@@ -190,7 +191,7 @@ fn bound_controls(profile: &ProfileModel, ident: &str) -> BTreeMap<String, Vec<i
     found
 }
 
-/// `_claimed`: what a module file claims, and the axes it calibrates.
+/// What a module file claims, and the axes it calibrates.
 fn claimed(doc: &Map<String, Value>) -> BTreeMap<String, Vec<i64>> {
     let claim = doc.get("claim").and_then(Value::as_object);
     let mut out = BTreeMap::new();
@@ -226,7 +227,7 @@ fn shared_of(shared: &Controls, kind: &str) -> Vec<i64> {
     v
 }
 
-/// `_exchange_setup`: checked controls and friendly names, for the controls both
+/// Checked controls and friendly names, for the controls both
 /// sticks have.
 fn exchange_setup(a: &mut Map<String, Value>, b: &mut Map<String, Value>, shared: &Controls) {
     let mut claim_a = obj_of(a, "claim");
@@ -277,7 +278,7 @@ fn exchange_setup(a: &mut Map<String, Value>, b: &mut Map<String, Value>, shared
     b.insert("claim".to_owned(), Value::Object(claim_b));
 }
 
-/// `_exchange_calibration`.
+/// Swaps the calibration of the shared axes between the two module files.
 fn exchange_calibration(a: &mut Map<String, Value>, b: &mut Map<String, Value>, shared: &Controls) {
     let mut cal_a = a
         .get("calibration")
@@ -304,7 +305,7 @@ fn exchange_calibration(a: &mut Map<String, Value>, b: &mut Map<String, Value>, 
     b.insert("calibration".to_owned(), Value::Object(cal_b));
 }
 
-/// `_exchange_keys`.
+/// Swaps the values of the named top-level keys between the two module files.
 fn exchange_keys(a: &mut Map<String, Value>, b: &mut Map<String, Value>, keys: &[&str]) {
     for key in keys {
         let va = a.shift_remove(*key);
@@ -374,7 +375,7 @@ fn named_refs(doc: &Map<String, Value>) -> Vec<String> {
     refs
 }
 
-/// `_rewrite_refs`: every picture reference (an "image" or "src", nested) in `moved`
+/// Every picture reference (an "image" or "src", nested) in `moved`
 /// names its new place.
 fn rewrite_refs(value: &mut Value, moved: &BTreeMap<String, String>) {
     match value {
@@ -399,7 +400,7 @@ impl Swapper<'_> {
         self.store.controls(guid)
     }
 
-    /// `_own`: the stick by its own name, which finds its module file.
+    /// The stick by its own name, which finds its module file.
     fn own(&self, stick: &Stick) -> Stick {
         let own = self.lib.own_name(&stick.0, &stick.1);
         (
@@ -408,12 +409,12 @@ impl Swapper<'_> {
         )
     }
 
-    /// `_shown`: the stick by the name the user sees.
+    /// The stick by the name the user sees.
     fn shown(&self, stick: &Stick) -> Stick {
         (self.lib.shown(&stick.0, &stick.1), stick.1.clone())
     }
 
-    /// `_refusal`: why these two can't be swapped (S26, S29); "" when they can.
+    /// Why these two can't be swapped (S26, S29); "" when they can.
     fn refusal(&self, first: &Stick, second: &Stick) -> String {
         for (name, guid) in [first, second] {
             let Some(ident) = uid(guid) else {
@@ -446,7 +447,7 @@ impl Swapper<'_> {
             .unwrap_or_default()
     }
 
-    /// `_reference_warnings` (S27, D-10-SWAP-REFS).
+    /// The reference warnings (S27, D-10-SWAP-REFS).
     fn reference_warnings(
         &self,
         profile: &ProfileModel,
@@ -573,7 +574,7 @@ impl Swapper<'_> {
         out
     }
 
-    /// `_move_pictures`: the pictures in `from` that `doc`'s device map names are copied
+    /// The pictures in `from` that `doc`'s device map names are copied
     /// into `to`'s own pictures (S61: never shared) and `doc` names them there. `added`
     /// gets each file this put in `to`'s folder.
     fn move_pictures(
@@ -629,7 +630,7 @@ impl Swapper<'_> {
         Ok(())
     }
 
-    /// `_swapped_docs`: both module files after the exchange (the pictures already copied
+    /// Both module files after the exchange (the pictures already copied
     /// into each stick's own folder, listed in `added`); a reason when it can't be done.
     #[allow(clippy::type_complexity)]
     fn swapped_docs(
@@ -701,7 +702,7 @@ impl Swapper<'_> {
         Ok((doc_a, doc_b))
     }
 
-    /// `_write_module_parts`: both module files (each stick's pictures copied into its own
+    /// Both module files (each stick's pictures copied into its own
     /// folder first); "" when done, else why not. `before` gets what each file held.
     fn write_module_parts(
         &self,
@@ -885,7 +886,7 @@ impl Swapper<'_> {
         // changed.
         let listed = |c: &Controls| -> Value {
             let mut m = Map::new();
-            // `_controls` builds `{"button", "axis", "hat"}` in that order, and the list's
+            // The controls reader builds `{"button", "axis", "hat"}` in that order, and the list's
             // text keeps it.
             let mut kinds: Vec<&String> = c.keys().collect();
             kinds.sort_by_key(|k| match k.as_str() {
@@ -931,7 +932,7 @@ fn strip_bom(bytes: &[u8]) -> &[u8] {
     bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes)
 }
 
-/// `_put_back`: the module files and pictures as they were. False when a module file
+/// The module files and pictures as they were. False when a module file
 /// couldn't be; a new picture that can't be removed yet only stays unused beside it.
 pub fn put_back(store: &dyn SwapStore, before: &[Before]) -> bool {
     let mut whole = true;

@@ -8,10 +8,10 @@
 //!
 //! - [`ProfilePort`]: the open profile and saved profiles (`library_profiles.Batch`).
 //!   [`DiskProfiles`] is the file-only version (saved profiles, no open one).
-//! - [`PackPort`]: Device Pack import (`device_pack.apply_zip`, `_plan_wires`,
-//!   `pack_item_ids`, `_read_zip`, `_device_limits`), RUST-PACK-IMPORT.
-//! - [`BuildPort`]: what builds a stick's `.gmap` (`library.autosave` with `_keep`,
-//!   `_build`, `_gmap_parts`, `_contents`, `_with_folder`, `current_pack`).
+//! - [`PackPort`]: Device Pack import (the pack apply, the wires plan,
+//!   `pack_item_ids`, the pack reader, the device limits), RUST-PACK-IMPORT.
+//! - [`BuildPort`]: what builds a stick's `.gmap` (the autosave with the keep,
+//!   the build, the part reader, the contents, the folder copy, `current_pack`).
 //! - [`StickPort`]: the device class, the live device list and the module store.
 //!
 //! `library.module_bytes` / `folder_files` (Undo) are ported here. Change vJoy Output moves
@@ -63,7 +63,7 @@ const IMAGE_ITEM: &str = "in.image";
 const MODULE_PARTS: [&str; 4] = ["setup", "device_map", "appearance", "calibration"];
 /// A part LS marks as a damaged module file kept as is (S20a).
 const DAMAGED_SUFFIX: &str = "_damaged";
-/// An autosave's whole folder, exactly (`device_library.EXACT_ENTRY`).
+/// An autosave's whole folder, exactly (the exact entry).
 pub const EXACT_ENTRY: &str = "exact/";
 const PICTURES: &str = "pictures";
 /// Why nothing is changed while a Run is going (10 S71), in Import's words (08 S118).
@@ -245,7 +245,7 @@ impl OpResult {
         self
     }
 
-    /// `_merge`: another answer's notes, warnings and paths into this one.
+    /// Another answer's notes, warnings and paths into this one.
     pub fn merge(&mut self, answer: &OpResult) {
         self.notes.extend(answer.notes.iter().cloned());
         self.warnings.extend(answer.warnings.iter().cloned());
@@ -349,7 +349,7 @@ pub trait ProfilePort {
     /// neither `changed` nor `failed`; `ok` is false only when nothing changed and
     /// something failed.
     fn batch(&self, paths: &[String], label: &str, change: &mut ChangeFn<'_>) -> BatchResult;
-    /// `_exists`: a profile a saved setup came from is still there (the open one, or
+    /// A profile a saved setup came from is still there (the open one, or
     /// a file).
     fn exists(&self, stored: &str) -> bool;
     /// `path` is the open profile (so "" is the open profile while it was never saved).
@@ -596,7 +596,7 @@ pub struct ApplyAnswer {
 pub trait PackPort {
     /// `pack_item_ids`: the item ids and modes of a pack file, or why it can't be read.
     fn item_ids(&self, pack: &str) -> Result<PackIds, String>;
-    /// `_read_zip` alone: `Err` is the reason the pack can't be read.
+    /// The pack reader alone: `Err` is the reason the pack can't be read.
     fn readable(&self, pack: &str) -> Result<(), String>;
     /// `_checked_ids(_read_zip(pack)["doc"])`: the checked buttons, axes and hats.
     fn checked_ids(&self, pack: &str) -> Result<Controls, String>;
@@ -644,7 +644,7 @@ pub struct CurrentPack {
     pub modes: Vec<String>,
 }
 
-/// What builds a stick's `.gmap` (`_build`, `_keep`; not in Rust yet, see page 14).
+/// What builds a stick's `.gmap` (the build and keep; not in Rust yet, see page 14).
 pub trait BuildPort {
     /// `library.autosave(name, guid, trigger, reason, profiles)`.
     fn autosave(
@@ -685,11 +685,11 @@ pub trait BuildPort {
 
 /// The device class, the live device list and the module store.
 pub trait StickPort {
-    /// `_connected`: a stick Copy and Make Active can put a setup on: plugged in now, or a copyable
+    /// A stick Copy and Make Active can put a setup on: plugged in now, or a copyable
     /// stick that has a module here (03 S90a, S90b, S150; 10 S22). A stick with no module here
     /// (only seen in a pack) is refused.
     fn copy_target_ok(&self, guid: &str) -> bool;
-    /// `_copyable`: Copy and Change vJoy Output are for external devices (03 S90b); a
+    /// Copy and Change vJoy Output are for external devices (03 S90b); a
     /// device with no id is left to the "no device id" refusal.
     fn copyable(&self, guid: &str) -> bool;
     /// `library.is_built_in_guid`.
@@ -699,7 +699,7 @@ pub trait StickPort {
     fn device_name(&self, guid: &str, held: &str) -> String;
     /// `store.match_known_device(name, guid)`: the known device's name (None: none).
     fn match_known_device(&self, name: &str, guid: &str) -> Option<String>;
-    /// `_special`: an internal input or a placeholder id (a device id, normalised).
+    /// An internal input or a placeholder id (a device id, normalised).
     fn is_special(&self, uid: &str) -> bool;
     /// `output.vjoy_allows`.
     fn vjoy_allows(&self, vjoy: i64, kind: &str, number: i64) -> bool;

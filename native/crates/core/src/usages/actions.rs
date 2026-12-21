@@ -222,7 +222,7 @@ fn map_to_vjoy(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
 /// is the default, `a` (`MapToXboxData._from_xml`). The default is `a` for every binding
 /// type: an action read from a file is first built as a button action and only afterwards
 /// given the binding's type (`bind_behavior` ->
-/// `load_behavior_type`, which doesn't re-pick the target), so `_default_target`'s axis
+/// `load_behavior_type`, which doesn't re-pick the target), so the default target's axis
 /// (Left Stick X) and hat (DPad) answers are never reached from a file.
 pub(crate) fn xbox_target_of(action: &Element) -> String {
     // A property of another type reads as missing (`util.read_property` raises, the action

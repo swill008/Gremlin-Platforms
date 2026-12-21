@@ -13,8 +13,8 @@
 //! (S4), when sticks were seen (S8), the settings (S36), the last change
 //! Undo uses (S41) and the Undo / Redo steps (S53).
 //!
-//! History (S51, 08 S12a): each change is one History entry ([`record`]: `_action`,
-//! `_finish`), written through the Library's one write path; `restore_history`
+//! History (S51, 08 S12a): each change is one History entry ([`record`]: the action,
+//! the finish), written through the Library's one write path; `restore_history`
 //! puts one back. Every result carries `titles`, what the caller passes to name the action; they
 //! name the change's entry. Building a `.gmap`, Copy, Swap, Change vJoy Output and Make
 //! Active are in `library_build`, `library_copy` and `library_swap`.
@@ -120,7 +120,7 @@ const GONE: &str = "That's no longer in the Device Library.";
 
 // ---- helpers ---------------------------------------------------------------
 
-/// Whitespace collapsed to single spaces, trimmed, lower-cased (`_collapsed`).
+/// Whitespace collapsed to single spaces, trimmed, lower-cased.
 fn collapsed(value: &str) -> String {
     value
         .split_whitespace()
@@ -129,7 +129,7 @@ fn collapsed(value: &str) -> String {
         .to_lowercase()
 }
 
-/// Whitespace collapsed, case kept (`_clean`).
+/// Whitespace collapsed, case kept.
 pub fn clean(value: &str) -> String {
     value.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -163,7 +163,7 @@ fn pack_file_name(name: &str) -> String {
 }
 
 /// A folder or file name the Library builds from `text`, cut to 80
-/// characters (`_file_name`, S57).
+/// characters (S57).
 pub fn file_name(text: &str) -> String {
     let name: String = pack_file_name(text).chars().take(NAME_MAX).collect();
     let name = name.trim_end_matches([' ', '.']).to_owned();
@@ -226,9 +226,9 @@ pub struct InternalInput {
 /// What the Library asks the rest of the program (the module store, the
 /// device list, the Home cards' names).
 pub trait LibraryEnv: Send + Sync {
-    /// `(name, guid)` of each stick plugged in now (`_connected`).
+    /// `(name, guid)` of each stick plugged in now.
     fn connected(&self) -> Vec<(String, String)>;
-    /// Each input module file here, built-in inputs too (`_modules`).
+    /// Each input module file here, built-in inputs too.
     fn set_up(&self) -> Vec<SetUp>;
     /// True for the device id of a built-in input (`is_built_in_guid`).
     fn is_built_in_guid(&self, guid: &str) -> bool;
@@ -237,12 +237,12 @@ pub trait LibraryEnv: Send + Sync {
     fn internal_inputs(&self) -> Vec<InternalInput>;
     /// The kind of a device (`device_class::device_kind`).
     fn device_kind(&self, guid: &str, own_name: &str) -> String;
-    /// The name the Home card shows (`_alias`).
+    /// The name the Home card shows.
     fn alias(&self, guid: &str, default: &str) -> String;
     /// Sets the Home card's name; "" when done, else why it was refused.
     fn set_alias(&self, guid: &str, name: &str) -> String;
     /// Removes the device's folder whole; "" when done or it has none, else
-    /// why not (`_remove_folder`). Only a folder that holds this device's id: one
+    /// why not. Only a folder that holds this device's id: one
     /// found by its name can be another stick's (S70).
     fn remove_device_folder(&self, name: &str, guid: &str) -> String;
 }
@@ -297,7 +297,7 @@ pub struct RemovalPlan {
     pub connected: bool,
 }
 
-/// A configuration as the list shows it (`_setup_out`).
+/// A configuration as the list shows it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SetupRow {
     pub key: String,
@@ -325,7 +325,7 @@ pub struct SetupRow {
     pub module_file: String,
 }
 
-/// A device row (`_view`).
+/// A device row.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DeviceRow {
     pub key: String,
@@ -370,9 +370,9 @@ pub struct Active {
     pub model: String,
 }
 
-/// A configuration to keep: what `_keep` builds for one profile. `pack` is the
+/// A configuration to keep: what the keep builds for one profile. `pack` is the
 /// `.gmap` already built; the caller works out `holds`, `profiles` and
-/// `vjoys` from it as `_contents` does.
+/// `vjoys` from it as the contents reader does.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SetupDraft {
     /// An autosave's reason; the user's name for the configuration ("": none).
@@ -394,7 +394,7 @@ pub struct SetupDraft {
     pub module_file: String,
     pub pack: Vec<u8>,
     /// The module file's entry the pack must hold byte for byte once written
-    /// (`_keep`'s `entry`: the damaged file or the exact copy): (entry, bytes).
+    /// (the keep's `entry`: the damaged file or the exact copy): (entry, bytes).
     pub entry: Option<(String, Vec<u8>)>,
 }
 

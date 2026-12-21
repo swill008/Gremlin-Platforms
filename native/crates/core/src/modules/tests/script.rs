@@ -226,8 +226,7 @@ fn hat_directions_and_axis_ends_held_by_buttons() {
     );
 }
 
-// trace.output: the last value written is kept for buttons too (a bool is a number in
-// the old program), not for hats.
+// trace.output: the last value written is kept for buttons too (a bool counts as a number), not for hats.
 #[test]
 fn the_trace_keeps_the_last_button_written() {
     let (mut r, tracer, _) = tracing_rig("trace-button-last");

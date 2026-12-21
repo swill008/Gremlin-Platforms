@@ -143,7 +143,7 @@ impl<'a> PackImport<'a> {
         plan
     }
 
-    /// `_action_id_moves`: the pack's action ids the profile still holds once the ticked
+    /// The pack's action ids the profile still holds once the ticked
     /// modes' wires are gone, each with the new id the import gives it. An action the same
     /// device's other modes still use, unchanged, keeps its id: it stays shared (08 S69).
     /// `draft_held()` (actions an open editor holds) is not known here, so none are kept for
@@ -195,7 +195,7 @@ impl<'a> PackImport<'a> {
         moves
     }
 
-    /// `_ensure_modes`: creates the modes that aren't in the profile, under their parent
+    /// Creates the modes that aren't in the profile, under their parent
     /// from the pack (a parent that isn't here: under Default). `created` has each mode made,
     /// also when a later one fails.
     pub(super) fn ensure_modes(
@@ -264,7 +264,7 @@ impl<'a> PackImport<'a> {
         Ok(())
     }
 
-    /// `_apply_wires`: replaces the device's wires and actions in each ticked mode with
+    /// Replaces the device's wires and actions in each ticked mode with
     /// the pack's. Returns the notes and what Restore Import needs. All or nothing: when a
     /// step fails, everything it made or replaced is put back as it was (08 S79).
     #[allow(clippy::too_many_arguments)]
@@ -630,7 +630,7 @@ pub(super) fn not_written(why: &str) -> String {
     format!("The actions weren't imported, and your profile is unchanged. {why}")
 }
 
-/// `_put_inputs_back`: the imported inputs go, the replaced ones come back, each under its
+/// The imported inputs go, the replaced ones come back, each under its
 /// mode's name now (04 S44: a rename since the import is followed, as Undo does). An input
 /// whose mode is gone is never put back (04 S48); the answer names those modes, once each.
 pub fn put_inputs_back(
@@ -685,7 +685,7 @@ pub(super) fn ids_value(set: &BTreeSet<i64>) -> Value {
     Value::Array(set.iter().map(|n| Value::from(*n)).collect())
 }
 
-/// `_copy_names_onto_nodes`: copies the device names onto the nodes. A `hwId` that is not a
+/// Copies the device names onto the nodes. A `hwId` that is not a
 /// number fails the import, with the exception's message.
 pub(super) fn copy_names_onto_nodes(nodes: &mut [Value], names: &Doc) -> Result<(), String> {
     for node in nodes.iter_mut() {

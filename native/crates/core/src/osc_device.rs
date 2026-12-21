@@ -2,7 +2,7 @@
 
 //! OSC's editable input rows with their file: the one owner of `OscDevice().rows`
 //! (with `OscRows`) and of the load, save and reload of OSC's module file that fill and
-//! write them (`load`, `save`, `save_if_dirty`, `_reload_osc`). The rows' own
+//! write them (`load`, `save`, `save_if_dirty`). The rows' own
 //! rules are [`crate::osc_rows`]; the model functions of the OSC page (`add_input`,
 //! `import_text`, `update_settings`, ...) are in [`crate::osc_device_model`].
 //!
@@ -44,7 +44,7 @@ pub trait DevicePorts: Send + Sync {
 
 struct Inner {
     rows: OscRows,
-    /// `_EDIT`: the last edit made through the Add / Import / Listen windows.
+    /// The last edit made through the Add / Import / Listen windows.
     serial: i64,
     label: String,
     /// The revision the last save snapshot had.

@@ -63,7 +63,7 @@ fn a_uid_and_a_number_are_separate_and_a_uid_matches_in_any_spelling() {
     assert!(!table.button_pressed(osc, &other), "a uid nobody set is up");
     // A uid set on one device is not on another.
     assert!(!table.button_pressed(STICK, &spelled));
-    // Unplugging keeps the value, as the old program's OSC state does.
+    // Unplugging keeps the value (an OSC state keeps its last value).
     table.set_connected(osc, false);
     assert!(table.button_pressed(osc, &spelled));
 }

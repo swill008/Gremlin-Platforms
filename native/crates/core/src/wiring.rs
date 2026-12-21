@@ -2,7 +2,7 @@
 
 //! The wiring: the run-time bindings of a profile and the dispatch of one input event to
 //! them. The old code runner (`CallbackObject`, the virtual buttons,
-//! `_setup_profile`), the event handler (`EventHandler`: lookup with mode
+//! the profile setup), the event handler (`EventHandler`: lookup with mode
 //! inheritance, pause, the pending table of spec 06 S38), the mode manager
 //! (the mode stack) and the action base (`AbstractFunctor`).
 //!

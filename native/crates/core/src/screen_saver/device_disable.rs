@@ -241,7 +241,7 @@ impl Journal {
             .collect()
     }
 
-    /// Any device "to be enabled" (an arrival should retry: `_waits`).
+    /// Any device "to be enabled" (an arrival should retry).
     pub fn waits(&self) -> bool {
         self.entries.iter().any(|(_, e)| e.state == TO_BE_ENABLED)
     }
@@ -343,7 +343,7 @@ impl JobEnv<'_> {
     }
 }
 
-/// The disable job (`_disable`): journals each listed device "to be disabled" before one
+/// The disable job: journals each listed device "to be disabled" before one
 /// request, then records what Windows reports. A device already disabled outside Gremlin,
 /// a bad id or an absent device is skipped; a "restart needed" answer is undone at once.
 pub fn disable_devices(
@@ -460,8 +460,8 @@ fn undo_restart(journal: &mut Journal, names: &[(String, String)], env: &JobEnv<
     env.save(journal);
 }
 
-/// The enable job (`_enable`): every journal device not "enabled", never any other.
-/// Returns true when it asked the helper to switch a device on (`_count_switch`).
+/// The enable job: every journal device not "enabled", never any other.
+/// Returns true when it asked the helper to switch a device on.
 pub fn enable_pending(
     journal: &mut Journal,
     env: &JobEnv<'_>,

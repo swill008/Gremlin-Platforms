@@ -314,7 +314,7 @@ fn a_percent_before_a_multibyte_letter_does_not_end_the_program() {
 
 #[test]
 fn a_file_nested_too_deeply_is_refused_with_a_reason() {
-    // Old code parsed it (the old program's limit is 2998 levels) and everything that walks it after
+    // Old code parsed it (the nesting limit is 2998 levels) and everything that walks it after
     // could end the program.
     let deep = format!("{{\"nodes\": {}{}}}", "[".repeat(150), "]".repeat(150));
     let zip = crate::stores::PackMembers {

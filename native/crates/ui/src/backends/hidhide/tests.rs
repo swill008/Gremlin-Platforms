@@ -883,7 +883,7 @@ fn the_saved_setup_goes_through_the_setup_owner() {
         loaded.iter().map(|g| g.name.as_str()).collect::<Vec<_>>(),
         ["a", "B"]
     );
-    // A setting that cannot be read reads as the old program's guard did: nothing, logged.
+    // A setting that cannot be read reads as nothing, logged.
     rig.settings
         .put("cloak", SettingValue::Text("maybe".into()));
     assert_eq!(rig.backend.saved_cloak(), None);
@@ -1074,7 +1074,7 @@ fn threads_calling_together_do_not_lose_the_settings_error_or_a_write() {
 }
 
 /// The program's reading of a `file:` URL is Qt's own `QUrl(url).toLocalFile()`: every URL of the
-/// golden file (made by Qt for Python's `QUrl`, odd forms included) reads the same through Qt here.
+/// golden file (made by Qt's `QUrl`, odd forms included) reads the same through Qt here.
 #[cfg(feature = "qt_base")]
 #[test]
 fn file_urls_read_as_qt_reads_them() {

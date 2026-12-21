@@ -48,7 +48,7 @@ fn collapsed(value: &str) -> String {
 /// The Device Library key of a device the list does not hold yet:
 /// `dev-` plus the first 8 hex characters of the SHA-1 of the basis, where
 /// the basis is the stored GUID key when the GUID is not empty, else
-/// `name:` plus the collapsed, lower-cased name. Mirrors `_derived_key` in
+/// `name:` plus the collapsed, lower-cased name. Mirrors the derived key of
 /// The key of a device in the Device Library.
 pub fn library_device_key(name: &str, guid: &str) -> String {
     let stored = stored_guid_key(guid);

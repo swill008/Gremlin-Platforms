@@ -227,7 +227,7 @@ fn scenarios_give_the_recorded_rows_details_and_status() {
                     }
                     let given = (!settings_fail).then(|| settings.clone());
                     let told = lib.refresh(Some(devices.clone()), given, &mut reads);
-                    // The old program only tells the Library when its owner has `note_seen`.
+                    // The Library is told only when its owner has `note_seen`.
                     if let (Some(list), false) = (told, reads.no_readers) {
                         noted = json!(list);
                     }
@@ -439,7 +439,7 @@ fn the_copy_to_list_has_connected_sticks_first_then_the_unplugged_ones() {
 }
 
 /// A `file:` URL reads as Qt's `QUrl(url).toLocalFile()` (the 45 URLs of the golden file made
-/// by Qt for Python's `QUrl`, odd forms included): the path is the golden's local file through the
+/// by Qt's `QUrl`, odd forms included): the path is the golden's local file through the
 /// module's own path rules, "." where Qt names no file.
 #[cfg(feature = "qt_base")]
 #[test]

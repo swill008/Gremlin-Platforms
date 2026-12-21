@@ -331,7 +331,7 @@ impl DeviceIdentity {
 
 /// Times a History line may hold (the latest allowed time).
 const HISTORY_LATEST: f64 = 1e11;
-/// How deep a History line may nest (`_DEEPEST`).
+/// How deep a History line may nest.
 const HISTORY_DEEPEST: usize = 64;
 
 fn shallow(value: &Value) -> bool {
@@ -845,7 +845,7 @@ impl DevicePack {
         Self::read_with(bytes, false)
     }
 
-    /// `device_library._read_pack` (+ `_too_new`) as the Library reads a pack: the same
+    /// The old pack reader as the Library reads a pack: the same
     /// pack, but a gmap.json with no `format` and a missing module.json are accepted
     /// (the module is read as `{}`); the reasons it can't be read come from
     /// [`read_pack_problem`], which the caller asks first.
@@ -888,7 +888,7 @@ impl DevicePack {
                 "its gmap.json is not one",
             )));
         }
-        // `_too_new`: `int(head.get("version") or 1)`, 1 when it is no number.
+        // Too new: `int(head.get("version") or 1)`, 1 when it is no number.
         let version = match gmap.get("version") {
             Some(Value::Number(n)) => n
                 .as_i64()
@@ -1150,7 +1150,7 @@ pub fn is_reserved_file_name(name: &str) -> bool {
             && matches!(stem.as_bytes()[3], b'1'..=b'9'))
 }
 
-/// Why `device_library._read_pack` can't read `bytes` as a device file, in its own words
+/// Why the pack reader can't read `bytes` as a device file, in its own words
 /// (`None`: it can). The old order: the zip opens, the size, `gmap.json`, then each part
 /// it reads (module, wires, outputs), and last `testzip` for a member nothing read.
 pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
@@ -1213,7 +1213,7 @@ pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
             Err(_) => Err("It is damaged.".to_owned()),
         }
     };
-    // `_json_part`: the document, or the text of what went wrong with it.
+    // The document, or the text of what went wrong with it.
     let mut json = |name: &str| -> std::result::Result<Value, String> {
         let data = read(name)?;
         let text = std::str::from_utf8(&data).map_err(|e| {

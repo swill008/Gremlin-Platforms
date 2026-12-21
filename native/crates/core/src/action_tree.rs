@@ -82,7 +82,7 @@ fn gremlin(text: impl Into<String>) -> GremlinError {
     GremlinError::gremlin(text)
 }
 
-/// The fixed (selector, XML tag) pairs of an action type, in `_valid_selectors` order.
+/// The fixed (selector, XML tag) pairs of an action type, in the old selector order.
 fn fixed(tag: &str) -> Option<&'static [(&'static str, &'static str)]> {
     Some(match tag {
         "axis-delta" => &[
@@ -711,7 +711,7 @@ impl ActionTree {
         }
     }
 
-    /// Moves `source` after `target` in `container` (after `_edit_refused`, which the
+    /// Moves `source` after `target` in `container` (after the refusal check, which the
     /// caller asks): nothing when [`can_move`](Self::can_move) refuses; else the source goes
     /// after the target (or to the front of the target's `container`), and the tree is
     /// built again. A move that would put an action inside itself through an action used

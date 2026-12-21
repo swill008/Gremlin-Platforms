@@ -13,7 +13,7 @@ use crate::sync::lock;
 
 /// Why a Logical Device file row was not kept.
 pub(super) enum LoadRefusal {
-    /// A `ValueError` of `_load_entry`: its text as is.
+    /// A row load error: its text as is.
     Value(&'static str),
     /// A `GremlinError`: shown in its repr form (`'text'`); its text logs when made.
     Gremlin(crate::error::ErrorText),
@@ -167,7 +167,7 @@ pub struct LogicalControl {
 pub struct LogicalDevice {
     pub(super) controls: Arc<Vec<LogicalControl>>,
     pub(super) values: LogicalValues,
-    /// Label -> control (`_label_lookup`), set by [`LogicalDevice::with_labels`].
+    /// Label -> control, set by [`LogicalDevice::with_labels`].
     labels: Arc<HashMap<String, (InputType, u32)>>,
     /// Per control, the user's name (empty: none) and the hide-system flag, as the module file
     /// gives them (`second_name`, `hide_system`); only [`LogicalDevice::from_rows`] sets them.
@@ -177,7 +177,7 @@ pub struct LogicalDevice {
 }
 
 /// The Logical Device's live values, one map shared by the rows' owner
-/// (`core::logical_device`) and every Run device made from it (`_VALUE_LOCK`).
+/// (`core::logical_device`) and every Run device made from it.
 pub type LogicalValues = Arc<Mutex<HashMap<(InputType, u32), InputValue>>>;
 
 /// `Input.system_name`: "Button 3".
@@ -201,7 +201,7 @@ impl LogicalDevice {
         }
     }
 
-    /// The Run's device over the rows' owner (J2-W7): its controls, labels and names as the
+    /// The Run's device over the rows' owner: its controls, labels and names as the
     /// rows hold them now, its values the owner's own map, so what the Run writes the
     /// Logical page reads and a Stop's reset reaches both.
     pub fn from_parts(
@@ -269,7 +269,7 @@ impl LogicalDevice {
     }
 
     /// The Logical Device from the module file's control rows, one at a time and in order
-    /// as `LogicalRows.load_dict` does (`_load_entry`, `create`): a row that can't be read, or
+    /// as `LogicalRows.load_dict` does: a row that can't be read, or
     /// refuses (a label already taken, a uid already there), is skipped and named in the
     /// returned warnings (also logged, at the `system` target); a number
     /// already used by that type becomes the lowest free one; no label is "Button 3" with
@@ -308,7 +308,7 @@ impl LogicalDevice {
         self.labels.get(label).copied()
     }
 
-    /// A control's value by its uid, else its label (`_logical`); None: there is none.
+    /// A control's value by its uid, else its label; None: there is none.
     pub fn value_by_name(&self, key: &str) -> Option<InputValue> {
         let (input_type, id) = match self.controls.iter().find(|c| c.uid == key) {
             Some(control) => (control.input_type, control.id),

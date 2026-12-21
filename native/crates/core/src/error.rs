@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's error type: one variant per class of the old `gremlin.error` module, plus core's own.
+//! The program's error type: one variant per class of the old program's error module, plus
+//! core's own.
 //!
 //! D-14-ERRORS-LOG-WHEN-MADE: making an error writes its text to the
 //! "system" log at ERROR when the error is made. The eight variants that stand for an old
@@ -24,7 +25,7 @@ thread_local! {
     pub(crate) static LOGGED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// `gremlin.error.quiet()`: `GremlinError`s made on this thread while it lives are not logged
+/// The quiet guard: `GremlinError`s made on this thread while it lives are not logged
 /// (for callers that catch them and say why themselves). Not `Send`: it is dropped on the
 /// thread that entered it.
 #[must_use]

@@ -28,7 +28,7 @@ fn device_kind(guid: &str) -> Option<&'static str> {
     }
 }
 
-/// `_kinds`.
+/// The kinds a row is found under: always action, plus name, device kinds and target kinds.
 pub(super) fn kinds(device_guid: &str, custom: &str, keys: &[Target]) -> Vec<String> {
     let mut found: BTreeSet<&str> = BTreeSet::from(["action"]);
     if !custom.is_empty() {
@@ -45,7 +45,7 @@ pub(super) fn kinds(device_guid: &str, custom: &str, keys: &[Target]) -> Vec<Str
     found.into_iter().map(str::to_owned).collect()
 }
 
-/// Bindings text without the can't-send mark (`_plain`): the index keeps plain facts;
+/// Bindings text without the can't-send mark: the index keeps plain facts;
 /// only Health shows what can't be sent (01 S197).
 pub(super) fn plain(text: &str) -> String {
     text.replace(&format!("{CANT_SEND} "), "")

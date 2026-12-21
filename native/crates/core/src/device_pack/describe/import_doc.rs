@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `PackImport`'s describe and preview answers: `describe_zip`, `preview_import`, `preview_new`, `_titles`, `_pack_drivers`.
+//! `PackImport`'s describe and preview answers: `describe_zip`, `preview_import`, `preview_new`,
+//! and the title and driver lists.
 
 use super::super::*;
 use super::driver_text::{action_blocks, driver_notes, moved_actions, needs};
@@ -157,7 +158,7 @@ impl<'a> PackImport<'a> {
         here.next().is_none().then_some(only)
     }
 
-    /// `_has_module_file`: the device has a module file here: by its id when it has one
+    /// The device has a module file here: by its id when it has one
     /// (a twin of the same name with another id has none), else by its name.
     pub(in crate::device_pack) fn has_module_file(&self, name: &str, guid: &str) -> bool {
         if !guid.is_empty() {
@@ -170,7 +171,7 @@ impl<'a> PackImport<'a> {
         self.store.module_file(name, "").is_file()
     }
 
-    /// `_pack_drivers`: the drivers the whole pack needs (its wires and output modules).
+    /// The drivers the whole pack needs (its wires and output modules).
     fn pack_drivers(&self, loaded: &Loaded) -> Result<Vec<String>, String> {
         let actions: Vec<String> = loaded
             .wires
@@ -375,7 +376,7 @@ impl<'a> PackImport<'a> {
         Ok(out)
     }
 
-    /// `_titles`: the pieces' names for the warning, per section.
+    /// The pieces' names for the warning, per section.
     fn titles(
         &self,
         pack: &str,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Stage J0 contract: the notice hub that replaces `gremlin.signal` (the
+//! Stage J0 contract: the notice hub that replaces the old signals (the
 //! `Signal` singleton and its 28 Qt signals). This file is the API only; the hub itself
 //! is J1 group B's (`notices/hub.rs`, `notices/tests.rs`). Changing a topic, a payload or a
 //! delivery rule here is a contract change for the lead (claude/plans/rust-port-j0-contract.md).
@@ -18,7 +18,7 @@ pub mod hub; // J1-B: the hub
 #[cfg(test)]
 mod tests; // J1-B: the hub's rules and races
 
-/// One `gremlin.signal` signal. Order and names as the old signals had them.
+/// One notice of the hub. Order and names as the old signals had them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Topic {
     /// `reloadCurrentInputItem()`.
@@ -48,16 +48,16 @@ pub enum Topic {
     /// `cantSendChanged()`: sent only by the output layer, once per burst, on the main thread
     /// (D-05-CANT-SEND-LIVE).
     CantSendChanged,
-    /// `bindingsChanged()`: sent only by `gremlin.pairing`, once per burst, on the main thread
+    /// `bindingsChanged()`: sent only by the pairing owner, once per burst, on the main thread
     /// (D-01-OWNER-NOTICES).
     BindingsChanged,
-    /// `deviceNamesChanged()`: sent only by `gremlin.device_aliases`, once per burst, on the
+    /// `deviceNamesChanged()`: sent only by the device aliases owner, once per burst, on the
     /// main thread (D-01-OWNER-NOTICES).
     DeviceNamesChanged,
-    /// `moduleFilesChanged()`: sent only by `gremlin.modules.store`, once per burst, on the
+    /// `moduleFilesChanged()`: sent only by the module store, once per burst, on the
     /// main thread (D-01-OWNER-NOTICES).
     ModuleFilesChanged,
-    /// `xboxPadsChanged()`: sent only by `gremlin.modules.output.set_xbox_pad_count`
+    /// `xboxPadsChanged()`: sent only by the Xbox pad count setter
     /// (D-XBOX-PADS).
     XboxPadsChanged,
     /// `openOscModuleSetup()`.
@@ -231,7 +231,7 @@ pub enum Notice {
     /// `goToBindingAt(json)`: `{device, deviceName, mode, inputType, inputId, bindingIndex,
     /// title}`.
     GoToBinding(String),
-    /// `showError(message, details)` (`gremlin.signal.display_error`).
+    /// `showError(message, details)` (the error display notice).
     ShowError { message: String, details: String },
     /// `showNotification(title, text)`.
     ShowNotification { title: String, text: String },

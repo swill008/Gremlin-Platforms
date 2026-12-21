@@ -257,7 +257,7 @@ fn osc_doc(port: u16) -> Value {
     json!({"server": {"enabled": true, "host": "127.0.0.1", "port": port}})
 }
 
-/// The old program opens the port at start (osc open always, step 87), follows
+/// The port is opened at start (osc open always, step 87), follows
 /// `oscServerSettingsChanged` (`sync_bind`, the settings read afresh) and closes at quit
 /// (`close_always`). Fails on the old code: nothing registered a part for the step, so the
 /// port never opened at start and a settings change never rebound it.

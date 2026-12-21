@@ -18,7 +18,7 @@ use crate::import_undo::{
     PackFiles,
 };
 
-/// `_remove_made_dir` over the Device Pack's store: a device folder an undone (or failed)
+/// Removes, over the Device Pack's store, a device folder an undone (or failed)
 /// import made goes when only its `device.json` and empty sub-folders are left.
 pub fn remove_made_dir(store: &dyn PackStore, folder: &Path) {
     crate::import_undo::remove_made_dir(&PackFiles(store), folder);
@@ -54,7 +54,7 @@ pub struct UndoOutcome {
 }
 
 /// The profile's input (type, number) on a device has actions
-/// (`_logical_has_actions`, `_osc_has_actions`: Restore Import keeps it then, 08 Q21; also
+/// (whether the Logical Device or OSC holds actions: Restore Import keeps it then, 08 Q21; also
 /// `ui.osc_device_model.has_actions`, which an OSC input's type change asks).
 pub fn has_actions(profile: &ProfileModel, device: &str, kind: InputType, number: i64) -> bool {
     let device = normalize_uuid(device);

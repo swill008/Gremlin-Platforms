@@ -1027,7 +1027,7 @@ fn nan_and_infinity_go_the_way_python_sends_them() {
     let lines = osc_lines(&tracer);
     let has = |text: &str| lines.iter().any(|l| l.2 == text);
     assert!(has("/a value nan is not int: sent as text"), "{lines:?}");
-    // The text 'nan' says the same again at once: rate limited per address, as the old program.
+    // The text 'nan' says the same again at once: rate limited per address.
     assert!(
         has(&format!(
             "send error Sink 127.0.0.1:{port}: cannot convert float infinity to integer"

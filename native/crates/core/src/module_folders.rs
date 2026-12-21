@@ -308,7 +308,7 @@ fn unlink_like_windows(path: &Path, dir: bool) -> std::io::Result<()> {
     }
 }
 
-/// Why `py_rmtree` stopped: the plain words the window shows (question 22 a), and Python's
+/// Why `rmtree` stopped: the plain words the window shows (question 22 a), and Python's
 /// full text with the path, which goes to the log.
 #[derive(Debug)]
 pub(crate) struct RmtreeFailure {

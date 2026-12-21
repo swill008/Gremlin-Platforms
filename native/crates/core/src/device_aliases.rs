@@ -74,7 +74,7 @@ pub trait AliasPort: Send + Sync {
     ) -> Result<std::result::Result<(bool, String), String>>;
     /// `store.sync_dir_name(name, uid)`: `Ok(Err(text))` when it raised an `Exception`.
     fn sync_dir_name(&self, name: &str, uid: &str) -> Result<std::result::Result<(), String>>;
-    /// `EventListener().device_change_event.connect(_scanned)`; `Err(text)` when there is
+    /// The scan callback of the device-change event; `Err(text)` when there is
     /// no listener (some tests).
     fn connect_device_change(&self) -> std::result::Result<(), String>;
     /// A line of the system log.
@@ -129,7 +129,7 @@ pub fn id_upper(text: &str) -> Option<String> {
     python_uuid(pytext::strip(text)).map(|v| uuid_text(v).to_uppercase())
 }
 
-/// `_same_key`: device ids match without braces or case; other keys as they are, trimmed.
+/// Device ids match without braces or case; other keys as they are, trimmed.
 pub fn same_key(key: &str) -> String {
     let text = pytext::strip(key);
     let bare = text.trim_matches(|c| c == '{' || c == '}');
@@ -570,8 +570,8 @@ impl DeviceAliases {
         Ok(true)
     }
 
-    /// The cached state (the old module's `_CACHE`, `_CACHE_RAW`, `_ANNOUNCED_RAW`,
-    /// `_SCAN_NAMES`), for a test that keeps and restores it.
+    /// The cached state (the old module's caches and announced state,
+    /// scan names), for a test that keeps and restores it.
     pub fn snapshot(&self) -> Snapshot {
         let state = lock(&self.state);
         Snapshot {

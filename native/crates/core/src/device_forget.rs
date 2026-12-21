@@ -19,7 +19,7 @@ use crate::error::Result;
 
 pub use crate::json_value::py_eq as py_equal;
 
-/// The Home card settings (`gremlin.ui.module_model` keeps them by card key).
+/// The Home card settings (the Home page model keeps them by card key).
 const CARD_SECTION: &str = "display";
 const CARD_GROUP: &str = "status";
 const HIDDEN: &str = "hidden-slugs";
@@ -51,7 +51,7 @@ pub trait ForgetPort {
     fn alias_rows(&self) -> Result<Json>;
     /// `device_aliases.forget(lambda uid: uid == device_id)`.
     fn alias_forget(&self, device_id: &str) -> Result<bool>;
-    /// `gremlin.config.settings_history_title(keys)`.
+    /// The History title for the changed settings.
     fn history_title(&self, keys: &[String]) -> Result<String>;
     /// `history.record("settings", title, {"keys": keys}, before, after)`.
     fn history_record(
@@ -70,7 +70,7 @@ pub fn device_id(guid: &str) -> String {
     crate::device_aliases::id_upper(guid).unwrap_or_default()
 }
 
-/// `_without`: a comma list without `slug`.
+/// A comma list without `slug`.
 pub fn without(raw: &str, slug: &str) -> String {
     raw.split(',')
         .map(str::trim)
@@ -79,7 +79,7 @@ pub fn without(raw: &str, slug: &str) -> String {
         .join(",")
 }
 
-/// `_without_size`: card sizes (slug=WxH,...) without `slug`'s.
+/// Card sizes (slug=WxH,...) without `slug`'s.
 pub fn without_size(raw: &str, slug: &str) -> String {
     raw.split(',')
         .filter(|p| !p.trim().is_empty() && p.split('=').next().unwrap_or("").trim() != slug)
@@ -88,7 +88,7 @@ pub fn without_size(raw: &str, slug: &str) -> String {
         .join(",")
 }
 
-/// `_without_stacked`: stacks (a+b|c+d) without `slug`; a stack left with one card ends.
+/// Stacks (a+b|c+d) without `slug`; a stack left with one card ends.
 pub fn without_stacked(raw: &str, slug: &str) -> String {
     let mut groups: Vec<String> = Vec::new();
     for part in raw.split('|') {
@@ -120,7 +120,7 @@ fn key3(section: &str, group: &str, name: &str) -> Key {
     (section.to_owned(), group.to_owned(), name.to_owned())
 }
 
-/// `_changes`: every setting forgetting the device changes, with its new value, in order.
+/// Every setting forgetting the device changes, with its new value, in order.
 fn changes(port: &dyn ForgetPort, slug: &str, device_id: &str) -> Result<Vec<(Key, Json)>> {
     let mut out: Vec<(Key, Json)> = Vec::new();
     if !slug.is_empty() {

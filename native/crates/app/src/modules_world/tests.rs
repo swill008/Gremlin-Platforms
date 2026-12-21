@@ -479,7 +479,7 @@ fn delete_device_takes_the_devices_wires_out_of_the_open_profile() {
     p.profile.with_open(|m| {
         assert!(m.input(&own).is_none(), "the device's input left");
         assert!(m.input(&other).is_none(), "an input with no actions left");
-        // The old program pops the device's key itself: no empty group stays (not only its inputs).
+        // The device's key is removed itself: no empty group stays (not only its inputs).
         assert!(
             !m.device_order().contains(&uid.as_str()),
             "the device's group left the profile"

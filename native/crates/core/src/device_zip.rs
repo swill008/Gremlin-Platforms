@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The `.gmap` build chain (R-GMAP): `build_gmap` and its helpers,
-//! `_collect_wires`, and the first half of the Device Library's `_keep` (`_build`,
-//! `_with_folder`, `_contents`). No UI, no disk, no Windows calls: everything outside the
+//! the wire collector, and the first half of the Device Library's keep (the build,
+//! the folder copy, the contents). No UI, no disk, no Windows calls: everything outside the
 //! profile comes through [`GmapEnv`] (the module store and the output modules) and
 //! [`WireEnv`] (what the wires' labels and permanent ids read), which the app implements
 //! and tests fake.
@@ -13,7 +13,7 @@
 //! What is the same as the old program: the entries (names, JSON text with `indent=2`, the
 //! final newline, `ensure_ascii`), the label's keys and their order, the wires (modes,
 //! lines, input blocks, actions, outputs, tree, OSC rows), the damaged-module path, the
-//! `exact/` copy of the folder and `_contents`.
+//! `exact/` copy of the folder and the contents.
 //!
 //! What differs (reported on page 14):
 //! - Zip timestamps and compression bytes are the Rust zip writer's; the entries' contents
@@ -47,7 +47,7 @@ pub const TEMPLATE_JSON: &str = "template.json";
 pub const PICTURES: &str = "pictures/";
 pub const WIRES_ENTRY: &str = "bindings/wires.json";
 pub const OUTPUTS: &str = "bindings/outputs/";
-/// An autosave's whole folder, exactly (`device_library.EXACT_ENTRY`).
+/// An autosave's whole folder, exactly (the exact entry).
 pub const EXACT_ENTRY: &str = "exact/";
 /// The device's background picture the map composite makes (`store.DEVICE_PHOTO`).
 pub const DEVICE_PHOTO: &str = "device-photo.png";
@@ -138,7 +138,7 @@ pub struct OscTargetInfo {
     pub port: i64,
 }
 
-/// The module store and the program, for `build_gmap` and the library's `_build`.
+/// The module store and the program, for `build_gmap` and the library's build.
 pub trait GmapEnv: WireEnv {
     /// `store.shown_name_of`.
     fn shown_name_of(&self, name: &str, guid: &str) -> String;

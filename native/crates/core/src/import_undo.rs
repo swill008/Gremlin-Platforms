@@ -279,7 +279,7 @@ fn mark_now(path: &Path) -> Option<String> {
     }
 }
 
-/// `_written`: the mark of what the import left in each file it wrote, to see later edits.
+/// The mark of what the import left in each file it wrote, to see later edits.
 pub(crate) fn written_of(files: &[Written]) -> BTreeMap<String, Option<String>> {
     files
         .iter()
@@ -329,7 +329,7 @@ pub(crate) fn files_paths(files: &[Written]) -> Vec<PathBuf> {
     files.iter().map(|(p, _)| p.clone()).collect()
 }
 
-/// `_remove_made_dir`: removes a device folder an undone import made, when only its
+/// Removes a device folder an undone import made, when only its
 /// `device.json` and empty sub-folders are left.
 pub fn remove_made_dir(files: &dyn UndoFiles, folder: &Path) {
     if !folder.is_dir() {
@@ -371,8 +371,7 @@ struct ModuleSlot {
     last: LastImport,
 }
 
-/// The key of Module Setup's record: the device (its stored id, else its name) and the window
-/// (`_undo_key`).
+/// The key of Module Setup's record: the device (its stored id, else its name) and the window.
 fn module_key(device_name: &str, guid: &str, window: &str) -> (String, String) {
     let stored = stored_guid_key(guid);
     let device = if stored.is_empty() {
@@ -400,7 +399,7 @@ pub enum ModuleUndone {
 /// Undo the last import: the one book of both kinds (see the module doc).
 #[derive(Debug, Clone, Default)]
 pub struct ImportUndo {
-    /// Export / Import Device's last import (`_last_import`).
+    /// Export / Import Device's last import.
     pub(crate) last: Option<LastImport>,
     /// Module Setup's, one per device and window.
     modules: BTreeMap<(String, String), ModuleSlot>,
@@ -507,7 +506,7 @@ impl ImportUndo {
         );
     }
 
-    /// `_undo_record`: the key of the record asked for: this device's in this window, or,
+    /// The key of the record asked for: this device's in this window, or,
     /// with no device named, the latest one.
     fn module_slot_key(
         &self,

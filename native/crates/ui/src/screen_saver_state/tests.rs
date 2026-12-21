@@ -214,7 +214,7 @@ fn scan_finishing_after_the_window_closed_keeps_the_list() {
     };
     assert!(!stop.load(Ordering::SeqCst));
     // The window closes while the scan reads: the thread sees the stop and hands back
-    // Stopped (the old program: None), after the close.
+    // Stopped (None), after the close.
     st.set_open(&be, false);
     assert!(stop.load(Ordering::SeqCst));
     st.take_emits();

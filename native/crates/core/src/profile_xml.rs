@@ -635,7 +635,7 @@ pub fn to_file_bytes(profile: &Profile) -> Vec<u8> {
     text.into_bytes()
 }
 
-/// What ElementTree's serializer does with namespaced names (`_namespaces`):
+/// What ElementTree's serializer does with namespaced names:
 /// each `{uri}local` becomes `prefix:local`, prefixes `ns0`, `ns1`, ... in the
 /// order the namespaces first appear (the well-known ones keep theirs, `xml`
 /// is never declared), and the `xmlns:` declarations go first on `root`,

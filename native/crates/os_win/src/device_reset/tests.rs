@@ -170,7 +170,7 @@ fn result_texts_and_outcome_codes_match_python() {
             "not_found" => Outcome::NotFound,
             "declined" => Outcome::Declined,
             "failed" => Outcome::Failed,
-            // The old program keeps any text; the Rust outcome is a closed set.
+            // The outcome is a closed set, not any text.
             _ => continue,
         };
         let result = ResetResult {

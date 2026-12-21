@@ -277,7 +277,7 @@ fn test_timer_rearms_while_on_and_stops_when_off() {
 
 #[test]
 fn test_a_failing_screen_saver_check_falls_back_to_the_window_in_front() {
-    // Rust's `screen_saver_running` answers false where the old program's raises.
+    // Rust's `screen_saver_running` answers false when the check fails.
     let e = Env::new();
     e.api.s().saver_running = false;
     e.mode.apply(&enabled());

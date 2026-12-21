@@ -411,7 +411,7 @@ fn values_pass_through_to_the_host_unchanged() {
 }
 
 /// A `file:` URL reads as Qt's `QUrl(url).toLocalFile()` (the 45 URLs of the golden file made
-/// by Qt for Python's `QUrl`, odd forms included): the path is the golden's local file through the
+/// by Qt's `QUrl`, odd forms included): the path is the golden's local file through the
 /// module's own path rules, "." where Qt names no file.
 #[cfg(feature = "qt_base")]
 #[test]

@@ -259,7 +259,7 @@ fn a_mapped_list_without_a_guid_or_a_name_is_empty_and_asks_nobody() {
     assert!(list.read(&fake).is_empty());
     assert!(list.set_device_name("Dev"));
     assert_eq!(list.read(&fake).len(), 1);
-    // Setting the same text again changes nothing (the old program returned early).
+    // Setting the same text again changes nothing (the setter returns early).
     assert!(!list.set_guid("{g}"));
     assert!(!list.set_device_name("Dev"));
     assert_eq!(

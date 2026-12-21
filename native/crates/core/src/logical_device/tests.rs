@@ -167,7 +167,7 @@ impl Fixture {
             Arc::new(Hooks(path)),
         ));
         let owner = LogicalDeviceRows::new(counting_ids(), file, hub, turns.clone());
-        // The notice starts on the main thread (the old program's first `watch()`), as in the program.
+        // The notice starts on the main thread (the first `watch()` call), as in the program.
         owner.notify_rows();
         turns.run();
         modified.store(0, Ordering::SeqCst);
@@ -529,7 +529,7 @@ fn the_file_steps_give_python_s_file_rows_and_notices() {
         );
         assert_eq!(json!(notices), step["notices"], "{label}: notices");
         assert_eq!(file_now(), step["file"], "{label}: file");
-        // The steps that changed the file by hand, between the old program's steps.
+        // The steps that changed the file by hand, between the recorded steps.
         match label {
             "save_if_dirty" => {
                 let mut doc = read_json(&path).unwrap();
@@ -583,7 +583,7 @@ fn the_contract_calls_name_controls_by_label() {
     take_logs();
 }
 
-/// R20: `LogicalDevice.changed()` calls `note_edit()`, the old program's one global edit count, so a
+/// R20: `LogicalDevice.changed()` calls `note_edit()`, the one global edit count, so a
 /// Logical Device edit moves the open profile's count (the title's "*" and the recovery tick);
 /// an edit that changes no row does not.
 #[test]
@@ -845,7 +845,7 @@ fn race_a_reload_against_edits_lands_whole() {
     assert!(fx.owner.dirty() || fx.owner.read(|r| r.count_of(InputType::JoystickHat)) == 0);
 }
 
-/// A save that started before an edit leaves the edit to save (the old program had one thread).
+/// A save that started before an edit leaves the edit to save (saving and editing never ran at the same time before).
 #[test]
 fn an_edit_during_a_save_stays_to_save() {
     let fx = Fixture::new();

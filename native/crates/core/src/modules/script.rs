@@ -101,7 +101,7 @@ impl ScriptDevice {
     }
 
     /// `device.axis(axis_id=, linear_index=)`: an axis by id, else by its place in the axis
-    /// list (`_linear_axis_id`, which opens the device only for a claimed axis); none found
+    /// list (the linear axis id, which opens the device only for a claimed axis); none found
     /// is axis 0, which no claim has.
     pub fn axis(&self, axis_id: Option<u32>, linear_index: Option<u32>) -> ScriptAxis {
         let id = match (axis_id, linear_index) {
