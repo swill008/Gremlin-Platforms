@@ -76,8 +76,8 @@ QUIET_S = 15  # say which test a part is in after this long without output
 # about then; STACKS_S is how long to wait for them before ending it.
 EXIT_HANG_S = 20.0
 STACKS_S = 5.0
-# Never passed on: the guard (test/vjoy_guard.py) allows the real vJoy only when
-# this is set (nothing sets it since test/integration went with the Python program).
+# Never passed on: the Rust drivers (native/crates/drivers) allow the real vJoy
+# only when this is set (nothing sets it in the runner).
 REAL_VJOY_ENV = "GREMLIN_REAL_VJOY"
 
 _ROOT = pathlib.Path(__file__).parents[1]

@@ -47,7 +47,6 @@ _NAME_CHAR = re.compile(r"[a-z0-9_.]")
 
 def read_help() -> list[dict[str, Any]]:
     """The `help` list from a test-mode copy of the program, by name."""
-    sys.path.insert(0, str(ROOT / "reference" / "python"))  # gremlin.pipe_wire
     sys.path.insert(0, str(ROOT / "tools" / "gremlin_mcp"))
     sys.path.insert(0, str(ROOT / "test" / "behaviour"))
     sys.path.insert(0, str(ROOT / "test"))

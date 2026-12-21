@@ -7,14 +7,12 @@ from __future__ import annotations
 import os
 import pathlib
 import sys
-import tempfile
 import threading
 import time
-from collections.abc import Callable, Iterator
-from typing import IO, TYPE_CHECKING
+from collections.abc import Iterator
+from typing import IO
 
-if TYPE_CHECKING:
-    import pluggy
+import pytest
 
 # Tests never put a window on the user's screen: pytest-qt's qapp and every
 # window a test opens stay off-screen.
@@ -28,66 +26,23 @@ os.environ["GREMLIN_TESTS"] = "1"
 # A program a test starts prints every thread's stack if it crashes in
 # native code (access violation), so the failure explains itself.
 os.environ.setdefault("PYTHONFAULTHANDLER", "1")
-# Qt's messages go to the error stream even with no console (as in the
-# program, gremlin/qt_log.py), where the CROSS-THREAD-TIMER check reads them.
+# Qt's messages go to the error stream even with no console, where the
+# CROSS-THREAD-TIMER check reads them.
 os.environ.setdefault("QT_FORCE_STDERR_LOGGING", "1")
 os.environ.setdefault(
     "QT_QPA_FONTDIR", os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts")
 )
 
-# Mock before any imports happen
-from unittest.mock import Mock
-
-import pytest
-
-# No test reaches the real vJoy driver (to-do 44): the guard goes in before
-# anything that could load vJoyInterface.dll. By its folder: as a plain module
-# (pytest -p conftest), "test" is Python's own.
+# By their folders: as a plain module (pytest -p conftest), "test" is Python's own.
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 # The one Python control-pipe client lives with the MCP server (tests import tools).
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools" / "gremlin_mcp"))
-import vjoy_guard  # noqa: E402  # pyright: ignore[reportMissingImports]
 
-vjoy_guard.install()
-import program_gate  # noqa: E402  # pyright: ignore[reportMissingImports]
-
-# DL1: no test process ever loads the real dill.dll (it loads on first use);
-# the fake comes from test/fake_hardware. Child processes get the same guard
-# from test/hang_trace/sitecustomize.py.
-import dill  # noqa: E402
-
-
-def _refuse_real_dill(path: str) -> None:
-    raise RuntimeError(
-        "tests must use test/fake_hardware: the real dill.dll was about to "
-        f"load ({path})"
-    )
-
-
-dill._load_dll = _refuse_real_dill  # type: ignore[assignment]
-
-import gremlin.util  # noqa: E402
-
-gremlin.util.userprofile_path = Mock(return_value=tempfile.mkdtemp())
-
-import fake_input  # noqa: E402  # pyright: ignore[reportMissingImports]
-import isolation  # noqa: E402  # pyright: ignore[reportMissingImports]
-
-# Tests never hook the keyboard and mouse of the PC they run on, and never
-# send keys or mouse input to it (test/fake_input.py).
-import gremlin.windows_event_hook  # noqa: E402
-
-gremlin.windows_event_hook.enabled = False
-
-fake_input.install()
-
-# Hang tracing for the programs tests start (test/hang_trace/sitecustomize.py):
+# Hang tracing for the Python programs tests start (test/hang_trace/sitecustomize.py):
 # one that stalls or runs longer than this prints every thread's stack and
 # ends, and one whose main code has ended doesn't wait for its threads. Below the
 # shortest timeout a test gives such a program (60 s), so the stacks arrive
-# before the test gives up. Journeys get their own, longer limit
-# (test/journeys/_harness.py, JOURNEY_HANG_LIMIT). Tests in this process:
-# stall detection below.
+# before the test gives up. Tests in this process: stall detection below.
 os.environ.setdefault("GREMLIN_TEST_HANG_LIMIT", "50")
 _HANG_TRACE = str(pathlib.Path(__file__).parent / "hang_trace")
 if _HANG_TRACE not in os.environ.get("PYTHONPATH", "").split(os.pathsep):
@@ -95,14 +50,8 @@ if _HANG_TRACE not in os.environ.get("PYTHONPATH", "").split(os.pathsep):
         p for p in (_HANG_TRACE, os.environ.get("PYTHONPATH", "")) if p
     )
 sys.path.insert(0, _HANG_TRACE)
-# Children (programs and scripts a test starts) import the frozen Python
-# program from reference/python (J3 gate), as pytest does (pyproject.toml).
-_FROZEN = str(pathlib.Path(__file__).resolve().parents[1] / "reference" / "python")
-if _FROZEN not in os.environ.get("PYTHONPATH", "").split(os.pathsep):
-    os.environ["PYTHONPATH"] = os.pathsep.join(
-        p for p in (os.environ.get("PYTHONPATH", ""), _FROZEN) if p
-    )
 import stall_watch  # noqa: E402  # pyright: ignore[reportMissingImports]
+
 
 
 def pytest_collection_modifyitems(
@@ -184,72 +133,6 @@ def pytest_report_header(config: pytest.Config) -> str | None:
     return f"random order: seed {seed} (repeat with --random-seed={seed})"
 
 
-@pytest.fixture(autouse=True)
-@program_gate.program_only
-def _input_thread_inline() -> Iterator[None]:
-    """Existing tests run the wiring inline on their own thread (user answer,
-    2026-11-19); wrong-thread guards raise. End-to-end tests that need the real
-    input thread use input_thread_running."""
-    from gremlin import input_thread, threads
-
-    input_thread.set_inline(True)
-    raising = threads.guards_raise
-    threads.guards_raise = True
-    yield
-    input_thread.set_inline(True)
-    threads.guards_raise = raising
-
-
-@pytest.fixture(autouse=True)
-@program_gate.program_only
-def _no_highlight_hold_left(request: pytest.FixtureRequest) -> Iterator[None]:
-    """A test that ends with input highlighting still held off fails and
-    names the holder; the hold is cleared so the next test starts free."""
-    from gremlin import shared_state
-
-    before = set(shared_state._highlight_holders)
-    yield
-    left = set(shared_state._highlight_holders) - before
-    pending = sorted(h for h in left if h in shared_state._release_timers)
-    shared_state.set_suspend_input_highlighting(bool(before))
-    if left:
-        pytest.fail(
-            f"{request.node.nodeid} left input highlighting held by "
-            f"{sorted(left)}" + (f" (release pending: {pending})" if pending else ""),
-            pytrace=False,
-        )
-
-
-@pytest.fixture
-def input_thread_running(qapp: object) -> Iterator[None]:
-    """The real input thread for an end-to-end test; stopped within its limit."""
-    from gremlin import input_thread
-
-    input_thread.set_inline(False)
-    input_thread.start()
-    try:
-        yield
-    finally:
-        # Queued answers from the input thread (runStopped) reach the main
-        # thread now, as in the program: a Backend made by any test in this
-        # process stays connected to RunControl and lets go of its "run"
-        # highlighting hold only when runStopped arrives.
-        from PySide6 import QtCore
-
-        for _ in range(5):
-            QtCore.QCoreApplication.processEvents()
-        # The runtime singletons go back to the main thread first, so later
-        # tests in this process don't post to a stopped thread.
-        from gremlin import code_runner
-
-        code_runner.release_runtime_objects()
-        assert input_thread.stop(2.0), "input thread did not stop within 2 s"
-        input_thread.set_inline(True)
-
-
-@pytest.fixture(scope="session")
-def test_root_dir() -> pathlib.Path:
-    return pathlib.Path(__file__).parent
 
 
 # | Stall detection (test/hang_trace/stall_watch.py): a test whose main thread
@@ -298,13 +181,6 @@ class _StartUp:
 
 @pytest.hookimpl(trylast=True)  # after pytest's faulthandler kept the real stderr
 def pytest_configure(config: pytest.Config) -> None:
-    config.addinivalue_line(
-        "markers",
-        "validate_off: leave the test out of the rule checks (it builds "
-        "broken state on purpose)",
-    )
-    if not config.pluginmanager.is_registered(vjoy_guard):
-        config.pluginmanager.register(vjoy_guard, "vjoy_guard")
     if not config.pluginmanager.has_plugin("stall_start_up"):
         config.pluginmanager.register(_StartUp(), "stall_start_up")
     try:
@@ -358,12 +234,20 @@ def _test_stalled(report: str) -> None:
 
 
 @pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_setup(item: pytest.Item):  # noqa: ANN201
+    yield
+    # pytest-qt's Qt message capture; it drops it after the test.
+    capture = getattr(item, "qt_log_capture", None)
+    if capture is not None:
+        item.stash[_QT_CAPTURE] = capture
+
+
+@pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None):  # noqa: ANN201
     if _Stalls.watch is not None:
         _Stalls.watch.watch(item.nodeid)
     try:
         yield
-        _receivers_at_end(item, _Receivers.start.pop(item.nodeid, None))
     finally:
         if _Stalls.watch is not None:
             _Stalls.watch.watch(None)
@@ -416,7 +300,7 @@ def _arm_exit_deadman() -> None:
 
 @pytest.hookimpl(trylast=True)
 def pytest_unconfigure(config: pytest.Config) -> None:
-    """The run is over: stop the program's threads, so none keeps the
+    """The run is over: check that no thread keeps the
     process open. Any that still won't stop is named, with its stack, and
     the process ends with pytest's own result instead of waiting.
 
@@ -424,9 +308,6 @@ def pytest_unconfigure(config: pytest.Config) -> None:
     atexit or native teardown, to-do 42) prints every thread's stack and is
     ended, an EXIT HANG test/run_tests.py also reports."""
     _arm_exit_deadman()
-    import gremlin.threads
-
-    gremlin.threads.shutdown(timeout=2.0)
     main = threading.main_thread()
     left = [
         t
@@ -458,7 +339,7 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo):  # noqa
 # | cycle collector on a worker, CI run 38205139995): Qt says so, and the
 # | timer's next tick can reach freed memory. The test it happened in fails.
 # | No message handler of our own (a Python one deadlocks while QML compiles
-# | on Qt's loader thread, gremlin/qt_log.py): Qt's messages during setup and
+# | on Qt's loader thread): Qt's messages during setup and
 # | the test are in pytest-qt's capture (its handler, kept from setup below),
 # | the rest on the captured error stream. With capture off (-s), only
 # | pytest-qt's part is seen.
@@ -493,116 +374,10 @@ def _fail_on_cross_thread_timer(item: pytest.Item, report: pytest.TestReport) ->
     report.outcome = "failed"
     report.longrepr = (
         f"CROSS-THREAD-TIMER in {item.nodeid}: Qt freed or touched a timer "
-        "from another thread than its own (gremlin/gc_guard.py):\n" + "\n".join(found)
+        "from another thread than its own:\n" + "\n".join(found)
     )
 
 
-@pytest.fixture(autouse=True)
-@program_gate.program_only
-def _gc_on_main_thread() -> Iterator[None]:
-    """The cycle collector runs on the main thread, as in the program
-    (gremlin/gc_guard.py, installed with the application): installed for
-    any application a test made, turned off again after a test turned it
-    back on, and one collection step after each test so garbage doesn't
-    pile up between event loops."""
-    import gc
-
-    from PySide6 import QtCore
-
-    from gremlin import gc_guard
-
-    app = QtCore.QCoreApplication.instance()
-    if app is not None:
-        gc_guard.install(app)
-    yield
-    if gc_guard.installed():
-        gc.disable()
-        gc_guard.collect()
-
-
-# | Deferred Qt work (to-do 133): a test's deleteLater objects are deleted at
-# | its own end, not inside a later test's event loop (a qtbot.wait), where a
-# | crash named the wrong test (crash 797969: test_final_06's models deleted
-# | in test_owner_notices_senders). Named so it sorts first among the autouse
-# | fixtures here: set up first, torn down after the test's other fixtures.
-# | And a warning in the rule-check report when a test leaves more
-# | connections on gremlin.signal than it found (a model or closure kept).
-# | Counted when this fixture starts, compared in pytest_runtest_protocol
-# | after pytest dropped the test's fixture values (item.funcargs): a
-# | fixture's connected object isn't the test's leak.
-# | Not when the test started one of the program's once-per-process hooks
-# | or shared objects (a module's _hooked flag, a BurstNotice's listener, a
-# | singleton, a module-level QObject): the first test to make one connects
-# | for the rest of the run, which isn't a leak.
-
-RECEIVERS_GREW = "TEST-SIGNAL-RECEIVERS-GREW"
-
-
-class _Receivers:
-    names: list[str] | None = None
-    # nodeid: (connections, once-hooks) when the test's fixture started.
-    start: dict[str, tuple[dict[str, int], frozenset[str]] | None] = {}
-
-
-def _signal_receivers() -> dict[str, int]:
-    """Connections per gremlin.signal signal ({} before it is imported)."""
-    module = sys.modules.get("gremlin.signal")
-    hub = getattr(module, "signal", None) if module else None
-    if hub is None:
-        return {}
-    from PySide6 import QtCore
-
-    if _Receivers.names is None:
-        meta = hub.metaObject()
-        _Receivers.names = [
-            bytes(method.methodSignature()).decode()
-            for method in (
-                meta.method(i) for i in range(meta.methodOffset(), meta.methodCount())
-            )
-            if method.methodType() == QtCore.QMetaMethod.MethodType.Signal
-        ]
-    return {name: hub.receivers("2" + name) for name in _Receivers.names}
-
-
-def _receivers_grew(before: dict[str, int], after: dict[str, int]) -> str | None:
-    grew = {
-        n: after[n] - before.get(n, 0) for n in after if after[n] > before.get(n, 0)
-    }
-    if not grew:
-        return None
-    named = ", ".join(f"{n.split('(')[0]} +{d}" for n, d in sorted(grew.items()))
-    return f"{RECEIVERS_GREW}: the test left more gremlin.signal connections: {named}"
-
-
-def _once_hooks() -> frozenset[str]:
-    """The program's once-per-process hooks and shared objects so far, in
-    gremlin* and action_plugins* modules: flags named *_hooked
-    (gremlin/osc_feedback.py, ...), started BurstNotices (gremlin/notice.py),
-    made SingletonDecorator instances (gremlin/common.py) and module-level
-    QObjects (InputModuleRuntime, deferred_write._SCHEDULER, ...); objects by
-    id, so a replaced one counts as new."""
-    from PySide6 import QtCore
-
-    notice = sys.modules.get("gremlin.notice")
-    burst = getattr(notice, "BurstNotice", None) if notice else None
-    common = sys.modules.get("gremlin.common")
-    single = getattr(common, "SingletonDecorator", None) if common else None
-    started = set()
-    for name, module in list(sys.modules.items()):
-        if module is None or not name.startswith(("gremlin", "action_plugins")):
-            continue
-        for attr, value in list(vars(module).items()):
-            if attr.endswith("_hooked") and value is True:
-                started.add(f"{name}.{attr}")
-            elif burst is not None and isinstance(value, burst):
-                if getattr(value, "_timer", None) is not None:
-                    started.add(f"{name}.{attr}")
-            elif single is not None and isinstance(value, single):
-                if value.instance is not None:
-                    started.add(f"id:{id(value.instance)}")
-            elif isinstance(value, QtCore.QObject):
-                started.add(f"id:{id(value)}")
-    return frozenset(started)
 
 
 def _flush_deferred_deletes() -> None:
@@ -614,63 +389,18 @@ def _flush_deferred_deletes() -> None:
         )
 
 
-def _receivers_at_start() -> tuple[dict[str, int], frozenset[str]] | None:
-    try:
-        before = _signal_receivers()
-        return (before, _once_hooks()) if before else None
-    except Exception:
-        return None
-
-
-def _receivers_at_end(
-    item: pytest.Item, start: tuple[dict[str, int], frozenset[str]] | None
-) -> None:
-    """After teardown and pytest's reset of item.funcargs: what is still
-    connected is held by the test's own leftovers (or a once-per-process
-    hook it started)."""
-    if start is None:  # gremlin.signal not loaded yet: nothing to compare
-        return
-    before, hooks = start
-    try:
-        _flush_deferred_deletes()
-        problem = _receivers_grew(before, _signal_receivers())
-        if problem:  # objects already unreachable still hold connections
-            import gc
-
-            gc.collect()
-            _flush_deferred_deletes()
-            problem = _receivers_grew(before, _signal_receivers())
-        if problem and _once_hooks() != hooks:
-            return  # a once-per-process hook started: its connections stay
-    except Exception:
-        return
-    if problem:
-        _note(item.nodeid, [problem])
-
-
 @pytest.fixture(autouse=True)
-def _deferred_deletes_at_test_end(request: pytest.FixtureRequest) -> Iterator[None]:
-    # Taken here, after the module and session fixtures are made: theirs
-    # aren't this test's connections.
-    _Receivers.start[request.node.nodeid] = _receivers_at_start()
+def _deferred_deletes_at_test_end() -> Iterator[None]:
+    """A test's deleteLater objects are deleted at its own end, not inside a
+    later test's event loop, where a crash named the wrong test (to-do 133)."""
     yield
     _flush_deferred_deletes()
 
 
-def _stop_history_writer(deadline: float) -> None:
-    """The History writer idles a second after its last item before ending.
-    Let it write what is queued, then end it now (bounded); the join below
-    still checks that it did."""
-    history = sys.modules.get("gremlin.history")
-    if history is None or not history.writer_running():
-        return
-    history.stop_writer(max(0.0, deadline - time.monotonic()))
-
-
 @pytest.fixture(autouse=True)
 def _no_threads_left_running() -> Iterator[None]:
-    """A test may not leave threads running (a program thread left behind
-    keeps the process from ending, see test/hang_trace/sitecustomize.py)."""
+    """A test may not leave threads running (a thread left behind keeps the
+    process from ending, see test/hang_trace/sitecustomize.py)."""
     before = set(threading.enumerate())
     yield
     new = [t for t in threading.enumerate() if t not in before and not t.daemon]
@@ -679,7 +409,6 @@ def _no_threads_left_running() -> Iterator[None]:
     if watch is not None:
         watch.watch(None)  # a short wait on purpose, not a stall
     deadline = time.monotonic() + 2.0
-    _stop_history_writer(deadline)
     for thread in new:
         try:
             thread.join(max(0.0, deadline - time.monotonic()))
@@ -692,231 +421,3 @@ def _no_threads_left_running() -> Iterator[None]:
     left = [thread.name for thread in new if thread.is_alive()]
     if left:
         pytest.fail(f"The test left threads running: {', '.join(left)}")
-
-
-@pytest.fixture(autouse=True)
-def _no_controller_tracker_left() -> Iterator[None]:
-    """A test may not leave Screen Saver Mode's game controller tracker
-    attached to the joystick events (test/isolation.py)."""
-    yield
-    isolation.forget_controller_tracker()
-
-
-@pytest.fixture(autouse=True)
-@program_gate.program_only
-def _history_written_before_the_test() -> None:
-    """History work an earlier test left (a writer still busy when its thread
-    check gave up) is written before this test's fixtures point History at
-    their own folder; otherwise it lands in theirs."""
-    history = sys.modules.get("gremlin.history")
-    if history is None:
-        return
-    deadline = time.monotonic() + 5.0
-    while history.writer_running() and time.monotonic() < deadline:
-        time.sleep(0.02)
-    history.flush()
-
-
-@pytest.fixture(autouse=True)
-@program_gate.program_only
-def _settings_history_view_from_now(monkeypatch: pytest.MonkeyPatch) -> None:
-    """History's view of the settings (Configuration._history_view, the
-    last saved values a save compares against) starts at today's values.
-    An earlier test that changed settings on a copy of its own left the view
-    at its values, so this test's first save recorded them as a change
-    (FLAKY-LOGLEVEL-HISTORY). Only an existing Configuration: making one
-    here would read the settings file before the test points it elsewhere."""
-    config = sys.modules.get("gremlin.config")
-    if config is None:
-        return
-    from gremlin import common
-
-    cfg = common.SingletonMetaclass._instances.get(config.Configuration)
-    if cfg is not None:
-        monkeypatch.setattr(cfg, "_history_view", cfg._settings_view(), raising=False)
-
-
-# | Rule checks (gremlin/validate.py): after each test the open profile is
-# | checked, and after a test that ran or stopped a CodeRunner, what a Run
-# | leaves behind. A problem that isn't a warning (validate.WARNINGS) fails
-# | the test (D-TEST-RULES-FAIL): the profile check fails the test itself,
-# | the Run check is an error at teardown. Every problem, warnings too, goes
-# | to a report file (GREMLIN_VALIDATE_REPORT, else gremlin-validate-report.txt
-# | in the temp folder; each run adds its own block) and a one-line summary
-# | ends the run. @pytest.mark.validate_off leaves a test out.
-
-
-class _Validate:
-    run_before = 0
-    last_profile: tuple[int, tuple[str, ...]] | None = None
-    found: dict[str, list[str]] = {}
-
-
-def _run_number() -> int:
-    scope = sys.modules.get("gremlin.run_scope")
-    return int(scope.number()) if scope else 0
-
-
-def _validate_report_path() -> pathlib.Path:
-    named = os.environ.get("GREMLIN_VALIDATE_REPORT", "").strip()
-    if named:
-        return pathlib.Path(named)
-    return pathlib.Path(tempfile.gettempdir()) / "gremlin-validate-report.txt"
-
-
-def _note(nodeid: str, problems: list[str]) -> list[str]:
-    if problems:
-        _Validate.found.setdefault(nodeid, []).extend(problems)
-    return problems
-
-
-def _damage(problems: list[str]) -> list[str]:
-    """The problems that fail a test: all but the warnings."""
-    from gremlin import validate
-
-    return [p for p in problems if not validate.is_warning(p)]
-
-
-def _fail_on_damage(
-    outcome: pluggy.Result[None], problems: list[str], when: str
-) -> None:
-    """Fails the test phase (outcome) with the damage among the problems,
-    unless it failed already (its own failure says more)."""
-    damage = _damage(problems)
-    if not damage or outcome.excinfo is not None:
-        return
-    text = "\n".join(f"    {p}" for p in damage)
-    outcome.force_exception(
-        pytest.fail.Exception(
-            f"Rule checks (gremlin/validate.py) found damage {when}:\n{text}\n"
-            "(@pytest.mark.validate_off leaves out a test that builds it on purpose)",
-            pytrace=False,
-        )
-    )
-
-
-def _check_profile(item: pytest.Item) -> list[str]:
-    """The open profile, right after the test (before its fixtures put
-    another one back)."""
-    if item.get_closest_marker("validate_off") is not None:
-        return []
-    state = sys.modules.get("gremlin.shared_state")
-    current = getattr(state, "current_profile", None) if state else None
-    profile_module = sys.modules.get("gremlin.profile")
-    if current is None or profile_module is None:
-        return []
-    if not isinstance(current, profile_module.Profile):
-        return []  # a test's stand-in, not a profile to check
-    from gremlin import validate
-
-    found = validate.profile(current)
-    # The same profile with the same problems: named once, at the first test
-    # that left it so.
-    key = (id(current), tuple(found))
-    if key != _Validate.last_profile:
-        _Validate.last_profile = key
-        return _note(item.nodeid, found)
-    return []
-
-
-def _check_run(item: pytest.Item) -> list[str]:
-    """What a Run left behind, after a test that ran or stopped one (its
-    fixtures stopped it by now)."""
-    if _run_number() == _Validate.run_before:
-        return []
-    if item.get_closest_marker("validate_off") is not None:
-        return []
-    state = sys.modules.get("gremlin.shared_state")
-    if state is not None and state.runtime_active():
-        return []  # still running (a Run shared by a class or module of tests)
-    from gremlin import validate
-
-    found = validate.after_stop()
-    if any(validate.code_of(p) == "RUN-THREADS-LEFT" for p in found):
-        # Stop asks the Run's threads to end; give them a moment.
-        import gremlin.threads
-
-        names = {gremlin.threads.PREFIX + n for n in validate.RUN_THREADS}
-        deadline = time.monotonic() + 1.0
-        for thread in threading.enumerate():
-            if thread.name in names and thread is not threading.current_thread():
-                thread.join(max(0.0, deadline - time.monotonic()))
-        found = validate.after_stop()
-    return _note(item.nodeid, found)
-
-
-def _guard(item: pytest.Item, check: Callable[[pytest.Item], list[str]]) -> list[str]:
-    try:
-        return check(item)
-    except Exception as exc:
-        try:
-            problem = f"VALIDATE-ERROR: the check after the test failed: {exc!r}"
-            return _note(item.nodeid, [problem])
-        except Exception:
-            return []
-
-
-@pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_setup(item: pytest.Item):  # noqa: ANN201
-    try:
-        _Validate.run_before = _run_number()
-    except Exception:
-        pass
-    yield
-    # pytest-qt's Qt message capture; it drops it after the test.
-    capture = getattr(item, "qt_log_capture", None)
-    if capture is not None:
-        item.stash[_QT_CAPTURE] = capture
-
-
-@pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_call(item: pytest.Item):  # noqa: ANN201
-    outcome = yield
-    _fail_on_damage(outcome, _guard(item, _check_profile), "in the open profile")
-
-
-@pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None):  # noqa: ANN201
-    outcome = yield
-    _fail_on_damage(outcome, _guard(item, _check_run), "after the Run")
-
-
-def pytest_terminal_summary(
-    terminalreporter: pytest.TerminalReporter, exitstatus: int, config: pytest.Config
-) -> None:
-    try:
-        from collections import Counter
-
-        found = _Validate.found
-        codes = Counter(
-            p.split(":", 1)[0].strip() for problems in found.values() for p in problems
-        )
-        path = _validate_report_path()
-        lines = [
-            f"=== {time.strftime('%Y-%m-%d %H:%M:%S')} pid {os.getpid()}: "
-            f"pytest {' '.join(config.invocation_params.args)}"
-        ]
-        for nodeid, problems in found.items():
-            lines.append(nodeid)
-            lines.extend(f"    {p}" for p in problems)
-        if not found:
-            lines.append("No problems.")
-        try:
-            if path.is_file() and path.stat().st_size > 2_000_000:
-                path.unlink()  # a fresh start instead of a file without end
-        except OSError:
-            pass
-        with path.open("a", encoding="utf-8") as report:
-            report.write("\n".join(lines) + "\n\n")
-        total = sum(codes.values())
-        summary = ", ".join(f"{code} x{n}" for code, n in codes.most_common())
-        terminalreporter.write_line(
-            f"validate: {total} problem(s) in {len(found)} test(s)"
-            + (f" [{summary}]" if summary else "")
-            + f" -> {path}"
-        )
-    except Exception as exc:
-        try:
-            terminalreporter.write_line(f"validate: no report ({exc!r})")
-        except Exception:
-            pass

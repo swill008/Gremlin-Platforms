@@ -141,7 +141,4 @@ def test_no_evo_layout_left_in_the_face() -> None:
 if __name__ == "__main__" and sys.argv[1:2] == ["child"]:
     sys.path.insert(0, str(_ROOT))
     sys.path.insert(0, str(_ROOT / "test"))
-    import fake_hardware  # pyright: ignore[reportMissingImports]
-
-    fake_hardware.install()  # never the PC's own devices or vJoy
     _child()

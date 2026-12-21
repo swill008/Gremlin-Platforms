@@ -5,7 +5,15 @@ proved to read and write the same MEANING (user decision 3a in
 `claude/plans/rust-port.md`: same meaning of saved files and the exact
 fingerprint recipes; the layout may differ).
 
-| Folder | Holds | Made by | Tested by |
+**Since 2026-12-21 (user decision, D-RUST-J-PY-SOURCES) these files are kept by hand.** The Python program is
+no longer maintained, so the generators (`make_*.py`, `golden_boot.py`, `compare.py` and the sample makers) and the
+frozen Python they ran are deleted. Each saved file below is the expected result of the Rust tests that read it;
+change one only when the Rust program's behaviour changes on purpose (spec change), and edit the file itself. The
+"Made by" column and the "Regenerate" section name the retired generators and are history only. The one exception
+is `pipe_wire_handshake.json`, which `python test/unit/test_pipe_wire.py --update` still writes (that test checks
+the control API client's own `tools/gremlin_mcp/pipe_wire.py`).
+
+| Folder | Holds | Made by (generator retired 2026-12-21: kept by hand) | Tested by |
 |---|---|---|---|
 | `profile/` | profile XML files | `profile/make_samples.py` | `test/unit/test_golden_profile.py` |
 | `profile_sections/` | profile with unknown top-level sections (Python drops them on save; not round-trip, so apart from `profile/`) | `profile_sections/make_sections.py` | Rust `profile_model::tests::unknown_sections_are_dropped_on_save_byte_for_byte_as_python_does` |
@@ -65,9 +73,9 @@ Not in the samples: script variables of type physical-input, vJoy,
 Logical Device and OSC (they need devices or module files; their XML is
 covered by the program's own tests), and a Cubic Bezier response curve.
 
-## Regenerate
+## Regenerate (retired 2026-12-21: edit the files by hand)
 
-Only when the program's file format changes on purpose (spec change):
+History. Only when the program's file format changes on purpose (spec change):
 
     python test/golden_files/profile/make_samples.py
 

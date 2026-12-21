@@ -33,8 +33,9 @@ zeroconf = "0.147.0"
 mcp = "^2.3.0"
 
 [tool.pytest.ini_options]
-# The Python program is gone (J3 gate): the frozen copy in reference/python/ answers
-# the imports of the golden generators and the frozen tests.
+# reference/python/ holds only what a test still reads (gremlin/drivers.py and
+# its two neighbours for test_installer_drivers.py, the action plugin folders'
+# __init__.py for two Rust tests); the old Python program is retired (2026-12-21).
 pythonpath = [".", "reference/python"]
 addopts = "--import-mode=importlib"
 

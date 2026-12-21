@@ -32,14 +32,6 @@ _ALLOWED = {
     "unit/test_control_menu.py": "git show only",
     "unit/test_dependency_lock.py": "git ls-files only",
     "unit/test_spec_line.py": "git log only",
-    # cmd.exe runs the batch file as the program's launcher would (check=True
-    # on its exit code); no Python child.
-    "unit/test_device_reset_core.py": "cmd.exe batch, as the program runs it",
-    # The golden generator measures QProcess.startDetached itself (the command
-    # line Qt hands to Windows), so it cannot go through proc_tree; each child is
-    # a one-line probe that writes its command line and exits at once (manual
-    # script, never part of a test run).
-    "golden_files/make_launcher_expected.py": "measures QProcess.startDetached",
 }
 
 _SUBPROCESS = {

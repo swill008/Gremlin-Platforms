@@ -4,8 +4,8 @@
 
 """Every Python program a test starts keeps test/hang_trace on its path.
 
-test/hang_trace/sitecustomize.py gives each child its guards: the real
-dill.dll refused, the stand-in vJoy, a stack dump when it stalls. A child
+test/hang_trace/sitecustomize.py gives each child its guard: a stack dump when
+it stalls. A child
 env that sets PYTHONPATH to just the repository, or that doesn't start from
 os.environ, drops them silently (DL1). Tests build the path with
 test/child_env.py, or add to os.environ's PYTHONPATH themselves.
@@ -23,10 +23,7 @@ import pathlib
 _TEST = pathlib.Path(__file__).resolve().parents[1]
 
 # Children that drop the guards on purpose, each checked by hand.
-_ALLOWED = {
-    # Its child pytest installs test/vjoy_guard.py itself, by path.
-    "unit/test_vjoy_guard.py",
-}
+_ALLOWED: set[str] = set()
 
 # Text that shows the inherited PYTHONPATH (or test/hang_trace) is kept.
 _KEEPS = (
@@ -186,7 +183,7 @@ def test_no_test_starts_a_child_without_the_guards() -> None:
         source = path.read_text(encoding="utf-8")
         found += [f"test/{name}:{p}" for p in problems(source)]
     assert not found, (
-        "A child Python would lose test/hang_trace (dill/vJoy guards, hang "
+        "A child Python would lose test/hang_trace (hang "
         "dump); use test/child_env.py:\n" + "\n".join(found)
     )
 
