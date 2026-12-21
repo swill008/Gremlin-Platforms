@@ -6,8 +6,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use super::state::neutral;
-use crate::error::{ErrorText, Result};
-use crate::event::{InputType, InputValue, Value};
+use crate::event::{InputType, InputValue};
 use crate::output::ButtonHolds;
 use crate::pyfloat::python_float;
 use crate::sync::lock;

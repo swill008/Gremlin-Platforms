@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use crate::error::{ErrorText, GremlinError, Result};
 use crate::event::{AxisButtonDirection, Event, HatDirection, InputType, InputValue};
-use crate::profile_xml::{parse_py_float, Element, Profile};
+use crate::profile_xml::{parse_py_float, Element};
 
 // ---- Buttons made from an axis range or hat directions -----------------------------------
 

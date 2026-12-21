@@ -2,14 +2,14 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use super::logical::load_rows;
-use super::run_timers::{delayed, on_input_thread, LONG};
+use super::run_timers::{on_input_thread, LONG};
 use super::{
     action, axis, button, factory, hat, profile, root, seen, two_mode_profile, wiring, MODES, SEEN,
     STICK,
 };
 use crate::error::Result;
 use crate::event::{Event, HatDirection, InputId, InputType, InputValue, Value, UUID_KEYBOARD};
-use crate::output::{Key, Outputs, Recorder as OutputLog, VJoyWrite, Write};
+use crate::output::{Outputs, Recorder as OutputLog, VJoyWrite, Write};
 use crate::profile_xml::{Element, Profile};
 use crate::run_scope::AtStop;
 use crate::sync::lock;

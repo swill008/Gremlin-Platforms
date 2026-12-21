@@ -9,16 +9,14 @@ use super::callbacks::{plain_texts, CallbackKind, MonitorBinding, Reentry};
 use super::context::{ActionContext, ModeChange};
 use super::modes::Mode;
 use super::runtime::Dispatch;
-use super::state::ControlId;
-use super::virtual_buttons::VirtualButton;
+use super::state::{ControlId, InputState};
 use super::MAX_HOPS;
-use crate::error::Result;
 use crate::event::{
     normalize_guid, Event, HatDirection, InputId, InputType, InputValue, ModeType, Value,
 };
 use crate::log::panic_text;
 use crate::mode_notice::{self, ModeCause};
-use crate::output::{Key, Outputs};
+use crate::output::Outputs;
 use crate::profile_xml::Profile;
 use crate::run_scope::ActionTimerFn;
 use crate::sync::lock;

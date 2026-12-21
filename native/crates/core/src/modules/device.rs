@@ -6,7 +6,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Mutex;
 
 use super::claims::{guid_key, stored_guid_key};
-use super::files::{collapsed, folder_name_for, norm_id, numbered, same_name};
+use super::files::{collapsed, folder_name_for, norm_id, same_name};
 use super::folders::{dir_of_id, FolderEntry};
 use super::gate::ConnectedDevice;
 use super::names::{is_gremlin_xbox_name, is_output_name, plain_slug};

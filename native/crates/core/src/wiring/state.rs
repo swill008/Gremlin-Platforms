@@ -10,7 +10,6 @@ use crate::event::{
     normalize_guid, Event, HatDirection, InputId, InputKey, InputType, InputValue, UUID_KEYBOARD,
     UUID_LOGICAL_DEVICE,
 };
-use crate::output::Key;
 use crate::sync::lock;
 
 // ---- What actions read: other inputs, vJoy outputs, the Logical Device -------------------

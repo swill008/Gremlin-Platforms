@@ -4,8 +4,6 @@
 
 use std::time::Duration;
 
-use serde_json::Value;
-
 use super::claims::{kind_of, Claim, Kind};
 use super::notices::Notice;
 use super::output::{OpenError, OutputModule, WriteOutcome, KEEP_ALIVE};

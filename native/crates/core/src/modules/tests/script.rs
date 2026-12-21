@@ -4,7 +4,7 @@ use std::time::Duration;
 use super::notices::tracing_rig;
 use super::output::{rig, Rig};
 use crate::event::{HatDirection, InputType};
-use crate::modules::{Kind, ScriptVJoy};
+use crate::modules::ScriptVJoy;
 use crate::output::{VJoyHold, VJoyWrite, VJoyWriter};
 use crate::sync::lock;
 use crate::trace;

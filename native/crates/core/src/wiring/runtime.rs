@@ -10,7 +10,7 @@ use super::actions::{ActionSequence, Request, Requests};
 use super::callbacks::{
     monitor_binding, Callback, CallbackKind, MonitorBinding, MonitorTap, NoticeFn, Reentry,
 };
-use super::context::{same_binding, ModeChange, ModeWatchKey, ModeWatcher};
+use super::context::{same_binding, ModeWatchKey, ModeWatcher};
 use super::dispatch::{describe_input, device_name};
 use super::factory::{ActionFactory, BuildContext};
 use super::logical::LogicalDevice;

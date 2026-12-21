@@ -4,7 +4,6 @@ use std::time::{Duration, SystemTime};
 use super::{
     action, axis, button, factory, profile, recorder, root, seen, two_mode_profile, wiring, MODES,
 };
-use crate::clock::VirtualClock;
 use crate::error::Result;
 use crate::event::{Event, InputValue, ModeType, Value};
 use crate::profile_xml::Element;

@@ -5,7 +5,6 @@ use super::{
     action, button, profile, recorder, root, seen, seen_input, two_mode_profile, wiring, MODES,
     STICK,
 };
-use crate::clock::VirtualClock;
 use crate::event::Event;
 use crate::modules::TraceTap;
 use crate::sync::lock;

@@ -4,7 +4,6 @@
 
 use std::sync::{Arc, Mutex};
 
-use super::claims::Kind;
 use crate::sync::lock;
 use crate::trace::{self, Tracer};
 

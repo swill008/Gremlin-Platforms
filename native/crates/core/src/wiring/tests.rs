@@ -4,8 +4,8 @@ use crate::error::Result;
 use crate::event::{Event, HatDirection, InputId, InputType, InputValue, Value};
 use crate::profile_xml::{read, Element, Profile};
 use crate::wiring::{
-    property_text, Action, ActionContext, ActionFactory, Activation, BuildContext, ModeChange,
-    Request, Requests, Wiring,
+    property_text, Action, ActionContext, ActionFactory, Activation, BuildContext, Request,
+    Requests, Wiring,
 };
 use crate::{mode_notice, trace};
 
