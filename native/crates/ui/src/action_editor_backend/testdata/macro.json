@@ -1753,7 +1753,7 @@
      "args": [
       "no_such"
      ],
-     "error": "KeyError: 'no_such'",
+     "error": "not found: 'no_such'",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -2323,7 +2323,7 @@
       [],
       1
      ],
-     "error": "KeyError: 'Bad'",
+     "error": "not found: 'Bad'",
      "log": [],
      "edits": 0,
      "tree": [
@@ -3839,7 +3839,7 @@
      "args": [
       0
      ],
-     "error": "IndexError: pop from empty list",
+     "error": "out of range: pop from empty list",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -8122,7 +8122,7 @@
       },
       0
      ],
-     "error": "KeyboardError: 'Invalid scan code specified: (150, False)'",
+     "error": "keyboard: Invalid scan code specified: (150, False)",
      "log": [],
      "edits": 0,
      "tree": [
@@ -10031,7 +10031,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid type in lookup'",
+     "error": "refused: Invalid type in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -10090,7 +10090,7 @@
       },
       1
      ],
-     "error": "ValueError: badly formed hexadecimal UUID string",
+     "error": "bad value: badly formed hexadecimal UUID string",
      "log": [],
      "edits": 0,
      "tree": [
@@ -12099,7 +12099,7 @@
       },
       1
      ],
-     "error": "KeyError: 'hat'",
+     "error": "not found: 'hat'",
      "log": [],
      "edits": 0,
      "tree": [
@@ -12160,7 +12160,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid HatDirection in lookup'",
+     "error": "refused: Invalid HatDirection in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -12892,7 +12892,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid AxisMode in lookup'",
+     "error": "refused: Invalid AxisMode in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -13495,7 +13495,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid AxisMode in lookup'",
+     "error": "refused: Invalid AxisMode in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -14119,7 +14119,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid type in lookup'",
+     "error": "refused: Invalid type in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -14911,7 +14911,7 @@
       },
       1
      ],
-     "error": "KeyError: 'hat'",
+     "error": "not found: 'hat'",
      "log": [],
      "edits": 0,
      "tree": [
@@ -14972,7 +14972,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid HatDirection in lookup'",
+     "error": "refused: Invalid HatDirection in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -15344,7 +15344,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid type in lookup'",
+     "error": "refused: Invalid type in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -15767,7 +15767,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid AxisMode in lookup'",
+     "error": "refused: Invalid AxisMode in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -16013,7 +16013,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid AxisMode in lookup'",
+     "error": "refused: Invalid AxisMode in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -16261,7 +16261,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid AxisMode in lookup'",
+     "error": "refused: Invalid AxisMode in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -16700,7 +16700,7 @@
       },
       1
      ],
-     "error": "KeyError: 'hat'",
+     "error": "not found: 'hat'",
      "log": [],
      "edits": 0,
      "tree": [
@@ -16761,7 +16761,7 @@
       },
       1
      ],
-     "error": "GremlinError: 'Invalid HatDirection in lookup'",
+     "error": "refused: Invalid HatDirection in lookup",
      "log": [],
      "edits": 0,
      "tree": [
@@ -17243,7 +17243,7 @@
      "args": [
       999999
      ],
-     "error": "KeyError: 999999",
+     "error": "not found: 999999",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -17299,7 +17299,7 @@
       {},
       0
      ],
-     "error": "KeyError: 999999",
+     "error": "not found: 999999",
      "log": [],
      "edits": 0,
      "tree": [
@@ -17689,7 +17689,7 @@
       99,
       0
      ],
-     "error": "IndexError: pop index out of range",
+     "error": "out of range: pop index out of range",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -17950,7 +17950,7 @@
      "args": [
       99
      ],
-     "error": "IndexError: list assignment index out of range",
+     "error": "out of range: list assignment index out of range",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -19956,7 +19956,7 @@
       ],
       0
      ],
-     "error": "KeyboardError: 'Invalid scan code specified: (200, False)'",
+     "error": "keyboard: Invalid scan code specified: (200, False)",
      "log": [],
      "pre": {
       "seed": {
@@ -20543,7 +20543,7 @@
       ],
       0
      ],
-     "error": "KeyError: 4242",
+     "error": "not found: 4242",
      "log": [],
      "edits": 0,
      "tree": [
@@ -21730,7 +21730,7 @@
      "args": [
       0
      ],
-     "error": "IndexError: pop from empty list",
+     "error": "out of range: pop from empty list",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -22123,7 +22123,7 @@
      "args": [
       "bogus"
      ],
-     "error": "AttributeError: 'EventListener' object has no attribute 'bogus_event'",
+     "error": "no such part: 'EventListener' object has no attribute 'bogus_event'",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -22961,7 +22961,7 @@
      "args": [
       "nothing"
      ],
-     "error": "ValueError: not enough values to unpack (expected 2, got 1)",
+     "error": "bad value: not enough values to unpack (expected 2, got 1)",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -23071,7 +23071,7 @@
      "args": [
       "Macro"
      ],
-     "error": "ValueError: not enough values to unpack (expected 2, got 1)",
+     "error": "bad value: not enough values to unpack (expected 2, got 1)",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -23229,7 +23229,7 @@
      "who": "95f173a3-cffd-5664-9e84-408fa5254307#4",
      "name": "no_such_call",
      "args": [],
-     "error": "KeyError: 'no_such_call'",
+     "error": "not found: 'no_such_call'",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",

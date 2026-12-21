@@ -469,12 +469,14 @@ fn trace_lines_go_to_the_window_trace() {
 }
 
 #[test]
-fn an_unknown_call_raises_the_attribute_error_python_raised() {
+fn an_unknown_call_is_an_error_naming_the_call() {
     let golden = golden();
     let rig = rig(&golden, &start_xml(&golden));
     let error = rig.backend.call(1, "nonsense", vec![]).unwrap_err();
-    assert_eq!(error.class, "AttributeError");
-    assert!(error.text.ends_with("no attribute 'c_nonsense'"));
+    assert_eq!(
+        error.to_string(),
+        "no such part: the Sensitivity window's backend has no call 'nonsense'"
+    );
 }
 
 #[test]

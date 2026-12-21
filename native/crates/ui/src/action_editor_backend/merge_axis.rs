@@ -10,12 +10,12 @@ use std::sync::Arc;
 
 use serde_json::{Map, Value};
 
-use crate::action_editor_host::PyError;
+use crate::editor_error::EditorError;
 
 use super::axis_pair::AxisPairCalls;
 use super::fields::{self, set_property};
 use super::rest_world::{action_of, SelectionLists};
-use super::{gremlin_py_error, CallCx};
+use super::CallCx;
 
 /// `_NAMES`: the stored name and the shown name of each operation, in `MergeOperation`
 /// order.
@@ -57,17 +57,14 @@ impl MergeAxisCalls {
     }
 
     /// `MergeOperation.to_enum`, as the name profiles store it.
-    fn stored(name: &str) -> Result<&'static str, PyError> {
+    fn stored(name: &str) -> Result<&'static str, EditorError> {
         let lower = name.to_lowercase();
         OPERATIONS
             .iter()
             .find(|(stored, _)| *stored == lower)
             .map(|(stored, _)| *stored)
             .ok_or_else(|| {
-                gremlin_py_error(
-                    "GremlinError",
-                    &format!("MergeOperation: invalid value in lookup '{lower}'"),
-                )
+                EditorError::Refused(format!("MergeOperation: invalid value in lookup '{lower}'"))
             })
     }
 }
@@ -75,7 +72,10 @@ impl MergeAxisCalls {
 /// The table's changes into the data, the operation last and by its stored name (the table
 /// write of [`RustEditorBackend::simple_write`](super::RustEditorBackend::simple_write) for
 /// Merge Axis).
-pub(super) fn simple_write(cx: &CallCx<'_>, values: &Map<String, Value>) -> Result<(), PyError> {
+pub(super) fn simple_write(
+    cx: &CallCx<'_>,
+    values: &Map<String, Value>,
+) -> Result<(), EditorError> {
     let mut rest = values.clone();
     let operation = rest.shift_remove("operation");
     let hidden = cx.backend.hidden_of(&cx.record.action);
@@ -118,7 +118,7 @@ pub(crate) fn golden(
     handle: crate::action_editor_host::Handle,
     name: &str,
     _args: &[serde_json::Value],
-) -> Option<Result<serde_json::Value, crate::action_editor_host::PyError>> {
+) -> Option<Result<serde_json::Value, crate::editor_error::EditorError>> {
     match name {
         "ap_operation_list" => Some(
             backend

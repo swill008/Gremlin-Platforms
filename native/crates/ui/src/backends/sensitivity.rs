@@ -33,10 +33,11 @@ use gremlin_core::profile_model::{InputKey, ProfileModel};
 use gremlin_core::sync::lock;
 use serde_json::{json, Value};
 
-use crate::action_editor_host::{Handle, PyError};
+use crate::action_editor_host::Handle;
 use crate::action_editors::curve::{Curve, Kind};
 use crate::backends::hardware_layout::PendingEdit;
 use crate::binding_pages::control_layout::parent_key;
+use crate::editor_error::EditorError;
 use crate::sensitivity_backend::SensitivityBackend;
 
 mod button;
@@ -62,21 +63,21 @@ pub struct PageItem {
 
 impl PageItem {
     /// `_page_item(info)` over the page's JSON (`kind`, `id`, `choiceLabel`).
-    pub fn from_json(info: &Value) -> Result<PageItem, PyError> {
+    pub fn from_json(info: &Value) -> Result<PageItem, EditorError> {
         let kind = info
             .get("kind")
             .and_then(Value::as_str)
-            .ok_or_else(|| py_error("KeyError", "'kind'"))?;
+            .ok_or_else(|| EditorError::NotFound("'kind'".into()))?;
         let kind = InputType::from_name(kind)
-            .map_err(|_| py_error("GremlinError", "Invalid type in lookup"))?;
+            .map_err(|_| EditorError::Refused("Invalid type in lookup".into()))?;
         let id = info
             .get("id")
             .and_then(Value::as_i64)
-            .ok_or_else(|| py_error("KeyError", "'id'"))?;
+            .ok_or_else(|| EditorError::NotFound("'id'".into()))?;
         let label = info
             .get("choiceLabel")
             .and_then(Value::as_str)
-            .ok_or_else(|| py_error("KeyError", "'choiceLabel'"))?;
+            .ok_or_else(|| EditorError::NotFound("'choiceLabel'".into()))?;
         Ok(PageItem {
             kind,
             id,
@@ -201,35 +202,28 @@ pub(crate) struct Record {
 }
 
 /// The slot's place: "normal" 0, "precision" 1.
-pub(crate) fn slot_index(name: &str) -> Result<usize, PyError> {
+pub(crate) fn slot_index(name: &str) -> Result<usize, EditorError> {
     COLORS
         .iter()
         .position(|(slot, _)| *slot == name)
-        .ok_or_else(|| py_error("KeyError", format!("'{name}'")))
+        .ok_or_else(|| EditorError::NotFound(format!("'{name}'")))
 }
 
-pub(crate) fn py_error(class: &str, text: impl Into<String>) -> PyError {
-    PyError {
-        class: class.to_owned(),
-        text: text.into(),
-    }
-}
-
-fn arg_str(args: &[Value], at: usize) -> Result<&str, PyError> {
+fn arg_str(args: &[Value], at: usize) -> Result<&str, EditorError> {
     args.get(at)
         .and_then(Value::as_str)
-        .ok_or_else(|| py_error("TypeError", format!("argument {at} must be text")))
+        .ok_or_else(|| EditorError::WrongType(format!("argument {at} must be text")))
 }
 
-fn arg_keys(args: &[Value], at: usize) -> Result<Vec<String>, PyError> {
+fn arg_keys(args: &[Value], at: usize) -> Result<Vec<String>, EditorError> {
     args.get(at)
         .and_then(Value::as_array)
-        .ok_or_else(|| py_error("TypeError", format!("argument {at} must be a list")))?
+        .ok_or_else(|| EditorError::WrongType(format!("argument {at} must be a list")))?
         .iter()
         .map(|k| {
             k.as_str()
                 .map(str::to_owned)
-                .ok_or_else(|| py_error("TypeError", "a key must be text"))
+                .ok_or_else(|| EditorError::WrongType("a key must be text".into()))
         })
         .collect()
 }
@@ -290,7 +284,7 @@ impl SensitivityRust {
 
     /// `_item(rec, key)`: the page's input of that key, None when the page lacks it (or
     /// there is no page).
-    pub(crate) fn item(&self, handle: u64, key: &str) -> Result<Option<PageItem>, PyError> {
+    pub(crate) fn item(&self, handle: u64, key: &str) -> Result<Option<PageItem>, EditorError> {
         let (page, held) = self.record(handle, |rec| (rec.page.clone(), rec.held.clone()));
         if page.is_none() {
             return Ok(None);
@@ -306,7 +300,7 @@ impl SensitivityRust {
             return Ok(None);
         }
         let info: Value =
-            serde_json::from_str(&text).map_err(|e| py_error("JSONDecodeError", e.to_string()))?;
+            serde_json::from_str(&text).map_err(|e| EditorError::BadValue(e.to_string()))?;
         PageItem::from_json(&info).map(Some)
     }
 
@@ -336,12 +330,12 @@ impl SensitivityRust {
     }
 
     /// The page's inputs, in the page's order (`orderedItems`).
-    pub(crate) fn ordered_items(&self, handle: u64) -> Result<Vec<PageItem>, PyError> {
+    pub(crate) fn ordered_items(&self, handle: u64) -> Result<Vec<PageItem>, EditorError> {
         let Some(page) = self.page(handle) else {
             return Ok(Vec::new());
         };
         let items: Value = serde_json::from_str(&page.ordered_items())
-            .map_err(|e| py_error("JSONDecodeError", e.to_string()))?;
+            .map_err(|e| EditorError::BadValue(e.to_string()))?;
         items
             .as_array()
             .map(|list| list.iter().map(PageItem::from_json).collect())
@@ -367,7 +361,11 @@ impl SensitivityRust {
 
     /// The profile's input for a page key at the page's device and mode (`_real` without
     /// creating).
-    pub(crate) fn input_key(&self, handle: u64, key: &str) -> Result<Option<InputKey>, PyError> {
+    pub(crate) fn input_key(
+        &self,
+        handle: u64,
+        key: &str,
+    ) -> Result<Option<InputKey>, EditorError> {
         let has_profile = self.with_profile(|_| ()).is_some();
         let item = self.item(handle, key)?;
         let Some(item) = item.filter(|_| has_profile) else {
@@ -380,7 +378,7 @@ impl SensitivityRust {
 
     // ---- the dispatch ------------------------------------------------------------------
 
-    fn dispatch(&self, handle: u64, name: &str, args: &[Value]) -> Result<Value, PyError> {
+    fn dispatch(&self, handle: u64, name: &str, args: &[Value]) -> Result<Value, EditorError> {
         match name {
             "running" => Ok(json!(self.world.editing_locked())),
             "item_present" => Ok(json!(self.item(handle, arg_str(args, 0)?)?.is_some())),
@@ -409,7 +407,7 @@ impl SensitivityRust {
                 handle,
                 arg_str(args, 0)?,
                 args.get(1)
-                    .ok_or_else(|| py_error("TypeError", "missing curve"))?,
+                    .ok_or_else(|| EditorError::WrongType("missing curve".into()))?,
             ),
             "editor_drop" => {
                 self.editor_drop(handle, slot_index(arg_str(args, 0)?)?);
@@ -418,7 +416,7 @@ impl SensitivityRust {
             "make_button" => self.make_button(
                 handle,
                 args.first()
-                    .ok_or_else(|| py_error("TypeError", "missing spec"))?,
+                    .ok_or_else(|| EditorError::WrongType("missing spec".into()))?,
             ),
             "button_name" => Ok(json!(self.button_name(handle, arg_str(args, 0)?))),
             "button_test" => Ok(json!(self.button_test(
@@ -430,7 +428,7 @@ impl SensitivityRust {
                 let keys = arg_keys(args, 0)?;
                 let state = args
                     .get(1)
-                    .ok_or_else(|| py_error("TypeError", "missing state"))?;
+                    .ok_or_else(|| EditorError::WrongType("missing state".into()))?;
                 self.with_write_env(handle, |env| write::save_write(env, &keys, state))
                     .map(|done| json!(done))
             }
@@ -443,10 +441,9 @@ impl SensitivityRust {
             }
             // Piece E wraps this backend for "created", "set_layout", "connect_feed",
             // "cached_live" and "timer".
-            other => Err(py_error(
-                "AttributeError",
-                format!("'_SensitivityBackend' object has no attribute 'c_{other}'"),
-            )),
+            other => Err(EditorError::NoSuchPart(format!(
+                "the Sensitivity window's backend has no call '{other}'"
+            ))),
         }
     }
 
@@ -455,8 +452,8 @@ impl SensitivityRust {
     fn with_write_env<T>(
         &self,
         handle: u64,
-        f: impl FnOnce(&write::WriteEnv) -> Result<T, PyError>,
-    ) -> Result<T, PyError> {
+        f: impl FnOnce(&write::WriteEnv) -> Result<T, EditorError>,
+    ) -> Result<T, EditorError> {
         let page = PageForWrite(self.page(handle));
         let world: Arc<dyn LayoutWorld> = self.world.clone();
         let data = |slot: &str| {
@@ -507,7 +504,7 @@ impl SensitivityRust {
     // ---- Advanced curves and their editors ---------------------------------------------
 
     /// `c_editor_new`: the private copy and its editor.
-    fn editor_new(&self, handle: u64, slot: &str, adv: &Value) -> Result<Value, PyError> {
+    fn editor_new(&self, handle: u64, slot: &str, adv: &Value) -> Result<Value, EditorError> {
         let at = slot_index(slot)?;
         if self.record(handle, |rec| rec.editors[at]).is_some() {
             self.editor_drop(handle, at);
@@ -542,7 +539,7 @@ impl SensitivityRust {
     }
 
     /// `c_data_state`: the slot's private data, or null.
-    fn data_state(&self, handle: u64, slot: &str) -> Result<Value, PyError> {
+    fn data_state(&self, handle: u64, slot: &str) -> Result<Value, EditorError> {
         let at = slot_index(slot)?;
         let editor = self.record(handle, |rec| rec.editors[at]);
         Ok(editor
@@ -617,13 +614,13 @@ impl write::WritePage for PageForWrite {
         }
     }
 
-    fn apply_edit(&self, key: &str, label: &str) -> Result<bool, PyError> {
+    fn apply_edit(&self, key: &str, label: &str) -> Result<bool, EditorError> {
         Ok(self.0.as_ref().is_some_and(|p| p.apply_edit(key, label)))
     }
 }
 
 impl SensitivityBackend for SensitivityRust {
-    fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
+    fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, EditorError> {
         self.dispatch(handle, name, &args)
     }
 }

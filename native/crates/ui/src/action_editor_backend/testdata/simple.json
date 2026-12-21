@@ -382,7 +382,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: 'NoneType' object has no attribute 'index'",
      "log": []
     },
     {
@@ -3603,7 +3603,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: 'NoneType' object has no attribute 'index'",
      "log": []
     },
     {
@@ -6360,7 +6360,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: 'NoneType' object has no attribute 'index'",
      "log": []
     },
     {
@@ -8831,7 +8831,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: 'NoneType' object has no attribute 'index'",
      "log": []
     },
     {
@@ -9335,7 +9335,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: 'NoneType' object has no attribute 'index'",
      "log": []
     },
     {
@@ -11686,7 +11686,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: 'NoneType' object has no attribute 'index'",
      "log": []
     },
     {
@@ -14034,7 +14034,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: 'NoneType' object has no attribute 'index'",
      "log": []
     },
     {
@@ -16167,7 +16167,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: 'NoneType' object has no attribute 'index'",
      "log": []
     },
     {
@@ -17636,7 +17636,7 @@
       [],
       false
      ],
-     "error": "GremlinError: 'Too many modes for change type'",
+     "error": "refused: Too many modes for change type",
      "log": [],
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
@@ -17761,7 +17761,7 @@
       [],
       false
      ],
-     "error": "GremlinError: 'Incorrect number of modes for change type'",
+     "error": "refused: Incorrect number of modes for change type",
      "log": [],
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",

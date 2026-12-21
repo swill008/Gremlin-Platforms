@@ -328,14 +328,11 @@ fn rc_state_json(rules: &ResponseCurveEditor) -> Value {
 /// detached one); a failure is logged as `<what> raised: <error>` and reads as None.
 fn rc_call<T>(
     what: &str,
-    f: impl FnOnce(&crate::action_editor_backend::RustEditorBackend) -> Result<T, PyError>,
+    f: impl FnOnce(&crate::action_editor_backend::RustEditorBackend) -> Result<T, EditorError>,
 ) -> Option<T> {
     let answer = match crate::action_editor_backend::installed() {
         Some(backend) => f(&backend),
-        None => Err(PyError {
-            class: "RuntimeError".to_owned(),
-            text: "no action editor backend".to_owned(),
-        }),
+        None => Err(EditorError::NoBackend),
     };
     match answer {
         Ok(answer) => Some(answer),

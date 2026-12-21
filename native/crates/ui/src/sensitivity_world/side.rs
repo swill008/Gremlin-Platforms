@@ -14,7 +14,7 @@ use gremlin_core::event::normalize_guid;
 use gremlin_core::notices::MainThread;
 use gremlin_core::threads::TimerHandle;
 
-use crate::action_editor_host::PyError;
+use crate::editor_error::EditorError;
 
 /// The live dot's repaint limit (`QTimer.setInterval(33)`, single shot).
 const LIVE_MS: u64 = 33;
@@ -314,7 +314,12 @@ impl SensitivityQt {
     /// The contract's Qt-owned calls by name (`created`, `set_layout`, `connect_feed`,
     /// `cached_live`, `timer`); None for any other name (`running`, `trace` and `trace_opened`
     /// are the backend's own, over the program's world).
-    pub fn call(&self, handle: u64, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
+    pub fn call(
+        &self,
+        handle: u64,
+        name: &str,
+        args: &[Value],
+    ) -> Option<Result<Value, EditorError>> {
         Some(Ok(match name {
             "created" => self.created(handle, address(args.first())),
             "set_layout" => {

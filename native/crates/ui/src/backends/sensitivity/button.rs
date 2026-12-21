@@ -15,8 +15,8 @@ use gremlin_core::profile_xml::Element;
 use gremlin_core::profile_xml::Node;
 use serde_json::{json, Value};
 
-use super::{py_error, SensitivityRust, SensitivityWorld};
-use crate::action_editor_host::PyError;
+use super::{SensitivityRust, SensitivityWorld};
+use crate::editor_error::EditorError;
 
 /// The precision button: a stick button or a keyboard key.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,20 +30,20 @@ pub enum Button {
 impl Button {
     /// `c_make_button`'s spec: `{"kind": "button"/"key", "device_uuid", "input_id", "key":
     /// [scan, extended]}`.
-    pub fn from_spec(spec: &Value) -> Result<Button, PyError> {
+    pub fn from_spec(spec: &Value) -> Result<Button, EditorError> {
         let kind = spec
             .get("kind")
             .and_then(Value::as_str)
-            .ok_or_else(|| py_error("KeyError", "'kind'"))?;
+            .ok_or_else(|| EditorError::NotFound("'kind'".into()))?;
         if kind == "key" {
             let key = spec.get("key").and_then(Value::as_array).ok_or_else(|| {
-                py_error("TypeError", "cannot unpack non-iterable NoneType object")
+                EditorError::WrongType("cannot unpack non-iterable NoneType object".into())
             })?;
             let scan = key.first().and_then(Value::as_i64);
             let extended = key.get(1).and_then(Value::as_bool);
             return match (scan, extended) {
                 (Some(scan), Some(extended)) => Ok(Button::Key { scan, extended }),
-                _ => Err(py_error("ValueError", "not enough values to unpack")),
+                _ => Err(EditorError::BadValue("not enough values to unpack".into())),
             };
         }
         let device = spec
@@ -51,11 +51,11 @@ impl Button {
             .and_then(Value::as_str)
             .map(normalize_uuid)
             .filter(|text| is_uuid(text))
-            .ok_or_else(|| py_error("ValueError", "badly formed hexadecimal UUID string"))?;
+            .ok_or_else(|| EditorError::BadValue("badly formed hexadecimal UUID string".into()))?;
         let input_id = spec
             .get("input_id")
             .and_then(Value::as_i64)
-            .ok_or_else(|| py_error("TypeError", "int() argument must be a number"))?;
+            .ok_or_else(|| EditorError::WrongType("int() argument must be a number".into()))?;
         Ok(Button::Stick { device, input_id })
     }
 
@@ -201,7 +201,7 @@ fn is_uuid(text: &str) -> bool {
 
 impl SensitivityRust {
     /// `c_make_button`: the button of a spec, remembered by its ident.
-    pub(super) fn make_button(&self, handle: u64, spec: &Value) -> Result<Value, PyError> {
+    pub(super) fn make_button(&self, handle: u64, spec: &Value) -> Result<Value, EditorError> {
         let button = Button::from_spec(spec)?;
         let ident = button.ident();
         let name = button.name(&*self.world);

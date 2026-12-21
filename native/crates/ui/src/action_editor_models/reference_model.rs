@@ -180,10 +180,7 @@ impl Sink for RefSink {
                 "library.duplicate" => Ok(()),
                 "binding.append_action" => calls.append_action(cx),
                 "binding.remove_action" => calls.remove_placeholder(cx),
-                other => Err(PyError {
-                    class: "KeyError".to_owned(),
-                    text: format!("'{other}'"),
-                }),
+                other => Err(EditorError::NotFound(format!("'{other}'"))),
             }
         });
         if let Err(e) = done {

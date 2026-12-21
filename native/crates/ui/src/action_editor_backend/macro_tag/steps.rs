@@ -11,7 +11,7 @@ impl MacroTag {
         &self,
         handle: Handle,
         spec: &NewStep,
-    ) -> Result<(Element, usize), PyError> {
+    ) -> Result<(Element, usize), EditorError> {
         let world = &*self.world;
         match spec {
             NewStep::Create { tag, fields } => {
@@ -36,14 +36,14 @@ impl MacroTag {
                 let token = *token;
                 let entry = self
                     .with_state(handle, |s| s.events.remove(&token))
-                    .ok_or_else(|| py_error("KeyError", token.to_string()))?;
+                    .ok_or_else(|| EditorError::NotFound(token.to_string()))?;
                 Ok((self.recorded_step(entry)?, 0))
             }
         }
     }
 
     /// The step the recorder made of a queued event (Python `_recorded_step`).
-    pub(super) fn recorded_step(&self, entry: Entry) -> Result<Element, PyError> {
+    pub(super) fn recorded_step(&self, entry: Entry) -> Result<Element, EditorError> {
         let mut f = StepFields::new();
         let mut put = |k: &str, v: Value| {
             f.insert(k.to_owned(), v);
@@ -79,11 +79,8 @@ impl MacroTag {
                         let scan = event.get("scan").and_then(Value::as_i64).unwrap_or(0);
                         let ext = event.get("ext").and_then(Value::as_bool).unwrap_or(false);
                         let scan = u32::try_from(scan)
-                            .map_err(|_| gremlin_py_error("KeyboardError", "Invalid scan code"))?;
-                        let name = self
-                            .world
-                            .key(scan, ext)
-                            .map_err(|text| gremlin_py_error("KeyboardError", &text))?;
+                            .map_err(|_| EditorError::Keyboard("Invalid scan code".into()))?;
+                        let name = self.world.key(scan, ext).map_err(EditorError::Keyboard)?;
                         put("key", json!([name, scan, ext]));
                         put("is_pressed", json!(pressed));
                         "key"
@@ -128,14 +125,14 @@ impl MacroTag {
         fields: &StepFields,
         new: &[NewStep],
         expected: usize,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), EditorError> {
         let handle = cx.record.handle;
         // The settings, in the order the editor sent them.
         let current =
             cx.with_action(|m, id| read_macro(m.action(id).ok_or_else(|| key_error(id))?))?;
         let mut noted = 0;
         let mut updates: Vec<(&'static str, &'static str, String)> = Vec::new();
-        let mut failure: Option<PyError> = None;
+        let mut failure: Option<EditorError> = None;
         for (name, value) in fields {
             let step = match name.as_str() {
                 "repeat_mode" => {
@@ -181,10 +178,9 @@ impl MacroTag {
                     ("is-preemptive", "bool", bool_text(value).to_owned())
                 }
                 other => {
-                    failure = Some(py_error(
-                        "AttributeError",
-                        format!("no macro setting '{other}'"),
-                    ));
+                    failure = Some(EditorError::NoSuchPart(format!(
+                        "no macro setting '{other}'"
+                    )));
                     break;
                 }
             };
@@ -234,7 +230,7 @@ impl MacroTag {
 
     /// `macro_steps`: a new key for every step in the list, with its kind's tag (the list
     /// model's step models).
-    pub fn steps(&self, cx: &CallCx<'_>) -> Result<Vec<(u64, String)>, PyError> {
+    pub fn steps(&self, cx: &CallCx<'_>) -> Result<Vec<(u64, String)>, EditorError> {
         let handle = cx.record.handle;
         let tags: Vec<String> = cx.with_action(|m, id| {
             let a = m.action(id).ok_or_else(|| key_error(id))?;
@@ -262,13 +258,13 @@ impl MacroTag {
 
     /// `macro_insert`: the next new step `write` made goes into the list at `row` (Python
     /// `list.insert`); its key and tag.
-    pub fn insert(&self, cx: &CallCx<'_>, row: i64) -> Result<(u64, String), PyError> {
+    pub fn insert(&self, cx: &CallCx<'_>, row: i64) -> Result<(u64, String), EditorError> {
         let handle = cx.record.handle;
         let step = self.with_state(handle, |s| match s.pending.as_mut() {
             None => Err(key_error("pending")),
             Some(p) => p
                 .pop_front()
-                .ok_or_else(|| py_error("IndexError", "pop from empty list")),
+                .ok_or_else(|| EditorError::OutOfRange("pop from empty list".into())),
         })?;
         let tag = step.attribute("type").unwrap_or_default().to_owned();
         let key = self.next_key();
@@ -292,12 +288,13 @@ impl MacroTag {
 
     /// `macro_remove`: the step at `row` leaves the list (its step models still read and
     /// write it).
-    pub fn remove(&self, cx: &CallCx<'_>, row: i64) -> Result<(), PyError> {
+    pub fn remove(&self, cx: &CallCx<'_>, row: i64) -> Result<(), EditorError> {
         let handle = cx.record.handle;
         let removed = cx.with_action(|m, id| {
             let len = step_positions(m.action(id).ok_or_else(|| key_error(id))?).len();
-            let place = index_of(row, len)
-                .ok_or_else(|| py_error("IndexError", "list assignment index out of range"))?;
+            let place = index_of(row, len).ok_or_else(|| {
+                EditorError::OutOfRange("list assignment index out of range".into())
+            })?;
             let mut taken = None;
             m.edit_action_unnoted(id, |a| {
                 let at = step_positions(a)[place];
@@ -322,12 +319,17 @@ impl MacroTag {
     }
 
     /// `macro_move`: the step at `source` moves to before `destination` (Qt's move rows).
-    pub fn move_step(&self, cx: &CallCx<'_>, source: i64, destination: i64) -> Result<(), PyError> {
+    pub fn move_step(
+        &self,
+        cx: &CallCx<'_>,
+        source: i64,
+        destination: i64,
+    ) -> Result<(), EditorError> {
         let handle = cx.record.handle;
         let (from, to) = cx.with_action(|m, id| {
             let len = step_positions(m.action(id).ok_or_else(|| key_error(id))?).len();
             let from = index_of(source, len)
-                .ok_or_else(|| py_error("IndexError", "pop index out of range"))?;
+                .ok_or_else(|| EditorError::OutOfRange("pop index out of range".into()))?;
             let target = if destination > source {
                 destination - 1
             } else {
@@ -354,21 +356,25 @@ impl MacroTag {
     }
 
     /// Where a step key is now.
-    pub(super) fn place_of(&self, handle: Handle, key: u64) -> Result<Place, PyError> {
+    pub(super) fn place_of(&self, handle: Handle, key: u64) -> Result<Place, EditorError> {
         self.with_state(handle, |s| {
             if let Some(place) = s.slots.iter().position(|keys| keys.contains(&key)) {
                 Ok(Place::At(place))
             } else if s.gone.contains_key(&key) {
                 Ok(Place::Gone)
             } else {
-                Err(py_error("KeyError", key.to_string()))
+                Err(EditorError::NotFound(key.to_string()))
             }
         })
     }
 
     /// `step_read`: the step `key` names, as its tag and fields (a step kept as saved:
     /// "unreadable" and its problem).
-    pub fn step_read(&self, cx: &CallCx<'_>, key: u64) -> Result<(String, StepFields), PyError> {
+    pub fn step_read(
+        &self,
+        cx: &CallCx<'_>,
+        key: u64,
+    ) -> Result<(String, StepFields), EditorError> {
         let handle = cx.record.handle;
         let world = &*self.world;
         let element = match self.place_of(handle, key)? {
@@ -376,7 +382,7 @@ impl MacroTag {
                 let a = m.action(id).ok_or_else(|| key_error(id))?;
                 step_at(a, place)
                     .cloned()
-                    .ok_or_else(|| py_error("KeyError", key.to_string()))
+                    .ok_or_else(|| EditorError::NotFound(key.to_string()))
             })?,
             Place::Gone => self.with_state(handle, |s| s.gone[&key].clone()),
         };
@@ -391,7 +397,7 @@ impl MacroTag {
         key: u64,
         new: &StepFields,
         expected: usize,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), EditorError> {
         let handle = cx.record.handle;
         let world = &*self.world;
         let place = self.place_of(handle, key)?;
@@ -400,7 +406,7 @@ impl MacroTag {
                 let a = m.action(id).ok_or_else(|| key_error(id))?;
                 step_at(a, *p)
                     .cloned()
-                    .ok_or_else(|| py_error("KeyError", key.to_string()))
+                    .ok_or_else(|| EditorError::NotFound(key.to_string()))
             })?,
             Place::Gone => self.with_state(handle, |s| s.gone[&key].clone()),
         };

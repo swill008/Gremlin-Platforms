@@ -600,7 +600,7 @@ impl qobject::MapToKeyboardModel {
             let codes = events
                 .iter()
                 .map(|e| code_of(e.get("identifier").unwrap_or(&Value::Null)))
-                .collect::<Result<Vec<KeyCode>, PyError>>()?;
+                .collect::<Result<Vec<KeyCode>, EditorError>>()?;
             let (current, resolved) = cx.backend.keyboard()?.resolve(cx, &codes)?;
             Ok((codes, current, resolved))
         });
@@ -1075,7 +1075,7 @@ fn ap_new(handle: Handle, address: usize, slot: &str) {
 fn ap_list(
     handle: Handle,
     slot: &str,
-    list: impl FnOnce(&CallCx<'_>) -> Result<u64, PyError>,
+    list: impl FnOnce(&CallCx<'_>) -> Result<u64, EditorError>,
 ) -> QVariant {
     let found = editor_call(handle, slot, list).unwrap_or(0);
     shims::editor_object_variant(usize::try_from(found).unwrap_or(0))

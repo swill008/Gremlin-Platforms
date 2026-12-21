@@ -19,12 +19,12 @@ use gremlin_core::profile_xml::Element;
 use gremlin_core::py_repr::{float_repr, value_str};
 use gremlin_core::pyjson::{self, Style};
 
-use crate::action_editor_host::PyError;
 use crate::action_editors::send_osc::ValueRow;
+use crate::editor_error::EditorError;
 
 use super::fields::set_property;
 use super::rest_world::{action_of, py_float_of};
-use super::{gremlin_py_error, CallCx, RustEditorBackend};
+use super::{CallCx, RustEditorBackend};
 
 /// One target of the OSC device file as the editor shows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,7 +58,7 @@ pub fn register(backend: &RustEditorBackend, world: Arc<dyn OscWorld>) {
 
 impl RustEditorBackend {
     /// Send OSC's calls ([`register`]).
-    pub fn osc(&self) -> Result<Arc<SendOscCalls>, PyError> {
+    pub fn osc(&self) -> Result<Arc<SendOscCalls>, EditorError> {
         self.family()
     }
 }
@@ -93,8 +93,8 @@ impl OscChanges {
     }
 }
 
-fn unreadable(name: &str) -> PyError {
-    gremlin_py_error("ProfileError", &format!("Property '{name}' can't be read"))
+fn unreadable(name: &str) -> EditorError {
+    EditorError::ProfileData(format!("Property '{name}' can't be read"))
 }
 
 /// `clean_values` of one entry: the source is `input` or `fixed`, the type one of the known
@@ -145,7 +145,7 @@ fn clean_values(raw: &Value) -> Vec<ValueRow> {
     out
 }
 
-fn read_data(action: &Element) -> Result<OscState, PyError> {
+fn read_data(action: &Element) -> Result<OscState, EditorError> {
     let target = read_string_or(action, "target", REPLY).ok_or_else(|| unreadable("target"))?;
     let target_name =
         read_string_or(action, "target-name", "").ok_or_else(|| unreadable("target-name"))?;
@@ -180,7 +180,7 @@ fn write_data(action: &mut Element, d: &OscState) {
 
 /// A limit as Python's `float(...)` took it: a value with no JSON form (NaN, infinity)
 /// crossed as null and raised.
-fn finite(value: f64) -> Result<f64, PyError> {
+fn finite(value: f64) -> Result<f64, EditorError> {
     if value.is_finite() {
         Ok(value)
     } else {
@@ -202,7 +202,11 @@ impl SendOscCalls {
     }
 
     /// The assignments of `_write`, in Python's order; the error stops the rest.
-    fn apply(d: &mut OscState, changed: &OscChanges, targets: &[OscTarget]) -> Result<(), PyError> {
+    fn apply(
+        d: &mut OscState,
+        changed: &OscChanges,
+        targets: &[OscTarget],
+    ) -> Result<(), EditorError> {
         if let Some(value) = &changed.target {
             if *value != d.target {
                 d.target = value.clone();
@@ -231,7 +235,7 @@ impl SendOscCalls {
     }
 
     /// `osc_state`: the action's fields as they are now.
-    pub fn state(&self, cx: &CallCx<'_>) -> Result<OscState, PyError> {
+    pub fn state(&self, cx: &CallCx<'_>) -> Result<OscState, EditorError> {
         cx.with_action(|m, id| read_data(action_of(m, id)?))
     }
 
@@ -241,7 +245,7 @@ impl SendOscCalls {
     }
 
     /// `osc_cant_send`: why the action can't send ("" when it can).
-    pub fn cant_send_text(&self, cx: &CallCx<'_>) -> Result<String, PyError> {
+    pub fn cant_send_text(&self, cx: &CallCx<'_>) -> Result<String, EditorError> {
         cx.with_action(|m, id| {
             let d = read_data(action_of(m, id)?)?;
             Ok((d.target, d.target_name))
@@ -251,7 +255,7 @@ impl SendOscCalls {
 
     /// `osc_write`: what a rule changed, into the action's data (any change given is an
     /// edit, as Python's assignments were).
-    pub fn write(&self, cx: &CallCx<'_>, changed: &OscChanges) -> Result<(), PyError> {
+    pub fn write(&self, cx: &CallCx<'_>, changed: &OscChanges) -> Result<(), EditorError> {
         // The device file is read before the profile is (the world never calls the port).
         let targets = if changed.target.is_some() {
             self.world.targets()
@@ -279,9 +283,9 @@ pub(crate) fn golden(
     handle: crate::action_editor_host::Handle,
     name: &str,
     args: &[serde_json::Value],
-) -> Option<Result<serde_json::Value, crate::action_editor_host::PyError>> {
+) -> Option<Result<serde_json::Value, crate::editor_error::EditorError>> {
     use serde_json::json;
-    let answer = |f: &dyn Fn(&CallCx<'_>) -> Result<Value, PyError>| {
+    let answer = |f: &dyn Fn(&CallCx<'_>) -> Result<Value, EditorError>| {
         backend
             .on_editor(handle, f)
             .map(|answer| answer.unwrap_or(Value::Null))

@@ -518,7 +518,7 @@
      "args": [
       "rootActionId"
      ],
-     "error": "AttributeError: '_DetachedBinding' object has no attribute 'root_action'",
+     "error": "no such part: '_DetachedBinding' object has no attribute 'root_action'",
      "log": [],
      "data": {
       "deadzone": [
@@ -547,7 +547,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: '_DetachedBinding' object has no attribute 'is_last_action_in_container'",
+     "error": "no such part: '_DetachedBinding' object has no attribute 'is_last_action_in_container'",
      "log": [],
      "data": {
       "deadzone": [
@@ -7550,7 +7550,7 @@
      "who": "detached:default",
      "name": "shared_with",
      "args": [],
-     "error": "AttributeError: '_DetachedBinding' object has no attribute 'input_item_binding'",
+     "error": "no such part: '_DetachedBinding' object has no attribute 'input_item_binding'",
      "log": [],
      "data": {
       "deadzone": [
@@ -7677,7 +7677,7 @@
      "who": "detached:default",
      "name": "no_such_call",
      "args": [],
-     "error": "KeyError: 'no_such_call'",
+     "error": "not found: 'no_such_call'",
      "log": [],
      "data": {
       "deadzone": [
@@ -8078,7 +8078,7 @@
      "args": [
       "rootActionId"
      ],
-     "error": "AttributeError: '_DetachedBinding' object has no attribute 'root_action'",
+     "error": "no such part: '_DetachedBinding' object has no attribute 'root_action'",
      "log": [],
      "data": {
       "deadzone": [
@@ -8115,7 +8115,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: '_DetachedBinding' object has no attribute 'is_last_action_in_container'",
+     "error": "no such part: '_DetachedBinding' object has no attribute 'is_last_action_in_container'",
      "log": [],
      "data": {
       "deadzone": [
@@ -15230,7 +15230,7 @@
      "who": "detached:spline",
      "name": "shared_with",
      "args": [],
-     "error": "AttributeError: '_DetachedBinding' object has no attribute 'input_item_binding'",
+     "error": "no such part: '_DetachedBinding' object has no attribute 'input_item_binding'",
      "log": [],
      "data": {
       "deadzone": [
@@ -15357,7 +15357,7 @@
      "who": "detached:spline",
      "name": "no_such_call",
      "args": [],
-     "error": "KeyError: 'no_such_call'",
+     "error": "not found: 'no_such_call'",
      "log": [],
      "data": {
       "deadzone": [
@@ -24098,7 +24098,7 @@
      "args": [
       "rootActionId"
      ],
-     "error": "AttributeError: '_DetachedBinding' object has no attribute 'root_action'",
+     "error": "no such part: '_DetachedBinding' object has no attribute 'root_action'",
      "log": [],
      "data": {
       "deadzone": [
@@ -24969,7 +24969,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "AttributeError: '_DetachedBinding' object has no attribute 'is_last_action_in_container'",
+     "error": "no such part: '_DetachedBinding' object has no attribute 'is_last_action_in_container'",
      "log": [],
      "data": {
       "deadzone": [
@@ -37186,7 +37186,7 @@
       },
       false
      ],
-     "error": "KeyError: 'knots'",
+     "error": "not found: 'knots'",
      "log": [],
      "data": {
       "deadzone": [
@@ -46301,7 +46301,7 @@
      "who": "detached:bezier",
      "name": "shared_with",
      "args": [],
-     "error": "AttributeError: '_DetachedBinding' object has no attribute 'input_item_binding'",
+     "error": "no such part: '_DetachedBinding' object has no attribute 'input_item_binding'",
      "log": [],
      "data": {
       "deadzone": [
@@ -46428,7 +46428,7 @@
      "who": "detached:bezier",
      "name": "no_such_call",
      "args": [],
-     "error": "KeyError: 'no_such_call'",
+     "error": "not found: 'no_such_call'",
      "log": [],
      "data": {
       "deadzone": [

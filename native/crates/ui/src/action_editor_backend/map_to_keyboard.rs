@@ -15,10 +15,10 @@ use gremlin_core::error::GremlinError;
 use gremlin_core::keys::{Key, KeyLayout, KeyTables};
 use gremlin_core::profile_xml::{Element, Node};
 
-use crate::action_editor_host::PyError;
 use crate::action_editors::map_to_keyboard::ResolvedKey;
+use crate::editor_error::EditorError;
 
-use super::{gremlin_py_error, py_error, CallCx, RustEditorBackend};
+use super::{CallCx, RustEditorBackend};
 
 /// The keyboard layout calls, shared with the key sender's thread.
 pub trait SharedLayout: KeyLayout + Send + Sync {}
@@ -28,12 +28,12 @@ impl<T: KeyLayout + Send + Sync> SharedLayout for T {}
 pub type KeyCode = (u32, bool);
 
 /// A recorded code `[scan code, extended]` (`event.identifier`; the flag may be 0 / 1).
-pub fn code_of(code: &Value) -> Result<KeyCode, PyError> {
+pub fn code_of(code: &Value) -> Result<KeyCode, EditorError> {
     let scan = code
         .get(0)
         .and_then(Value::as_u64)
         .and_then(|s| u32::try_from(s).ok())
-        .ok_or_else(|| py_error("TypeError", "scan code must be int"))?;
+        .ok_or_else(|| EditorError::WrongType("scan code must be int".into()))?;
     let extended = match code.get(1) {
         Some(Value::Bool(b)) => *b,
         Some(Value::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
@@ -58,21 +58,21 @@ pub fn register(backend: &RustEditorBackend, layout: Arc<dyn SharedLayout>) {
 
 impl RustEditorBackend {
     /// Map to Keyboard's calls ([`register`]).
-    pub fn keyboard(&self) -> Result<Arc<MapToKeyboardCalls>, PyError> {
+    pub fn keyboard(&self) -> Result<Arc<MapToKeyboardCalls>, EditorError> {
         self.family()
     }
 }
 
-/// A `KeyboardError` as Python's `str()` gives it.
-fn key_error(e: GremlinError) -> PyError {
+/// A keyboard error in the program's words.
+fn key_error(e: GremlinError) -> EditorError {
     match e {
-        GremlinError::Keyboard(text) => gremlin_py_error("KeyboardError", &text),
-        other => gremlin_py_error("GremlinError", &other.to_string()),
+        GremlinError::Keyboard(text) => EditorError::Keyboard(text),
+        other => EditorError::Refused(other.to_string()),
     }
 }
 
 impl MapToKeyboardCalls {
-    fn key_of(&self, scan: u32, extended: bool) -> Result<Key, PyError> {
+    fn key_of(&self, scan: u32, extended: bool) -> Result<Key, EditorError> {
         let mut tables = self.tables.lock().unwrap_or_else(|e| e.into_inner());
         tables
             .key_from_code(&*self.layout, scan, extended)
@@ -80,7 +80,7 @@ impl MapToKeyboardCalls {
     }
 
     /// `[_key_of(code) ...]`.
-    fn keys_of_codes(&self, codes: &[KeyCode]) -> Result<Vec<Key>, PyError> {
+    fn keys_of_codes(&self, codes: &[KeyCode]) -> Result<Vec<Key>, EditorError> {
         codes
             .iter()
             .map(|&(scan, extended)| self.key_of(scan, extended))
@@ -88,17 +88,17 @@ impl MapToKeyboardCalls {
     }
 
     /// The keys the action holds (`data.keys`, read from its `<input>` elements).
-    fn held(&self, action: &Element) -> Result<Vec<Key>, PyError> {
+    fn held(&self, action: &Element) -> Result<Vec<Key>, EditorError> {
         let mut keys = Vec::new();
         for input in action.elements().filter(|e| e.tag == "input") {
             let scan = read_int(input, "scan-code")
                 .and_then(|i| i.as_i64())
                 .and_then(|i| u32::try_from(i).ok())
                 .ok_or_else(|| {
-                    gremlin_py_error("ProfileError", "Property 'scan-code' can't be read")
+                    EditorError::ProfileData("Property 'scan-code' can't be read".into())
                 })?;
             let extended = read_bool(input, "is-extended").ok_or_else(|| {
-                gremlin_py_error("ProfileError", "Property 'is-extended' can't be read")
+                EditorError::ProfileData("Property 'is-extended' can't be read".into())
             })?;
             keys.push(self.key_of(scan, extended)?);
         }
@@ -106,7 +106,7 @@ impl MapToKeyboardCalls {
     }
 
     /// `kb_keys`: the names of the keys the action holds.
-    pub fn keys(&self, cx: &CallCx<'_>) -> Result<Vec<String>, PyError> {
+    pub fn keys(&self, cx: &CallCx<'_>) -> Result<Vec<String>, EditorError> {
         cx.with_action(|m, id| {
             let action = super::rest_world::action_of(m, id)?;
             Ok(self
@@ -124,7 +124,7 @@ impl MapToKeyboardCalls {
         &self,
         cx: &CallCx<'_>,
         codes: &[KeyCode],
-    ) -> Result<(Vec<String>, Vec<ResolvedKey>), PyError> {
+    ) -> Result<(Vec<String>, Vec<ResolvedKey>), EditorError> {
         let resolved = self.keys_of_codes(codes)?;
         let modifiers = self
             .tables
@@ -142,7 +142,7 @@ impl MapToKeyboardCalls {
     }
 
     /// `kb_write` (`data.keys = ...`): the action's keys are `codes`, in order.
-    pub fn write(&self, cx: &CallCx<'_>, codes: &[KeyCode]) -> Result<(), PyError> {
+    pub fn write(&self, cx: &CallCx<'_>, codes: &[KeyCode]) -> Result<(), EditorError> {
         let keys = self.keys_of_codes(codes)?;
         cx.with_action(|m, id| {
             m.edit_action(id, |a| {
@@ -173,18 +173,18 @@ pub(crate) fn golden(
     handle: crate::action_editor_host::Handle,
     name: &str,
     args: &[serde_json::Value],
-) -> Option<Result<serde_json::Value, crate::action_editor_host::PyError>> {
+) -> Option<Result<serde_json::Value, crate::editor_error::EditorError>> {
     use serde_json::json;
     // The recorded codes (a list that isn't one raised as Python's iteration did).
-    let codes = || -> Result<Vec<KeyCode>, PyError> {
+    let codes = || -> Result<Vec<KeyCode>, EditorError> {
         args.first()
             .and_then(Value::as_array)
-            .ok_or_else(|| py_error("TypeError", "'NoneType' object is not iterable"))?
+            .ok_or_else(|| EditorError::WrongType("'NoneType' object is not iterable".into()))?
             .iter()
             .map(code_of)
             .collect()
     };
-    let answer = |f: &dyn Fn(&CallCx<'_>) -> Result<Value, PyError>| {
+    let answer = |f: &dyn Fn(&CallCx<'_>) -> Result<Value, EditorError>| {
         backend
             .on_editor(handle, f)
             .map(|answer| answer.unwrap_or(Value::Null))

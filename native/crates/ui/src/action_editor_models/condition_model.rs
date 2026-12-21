@@ -518,7 +518,7 @@ fn ensure_cmp(handle: Handle, shared: &CondShared, ckey: i64, kind: &str, parent
 struct CondEnv(Handle);
 
 impl CondEnv {
-    fn ask<T: Default>(&self, f: impl FnOnce(&dyn ConditionEnv) -> Result<T, PyError>) -> T {
+    fn ask<T: Default>(&self, f: impl FnOnce(&dyn ConditionEnv) -> Result<T, EditorError>) -> T {
         editor_call(self.0, "condition", |cx| f(cx.backend.condition()?.env())).unwrap_or_default()
     }
 }
@@ -980,10 +980,8 @@ impl qobject::LogicalDeviceConditionModel {
         let (h, k) = self.at();
         let address = shims::editor_variant_object(value);
         if address == 0 {
-            log::error!(
-                "logicalInputIdentifier raised: AttributeError: 'NoneType' object has no \
-                 attribute 'input_type'"
-            );
+            let error = EditorError::BadValue("no input identifier was given".into());
+            log::error!("logicalInputIdentifier raised: {error}");
             return;
         }
         let object = u64::try_from(address).unwrap_or(0);

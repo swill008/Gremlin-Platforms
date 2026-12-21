@@ -13,11 +13,11 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
 
-use crate::action_editor_host::PyError;
+use crate::editor_error::EditorError;
 
 /// The backend of the window: one function by name for a model's `handle`.
 pub trait SensitivityBackend: Send + Sync {
-    fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, PyError>;
+    fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, EditorError>;
 }
 
 static BACKEND: Mutex<Option<Arc<dyn SensitivityBackend>>> = Mutex::new(None);
@@ -39,7 +39,7 @@ mod tests {
     struct Echo;
 
     impl SensitivityBackend for Echo {
-        fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
+        fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, EditorError> {
             Ok(serde_json::json!([handle, name, args]))
         }
     }

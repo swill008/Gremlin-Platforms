@@ -21,7 +21,7 @@ use gremlin_ui_shim::app_ffi::app_shim;
 use super::side::SensitivityQt;
 use super::tests::FakeWorld;
 use crate::action_editor_backend::{self as backend, EditorWorld, RustEditorBackend};
-use crate::action_editor_host::PyError;
+use crate::editor_error::EditorError;
 use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::fake::FakePort;
 use crate::profile_qml_model::qml_check;
@@ -133,7 +133,7 @@ impl Router {
 }
 
 impl SensitivityBackend for Router {
-    fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
+    fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, EditorError> {
         self.note(format!("{name} {}", json!(args)));
         if let Some(answer) = self.qt.call(handle, name, &args) {
             let answer = answer?;
@@ -284,7 +284,7 @@ fn the_window_s_qt_side_works_on_the_real_objects_off_screen() {
 struct NoBackend;
 
 impl SensitivityBackend for NoBackend {
-    fn call(&self, _handle: u64, _name: &str, _args: Vec<Value>) -> Result<Value, PyError> {
+    fn call(&self, _handle: u64, _name: &str, _args: Vec<Value>) -> Result<Value, EditorError> {
         Ok(Value::Null)
     }
 }
