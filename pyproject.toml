@@ -10,22 +10,16 @@ homepage = "https://whitemagic.github.io/JoystickGremlin/"
 repository = "https://github.com/WhiteMagic/JoystickGremlin"
 
 [tool.poetry.dependencies]
-jsonschema = ">=4.25"
-miniaudio = ">=1.61"
 python = ">=3.13, <3.14"
 # Held below 6.12 (2026-10-08): with 6.12.0 the programs started off-screen
 # by the tests crash (access violation) and menus come up different on CI
 # (runs 37754952665, both attempts). To-do 39.
 PySide6 = ">=6.8, <6.12"
-pywin32 = ">=308"
 pytest = ">=9.0"
 pytest-qt = ">=4.5.0"
-pytest-rerunfailures = ">= 16.0"
 ruff = "^0.15.7"
 pyright = "^1.1.408"
 python-osc = ">=1.8"
-# OSC discovery (D-09-OSC-DISCOVERY); pinned, 0.147.0 is from 2025-05.
-zeroconf = "0.147.0"
 
 # Development only, never in the installer: the MCP server in
 # tools/gremlin_mcp/ (control API plan, claude/plans/control-api.md).
