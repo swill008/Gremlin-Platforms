@@ -686,14 +686,17 @@ mod tests {
         capture_logs();
         let notes = Notes::new("read_errors");
         assert_eq!(read_notes(&notes.0, "9.9.9"), "");
-        let missing = std::fs::read(notes.0.join("9.9.9.md")).unwrap_err();
+        let path = notes.0.join("9.9.9.md");
+        let missing = std::fs::read(&path).unwrap_err();
         assert!(logged(&format!(
-            "WARN: What's New: no notes for 9.9.9 (the file can't be read: {missing})"
+            "WARN: What's New: no notes for 9.9.9 ({}: the file can't be read: {missing})",
+            path.display()
         )));
         std::fs::write(notes.0.join("8.8.8.md"), b"ab\xffcd").unwrap();
         assert_eq!(read_notes(&notes.0, "8.8.8"), "");
-        assert!(logged(
-            "WARN: What's New: no notes for 8.8.8 (the file is not valid text (byte 2 can't be read))"
-        ));
+        assert!(logged(&format!(
+            "WARN: What's New: no notes for 8.8.8 ({}: the file is not valid text (byte 2 can't be read))",
+            notes.0.join("8.8.8.md").display()
+        )));
     }
 }

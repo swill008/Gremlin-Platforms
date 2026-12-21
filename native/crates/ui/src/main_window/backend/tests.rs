@@ -1010,7 +1010,7 @@ fn a_refused_profile_save_says_it_in_plain_words() {
     let said = rules.last_save_problem();
     assert_eq!(
         said,
-        "a.xml wasn't saved: the program isn't allowed to write there. Check the folder and try again."
+        "a.xml wasn't saved: access was refused, because it's read-only or the program isn't allowed to write there. Check the folder and try again."
     );
     for word in ["WinError", "Errno", "Permission denied", "Access is denied"] {
         assert!(!said.contains(word), "{said}");

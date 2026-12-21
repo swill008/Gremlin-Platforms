@@ -11485,7 +11485,7 @@ true
 },
 {
 "effects": [],
-"error": "no such part: this end point has no handle",
+"error": "no such part: the middle point has no handles",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
