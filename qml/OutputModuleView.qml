@@ -50,7 +50,9 @@ Item {
     readonly property color colorMeter: colorMeterSet.length ? colorMeterSet : Style.info
     readonly property color colorPress: colorPressSet.length ? colorPressSet : Style.ok
     readonly property string noColour: "#00000000"
-    property string colorScreen: noColour
+    // A plain value, not a binding to noColour: load() assigns it, and an overwritten
+    // binding is a QML warning the window audit counts.
+    property string colorScreen: "#00000000"
     property string screenImage: ""
     property string _colorTarget: "live"
     property string toastText: "Display Options Saved"
