@@ -393,9 +393,22 @@ fn iterate(value: Option<&Value>) -> R<Vec<Value>> {
         }
         // The text reaches the Import window (inside "The program can't read this file").
         other => Err(PackError::WrongType(format!(
-            "'{}' object is not iterable",
-            py_type_name(other)
+            "a list was expected but the file has {}",
+            found_words(other)
         ))),
+    }
+}
+
+/// What a value that is not a list is called in the Import window's words.
+fn found_words(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "nothing",
+        Value::Bool(_) => "true/false",
+        Value::Number(_) => "a number",
+        Value::String(s) if pyjson::held_literal(s).is_some() => "a number",
+        Value::String(_) => "text",
+        // Lists and objects are iterated before this is reached.
+        Value::Array(_) | Value::Object(_) => "a list or an object",
     }
 }
 

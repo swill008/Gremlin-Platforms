@@ -2719,7 +2719,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('int' object is not iterable). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (a list was expected but the file has a number). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",
@@ -2927,7 +2927,7 @@
      "C:\\Users\\Pat\\Pack One.gmap"
     ]
    ],
-   "result": "{\"ok\": false, \"error\": \"The program can't read this file ('int' object is not iterable). Check that it's a device file (.gmap).\"}",
+   "result": "{\"ok\": false, \"error\": \"The program can't read this file (a list was expected but the file has a number). Check that it's a device file (.gmap).\"}",
    "events": [
     [
      "log",

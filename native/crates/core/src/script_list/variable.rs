@@ -319,7 +319,7 @@ fn first_type(valid_types: &[InputType]) -> Result<InputType, String> {
     valid_types
         .first()
         .copied()
-        .ok_or_else(|| "IndexError: list index out of range".to_owned())
+        .ok_or_else(|| "This variable has no input type it can use.".to_owned())
 }
 
 /// `clamp_value(value, min, max)` with Python's `max` and `min` picking (the first of equals).
