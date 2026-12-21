@@ -180,7 +180,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 223. PLANNED (checked 2026-12-20) **SET-RANGE-SLIDER** window.set can't set a two-handle range slider (NumericalRangeSlider; native/crates/ui/src/window_plumbing set_kind knows only QQuickSlider); its two number boxes work through window.type. Also window.set on a decimal box takes whole steps (25 = 0.25); consider taking the decimal value. Found by V216-REST.
     Kept: found by V216-REST while naming value boxes (to-do 216, user's choice "make every value box reachable, as recommended", 2026-12-20).
 224. PLANNED (checked 2026-12-20) **SPLIT-BIG-WINDOWS** Three window files are big enough that agents queue behind them (only one agent may edit a file at a time): qml/DialogDeviceMappingEditor.qml (6,114 lines), qml/Main.qml (3,381) and plugins/elite-dangerous/ui/Main.qml (3,247); tonight every Elite window change waited for the last one. Split each into pieces with one owner each (e.g. the Elite window: keybinds bar, Hardware, folder rows, command list, tab area, banners; the main window and the Device Mapping Editor: by page/panel), with no visible change, so window changes can run in parallel. Rough guess 1-2 h with one agent per file plus one full window run.
-    Kept: the user's choice, 2026-12-20 ("yes, add splitting the Elite window to the to-do", then "yes, one to-do covering all three"), for after the release.
+    Kept: the user's choice, 2026-12-20 ("yes, add splitting the Elite window to the to-do", then "yes, one to-do covering all three"); start only on the user's word, as an overnight run ("ill tell you when to begin that process. Ill have you do it overnight for me").
 
 ## Parked (the user's choice)
 
