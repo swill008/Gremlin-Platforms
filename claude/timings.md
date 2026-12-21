@@ -3053,3 +3053,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | Q19-PYERROR: editors' plain error type (Opus) | agent refactor | rough guess 20-30 min | 14 min | 07:28-07:42 |
 | 2026-12-21 | REVIEW-CORE / REVIEW-UI: independent bug reviews of today's changes (Opus, read-only) | review | ~20 min | ~4 / ~7 min | 07:38-07:45 |
 | 2026-12-21 | FIX-RUNQ/SSMCACHE/ELITETICK/PROBE/CONFIRM/UI-NITS/APPLOG, PYERR-B/C, PYRIGHT-CHECK, MERGE-DOCS, CI-MIRROR, SWEEP-PATHS, FIX-LIBTESTS, FIX-INSTALLER, ENTITY-DATA, SPINE-TEST (Sonnet) | agent fix / docs | 5-15 min | 1-6 min each | 07:34-07:50 |
+| 2026-12-21 | PREP-PICTURES round 3: 55 "needs a state" pairs → 62 ready, 13 skipped (scripts only, not run) | prep | ~10 min | ~6 min | 08:19–08:25 |
+| 2026-12-21 | SCOUT-OSERR2: trace six OS-error callers to the screen (read-only) | review | 5-10 min | ~4 min | 08:21–08:25 |
+| 2026-12-21 | REVIEW-3: review of the error-word change on merge-pyerr (read-only) | review | 5-10 min | ~7.5 min | 08:18–08:26 |
+| 2026-12-21 | OSERR-CALLERS-A: five places to plain_reason (no cargo) | fix | 3-8 min | 3 min | 08:24–08:27 |

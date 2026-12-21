@@ -18,6 +18,8 @@ Read-only sweeps after the Rust port was finished and the Python program retired
 - `review/REVIEW-SPLITS-QML.md` — review of the file splits and the QML clean-up
 - `review/REVIEW-TESTS.md` — review of the tests
 - `review/REVIEW-UNUSED.md` — review of unused code
+- `review/REVIEW-3.md` — review of the "program's own error words" change (13 a) on merge-pyerr
+- `review/SCOUT-OSERR2.md` — six Windows file-error callers traced to the screen (22 a)
 
 ## Spec audits (review/)
 
@@ -34,3 +36,4 @@ Read-only sweeps after the Rust port was finished and the Python program retired
 - `review/WAVE3-RULES.md` — wave 3 agents
 - `review/FIXER-RULES.md` — test fixers
 - `review/SPLIT-RULES.md` — split wave (large files split by content)
+- `review/PYERR-RULES.md` — error-type (PyError) replacement wave
