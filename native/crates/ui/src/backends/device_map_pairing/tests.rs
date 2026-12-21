@@ -122,8 +122,7 @@ fn pairing_over(profile: Option<Profile>, dir: PathBuf) -> RustDeviceMapPairing 
 }
 
 /// The view as `_DeviceMapBackend.items_for_guid` hands it over, narrowed as the models read
-/// it back (`item_view`): the kind's number (a mouse control is 5), the id, the uses, the
-/// walked actions.
+/// it back (`item_view`): the kind's number (a mouse control is 5), the id and the uses.
 fn view_json(view: &ItemView) -> Value {
     let kind = match view.kind {
         ItemKind::Key => 1,
@@ -144,15 +143,7 @@ fn view_json(view: &ItemView) -> Value {
             json!([r.usage.role, r.usage.own, r.usage.action_tag, target])
         })
         .collect();
-    let sequences: Vec<Value> = view
-        .sequences
-        .iter()
-        .map(|s| match s {
-            None => Value::Null,
-            Some(walked) => json!(walked),
-        })
-        .collect();
-    json!([kind, view.input_id, refs, sequences])
+    json!([kind, view.input_id, refs])
 }
 
 /// The golden as the models read it: a role the models don't read is "other"; a kind that is
@@ -179,14 +170,13 @@ fn narrowed_golden(item: &Value) -> Value {
             json!([role, r[1], r[2], target])
         })
         .collect();
-    json!([kind, item[1], refs, item[3]])
+    json!([kind, item[1], refs])
 }
 
 #[test]
 fn the_items_of_every_device_match_the_python_backend() {
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
     let mut items = 0;
-    let mut sequences = 0;
     for run in golden["runs"].as_array().unwrap() {
         let profile = run["profile"].as_str().unwrap();
         let pairing = pairing_over(
@@ -211,16 +201,9 @@ fn the_items_of_every_device_match_the_python_backend() {
                 assert_eq!(g, w, "{profile} / {guid:?}: input {i}");
             }
             items += got.len();
-            sequences += got
-                .iter()
-                .map(|g| g[3].as_array().unwrap().len())
-                .sum::<usize>();
         }
     }
-    assert!(
-        items >= 25 && sequences >= 25,
-        "{items} inputs, {sequences} sequences"
-    );
+    assert!(items >= 25, "{items} inputs");
 }
 
 #[test]

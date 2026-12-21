@@ -4,33 +4,19 @@
 //! what each control does in a mode.
 //!
 //! A control's label is made from the actions the profile runs for it in that mode, or, when
-//! the mode has none for it, in the nearest parent mode that has. A Description action can stand
-//! for the whole binding; otherwise each action gives a short text. The profile is read through
-//! the plain [`LabelProfile`] data: the model fills it from the profile it has (the actions of
-//! each sequence already walked, `pairing.walk_actions`, and `wiring.dest_label(action,
-//! short=True)` already asked for the output actions).
+//! the mode has none for it, in the nearest parent mode that has (the core mode chain,
+//! `profile_xml::mode_chain`). A Description action can stand for the whole binding; otherwise
+//! each action gives its short text (`gremlin_core::binding_text`, the one owner of that text
+//! for the chips and the pool, 07 G12). The profile is read through the plain [`LabelProfile`]
+//! data: the model fills it from the profile it has (the actions of each sequence already
+//! walked, `pairing.walk_actions`, and `wiring.dest_label(action, short=True)` already asked
+//! for the output actions).
 
 use std::collections::{HashMap, HashSet};
 
+use gremlin_core::binding_text::{binding_text, search_text, BindingAction};
 use gremlin_core::pytext;
 use serde_json::Value;
-
-/// One action as the label rules read it.
-#[derive(Debug, Clone, Default)]
-pub struct LabelAction {
-    pub tag: String,
-    /// A Description action's text.
-    pub description: String,
-    /// Map to Keyboard: the keys' names.
-    pub keys: Vec<String>,
-    /// Map to vJoy / Map to Xbox: `wiring.dest_label(action, short=True)`.
-    pub dest_label: String,
-    /// Change Mode: the change type's name ("Cycle", "Previous", "Unwind", ...).
-    pub change_type: String,
-    pub target_modes: Vec<String>,
-    /// Text to Speech: the text.
-    pub text: String,
-}
 
 /// What kind of control an item is (`InputType`), as the chips name it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,7 +45,7 @@ pub struct LabelItem {
     /// None: the id is no whole number (`int(item.input_id)` fails).
     pub input_id: Option<i64>,
     /// Each sequence's walked actions; None: a sequence with no root action.
-    pub sequences: Vec<Option<Vec<LabelAction>>>,
+    pub sequences: Vec<Option<Vec<BindingAction>>>,
 }
 
 /// A mode and its parent's name ("" for none).
@@ -75,21 +61,6 @@ pub struct LabelProfile {
     /// None: the profile has no modes object.
     pub modes: Option<Vec<ModeNode>>,
     pub inputs: HashMap<String, Vec<LabelItem>>,
-}
-
-/// `_FIXED`: short fixed texts for actions whose settings say little at a glance.
-fn fixed(tag: &str) -> &'static str {
-    match tag {
-        "map-to-mouse" => "Mouse",
-        "macro" => "Macro",
-        "load-profile" => "Load profile",
-        "run-command" => "Run command",
-        "play-sound" => "Sound",
-        "pause-resume" => "Pause / resume",
-        "map-to-logical-device" => "Logical Device",
-        "send-osc" => "Send OSC",
-        _ => "",
-    }
 }
 
 /// `_guid`: `uuid.UUID(str(value or "").strip().strip("{}"))` as the 32 lower-case hex digits,
@@ -137,61 +108,6 @@ pub fn mode_order(profile: &LabelProfile) -> Vec<String> {
     out
 }
 
-/// `_parent_chain`: the mode, then its parent, its parent's parent...
-fn parent_chain(profile: &LabelProfile, mode: &str) -> Vec<String> {
-    let mut chain = vec![mode.to_owned()];
-    let Some(modes) = &profile.modes else {
-        return chain;
-    };
-    let Some(mut node) = modes.iter().find(|n| n.value == mode) else {
-        return chain;
-    };
-    while !node.parent.is_empty() {
-        chain.push(node.parent.clone());
-        match modes.iter().find(|n| n.value == node.parent) {
-            Some(parent) if chain.len() <= modes.len() => node = parent,
-            _ => break,
-        }
-    }
-    chain
-}
-
-/// `action_text`: short text for one action; "" when it says nothing on its own.
-pub fn action_text(action: &LabelAction) -> String {
-    match action.tag.as_str() {
-        "description" => pytext::strip(&action.description).to_owned(),
-        "map-to-keyboard" => action
-            .keys
-            .iter()
-            .filter(|k| !k.is_empty())
-            .cloned()
-            .collect::<Vec<_>>()
-            .join("+"),
-        "map-to-vjoy" | "map-to-xbox" => action.dest_label.clone(),
-        "change-mode" => {
-            let targets = action.target_modes.join("/");
-            let any = !action.target_modes.is_empty();
-            match action.change_type.as_str() {
-                "Cycle" if any => format!("Cycle {targets}"),
-                "Cycle" => "Cycle modes".to_owned(),
-                "Previous" => "Previous mode".to_owned(),
-                "Unwind" => "Unwind mode".to_owned(),
-                _ if any => format!("\u{2192} {targets}"),
-                _ => "Change mode".to_owned(),
-            }
-        }
-        "text-to-speech" => {
-            let said = pytext::strip(&action.text);
-            if said.is_empty() {
-                "Speak".to_owned()
-            } else {
-                format!("Say \u{201c}{said}\u{201d}")
-            }
-        }
-        other => fixed(other).to_owned(),
-    }
-}
-
 /// `_has_actions`: whether the item runs anything; one without actions leaves the parent mode's
 /// binding in place.
 fn has_actions(item: &LabelItem) -> bool {
@@ -207,7 +123,7 @@ fn texts_for_item(item: &LabelItem, prefer_description: bool) -> Vec<String> {
     let mut descriptions: Vec<String> = Vec::new();
     for walked in item.sequences.iter().flatten() {
         for action in walked {
-            let text = action_text(action);
+            let text = binding_text(action);
             if text.is_empty() {
                 continue;
             }
@@ -254,10 +170,18 @@ pub fn action_labels(
             None => slot.push((key, item)),
         }
     }
+    // The mode and its parents (the core rule); a profile with no modes object has only the
+    // mode.
+    let modes = profile.modes.as_deref().unwrap_or_default();
+    let parent = |name: &str| {
+        let node = modes.iter().find(|n| n.value == name)?;
+        Some(Some(node.parent.as_str()).filter(|p| !p.is_empty()))
+    };
+    let chain = gremlin_core::profile_xml::mode_chain(mode, parent);
     let mut labels: Vec<(String, String)> = Vec::new();
-    // The nearest mode first: a child's own binding hides its parent's.
-    for name in parent_chain(profile, mode).iter().rev() {
-        for (key, item) in by_mode.get(name.as_str()).map_or(&[][..], Vec::as_slice) {
+    // The farthest mode first: a child's own binding hides its parent's.
+    for name in chain.iter().rev() {
+        for (key, item) in by_mode.get(name).map_or(&[][..], Vec::as_slice) {
             if !has_actions(item) {
                 continue;
             }
@@ -285,6 +209,28 @@ pub fn action_labels(
     labels
 }
 
+/// The pool's text for one control (`dest`, what its search box finds it by, S45): what every
+/// binding of it does, in every mode, each action's [`search_text`] once, joined with " + ".
+pub fn pool_text(profile: Option<&LabelProfile>, guid: &str, kind: Kind, hw_id: i64) -> String {
+    let (Some(profile), Some(key)) = (profile, guid_key(guid)) else {
+        return String::new();
+    };
+    let mut texts: Vec<String> = Vec::new();
+    let items = profile.inputs.get(&key).map_or(&[][..], Vec::as_slice);
+    for item in items {
+        if item.kind != Some(kind) || item.input_id != Some(hw_id) {
+            continue;
+        }
+        for action in item.sequences.iter().flatten().flatten() {
+            let text = search_text(action);
+            if !text.is_empty() && !texts.contains(&text) {
+                texts.push(text);
+            }
+        }
+    }
+    texts.join(" + ")
+}
+
 fn strings_of(v: Option<&Value>) -> Vec<String> {
     v.and_then(Value::as_array)
         .map(|a| {
@@ -295,9 +241,9 @@ fn strings_of(v: Option<&Value>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn action_of(spec: &Value) -> LabelAction {
+fn action_of(spec: &Value) -> BindingAction {
     let s = |k: &str| spec.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
-    LabelAction {
+    BindingAction {
         tag: s("tag"),
         description: s("description"),
         keys: strings_of(spec.get("keys")),

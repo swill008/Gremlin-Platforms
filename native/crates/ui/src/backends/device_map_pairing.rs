@@ -18,12 +18,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use gremlin_core::health::action_name;
 use gremlin_core::owners::ModuleStoreOwner;
 use gremlin_core::pairing::guid_text;
 use gremlin_core::profile_xml::{Input, Profile};
 use gremlin_core::references::{IdKey, Target};
-use gremlin_core::usages::{input_id_of, item_usages_alone, walk_actions, Ref, UsageFacts};
+use gremlin_core::usages::{input_id_of, item_usages_alone, Ref, UsageFacts};
 use serde_json::{Map, Value};
 
 use crate::device_map::chips::{ItemKind, ItemView, Pairing};
@@ -101,22 +100,6 @@ impl RustDeviceMapPairing {
             IdKey::Text(t) => gremlin_core::pyfloat::python_int(&t),
             _ => None,
         };
-        let sequences = item
-            .bindings
-            .iter()
-            .map(|binding| {
-                profile.action(&binding.root_action).map(|root| {
-                    walk_actions(profile, root)
-                        .into_iter()
-                        .map(|action| {
-                            let tag = action.attribute("type").unwrap_or("").to_owned();
-                            let name = action_name(&tag);
-                            (tag, name)
-                        })
-                        .collect()
-                })
-            })
-            .collect();
         ItemView {
             kind: kind_of(&item.input_type),
             input_id,
@@ -124,7 +107,6 @@ impl RustDeviceMapPairing {
                 .into_iter()
                 .map(narrowed)
                 .collect(),
-            sequences,
         }
     }
 }

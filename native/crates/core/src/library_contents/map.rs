@@ -140,18 +140,18 @@ impl Contents {
         }
     }
 
-    /// The mode and the modes it takes bindings from, nearest first.
+    /// The mode ("" is Default) and the modes it takes bindings from, nearest first (the core
+    /// rule, `profile_xml::mode_chain`).
     fn mode_chain(&self, mode: &str) -> Vec<String> {
-        let mut chain: Vec<String> = Vec::new();
-        let mut next = if mode.is_empty() { DEFAULT } else { mode };
-        while let Some((name, parent)) = self.modes.iter().find(|(name, _)| name == next) {
-            if chain.contains(name) {
-                break;
-            }
-            chain.push(name.clone());
-            next = parent;
-        }
-        chain
+        let start = if mode.is_empty() { DEFAULT } else { mode };
+        let parent = |name: &str| {
+            let (_, parent) = self.modes.iter().find(|(m, _)| m == name)?;
+            Some(Some(parent.as_str()).filter(|p| !p.is_empty()))
+        };
+        crate::profile_xml::mode_chain(start, parent)
+            .into_iter()
+            .map(str::to_owned)
+            .collect()
     }
 
     /// "vJoy 1 \u{b7} Button 1", "" for no binding. A mode's own binding hides its parent's.

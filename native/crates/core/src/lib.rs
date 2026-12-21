@@ -12,6 +12,7 @@ pub mod activity_log; // J1-F: logs.txt, the activity log
 pub mod auto_mapping; // J3 MAPPER: the Auto Mapping Tool's mapper (gremlin/auto_mapping_tool.py)
 pub mod binding_edit;
 pub mod binding_summary; // J1-D2: binding_summary.py, sensitivity_shape.py
+pub mod binding_text; // 07 G12: a binding's short text, one owner for the chips and the pool
 pub mod bound_unclaimed; // 03 S158: outputs a binding sends to that the output module does not claim
 pub mod burst; // J1-D1: BurstNotice (gremlin/notice.py)
 pub mod clock;

@@ -663,7 +663,10 @@ impl qobject::HardwareProfile {
             let Some(p) = crate::mapped_model::pairing() else {
                 return QVariant::from(&QList::<QVariant>::default());
             };
-            match chips::chips_for_guid(p.as_ref(), &guid.to_string()) {
+            let guid = guid.to_string();
+            // The pool's text is the chips' binding text (07 G12), over the same profile.
+            let profile = host().and_then(|h| labels::profile_from_json(&h.label_profile(&guid)));
+            match chips::chips_for_guid(p.as_ref(), &guid, profile.as_ref()) {
                 Ok(rows) => QVariant::from(&variant_list(&rows)),
                 Err(e) => {
                     log::error!("chips raised: {}: {}", e.class, e.text);

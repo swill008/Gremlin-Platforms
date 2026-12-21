@@ -544,19 +544,14 @@ impl ModulePairingPort for AppViewerOwners {
     }
 
     fn mode_chain(&self, mode: &str) -> Vec<String> {
-        let chain: Vec<String> = self.profile.with_open(|model| {
+        self.profile.with_open(|model| {
             model
                 .document()
                 .mode_chain(mode)
                 .into_iter()
                 .map(str::to_owned)
                 .collect()
-        });
-        if chain.is_empty() {
-            vec![mode.to_owned()]
-        } else {
-            chain
-        }
+        })
     }
 
     fn item_has_actions(&self, index: usize) -> bool {

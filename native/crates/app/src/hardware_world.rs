@@ -87,7 +87,8 @@ fn target_modes(element: &Element, out: &mut Vec<String>) {
 
 /// `wiring.dest_label(action, short=True)` for Map to vJoy and Map to Xbox, by the action's
 /// tag: where it sends, "" for any other tag (`dest_label`'s `except (TypeError, ValueError)`
-/// reads as "").
+/// reads as ""). The one feeder of the binding text's destination (07 G12): the chip labels
+/// and the pool's output text both read it.
 pub(crate) fn dest_label(facts: &dyn DestFacts, tag: &str, action: &Element) -> String {
     match tag {
         "map-to-vjoy" => {

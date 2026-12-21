@@ -2,9 +2,9 @@
 
 //! What drives what, for the Device Mapping Editor's chips and the mapped-control models
 //! (`gremlin/pairing.py`: `map_refs`, `_maps_of`, `_labels_of`, `_mapped_rows`;
-//! `gremlin/ui/hardware_profile.py`: `_output_labels`, `_label_for`, `chips_for_guid`,
-//! `chips_key`, `deviceControls`; `gremlin/ui/input_pairing.py`: the `_MappedModel` rows and
-//! `destLabel`).
+//! `gremlin/ui/hardware_profile.py`: `chips_for_guid`, `chips_key`, `deviceControls`;
+//! `gremlin/ui/input_pairing.py`: the `_MappedModel` rows and `destLabel`). A pool row's
+//! `dest` text is the chips' binding text ([`labels::pool_text`], 07 G12).
 //!
 //! The uses of an input are `gremlin_core::usages::Ref`s (the core owner of
 //! `gremlin/usages.py`). What the program holds live is reached through [`Pairing`]: the open
@@ -18,6 +18,8 @@ use gremlin_core::dest_text::{self, DestFacts, PyRaise};
 use gremlin_core::py_repr::str_repr;
 use gremlin_core::usages::Ref;
 use serde_json::{json, Map, Value};
+
+use super::labels::{self, Kind, LabelProfile};
 
 /// What Python raised (`ValueError` or `TypeError`) where it is not caught.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,8 +43,6 @@ pub struct ItemView {
     pub input_id: Option<i64>,
     /// `usages.item_usages(None, item)`.
     pub refs: Vec<Ref>,
-    /// Each sequence's walked actions as (tag, name); None: no root action.
-    pub sequences: Vec<Option<Vec<(String, String)>>>,
 }
 
 /// What the program holds live.
@@ -228,55 +228,6 @@ pub fn dest_label(rows: &[MappedRow], identifier: i64) -> String {
         .unwrap_or_default()
 }
 
-/// `_output_labels(item)`: what an input drives, joined with " + ".
-pub fn output_labels(item: &ItemView, p: &dyn Pairing) -> String {
-    let mut labels: Vec<String> = Vec::new();
-    let mut add = |text: &str| {
-        let label = gremlin_core::pytext::strip(text);
-        if !label.is_empty() && !labels.iter().any(|l| l == label) {
-            labels.push(label.to_owned());
-        }
-    };
-    for text in labels_of(&item.refs, p) {
-        add(&text);
-    }
-    for walked in item.sequences.iter().flatten() {
-        for (tag, name) in walked {
-            if matches!(tag.as_str(), "" | "root" | "map-to-vjoy" | "map-to-xbox") {
-                continue;
-            }
-            if name.is_empty() {
-                add(&tag.replace('-', " "));
-            } else {
-                add(name);
-            }
-        }
-    }
-    labels.join(" + ")
-}
-
-/// `_label_for(guid, kind, hw_id)` over the device's `items`, read once by the caller: a
-/// read works out every use of every input of the device. Kind "axis", "hat" or anything
-/// else for a button.
-pub fn label_for(p: &dyn Pairing, items: &[ItemView], kind: &str, hw_id: i64) -> String {
-    let wanted = match kind {
-        "axis" => ItemKind::Axis,
-        "hat" => ItemKind::Hat,
-        _ => ItemKind::Button,
-    };
-    let mut labels = Vec::new();
-    for item in items {
-        if item.input_id != Some(hw_id) || item.kind != wanted {
-            continue;
-        }
-        let text = output_labels(item, p);
-        if !text.is_empty() {
-            labels.push(text);
-        }
-    }
-    labels.join(" + ")
-}
-
 /// `_profile_input_ids`: (buttons, axes, hats) the open profile has bindings for, sorted;
 /// `items`: the device's inputs in the profile.
 pub fn profile_input_ids(items: &[ItemView]) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
@@ -306,9 +257,14 @@ pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, PyRaise> {
     dest_text::claim_ids(claim, kind)
 }
 
-/// `chips_for_guid`: one chip per input this device's module reports, labeled from its outputs.
-/// Err: the claim's `TypeError`, raised out of the slot as Python did.
-pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Result<Vec<Value>, PyRaise> {
+/// `chips_for_guid`: one chip per input this device's module reports, its `dest` what the
+/// open profile's bindings of it do (`profile`: the open profile as the chip labels read it,
+/// [`labels::pool_text`]). Err: the claim's `TypeError`, raised out of the slot as Python did.
+pub fn chips_for_guid(
+    p: &dyn Pairing,
+    guid: &str,
+    profile: Option<&LabelProfile>,
+) -> Result<Vec<Value>, PyRaise> {
     let text = gremlin_core::pytext::strip(guid);
     if text.is_empty() {
         return Ok(Vec::new());
@@ -330,18 +286,21 @@ pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Result<Vec<Value>, PyRaise
     let groups = [
         (
             "btn",
+            Kind::Button,
             claim_ids(&claim, "button")?,
             wide(reported.0),
             wide(stored.0),
         ),
         (
             "axis",
+            Kind::Axis,
             claim_ids(&claim, "axis")?,
             wide(reported.1),
             wide(stored.1),
         ),
         (
             "hat",
+            Kind::Hat,
             claim_ids(&claim, "hat")?,
             wide(reported.2),
             wide(stored.2),
@@ -349,7 +308,7 @@ pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Result<Vec<Value>, PyRaise
     ];
     let names = p.osc_names(text);
     let mut rows = Vec::new();
-    for (kind, claimed, live, saved) in groups {
+    for (kind, label_kind, claimed, live, saved) in groups {
         let ids = if !claimed.is_empty() {
             claimed
         } else if !live.is_empty() {
@@ -361,9 +320,9 @@ pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Result<Vec<Value>, PyRaise
             let mut row = Map::new();
             row.insert("kind".into(), json!(kind));
             row.insert("hwId".into(), dest_text::int_json(hw_id));
-            // No input of the profile has an id beyond 64 bits: no label.
+            // No input of the profile has an id beyond 64 bits: no text.
             let dest = i64::try_from(hw_id)
-                .map(|id| label_for(p, &items, kind, id))
+                .map(|id| labels::pool_text(profile, text, label_kind, id))
                 .unwrap_or_default();
             row.insert("dest".into(), json!(dest));
             if let Some(address) = names
@@ -439,7 +398,7 @@ pub fn device_controls(p: &dyn Pairing, guid: &str) -> Result<Value, PyRaise> {
             let rows = if text.is_empty() {
                 Vec::new()
             } else {
-                chips_for_guid(p, text)?
+                chips_for_guid(p, text, None)?
             };
             let pick = |kind: &str| -> Vec<Value> {
                 let ids: BTreeSet<i128> = rows
