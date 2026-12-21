@@ -11,12 +11,12 @@
 //!
 //! The host has no Logical Device or OSC input table, so `LogicalDeviceAction` and
 //! `OscAction` carry what the script gave (uid, type, number) and the app resolves them.
-//! Setting a Logical Device step's `input_type` or `input_id` clears its `uid`, as Python's
-//! re-pointing does: the app then resolves it by type and number. `MouseButton` and `AxisMode`
-//! are `gremlin.types` enums (`MouseButton.Left`, `AxisMode.Relative`), as in Python; a step
+//! Setting a Logical Device step's `input_type` or `input_id` clears its `uid`, as the old
+//! re-pointing did: the app then resolves it by type and number. `MouseButton` and `AxisMode`
+//! are `gremlin.types` enums (`MouseButton.Left`, `AxisMode.Relative`); a step
 //! reaches the app with the member's name. `MacroManager.playing_threads` lists one
-//! `PlayingMacro` (a `threading.Thread` subclass, stubs/playing_macro.py, kept as the private
-//! `_PlayingMacro`: Python's `gremlin.macro` has no such name) per macro run the
+//! `PlayingMacro` (a `threading.Thread` subclass from the stub source, kept as the private
+//! `_PlayingMacro`: the `gremlin.macro` module has no public such name) per macro run the
 //! app is playing now (the app plays macros on its own scheduler, not on Python threads).
 
 use std::ffi::CString;
@@ -110,11 +110,11 @@ pub struct MacroDescription {
 
 static NEXT_MACRO_ID: AtomicI64 = AtomicI64::new(0);
 
-/// Python's `AbstractAction`: the base of the steps.
+/// The base of the steps.
 #[pyclass(subclass, module = "gremlin.macro", name = "AbstractAction")]
 pub struct AbstractAction;
 
-/// Python's `AbstractRepeat`: the base of the repeat modes.
+/// The base of the repeat modes.
 #[pyclass(subclass, module = "gremlin.macro", name = "AbstractRepeat")]
 pub struct AbstractRepeat {
     #[pyo3(get, set)]
@@ -200,7 +200,7 @@ pub struct MouseMotionAction {
 
 #[pymethods]
 impl MouseMotionAction {
-    /// Like Python, the distances are cut to whole numbers.
+    /// The distances are cut to whole numbers.
     #[new]
     fn new(dx: f64, dy: f64) -> PyClassInitializer<Self> {
         PyClassInitializer::from(AbstractAction).add_subclass(Self {
@@ -282,7 +282,7 @@ impl VJoyAction {
     }
 }
 
-/// `gremlin.types.<class>` (the host's stub of `gremlin/types.py`).
+/// `gremlin.types.<class>` (the host's stub of `gremlin.types`).
 fn types_member<'py>(py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>> {
     py.import("gremlin.types")?.getattr(name)
 }
@@ -325,7 +325,7 @@ pub struct MouseButtonAction {
 
 #[pymethods]
 impl MouseButtonAction {
-    /// Like Python: only a `gremlin.types.MouseButton` is a button; anything else raises
+    /// Only a `gremlin.types.MouseButton` is a button; anything else raises
     /// `gremlin.error.MouseError`.
     #[new]
     fn new(
@@ -414,7 +414,7 @@ pub struct OscAction {
 
 #[pymethods]
 impl OscAction {
-    /// An empty `uid` means none chosen, as in Python.
+    /// An empty `uid` means none chosen.
     #[new]
     fn new(
         uid: Option<String>,
@@ -512,7 +512,7 @@ impl Macro {
 const JOIN_LIMIT: f64 = 30.0;
 
 /// Whether the app is still playing macro run `run`: `PlayingMacro.is_alive`
-/// (stubs/playing_macro.py, a `threading.Thread` subclass).
+/// (a `threading.Thread` subclass from the stub source).
 #[pyfunction]
 fn _run_alive(run: u64) -> PyResult<bool> {
     Ok(current()?.app.playing_macros().contains(&run))
@@ -597,8 +597,8 @@ impl MacroManager {
     }
 
     /// The macro runs being played now, except those held behind a preemptive macro
-    /// (Python's `playing_threads`: the threads of the running macros). Each is a
-    /// `PlayingMacro` (stubs/playing_macro.py), a `threading.Thread` that was never started.
+    /// (`playing_threads`: the threads of the running macros). Each is a
+    /// `PlayingMacro`, a `threading.Thread` that was never started.
     fn playing_threads(&self, py: Python<'_>) -> PyResult<Py<PyList>> {
         let runs = current()?.app.playing_macros();
         let class = py.import("gremlin.macro")?.getattr("_PlayingMacro")?;
@@ -783,7 +783,7 @@ pub fn add_to(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.delattr("AbstractRepeat")?;
     module.add_function(wrap_pyfunction!(_run_alive, module)?)?;
     module.add_function(wrap_pyfunction!(_run_join, module)?)?;
-    // `PlayingMacro`, the thread `playing_threads` lists, is Python: it subclasses
+    // `PlayingMacro`, the thread `playing_threads` lists, is Python source: it subclasses
     // `threading.Thread`.
     py.run(
         &CString::new(PLAYING_MACRO_SRC).map_err(|e| PyValueError::new_err(e.to_string()))?,

@@ -7,13 +7,13 @@
 //! calls: loading a script, calling one of its callbacks and applying saved values.
 //!
 //! A script's top-level code runs on its own thread, and the load waits for it at most
-//! `ScriptServices::top_level_limit` (Python's `TOP_LEVEL_TIME_LIMIT`, 5 s); the load
+//! `ScriptServices::top_level_limit` (5 s, as the old program did); the load
 //! thread holds no GIL while it waits. A script that is still running then fails the load
-//! with Python's message, and what its decorators register afterwards is dropped.
+//! with the old program's message, and what its decorators register afterwards is dropped.
 //!
 //! Saved variable values are given before the load (`ScriptServices::saved_values`) and each
 //! variable class reads its own by name when it is constructed, so top-level code sees them
-//! and decorators bind to them, as Python's `_initialize_from_registry` does.
+//! and decorators bind to them, as the old program did.
 //! `apply_values` changes them later; the callbacks list reads the variables when called,
 //! so it shows what was applied.
 //!
@@ -136,7 +136,7 @@ pub struct ScriptEvent {
     pub mode: String,
     pub value: Option<f64>,
     /// A hat's direction as `(x, y)`: the script's `event.value` is then a
-    /// `gremlin.types.HatDirection` (Python's hat events carry one, event_handler.py:285).
+    /// `gremlin.types.HatDirection` (a hat event carries one).
     pub hat: Option<(i32, i32)>,
     pub is_pressed: Option<bool>,
 }
@@ -307,7 +307,7 @@ impl Dispatch {
             interval
         };
         // `PeriodicRegistry.add` keys on (script, function name): a later one with the same
-        // name replaces the earlier one, which keeps its place (`user_script.py:195-205`).
+        // name replaces the earlier one, which keeps its place.
         let name = callback.name(py);
         let mut entries = lock(&registry.get().entries);
         let entry = PeriodicEntry { callback, interval };
@@ -335,8 +335,8 @@ struct KeyDecorator {
 #[pymethods]
 impl KeyDecorator {
     fn __call__(&self, py: Python<'_>, callback: Py<PyAny>) -> PyResult<Py<PyAny>> {
-        // Resolved here, when the decorator is applied, as Python's `wrap` does
-        // (`user_script.py:1942-1946`): a name through `key_from_name`, which raises for an
+        // Resolved here, when the decorator is applied, as the old program did:
+        // a name through `key_from_name`, which raises for an
         // unknown one; a key object is taken as it is.
         let key = self.key.bind(py);
         let (name, scan_code, is_extended) = if let Ok(text) = key.extract::<String>() {
@@ -412,7 +412,7 @@ fn periodic(py: Python<'_>, interval: f64) -> PyResult<Py<PyAny>> {
     Ok(Py::new(py, decorator)?.into_any())
 }
 
-/// The Python name of an I/O error's class (`describe_load_error`'s `type(error).__name__`).
+/// The Python name of an I/O error's class (what `type(error).__name__` gives).
 fn io_class(error: &std::io::Error) -> &'static str {
     match error.kind() {
         std::io::ErrorKind::PermissionDenied => "PermissionError",
@@ -421,10 +421,10 @@ fn io_class(error: &std::io::Error) -> &'static str {
     }
 }
 
-/// A `GremlinError` Python never makes at this point: Rust plumbing around the embedding
+/// A `GremlinError` a script never raises at this point: Rust plumbing around the embedding
 /// (a failed import, a missing callback, a bad start-up). Not logged.
 fn plumbing(text: impl Into<String>) -> GremlinError {
-    // UNLOGGED: Rust-only plumbing; Python has no GremlinError with these texts.
+    // UNLOGGED: Rust-only plumbing; no script error has these texts.
     GremlinError::Gremlin(ErrorText::unlogged(text))
 }
 
@@ -489,7 +489,7 @@ fn build_user_script<'py>(py: Python<'py>) -> Result<Bound<'py, PyModule>> {
         )?;
         module.setattr("_register", Bound::new(py, Dispatch::default())?)?;
         module.setattr("_vjoy", py.None())?;
-        // `JoystickDecorator` is the Python class of gremlin/user_script.py, run here so it
+        // `JoystickDecorator` is a Python class (stub source), run here so it
         // looks like it (`vars()`, `functools.partial` attributes).
         py.run(
             &CString::new(DECORATOR_SRC).map_err(|e| PyRuntimeError::new_err(e.to_string()))?,
@@ -681,7 +681,7 @@ fn start_interpreter(search_path: &[PathBuf]) -> Result<()> {
 }
 
 /// Why a script could not be loaded: the error, and the words the Scripts page shows
-/// (Python's `describe_load_error`).
+/// (the old program's load error text).
 #[derive(Debug)]
 pub struct LoadFailure {
     pub error: GremlinError,
@@ -779,7 +779,7 @@ fn exec_script(
             c_string(module_name)?.as_c_str(),
         );
         dispatch.get().leave();
-        // Like the Python loader: each load is a fresh module, kept out of sys.modules.
+        // Like the old loader: each load is a fresh module, kept out of sys.modules.
         let _ = py
             .import("sys")
             .and_then(|sys| sys.getattr("modules"))
@@ -831,7 +831,7 @@ impl ScriptHost {
     ) -> std::result::Result<Self, LoadFailure> {
         start_python(search_path).map_err(LoadFailure::plain)?;
         let source = std::fs::read_to_string(path).map_err(|e| LoadFailure {
-            // A read failure is an OSError in Python (not a GremlinError), so nothing is logged.
+            // A read failure is an OSError (not a GremlinError), so nothing is logged.
             error: plumbing(format!("{}: {e}", path.display())),
             described: if path.is_file() {
                 format!("{}: {e}", io_class(&e))
@@ -882,7 +882,7 @@ impl ScriptHost {
                     limit = limit.as_secs_f64()
                 );
                 Err(LoadFailure {
-                    // Python `_TopLevel.finish`: a GremlinError with this text (logged when made).
+                    // The top-level time limit: a GremlinError with this text (logged when made).
                     error: GremlinError::gremlin(format!("Script: {described}")),
                     described,
                 })
@@ -907,7 +907,7 @@ impl ScriptHost {
         })
     }
 
-    /// Gives the script's variables the saved `values` by name, as Python does when it
+    /// Gives the script's variables the saved `values` by name, as the old program did when it
     /// reads a profile (`Script._apply_saved`): a name the script no longer has is skipped
     /// with a warning; a value of the wrong type for its variable is an error (the values
     /// before it stay applied). Call before the callbacks run.
@@ -928,7 +928,7 @@ impl ScriptHost {
                 };
                 for var in vars {
                     variables::apply(var, value)
-                        // Python `Script._apply_saved`: a GremlinError ("Script: Type mismatch ..."),
+                        // A saved value of the wrong type: a GremlinError ("Script: Type mismatch ..."),
                         // logged when made.
                         .map_err(|e| GremlinError::gremlin(format!("Script: {}", e.value(py))))?;
                 }
@@ -1078,7 +1078,7 @@ impl ScriptHost {
     }
 
     /// Makes this host the running one while a Run is on: threads a script starts itself
-    /// (which have no current host of their own) use its services, as Python's globals do.
+    /// (which have no current host of their own) use its services, as module globals do.
     pub fn set_running(&self) {
         services::set_running(Some(Arc::clone(&self.services)));
     }
@@ -1179,7 +1179,7 @@ impl gremlin_core::script_list::ScriptLoader for ScriptDeclarer {
 /// `sys.path` as it was before the Run put the script folders on it.
 static RUN_SAVED_PATH: Mutex<Option<Vec<String>>> = Mutex::new(None);
 
-/// `CodeRunner._setup_user_scripts`' path part (`code_runner.py:814-835`): keeps the
+/// Keeps the
 /// `sys.path` from before the Run, then makes it every entry as `normcase(abspath(..))` plus
 /// each script folder not already in it. Call once all the scripts are loaded.
 pub fn begin_run_paths(folders: &[PathBuf]) -> Result<()> {
@@ -1211,7 +1211,7 @@ pub fn begin_run_paths(folders: &[PathBuf]) -> Result<()> {
     .map_err(|e| py_err("sys.path", e))
 }
 
-/// `CodeRunner._end_scripts`' path part (`code_runner.py:722-724`): puts `sys.path` back as
+/// Puts `sys.path` back as
 /// it was before `begin_run_paths`. Does nothing when no Run set it.
 pub fn end_run_paths() -> Result<()> {
     let Some(saved) = lock(&RUN_SAVED_PATH).take() else {

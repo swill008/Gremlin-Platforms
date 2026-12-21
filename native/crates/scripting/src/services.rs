@@ -3,8 +3,8 @@
 //! What the host is given besides the script's inputs and outputs (`ScriptIo`): the clock,
 //! the app (mode changes and macro runs) and the limit on a script's top-level code.
 //!
-//! `gremlin.clock` and the mode functions of `gremlin.user_script` are module-level in
-//! Python, so they read the services of the host that is loading or calling right now
+//! `gremlin.clock` and the mode functions of `gremlin.user_script` are module-level for
+//! scripts, so they read the services of the host that is loading or calling right now
 //! (`set_current`, taken per thread on each `ScriptHost` entry, so two hosts running on
 //! different threads never read each other's).
 
@@ -27,12 +27,12 @@ use crate::io::{
 use crate::macros::MacroDescription;
 use crate::variables::ScriptValue;
 
-/// Python's limit on a script's top-level code (`TOP_LEVEL_TIME_LIMIT`).
+/// The limit on a script's top-level code.
 pub const TOP_LEVEL_TIME_LIMIT: Duration = Duration::from_secs(5);
 
 /// What a script asks of the program: a mode change or a macro run. The app maps each to
 /// core's requests; they come from the input thread with the GIL held, so they must only
-/// queue the work and return (Python hands them to `mode_manager.on_input_thread`).
+/// queue the work and return (the old program handed them to the input thread).
 pub trait ScriptApp: Send + Sync {
     /// `switch_mode(name)`.
     fn switch_mode(&self, _name: &str) {}
@@ -95,7 +95,7 @@ pub struct ScriptServices {
     pub app: Arc<dyn ScriptApp>,
     /// Behind `gremlin.keyboard.key_from_code` and `key_from_name`.
     pub key_layout: Arc<dyn KeyLayout + Send + Sync>,
-    /// The key tables those two fill as they look keys up (Python's `g_scan_code_to_key`
+    /// The key tables those two fill as they look keys up (the old program's `g_scan_code_to_key`
     /// and `g_name_to_key`), shared by every script of the host.
     pub key_tables: Arc<Mutex<KeyTables>>,
     /// Behind `gremlin.clock` and `MacroManager.sleep`.
@@ -103,8 +103,7 @@ pub struct ScriptServices {
     /// How long a script's top-level code may run (real time) before the load fails.
     pub top_level_limit: Duration,
     /// The profile's saved variable values by variable name. Each variable class reads its
-    /// own when it is constructed, so top-level code sees them (Python's
-    /// `_initialize_from_registry`); `ScriptHost::apply_values` can still change them later.
+    /// own when it is constructed, so top-level code sees them, as before; `ScriptHost::apply_values` can still change them later.
     pub saved_values: HashMap<String, ScriptValue>,
 }
 
@@ -146,7 +145,7 @@ pub(crate) fn set_current(services: &Arc<ScriptServices>) -> CurrentGuard {
 }
 
 /// The host of the Run that is on, for threads that have none of their own (a thread a
-/// script starts itself): Python's module globals reach those threads too.
+/// script starts itself): module globals reach those threads too.
 static RUNNING: Mutex<Option<Arc<ScriptServices>>> = Mutex::new(None);
 
 pub(crate) fn set_running(services: Option<Arc<ScriptServices>>) {

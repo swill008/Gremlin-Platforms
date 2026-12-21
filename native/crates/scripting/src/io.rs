@@ -94,7 +94,7 @@ pub enum OscArg {
 
 /// The `osc` callback parameter (`osc.send("target", "/address", 1.0)`): sends to a target of
 /// the program's OSC output by name. The app checks the address and the output switch and
-/// returns whether the message went out, as Python's `ScriptOsc.send` does. Calls come from
+/// returns whether the message went out, as the old program did. Calls come from
 /// the input thread with the GIL held: keep them short and never call back into the host.
 pub trait OscOutput: Send + Sync {
     /// `types` names each value's type (auto/int/float/bool/text) when the script gave them.

@@ -2,14 +2,13 @@
 
 //! The 11 script variable classes of `gremlin.user_script`, as Rust classes.
 //!
-//! They mirror `gremlin/user_script.py` for what scripts read and set: the constructor
+//! They mirror the old `gremlin.user_script` for what scripts read and set: the constructor
 //! arguments, `name`, `description`, `is_optional`, `is_set`, `value` and the type's own
 //! properties. Not here (the program reads them, scripts do not): `from_xml`, `to_xml`,
 //! `swap_uuid`, `is_valid`, `valid_types`, `device_guid`.
 //!
 //! Each class reads its saved value (`ScriptServices::saved_values`, by variable name) when
-//! it is constructed, so top-level code sees it, as Python's `_initialize_from_registry`
-//! does. Decorators bind a callback to the variable: a physical input to its device input,
+//! it is constructed, so top-level code sees it, as the old program did. Decorators bind a callback to the variable: a physical input to its device input,
 //! a keyboard variable to its key (no key: a no-op), a Logical Device or OSC variable to its
 //! `uid` (the app resolves it; a variable with no `uid` is listed with `uid: None`, unbound).
 
@@ -30,7 +29,7 @@ use crate::services::{
     saved_value as saved,
 };
 
-/// Python's `AbstractVariable`: the fields every variable has.
+/// The fields every variable has.
 #[pyclass(subclass, module = "gremlin.user_script", name = "AbstractVariable")]
 pub struct AbstractVariable {
     #[pyo3(get, set)]
@@ -403,7 +402,7 @@ impl SelectionVariable {
                     ),
                 )
             })?;
-        // Saved as an index (`_from_xml`, user_script.py:1642); one out of range is ignored
+        // Saved as an index; one out of range is ignored
         // with a warning (`_set_current_index`).
         if let Some(ScriptValue::Selection(saved_index)) = saved(&name) {
             match usize::try_from(saved_index)
@@ -821,7 +820,7 @@ impl OscInputVariable {
                 let list = valid_type_list(types)?;
                 (list[0].clone_ref(py), type_names(py, &list)?)
             }
-            // Python's default is [JoystickAxis, JoystickButton].
+            // The default is [JoystickAxis, JoystickButton].
             None => (
                 input_type_member(py, "JoystickAxis")?.unbind(),
                 vec!["JoystickAxis".to_owned(), "JoystickButton".to_owned()],
@@ -905,7 +904,7 @@ impl OscInputVariable {
     }
 
     /// Binds the callback to the OSC input `uid` names; with none chosen the callback is
-    /// listed unbound (`uid` `None`), as Python returns a no-op decorator.
+    /// listed unbound (`uid` `None`), as a no-op decorator is returned.
     fn decorator(slf: &Bound<'_, Self>, mode: &Bound<'_, ModeVariable>) -> PyResult<Py<PyAny>> {
         bind_decorator(slf.as_any(), mode.as_any())
     }
@@ -1136,13 +1135,13 @@ impl VirtualInputVariable {
     }
 }
 
-/// A saved value for one script variable, as the profile holds it (Python reads these in
+/// A saved value for one script variable, as the profile holds it (read in
 /// `Script._apply_saved`). The variant must fit the variable's class.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ScriptValue {
     /// `BoolVariable`.
     Bool(bool),
-    /// `IntegerVariable`, or a `FloatVariable` (Python reads a float or an int for it).
+    /// `IntegerVariable`, or a `FloatVariable` (a float or an int is read for it).
     Int(i64),
     /// `FloatVariable`.
     Float(f64),

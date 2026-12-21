@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What `gremlin.user_script.JoystickDecorator` (`stubs/decorator.py`, the class of
-//! gremlin/user_script.py) hands out: `create_decorator(mode)` of an input variable returns
+//! What `gremlin.user_script.JoystickDecorator` (`stubs/decorator.py`) hands out: `create_decorator(mode)` of an input variable returns
 //! one, and a script can build one itself, `JoystickDecorator(name, device_guid, mode)
 //! .button(3)`. The decorator binds a callback to the input it was built for, the same way
 //! `@variable.decorator(mode)` does: the callback is registered with the load running on the
