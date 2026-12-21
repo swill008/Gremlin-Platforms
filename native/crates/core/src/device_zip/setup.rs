@@ -104,6 +104,15 @@ pub fn contents(pack: &DevicePack) -> Contents {
     let mut actions = 0;
     let mut vjoys = Map::new();
     let wires = pack.wires.as_ref().and_then(Value::as_object);
+    let blocks: Vec<String> = wires
+        .and_then(|w| w.get("actions"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    let library = action_library(&blocks);
     for mode in wires
         .and_then(|w| w.get("modes"))
         .and_then(Value::as_array)
@@ -118,27 +127,15 @@ pub fn contents(pack: &DevicePack) -> Contents {
         } else {
             "Default".to_owned()
         });
-        for line in mode
-            .get("lines")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            actions += 1;
-            let text = str_of(Some(line));
-            let Some((_, dest)) = text.split_once('→') else {
-                continue;
-            };
-            for label in dest.split(" + ") {
-                let words: Vec<&str> = label.split_whitespace().collect();
-                if words.len() >= 2
-                    && words[0].to_lowercase() == "vjoy"
-                    && !words[1].is_empty()
-                    && words[1].chars().all(|c| c.is_ascii_digit())
-                {
-                    let n = vjoys.get(words[1]).and_then(Value::as_i64).unwrap_or(0) + 1;
-                    vjoys.insert(words[1].to_owned(), json!(n));
-                }
+        let lines = mode.get("lines").and_then(Value::as_array);
+        actions += lines.map_or(0, Vec::len) as i64;
+        // Inputs per vJoy, from the actions each input block reaches.
+        let inputs = mode.get("inputs").and_then(Value::as_array);
+        for block in inputs.into_iter().flatten().filter_map(Value::as_str) {
+            for vjoy in wire_vjoys(block, &library) {
+                let key = vjoy.to_string();
+                let n = vjoys.get(&key).and_then(Value::as_i64).unwrap_or(0) + 1;
+                vjoys.insert(key, json!(n));
             }
         }
     }

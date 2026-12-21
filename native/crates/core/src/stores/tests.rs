@@ -502,7 +502,7 @@ fn pack_refusals_use_python_texts() {
         "This isn't a device file."
     );
     assert_eq!(
-        msg(vec![("gmap.json", r#"{"format":"gremlin-device","version":2,"app":"9.9"}"#)]),
+        msg(vec![("gmap.json", r#"{"format":"gremlin-device","version":3,"app":"9.9"}"#)]),
         "This file was made by a newer Gremlin-Platforms (version 9.9). Update the program to import it."
     );
     assert_eq!(

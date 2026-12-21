@@ -36,11 +36,13 @@ pub mod qobject {
         #[qinvokable]
         fn export_folder_url(self: Pin<&mut DevicePackModel>) -> QString;
 
+        /// The device file's default path: the device's id brings its alias or twin name.
         #[qinvokable]
-        fn default_export_url(self: Pin<&mut DevicePackModel>, device_name: &QString) -> QString;
-
-        #[qinvokable]
-        fn set_device_guid(self: Pin<&mut DevicePackModel>, guid: &QString);
+        fn default_export_url(
+            self: Pin<&mut DevicePackModel>,
+            device_name: &QString,
+            device_guid: &QString,
+        ) -> QString;
 
         #[qinvokable]
         fn pack_devices(self: Pin<&mut DevicePackModel>) -> QString;
@@ -268,17 +270,13 @@ impl qobject::DevicePackModel {
         self.text("exportFolderUrl", |r| r.export_folder_url())
     }
 
-    fn default_export_url(self: Pin<&mut Self>, device_name: &QString) -> QString {
-        let name = device_name.to_string();
-        self.text("defaultExportUrl", move |r| r.default_export_url(&name))
-    }
-
-    fn set_device_guid(self: Pin<&mut Self>, guid: &QString) {
-        let guid = guid.to_string();
-        self.run("setDeviceGuid", (), move |r| {
-            r.set_device_guid(&guid);
-            Ok(())
-        });
+    fn default_export_url(
+        self: Pin<&mut Self>,
+        device_name: &QString,
+        device_guid: &QString,
+    ) -> QString {
+        let (name, guid) = (device_name.to_string(), device_guid.to_string());
+        self.text("defaultExportUrl", move |r| r.default_export_url(&name, &guid))
     }
 
     fn pack_devices(self: Pin<&mut Self>) -> QString {

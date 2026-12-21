@@ -281,14 +281,7 @@ pub(crate) fn action_library(blocks: &[String]) -> HashMap<String, Element> {
 /// the actions as they will be on the importing PC (08 S120). No word about an output module:
 /// that is a fact about the PC that wrote the file.
 pub(crate) fn wire_dests(input_block: &str, library: &HashMap<String, Element>) -> Vec<String> {
-    let mut reached: Vec<&Element> = Vec::new();
-    let mut seen: HashSet<String> = HashSet::new();
-    for id in uuid_matches(input_block) {
-        if let Some(root) = library.get(&normalize_uuid(&id)) {
-            walk(library, root, &mut seen, &mut reached);
-        }
-    }
-    reached
+    reached(input_block, library)
         .into_iter()
         .filter_map(|action| match action.attribute("type") {
             Some("map-to-vjoy") => vjoy_target(action).map(|t| t.3),
@@ -296,6 +289,29 @@ pub(crate) fn wire_dests(input_block: &str, library: &HashMap<String, Element>) 
             _ => None,
         })
         .collect()
+}
+
+/// The vJoy each Map to vJoy action an input block reaches sends to, once per action: the
+/// Device Library's inputs per vJoy, from the actions, never from a line's words.
+pub(super) fn wire_vjoys(input_block: &str, library: &HashMap<String, Element>) -> Vec<i64> {
+    reached(input_block, library)
+        .into_iter()
+        .filter(|action| action.attribute("type") == Some("map-to-vjoy"))
+        .filter_map(|action| vjoy_target(action).map(|t| t.0))
+        .filter(|vjoy| *vjoy >= 0)
+        .collect()
+}
+
+/// Every action an input block reaches in a file's wires, each once, in walk order.
+fn reached<'a>(input_block: &str, library: &'a HashMap<String, Element>) -> Vec<&'a Element> {
+    let mut out: Vec<&Element> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for id in uuid_matches(input_block) {
+        if let Some(root) = library.get(&normalize_uuid(&id)) {
+            walk(library, root, &mut seen, &mut out);
+        }
+    }
+    out
 }
 
 /// `wiring.xbox_dest(.., short=True)` of a Map to Xbox action.

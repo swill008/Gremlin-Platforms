@@ -43,7 +43,6 @@ pub use crate::json_value::truthy_opt as truthy;
 
 pub const GMAP_JSON: &str = "gmap.json";
 pub const GMAP_FORMAT: &str = "gremlin-device";
-pub const GMAP_VERSION: i64 = 1;
 pub const MODULE_JSON: &str = "module.json";
 pub const TEMPLATE_JSON: &str = "template.json";
 pub const PICTURES: &str = "pictures/";
@@ -277,15 +276,16 @@ pub fn picture_name(reference: &str) -> String {
 pub fn layer_refs_of(doc: &Value) -> Vec<String> {
     let mut refs = BTreeSet::new();
     if doc.is_object() {
-        layer_refs(doc, &mut refs);
-    } else if let Some(nodes) = Some(doc) {
-        // A bare node list (`{"nodes": nodes}`).
-        layer_refs(&serde_json::json!({ "nodes": nodes }), &mut refs);
+        layer_refs(doc.get("nodes"), &mut refs);
+    } else {
+        // A bare node list.
+        layer_refs(Some(doc), &mut refs);
     }
     refs.into_iter().collect()
 }
 
-fn layer_refs(doc: &Value, refs: &mut BTreeSet<String>) {
+/// The pictures a map's layers (`nodes`) name, as stored, added to `refs`.
+pub(crate) fn layer_refs(nodes: Option<&Value>, refs: &mut BTreeSet<String>) {
     fn walk(value: &Value, refs: &mut BTreeSet<String>) {
         match value {
             Value::Object(map) => {
@@ -306,7 +306,7 @@ fn layer_refs(doc: &Value, refs: &mut BTreeSet<String>) {
             _ => {}
         }
     }
-    if let Some(nodes) = doc.get("nodes") {
+    if let Some(nodes) = nodes {
         walk(nodes, refs);
     }
     refs.remove("");
@@ -354,7 +354,7 @@ pub fn named_refs_with(doc: &Value, makes_photo: &dyn Fn(&Value) -> bool) -> BTr
     if !doc.is_object() {
         return refs;
     }
-    layer_refs(doc, &mut refs);
+    layer_refs(doc.get("nodes"), &mut refs);
     let image = device_image_ref(doc);
     if !image.is_empty() {
         refs.insert(image);
@@ -452,7 +452,7 @@ pub(crate) use wires::{action_library, guid_hex, wire_dests};
 use actions::normal_action;
 use build::gmap_members;
 use collect::{left_out_text, walk};
-use wires::{only_modes, property_text, vjoy_label, xbox_label};
+use wires::{only_modes, property_text, vjoy_label, wire_vjoys, xbox_label};
 
 #[cfg(test)]
 use build::{free_picture_name, safe_picture_file};

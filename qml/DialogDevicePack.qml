@@ -850,7 +850,7 @@ ApplicationWindow {
         }
         if (p.unchanged === true) {
             // Nothing ticked would change the device: no question, no backup,
-            // and the earlier Restore Import stays (08 S84c).
+            // and the earlier Restore Import stays (08 S77, S116).
             _ignored.inform("Import Ignored",
                 "\"" + fileNameOf(fileUrl) + "\" matches what's already on "
                 + deviceShown(p) + ", so there's nothing to import.")
@@ -869,9 +869,10 @@ ApplicationWindow {
         _warn.open()
     }
 
-    // The device file's default name: "<device>.gmap" in the export folder.
-    function exportHint(name) {
-        var hint = String(_hw.defaultExportUrl(name) || "")
+    // The device file's default name: "<device>.gmap" in the export folder, the name the
+    // program shows (its alias or twin name, found by its id; 08 AU-64).
+    function exportHint(name, guid) {
+        var hint = String(_hw.defaultExportUrl(name, guid || "") || "")
         if (!hint.length)
             return ""
         var cut = hint.lastIndexOf("/")
@@ -1028,9 +1029,7 @@ ApplicationWindow {
             _win.say(why, true)
             return
         }
-        // The twin's own name (and the Home name) in the file name.
-        _hw.setDeviceGuid(_win.exportDeviceGuid())
-        _save.currentFile = _win.exportHint(_win.exportDeviceName())
+        _save.currentFile = _win.exportHint(_win.exportDeviceName(), _win.exportDeviceGuid())
         _save.open()
     }
     function _act(id, text, rule, why, fn, extra) {

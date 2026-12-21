@@ -399,9 +399,6 @@ fn event_value(event: &Event) -> Value {
 fn run(sc: &Value) -> (Value, Vec<Value>, bool, Vec<Value>) {
     let mut rules = DevicePackRules::new(Fake::new(sc.clone()));
     let state = &sc["state"];
-    if let Some(guid) = state.get("device_guid").and_then(Value::as_str) {
-        rules.set_device_guid(guid);
-    }
     if state.get("exporting").and_then(Value::as_bool) == Some(true) {
         rules.backend.export_begin();
     }
@@ -423,7 +420,7 @@ fn run(sc: &Value) -> (Value, Vec<Value>, bool, Vec<Value>) {
         "dropPackPreview" => shown(rules.drop_pack_preview().map(|_| Value::Null)),
         "canUndoPackImport" => shown(rules.can_undo_pack_import()),
         "exportFolderUrl" => shown(rules.export_folder_url()),
-        "defaultExportUrl" => shown(rules.default_export_url(&a(0))),
+        "defaultExportUrl" => shown(rules.default_export_url(&a(0), &a(1))),
         "packDone" => {
             rules.backend.export_end(Some(a(0)));
             rules.pack_done();

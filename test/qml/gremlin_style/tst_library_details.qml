@@ -6,6 +6,7 @@
 // the Overview's cards. Any QML warning fails a test.
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import QtTest
 import Gremlin.Style
 import "../../../qml"
@@ -378,5 +379,57 @@ TestCase {
                 ["Different from the active one, Hat layer", "What it holds", "What it needs on this PC"])
         compare(view._cards[0].rows.map(r => r.detail || r.link), ["3 added", "Same", "Changed", "Compare…"])
         compare(view._cards[2].rows[0].pill, "Not linked")
+    }
+
+    // | The pane's head: the tab labels and the description (G-LIB-OVERVIEW-CUT, G-LIB-DESC-WIDTH)
+
+    QtObject {
+        id: paneLib
+        signal result(var res)
+        property bool busy: false
+        property int revision: 0
+        property var details: ({ kind: "device", key: "dev-1", name: "Left stick", description: "Short." })
+        function contents(key) { return 1 }
+        function configurationsOf(key) { return [] }
+        function compare(left, right) { return 1 }
+        function describe(key, text) {}
+        function rename(key, name) {}
+    }
+    Component { id: detailsMaker; LibraryDetails { lib: paneLib; height: 600 } }
+
+    // G-LIB-OVERVIEW-CUT: at every pane width each tab shows its whole label ("Overview", never
+    // "Overvi...").
+    function test_the_tab_labels_are_never_cut() {
+        for (var width of [300, 420, 599, 800]) {
+            var pane = createTemporaryObject(detailsMaker, testCase, { width: width })
+            waitForRendering(pane)
+            for (var name of ["overview", "bindings", "map"]) {
+                var tab = find("libraryTab_" + name, pane)
+                verify(tab, name)
+                verify(!tab.contentItem.truncated, name + " at " + width + " px: " + tab.contentItem.text)
+            }
+        }
+    }
+
+    // The ScrollView that holds an item.
+    function scrollViewOf(item) {
+        var p = item.parent
+        while (p && (p.availableWidth === undefined || p.contentWidth === undefined))
+            p = p.parent
+        return p
+    }
+
+    // G-LIB-DESC-WIDTH: the description area never asks the pane for the width of its text, so
+    // a long one can't start a layout loop.
+    function test_a_long_description_does_not_widen_the_pane() {
+        var pane = createTemporaryObject(detailsMaker, testCase, { width: 500 })
+        waitForRendering(pane)
+        var area = scrollViewOf(find("libraryDescription", pane))
+        verify(area, "the description's scroll area")
+        compare(area.Layout.preferredWidth, 0)
+        var before = pane.implicitWidth
+        find("libraryDescription", pane).text = "W".repeat(2000)
+        waitForRendering(pane)
+        verify(pane.implicitWidth <= before, pane.implicitWidth + " > " + before)
     }
 }

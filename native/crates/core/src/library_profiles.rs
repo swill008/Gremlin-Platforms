@@ -960,17 +960,15 @@ impl ProfilePort for Profiles {
                 once.push(path.clone());
             }
         }
+        let mut problems = Vec::new();
         for path in &once {
             let problem = self.apply_one(path, label, change, &mut result);
             if !problem.is_empty() {
-                result.warnings.push(problem);
-                result.failed.push(path.clone());
+                problems.push(problem.clone());
+                result.failed_in(path, problem);
             }
         }
-        if !result.failed.is_empty() && result.changed.is_empty() {
-            result.ok = false;
-            result.error = format!("{label}: no profile could be changed.");
-        }
+        result.finish(label, &problems);
         result
     }
 

@@ -22,7 +22,7 @@
 //! `refreshExport`; the object names `packImport`, `packUndo`, `packReplace`,
 //! `packExportButton`; the backend calls `packDevices`, `peekPackDeviceById`, `peekPackZip`,
 //! `previewPackImport`, `importPack`, `canUndoPackImport`, `keepPackImport`, `undoPackImport`,
-//! `dropPackPreview`, `defaultExportUrl`, `exportFolderUrl`, `exportPackAsync`, `showFolder`
+//! `dropPackPreview`, `defaultExportUrl(name, guid)`, `exportFolderUrl`, `exportPackAsync`, `showFolder`
 //! and the property `packExporting`. A new backend call or a new Gremlin type in the window
 //! must be added to the stand-ins here (the load error says which is missing).
 //!
@@ -262,11 +262,10 @@ RUNNING
         function keepPackImport() { calls.push("keepPackImport") }
         function undoPackImport(force) { calls.push("undoPackImport"); return JSON.stringify(answers.undo) }
         function dropPackPreview() {}
-        function defaultExportUrl(name) { return "" }
+        function defaultExportUrl(name, guid) { calls.push("defaultExportUrl " + name + " " + guid); return "file:///C:/files/" + name + "_map.gmap" }
         function exportFolderUrl() { return "" }
         function exportPackAsync(name, dest, opts) { calls.push("exportPackAsync"); return JSON.stringify({ ok: true }) }
         function showFolder(path) {}
-        function setDeviceGuid(guid) {}
         function packHasProfile() { return true }
         function takePackExportResult() { return "" }
         function peekPackSize(name, guid, opts) { return JSON.stringify({ ok: true, bytes: 12288, sizeText: "12 KB" }) }
@@ -892,6 +891,30 @@ fn an_export_says_what_it_left_out() {
         return;
     };
     assert_eq!(got, "true,true");
+}
+
+// ---- 08 AU-64: the file name is the name the program shows ------------------------------------
+
+/// Fails on the old code: the click set the id with a separate `setDeviceGuid` call and asked
+/// `defaultExportUrl(name)` with the name only, so the file name could miss the alias or twin
+/// name whenever the two calls came apart. Now the id goes with the name in the one call.
+#[test]
+fn the_export_file_name_is_asked_with_the_devices_id() {
+    let Some(got) = scenario(
+        "the_export_file_name_is_asked_with_the_devices_id",
+        "({})",
+        r#"
+        startExportClick()
+        var asked = _hw.calls.filter(function(c) { return c.indexOf("defaultExportUrl") === 0 })
+        return [asked.join(";"), String(_save.currentFile), _message.text].join("|")
+        "#,
+    ) else {
+        return;
+    };
+    assert_eq!(
+        got,
+        "defaultExportUrl Test Stick 7e570001-0001-7e57-7e57-000000000001|file:///C:/files/Test Stick.gmap|"
+    );
 }
 
 // ---- 43 modes --------------------------------------------------------------------------------

@@ -648,7 +648,7 @@ fn a_change_that_fails_puts_the_open_profile_back() {
     assert!(result.changed.is_empty());
     assert_eq!(
         result.error,
-        "Change vJoy Output: no profile could be changed."
+        "Change vJoy Output: no profile could be changed. open (open) wasn't changed: no."
     );
     assert!(result
         .warnings

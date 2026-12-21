@@ -25,7 +25,8 @@ use crate::device_pack::{
     and_list, base_name, mouse_word, named, path_name, read_zip, too_new, PackWorld,
 };
 use crate::device_zip::{
-    collect_wires, contents, guid_hex, mode_name, normal_doc_with, read_back, GmapEnv,
+    collect_wires, contents, guid_hex, mode_name, normal_doc_with, picture_name, picture_ref,
+    read_back, replace_strings, GmapEnv, DEVICE_PHOTO,
 };
 use crate::event::{InputType, UUID_LOGICAL_DEVICE};
 use crate::file_refs::{is_unlinked, kept, shown};
@@ -43,7 +44,7 @@ use crate::references::{
 use crate::usages::actions::{prop, prop_int, tag_of};
 use crate::usages::{children_of, id_key, item_usages_alone, AskOnce, UsageFacts};
 
-use canon::{digest, json_text, module_text, Actions, Doc};
+use canon::{digest, json_text, module_text, picture_word, Actions, Doc};
 pub use compare::{compare, Counts, Diff, DiffRow, Section};
 pub use map::{MapDoc, MapLabel};
 
@@ -826,8 +827,9 @@ fn given_names(
 
 /// A stick's settings and its bindings in `profile` as two digests: (module file, bindings),
 /// "" for what it doesn't have. The same state gives the same digests whatever its ids, key
-/// order and number spelling; how the map was last viewed, the device's name and a picture's
-/// bytes are not in them (S82).
+/// order and number spelling; how the map was last viewed and the device's name are not in
+/// them. A picture counts by its bytes, as Compare's does, so one replaced under the same name
+/// is an edit; the device photo the map makes counts by its name (S82).
 pub fn stick_digests(
     env: &dyn GmapEnv,
     own_name: &str,
@@ -838,7 +840,21 @@ pub fn stick_digests(
         None => String::new(),
         Some(module) if !module.damaged.is_empty() => digest(&module.bytes),
         Some(module) => {
-            let (doc, _) = normal_doc_with(&module.doc, &|d| env.makes_device_photo(d));
+            let (doc, refs) = normal_doc_with(&module.doc, &|d| env.makes_device_photo(d));
+            let made = picture_ref(DEVICE_PHOTO);
+            let pictures: HashMap<String, String> = refs
+                .into_iter()
+                .filter(|reference| *reference != made)
+                .map(|reference| {
+                    let inside = (!picture_name(&reference).is_empty())
+                        .then(|| env.picture(own_name, guid, &reference))
+                        .flatten();
+                    let bytes = inside.or_else(|| env.source_picture(own_name, guid, &reference));
+                    let word = picture_word(&reference, bytes.as_deref());
+                    (reference, word)
+                })
+                .collect();
+            let doc = replace_strings(&doc, &pictures);
             let doc = doc.as_object().cloned().unwrap_or_default();
             digest(module_text(&doc).as_bytes())
         }

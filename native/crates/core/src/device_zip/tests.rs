@@ -845,3 +845,63 @@ fn an_action_the_hook_writes_gets_the_label_and_mode_last_as_python_writes_them(
         );
     }
 }
+
+/// 10 LIB-DUP-INPUT-WORD: the words a pack line gives each kind of input stay exactly as they
+/// were now that it takes them from the pack's own (`base_name`, `mouse_word`). Passes on the
+/// old code too: it pins the text.
+#[test]
+fn input_words_keep_their_text() {
+    let env = Env::new();
+    let input = |kind: &str, id: &str| crate::profile_xml::Input {
+        device_id: BRACED.to_owned(),
+        input_type: kind.to_owned(),
+        mode: "Default".to_owned(),
+        input_id: id.to_owned(),
+        osc_uid: None,
+        bindings: Vec::new(),
+        action_name: String::new(),
+    };
+    let line = |kind: &str, id: &str| super::collect::input_word(&input(kind, id), &env);
+    assert_eq!(line("axis", "2"), "Axis 2");
+    assert_eq!(line("hat", "1"), "Hat 1");
+    assert_eq!(line("button", "3"), "Button 3");
+    assert_eq!(line("mouse", "1"), "Mouse Left");
+    assert_eq!(line("mouse", "10"), "Mouse Wheel Up");
+    assert_eq!(line("mouse", "7"), "Mouse 7");
+    assert_eq!(line("virtual-button", "4"), "Control 4");
+}
+
+/// 08 #43: a `.gmap` of some modes keeps only the OSC rows their inputs use; a row of a mode
+/// left out goes, and with no row left the list goes too. Passes on today's code: it pins the
+/// filter that had no test (each row is kept when its permanent id is in a kept input block).
+#[test]
+fn only_the_osc_rows_of_the_chosen_modes_stay() {
+    let block = |id: i64, uid: &str| {
+        format!(
+            "<input><device-id>{OSC_DEVICE}</device-id><input-type>button</input-type>\
+             <input-id>{id}</input-id><osc-uid>{uid}</osc-uid></input>"
+        )
+    };
+    let a = "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0";
+    let b = "1f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0";
+    let wires = json!({
+        "modes": [
+            {"name": "A", "lines": ["Button 1"], "inputs": [block(1, a)]},
+            {"name": "B", "lines": ["Button 2"], "inputs": [block(2, b)]},
+        ],
+        "actions": [],
+        "outputs": [],
+        "tree": {"A": "", "B": ""},
+        "osc": [
+            {"uid": a, "type": "button", "id": 1, "label": "/a"},
+            {"uid": b, "type": "button", "id": 2, "label": "/b"},
+        ],
+    });
+    let kept = only_modes(&wires, Some(&["A".to_owned()]));
+    assert_eq!(
+        kept["osc"],
+        json!([{"uid": a, "type": "button", "id": 1, "label": "/a"}])
+    );
+    let none = only_modes(&wires, Some(&["C".to_owned()]));
+    assert!(none.get("osc").is_none(), "{none}");
+}

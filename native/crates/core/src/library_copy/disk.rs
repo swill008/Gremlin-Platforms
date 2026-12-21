@@ -42,6 +42,7 @@ impl ProfilePort for DiskProfiles {
             ..BatchResult::default()
         };
         let mut seen: Vec<String> = Vec::new();
+        let mut problems: Vec<String> = Vec::new();
         for path in paths {
             let key = path.to_lowercase();
             if seen.contains(&key) {
@@ -87,14 +88,11 @@ impl ProfilePort for DiskProfiles {
                 Ok(())
             })();
             if let Err(problem) = problem {
-                result.warnings.push(problem);
-                result.failed.push(path.clone());
+                problems.push(problem.clone());
+                result.failed_in(path, problem);
             }
         }
-        if !result.failed.is_empty() && result.changed.is_empty() {
-            result.ok = false;
-            result.error = format!("{label}: no profile could be changed.");
-        }
+        result.finish(label, &problems);
         result
     }
 

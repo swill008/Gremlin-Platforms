@@ -26,6 +26,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
+use crate::device_zip::{normal_ref, picture_ref};
 use crate::event::InputType;
 use crate::file_refs::Places;
 use crate::json_value::truthy;
@@ -37,8 +38,6 @@ use crate::profile_xml::{parse_element, Element};
 use crate::references::{axis_name_in, control_word};
 use crate::stores::{pack_safe_member, DevicePack};
 
-/// The pack format this program writes and reads (`PACK_FORMAT`). A newer pack is refused.
-pub const PACK_FORMAT: i64 = 2;
 const PICTURES: &str = "pictures";
 const IMPORTED: &str = "imported";
 const DEVICE_IMAGE_KEY: &str = "deviceImage";
@@ -227,8 +226,7 @@ use read::{
 };
 use refs::{
     capitalize, device_image_ref, doc_direction, find_child_mut, find_text, input_ref,
-    is_background, is_picture, layout_is_empty, named_refs, normal_ref, picture_ref, plain_refs,
-    swap_ids, uuid_spans,
+    is_background, is_picture, layout_is_empty, named_refs, plain_refs, swap_ids, uuid_spans,
 };
 use values::{collapse, dict_of, first_text, py_int, py_int_strict, py_str, stem_of, suffix_of};
 use wires::{block_id, copy_names_onto_nodes, ids_value, skeleton};

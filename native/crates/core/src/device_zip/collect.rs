@@ -3,6 +3,7 @@
 //! Collecting the wires of a profile (`_collect_wires`).
 
 use super::*;
+use crate::device_pack::{base_name, mouse_word};
 
 /// [`WireEnv`] as the actions' write hooks see it (`WriteEnv`), with the key tables
 /// Python keeps in `keyboard`'s globals (one set for the whole build).
@@ -57,31 +58,18 @@ fn key_name(id: &str, env: &dyn WireEnv) -> String {
         .map_or_else(|| format!("Key {scan}"), |key| key.name().to_owned())
 }
 
-/// A mouse input by name ("Mouse Left").
-fn mouse_name(id: &str) -> String {
-    let word = match id.trim() {
-        "1" => "Left",
-        "2" => "Right",
-        "3" => "Middle",
-        "4" => "Forward",
-        "5" => "Back",
-        "10" => "Wheel Up",
-        "11" => "Wheel Down",
-        other => other,
-    };
-    format!("Mouse {word}")
-}
-
 /// The control as the pack file stores it; the import window names it (`describe::wire_lines`).
-/// A key and a mouse input are named, never "Control N" (G11).
-fn input_word(input: &Input, env: &dyn WireEnv) -> String {
+/// A key and a mouse input are named, never "Control N" (G11); an axis by its number. The
+/// words come from the pack's own ([`base_name`], [`mouse_word`]).
+pub(super) fn input_word(input: &Input, env: &dyn WireEnv) -> String {
+    let id = &input.input_id;
     match input.input_type.as_str() {
-        "axis" => format!("Axis {}", input.input_id),
-        "hat" => format!("Hat {}", input.input_id),
-        "button" => format!("Button {}", input.input_id),
-        "key" => key_name(&input.input_id, env),
-        "mouse" => mouse_name(&input.input_id),
-        _ => format!("Control {}", input.input_id),
+        "key" => key_name(id, env),
+        "mouse" => id.trim().parse().map_or_else(
+            |_| format!("Mouse {}", id.trim()),
+            mouse_word,
+        ),
+        kind => base_name(kind, id, true),
     }
 }
 
