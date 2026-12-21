@@ -87,9 +87,10 @@ impl Env {
     }
 
     fn photo_bytes(&self) -> Vec<u8> {
-        self.photo.borrow().clone().unwrap_or_else(|| {
-            include_bytes!("testdata/inputs_left/pictures/photo.png").to_vec()
-        })
+        self.photo
+            .borrow()
+            .clone()
+            .unwrap_or_else(|| include_bytes!("testdata/inputs_left/pictures/photo.png").to_vec())
     }
 
     fn key(name: &str) -> &'static str {

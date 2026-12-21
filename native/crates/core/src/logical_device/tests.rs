@@ -635,9 +635,19 @@ fn a_new_control_takes_the_lowest_free_number() {
         .unwrap();
     assert_eq!((next.id, next.label.as_str()), (2, "Button 2"));
     let brought = rows
-        .create(InputType::JoystickButton, Some(5), None, "", "", Some("pack-uid"))
+        .create(
+            InputType::JoystickButton,
+            Some(5),
+            None,
+            "",
+            "",
+            Some("pack-uid"),
+        )
         .unwrap();
-    assert_eq!(brought.id, 4, "a taken number gives way to the lowest free one");
+    assert_eq!(
+        brought.id, 4,
+        "a taken number gives way to the lowest free one"
+    );
     // Numbers are per type: the first axis is Axis 1 however many buttons there are.
     let axis = rows
         .create(InputType::JoystickAxis, None, None, "", "", None)

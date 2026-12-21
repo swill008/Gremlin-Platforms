@@ -330,7 +330,10 @@ fn an_oversize_or_unreadable_frame_gets_bad_request_and_the_session_goes_on() {
         .cloned()
         .map(Value::Object)
         .collect();
-    assert_eq!(sent, vec![bad.clone(), bad, json!({"ok": true, "results": {}})]);
+    assert_eq!(
+        sent,
+        vec![bad.clone(), bad, json!({"ok": true, "results": {}})]
+    );
     assert!(devices.calls().is_empty());
 }
 

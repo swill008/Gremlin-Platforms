@@ -1438,13 +1438,34 @@ fn an_input_cards_last_line_is_the_friendly_name_with_the_hardware_name_on_hover
         (map["lastLine"].clone(), map["lastHardware"].clone())
     };
 
-    home.apply_joy(stick, "button", Some(3), &shows, &|_, _, _| "Trigger".into(), &no_osc);
+    home.apply_joy(
+        stick,
+        "button",
+        Some(3),
+        &shows,
+        &|_, _, _| "Trigger".into(),
+        &no_osc,
+    );
     assert_eq!(line(&home), (json!("Trigger"), json!("button 3")));
 
-    home.apply_joy(stick, "axis", Some(2), &shows, &|_, _, _| String::new(), &no_osc);
+    home.apply_joy(
+        stick,
+        "axis",
+        Some(2),
+        &shows,
+        &|_, _, _| String::new(),
+        &no_osc,
+    );
     assert_eq!(line(&home), (json!("Axis 2"), json!("axis 2")));
 
     home.rows[0].direction = "dest".into();
-    home.apply_joy(stick, "button", Some(5), &shows, &|_, _, _| "Fire".into(), &no_osc);
+    home.apply_joy(
+        stick,
+        "button",
+        Some(5),
+        &shows,
+        &|_, _, _| "Fire".into(),
+        &no_osc,
+    );
     assert_eq!(line(&home), (json!("Axis 2"), json!("axis 2")));
 }
