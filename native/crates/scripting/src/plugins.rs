@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `gremlin.user_script`'s plugin classes: each names the callback parameter it provides
-//! (`keyword`) and `install` binds it, as in Python. The host binds `vjoy`, `joy`,
+//! (`keyword`) and `install` binds it, as before. The host binds `vjoy`, `joy`,
 //! `keyboard` and `osc` itself when it calls a callback; these classes are for a script that
 //! uses them directly. Their objects ask the host running at the time (`CurrentIo`).
 
@@ -92,7 +92,7 @@ plugin!(
     ScriptKeyboard
 );
 
-/// `OscPlugin` has no class attribute in Python (it binds the module's `osc`).
+/// `OscPlugin` has no class attribute (it binds the module's `osc`).
 #[pyclass(frozen, module = "gremlin.user_script", name = "OscPlugin")]
 pub struct OscPlugin {
     #[pyo3(get)]

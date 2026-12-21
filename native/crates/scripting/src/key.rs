@@ -88,7 +88,7 @@ fn keyboard_error(message: String) -> PyErr {
     })
 }
 
-/// `gremlin.keyboard.key_from_code`; raises `gremlin.error.KeyboardError` as Python does.
+/// `gremlin.keyboard.key_from_code`; raises `gremlin.error.KeyboardError` as the old program did.
 #[pyfunction]
 pub(crate) fn key_from_code(scan_code: i64, is_extended: bool) -> PyResult<Key> {
     let services = current()?;
