@@ -650,7 +650,7 @@ ColumnLayout {
                     font.pixelSize: Style.dp(11)
                     text: "The program remembers your ticks. Tracing starts off each time the program "
                         + "starts unless Keep tracing on after a restart is ticked. Every trace also records devices being plugged in or unplugged, "
-                        + "Run and Stop, and HidHide changes."
+                        + "Run and Stop, and HidHide changes. OSC is followed only for the OSC areas that are ticked."
                 }
             }
         }

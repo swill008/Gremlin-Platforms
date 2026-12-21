@@ -129,7 +129,7 @@ QtObject {
         out.push("importInputs=[" + devices.importInputs("/a 1") + "]")
         out.push("ok=" + typeof devices.createConfiguredInput + typeof devices.createMappedInput
                  + typeof devices.previewTouchOsc + typeof devices.importTouchOsc
-                 + typeof devices.listenForInput + typeof devices.listenForCommand
+                 + typeof devices.listenForCommand
                  + typeof devices.refreshInput)
         bulk.start(null, {})
         bulk.start(devices, {"mode": "axis"})
@@ -241,7 +241,7 @@ fn the_three_types_work_in_qml_off_screen() {
             // A QVariantMap's keys are sorted.
             r#"import={"error":"The file can't be read: The system cannot find the path specified","text":""}"#,
             "importInputs=[]",
-            "ok=functionfunctionfunctionfunctionfunctionfunctionfunction",
+            "ok=functionfunctionfunctionfunctionfunctionfunction",
             "skippedAfter=0",
         ]
         .join(" | ")
