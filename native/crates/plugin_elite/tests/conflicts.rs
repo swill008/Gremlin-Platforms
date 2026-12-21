@@ -76,6 +76,15 @@ fn two_ship_commands_on_one_vjoy_button_conflict() {
     assert_eq!(list[0]["control"], json!("vJoy 1 Button 5"));
     assert_eq!(list[0]["a"]["areaName"], json!("Ship"));
     assert!(list[0]["a"]["name"].is_string());
+    // S34: each side's control sign rides along, so a rebind makes a different Keep Both key.
+    assert!(
+        list[0]["signA"].as_str().is_some_and(|t| !t.is_empty()),
+        "{list:?}"
+    );
+    assert!(
+        list[0]["signB"].as_str().is_some_and(|t| !t.is_empty()),
+        "{list:?}"
+    );
 }
 
 #[test]
