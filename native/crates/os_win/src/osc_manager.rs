@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC manager above the sockets (Python `gremlin/osc.py` `OscRuntime`).
+//! The OSC manager above the sockets.
 //!
 //! It decides when the port is open: the program is open ([`OscManager::open_always`] until
 //! [`OscManager::close_always`]), a Run whose profile uses OSC inputs, a Listen, or a holder
@@ -12,13 +12,13 @@
 //! value into a button or axis event; that is the app's side). Every host call is made with no
 //! manager lock held, so a host may call back into the manager.
 //!
-//! Threads, as Python's: one pump thread ([`OscManager::start_pump`], started through
+//! Threads: one pump thread ([`OscManager::start_pump`], started through
 //! `gremlin_core::threads`) or the caller's [`OscManager::poll`] drains the listener's queue
-//! in order and plays Python's main thread (sync answer, Listen, live values, the Monitor).
+//! in order and plays the main thread (sync answer, Listen, live values, the Monitor).
 //! While a Run started on the input thread ([`OscHost::on_input_thread`]), each message's
 //! inputs part is queued there first ([`OscHost::post_inputs`], `_on_input`), so it is
-//! serialized with the Run's start and stop and Trace reads receive, match, event. Python's
-//! main thread is a Qt thread; here it is the pump. The sender allow-list is applied by the listener itself. Python's
+//! serialized with the Run's start and stop and Trace reads receive, match, event. The
+//! main thread is a Qt thread in the app; here it is the pump. The sender allow-list is applied by the listener itself. The
 //! `_note_live`, recorders and `osc_traffic` taps are the host's, through [`OscHost`].
 
 use std::collections::BTreeSet;
@@ -143,7 +143,7 @@ pub trait OscHost: Send + Sync {
     fn release_held(&self) {}
     /// Stop: the Run's last values are dropped (`_osc_state("clear")`).
     fn run_stopped(&self) {}
-    /// Every packet, once, before it is routed (`OscRuntime().incoming`, `osc.py:1180`):
+    /// Every packet, once, before it is routed (the `incoming` signal):
     /// its address, data and who sent it. Search's Listen hears OSC here.
     fn incoming(&self, _address: &str, _args: &[Value], _peer: SocketAddr) {}
     /// A Listen captured a message (`learned` signal).
@@ -199,7 +199,7 @@ enum Note {
     ListenChanged,
     PortChanged(ListenInfo),
     ShowError(String, String),
-    /// A listener opened: its messages need the pump (Python's `OscListener(host, port,
+    /// A listener opened: its messages need the pump (`OscListener(host, port,
     /// self._from_thread)` hands every packet on from the moment it binds).
     Bound,
 }
@@ -310,7 +310,7 @@ impl OscManager {
                 }
                 Note::PortChanged(info) => {
                     self.inner.host.port_changed(&info);
-                    // Python's `_port_changed` emits `listenChanged` too.
+                    // A port change emits `listenChanged` too.
                     self.inner.shared.signals().emit_listen_changed();
                 }
                 Note::ShowError(title, detail) => self.inner.host.show_error(&title, &detail),
@@ -1027,7 +1027,7 @@ impl OscManager {
     /// `dispatch` without the traffic note: the rows matched, None for a sync message.
     ///
     /// While a Run runs on the input thread (`_route`, read once per message), the message is
-    /// split as Python splits it (`_from_thread`): its inputs part is queued to that thread
+    /// split as `_from_thread` splits it: its inputs part is queued to that thread
     /// first ([`inputs_part`](Self::inputs_part), `_on_input`), so it is serialized with the
     /// Run's start and stop there; the window's part (sync answer, Listen, live values, the
     /// Monitor) runs here ([`window_part`](Self::window_part), `_on_main` when routed).

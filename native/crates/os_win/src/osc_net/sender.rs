@@ -100,7 +100,7 @@ impl UdpOscSender {
     }
 
     /// Where the target goes: (host as typed, port, name), or why not. The host is looked up
-    /// on the send path, as Python's socket does (`osc_output._resolve`).
+    /// on the send path, as a socket does.
     fn resolve(&self, target: &str) -> Result<(String, u16, String), String> {
         if target == "reply" {
             if !self.routes.reply_to_sender {
@@ -265,7 +265,7 @@ impl OscSender for UdpOscSender {
     }
 }
 
-/// A message ready to go: its bytes, the Python trace words for it and the values sent.
+/// A message ready to go: its bytes, its trace words and the values sent.
 struct Datagram {
     bytes: Vec<u8>,
     /// (type tags, values shown).
@@ -317,7 +317,7 @@ fn text_of(value: &OscValue) -> String {
     }
 }
 
-/// python-osc's rule (`OscMessageBuilder._get_arg_type`): an int of more than 31 bits goes
+/// The OSC library's rule: an int of more than 31 bits goes
 /// as a 64-bit `h`, so -2147483648 does too; past 64 bits the build fails.
 #[allow(clippy::cast_possible_truncation)]
 fn int_value(number: f64) -> Result<Value, osc::OscError> {
@@ -348,7 +348,7 @@ fn int_value(number: f64) -> Result<Value, osc::OscError> {
 
 /// The value as the argument's type; "Auto" is the type last received at the address, else
 /// float; text that does not read as a number is sent as text (`osc_output.convert`). With
-/// the value as Python shows it (`osc_output._shown`).
+/// the value as the trace shows it.
 fn convert(
     shared: &OscShared,
     arg: &OscArg,

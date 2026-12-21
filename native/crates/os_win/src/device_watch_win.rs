@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Reports when a given device is plugged in, disabled ones included (Python
-//! `gremlin/device_watch.py`, 12 S23).
+//! Reports when a given device is plugged in, disabled ones included
+//! (12 S23).
 //!
 //! A disabled device that is plugged in again sends no joystick or interface arrival.
 //! Windows' per-device notification ("enumerated") does report it, also for a device that
@@ -14,7 +14,7 @@
 //! * [`DeviceWatcher`]: the logic (what is watched, the once-only warning, the late
 //!   callbacks), over the [`WatchApi`] seam; it is the core's `DeviceWatch`.
 //! * [`RealWatchApi`]: `CM_Register_Notification` / `CM_Unregister_Notification` on one
-//!   device id each. Tests never call it (under `cfg(test)` it refuses, as Python does
+//!   device id each. Tests never call it (under `cfg(test)` it refuses
 //!   under pytest); they use a fake `WatchApi`.
 //!
 //! The app builds `DeviceWatcher::new(on_arrival, Arc::new(RealWatchApi::new()))` inside
@@ -32,12 +32,12 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
     CM_NOTIFY_FILTER, CM_NOTIFY_FILTER_TYPE_DEVICEINSTANCE, CR_SUCCESS, HCMNOTIFICATION,
 };
 
-/// The terminating null included (Python `MAX_DEVICE_ID_LEN`).
+/// The terminating null included.
 pub const MAX_DEVICE_ID_LEN: usize = 200;
 /// `CM_NOTIFY_ACTION_DEVICEINSTANCEENUMERATED`: the only action reported.
 pub const ACTION_INSTANCE_ENUMERATED: i32 = 7;
 
-/// Calls `callback(action)` on events of one device (Python `WatchApi`).
+/// Calls `callback(action)` on events of one device.
 pub type EventFn = Arc<dyn Fn(i32) + Send + Sync>;
 
 /// A registration made by a [`WatchApi`].
@@ -248,7 +248,7 @@ struct CallbackCtx {
     callback: EventFn,
 }
 
-/// The callback body (Python `on_event`): a panic is logged, never unwound into Windows.
+/// The callback body: a panic is logged, never unwound into Windows.
 fn dispatch(ctx: &CallbackCtx, action: i32) {
     if catch_unwind(AssertUnwindSafe(|| (ctx.callback)(action))).is_err() {
         log::error!(target: "system", "Device notification for {} failed", ctx.device_id);

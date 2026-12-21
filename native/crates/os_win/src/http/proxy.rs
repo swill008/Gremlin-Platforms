@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Which proxy a request uses, decided as Python's `urllib.request` does (3.13, Windows):
+//! Which proxy a request uses, decided as `urllib.request` did (3.13, Windows):
 //! `getproxies_environment`, `getproxies_registry`, `proxy_bypass_environment`,
 //! `_proxy_bypass_winreg_override` and `ProxyHandler.proxy_open`. Pure functions over the
 //! environment and the Internet Settings values given, so tests need neither.
@@ -14,7 +14,7 @@ use gremlin_core::py_repr::str_repr;
 use super::url::splitport;
 
 /// The values of `HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings` that
-/// urllib reads; None where the value is missing (an `OSError` in Python).
+/// urllib reads; None where the value is missing (an `OSError`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RegistryProxy {
     pub enable: Option<u32>,
@@ -35,7 +35,7 @@ pub enum Choice {
     },
 }
 
-/// Why the choice is not an answer: Python raises.
+/// Why the choice is not an answer: an error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProxyError {
     /// A `ValueError` (the text).

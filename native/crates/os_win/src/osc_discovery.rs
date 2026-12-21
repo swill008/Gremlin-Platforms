@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Finding OSC devices on the network and being found by them: port of
-//! `gremlin/osc_discovery.py` (D-09-OSC-DISCOVERY).
+//! Finding OSC devices on the network and being found by them
+//! (D-09-OSC-DISCOVERY).
 //!
 //! Two switches in OSC's server settings, both off by default: "announce" advertises this
 //! PC as an `_osc._udp` service on the listening port; "find_devices" browses for
@@ -10,11 +10,11 @@
 //! The calls only record what is wanted; one worker thread (`gremlin_core::threads`) does
 //! the network work, so the UI thread never waits on it.
 //!
-//! The network is a [`Transport`] (python-zeroconf there, `mdns-sd` in [`mdns`] here) so
+//! The network is a [`Transport`] (`mdns-sd` in [`mdns`]) so
 //! tests drive the same logic through a fake and never send a packet. The OS facts (PC name,
 //! this PC's IPv4 addresses) are a [`HostInfo`].
 //!
-//! What Python does around this and the J1 wiring leave to the caller: `start()` connects
+//! What the J1 wiring and the app leave to the caller: `start()` connects
 //! `oscServerSettingsChanged` to [`Discovery::apply_settings`] and makes the main-thread relay
 //! (the `changed` callback must already run on the main thread); the test-mode switch is the
 //! `test_mode` argument of [`Discovery::start`].
@@ -61,7 +61,7 @@ pub struct Announcement {
     pub server: String,
 }
 
-/// What the browser tells (python-zeroconf's handler calls, after `get_service_info`).
+/// What the browser tells (the browser handler's calls, after the service info is read).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Change {
     /// A service was added or updated and resolved: its full name (instance name plus
@@ -147,7 +147,7 @@ struct State {
     browsing: bool,
     /// The announced full name (`_info.name`), while announcing.
     own_name: Option<String>,
-    /// In insertion order (a Python dict).
+    /// In insertion order (a map in order).
     found: Vec<(String, Row)>,
     /// The `log_once` keys already logged.
     logged: Vec<&'static str>,
@@ -171,7 +171,7 @@ struct Inner {
     net: Mutex<Net>,
 }
 
-/// The discovery state (the module globals of `osc_discovery.py`). Cheap to clone.
+/// The discovery state. Cheap to clone.
 #[derive(Clone)]
 pub struct Discovery {
     inner: Arc<Inner>,

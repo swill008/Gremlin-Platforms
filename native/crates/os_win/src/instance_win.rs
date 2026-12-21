@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The shell's Windows calls: the instance lock file, the second-copy scan, closing another
-//! copy, Windows message boxes and the emergency exit (Python `joystick_gremlin.py`
+//! copy, Windows message boxes and the emergency exit (the shell's
 //! `acquire_instance_lock`, `_this_process_tree`, `_process_image_name`, `_gremlin_windows`,
 //! `_lock_owner_pid`, `_terminate_other_gremlin`, `_message_box`, `_end_at_once`; decision
-//! D-RUST-J-SECOND-COPY: ported as is; the retired Python program is no longer looked for,
+//! D-RUST-J-SECOND-COPY: the retired old program is no longer looked for,
 //! 01 decision 2026-12-21).
 //!
 //! * [`InstanceLock`] works as Qt's `QLockFile` on Windows (the file `gremlin.lock`): the
 //!   file is created with `CREATE_NEW` and a share mode that lets others only read it, so
 //!   while the handle is open nobody else can create, write or delete it. The content keeps
 //!   Qt's layout (`pid`, application name, host name, boot id, one per line), the format the
-//!   old Python program wrote; only this program reads it now. A leftover file whose process
+//!   old program wrote; only this program reads it now. A leftover file whose process
 //!   is gone (or runs under another name: the id was reused), or that is older than the stale
 //!   time, is removed and the lock taken (the rules were checked against PySide6's
 //!   `QLockFile`; the golden cases are in `test/golden_files/shell_expected.json`).
@@ -48,16 +48,16 @@ use windows::Win32::UI::WindowsAndMessaging::{
     MessageBoxW, MESSAGEBOX_STYLE,
 };
 
-/// How long a lock file may sit before it counts as left over (Python `setStaleLockTime`).
+/// How long a lock file may sit before it counts as left over.
 pub const STALE_LOCK: Duration = Duration::from_millis(30_000);
-/// The wait `acquire_instance_lock` gives `tryLock` (Python `tryLock(100)`).
+/// The wait `acquire_instance_lock` gives `tryLock`.
 pub const LOCK_WAIT: Duration = Duration::from_millis(100);
 /// The Qt lock's first sleep between tries (it doubles up to 5 s).
 const FIRST_SLEEP: Duration = Duration::from_millis(100);
 const MAX_SLEEP: Duration = Duration::from_millis(5_000);
-/// How long `taskkill` may take (Python `timeout=3`).
+/// How long `taskkill` may take.
 pub const TASKKILL_LIMIT: Duration = Duration::from_secs(3);
-/// How long closing other copies waits afterwards (Python `clock.sleep(0.4)`).
+/// How long closing other copies waits afterwards.
 pub const AFTER_TERMINATE: Duration = Duration::from_millis(400);
 /// The executable name of this program, in lower case.
 pub const GREMLIN_EXE_NAME: &str = "gremlin_platforms.exe";
@@ -102,7 +102,7 @@ pub fn read_lock_info(path: &Path) -> Option<LockInfo> {
     })
 }
 
-/// Python `_lock_owner_pid`: the process id in the lock file, if there is a usable one.
+/// The process id in the lock file, if there is a usable one.
 pub fn lock_owner_pid(path: &Path) -> Option<u32> {
     read_lock_info(path)
         .map(|info| info.pid)
@@ -183,7 +183,7 @@ unsafe impl Send for InstanceLock {}
 unsafe impl Sync for InstanceLock {}
 
 impl InstanceLock {
-    /// Python `acquire_instance_lock`: `lock.tryLock(100)`. Tries, removes a left-over file
+    /// Takes the lock with `tryLock(100)`: tries, removes a left-over file
     /// when it is stale, and retries after Qt's sleeps until `wait` has passed on `clock`.
     /// None: the lock is held by another copy (or the file can't be made).
     pub fn try_lock(path: &Path, wait: Duration, clock: &dyn Clock) -> Option<InstanceLock> {
@@ -270,7 +270,7 @@ impl InstanceLock {
         })
     }
 
-    /// Python `lock.unlock()`: the file is closed and removed.
+    /// Releases the lock: the file is closed and removed.
     pub fn unlock(mut self) {
         self.release();
     }
@@ -341,13 +341,13 @@ impl InstanceLock {
 
 // ---- the process list ----------------------------------------------------------------------
 
-/// Python `_this_process_tree`: this process and the one that started it, so the scan never
+/// This process and the one that started it, so the scan never
 /// counts the program itself or its launcher.
 pub fn this_process_tree() -> BTreeSet<u32> {
     let own = std::process::id();
     let parents = process_parents();
     let mut tree = BTreeSet::from([own]);
-    // Python adds `os.getppid()` first; its loop then finds that parent already in the
+    // The parent is added first; the loop then finds that parent already in the
     // tree and stops, so the tree is the process and its parent (kept as is).
     if let Some(parent) = parents.get(&own) {
         tree.insert(*parent);
@@ -419,7 +419,7 @@ fn process_image_path(pid: u32) -> Option<String> {
     // SAFETY: plain query call; the handle is closed below.
     let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }
         .or_else(|_| {
-            // Python's second try, with the older query right.
+            // The second try, with the older query right.
             // SAFETY: as above.
             unsafe { OpenProcess(PROCESS_QUERY_INFORMATION, false, pid) }
         })
@@ -441,7 +441,7 @@ fn process_image_path(pid: u32) -> Option<String> {
     Some(String::from_utf16_lossy(&buffer[..size as usize]))
 }
 
-/// Python `_process_image_name`: the program's file name in lower case, "" when it can't be
+/// The program's file name in lower case, "" when it can't be
 /// read.
 pub fn process_image_name(pid: u32) -> String {
     process_image_path(pid)
@@ -496,7 +496,7 @@ unsafe extern "system" fn collect_window(hwnd: HWND, lparam: LPARAM) -> windows:
     true.into()
 }
 
-/// Python `_gremlin_windows`: every window another copy has open, found in one scan.
+/// Every window another copy has open, found in one scan.
 /// `is_gremlin` decides whether a process id is a copy of this program.
 pub fn gremlin_windows(
     protected: &BTreeSet<u32>,
@@ -571,7 +571,7 @@ fn run_bounded_unchecked(command: &[String], limit: Duration, clock: &dyn Clock)
 
 // ---- closing another copy ------------------------------------------------------------------
 
-/// Python `_terminate_other_gremlin` (after its off-screen check, which is the shell's): ends
+/// Ends
 /// each process but this program's own tree, `taskkill` when it can't be opened for ending,
 /// then waits [`AFTER_TERMINATE`].
 pub fn terminate_processes(pids: &[u32], clock: &dyn Clock) {
@@ -612,7 +612,7 @@ fn terminate_unchecked(pids: &[u32], clock: &dyn Clock) {
 
 // ---- boxes and the emergency exit ----------------------------------------------------------
 
-/// Python `ctypes.windll.user32.MessageBoxW(None, text, title, flags)`: shows the box and
+/// `MessageBoxW(None, text, title, flags)`: shows the box and
 /// returns the button pressed (6 Yes, 7 No, 2 Cancel, 1 OK). The caller never calls this
 /// off-screen.
 pub fn message_box(text: &str, title: &str, flags: u32) -> i32 {
@@ -633,7 +633,7 @@ pub fn message_box(text: &str, title: &str, flags: u32) -> i32 {
     .0
 }
 
-/// Python `_end_at_once`: ends the process without Qt's DLL unload (01 S154): output flushed,
+/// Ends the process without Qt's DLL unload (01 S154): output flushed,
 /// then `TerminateProcess` on this process.
 pub fn end_at_once(code: u32) -> ! {
     use std::io::Write;

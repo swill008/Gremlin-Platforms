@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The command line: `gremlin_input_tester [--gremlin-dir "<user>\Gremlin Platforms"]`
-//! (Python `input_tester.py`, `argparse` with `parse_known_args`: anything else is ignored).
+//! (anything else is ignored).
 
 /// `--gremlin-dir`'s value: `--gremlin-dir X` or `--gremlin-dir=X`; the last one wins.
 pub fn gremlin_dir(args: &[String]) -> Option<String> {

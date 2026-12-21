@@ -61,7 +61,7 @@ impl From<DllError> for GremlinError {
                     ..
                 }
         );
-        // A load failure is an OSError that vjoy_interface.py prints, not a Python GremlinError.
+        // A load failure is an OSError that the vJoy interface prints, not a GremlinError.
         // UNLOGGED: Rust-only conversion of a DLL load failure.
         let text = ErrorText::unlogged(err.to_string());
         if vjoy {

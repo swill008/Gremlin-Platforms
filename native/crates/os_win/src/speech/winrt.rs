@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The real speech engine: the Windows `SpeechSynthesizer` (the API underneath Qt's `winrt`
-//! engine, so the voices and their names are the ones Python lists), played through rodio.
+//! engine, so the voices and their names are the ones the old program listed), played through rodio.
 //!
 //! Qt's engine synthesises the text to an audio stream and plays that stream on the audio
 //! device; so does this one, through the shared player (`audio_out`). No automated test

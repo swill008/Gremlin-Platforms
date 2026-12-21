@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Screen Saver Mode's Windows side (program map 12): the real [`WindowsApi`] and
-//! [`Listener`] the core crate's `screen_saver` module is written against. Python
-//! `gremlin/screen_saver_mode.py` (`WindowsApi`, the device helpers and `InputClock`'s
+//! [`Listener`] the core crate's `screen_saver` module is written against.
+//! It holds the `WindowsApi`, the device helpers and the input clock's
 //! window thread).
 //!
 //! * [`WinApi`]: Windows' screen saver file and wait (HKCU `Control Panel\Desktop`), the
@@ -18,8 +18,7 @@
 //!
 //! * [`RealDisablerSeams`]: the Device Helper's elevated start (ShellExecuteExW "runas"),
 //!   its pipe ([`crate::pipe`], link "helper"), the key file and Windows' device status
-//!   (cfgmgr32) for `gremlin_core::screen_saver::disabler` (Python `gremlin/device_disable.py`
-//!   `_real_launcher`, `_pipe_listener`, `_write_key`, `device_status`).
+//!   (cfgmgr32) for `gremlin_core::screen_saver::disabler`.
 //!
 //! Everything here only reads, except [`WinApi::start_screen_saver`],
 //! [`WinApi::power_off_displays`] and [`RealDisablerSeams`]'s launch; tests never call those.

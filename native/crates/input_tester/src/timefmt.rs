@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Local wall-clock times as Python's naive `datetime` values: microseconds since
+//! Local wall-clock times as naive `datetime` values: microseconds since
 //! 1970-01-01 00:00:00 read as local time ([`LocalMicros`]). The tester compares and
 //! prints times only in local time (its log lines, `expected.json`'s `written` and
-//! `hidhide_changed_at`), as the Python tester does.
+//! `hidhide_changed_at`).
 
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -50,7 +50,7 @@ pub fn time_of_day(t: LocalMicros) -> (i64, i64, i64, i64) {
     (secs / 3600, secs / 60 % 60, secs % 60, in_day % 1_000_000)
 }
 
-/// `HH:MM:SS.mmm` (Python `"%H:%M:%S." + microsecond // 1000`).
+/// `HH:MM:SS.mmm`.
 pub fn stamp_ms(t: LocalMicros) -> String {
     let (h, m, s, us) = time_of_day(t);
     format!("{h:02}:{m:02}:{s:02}.{:03}", us / 1000)
@@ -68,7 +68,7 @@ pub fn hm(t: LocalMicros) -> String {
     format!("{h:02}:{m:02}")
 }
 
-/// `YYYY-MM-DDTHH:MM:SS` (Python `isoformat(timespec="seconds")`).
+/// `YYYY-MM-DDTHH:MM:SS`.
 pub fn iso_seconds(t: LocalMicros) -> String {
     let (y, mo, d) = civil_from_days(t.div_euclid(DAY));
     let (h, m, s, _) = time_of_day(t);
@@ -88,11 +88,11 @@ fn digits(text: &str, n: usize) -> Option<(i64, &str)> {
     Some((head.parse().ok()?, &text[n..]))
 }
 
-/// Python `datetime.fromisoformat` for what the program writes and Python 3.11+ accepts
+/// `datetime.fromisoformat` for what the program writes and `fromisoformat` accepts
 /// most often: `YYYY-MM-DD`, then optionally `T` or a space and `HH[:MM[:SS[.f]]]`, then
 /// optionally `Z` or `+HH[:MM[:SS]]`. A time with an offset is changed to local time with
 /// `offset_at_utc` (seconds east of UTC at that UTC second); one without is taken as
-/// local. `None` where Python raises `ValueError`.
+/// local. `None` where `fromisoformat` raises `ValueError`.
 pub fn parse_iso(text: &str, offset_at_utc: &dyn Fn(i64) -> i64) -> Option<LocalMicros> {
     let (y, rest) = digits(text, 4)?;
     let rest = rest.strip_prefix('-')?;

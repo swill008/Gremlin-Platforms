@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Gremlin's own virtual Xbox 360 pads, remembered by the devices they are (Python
-//! `vigem/own_pads.py`).
+//! Gremlin's own virtual Xbox 360 pads, remembered by the devices they are.
 //!
 //! A pad Gremlin plugs in shows up as a device with the Xbox 360 hardware ID (VID 045E,
 //! PID 028E), the same ID a genuine wired pad has. [`OwnPads::before_plug`] notes the
@@ -17,7 +16,7 @@ use std::time::Duration;
 use gremlin_core::clock::Clock;
 use gremlin_core::sync::lock;
 
-/// The Xbox 360 hardware ID (Python `vigem.ids.XBOX_HID_VID`, `XBOX_HID_PID`).
+/// The Xbox 360 hardware ID.
 pub const XBOX_HID_VID: u32 = 0x045E;
 pub const XBOX_HID_PID: u32 = 0x028E;
 /// How long after plugging a pad its device may take to appear.
@@ -33,10 +32,9 @@ pub fn key(guid: &str) -> String {
     guid.trim_matches(|c| c == '{' || c == '}').to_uppercase()
 }
 
-/// Keys of the devices with the Xbox ID present right now (Python `_present_with_xbox_id`;
-/// nothing when the device driver can't be asked).
+/// Keys of the devices with the Xbox ID present right now (nothing when the device driver can't be asked).
 pub type PresentFn = Box<dyn Fn() -> BTreeSet<String> + Send + Sync>;
-/// Stores the sorted known keys (Python `_save`).
+/// Stores the sorted known keys.
 pub type SaveFn = Box<dyn Fn(&[String]) + Send + Sync>;
 
 #[derive(Debug, Default)]
@@ -55,7 +53,7 @@ pub struct OwnPads {
 }
 
 impl OwnPads {
-    /// `known` is what the settings held (Python `_load`).
+    /// `known` is what the settings held.
     pub fn new(
         clock: Arc<dyn Clock>,
         known: impl IntoIterator<Item = String>,
@@ -105,7 +103,7 @@ impl OwnPads {
         true
     }
 
-    /// Nothing remembered, nothing expected (Python `forget_all`).
+    /// Nothing remembered, nothing expected.
     pub fn forget_all(&self) {
         *lock(&self.state) = State::default();
     }

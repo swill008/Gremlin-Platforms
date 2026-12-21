@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The real network for [`super::Discovery`]: `mdns-sd` (multicast DNS on UDP 5353 through
-//! its own daemon thread, like python-zeroconf's own sockets) and the PC's facts.
+//! its own daemon thread, like the old zeroconf sockets) and the PC's facts.
 //!
 //! Tests never open a [`MdnsTransport`] (it would bind multicast sockets and talk on the
 //! LAN); they test the conversions below ([`change_from_event`], [`service_info`]) and the
@@ -150,7 +150,7 @@ fn forward(
     }
 }
 
-/// "a\.b._osc._udp.local." to "a.b._osc._udp.local." (python-zeroconf does not escape dots
+/// "a\.b._osc._udp.local." to "a.b._osc._udp.local." (the old zeroconf did not escape dots
 /// in the instance name).
 fn unescaped_full(fullname: &str) -> String {
     let instance = instance_name_unescaped(fullname);
@@ -177,10 +177,10 @@ fn unescaped_full(fullname: &str) -> String {
 }
 
 /// One browse event as a [`Change`]: resolved services and removals (found-only events are
-/// ignored: python-zeroconf's handler also needs the resolved data before it acts).
+/// ignored: the old handler also needed the resolved data before it acts).
 ///
 /// A device with several IPv4 addresses lists them in ascending order, so the row's host is
-/// the lowest one (python-zeroconf lists them in the order the A records arrived; `mdns-sd`
+/// the lowest one (the old zeroconf listed them in the order the A records arrived; `mdns-sd`
 /// keeps a set, so there is no arrival order to copy).
 pub fn change_from_event(event: &ServiceEvent) -> Option<Change> {
     match event {
@@ -214,7 +214,7 @@ pub fn change_from_event(event: &ServiceEvent) -> Option<Change> {
 }
 
 /// The `ServiceInfo` for an announcement: no TXT properties, only the addresses given
-/// (none means none, as in Python; `mdns-sd`'s automatic addresses stay off).
+/// (none means none; `mdns-sd`'s automatic addresses stay off).
 pub fn service_info(a: &Announcement) -> Result<ServiceInfo, String> {
     let suffix = format!(".{}", a.service_type);
     let label = a.name.strip_suffix(&suffix).unwrap_or(&a.name);
@@ -279,7 +279,7 @@ impl HostInfo for SystemHost {
     }
 }
 
-/// `socket.gethostname()`: CPython's Windows build asks `GetComputerNameExW` for the physical DNS
+/// The PC name: Windows asks `GetComputerNameExW` for the physical DNS
 /// host name, whole when it is longer than 15 characters (it retries on `ERROR_MORE_DATA`).
 fn host_name() -> Option<String> {
     use windows::core::PWSTR;

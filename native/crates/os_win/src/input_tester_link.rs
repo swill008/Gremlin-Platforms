@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Gremlin's side of the Input Tester (D-02-INPUT-TESTER, contract 5, 9): Python
-//! `gremlin/input_tester_link.py`.
+//! Gremlin's side of the Input Tester (D-02-INPUT-TESTER, contract 5, 9).
+//!
 //!
 //! Finds and starts the tester (Tools > Input Tester...), writes what Gremlin expects it to see
 //! to `<data>\tester\expected.json`, and while a tester it started runs: writes the file again
@@ -41,11 +41,11 @@ pub mod real;
 pub const TESTER_EXE: &str = "Gremlin Input Tester.exe";
 pub const NOT_BUILT: &str = "The Input Tester isn't built. From the program folder run: \
 python tools/build_input_tester.py";
-/// How often the watch looks (Python `POLL`).
+/// How often the watch looks.
 pub const POLL: Duration = Duration::from_secs(1);
 pub const VJOY_VID: i64 = 0x1234;
 pub const VJOY_PID: i64 = 0xBEAD;
-/// What a HidHide change can be (Python `CHANGE_WHATS`).
+/// What a HidHide change can be.
 pub const CHANGE_WHATS: [&str; 5] = [
     "program list",
     "cloak",
@@ -65,7 +65,7 @@ pub enum Level {
     Warning,
 }
 
-/// A tester this program started (Python's `Popen`).
+/// A tester this program started.
 pub trait Child: Send + Sync {
     fn pid(&self) -> u32;
     /// `proc.poll() is None`.
@@ -123,7 +123,7 @@ pub struct HidRow {
     pub instance_id: Option<String>,
 }
 
-/// A plugged stick, as Python reads its attributes.
+/// A plugged stick, as its attributes read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Stick {
     /// `str(dev.name)`: the shown name, "<name> (N)" for a twin.
@@ -147,7 +147,7 @@ pub struct Vjoy {
 }
 
 /// The facts `expected.json` is built from. Each `Err` is the exception's text; the owner
-/// answers it as Python does (a try that logs and goes on, or a build that fails).
+/// answers it (a try that logs and goes on, or a build that fails).
 pub trait Sources: Send + Sync {
     /// `hidhide_setup.hidhide_managed()`.
     fn hidhide_managed(&self) -> Result<bool, String>;
@@ -165,7 +165,7 @@ pub trait Sources: Send + Sync {
     /// `hidhide_watch._stick_rows(dev, rows)`: the rows that are this stick's.
     fn stick_rows(&self, stick: &Stick, rows: &[HidRow]) -> Result<Vec<HidRow>, String>;
     /// `device_initialization.physical_devices()`; `None` for one whose attributes can't be
-    /// read (Python skips it).
+    /// read (it is skipped).
     fn physical_devices(&self) -> Result<Vec<Option<Stick>>, String>;
     /// `device_initialization.vjoy_devices()`; `None` as above.
     fn vjoy_devices(&self) -> Result<Vec<Option<Vjoy>>, String>;
@@ -464,7 +464,7 @@ impl TesterLink {
     }
 
     /// `build_expected()`: the contents of expected.json now. `Err`: a call that raised in
-    /// Python raises here.
+    /// An error here.
     pub fn build_expected(&self) -> Result<Value, String> {
         let src = &self.inner.sources;
         let host = &self.inner.host;

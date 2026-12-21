@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Xbox 360 output edge: [`XboxOutput`] and its ViGEmClient.dll implementation
-//! (Python `vigem/xbox.py`). Xbox output has no claims: it passes reports to ViGEm.
+//! The Xbox 360 output edge: [`XboxOutput`] and its ViGEmClient.dll implementation.
+//! Xbox output has no claims: it passes reports to ViGEm.
 
 use core::ffi::c_void;
 use std::collections::BTreeMap;
@@ -36,7 +36,7 @@ pub trait XboxOutput: Send + Sync {
     fn user_index(&self, pad_id: u32) -> Option<u32>;
 }
 
-/// Python `XboxProxy.__getitem__`'s range check.
+/// The pad number's range check.
 pub(crate) fn check_pad_id(pad_id: u32) -> Result<()> {
     if (1..=MAX_PADS).contains(&pad_id) {
         Ok(())
@@ -48,7 +48,7 @@ pub(crate) fn check_pad_id(pad_id: u32) -> Result<()> {
 }
 
 /// Plugs a target in: the devices present now are noted first, so the device it becomes is
-/// the next one with the Xbox ID (Python `XboxPad.__init__`). `add` is the real
+/// the next one with the Xbox ID. `add` is the real
 /// `vigem_target_add` call, kept behind this seam so tests never reach the driver.
 pub(crate) fn add_target(
     own_pads: Option<&OwnPads>,
@@ -98,14 +98,14 @@ impl DllXbox {
     }
 
     /// Notes the devices present before each plug-in, so the pad that appears is known as
-    /// Gremlin's own (Python `XboxPad.__init__` calling `own_pads.before_plug`).
+    /// Gremlin's own: `before_plug` is called.
     #[must_use]
     pub fn with_own_pads(mut self, own_pads: Arc<OwnPads>) -> Self {
         self.own_pads = Some(own_pads);
         self
     }
 
-    /// Allocates and connects a bus, or `None` (Python `_probe`).
+    /// Allocates and connects a bus, or `None`.
     fn probe(&self) -> bool {
         if gremlin_core::real_mode::refused() {
             return false;
@@ -129,7 +129,7 @@ impl DllXbox {
             return Ok(bus);
         }
         if gremlin_core::real_mode::refused() {
-            // UNLOGGED: Rust-only safety refusal (SAFETY-REAL-MODE); Python has no such error.
+            // UNLOGGED: Rust-only safety refusal (SAFETY-REAL-MODE); the old program had no such error.
             return Err(GremlinError::Gremlin(ErrorText::unlogged(
                 gremlin_core::real_mode::REFUSED_TEXT,
             )));
@@ -194,7 +194,7 @@ impl DllXbox {
         Ok(())
     }
 
-    /// Sends the pad's report; a refusal is logged, not raised (Python `XboxPad.update`).
+    /// Sends the pad's report; a refusal is logged, not raised.
     fn send(&self, bus: Handle, pad_id: u32, pad: &Pad) {
         // SAFETY: `bus` and `pad.target` are this value's live handles; the report is
         // passed by value.

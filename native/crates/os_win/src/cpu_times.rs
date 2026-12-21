@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! CPU seconds used so far by one thread and by the whole program (Python
-//! `time.thread_time` / `time.process_time`), for the Timing summary's CPU figure
-//! (`gremlin/trace_timing.py` `_cpu`, 01 S179). Reading only; no thread of its own.
+//! CPU seconds used so far by one thread and by the whole program
+//! for the Timing summary's CPU figure
+//! (01 S179). Reading only; no thread of its own.
 
 use windows::Win32::Foundation::{
     CloseHandle, DuplicateHandle, DUPLICATE_SAME_ACCESS, FILETIME, HANDLE,

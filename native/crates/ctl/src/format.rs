@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Readable text for results; the twin of "Readable text" in
-//! `gremlin_ctl/cli.py`.
+//! Readable text for results, as the command line prints it.
 
 use serde_json::Value;
 
 use crate::client::{py_str, truthy};
 
-/// Python `"%g" % value` (six significant digits).
+/// `"%g" % value` (six significant digits).
 pub fn g(value: f64) -> String {
     if value == 0.0 {
         return "0".into();
@@ -40,7 +39,7 @@ pub fn g(value: f64) -> String {
     }
 }
 
-/// Python `repr()` of a str, as argparse shows a bad value.
+/// `repr()` of a str, as argparse shows a bad value.
 pub use gremlin_core::py_repr::str_repr as py_repr;
 
 /// One value as text: `-` for nothing or empty, yes/no, floats rounded to
@@ -135,7 +134,7 @@ pub fn format_result(value: &Value, indent: usize) -> Vec<String> {
     }
 }
 
-/// Python `str(x or "")`.
+/// `str(x or "")`.
 fn text_or_empty(v: Option<&Value>) -> String {
     if truthy(v) {
         py_str(v)
@@ -225,7 +224,7 @@ pub fn result_text(call: &str, result: &Value) -> String {
     lines.join("\n") + "\n"
 }
 
-/// Python `json.dumps(value, indent=2, ensure_ascii=False)`.
+/// `json.dumps(value, indent=2, ensure_ascii=False)`.
 pub fn json_pretty(value: &Value) -> String {
     gremlin_core::pyjson::dumps(value, &gremlin_core::pyjson::Style::indent(2).utf8())
 }

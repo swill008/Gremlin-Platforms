@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Which file a path names, as Python's `os.stat(path)` gives it on Windows: `st_ino` (the
+//! Which file a path names, as `os.stat` gives it on Windows: `st_ino` (the
 //! NTFS file id, 128 bits from `FILE_ID_INFO`) and `st_dev` (the volume serial number). Two
 //! reads that give the same pair read the same file; a file replaced under its name (a
-//! rename over it) gives another id. History's read cache uses it as Python's `_lines` did.
+//! rename over it) gives another id. History's read cache uses it.
 
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;

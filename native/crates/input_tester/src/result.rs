@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `result.json`: the tester's one written file (Python `gremlin/input_tester/result.py`,
-//! contract item 6).
+//! `result.json`: the tester's one written file
+//! (contract item 6).
 
 use std::io::Write;
 use std::path::{Path, PathBuf};

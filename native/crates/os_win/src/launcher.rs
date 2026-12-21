@@ -2,7 +2,7 @@
 
 //! The program launcher of the Run Command action (stage J1 group C; RUST-HOST-TRAITS).
 //!
-//! Python: `action_plugins/run_command/__init__.py` `start_detached` calls
+//! The Run Command action starts a program by calling
 //! `QProcess.startDetached(executable, arguments)`. Qt builds one command line from the
 //! program and the arguments and hands it to `CreateProcess` with no application name, no
 //! working folder and no environment of its own (the child inherits ours); nothing is
@@ -218,7 +218,7 @@ impl ProcessApi for WinApi {
     }
 }
 
-/// The real [`CommandLauncher`] of the normal program. Python's launcher has no Run check
+/// The real [`CommandLauncher`] of the normal program. The old launcher had no Run check
 /// (a program asked for is started whenever the action runs).
 pub struct Launcher {
     api: Box<dyn ProcessApi>,
@@ -280,7 +280,7 @@ mod tests {
         serde_json::from_str(&text).expect("golden json")
     }
 
-    /// The golden's arguments came after Python's `-I -c <code>`: leave the program and
+    /// The golden's arguments came after `-I -c <code>`: leave the program and
     /// those out, compare what follows.
     #[test]
     fn arguments_are_quoted_like_qt() {
@@ -419,7 +419,7 @@ mod tests {
         );
     }
 
-    /// Windows finds no such program: nothing starts (Python's `QProcess.startDetached` is
+    /// Windows finds no such program: nothing starts (`QProcess.startDetached` is
     /// False for it too, golden `missing_program_started`).
     #[test]
     fn a_program_that_does_not_exist_does_not_start() {

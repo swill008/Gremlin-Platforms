@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Client for the control pipe; the twin of `gremlin_ctl/client.py`. One call
+//! Client for the control pipe. One call
 //! at a time per connection: `{"call", "args"}` out, `{"ok", "result"}` or
 //! `{"ok": false, "error", "code"}` back.
 
@@ -30,7 +30,7 @@ pub const NOT_RUNNING_TEXT: &str = "Gremlin-Platforms isn't running";
 pub const START_TEXT: &str = "Start Gremlin-Platforms and try again.";
 pub const OFF_TEXT: &str = "Gremlin-Platforms isn't running, or control from other programs is off";
 pub const TURN_ON_TEXT: &str = "Start Gremlin-Platforms and turn on Options \u{203a} General \u{203a} Control \u{203a} Allow control from other programs.";
-/// Python `KeyboardInterrupt` text (gremlin_ctl/cli.py: Ctrl-C during the call).
+/// The text for Ctrl-C during the call.
 pub const INTERRUPTED_TEXT: &str = "Stopped. The call may have run.";
 pub const STOPPED_TEXT: &str = "The program stopped answering, and the call may have run.";
 pub const OUT_OF_DATE_TEXT: &str = "The endpoint file is out of date, so the program refused the connection. Turn Options \u{203a} General \u{203a} Control \u{203a} Allow control from other programs off and on again, or restart Gremlin-Platforms.";
@@ -131,7 +131,7 @@ pub fn read_endpoint(path: &Path) -> Result<Map<String, Value>, ClientError> {
             return Err(ClientError::Off(off_text("")));
         }
         Err(e) => {
-            // Python: `Path(...).read_text()` raises with the path shown as `str(Path)`.
+            // The path is shown with `\` as its text form.
             let shown = path.to_string_lossy().replace('/', "\\");
             let detail = os_error_text(&e, &shown, OsStyle::Errno);
             return Err(ClientError::Off(off_text(&format!(
@@ -158,7 +158,7 @@ pub fn read_endpoint(path: &Path) -> Result<Map<String, Value>, ClientError> {
     }
 }
 
-/// Python `str()` of a JSON value, for the version texts.
+/// The `str()` text of a JSON value, for the version texts.
 pub(crate) fn py_str(v: Option<&Value>) -> String {
     match v {
         None | Some(Value::Null) => "None".into(),
@@ -334,7 +334,7 @@ pub fn connect(timeout_s: f64, endpoint: Option<&Path>) -> Result<Client, Client
 }
 
 /// [`connect`] that asks `interrupted` between short waits while connecting and during the
-/// handshake call (Python's `KeyboardInterrupt` ends a connect at once); a true answer gives
+/// handshake call (an interrupt ends a connect at once); a true answer gives
 /// `Interrupted`.
 pub fn connect_interruptible(
     timeout_s: f64,

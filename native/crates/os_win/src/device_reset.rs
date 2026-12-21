@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Reset Devices: restart physical USB game controllers so every program opens them again
-//! (HidHide only checks a device when a program opens it). Python `gremlin/device_reset.py`;
-//! the results log is [`report`] (Python `gremlin/device_reset_log.py`).
+//! (HidHide only checks a device when a program opens it).
+//! The results log is [`report`].
 //!
 //! Listing and the presence checks are read only (SetupAPI / cfgmgr32). The restart itself is
 //! one elevated `cmd.exe` running `pnputil /restart-device` per device; Gremlin never runs
@@ -15,14 +15,14 @@
 //!   on for [`RESET_TIMEOUT`] seconds). Under any cargo test it refuses with
 //!   [`RunError::Blocked`] and never creates a process; [`real_present`] only reads.
 //!
-//! Differences from Python: the raw rows come from the caller (`list_devices(rows, ..)`); the
+//! The raw rows come from the caller (`list_devices(rows, ..)`); the
 //! walk that makes them from `list_hid_devices` rows (`_rows_from_groups`) is
 //! `drivers::hidhide_setup::reset_rows`, because it needs the HID system edge that lives in
-//! the drivers crate. Python's `set_runner` / `set_enumerator` / `set_presence` globals are
-//! arguments here. A script that cannot be written in the ANSI code page raises in Python
-//! (`UnicodeEncodeError`); here it is [`RunError::Os`] with Python's text. Either way the temp
+//! the drivers crate. The runner, enumerator and presence check are
+//! arguments. A script that cannot be written in the ANSI code page is
+//! a [`RunError::Os`] with the log's `UnicodeEncodeError` text. Either way the temp
 //! folder is removed (gap J1-G-1). The temp folder is made by
-//! the same private-folder call `power_requests` uses (Python 3.13's `mkdtemp` rights).
+//! the same private-folder call `power_requests` uses (owner-only rights).
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -58,8 +58,8 @@ const VIGEM_MARKS: [&str; 2] = ["VIGEM", "VIRTUAL GAMEPAD EMULATION"];
 const RESTART: &str = "pnputil /restart-device";
 const WORK_PREFIX: &str = "gremlin_reset_";
 
-/// Why a run did not give codes (Python `Cancelled`, `TimeoutError`, `RealRunnerBlocked`,
-/// and the `OSError` / `UnicodeEncodeError` that escape `reset`).
+/// Why a run did not give codes (declined, timed out, blocked in a test, and the
+/// `OSError` / `UnicodeEncodeError` that escape `reset`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RunError {
     /// The user declined Windows' administrator prompt; nothing was reset.
@@ -67,7 +67,7 @@ pub enum RunError {
     Timeout(String),
     /// The real runner was called from a test.
     Blocked(String),
-    /// An `OSError` or encoding error, with Python's text.
+    /// An `OSError` or encoding error, with the log's text.
     Os(String),
 }
 
@@ -130,7 +130,7 @@ pub enum Outcome {
 }
 
 impl Outcome {
-    /// Python's text: "ok", "restart", "not_found", "declined", "failed".
+    /// The log's text: "ok", "restart", "not_found", "declined", "failed".
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Ok => "ok",
@@ -185,7 +185,7 @@ impl ResetResult {
 
 // ---------------------------------------------------------------- listing
 
-/// One HID collection of a USB device, as the raw walk reads it (Python's row dict).
+/// One HID collection of a USB device, as the raw walk reads it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Row {
     pub hid_id: String,
@@ -291,7 +291,7 @@ pub fn list_devices(
             && (profile.contains(&pytext::casefold(&dev.name))
                 || profile.contains(&pytext::casefold(&dev.windows_name)));
     }
-    // A stable sort, like Python's.
+    // A stable sort.
     out.sort_by_cached_key(|d| {
         pytext::casefold(if d.name.is_empty() {
             &d.usb_id
@@ -305,7 +305,7 @@ pub fn list_devices(
 // ---------------------------------------------------------------- reset
 
 /// Runs `pnputil /restart-device` for the ids (one elevated process); gives each id's exit
-/// code. `Ok(None)` is Python's `None` (no codes at all).
+/// code. `Ok(None)` means no codes at all.
 pub trait Runner {
     fn run(&self, ids: &[String]) -> Result<Option<Vec<(String, i64)>>, RunError>;
 }
@@ -325,7 +325,7 @@ pub struct Target {
 }
 
 impl Target {
-    /// A plain id (Python passes a `str`): only the USB id is waited for.
+    /// A plain id: only the USB id is waited for.
     pub fn id(usb_id: &str) -> Self {
         Self {
             usb_id: usb_id.to_owned(),
@@ -436,13 +436,13 @@ pub fn reset(
     Ok(results)
 }
 
-/// The clock as one float (a correctly rounded `ns / 1e9`), the form Python's `monotonic()` has.
+/// The clock as one float (a correctly rounded `ns / 1e9`).
 fn float_secs(t: Duration) -> f64 {
     t.as_nanos() as f64 / 1e9
 }
 
 fn wait_back(ids: &[&str], started: Duration, env: &Env<'_>) -> Option<f64> {
-    // Python's float arithmetic (`started + BACK_TIMEOUT`, `monotonic() - started` on floats): a
+    // Float arithmetic (`started + BACK_TIMEOUT`, `monotonic() - started` on floats): a
     // clock exactly on the edge can land one rounding step either side of it.
     let started = float_secs(started);
     let deadline = started + BACK_TIMEOUT;
@@ -488,7 +488,7 @@ pub fn batch_text(ids: &[String], result_path: &str, command: &str) -> String {
 }
 
 /// The `<index>|<exit code>` lines as `{id: code}` (a bad line or index is skipped; an index
-/// counts from the end when negative, as a Python list index does).
+/// counts from the end when negative).
 pub fn parse_results(text: &str, ids: &[String]) -> Vec<(String, i64)> {
     let mut out: Vec<(String, i64)> = Vec::new();
     for line in text.lines_py() {
@@ -513,7 +513,7 @@ pub fn parse_results(text: &str, ids: &[String]) -> Vec<(String, i64)> {
     out
 }
 
-/// Python's `str.splitlines()` for the line ends a result file holds.
+/// Splits at the line ends a result file holds.
 trait LinesPy {
     fn lines_py(&self) -> Vec<&str>;
 }
@@ -554,7 +554,7 @@ impl LinesPy for str {
     }
 }
 
-/// `text.encode("mbcs")` (the ANSI code page, strict). The error is Python's
+/// `text.encode("mbcs")` (the ANSI code page, strict). The error carries the
 /// `UnicodeEncodeError` text.
 fn encode_ansi(text: &str) -> Result<Vec<u8>, RunError> {
     let wide: Vec<u16> = text.encode_utf16().collect();
@@ -595,7 +595,7 @@ fn encode_ansi(text: &str) -> Result<Vec<u8>, RunError> {
     if let Some(bytes) = convert(&wide) {
         return Ok(bytes);
     }
-    // Find the first character that does not convert, for Python's message.
+    // Find the first character that does not convert, for the error message.
     for (position, c) in text.chars().enumerate() {
         let mut buf = [0u16; 2];
         if convert(c.encode_utf16(&mut buf)).is_none() {
@@ -641,7 +641,7 @@ fn make_work_folder() -> Result<PathBuf, RunError> {
 }
 
 /// Writes reset.cmd, has `launch(script, folder)` run it to the end, then reads the exit codes
-/// back. `command` is the line each device gets (Python's `_RESTART`).
+/// back. `command` is the line each device gets.
 pub fn run_batch(
     ids: &[String],
     launch: &dyn Fn(&str, &str) -> Result<(), RunError>,

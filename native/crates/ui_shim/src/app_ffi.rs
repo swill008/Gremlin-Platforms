@@ -84,7 +84,7 @@ pub mod app_shim {
         /// context (`backend`, `uiState`).
         fn engine_set_context_object(engine: usize, name: &str, object: usize);
         /// MAIN-HOSTS: the engine's first root object that is a window (the main window), 0
-        /// for none (Python's `app.main_window`).
+        /// for none.
         fn engine_root_window(engine: usize) -> usize;
         /// MAIN-HOSTS: `QDesktopServices::openUrl(QUrl::fromLocalFile(folder))`.
         fn open_local_folder(folder: &str);
@@ -95,7 +95,7 @@ pub mod app_shim {
         /// `QStandardPaths::writableLocation(PicturesLocation)`; "" when Qt knows none.
         fn pictures_location() -> String;
         /// Red debug mode: adds `DebugFrame.qml` (`qml_file`) to every QQuickWindow now, when a
-        /// window gets focus and every 1500 ms (Python `debug_mode.install`); false without a
+        /// window gets focus and every 1500 ms; false without a
         /// GUI application or when already installed. Each window gets one frame, named
         /// `gremlinDebugFrame`, over everything in it.
         fn debug_frame_install(qml_file: &str) -> bool;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The real [`Listener`] (Python `InputClock`'s window thread) over that window.
+//! The real [`Listener`] (the input clock's window thread) over that window.
 
 use super::consts::{
     POLL_TIMER_ID, RETRY_TIMER_ID, START_WAIT, STOP_WAIT, THREAD_NAME, WM_ARM_POLL, WM_ARM_RETRY,
@@ -19,7 +19,7 @@ use std::time::Duration;
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, SetTimer};
 
-/// The real [`Listener`] (Python `InputClock`'s window thread).
+/// The real [`Listener`] (the input clock's window thread).
 pub struct RawListener {
     pub(super) shared: Arc<Shared>,
     pub(super) hooks: bool,

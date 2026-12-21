@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logs tab's sources (Python `gremlin/input_tester/logfiles.py`, D-02-INPUT-TESTER
+//! The Logs tab's sources (D-02-INPUT-TESTER
 //! addendum 2026-10-10, item 1). Read only: the tester log, Gremlin-Platforms' `trace.log` and
 //! `system.log` from `<gremlin-dir>\logs`, and `dill_debug.log` from the tester's own
 //! folder (the working folder when it isn't there). Files over [`TAIL_BYTES`] show their
@@ -162,7 +162,7 @@ impl Follower {
     }
 }
 
-/// `(time "HH:MM:SS[.ffffff]" or "", rest)`: Python's
+/// `(time "HH:MM:SS[.ffffff]" or "", rest)`:
 /// `^(?:\d{4}-\d{2}-\d{2}[ T])?(\d{2}:\d{2}:\d{2}(?:[.,]\d{1,6})?)\s+(.*)$`.
 pub fn split_line(line: &str) -> (String, String) {
     let b = line.as_bytes();
@@ -206,7 +206,7 @@ fn is_word_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
-/// A whole word (Python `\b...\b`) in already lower-cased text.
+/// A whole word in already lower-cased text.
 fn has_word(lower: &str, word: &str) -> bool {
     let mut from = 0;
     while let Some(at) = lower[from..].find(word) {
@@ -222,7 +222,7 @@ fn has_word(lower: &str, word: &str) -> bool {
     false
 }
 
-/// Python `_WARN`: WARNING, WARN, ERROR, CRITICAL, Traceback as words, the warning sign,
+/// Warning lines: WARNING, WARN, ERROR, CRITICAL, Traceback as words, the warning sign,
 /// "access denied", and the words error, failed and invalid (any case).
 pub fn is_warning(line: &str) -> bool {
     let lower = line.to_lowercase();
@@ -252,7 +252,7 @@ pub fn size_text(size: u64) -> String {
     }
 }
 
-/// Python `round()`: halves go to the even number.
+/// Rounds as `round()` does: halves go to the even number.
 fn python_round(x: f64) -> u64 {
     let floor = x.floor();
     let diff = x - floor;

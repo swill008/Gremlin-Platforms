@@ -2,20 +2,20 @@
 
 //! Start with Windows (01 S194): the program's value in the user's own Windows sign-in list,
 //! `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Windows' list is the truth; nothing
-//! else stores whether it is on. Python `gremlin/startup_entry.py`.
+//! else stores whether it is on.
 //!
 //! * [`state`], [`is_enabled`] and [`set_enabled`] take the registry as a [`Store`] and an
 //!   [`ApprovedStore`] (the read-only StartupApproved record), so tests pass fakes;
 //!   [`RunStore`] and [`ApprovedRun`] are the real ones and refuse under any cargo test
-//!   ([`Blocked`], Python `RealRegistryBlocked`): the real registry is never touched there.
+//!   ([`Blocked`]): the real registry is never touched there.
 //! * [`open_windows_startup_settings`] asks Windows' Startup Apps page to open through an
 //!   [`Opener`]; [`ShellOpener`] is the real one and refuses under test as well.
 //!
-//! Differences from Python: [`command`] makes only the installed form
-//! (`"<exe>" --start-minimized`); the run-from-source form (`pythonw` with
-//! `joystick_gremlin.py`) has no Rust counterpart because the Rust program is always an exe.
+//! [`command`] makes only the installed form
+//! (`"<exe>" --start-minimized`),
+//! because the Rust program is always an exe.
 //! A registry error whose code the program has no Windows text for is shown with Rust's text
-//! of the error instead of Python's (the codes a Run key gives, such as 5, are all known).
+//! of the error (the codes a Run key gives, such as 5, are all known).
 
 use std::io;
 
@@ -38,7 +38,7 @@ pub const APPROVED_KEY: &str =
 pub const NOTE_OFF_IN_WINDOWS: &str = "Turned off in Windows' Startup Apps";
 pub const SETTINGS_URI: &str = "ms-settings:startupapps";
 
-/// The real registry or Windows settings used from a test (Python `RealRegistryBlocked`).
+/// The real registry or Windows settings used from a test.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Blocked(pub String);
 
@@ -66,7 +66,7 @@ pub enum State {
 }
 
 impl State {
-    /// Python's text: "off", "off_in_windows", "on".
+    /// The saved text: "off", "off_in_windows", "on".
     pub fn text(self) -> &'static str {
         match self {
             Self::Off => "off",
@@ -76,7 +76,7 @@ impl State {
     }
 }
 
-/// The Run key. An error is Python's `OSError`.
+/// The Run key. An error is an `OSError`.
 pub trait Store {
     fn get(&self, name: &str) -> io::Result<Option<String>>;
     fn set(&self, name: &str, value: &str) -> io::Result<()>;
@@ -96,7 +96,7 @@ pub fn command(exe: &str) -> String {
 
 /// "off" (no entry), "off_in_windows" (entry present, switched off in Windows' Startup Apps)
 /// or "on". An unreadable record counts as absent. An error reading the Run key itself is
-/// raised, as in Python.
+/// raised.
 pub fn state(store: &dyn Store, approved: &dyn ApprovedStore) -> io::Result<State> {
     if store.get(VALUE_NAME)?.is_none() {
         return Ok(State::Off);
@@ -309,7 +309,7 @@ impl Store for RunStore {
             Err(e) => return Err(e),
         };
         match query(&key, name) {
-            // Python's `str(winreg.QueryValueEx(...)[0])`, whatever the type.
+            // The text of the value, whatever the type.
             Ok((kind, data)) => Ok(Some(gremlin_core::py_repr::winreg_text(kind.0, &data).0)),
             Err(e) if not_found(&e) => Ok(None),
             Err(e) => Err(e),
@@ -387,7 +387,7 @@ impl ApprovedRun {
 }
 
 impl ApprovedStore for ApprovedRun {
-    /// Any error reads as "no record" (Python catches `OSError`); a value that is not binary
+    /// Any error reads as "no record" (an `OSError` is caught); a value that is not binary
     /// is no record either.
     fn get(&self, name: &str) -> io::Result<Option<Vec<u8>>> {
         let Ok(key) = open_key(APPROVED_KEY, KEY_READ) else {

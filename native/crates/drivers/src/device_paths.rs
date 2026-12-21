@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Which Windows device a DirectInput device is: its HID instance path (Python
-//! `gremlin/device_paths.py`).
+//! Which Windows device a DirectInput device is: its HID instance path.
+//!
 //!
 //! Twins (identical sticks) share a name, VID and PID, and DirectInput hands out instance
 //! GUIDs per process, so the HID instance path is the one identity the program, the Input
@@ -18,13 +18,13 @@ use gremlin_core::trace::DeviceKey;
 
 use crate::abi::Guid;
 
-/// One DirectInput call at a time (Python's `_lock`).
+/// One DirectInput call at a time.
 static READ_LOCK: Mutex<()> = Mutex::new(());
 
 /// HID instance path from a device interface path:
 /// `\\?\hid#vid_045e&pid_02ff&ig_00#8&325ecaab&0&0000#{...}` becomes
 /// `HID\VID_045E&PID_02FF&IG_00\8&325ECAAB&0&0000`. Upper case, as compared everywhere; ""
-/// when it isn't one (Python `instance_id`).
+/// when it isn't one.
 pub fn instance_id(interface_path: &str) -> String {
     let mut text = interface_path.trim();
     if text.starts_with("\\\\?\\") || text.starts_with("\\\\.\\") {
@@ -50,12 +50,11 @@ pub fn guid_of(value: u128) -> Guid {
     }
 }
 
-/// The HID instance path of this DirectInput device (upper case), or "" (Python
-/// `hid_instance`; the device is its GUID as a number, as the program keeps it). `reader` is
+/// The HID instance path of this DirectInput device (upper case), or "". The device is its GUID as a number, as the program keeps it). `reader` is
 /// the DirectInput call; it is `None` when the device list comes from a fake reader (tests),
 /// where the GUIDs are made up and DirectInput is never asked. Asked every time, never
 /// remembered: after a plug or unplug DirectInput may hand the same GUID to the other twin.
-/// Text that is not a GUID gives "" in Python; the program passes only parsed keys.
+/// Text that is not a GUID gives ""; the program passes only parsed keys.
 pub fn hid_instance(device: DeviceKey, reader: Option<&dyn Fn(Guid) -> String>) -> String {
     let Some(read) = reader else {
         return String::new();

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Seen devices against Gremlin-Platforms' `expected.json` (Python `gremlin/input_tester/compare.py`,
-//! contract items 3-5, 7). The words are the Python tester's, character for character.
+//! Seen devices against Gremlin-Platforms' `expected.json`
+//! (contract items 3-5, 7). The words are the old tester's, character for character.
 
 use std::path::{Path, PathBuf};
 
@@ -133,7 +133,7 @@ pub struct Verdict {
 }
 
 impl Verdict {
-    /// Nothing compared yet (Python `Verdict("none", "", [])`).
+    /// Nothing compared yet.
     pub fn none() -> Self {
         Self {
             verdict: "none",
@@ -356,7 +356,7 @@ fn verdict_for(expect: &str, seen: bool) -> &'static str {
     }
 }
 
-/// An entry's `expect` as Python `.get("expect", "visible")` gives it: the text, `None`
+/// An entry's `expect` as `.get("expect", "visible")` gives it: the text, `None`
 /// for `null`, the default when absent.
 fn expect_of(entry: &Map<String, Value>) -> Option<String> {
     match entry.get("expect") {
@@ -519,7 +519,7 @@ fn strings_of(value: Option<&Value>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Python `entry.get(key, default)` as text (`str()` of whatever is there).
+/// `entry.get(key, default)` as text (`str()` of whatever is there).
 fn text_or(entry: &Map<String, Value>, key: &str, default: &str) -> String {
     entry.get(key).map_or_else(|| default.to_owned(), py_str)
 }

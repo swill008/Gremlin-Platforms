@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The help texts, as argparse prints them at 80 columns in `gremlin_ctl/cli.py`.
-//! `tests/help_vs_python.rs` compares them with output captured from the Python CLI.
+//! The help texts, as argparse prints them at 80 columns.
+//! `tests/help_vs_python.rs` compares them with output saved from the old CLI.
 
 pub const TOP_HELP: &str = r#"usage: gremlin-ctl [-h] [--json] [--timeout TIMEOUT] COMMAND ...
 
@@ -295,7 +295,7 @@ options:
   -h, --help    show this help message and exit
 "#;
 
-/// (command, its help text), in the order of the Python parser.
+/// (command, its help text), in the parser's order.
 pub const SUB_HELP: [(&str, &str); 22] = [
     ("state", HELP_STATE),
     ("devices", HELP_DEVICES),

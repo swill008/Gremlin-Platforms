@@ -5,7 +5,7 @@
 //! Gremlin's `expected.json` when opened from Gremlin. Its own exe so HidHide can list it.
 //!
 //! Everything but the Qt shell is plain Rust and unit-tested without Qt:
-//! [`pytext`] and [`timefmt`] (Python's text and time rules), [`devices`] (what is seen),
+//! [`pytext`] and [`timefmt`] (text and time rules the saved files follow), [`devices`] (what is seen),
 //! [`compare`] and [`result`] (the verdict and `result.json`), [`log`] and [`logfiles`]
 //! (`tester.log` and the Logs tab) and [`state`] (the window's data, signals queued for
 //! Qt). With feature `qt`, [`qt_model`] is the cxx-qt `InputTesterModel` over that core

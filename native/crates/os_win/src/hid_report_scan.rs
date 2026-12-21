@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Refresh Devices (Screen Saver Mode 12 S12): which HID devices never go quiet (Python
-//! `gremlin/hid_report_scan.py`).
+//! Refresh Devices (Screen Saver Mode 12 S12): which HID devices never go quiet.
 //!
 //! Opens every HID interface read-only, reads its input reports for a few seconds and lists
 //! the ones that keep sending (a throttle or a microphone that streams reports keeps
@@ -15,8 +14,8 @@
 //!   unless the real program enabled `gremlin_core::real_mode` (never in a test), so no test opens a real
 //!   device; tests use a fake `HidApi`.
 //!
-//! A failure is a [`HidError`] that carries Python's exception class, errno and message, so
-//! the trace line `failed (<repr>)` and the log line are Python's exact text.
+//! A failure is a [`HidError`] that carries an exception class, errno and message, so
+//! the trace line `failed (<repr>)` and the log line keep the old program's exact text.
 
 use std::fmt;
 
@@ -54,7 +53,7 @@ pub const WAIT_MS: u32 = 50;
 /// The most reports taken from one device in one round.
 pub const DRAIN: usize = 256;
 
-/// One read's state (Python `DONE`, `PENDING`, `ERROR`).
+/// One read's state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReadState {
     Done,
@@ -79,8 +78,8 @@ pub struct PresentDevice {
     pub description: String,
 }
 
-/// A failed Windows call: the exception Python would raise, kept as its class, its errno
-/// and its message so the trace and log lines carry Python's exact `repr` (for example
+/// A failed Windows call: an exception kept as its class, its errno
+/// and its message so the trace and log lines carry the exact `repr` (for example
 /// `OSError(5, 'CreateEventW failed')` or `RuntimeError('tests never read the real HID
 /// devices')`). `Display` is that repr.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -119,7 +118,7 @@ impl HidError {
         }
     }
 
-    /// Python's `repr(exception)`.
+    /// The exception as `Class(errno, 'message')`.
     pub fn repr(&self) -> String {
         match self.errno {
             Some(code) => format!("{}({code}, {})", self.class, py_repr_str(&self.message)),
@@ -128,7 +127,7 @@ impl HidError {
     }
 }
 
-/// Python's `repr(str)`: single quotes unless the text has a `'` and no `"`.
+/// A text in the saved log's `repr` form: single quotes unless the text has a `'` and no `"`.
 pub fn py_repr_str(text: &str) -> String {
     let quote = if text.contains('\'') && !text.contains('"') {
         '"'
@@ -193,7 +192,7 @@ struct Device<A: HidApi> {
     instance_id: String,
     usage_page: u16,
     usage: u16,
-    /// A read was set up (Python `op is not None`); the op itself is taken at the cleanup.
+    /// A read was set up; the op itself is taken at the cleanup.
     reading: bool,
     op: Option<A::Op>,
     state: Option<ReadState>,
@@ -506,7 +505,7 @@ pub struct Win32Hid {
 }
 
 impl Win32Hid {
-    /// Refuses under any cargo test (Python: "tests never read the real HID devices").
+    /// Refuses under any cargo test ("tests never read the real HID devices").
     pub fn new() -> Result<Self, HidError> {
         if under_test() {
             return Err(HidError::runtime("tests never read the real HID devices"));
@@ -750,7 +749,7 @@ fn interface_of(list: HDEVINFO, iface: &SP_DEVICE_INTERFACE_DATA) -> Option<Inte
             String::new()
         };
     let mut desc = [0u8; 1024];
-    // SAFETY: the buffer is 1024 bytes (512 characters), as the Python code passes.
+    // SAFETY: the buffer is 1024 bytes (512 characters).
     let description = if unsafe {
         SetupDiGetDeviceRegistryPropertyW(
             list,

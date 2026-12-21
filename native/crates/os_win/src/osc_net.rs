@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC sockets (Python `gremlin/osc.py` `OscListener` and `gremlin/osc_output.py`).
+//! The OSC sockets.
 //!
 //! [`OscListener`] binds a UDP port and reads on one thread started through
 //! `gremlin_core::threads`. Every read has a short timeout, so a stop request ends the
@@ -12,7 +12,7 @@
 //! back to the last sender ("reply"). The listener and the sender share one [`OscShared`]
 //! (the last sender and the value types last received per address).
 //!
-//! Trace taps (Python `trace.osc` calls in `osc.py` and `osc_output.py`): the listener
+//! Trace taps: the listener
 //! writes the keep-alive, malformed and blocked-sender lines, the sender the output lines;
 //! both write through `gremlin_core::trace`, to the tracer given with `start_traced` /
 //! [`UdpOscSender::with_tracer`] or else the program's own. The per-message "in" line is the
@@ -203,7 +203,7 @@ struct SignalLists {
     learned: Vec<(u64, LearnedListener)>,
 }
 
-/// The OSC runtime's two Qt signals as listener lists (Python `OscRuntime.incoming` and
+/// The OSC runtime's two Qt signals as listener lists (`incoming` and
 /// `.listenChanged`). Listeners run on the emitting thread (the listener's thread for
 /// `incoming`, the thread that changed the port for `listen_changed`), never under the
 /// lock; one that panics is logged and the rest still hear. Clones share the lists.
@@ -326,7 +326,7 @@ pub fn peer_text(peer: SocketAddr) -> String {
 
 use gremlin_core::py_repr::str_repr as py_repr;
 
-/// Python's `format(value, "g")`: six significant digits, no trailing zeros.
+/// The value as `%g`: six significant digits, no trailing zeros.
 fn g_format(value: f64) -> String {
     if value == 0.0 || !value.is_finite() {
         return if value.is_nan() {
@@ -359,7 +359,7 @@ fn g_format(value: f64) -> String {
     }
 }
 
-/// Python's `str(float)` for a number that was a float.
+/// The shortest text for a number that was a float.
 fn py_float(number: f64) -> String {
     if !number.is_finite() {
         non_finite(number)
@@ -685,7 +685,7 @@ fn receive_loop(socket: &UdpSocket, ctx: &ReceiveContext) {
                 ) => {}
             Err(e) => {
                 if !ctx.stop.is_set() {
-                    // Python's `log.exception`: the message, then the exception line of the traceback.
+                    // The message, then the exception line of the traceback.
                     log::error!(
                         target: "system",
                         "OSC listener failed; it has stopped
@@ -716,7 +716,7 @@ fn handle_datagram(data: &[u8], peer: SocketAddr, ctx: &ReceiveContext) {
                         trace_noop(tracer_of(&ctx.tracer), peer);
                     } else {
                         trace_blocked_sender(tracer_of(&ctx.tracer), peer.ip());
-                        // Python's `incoming` comes before the allow-list (`_from_thread`).
+                        // `incoming` comes before the allow-list (`_from_thread`).
                         ctx.shared
                             .signals()
                             .emit_incoming(&address, &timed.message.args, peer);

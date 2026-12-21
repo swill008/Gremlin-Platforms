@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The real [`Launcher`] of the Input Tester link: starts the tester detached and raises its
-//! window (Python `_default_starter` and `_default_raiser`). Both refuse under any test run
-//! and, as Python does off-screen (`QT_QPA_PLATFORM=offscreen`), start and touch nothing.
+//! window. Both refuse under any test run
+//! and, off-screen (`QT_QPA_PLATFORM=offscreen`), start and touch nothing.
 
 use std::os::windows::process::CommandExt;
 use std::path::Path;

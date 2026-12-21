@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What Windows says about a stuck window thread, as plain text blocks (Python
-//! `gremlin/watchdog.py`: `wait_chain_block`, `native_stack_block`, `cpu_block`,
-//! `windows_block`; 01 S113). The watchdog (`gremlin_app::watchdog`) writes them into system.log
+//! What Windows says about a stuck window thread, as plain text blocks (wait chain,
+//! native stack, CPU, Windows facts; 01 S113). The watchdog (`gremlin_app::watchdog`) writes them into system.log
 //! when the main loop has not ticked for 5 s.
 //!
 //! Every function runs on the watchdog thread, never the thread it looks at, never panics and
@@ -11,7 +10,7 @@
 //!
 //! The native stack (Windows x64): the thread is suspended only to copy its registers and
 //! stack; walking and naming happen after it is resumed, on the copy, so nothing that may take
-//! a lock runs while it is stopped. Python's `faulthandler` stacks of every thread are Python
+//! a lock runs while it is stopped. The old `faulthandler` stacks of every thread were interpreter
 //! frames; the Rust program has none, so [`thread_stacks_block`] gives one native sample of
 //! every thread in the process instead (frames named by the nearest function their module
 //! exports).
@@ -604,7 +603,7 @@ pub fn thread_name(thread_id: u32) -> Option<String> {
     }
 }
 
-/// Every thread but the caller, with its name and one native sample (Python's
+/// Every thread but the caller, with its name and one native sample (the
 /// `thread_stacks`: "Threads: ..." and every thread's stack).
 pub fn thread_stacks_block() -> String {
     // SAFETY: no arguments.

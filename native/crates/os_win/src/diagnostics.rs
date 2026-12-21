@@ -4,25 +4,24 @@
 //! device list and the program and Windows versions, and the open profile only when asked for.
 //! The user's name in folder paths becomes `<user>` in everything written, file names
 //! included; the user's folder, the data folder and the Library folder become `<user folder>`,
-//! `<data folder>` and `<library folder>` (user 2026-12-21, question 33 j). Python
-//! `gremlin/diagnostics.py`.
+//! `<data folder>` and `<library folder>` (user 2026-12-21, question 33 j).
 //!
 //! [`collect`] runs on the main thread (it asks the program, through [`DiagSource`], for the
 //! devices and the open profile's text); [`write_zip`] only reads files and writes the zip, so
 //! it runs on a worker.
 //!
-//! Differences from Python:
-//! * What Python reads from the running program (`util`, `trace`, `window_state`, the open
+//! Notes:
+//! * What the running program holds (`util`, `trace`, `window_state`, the open
 //!   profile, the input driver) comes through [`DiagSource`], [`VersionFacts`], and
 //!   [`devices`]' inputs, which the app fills; "now" is a [`LocalTime`] the caller makes with
 //!   [`now_local`].
-//! * [`versions`] takes the Windows build, edition, Python and Qt facts as inputs; the Rust
-//!   program has no Python, so the app gives the strings it wants shown.
+//! * [`versions`] takes the Windows build, edition, interpreter and Qt facts as inputs; the Rust
+//!   program has no interpreter, so the app gives the strings it wants shown.
 //! * [`devices`] takes the lists whole: a failure while the rows are being read (not before)
-//!   is not modelled (Python keeps the rows made so far).
-//! * The zip's own header fields differ from Python's `zipfile` (creator system and file
+//!   is not modelled (the old program kept the rows made so far).
+//! * The zip's own header fields differ from the old program's zip (creator system and file
 //!   attributes bytes); the entries (names, order, text, deflate) are the same.
-//! * A path is shown as Python's `str(Path)` shows it only as far as `/` becoming `\`.
+//! * A path is shown with `/` turned into `\`, as the saved files show it.
 //! * Why a file can't be written is `gremlin_core::library_build::write_problem`, the one owner
 //!   the Library and the Device Mapping Editor ask too.
 
@@ -159,13 +158,13 @@ pub fn user_names(username: &str, userprofile: &str) -> Vec<String> {
             names.push(name);
         }
     }
-    // Python sorts a set by length, longest first; equal lengths keep no particular order.
+    // Longest name first; equal lengths keep no particular order.
     names.sort_by_key(|n| std::cmp::Reverse(n.chars().count()));
     names
 }
 
-/// The characters `re` also matches with IGNORECASE for a lower-case letter (Python 3.13
-/// `re/_casefix.py`, written by `make_diagnostics_expected.py`).
+/// The characters `re` also matches with IGNORECASE for a lower-case letter (the
+/// table is the case-folding of the old program's `re`, kept so the match stays the same).
 const CASEFIX: &str = include_str!("diagnostics/casefix.txt");
 
 fn simple_lower(c: char) -> char {
@@ -201,7 +200,7 @@ fn matches_at(text: &[char], at: usize, name: &[char]) -> bool {
     at + name.len() <= text.len() && name.iter().zip(&text[at..]).all(|(p, t)| same_char(*p, *t))
 }
 
-/// Python `re.sub(pattern, repl, text, flags=IGNORECASE)` over `text` for one name, where
+/// Replaces one name case-insensitively in `text`, where
 /// `ok(before, after)` says whether the match is allowed by its look-behind and look-ahead.
 fn replace_name(
     text: &str,
@@ -356,7 +355,7 @@ pub fn now_local(clock: &dyn Clock) -> Option<LocalTime> {
         .now()
         .duration_since(std::time::SystemTime::UNIX_EPOCH)
         .ok()?;
-    // Python rounds to the nearest microsecond, halves to even.
+    // Rounds to the nearest microsecond, halves to even.
     let nanos = since.subsec_nanos();
     let (mut secs, mut micro) = (since.as_secs() as i64, nanos / 1000);
     let rest = nanos % 1000;
@@ -394,7 +393,7 @@ pub struct VersionFacts {
     pub version: String,
     /// `platform.platform()`.
     pub windows: String,
-    /// The interpreter's version (Python's `sys.version.split()[0]`; the Rust program has none).
+    /// The interpreter's version; the Rust program has none, so the app gives the text.
     pub python: String,
     /// "10.0.26200"; shown when known.
     pub windows_build: Option<String>,
@@ -402,9 +401,9 @@ pub struct VersionFacts {
     pub qt: Option<String>,
 }
 
-/// Windows' version facts as Python read them: `platform.platform()` ("Windows-11-10.0.26200-SP0":
-/// release 11 from build 22000 on, Python 3.12's rule), `sys.getwindowsversion()`'s
-/// "major.minor.build" and `platform.win32_edition()` (the EditionID), from the registry's
+/// Windows' version facts, in the form `platform.platform()` gave ("Windows-11-10.0.26200-SP0":
+/// release 11 from build 22000 on), "major.minor.build"
+/// and `platform.win32_edition()` (the EditionID), from the registry's
 /// CurrentVersion key. None when it can't be read.
 pub fn windows_facts() -> Option<(String, String, Option<String>)> {
     const KEY: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
@@ -420,7 +419,7 @@ pub fn windows_facts() -> Option<(String, String, Option<String>)> {
     Some((format!("Windows-{release}-{version}-SP0"), version, edition))
 }
 
-/// The versions entry, keys in Python's order.
+/// The versions entry, keys in the saved file's order.
 pub fn versions(facts: &VersionFacts) -> Value {
     let mut out = Map::new();
     out.insert("program".into(), json!("Gremlin-Platforms R2"));
@@ -471,7 +470,7 @@ fn guid_text(value: &str) -> String {
     pytext::upper(pytext::strip(value).trim_matches(|c| c == '{' || c == '}'))
 }
 
-/// What a read of a list gave: the rows made before it failed (Python appends each row as it
+/// What a read of a list gave: the rows made before it failed (each row is kept as it
 /// goes, so a failure in the middle keeps the earlier ones), and the failure if there was one.
 #[derive(Debug, Clone)]
 pub struct ListRead<T> {
@@ -618,9 +617,9 @@ pub struct ProfileFacts {
     pub xml: Result<String, DiagError>,
 }
 
-/// What `collect` asks the running program (Python reads these from `util`, `trace`,
+/// What `collect` asks the running program (the program holds these in `util`, `trace`,
 /// `window_state`, `shared_state`, `input_tester_link`, the input side). A failing read is the
-/// exception Python caught.
+/// error the program caught.
 pub trait DiagSource {
     fn logs_dir(&self) -> Result<PathBuf, DiagError>;
     /// `Path(util.userprofile_path()) / "configuration.json"`.
@@ -633,7 +632,7 @@ pub trait DiagSource {
     fn window_state(&self) -> Result<String, DiagError>;
     fn recent_lines(&self) -> Result<Vec<String>, DiagError>;
     fn snapshot_text(&self) -> Result<String, DiagError>;
-    /// The program's own failure line (Python's `syslog.exception`).
+    /// The program's own failure line.
     fn log_exception(&self, text: &str);
     /// The folders the zip's texts hide ([`scrub_folders`]): the data folder and the Library
     /// folder (the user's own folder is added by the dialog's backend, which knows it).
@@ -667,7 +666,7 @@ pub trait DiagSource {
 }
 
 /// The open profile's file name and its text as it is now; when the text can't be made, the
-/// saved file's text; `Err` when that can't be read either (Python raises).
+/// saved file's text; `Err` when that can't be read either (an error).
 fn profile_of(source: &dyn DiagSource) -> Result<(String, Option<String>), String> {
     let Some(profile) = source.profile() else {
         return Ok((String::new(), None));
@@ -695,7 +694,7 @@ fn profile_of(source: &dyn DiagSource) -> Result<(String, Option<String>), Strin
 
 /// What to save, read on the main thread: the default parts, and the open profile when
 /// `include_profile`. `names` are [`user_names`] of the program's environment; `now` is
-/// [`now_local`] of the program clock. `Err` is an exception Python would have raised.
+/// [`now_local`] of the program clock. `Err` is a failed clock read.
 pub fn collect(
     include_profile: bool,
     source: &dyn DiagSource,
@@ -869,12 +868,12 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// A read that failed, as Python's `f"{path}: {exc.strerror or exc}"` shows it.
+/// A read that failed, as `{path}: {strerror or error}`.
 fn read_error(path: &Path, error: &io::Error, style: OsStyle) -> String {
     format!("{}: {}", shown(path), os_strerror(error, style))
 }
 
-/// Python `_read_text`: the file as text (`errors="replace"`); a file over `max` bytes as its
+/// The file as text (`errors="replace"`); a file over `max` bytes as its
 /// last `max` bytes with a line saying so.
 fn read_text(path: &Path, max: u64) -> Result<String, (io::Error, OsStyle)> {
     let size = std::fs::metadata(path)
@@ -917,7 +916,7 @@ fn readme(plan: &Plan, included: &[String]) -> String {
     format!("{}\n", lines.join("\n"))
 }
 
-/// Why a zip was not written: the error, how Python's exception would show it, and which
+/// Why a zip was not written: the error, how the log shows it, and which
 /// kind of call raised it (the text of an error differs by call).
 #[derive(Debug)]
 pub struct WriteError {
@@ -1183,7 +1182,7 @@ fn write_part(
 /// An exception as `failure_text` reads it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Failure {
-    /// The Python class when it is an `OSError` (`PermissionError`, `FileNotFoundError`,
+    /// The exception class name when it is an `OSError` (`PermissionError`, `FileNotFoundError`,
     /// `OSError` ...); `None` for any other exception.
     pub os_class: Option<String>,
     /// `str(exc.strerror or exc)`.

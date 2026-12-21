@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Gremlin Device Helper (spec 12 S25): the only part of Gremlin with administrator
-//! rights. The Rust twin of `gremlin_device_helper.py`, `gremlin/device_helper_protocol.py`
-//! and `gremlin/driver_jobs.py`.
+//! rights. It holds the helper's command line, the protocol (in core)
+//! and the driver jobs.
 //!
 //! ```text
 //! gremlin_device_helper --pipe NAME --journal PATH --key PATH --parent PID

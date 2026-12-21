@@ -21,14 +21,14 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
 use windows::Win32::Devices::Properties::DEVPROPTYPE;
 
 /// The ConfigFlags device property (12 S34: a device counts as disabled while its
-/// ConfigFlags disabled bit is set): the Windows SDK's CM_DRP_CONFIGFLAGS, 0x0B. Python
+/// ConfigFlags disabled bit is set): the Windows SDK's CM_DRP_CONFIGFLAGS, 0x0B.
 /// read 0x0A (CM_DRP_DRIVER) by mistake until 2026-12-11; both now read 0x0B.
 pub const STATUS_FLAGS_PROPERTY: u32 = 0x0B;
 const DN_HAS_PROBLEM: u32 = 0x0000_0400;
 const CM_PROB_DISABLED: u32 = 22;
 const CONFIGFLAG_DISABLED: u32 = 0x0000_0001;
 
-/// Python `device_status`'s decision: not located or no status = "not present"; the
+/// The device status decision: not located or no status = "not present"; the
 /// disabled problem or the disabled config flag (read: Some) = "disabled"; else "enabled".
 pub fn status_of_devnode(status: Option<(u32, u32)>, config_flags: Option<u32>) -> &'static str {
     let Some((status, problem)) = status else {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Is a process still running? `process_alive` is the one-shot check, the Rust twin
-//! of `_process_alive` in `gremlin_ctl/client.py`; `ProcessWatch` holds the process
+//! Is a process still running? `process_alive` is the one-shot check
+//! (what `gremlin-ctl` uses); `ProcessWatch` holds the process
 //! open for a long-lived check (the Device Helper's parent).
 
 use windows::Win32::Foundation::{CloseHandle, ERROR_ACCESS_DENIED, HANDLE, WAIT_TIMEOUT};
@@ -45,7 +45,7 @@ unsafe impl Sync for ProcessWatch {}
 
 impl ProcessWatch {
     /// Opens the process with the right to wait for it; a process that can't be opened
-    /// counts as gone (as Python's `parent_watch`).
+    /// counts as gone (the parent watch).
     pub fn open(pid: u32) -> Self {
         // SAFETY: OpenProcess takes plain values; a failure comes back as Err.
         let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, pid) }.ok();

@@ -4,8 +4,8 @@
 //! `claude/plans/rust-port-screen-order.md` section 4). Everything here is behind the
 //! `qt` feature; without it the crate is empty and needs no Qt.
 //!
-//! Objects and engines cross as pointer-sized integers (`usize`), the form Python gets
-//! from `shiboken6.getCppPointer`. The caller must pass pointers it got from Qt; the C++
+//! Objects and engines cross as pointer-sized integers (`usize`), the form `shiboken6` gave
+//! (`getCppPointer`). The caller must pass pointers it got from Qt; the C++
 //! side checks the object's class with `qobject_cast` and reports a null or wrong-class
 //! object as `false`.
 

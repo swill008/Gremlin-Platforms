@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The tester window's data, without Qt (Python `gremlin/input_tester/model.py`,
-//! `InputTesterModel`, D-02-INPUT-TESTER). The Qt object is a thin shell over
+//! The tester window's data, without Qt
+//! (`InputTesterModel`, D-02-INPUT-TESTER). The Qt object is a thin shell over
 //! [`TesterCore`]: it forwards its slots and timers, reads its property values (JSON, turned
 //! into QVariants) and emits the [`Signal`]s the core queued.
 
@@ -50,7 +50,7 @@ fn stale_log(what: &str, time: &str) -> String {
     )
 }
 
-/// A Qt signal the model has to emit; the core queues them in the order Python emitted.
+/// A Qt signal the model has to emit; the core queues them in the order they were emitted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Signal {
     RowsChanged,
@@ -117,7 +117,7 @@ fn content(expected: Option<&Map<String, Value>>) -> Option<Map<String, Value>> 
     })
 }
 
-/// One row as the list shows it (Python `_row_dict`).
+/// One row as the list shows it.
 #[derive(Clone, Debug)]
 struct RowView {
     key: String,
@@ -1213,7 +1213,7 @@ impl TesterCore {
             plural(di, "joystick"),
             plural(xi, "Xbox controller"),
             plural(self.hid.len(), "game device"),
-            // Python round(1000 / 16): 62.5 goes to the even 62.
+            // round(1000 / 16): 62.5 goes to the even 62.
             62
         )
     }

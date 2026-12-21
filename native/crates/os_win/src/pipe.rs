@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! gremlin-pipe 1 over Windows named pipes: Listener, connect, Connection and
-//! write_private_file. The Rust twin of `gremlin/pipe_wire.py`; frames, MACs
+//! write_private_file. Frames, MACs
 //! and handshake messages are in `gremlin_core::wire`.
 //!
 //! Every wait is bounded: OS waits are at most WAIT_SLICE_MS and wake on the
@@ -337,8 +337,8 @@ pub fn pipe_sddl(allow_admins: bool) -> Result<String, PipeError> {
     Ok(sddl)
 }
 
-/// Makes the new folder `path` with a protected DACL made from `sddl` (Python 3.13
-/// `os.mkdir(path, 0o700)` on Windows, which `tempfile.mkdtemp` uses). Fails when the
+/// Makes the new folder `path` with a protected DACL made from `sddl` (owner-only, as
+/// `os.mkdir(path, 0o700)` on Windows). Fails when the
 /// folder exists.
 pub fn create_private_dir(path: &Path, sddl: &str) -> Result<(), PipeError> {
     let sd = SecurityDescriptor::new(sddl)?;
@@ -847,7 +847,7 @@ pub struct Listener {
     link: String,
     sd: SecurityDescriptor,
     closed: AtomicBool,
-    /// An accept holds the waiting instance (Python's `_accepting`).
+    /// An accept holds the waiting instance.
     accepting: AtomicBool,
     /// A connect did not finish cancelling: its event stays open for good.
     stuck: AtomicBool,

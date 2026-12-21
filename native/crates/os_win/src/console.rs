@@ -2,8 +2,8 @@
 
 //! Ctrl-C for a console program (`SetConsoleCtrlHandler`). The handler only
 //! sets a flag; the program checks [`CtrlC::is_pressed`]
-//! between its own bounded waits. The twin of Python's `KeyboardInterrupt`
-//! in `gremlin_ctl/cli.py`.
+//! between its own bounded waits. The Ctrl+C
+//! interrupt of the control tool's command line.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;

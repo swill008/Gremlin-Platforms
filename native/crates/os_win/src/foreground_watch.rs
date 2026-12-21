@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The real foreground-window reader of the program watcher (Python
-//! `gremlin/process_monitor.py`: `GetForegroundWindow`, `GetWindowThreadProcessId`,
-//! `QueryFullProcessImageNameW`). The loop and the de-duplication are
+//! The real foreground-window reader of the program watcher:
+//! `GetForegroundWindow`, `GetWindowThreadProcessId`,
+//! `QueryFullProcessImageNameW`. The loop and the de-duplication are
 //! `gremlin_core::process_monitor`. Read only: the process is opened with query rights.
 //!
 //! A real port: it reads nothing while real mode is off (a test, or test mode).

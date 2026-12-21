@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The error stream into a pipe (Python `gremlin/qt_log.py` `install`, `_attach_c_stderr`,
-//! `_stop`; 01 S101, S98a): file 2 of the C library goes into a pipe a thread can read, so
+//! The error stream into a pipe (01 S101, S98a): file 2 of the C library goes into a pipe a thread can read, so
 //! everything written to the error stream reaches `qt.log` — Qt's messages, and what any
 //! native library (a driver DLL) writes with the C library's `stderr`.
 //!
@@ -20,9 +19,9 @@ const O_BINARY: i32 = 0x8000;
 const O_NOINHERIT: i32 = 0x80;
 const O_WRONLY: i32 = 0x1;
 const IONBF: i32 = 0x0004;
-/// The pipe's size, as Python's `os.pipe()` (the C library's default).
+/// The pipe's size, as `os.pipe()` (the C library's default).
 const PIPE_SIZE: u32 = 4096;
-/// The longest one read takes (Python `os.read(fd, 65536)`).
+/// The longest one read takes.
 pub const READ_SIZE: usize = 65_536;
 
 extern "C" {
@@ -49,7 +48,7 @@ fn close(fd: i32) {
     unsafe { _close(fd) };
 }
 
-/// Points file `fd` at the null device (Python `os.open(os.devnull, O_WRONLY)` + `dup2`).
+/// Points file `fd` at the null device (`dup2` of the null device).
 fn point_at_null(fd: i32) {
     let name = wide("NUL");
     // SAFETY: `name` is NUL-terminated; the file number it returns is closed below.
@@ -62,7 +61,7 @@ fn point_at_null(fd: i32) {
     }
 }
 
-/// Python `_attach_c_stderr`: when the C library's `stderr` has no file of its own (number
+/// When the C library's `stderr` has no file of its own (number
 /// other than 2, as in a program without a console), gives it one and makes that file the
 /// pipe too. The file number it now uses; None when nothing was needed or it can't be done.
 fn attach_c_stderr() -> Option<i32> {
@@ -105,7 +104,7 @@ pub struct Stopper {
     stopped: bool,
 }
 
-/// Python `install`'s stream part: file 2 goes into a new pipe. Err when the pipe can't be
+/// File 2 goes into a new pipe. Err when the pipe can't be
 /// made or file 2 can't be moved (nothing changes then).
 pub fn start() -> io::Result<(Reader, Stopper)> {
     // SAFETY: plain C library calls on file numbers; each one made here is closed on every
@@ -155,7 +154,7 @@ impl Reader {
     }
 
     /// Copies a chunk to the console the stream had; false (and no more tries) when there
-    /// was none or the write failed (Python `os.write(console, chunk)`).
+    /// was none or the write failed.
     pub fn write_console(&mut self, chunk: &[u8]) -> bool {
         let Some(fd) = self.console else {
             return false;
@@ -183,7 +182,7 @@ impl Drop for Reader {
 }
 
 impl Stopper {
-    /// Python `_stop`: gives the error stream back: the C stream's copy of the pipe goes, and
+    /// Gives the error stream back: the C stream's copy of the pipe goes, and
     /// file 2 is the console again (or the null device when there was none), so the pipe's
     /// last writer closes and the reader ends. Safe to call twice.
     pub fn stop(&mut self) {

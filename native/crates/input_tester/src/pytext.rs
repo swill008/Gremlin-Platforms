@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Small Python rules the tester's files and messages follow: `int()` of a value, and the
+//! Small rules the tester's files and messages follow: `int()` of a value, and the
 //! core's `str()` and truthiness of a JSON value under the names the tester uses.
 
 use serde_json::Value;
@@ -8,7 +8,7 @@ use serde_json::Value;
 pub use gremlin_core::json_value::truthy;
 pub use gremlin_core::py_repr::value_str as py_str;
 
-/// Python `int(value)` for a value the shape check let through (number or numeric text);
+/// `int(value)` for a value the shape check let through (number or numeric text);
 /// `None` when it is not convertible.
 pub fn to_int(value: &Value) -> Option<i64> {
     match value {
@@ -31,7 +31,7 @@ pub fn to_int(value: &Value) -> Option<i64> {
     }
 }
 
-/// Python `x or 0` then `int(...)`: a falsy value is 0.
+/// `x or 0` then `int(...)`: a falsy value is 0.
 pub fn int_or_zero(value: Option<&Value>) -> i64 {
     match value {
         Some(v) if truthy(v) => to_int(v).unwrap_or(0),
@@ -39,12 +39,12 @@ pub fn int_or_zero(value: Option<&Value>) -> i64 {
     }
 }
 
-/// Python `str.casefold()` (the one owner is `gremlin_core::pytext`).
+/// `str.casefold()` (the one owner is `gremlin_core::pytext`).
 pub fn casefold(text: &str) -> String {
     gremlin_core::pytext::casefold(text)
 }
 
-/// Python `" ".join(str(name).split()).casefold()`.
+/// `" ".join(str(name).split()).casefold()`.
 pub fn norm_name(text: &str) -> String {
     casefold(&text.split_whitespace().collect::<Vec<_>>().join(" "))
 }

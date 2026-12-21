@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Text in the console's OEM code page, as Python's `bytes.decode("oem", errors="replace")`
+//! Text in the console's OEM code page, decoded with replacement characters
 //! reads it (`codecs.code_page_decode(CP_OEMCP, ...)`): what a console program such as
 //! `pnputil` prints.
 

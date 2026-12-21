@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! gremlin-ctl: argument parsing, calls and printing; the twin of
-//! `gremlin_ctl/cli.py`. Each command makes one call
+//! gremlin-ctl: argument parsing, calls and printing. Each command makes one call
 //! (claude/plans/control-api-contract.md). Readable text by default, --json
 //! for scripts. Exit codes (S11): 0 done, 1 the call failed (also when the
 //! program stopped answering during it), 2 the command was typed wrong (usage
@@ -492,7 +491,7 @@ fn parse_value(text: &str) -> Value {
     gremlin_core::pyjson::parse(text).unwrap_or_else(|_| Value::String(text.to_string()))
 }
 
-/// `_where`: an item's name, or a point "X,Y" as [x, y] (Python's `int` or `float` of each:
+/// `_where`: an item's name, or a point "X,Y" as [x, y] (`int` or `float` of each:
 /// a part with a dot is a float).
 fn where_value(text: &str) -> Value {
     let parts: Vec<&str> = text.split(',').collect();
@@ -608,7 +607,7 @@ fn whole(text: &str, what: &str) -> Result<i64, UsageError> {
         .ok_or_else(|| UsageError(format!("{what} must be a whole number: {}", py_repr(text))))
 }
 
-/// Python `str(Path(p).resolve())`: absolute and normalised, symlinks
+/// Absolute and normalised, symlinks
 /// resolved when the path exists.
 fn resolve(path: &str) -> String {
     if let Ok(real) = std::fs::canonicalize(path) {
@@ -948,8 +947,8 @@ fn call_line(call: &str, text: &str) -> String {
     }
 }
 
-/// Python `json.dumps(obj)` of a flat object of strings and ints
-/// (`", "` and `": "` separators, non-ASCII kept).
+/// A flat object of strings and ints
+/// as JSON (`", "` and `": "` separators, non-ASCII kept).
 fn error_json(fail: &Fail) -> String {
     let s = |t: &str| {
         let mut out = String::new();
@@ -1063,7 +1062,7 @@ fn run(
         conn.interrupted = Some(interrupted);
         conn.call(&call, call_args)
     });
-    // Python's KeyboardInterrupt covers connecting too.
+    // An interrupt covers connecting too.
     let result = match result {
         Err(_) if interrupted() => Err(ClientError::Interrupted),
         other => other,
@@ -1108,7 +1107,7 @@ mod json_reader_tests {
 
     #[test]
     fn set_values_read_like_json_loads() {
-        // Python reads NaN and a big int as numbers, so they are not the text itself.
+        // NaN and a big int read as numbers, so they are not the text itself.
         assert_ne!(parse_value("NaN"), Value::String("NaN".into()));
         assert_ne!(
             parse_value("123456789012345678901234567890"),

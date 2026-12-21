@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Pipe mode (spec 12 S25): answers requests until "quit", the connection closes or
-//! Gremlin's process is gone. The Rust twin of `handle` and `serve` in
-//! `gremlin_device_helper.py`. Nothing received is anything but a JSON object; any other
+//! Gremlin's process is gone. The `handle` and `serve` loop of
+//! the helper. Nothing received is anything but a JSON object; any other
 //! frame gets the "bad request" answer.
 
 use std::path::Path;
@@ -45,7 +45,7 @@ pub enum End {
 }
 
 impl End {
-    /// Python's words: "quit" | "closed" | "parent gone".
+    /// The words: "quit" | "closed" | "parent gone".
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Quit => "quit",

@@ -5,7 +5,7 @@
 //! zip's files (`devicesError`, `window-state.txt`) as `<what>: <detail>`; it is not shown on
 //! screen.
 //!
-//! Replaced the Python-style `PyError` (a class name such as `RuntimeError` and its text) on
+//! Replaced the old `PyError` (a class name such as `RuntimeError` and its text) on
 //! 2026-12-21 (user, question 13 a).
 
 use std::fmt;

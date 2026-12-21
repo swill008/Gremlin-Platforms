@@ -22,7 +22,7 @@ use windows::Win32::UI::Shell::{
     ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SEE_MASK_NO_CONSOLE, SHELLEXECUTEINFOW,
 };
 
-/// The launched helper (Python `_ElevatedProcess`); the handle is closed once.
+/// The launched helper; the handle is closed once.
 struct ElevatedProcess {
     handle: Mutex<Option<isize>>,
     pid: Option<u32>,
@@ -93,7 +93,7 @@ impl HelperListener for PipeListener {
 
 /// The real [`DisablerSeams`]: elevation, the helper pipe, the key file and the device
 /// status, and the real device watch (`device_watch_win::real_watch`, one
-/// `CM_Register_Notification` per device id, as `gremlin/device_watch.py`).
+/// `CM_Register_Notification` per device id).
 pub struct RealDisablerSeams {
     /// The folder the helper exe is in.
     pub(super) helper_dir: std::path::PathBuf,
@@ -164,7 +164,7 @@ impl DisablerSeams for RealDisablerSeams {
             if e.code() == windows::core::HRESULT::from_win32(ERROR_CANCELLED) {
                 return Err(LaunchError::Refused);
             }
-            // Python's `OSError(get_last_error(), "ShellExecuteExW failed")`.
+            // An `OSError(get_last_error(), "ShellExecuteExW failed")`.
             let h = e.code().0 as u32;
             let code = if h & 0xFFFF_0000 == 0x8007_0000 {
                 h & 0xFFFF

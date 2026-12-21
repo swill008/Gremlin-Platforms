@@ -14,7 +14,7 @@ use windows::Win32::UI::Input::{
 };
 
 /// "input" for keyboard or mouse input that counts (S3), "own" for input Gremlin sent
-/// itself (marked [`OWN_KEY_MARK`]), "" for anything else (Python `raw_input_kind`).
+/// itself (marked [`OWN_KEY_MARK`]), "" for anything else.
 pub fn raw_input_kind(dw_type: u32, extra_information: u32) -> &'static str {
     if dw_type == RIM_TYPEMOUSE.0 || dw_type == RIM_TYPEKEYBOARD.0 {
         if u64::from(extra_information) == OWN_KEY_MARK as u64 {
@@ -43,7 +43,7 @@ pub fn raw_input_wheel(dw_type: u32, mouse_button_flags: u16) -> bool {
     dw_type == RIM_TYPEMOUSE.0 && mouse_button_flags & RI_MOUSE_WHEELS != 0
 }
 
-/// What one WM_INPUT frame hands on (the window procedure's hand-off, Python `_window_proc`).
+/// What one WM_INPUT frame hands on (the window procedure's hand-off).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RawNote {
     /// Not counted, not remembered (a HID report with game controllers off, another type).
