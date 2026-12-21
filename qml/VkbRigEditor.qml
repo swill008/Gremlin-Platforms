@@ -1365,136 +1365,12 @@ Item {
         function onHeightChanged() { paintLeaders(); if (_grid) _grid.requestPaint() }
     }
 
-    // Every node in list order (the last on top) and the leader canvas, which
-    // sits just under the lowest chip.
-    Item {
-        id: _stack
-        anchors.fill: parent
-        z: 2
-
-    Repeater {
-        id: _chips
-        model: { _ed.tick; return (_ed.nodes || []).length }
-        delegate: Item {
-            id: _wrap
-            required property int index
-            readonly property var node: {
-                _ed.tick
-                var list = _ed.nodes || []
-                return (index >= 0 && index < list.length) ? list[index] : null
-            }
-            readonly property bool live: !!(node && _ed.liveIds && _ed.liveIds[node.id])
-            readonly property int rev: _ed.tick + (live ? _ed.liveTick : 0)
-            // tick: hiding changes the node in place, not the node object.
-            // planeShow: the plane's on-screen strength (S115, S120).
-            readonly property real planeShow: {
-                _wrap.rev
-                _ed.editPlane; _ed.interactive; _ed.exporting; _ed.showFgFaint
-                _ed.fgFaint; _ed.bgViewHidden; _ed.bgViewOpacity
-                return _ed.planeOpacity(node)
-            }
-            visible: { _wrap.rev; return node !== null && !node.hidden && planeShow > 0 }
-            x: {
-                _wrap.rev
-                if (!node)
-                    return 0
-                if (_ed.isDraw(node))
-                    return _ed.drawGeom(node).x
-                var x = _ed.fxToX(node.chipFx)
-                if (_ed.isGroup(node))
-                    x += _ed.groupMinX(node)
-                return x
-            }
-            y: {
-                _wrap.rev
-                if (!node)
-                    return 0
-                if (_ed.isDraw(node))
-                    return _ed.drawGeom(node).y
-                var y = _ed.fyToY(node.chipFy)
-                if (_ed.isGroup(node))
-                    y += _ed.groupMinY(node)
-                return y
-            }
-            z: index
-            rotation: { _wrap.rev; return (_ed.isDraw(node) && node.rot) ? node.rot : 0 }
-            opacity: { _wrap.rev; return ((_ed.isDraw(node) && node.opacity !== undefined && node.opacity !== null) ? node.opacity : 1) * planeShow }
-            transformOrigin: Item.Center
-            clip: false
-            width: {
-                _wrap.rev
-                if (!node)
-                    return 40
-                if (_ed.isDraw(node))
-                    return _ed.drawGeom(node).w
-                if (_ed.isGroup(node))
-                    return _ed.groupSpanW(node)
-                return (_body.item && _body.item.implicitWidth > 1) ? _body.item.implicitWidth : _ed.chipWGuess(node, null)
-            }
-            height: {
-                _wrap.rev
-                if (!node)
-                    return 20
-                if (_ed.isDraw(node))
-                    return _ed.drawGeom(node).h
-                if (_ed.isGroup(node))
-                    return _ed.groupSpanH(node)
-                return (_body.item && _body.item.implicitHeight > 1) ? _body.item.implicitHeight : _ed.chipH(node)
-            }
-
-            Loader {
-                id: _body
-                clip: false
-                width: {
-                    _wrap.rev
-                    if (_wrap.node && (_ed.isGroup(_wrap.node) || _ed.isDraw(_wrap.node)))
-                        return _wrap.width
-                    return item ? item.implicitWidth : 0
-                }
-                height: {
-                    _wrap.rev
-                    if (_wrap.node && (_ed.isGroup(_wrap.node) || _ed.isDraw(_wrap.node)))
-                        return _wrap.height
-                    return item ? item.implicitHeight : 0
-                }
-                sourceComponent: {
-                    var n = _wrap.node
-                    if (!n) return _tagComp
-                    if (_ed.isDraw(n)) return _drawComp
-                    return _ed.isGroup(n) ? _groupComp : _tagComp
-                }
-                onLoaded: {
-                    item.node = Qt.binding(function() { return _wrap.node })
-                    item.rev = Qt.binding(function() { return _wrap.rev })
-                    if (_wrap.node && _ed.isGroup(_wrap.node))
-                        _ed.ensureMemberOffsets(_wrap.node)
-                    if (_wrap.node && _ed.isTable(_wrap.node))
-                        _ed.ensureTable(_wrap.node)
-                }
-            }
-        }
-    }
-
-    // Leader lines and hotspots fade with the foreground (P7a).
-    readonly property real fgShow: { _ed.editPlane; _ed.interactive; _ed.exporting; _ed.showFgFaint; _ed.fgFaint; return _ed.foregroundOpacity() }
-    RigLeaderLayer { id: _lines; ed: _ed; part: "still"; z: _ed.leaderLayerZ(); opacity: _stack.fgShow; visible: _stack.fgShow > 0 }
-    RigLeaderLayer { id: _liveLines; ed: _ed; part: "live"; z: _ed.leaderLayerZ(); opacity: _stack.fgShow; visible: _stack.fgShow > 0 }
-    }
-
-    Component {
-        id: _groupComp
-        RigGroupItem { ed: _ed }
-    }
-
-    Component {
-        id: _drawComp
-        RigDrawItem { ed: _ed }
-    }
-
-    Component {
-        id: _tagComp
-        RigChipItem { ed: _ed }
-    }
+    // Every node in list order and the leader canvases (RigChipStack.qml).
+    RigChipStack { id: _stack; ed: _ed }
+    // rig_*.js reach the node repeater and the leader canvases by these names.
+    readonly property var _chips: _stack.chips
+    readonly property var _lines: _stack.stillLines
+    readonly property var _liveLines: _stack.liveLines
 
     // Switching plane is not an edit (S57): what was selected on the other
     // plane is let go, tools and open groups end.
@@ -1610,87 +1486,8 @@ Item {
         font.pixelSize: 12
     }
 
-    // Names, text boxes and table cells: Enter keeps what was typed,
-    // Shift+Enter starts a new line (a chip's name has two rows at most).
-    TextEdit {
-        id: _nameEdit
-        z: 12
-        visible: _ed.showChrome && _ed.renameId.length > 0
-        x: {
-            _ed.anyTick
-            var n = _ed.nodeAt(_ed.renameId)
-            var mem = (_ed.renameMember >= 0 && n && n.members) ? n.members[_ed.renameMember] : null
-            return _ed.chipScreenRect(n, mem).x
-        }
-        y: {
-            _ed.anyTick
-            var n = _ed.nodeAt(_ed.renameId)
-            var mem = (_ed.renameMember >= 0 && n && n.members) ? n.members[_ed.renameMember] : null
-            return _ed.chipScreenRect(n, mem).y
-        }
-        width: {
-            _ed.anyTick
-            var n = _ed.nodeAt(_ed.renameId)
-            var mem = (_ed.renameMember >= 0 && n && n.members) ? n.members[_ed.renameMember] : null
-            return Math.max(Style.dp(48), _ed.chipScreenRect(n, mem).width)
-        }
-        height: {
-            _ed.anyTick
-            var n = _ed.nodeAt(_ed.renameId)
-            var mem = (_ed.renameMember >= 0 && n && n.members) ? n.members[_ed.renameMember] : null
-            return Math.max(18, _ed.chipScreenRect(n, mem).height, contentHeight + topPadding + bottomPadding)
-        }
-        transformOrigin: Item.Center
-        rotation: {
-            _ed.anyTick
-            var n = _ed.nodeAt(_ed.renameId)
-            return (n && _ed.isText(n) && n.rot) ? n.rot : 0
-        }
-        text: _ed.renameDraft
-        color: "#E4E4E7"
-        font.pixelSize: {
-            var n = _ed.nodeAt(_ed.renameId)
-            var mem = (_ed.renameMember >= 0 && n && n.members) ? n.members[_ed.renameMember] : null
-            return _ed.styleVal(n, mem, "fontSize", 10)
-        }
-        horizontalAlignment: TextEdit.AlignHCenter
-        verticalAlignment: TextEdit.AlignVCenter
-        selectByMouse: true
-        clip: true
-        wrapMode: TextEdit.NoWrap
-        leftPadding: Style.dp(4)
-        rightPadding: Style.dp(4)
-        topPadding: Style.dp(2)
-        bottomPadding: Style.dp(2)
-        onTextChanged: _ed.renameDraft = text
-        Keys.onReturnPressed: (event) => _nameEdit.newLineOrKeep(event)
-        Keys.onEnterPressed: (event) => _nameEdit.newLineOrKeep(event)
-        function newLineOrKeep(event) {
-            event.accepted = true
-            if (!(event.modifiers & Qt.ShiftModifier)) {
-                _ed.commitRename()
-                return
-            }
-            var n = _ed.nodeAt(_ed.renameId)
-            var chip = n && !_ed.isText(n) && !_ed.isTable(n)
-            if (chip && text.split("\n").length >= RigChips.CHIP_ROWS)
-                return
-            remove(selectionStart, selectionEnd)
-            insert(cursorPosition, "\n")
-        }
-        Keys.onEscapePressed: (event) => {
-            _ed.cancelRename()
-            event.accepted = true
-        }
-        Rectangle {
-            anchors.fill: parent
-            z: -1
-            radius: Style.dp(4)
-            color: "#18181B"
-            border.color: "#38BDF8"
-            border.width: Style.dp(2)
-        }
-    }
+    // Names, text boxes and table cells are typed into this (RigNameEdit.qml).
+    RigNameEdit { id: _nameEdit; ed: _ed }
 
     RigPrintArea { ed: _ed }
 
@@ -1706,192 +1503,23 @@ Item {
         border.width: Style.dp(1)
     }
 
-    // Several items selected: a dashed box round them, one rotate handle
-    // above it to turn them together, and eight handles to resize them
-    // together (07 S153).
-    Item {
-        id: _turnFrame
-        z: 8
-        visible: { _ed.anyTick; return _ed.showChrome && _ed.canTurnTogether() && _ed.dragKind !== "band" }
-        readonly property var box: { _ed.anyTick; return _ed.selectionBounds() }
-        x: box.x
-        y: box.y
-        width: box.w
-        height: box.h
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            border.color: _ed.handleFill
-            border.width: 1
-            opacity: 0.5
-        }
-        Rectangle {
-            x: parent.width / 2 - 0.5
-            y: -_ed.rotateHandleOffset + 4
-            width: 1
-            height: _ed.rotateHandleOffset - 4
-            color: _ed.handleFill
-        }
-        Rectangle {
-            x: parent.width / 2 - 6
-            y: -_ed.rotateHandleOffset - 6
-            width: 12
-            height: 12
-            radius: 6
-            color: _ed.handleFill
-            border.color: _ed.handleInk
-            border.width: 2
-        }
-        Repeater {
-            model: { _ed.anyTick; return _ed.canGroupResize() ? _ed.groupResizeHandles(_turnFrame.box) : [] }
-            Rectangle {
-                required property var modelData
-                // Centred on the box's edge or corner (07 S155).
-                x: modelData.x - _turnFrame.box.x - width / 2
-                y: modelData.y - _turnFrame.box.y - height / 2
-                width: _ed.groupHandleSize
-                height: _ed.groupHandleSize
-                radius: Style.dp(1)
-                color: _ed.handleFill
-                border.color: _ed.handleInk
-            }
-        }
-    }
+    // Several items selected: the box round them and its handles (RigTurnFrame.qml).
+    RigTurnFrame { ed: _ed }
 
-    // The readout beside the pointer during a resize, rotate, move or group
-    // drag (07 S151): sizes and moves in Properties' units (% of the page),
-    // angles in degrees. Chrome only: never in a print or export (S87).
-    Rectangle {
-        id: _readout
-        readonly property string label: { _ed.anyTick; _ed.turnAngle; return _ed.gestureActive ? _ed.readoutText() : "" }
-        visible: _ed.showChrome && label.length > 0
-        z: 12
-        x: Math.max(0, Math.min(_ed.width - width, _pointer.edMouseX + Style.dp(16)))
-        y: Math.max(0, Math.min(_ed.height - height, _pointer.edMouseY + Style.dp(16)))
-        width: _readoutText.implicitWidth + Style.dp(12)
-        height: _readoutText.implicitHeight + Style.dp(6)
-        radius: Style.dp(3)
-        color: Style.bgRaised
-        border.color: Style.lineStrong
-        border.width: 1
-        Text {
-            id: _readoutText
-            anchors.centerIn: parent
-            color: Style.fgStrong
-            font.pixelSize: Style.dp(11)
-            text: _readout.label
-        }
-    }
+    // The readout beside the pointer during a drag (RigReadout.qml).
+    RigReadout { ed: _ed; pointerX: _pointer.edMouseX; pointerY: _pointer.edMouseY }
 
-    Text {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.margins: Style.dp(6)
-        z: 9
-        visible: _ed.showChrome && text.length
-        color: "#A1A1AA"
-        font.pixelSize: Style.dp(10)
-        text: {
-            if (_ed.findMsg.length)
-                return _ed.findMsg
-            if (_ed.packWarn.length)
-                return _ed.packWarn
-            if (_ed.dragKind === "tablecell")
-                return "You're dragging a free cell. The handles still resize the table."
-            if (_ed.textPaintOn)
-                return "Format painter: click a text box. Press Esc to cancel."
-            if (_ed.drawTool === "text")
-                return "Drag a box to draw text. Double-click to edit it. Press Esc to cancel."
-            if (_ed.drawTool === "table")
-                return "Drag a box to draw a table. It starts as 1×2. Press Esc to cancel."
-            if (_ed.drawTool === "path")
-                return "Click each point to draw a path. Click the first point to close it. To finish, double-click, press Enter or right-click. Hold Shift for angle steps, or press Esc to cancel."
-            if (_ed.drawTool === "pen")
-                return "Draw with the button held down. Press Esc to stop."
-            if (_ed.drawTool === "callout")
-                return "Drag a box, then drag the pointer's tip. Press Esc to cancel."
-            if (_ed.drawTool.length)
-                return "Drag on an empty spot to draw " + _ed.drawTool + ". Press Esc to cancel."
-            if (_ed.groupEditId.length) {
-                var n = _ed.nodeAt(_ed.groupEditId)
-                var mem = _ed.targetMember()
-                var who = mem ? (_ed.roleWord(_ed.fiveWayRole(mem)) || "cell") : "group"
-                return "Editing group " + _ed.groupEditId + " · " + who + ". Drag a cell to nudge it, and press Esc when you're done."
-            }
-            return ""
-        }
-    }
+    // The hint line at the bottom left (RigHintLine.qml).
+    RigHintLine { ed: _ed }
 
-    Canvas {
-        visible: _ed.interactive && _ed.dragKind === "drawnew" && !_ed.isLineTool(_ed.drawTool)
-        // Alt draws from the centre (07 S146): the box comes from rig_draw.js.
-        readonly property var box: {
-            _ed.drawX0; _ed.drawY0; _ed.drawX1; _ed.drawY1; _ed.altHeld; _ed.drawTool
-            return _ed.drawNewBox()
-        }
-        x: box.x
-        y: box.y
-        width: Math.max(1, box.w)
-        height: Math.max(1, box.h)
-        z: 7
-        antialiasing: true
-        onPaint: {
-            var ctx = getContext("2d")
-            ctx.reset()
-            _ed.paintDraw(ctx, { shape: _ed.drawTool || "rect", fill: "hollow", color: "#14532D", border: "#22C55E", stroke: 2 }, width, height)
-        }
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-    }
+    // The box of a shape being drawn (RigDrawBoxPreview.qml).
+    RigDrawBoxPreview { ed: _ed }
 
-    // The Path and Freehand tools' line so far.
-    Canvas {
-        id: _pathPreview
-        anchors.fill: parent
-        visible: _ed.interactive && _ed.pathDraft.length > 0
-        z: 7
-        antialiasing: true
-        onPaint: {
-            var ctx = getContext("2d")
-            ctx.reset()
-            _ed.paintPathDraft(ctx)
-        }
-        Connections {
-            target: _ed
-            function onTickChanged() { if (_pathPreview.visible) _pathPreview.requestPaint() }
-            function onPathDraftChanged() { _pathPreview.requestPaint() }
-        }
-    }
+    // The Path and Freehand tools' line so far (RigPathPreview.qml).
+    RigPathPreview { ed: _ed }
 
-    // Preview of a line or arrow being drawn, over the whole editor so a flat
-    // line is not clipped to its own box.
-    Canvas {
-        id: _linePreview
-        anchors.fill: parent
-        visible: _ed.interactive && _ed.dragKind === "drawnew" && _ed.isLineTool(_ed.drawTool)
-        z: 7
-        antialiasing: true
-        onPaint: {
-            var ctx = getContext("2d")
-            ctx.reset()
-            if (!visible)
-                return
-            var w = Math.max(1, width)
-            var h = Math.max(1, height)
-            _ed.paintDraw(ctx, {
-                shape: "line",
-                border: _ed._drawStyle().border,
-                stroke: 2,
-                headEnd: _ed.drawTool === "arrowline" ? "solid" : "none",
-                ends: [_ed.drawX0 / w, _ed.drawY0 / h, _ed.drawX1 / w, _ed.drawY1 / h]
-            }, w, h)
-        }
-        Connections {
-            target: _ed
-            function onDrawX1Changed() { _linePreview.requestPaint() }
-            function onDrawY1Changed() { _linePreview.requestPaint() }
-        }
-    }
+    // Preview of a line or arrow being drawn (RigLinePreview.qml).
+    RigLinePreview { ed: _ed }
 
     Timer {
         id: _findMsgTimer
@@ -1967,28 +1595,6 @@ Item {
         function close() { if (!_menu.pinned) _menu.close() }
     }
 
-    // The right-click menu: the program's shared one (Gremlin.Menus), fed
-    // by rig_menu.js. Rows that cannot be used now are greyed, not hidden.
-    Menus.ContextMenu {
-        id: _menu
-        build: _ed.menuModel
-        hideUnavailable: false
-        // Stays open while you work and can be dragged by its title; a click
-        // outside it closes it.
-        stayOpen: true
-        // Favourites (07 S137): the block at the top and the ☆ on rows.
-        favouritesEnabled: true
-        favouriteIds: _ed.favourites
-        onFavouriteToggled: function(cmd) { _ed.favouriteToggled(cmd) }
-        onFavouriteRemoved: function(cmd) { _ed.favouriteRemoved(cmd) }
-
-        Connections {
-            target: _ed
-            // Checks and labels follow every change while the menu is open.
-            function onTickChanged() {
-                if (_menu.opened)
-                    _menu.refresh()
-            }
-        }
-    }
+    // The right-click menu (RigContextMenu.qml), fed by rig_menu.js.
+    RigContextMenu { id: _menu; ed: _ed }
 }

@@ -26,14 +26,17 @@ _REMAINING = {
     # Drawn on the device photo, which looks the same in both modes. The
     # Rig*.qml parts were split out of VkbRigEditor.qml with their colours.
     "qml/RigChipItem.qml": 6,
+    "qml/RigDrawBoxPreview.qml": 2,
     "qml/RigDrawItem.qml": 8,
     "qml/RigGrid.qml": 2,
     "qml/RigGroupItem.qml": 3,
     "qml/RigGuides.qml": 1,
+    "qml/RigHintLine.qml": 1,
     "qml/RigLeaderLayer.qml": 9,
     "qml/RigMiniChip.qml": 10,
+    "qml/RigNameEdit.qml": 3,
     "qml/RigSelRing.qml": 1,
-    "qml/VkbRigEditor.qml": 10,
+    "qml/VkbRigEditor.qml": 4,
     "qml/rig_draw.js": 15,
     "qml/rig_groups.js": 6,
     "qml/rig_style.js": 8,
