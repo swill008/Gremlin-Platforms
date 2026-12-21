@@ -3,6 +3,7 @@
 // --- Text rules.
 
 pub use gremlin_core::py_repr::format_g as num;
+
 pub(crate) use gremlin_core::json_value::truthy_opt as truthy;
 
 /// `is_axis_input(mode, enc_output)` (S161).
