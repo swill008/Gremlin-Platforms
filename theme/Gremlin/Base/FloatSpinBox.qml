@@ -47,6 +47,9 @@ Item {
 
         onLoaded: () => {
             item.editable = true
+            // Named from the FloatSpinBox's own objectName (empty stays empty), so each use
+            // is reachable by window.set / window.type.
+            item.objectName = Qt.binding(() => _root.objectName.length > 0 ? _root.objectName + "Field" : "")
 
             item.validator = Qt.createQmlObject(
                 "import QtQuick; DoubleValidator { " +

@@ -69,6 +69,14 @@ Popup {
     readonly property int textPx: Style.menuTextPx
     readonly property var rows: _rows(model, current, favouritesEnabled, _removedFavs)
 
+    // The objectName of a row's number or text box: the prefix and the row's command (or its
+    // text), letters, digits and _ only.
+    function fieldName(prefix, it) {
+        if (!it)
+            return ""
+        return (prefix + (it.cmd || it.text || "")).replace(/[^A-Za-z0-9_]+/g, "")
+    }
+
     function hoverRow(area, m, index) {
         var g = area.mapToGlobal(m.x, m.y)
         if (Math.abs(g.x - _lastHover.x) < 0.5 && Math.abs(g.y - _lastHover.y) < 0.5)
@@ -987,6 +995,7 @@ Popup {
                 }
                 TextField {
                     id: _numField
+                    objectName: _menu.fieldName("ctxNumber_", it)
                     width: Style.dp(it && it.go ? 44 : 64)
                     height: _menu.rowH
                     topPadding: 0
@@ -1110,6 +1119,7 @@ Popup {
             }
             TextField {
                 id: _entryField
+                objectName: _menu.fieldName("ctxEntry_", it)
                 x: _entryLabel.x + _entryLabel.width + Style.dp(4)
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x - Style.dp(6)

@@ -108,6 +108,7 @@ Item {
         // Pick the action, then add it (reads left to right).
         ComboBox {
             id: _combobox
+            objectName: _root.objectName.length > 0 ? _root.objectName + "Box" : ""
 
             Layout.fillWidth: true
             Layout.minimumWidth: Math.ceil(_current.advanceWidth) + leftPadding + rightPadding

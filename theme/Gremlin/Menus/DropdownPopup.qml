@@ -97,6 +97,8 @@ T.Popup {
             color: Style.clear
             T.TextField {
                 id: _search
+                // Named from the combo box that owns the list (empty stays empty).
+                objectName: combo && combo.objectName.length > 0 ? combo.objectName + "Search" : ""
                 anchors.fill: parent
                 anchors.margins: Style.dp(3)
                 leftPadding: Style.dp(8)

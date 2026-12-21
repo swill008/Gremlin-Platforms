@@ -1152,20 +1152,20 @@ Item {
                                 Label { text: "X / Y pad"; color: Style.fg; font.pixelSize: Style.dp(11) }
                                 RowLayout {
                                     Label { text: "Horizontal"; color: Style.fgMuted; Layout.preferredWidth: Style.dp(80) }
-                                    AxisMenu { hw: padAX; onUserSet: (v) => { padAX = v } }
+                                    AxisMenu { objectName: "outputPick_padAX"; hw: padAX; onUserSet: (v) => { padAX = v } }
                                 }
                                 RowLayout {
                                     Label { text: "Vertical"; color: Style.fgMuted; Layout.preferredWidth: Style.dp(80) }
-                                    AxisMenu { hw: padAY; onUserSet: (v) => { padAY = v } }
+                                    AxisMenu { objectName: "outputPick_padAY"; hw: padAY; onUserSet: (v) => { padAY = v } }
                                 }
                                 Label { text: "Rx / Ry pad"; color: Style.fg; font.pixelSize: Style.dp(11) }
                                 RowLayout {
                                     Label { text: "Horizontal"; color: Style.fgMuted; Layout.preferredWidth: Style.dp(80) }
-                                    AxisMenu { hw: padBX; onUserSet: (v) => { padBX = v } }
+                                    AxisMenu { objectName: "outputPick_padBX"; hw: padBX; onUserSet: (v) => { padBX = v } }
                                 }
                                 RowLayout {
                                     Label { text: "Vertical"; color: Style.fgMuted; Layout.preferredWidth: Style.dp(80) }
-                                    AxisMenu { hw: padBY; onUserSet: (v) => { padBY = v } }
+                                    AxisMenu { objectName: "outputPick_padBY"; hw: padBY; onUserSet: (v) => { padBY = v } }
                                 }
                             }
                         }
@@ -1175,6 +1175,7 @@ Item {
                             open: openMeters
                             onToggled: (v) => { openMeters = v }
                             ChoiceMenu {
+                                objectName: "outputMeterStyle"
                                 enabled: showMeters
                                 current: meterStyle
                                 choices: [
@@ -1186,7 +1187,7 @@ Item {
                             RowLayout {
                                 enabled: showMeters
                                 Label { text: "Width"; color: Style.fg }
-                                TrackSpin { from: 12; to: 48; source: meterWidth; onUserSet: (v) => { meterWidth = v } }
+                                TrackSpin { objectName: "outputMeterWidth"; from: 12; to: 48; source: meterWidth; onUserSet: (v) => { meterWidth = v } }
                             }
                             Label {
                                 text: "Axes on bars"
@@ -1226,6 +1227,7 @@ Item {
                             open: openButtons
                             onToggled: (v) => { openButtons = v }
                             ChoiceMenu {
+                                objectName: "outputButtonSize"
                                 current: buttonSize
                                 choices: [
                                     { "label": "Small", "value": "small" },
@@ -1240,9 +1242,9 @@ Item {
                                     color: Style.fg
                                     PointerTip { text: "The most columns to show. The view uses fewer when it's narrow." }
                                 }
-                                TrackSpin { from: 1; to: 16; source: buttonColumns; onUserSet: (v) => { buttonColumns = v } }
+                                TrackSpin { objectName: "outputButtonColumns"; from: 1; to: 16; source: buttonColumns; onUserSet: (v) => { buttonColumns = v } }
                                 Label { text: "Width"; color: Style.fg }
-                                TrackSpin { from: 40; to: 200; source: buttonWidth; onUserSet: (v) => { buttonWidth = v } }
+                                TrackSpin { objectName: "outputButtonWidth"; from: 40; to: 200; source: buttonWidth; onUserSet: (v) => { buttonWidth = v } }
                             }
                         }
 

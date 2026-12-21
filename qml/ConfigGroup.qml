@@ -28,6 +28,11 @@ ColumnLayout {
 
     readonly property SearchRule _rule: SearchRule {}
 
+    // The objectName of an entry's value box: its group and its name (letters, digits, _).
+    function entryKey(entryName) {
+        return ("configEntry_" + groupName + "_" + entryName).replace(/[^A-Za-z0-9_]+/g, "")
+    }
+
     // UserRole + 3 description, + 5 name (ConfigEntryModel).
     function matches(row) {
         if (!filterText.trim().length)
@@ -135,6 +140,7 @@ ColumnLayout {
                 explanation: description
 
                 FloatSpinBox {
+                    objectName: _group.entryKey(name)
                     Layout.alignment: Qt.AlignRight
 
                     value: model.value
@@ -157,6 +163,7 @@ ColumnLayout {
                 explanation: description
 
                 JGSpinBox {
+                    objectName: _group.entryKey(name)
                     Layout.alignment: Qt.AlignRight
 
                     value: model.value
@@ -281,6 +288,7 @@ ColumnLayout {
 
                 JGTextField {
                     id: _stringField
+                    objectName: _group.entryKey(name)
                     Layout.alignment: Qt.AlignRight
                     Layout.fillWidth: true
 
@@ -313,6 +321,7 @@ ColumnLayout {
                 explanation: description
 
                 ComboBox {
+                    objectName: _group.entryKey(name)
                     Layout.alignment: Qt.AlignRight
 
                     model: properties.valid_options

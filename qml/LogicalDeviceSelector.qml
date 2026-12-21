@@ -87,6 +87,8 @@ Item {
 
             onLoaded: {
                 item.width        = Qt.binding(() => _loader.width)
+                // Named from the outer selector's objectName (empty stays empty).
+                item.objectName   = Qt.binding(() => _root.objectName.length > 0 ? _root.objectName + "Box" : "")
                 item.model        = Qt.binding(() => _model)
                 item.textRole     = "label"
                 item.currentIndex = Qt.binding(() => _model.currentIndex)

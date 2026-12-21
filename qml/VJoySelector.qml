@@ -117,6 +117,8 @@ Item {
 
             onLoaded: {
                 item.width = Qt.binding(() => _deviceLoader.width)
+                // Named from the outer selector's objectName (empty stays empty).
+                item.objectName = Qt.binding(() => _root.objectName.length > 0 ? _root.objectName + "Device" : "")
                 item.model = Qt.binding(() => _vjoy ? _vjoy.vjoyDevices : [])
             }
         }
@@ -138,6 +140,7 @@ Item {
 
             onLoaded: {
                 item.width = Qt.binding(() => _inputLoader.width)
+                item.objectName = Qt.binding(() => _root.objectName.length > 0 ? _root.objectName + "Input" : "")
                 item.model = Qt.binding(() => _vjoy ? _vjoy.inputChoices : [])
                 // A binding that can't be sent: "⚠ <Control>" in red, its
                 // own tooltip in place of the box's (D-05-CANT-SEND).

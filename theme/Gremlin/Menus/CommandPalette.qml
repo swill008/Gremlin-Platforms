@@ -81,6 +81,7 @@ T.Popup {
             height: Style.menuRowH + Style.dp(12)
             T.TextField {
                 id: _field
+                objectName: "commandPaletteField"
                 // One Esc closes the palette (01 S134): the box does not take the first
                 // Esc for itself (the leave-text filter, leave_text.cpp), the popup's
                 // CloseOnEscape gets it.

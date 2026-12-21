@@ -56,6 +56,8 @@ T.ComboBox {
     }
 
     contentItem: T.TextField {
+        // The editable box's text: named from the combo box (empty stays empty).
+        objectName: control.objectName.length > 0 ? control.objectName + "Field" : ""
         leftPadding: control.mirrored ? Style.dp(1) : Style.dp(6)
         rightPadding: control.mirrored ? Style.dp(5) : Style.dp(1)
         topPadding: 0
