@@ -1791,8 +1791,9 @@ def gremlin_support_bundle(
     ] = None,
     confirm: _Confirm = None,
 ) -> str:
-    """Write the diagnostics zip (logs, settings, versions; the Windows user
-    name replaced by <user>, nothing else removed), as Help > Save
+    """Write the diagnostics zip (logs, settings, versions; your user name
+    replaced by <user>, and your user, data and Library folders by <user
+    folder>, <data folder> and <library folder>), as Help > Save
     Diagnostics does. The profile goes in only with include_profile and
     confirm true. An existing file is refused unless overwrite is true."""
     return _call(
