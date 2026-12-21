@@ -3036,3 +3036,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | SPLIT-AEM: action_editor_models 4143->269, 9 bridges by editor family (Sonnet) | agent split (Rust bridge) | 20-30 min | 7 min | 07:14-07:21 |
 | 2026-12-21 | SPLIT-BRIDGE: profile_qml_model, input_viewer_model, device_library_model impls by subject (Opus) | agent split (Rust bridge) | 20-30 min | 8 min | 07:14-07:22 |
 | 2026-12-21 | SPLIT-CORE: config, search_index, os_errors, settings table by subject (Sonnet) | agent split (Rust module) | 20-30 min | 8 min | 07:14-07:22 |
+| 2026-12-21 | SPLIT-LIBUI: device_library_window 1648->44, device_library_ops 1708->52, backends/modules 1697->404 (Sonnet) | agent split (Rust module) | 20-30 min | 11 min | 07:14-07:25 |
+| 2026-12-21 | SPLIT-APP: shell/program 1855->840, diag_calls 1518->169, osc_host 1511->432, screen_saver_win 2143->79 (Sonnet) | agent split (Rust module) | 20-30 min | 11 min | 07:14-07:25 |
