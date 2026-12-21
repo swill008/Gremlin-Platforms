@@ -20,6 +20,9 @@ Read-only sweeps after the Rust port was finished and the Python program retired
 - `review/REVIEW-UNUSED.md` — review of unused code
 - `review/REVIEW-3.md` — review of the "program's own error words" change (13 a) on merge-pyerr
 - `review/SCOUT-OSERR2.md` — six Windows file-error callers traced to the screen (22 a)
+- `review/REVIEW-OSERR2.md` — review of the second 22 a error-text wave
+- `review/SCOUT-PYFORM.md` — sweep for Python-style text still shown on screen
+- `review/SCOUT-OLDNAMES.md` — comments citing the old code by name, without the word Python
 
 ## Spec audits (review/)
 

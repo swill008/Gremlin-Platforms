@@ -3095,3 +3095,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | COMMENTS-REVIEW: read-through and repair of 4 comment commits, 109 files (Sonnet) | agent docs | ~12 min | 3 min | 08:45–08:48 |
 | 2026-12-21 | OLDNAMES-SMALL: old-code names in 9 small crates, 30 files (Sonnet) | agent docs | ~10 min | 2 min | 08:46–08:48 |
 | 2026-12-21 | DOC-S98: Help + S98 follow the program, 25 a (Sonnet) | agent docs | 3-8 min | 1 min | 08:48–08:49 |
+| 2026-12-21 | FIX-OSERR-CORE: per-kind setting words (exhaustive), vanished file not damaged (Sonnet) | agent fix | 3-8 min | 1 min | 08:48–08:49 |
+| 2026-12-21 | OLDNAMES-UI-MZ: ui m-z old-code names, 73 files (Sonnet) | agent docs | ~15 min | 2 min | 08:49–08:51 |
+| 2026-12-21 | OLDNAMES-APP: app old-code names, 60 files, 208 lines (Sonnet) | agent docs | ~12 min | 2 min | 08:49–08:51 |
