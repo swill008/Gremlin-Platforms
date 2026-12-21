@@ -488,12 +488,12 @@ impl cxx_qt::Initialize for qobject::HardwareProfile {
 }
 
 /// The clipboard changed: every live model runs `_clipboard_changed`, at once, in the order
-/// they were made (Python's per-object connections).
+/// they were made.
 pub fn clipboard_changed() {
     qobject::hp_deliver(&QString::from("_clipboard_changed"));
 }
 
-/// Python's `signal.bindingsChanged`: every live model restarts its labels timer (queued,
+/// Every live model restarts its labels timer (queued,
 /// as Python's connected slot only started a timer).
 pub fn bindings_changed() {
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());

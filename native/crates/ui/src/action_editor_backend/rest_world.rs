@@ -16,8 +16,8 @@ use crate::editor_error::EditorError;
 
 use super::{key_error, Record};
 
-/// The selection lists an editor holds and hands to QML (Python `LabelValueSelectionModel`
-/// kept in `rec.extra`). A list is the editor's own, under a key such as `"actions"`.
+/// The selection lists an editor holds and hands to QML (`LabelValueSelectionModel`s).
+/// A list is the editor's own, under a key such as `"actions"`.
 pub trait SelectionLists: Send + Sync {
     /// `reuse_or_replace_selection_model(held, labels, values, parent, bootstrap)`: the
     /// held list when it holds the same entries, else a new one owned by the editor
@@ -58,7 +58,7 @@ pub struct IdFields {
     pub id: Value,
 }
 
-/// What the control picker's rules need from the program (Python `ControlPicker._choices`
+/// What the control picker's rules need from the program (the picker's choices
 /// and `output.logical_cant_send_text`): the Logical Device's own answers.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PickerFacts {
@@ -71,7 +71,7 @@ pub struct PickerFacts {
     pub missing: bool,
 }
 
-/// The `InputIdentifier` objects the editors make and read (Python `input_identifier`).
+/// The `InputIdentifier` objects the editors make and read.
 pub trait Identifiers: Send + Sync {
     /// `input_identifier.make(guid, kind, id, parent=editor)`: a new identifier owned by the
     /// editor `handle`; its address.
@@ -96,7 +96,7 @@ pub trait Identifiers: Send + Sync {
     ) -> PickerFacts;
 }
 
-/// Python's name of an `InputType` (`InputType.name`).
+/// The name of an `InputType` (`InputType.name`).
 pub fn py_enum_name(kind: InputType) -> &'static str {
     match kind {
         InputType::Keyboard => "Keyboard",
@@ -132,8 +132,8 @@ pub fn action_of<'a>(
     model.action(id).ok_or_else(|| key_error(id))
 }
 
-/// A float as an editor sends it (`float(value)` of an int or float; a text as Python reads
-/// it).
+/// A float as an editor sends it (`float(value)` of an int or float; a text as `float()`
+/// reads it).
 pub fn py_float_of(value: &Value) -> Result<f64, EditorError> {
     match value {
         Value::Number(n) => n
@@ -157,7 +157,7 @@ pub fn py_float_of(value: &Value) -> Result<f64, EditorError> {
     }
 }
 
-/// Changes the editor's action as Python's attribute assignments did, then keeps it as
+/// Changes the editor's action by assigning its attributes, then keeps it as
 /// `_to_xml` writes it (what that leaves out stays aside for later; `fields::write` with
 /// no field values): for an action type with a table in `fields::FIELDS`.
 pub fn commit(

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The input listener's rules (screen 25; moved from `gremlin/ui/util.py`'s
+//! The input listener's rules (screen 25's
 //! `InputListenerModel`, the Record Inputs prompt of `InputListener.qml`, the Keyboard page's
 //! Add Key and Search's Listen): which events count, single or multiple inputs, the press and
 //! release rules, the Esc rules, and what ends listening.

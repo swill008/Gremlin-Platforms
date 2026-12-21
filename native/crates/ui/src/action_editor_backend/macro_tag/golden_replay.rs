@@ -17,8 +17,8 @@ pub(super) fn arg_str(args: &[Value], i: usize) -> Result<&str, EditorError> {
         .ok_or_else(|| EditorError::WrongType(format!("argument {i} must be str")))
 }
 
-/// A recorded `macro_world` step (`[what, ...]`) over the world, as Python's backend
-/// answered it.
+/// A recorded `macro_world` step (`[what, ...]`) over the world, answered as the recorded
+/// golden file has it.
 pub(super) fn golden_world(w: &dyn MacroWorld, args: &[Value]) -> Result<Value, EditorError> {
     let what = arg_str(args, 0)?;
     Ok(match what {
@@ -126,7 +126,7 @@ pub(crate) fn golden(
             | "osc.add_recorder"
             | "osc.remove_recorder"
     );
-    // Python's backend answered these only for a Macro editor (its `register_tag`).
+    // The backend answers these only for a Macro editor (its tag's calls).
     let is_macro = backend.record(handle).is_some_and(|r| r.tag == "macro");
     if !known || !is_macro {
         return None;

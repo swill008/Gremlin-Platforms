@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device page's rules (05 S131, S142; moved from `gremlin/ui/logical_layout.py`,
+//! The Logical Device page's rules (05 S131, S142,
 //! `LogicalLayoutModel`): writer rows, the Assign Hardware list and its links, adding inputs,
 //! the writers' axis settings, the live tint and follow. The shared rows, filters, Undo and pane
 //! are [`ControlLayout`]; this page is a [`Page`] over a [`LogicalBackend`].
@@ -8,7 +8,7 @@
 //! No Qt. What stays with the backend (the Logical Device's own file, the profile's actions and
 //! their XML, the devices, the claims, the OSC rows and the keyboard table) comes through
 //! [`LogicalBackend`]; the rules here only decide what to ask, in which order, and what text
-//! and rows come out. Python's per-link primitives (`_add_link`, `_remove_link`, `_link_record`,
+//! and rows come out. The per-link primitives (`_add_link`, `_remove_link`, `_link_record`,
 //! `_detach_links`) are backend calls: they edit `Map to Logical Device` actions inside the
 //! profile's bindings, which the profile owner (stage G/J) holds.
 
@@ -36,7 +36,7 @@ pub enum SrcId {
 }
 
 impl SrcId {
-    /// Python's `str(item.input_id)`.
+    /// `str(item.input_id)`.
     fn text(&self) -> String {
         match self {
             Self::Num(n) => n.to_string(),
@@ -47,7 +47,7 @@ impl SrcId {
     }
 }
 
-/// A `Map to Logical Device` action that writes a logical input (Python's `(item, binding,
+/// A `Map to Logical Device` action that writes a logical input (the `(item, binding,
 /// action)` triple from `_links_for`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct LinkSource {
@@ -143,7 +143,7 @@ pub trait LogicalBackend: Page {
     fn detach_links(&mut self, kind: InputType, id: i64) -> Vec<Value>;
     /// `_device_name`.
     fn device_name(&self, guid: &str) -> String;
-    /// `keyboard.key_from_code(scan, extended).name`; `None` where Python raises.
+    /// `keyboard.key_from_code(scan, extended).name`; `None` where it raises.
     fn key_name(&self, scan: i64, extended: bool) -> Option<String>;
     /// `_action_by_id(id) is not None` for a non-empty id with a profile.
     fn action_exists(&self, id: &str) -> bool;
@@ -171,7 +171,7 @@ pub struct InputEvent {
     pub same_device: bool,
     pub event_type: InputType,
     pub identifier: i64,
-    /// `float(event.value or 0.0)` for an axis; `None` where Python's `float()` raises.
+    /// `float(event.value or 0.0)` for an axis; `None` where `float()` raises.
     pub axis_value: Option<f64>,
     pub is_pressed: bool,
     /// A hat's value is `None` or `(0, 0)`.
@@ -189,7 +189,7 @@ fn live_kind(kind: InputType) -> Option<&'static str> {
 }
 
 /// `_live_value`: an axis -1..1, a button or a hat away from centre 1.0, else 0.0.
-// Python's `max(-1.0, min(1.0, v))` turns NaN into 1.0; `f64::clamp` would keep NaN.
+// `max(-1.0, min(1.0, v))` turns NaN into 1.0; `f64::clamp` would keep NaN.
 #[allow(clippy::manual_clamp)]
 pub fn live_value(event: &InputEvent) -> f64 {
     match event.event_type {
@@ -221,8 +221,8 @@ struct LiveState {
 }
 
 /// The live tint, the stamp and the axis timer's flag, outside the engine: an input event is
-/// handled at once even while a step of the engine runs (Python's `_on_input` ran at once too,
-/// and saw the half-written page). Its signals go into the page's queue in place, so they
+/// handled at once even while a step of the engine runs (`_on_input` runs at once too,
+/// and sees the half-written page). Its signals go into the page's queue in place, so they
 /// reach Qt in order with the step's own.
 #[derive(Clone)]
 pub struct InputHandle {
@@ -570,7 +570,7 @@ pub fn parse_control(key: &str, on_invalid: impl FnOnce()) -> Option<Control> {
     })
 }
 
-/// Python's `uuid.UUID(text)` text, `None` where it is not a valid id.
+/// The text of `uuid.UUID(text)`, `None` where it is not a valid id.
 pub fn uuid_text(text: &str) -> Option<String> {
     let t = text.replace("urn:", "").replace("uuid:", "");
     let t = t.trim_matches(|c| c == '{' || c == '}').replace('-', "");

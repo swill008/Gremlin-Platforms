@@ -12,7 +12,7 @@
 //!
 //! Ports: [`LogFeed`] (`gremlin/log_feed.py`: the caught lines of the Live session and its
 //! start and stop; the owner is `core::log_feed::LiveFeed`), [`InputMonitorFeed`]
-//! (`gremlin/input_monitor.py`; the owner is `core::input_monitor::InputMonitor`),
+//! (the owner is `core::input_monitor::InputMonitor`),
 //! [`LogHandlers`] (the open log files by logger name; [`OpenLogFiles`] over `LogFile`s) and
 //! the running-profile check. The app passes them in.
 //!

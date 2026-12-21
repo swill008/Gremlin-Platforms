@@ -159,7 +159,7 @@ fn raised(name: &str, why: &str) {
     log::error!("Binding page: {name} raised: {why}");
 }
 
-/// The text a file error carries (Python's `str(exc)`).
+/// The text a file error carries.
 fn why(error: &OscError) -> String {
     match error {
         OscError::Overflow(text) | OscError::Hook(text) => text.clone(),

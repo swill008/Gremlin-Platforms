@@ -107,7 +107,7 @@ impl CalibrationBackend for NoBackend {
 
 static BACKEND: Mutex<Option<Arc<dyn CalibrationBackend>>> = Mutex::new(None);
 
-/// Installs the module files' side (Python at start-up); replaces an earlier one.
+/// Installs the module files' side; replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn CalibrationBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }

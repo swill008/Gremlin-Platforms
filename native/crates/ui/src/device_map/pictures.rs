@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The picture-reference rules of the module store that the Device Mapping Editor's slots use
-//! (`gremlin/modules/store.py`: `safe_picture_name`, `picture_ref`, `normal_ref`,
-//! `picture_path`, `find_picture`, `_layer_refs`) and Python's `pathlib` name rules they sit on.
+//! (`safe_picture_name`, `picture_ref`, `normal_ref`,
+//! `picture_path`, `find_picture`, `_layer_refs`) and the `pathlib` name rules they sit on.
 //! They belong with the module store once that moves to `core`; they are here so the editor's
 //! rules can be tested on their own.
 

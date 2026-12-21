@@ -20,7 +20,7 @@
 //!
 //! `signal.inputItemChanged.emit(index)` is sent in its place in the page's stream (the page
 //! signal `_emitInputItemChanged`, the index read from a queue the backend filled); this model's
-//! own listener ignores it while it emits (Python's `_announcing`).
+//! own listener ignores it while it emits.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // the hand-written FFI calls are the C++ helpers (no pointers cross into Rust).

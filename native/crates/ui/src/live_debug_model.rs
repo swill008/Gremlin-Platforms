@@ -398,7 +398,7 @@ impl qobject::DebugLog {
         out
     }
 
-    // A property read while a step runs (Python code the step called reached QML) reads as
+    // A property read while a step runs reads as
     // the default instead of panicking across the FFI boundary.
     fn read<T: Default>(&self, f: impl FnOnce(&rules::DebugLog) -> T) -> T {
         let Ok(st) = self.st.try_borrow() else {

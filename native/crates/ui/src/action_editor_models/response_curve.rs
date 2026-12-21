@@ -14,8 +14,8 @@ mod bridge;
 pub use self::bridge::qobject;
 
 /// One Response Curve editor's state, shared by its model, `Deadzone` and dot objects (all
-/// on the Qt thread). The rules are borrowed only while a rule runs: never across a Python
-/// call or a signal.
+/// on the Qt thread). The rules are borrowed only while a rule runs: never across a
+/// backend call or a signal.
 struct RcShared {
     rules: RefCell<ResponseCurveEditor>,
     model: usize,
@@ -100,7 +100,7 @@ fn rc_sync(handle: Handle, shared: &RcShared) {
 /// Runs one rule on the editor: reads the data in first, writes what the rule changed back
 /// (a new curve object as an assignment, which counts the edit), and hands back the outcome
 /// to replay. None without a backend or when the editor is busy (a call during its own
-/// rule, which Python could not make either).
+/// rule).
 fn rc_run<T>(
     handle: Handle,
     model: usize,
@@ -164,7 +164,7 @@ fn rc_read<T>(
     f(&rules)
 }
 
-/// A read that Python could raise from: logged (RUST-H8-SLOT-RAISE), then `default`.
+/// A read that can raise: logged (RUST-H8-SLOT-RAISE), then `default`.
 fn rc_try<T>(
     handle: Handle,
     model: usize,
@@ -259,7 +259,7 @@ impl qobject::ResponseCurveModel {
 
     fn live_value_get(&self) -> f64 {
         let (h, a) = self.at();
-        // `_connect_feed` on every read, as Python did (it connects once).
+        // `_connect_feed` on every read (it connects once).
         rc_call("liveValue", |b| b.curve_editor_connect_feed(h));
         rc_read(h, a, f64::NAN, ResponseCurveEditor::live_value)
     }
@@ -507,8 +507,8 @@ impl qobject::ResponseCurveModel {
     }
 }
 
-/// `_on_event` for an axis event of the editor's input (Python checked the event and read
-/// its value): the value waits for the 33 ms timer, which starts when it is not running.
+/// `_on_event` for an axis event of the editor's input (the event is checked, its value read):
+/// the value waits for the 33 ms timer, which starts when it is not running.
 pub fn rc_live_event(handle: Handle, value: f64) {
     let Some(shared) = RC.with(|map| map.borrow().get(&handle).cloned()) else {
         return;

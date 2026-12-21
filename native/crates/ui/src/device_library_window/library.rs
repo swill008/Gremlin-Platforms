@@ -375,7 +375,7 @@ impl Library {
         )
     }
 
-    /// `statusText`: "5 devices · 6 configurations     Autosaved: the newest 10 per stick     Library: 48 MB".
+    /// `statusText`: "5 devices · 6 configurations Autosaved: the newest 10 per stick Library: 48 MB".
     pub fn status_text(&self) -> String {
         let devices = self.devices.len();
         let setups: i64 = self

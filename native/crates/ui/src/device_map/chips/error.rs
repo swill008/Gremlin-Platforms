@@ -4,7 +4,7 @@
 //! target that is not one of the kinds the chips know. Nothing shows it on screen; the caller
 //! drops the chip's rows.
 //!
-//! Replaced the text-less Python-style `PyError` on 2026-12-21 (user, question 13 a).
+//! Replaced the text-less `PyError` on 2026-12-21 (user, question 13 a).
 
 use std::fmt;
 

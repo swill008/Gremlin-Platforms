@@ -5,9 +5,9 @@
 //! what the panel shows and does, over two owners:
 //!
 //! - the settings owner ([`ConfigOwner`]): the five `voice/general/*` settings, written
-//!   through it so History records them with the Options names (01 S34);
+//! through it so History records them with the Options names (01 S34);
 //! - the program, through the one trait [`VoicePanel`] (engines, voices, downloads, Test
-//!   voice, the last fallback), which `app/src/options_host.rs` implements.
+//! voice, the last fallback), which `app/src/options_host.rs` implements.
 //!
 //! Qt-free. [`crate::voice_settings_model`] (`VoiceSettingsModel` in QML) reads [`View`] and
 //! calls the actions. Download and Test voice events arrive on other threads; they only

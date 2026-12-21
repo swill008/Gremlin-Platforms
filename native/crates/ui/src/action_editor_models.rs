@@ -184,7 +184,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut UnknownActionModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut UnknownActionModel>);
 
@@ -253,7 +253,7 @@ pub use response_curve::{rc_kept_curves, rc_live_event, rc_restore_kept};
 // ---- Unknown action (hand-written) ----------------------------------------------------------
 
 /// Rust state behind `UnknownActionModel`: the editor of an action of a type this program
-/// doesn't have, a note and nothing to edit (`gremlin/ui/unknown_action_model.py`).
+/// doesn't have, a note and nothing to edit.
 #[derive(Default)]
 pub struct UnknownActionModelRust {
     handle: Handle,

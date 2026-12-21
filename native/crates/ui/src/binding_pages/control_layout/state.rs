@@ -11,7 +11,7 @@ use super::filter::Filter;
 use super::rows::{InputKey, InputScan, Item, Leaf, Row, ROLES, USER_ROLE};
 use super::traits::Page;
 
-/// Python's `_pane_*` fields.
+/// The pane's `_pane_*` fields.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Pane {
     /// A draft is open (`_pane_draft is not None`).
@@ -198,7 +198,7 @@ impl<P: Page> ControlLayout<P> {
         self.redo.clear();
         self.just_undid = false;
     }
-    /// The Undo and Redo steps as the Python tests read `_undo` and `_redo`:
+    /// The Undo and Redo steps as the tests read `_undo` and `_redo`:
     /// `{label, links}` (the links' count), oldest first.
     pub fn step_summaries(&self) -> (Vec<Value>, Vec<Value>) {
         let one = |s: &Step| json!({"label": s.label, "links": s.links.len()});

@@ -398,7 +398,7 @@ impl LiveLog {
                     // `read_text` reads in text mode: "\r\n" and "\r" end lines as "\n".
                     Ok(text) => text.replace("\r\n", "\n").replace('\r', "\n"),
                     Err(err) => {
-                        // The file's bytes are not valid text (Python let the decode error out).
+                        // The file's bytes are not valid text.
                         let at = err.utf8_error().valid_up_to();
                         let error = LiveLogError::BadValue(format!(
                             "the log file is not valid text (byte {at} can't be read)"

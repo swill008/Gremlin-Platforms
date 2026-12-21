@@ -136,7 +136,7 @@ impl Step {
         }
     }
 
-    /// The fields as text (the golden files' text: Python's `repr`, members as
+    /// The fields as text (the golden files' text: `repr`, members as
     /// `Class.Member`).
     pub fn fields(&self) -> BTreeMap<String, String> {
         let id = |v: Option<i64>| v.map_or("None".to_owned(), |n| n.to_string());

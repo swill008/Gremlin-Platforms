@@ -3,7 +3,7 @@
 //! Tools > Screen Saver Mode window (12 S1-S43), Rust backend (J2-W5):
 //! [`RustScreenSaverBackend`] is [`ScreenSaverBackend`] over the settings owner, the Screen
 //! Saver Mode core (`core::screen_saver::ScreenSaverMode`), the device disabler and its
-//! helper, the tracer and the device scans. Python: `rust_install._ScreenSaverBackend`, which
+//! helper, the tracer and the device scans., which
 //! called `gremlin.ui.screen_saver_mode_model` (the settings, the saved Devices and Wake PC
 //! lists, applying the settings to the manager, the helper's start state, the state
 //! snapshot), `gremlin.screen_saver_mode`, `hid_report_scan` and `power_requests`.
@@ -506,7 +506,7 @@ impl Inner {
 
     fn ensure_helper(self: &Arc<Self>) {
         // "Starting" is taken first, in the same step as the check, so two threads asking at
-        // once start the helper once (Python asked from the main thread only).
+        // once start the helper once.
         {
             let mut state = lock(&self.helper);
             if state.0 || state.1 {

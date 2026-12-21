@@ -2,7 +2,7 @@
 
 //! The Xbox page, Rust backend (J2-W6; 06): [`XboxBackend`] (the Output View's profile reads,
 //! the pads' live values, the ViGEmBus line, the two places the page opens) over the open
-//! profile and the output module's pads. Python: `rust_install._XboxBackend`
+//! profile and the output module's pads.
 //! (`_xbox_input_text`, `xbox_maps_for_item`, `output.xbox_*`, `vigem.xbox.XboxProxy.snapshot`).
 //!
 //! What this file holds is the rule: which inputs have a Map to Xbox and how they are named

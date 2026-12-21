@@ -175,7 +175,7 @@ pub fn backend() -> Option<Arc<dyn HidHideBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-// ---- helpers (Python's module functions) ----------------------------------------------------
+// ---- helpers ----------------------------------------------------
 
 fn row_get<'a>(row: &'a Row, key: &str) -> Option<&'a Value> {
     row.iter().find(|(k, _)| k == key).map(|(_, v)| v)

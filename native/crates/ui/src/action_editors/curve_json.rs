@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! A Response Curve's state as JSON, as `rc_state` and `rc_write` of the editors' backend
-//! carry it (`action_plugins/response_curve/model.py` `_curve_state`, `_fill`): numbers keep
+//! carry it: numbers keep
 //! being ints or floats, a NaN coordinate crosses as `null` and an infinite one as `"inf"` / `"-inf"`. Qt-free; the editor model
 //! (`action_editor_models.rs`) and the backend's detached record share it.
 
@@ -12,7 +12,7 @@ use super::Num;
 
 pub fn rc_num(v: &Value) -> Num {
     // An infinite coordinate crosses as the text "inf" / "-inf" (a JSON number cannot hold
-    // it; the Sensitivity window's Advanced curves may carry one, as Python's did).
+    // it; the Sensitivity window's Advanced curves may carry one).
     match v.as_str() {
         Some("inf") => return Num::f(f64::INFINITY),
         Some("-inf") => return Num::f(f64::NEG_INFINITY),
@@ -58,7 +58,7 @@ pub fn rc_curve_of(v: &Value) -> Option<Curve> {
                 .collect()
         })
         .unwrap_or_default();
-    // A Bezier curve's lookup as the Python object holds it (a failed fit left the old one).
+    // A Bezier curve's lookup as the curve object holds it (a failed fit left the old one).
     let lookup: Option<Vec<Vec<(f64, f64)>>> =
         v.get("lookup").and_then(Value::as_array).map(|segs| {
             segs.iter()
@@ -93,8 +93,8 @@ pub fn rc_point_json(p: &P) -> Value {
     json!([rc_num_json(p.x), rc_num_json(p.y)])
 }
 
-/// A curve as `rc_write` takes it; `fits`: Python's lookup can be built from the points
-/// (when not, the data keeps its old lookup, as after Python's failed `fit`).
+/// A curve as `rc_write` takes it; `fits`: the lookup can be built from the points
+/// (when not, the data keeps its old lookup, as after a failed `fit`).
 pub fn rc_curve_json(curve: &Curve) -> Value {
     let mut out = Map::new();
     out.insert("kind".into(), json!(curve.kind.name()));

@@ -80,7 +80,7 @@ pub struct OscInput {
 }
 
 impl OscInput {
-    /// An input from the dict the Python backend builds (its `OscRow` fields).
+    /// An input from the dict the backend builds (its `OscRow` fields).
     pub fn from_json(d: &Value) -> Option<Self> {
         let f = |k: &str| d.get(k).and_then(Value::as_f64);
         let t = |k: &str| d.get(k).and_then(Value::as_str).map(str::to_owned);
@@ -133,7 +133,7 @@ pub enum OscEvent {
     FollowInput(String),
 }
 
-/// A notice of the program that came in while a call into the program ran (Python ran its handler
+/// A notice of the program that came in while a call into the program ran (its handler runs
 /// inside that call, nested in the page's step).
 #[derive(Debug, Clone, PartialEq)]
 pub enum OscNotice {
@@ -149,10 +149,10 @@ pub enum OscNotice {
     Live(String),
 }
 
-/// What the OSC page needs from the program (each call one Python owner's function).
+/// What the OSC page needs from the program (each call is one owner's function).
 pub trait OscBackend: ProfileAccess {
     /// The notices that came in during the last call into the program, oldest first (the page
-    /// runs their handlers right after the call, nested in its step, as Python did).
+    /// runs their handlers right after the call, nested in its step).
     fn take_notices(&self) -> Vec<OscNotice> {
         Vec::new()
     }

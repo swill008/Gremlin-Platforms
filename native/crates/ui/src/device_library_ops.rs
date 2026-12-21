@@ -8,21 +8,21 @@
 //!
 //! Threads (section 6, program thread rules), as in Python:
 //! - [`Ops`] lives on the Qt thread, in a `RefCell` the host hands out. Its methods call the
-//!   [`Backend`] for quick reads and writes (the list, a rename) and say what the host is to
-//!   do next as [`Effect`]s: signals, a change to run, a timer. The host performs them after
-//!   the borrow ends, so a QML handler that calls back finds the state free.
+//! [`Backend`] for quick reads and writes (the list, a rename) and say what the host is to
+//! do next as [`Effect`]s: signals, a change to run, a timer. The host performs them after
+//! the borrow ends, so a QML handler that calls back finds the state free.
 //! - A change that reaches what the main thread owns (`main=True`) is a [`Job`] the host runs
-//!   at the next turn of the Qt event loop ([`run_main`]) inside `library_profiles.responsive()`,
-//!   whose file work keeps the event loop going: nothing is borrowed while it runs, so whatever
-//!   the event loop delivers meanwhile (a timer, a slot) finds the state free too. Its end
-//!   ([`finish`]) runs at once, still inside responsive(), as Python's direct `_done` did.
+//! at the next turn of the Qt event loop ([`run_main`]) inside `library_profiles.responsive()`,
+//! whose file work keeps the event loop going: nothing is borrowed while it runs, so whatever
+//! the event loop delivers meanwhile (a timer, a slot) finds the state free too. Its end
+//! ([`finish`]) runs at once, still inside responsive(), as Python's direct `_done` did.
 //! - Work that reads nothing the main thread owns (the saved profiles' scan, the size measure)
-//!   runs on a program thread (`gremlin_core::threads`); its value is queued back to the Qt
-//!   thread. The backend takes the GIL only around each Python call; no Rust lock is held
-//!   while Python runs ([`Steps`] lets go of its lock before a step runs).
+//! runs on a program thread (`gremlin_core::threads`); its value is queued back to the Qt
+//! thread. The backend takes the GIL only around each Python call; no Rust lock is held
+//! while Python runs ([`Steps`] lets go of its lock before a step runs).
 //! - Plans wait [`PLAN_SETTLE_MS`] for the ticks to settle (one timer per plan op, restarted by
-//!   each ask; a generation number drops a stale tick), run on the Qt thread inside
-//!   responsive(), and never while a change runs: [`finish`] runs the ones that waited.
+//! each ask; a generation number drops a stale tick), run on the Qt thread inside
+//! responsive(), and never while a change runs: [`finish`] runs the ones that waited.
 
 pub use crate::device_library_window::{GROUP_LIMIT_MS, PLAN_SETTLE_MS};
 

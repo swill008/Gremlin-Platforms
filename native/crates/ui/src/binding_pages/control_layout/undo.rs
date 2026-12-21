@@ -33,7 +33,7 @@ impl<P: Page> ControlLayout<P> {
     }
 
     /// [`Self::apply`] with the whole engine in `edit`: a notice the page's own write caused
-    /// (Python ran its handler inside the write) can be handled at that point, nested in the
+    /// can be handled at that point, nested in the
     /// step (the OSC page's `update_settings`).
     pub fn apply_engine(
         &mut self,

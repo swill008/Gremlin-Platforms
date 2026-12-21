@@ -4,7 +4,7 @@
 //! (J2-W9B; 07, 08): [`RustMapStore`] is [`MapStore`] and [`RustPhotoStore`] is [`PhotoStore`]
 //! over the module files' owner ([`ModulePicturesOwner`], `core::module_pictures`, which
 //! `StoreHost` implements) and the store's environment ([`StoreEnv`]: the trace, the log, the
-//! refused-save dialog, the module-files notice). Python: `rust_install._ProfileHardwareBackend`
+//! refused-save dialog, the module-files notice).
 //! and `rust_install._PhotoBackend` over `gremlin.modules.store`.
 //!
 //! One writer per file stays: every picture and module-file write goes through the owner (one

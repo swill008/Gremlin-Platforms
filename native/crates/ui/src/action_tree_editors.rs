@@ -146,7 +146,7 @@ pub fn remake(model: usize) {
 }
 
 /// `EditorWorld::binding_redrawn`: every binding model of that binding makes its editors
-/// again and sends `rootActionChanged` (Python `_create_action_models` and the signal).
+/// again and sends `rootActionChanged`.
 pub fn redrawn(at: &BindingAt) {
     let models: Vec<usize> = entries()
         .iter()

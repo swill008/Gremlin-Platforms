@@ -8,12 +8,12 @@
 //!
 //! What the Python modules also did and where it went:
 //! - registering the settings (`register`, `ensure_registered`) is J1-F's option registry;
-//!   the backend reads and writes registered settings, and a write to a missing one is
-//!   logged as a refusal (`OptionsError::Refused`), as `Configuration.set` raised;
+//! the backend reads and writes registered settings, and a write to a missing one is
+//! logged as a refusal (`OptionsError::Refused`), as `Configuration.set` raised;
 //! - applying a log level to the loggers is the [`LogLevelApplier`] port (J1-F: `log_feed`
-//!   and the system log);
+//! and the system log);
 //! - History's Restore of the scale and the level calls [`RustOptionBackend::put_back_ui_scale`]
-//!   and [`RustOptionBackend::put_back_log_level`] (`register_apply_now` in Python).
+//! and [`RustOptionBackend::put_back_log_level`] (`register_apply_now` in Python).
 
 pub mod error;
 

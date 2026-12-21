@@ -457,7 +457,7 @@ impl qobject::HidHideModel {
         }
     }
 
-    /// Queues the next path check after 5 s (the Python `QTimer`'s interval).
+    /// Queues the next path check after 5 s.
     fn schedule_tick(self: Pin<&mut Self>, generation: u64) {
         let handle = self.qt_thread();
         SystemClock.call_after(

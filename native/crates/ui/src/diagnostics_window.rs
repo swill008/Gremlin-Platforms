@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Save Diagnostics (01 S132) and red debug mode (moved from `gremlin/ui/diagnostics.py` and
+//! Save Diagnostics (01 S132) and red debug mode ( and
 //! `gremlin/ui/debug_mode.py`).
 //!
 //! No Qt. [`Diagnostics`] is the Save Diagnostics rules: one zip at a time (`saveAsync`
@@ -19,7 +19,7 @@ use crate::trace_window::path_name;
 use gremlin_core::pytext;
 use std::sync::Arc;
 
-/// A collected zip plan (Python's `diagnostics.Plan`), kept until the worker writes it.
+/// A collected zip plan, kept until the worker writes it.
 pub type Plan = Box<dyn std::any::Any + Send>;
 
 /// What Save Diagnostics needs from the program (`gremlin.diagnostics`). Moved here from
@@ -65,7 +65,7 @@ pub trait DiagnosticsEnv: Send + Sync {
     /// `to_local_path(url)` as text (an empty path is ".").
     fn to_local_path(&self, url: &str) -> String;
     /// `diagnostics.collect` for the ticked parts (ids as `DiagPart.id`) on the calling thread; false when it raised
-    /// (the backend logs "Diagnostics: collect failed" with the traceback, as Python did).
+    /// (the backend logs "Diagnostics: collect failed" with the traceback).
     fn collect(&self, ticked: &[String]) -> bool;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;

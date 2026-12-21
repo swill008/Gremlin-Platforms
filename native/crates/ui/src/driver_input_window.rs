@@ -6,7 +6,7 @@
 //! lit row with their Undo / Redo; which press ticks which row; and the claim a Save writes
 //! into the module file's document. Moved from `module_model.py`, names kept.
 //!
-//! No Qt. What stays behind the backend (Python until the model is ported): the module file
+//! No Qt. What stays behind the backend: the module file
 //! reads and the store writes (`_load_module_doc`, `store.update_path` / `commit_edit`,
 //! `ensure_device_dir`), `hardware.device_info`, the plugged-in check, the keyboard tables
 //! (`gremlin.keyboard`), OSC's input rows, the device list (`_same_device`: a re-plugged

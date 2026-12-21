@@ -39,7 +39,7 @@ pub trait EditHost: Send + Sync {
     fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>, &dyn EditEnv));
 }
 
-/// The row an edit finds its binding by (Python's `row_ref`).
+/// The row an edit finds its binding by.
 pub fn row_ref(row: &SearchRow) -> RowRef {
     RowRef {
         device_guid: row.device_guid.clone(),

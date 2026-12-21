@@ -34,7 +34,7 @@ pub mod qobject {
         #[qproperty(QString, axis_mode, cxx_name = "axisMode", READ = axis_mode_get, WRITE = axis_mode_set, NOTIFY = axis_mode_changed)]
         #[qproperty(f64, axis_scaling, cxx_name = "axisScaling", READ = axis_scaling_get, WRITE = axis_scaling_set, NOTIFY = axis_scaling_changed)]
         #[qproperty(bool, button_inverted, cxx_name = "buttonInverted", READ = button_inverted_get, WRITE = button_inverted_set, NOTIFY = button_inverted_changed)]
-        // 05 S185, S186 (hand-written: the frozen Python model has neither).
+        // 05 S185, S186 (hand-written: the frozen model has neither).
         #[qproperty(QString, vjoy_hat_direction, cxx_name = "vjoyHatDirection", READ = vjoy_hat_direction_get, WRITE = vjoy_hat_direction_set, NOTIFY = vjoy_hat_direction_changed)]
         #[qproperty(QString, axis_button_end, cxx_name = "axisButtonEnd", READ = axis_button_end_get, WRITE = axis_button_end_set, NOTIFY = axis_button_end_changed)]
         // BEGIN BASE MapToVjoyModel
@@ -113,7 +113,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MapToVjoyModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MapToVjoyModel>);
 
@@ -163,7 +163,7 @@ pub mod qobject {
         fn button_inverted_get(self: &MapToVjoyModel) -> bool;
         fn button_inverted_set(self: Pin<&mut MapToVjoyModel>, value: bool);
 
-        // 05 S185, S186 (hand-written: the frozen Python model has neither).
+        // 05 S185, S186 (hand-written: the frozen model has neither).
         #[qsignal]
         #[cxx_name = "vjoyHatDirectionChanged"]
         fn vjoy_hat_direction_changed(self: Pin<&mut MapToVjoyModel>);
@@ -272,7 +272,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut AxisSensitivityModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut AxisSensitivityModel>);
 
@@ -388,7 +388,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MapToMouseModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MapToMouseModel>);
 
@@ -516,7 +516,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MapToLogicalDeviceModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MapToLogicalDeviceModel>);
 
@@ -645,7 +645,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MapToXboxModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MapToXboxModel>);
 

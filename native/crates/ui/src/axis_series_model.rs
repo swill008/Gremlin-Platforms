@@ -59,7 +59,7 @@ pub mod qobject {
         #[qinvokable]
         fn refresh_series(self: Pin<&mut DeviceAxisSeries>);
 
-        /// A hardware axis event (the Python `joystick_event` signal).
+        /// A hardware axis event.
         #[qinvokable]
         fn on_joystick_event(
             self: Pin<&mut DeviceAxisSeries>,

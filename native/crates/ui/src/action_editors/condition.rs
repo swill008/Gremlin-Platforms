@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Condition editor (`action_plugins/condition/model.py` with the tests and comparators
-//! it edits, `condition.py` / `comparator.py`, and the hat toggles of
-//! `gremlin/ui/profile.py:HatDirectionModel`): the list of tests, each test's type model
+//! The Condition editor (with the tests and comparators it edits and the hat toggles of
+//! `HatDirectionModel`): the list of tests, each test's type model
 //! (vJoy, Keyboard, Joystick, Current Input, Logical Device) and each comparator's model
 //! (range, pressed, direction).
 //!
@@ -28,16 +27,16 @@
 //!
 //! Part b (the Qt model) must:
 //! - pass the same [`Env`] to every call, built on the real owners (the stick list and its
-//!   `GremlinError` log, device mappings, aliases, OSC rows, Logical Device, vJoy module
-//!   names and first claimed output, the key table);
+//! `GremlinError` log, device mappings, aliases, OSC rows, Logical Device, vJoy module
+//! names and first claimed output, the key table);
 //! - read `states` through [`ConditionEditor::states`] (the stick lookup and its error log
-//!   happen there) and emit `statesChanged(names)` with the names read at the same time;
+//! happen there) and emit `statesChanged(names)` with the names read at the same time;
 //! - make a condition's editor and its comparator's editor before the first edit of it, and
-//!   connect `deviceNamesChanged` to [`ConditionEditor::follow_names`] of each Joystick
-//!   condition in list order (Python's editor of a removed Joystick condition keeps
-//!   following names and logging; Rust does not: a removed condition has no editor);
-//! - turn [`SlotError`] into the Python exception (the `GremlinError` log line is already
-//!   an [`Effect::Log`]).
+//! connect `deviceNamesChanged` to [`ConditionEditor::follow_names`] of each Joystick
+//! condition in list order (the old program's editor of a removed Joystick condition keeps
+//! following names and logging; Rust does not: a removed condition has no editor);
+//! - turn [`SlotError`] into the slot's raise (the `GremlinError` log line is already
+//! an [`Effect::Log`]).
 
 use serde_json::{json, Value};
 
@@ -121,7 +120,7 @@ impl It {
     }
 }
 
-/// The comparators (`comparator.py`).
+/// The comparators.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Comparator {
     Range {
@@ -138,7 +137,7 @@ pub enum Comparator {
 
 impl Comparator {
     /// `comparator_map[input_type]()`: the comparator a new test of this input type gets;
-    /// `None` is Python's `KeyError`.
+    /// `None` when the input type has no comparator.
     fn for_input(it: It) -> Option<Comparator> {
         match it {
             It::Axis => Some(Comparator::Range {
@@ -349,7 +348,7 @@ pub trait Env {
     fn osc_rows(&self) -> Vec<OscRow>;
 }
 
-/// Python's `int(text, base)` for a string (base 10 or 16; core `pyfloat` reads it). The
+/// `int(text, base)` for a string (base 10 or 16; core `pyfloat` reads it). The
 /// error says what was not a number. Results are limited to 128 bits.
 pub fn py_int_base(text: &str, base: u32) -> Result<i128, String> {
     pyfloat::python_int_radix(text, base)
@@ -617,7 +616,7 @@ impl ConditionEditor {
         self.changed(i, "states", env)
     }
 
-    /// The names of the condition's states (`states`), logging as Python does.
+    /// The names of the condition's states (`states`), logging.
     fn names_of(&mut self, i: usize, env: &dyn Env) -> Result<Vec<String>, SlotError> {
         let mut names = Vec::new();
         for n in 0..self.conds[i].states.len() {
@@ -760,7 +759,7 @@ impl ConditionEditor {
         c.comparator.is_some() && (c.kind == Kind::CurrentInput || !c.states.is_empty())
     }
 
-    /// `states`: the names, or the error Python raised reading them (the effects are the
+    /// `states`: the names, or the error raised reading them (the effects are the
     /// log lines made on the way).
     pub fn states(&mut self, i: usize, env: &dyn Env) -> Outcome<Vec<String>> {
         self.run(|s| s.names_of(i, env))

@@ -152,7 +152,7 @@ use serde_json::Value as Json;
 use crate::device_map::options::{self as opts, OptionError, Settings};
 use crate::qjson::{self, VariantMap};
 
-/// What the options read and write (Python's `Configuration`), the settings' own titles,
+/// What the options read and write, the settings' own titles,
 /// and Python's `signal.configChanged.emit()`.
 pub trait OptionsHost: Send + Sync {
     fn settings(&self) -> &dyn Settings;
@@ -310,7 +310,7 @@ fn deliver(kind: i32) {
     });
 }
 
-/// Python's `signal.configChanged`: every live model runs `_on_config`.
+/// Every live model runs `_on_config`.
 pub fn config_changed() {
     deliver(0);
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Mapping Editor's options (`gremlin/ui/device_map_options.py`): the option table,
+//! The Device Mapping Editor's options: the option table,
 //! the favourites, the side panels, the saved styles and the slot rules of `DeviceMapOptions`,
 //! over the settings ([`Settings`]): the program's `Configuration` through the model's backend in
 //! the app, a core [`Config`] in the tests. A slot raises where a setting is missing or the wrong
@@ -56,7 +56,7 @@ pub const LAST_DEVICE: (&str, &str, &str) = ("global", "internal", "device-map-l
 
 type Res<T> = Result<T, OptionError>;
 
-/// The settings the options are kept in: the calls of Python's `Configuration` these rules
+/// The settings the options are kept in: the calls of `Configuration` these rules
 /// make. Errors carry the settings' own text.
 pub trait Settings {
     #[allow(clippy::too_many_arguments)]
@@ -183,7 +183,7 @@ fn text(s: &str) -> Value {
     Value::Text(s.to_owned())
 }
 
-/// `OPTIONS`, in Python's order.
+/// `OPTIONS`, in their order.
 pub fn options() -> Vec<OptionDef> {
     use PropertyType as T;
     vec![
@@ -406,7 +406,7 @@ fn register_last_device(cfg: &dyn Settings) -> Res<()> {
     ))
 }
 
-/// A setting's value as JSON (what Python code reading it sees).
+/// A setting's value as JSON (what code reading it sees).
 pub fn json_of(v: &Value) -> Json {
     match v {
         Value::Text(s) | Value::Path(s) => Json::String(s.clone()),
@@ -418,7 +418,7 @@ pub fn json_of(v: &Value) -> Json {
     }
 }
 
-/// A JSON value as a setting value of the registered type (Python passes the object on and
+/// A JSON value as a setting value of the registered type (the object is passed on and
 /// the settings check its type).
 fn value_for(kind: PropertyType, v: &Json) -> Value {
     match (kind, v) {
@@ -494,7 +494,7 @@ pub fn favourites_shown(cfg: &dyn Settings) -> i64 {
     let Ok(v) = value(cfg, "favourites-shown") else {
         return 5;
     };
-    // Python `int(x)`: whole numbers and whole-number text.
+    // Whole numbers and whole-number text.
     let n = match &v {
         Json::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f.trunc() as i64)),
         Json::Bool(b) => Some(i64::from(*b)),
@@ -847,7 +847,7 @@ pub fn set_slot(cfg: &dyn Settings, key: &str, new: &Json) -> Res<bool> {
         let Some(f) = pynum::float_of(&new) else {
             return Ok(false);
         };
-        // Python `max(0.0, min(1.0, f))`: NaN stays NaN.
+        // NaN stays NaN.
         let clamped = if f.is_nan() { f } else { f.clamp(0.0, 1.0) };
         new = serde_json::Number::from_f64(clamped).map_or(Json::Null, Json::Number);
     }

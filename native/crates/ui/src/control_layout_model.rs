@@ -207,7 +207,7 @@ pub mod qobject {
         #[qinvokable]
         fn key_at(self: Pin<&mut ControlLayoutModel>, row: i32) -> QString;
 
-        /// The engine's state as JSON text, for the test helper (`test/rust_layout.py`).
+        /// The engine's state as JSON text, for the test helper.
         #[qinvokable]
         fn layout_state(self: &ControlLayoutModel) -> QString;
         /// A notice from the program (`_rebuild`, `_on_external`, `_on_reloaded`,

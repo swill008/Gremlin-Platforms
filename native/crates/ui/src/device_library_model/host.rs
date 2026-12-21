@@ -34,7 +34,7 @@ impl<'a> QtHost<'a> {
         task: impl FnOnce(&mut QtHost<'_>) + Send + 'static,
     ) -> TimerHandle {
         let handle = self.model.qt_thread();
-        // The program clock (Python's `gremlin.clock`): tests swap in a virtual one.
+        // The program clock: tests swap in a virtual one.
         gremlin_core::clock::program().call_after(
             name,
             delay,

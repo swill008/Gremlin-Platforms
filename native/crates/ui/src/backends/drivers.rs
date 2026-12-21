@@ -12,7 +12,7 @@
 //! runner), starting the helper elevated, and restarting Windows.
 //!
 //! Every action that changes the machine goes through a port, and the real ones refuse under
-//! any test run, as Python's did (`RealCallBlocked`, `RealRunnerBlocked`): [`ElevatedLaunch`]
+//! any test run (`RealCallBlocked`, `RealRunnerBlocked`): [`ElevatedLaunch`]
 //! and [`ShutdownRestart`] answer a guard error, and the real command runner
 //! (`gremlin_helper::runner::RealCommands`) panics. No test here installs, resets, elevates
 //! or restarts anything.
@@ -83,7 +83,7 @@ impl Process for Started {
 }
 
 /// [`Launch`] over the program's elevated start (the disabler's `launch`); under any test
-/// run it answers a guard error and never starts a process (Python's `RealCallBlocked`).
+/// run it answers a guard error and never starts a process.
 pub struct ElevatedLaunch {
     start: StartFn,
 }

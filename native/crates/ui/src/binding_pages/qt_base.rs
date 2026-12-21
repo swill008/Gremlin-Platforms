@@ -15,17 +15,17 @@
 //! given to [`Driver::new`]) and sends the engine's stream into it, nothing else:
 //! - `Page::event` (or the page backend's `event`): `queue.event(event)`;
 //! - `Page::rows_changed` (Hardware/Keyboard: their backend's `rows_changed`):
-//!   `queue.rows(change)`. Never send rows as `Event::DataChanged`/`RowsInserted`/
-//!   `RowsRemoved`: the model can't bracket them (it logs and resets);
+//! `queue.rows(change)`. Never send rows as `Event::DataChanged`/`RowsInserted`/
+//! `RowsRemoved`: the model can't bracket them (it logs and resets);
 //! - the page's own signals (Logical `LogicalEvent`, Keyboard `KeyboardEvent`, Hardware
-//!   `HardwareEvent`): `queue.page_signal("<qtSignalName>")` for a signal with no
-//!   arguments; the base emits it on the subclass by name (`QMetaObject::invokeMethod`,
-//!   direct). A page signal with one text argument (`followInput(parentKey)`):
-//!   `queue.page_signal_text("<qtSignalName>", text)`; the base emits it by name
-//!   (`TEXT_SEPARATOR` splits the two). Other arguments: tell the lead first.
+//! `HardwareEvent`): `queue.page_signal("<qtSignalName>")` for a signal with no
+//! arguments; the base emits it on the subclass by name (`QMetaObject::invokeMethod`,
+//! direct). A page signal with one text argument (`followInput(parentKey)`):
+//! `queue.page_signal_text("<qtSignalName>", text)`; the base emits it by name
+//! (`TEXT_SEPARATOR` splits the two). Other arguments: tell the lead first.
 //! - The profile questions (`ProfileAccess`) come from [`crate::binding_pages`]'s profile
-//!   backend for the page's device; a page's own backend may wrap it and add its own calls
-//!   (Hardware: `item_note`; Logical: `links_for` ...), through the same object.
+//! backend for the page's device; a page's own backend may wrap it and add its own calls
+//! (Hardware: `item_note`; Logical: `links_for`...), through the same object.
 //!
 //! **The page's QObject.** `LogicalLayoutModel`, `KeyboardLayoutModel`, `HardwareLayoutModel`
 //! are cxx-qt objects with `#[base = ControlLayoutModel]` (`include!` the generated
@@ -39,26 +39,26 @@
 //! slots ([`BaseCall`]). In its `Initialize` a page model:
 //! 1. builds its page over a new [`EventQueue`] and `ControlLayout::new(page)`;
 //! 2. makes `Rc::new(Driver::new(engine, queue))`, keeps one clone for its own slots and
-//!    hands one to the base: `self.upcast_pin().install(driver.clone())`
-//!    (`Rc<dyn LayoutDriver>`);
+//! hands one to the base: `self.upcast_pin().install(driver.clone())`
+//! (`Rc<dyn LayoutDriver>`);
 //! 3. runs its first rebuild through the base: `base.call(BaseCall::Rebuild)`.
 //!
 //! Its own slots run as one step each: `driver.step("<qtSlotName>", Call::Slot, sink, |e|
-//! ...)` (or [`Driver::slot`] for a `Res` with the Python slot's default), where `sink` is
+//! ...)` (or [`Driver::slot`] for a `Res` with the slot's default), where `sink` is
 //! the base's sink (`ControlLayoutModel::sink(self.upcast_pin())`). The program's change
 //! notices (store changed elsewhere, profile reloaded, mode renamed ...) use `Call::Notice`:
-//! a notice that arrives while a step runs is skipped silently, as Python's `_writing` did;
+//! a notice that arrives while a step runs is skipped silently;
 //! any other call that arrives during a step is skipped and logged. Properties read through
 //! [`Driver::read`].
 //!
-//! **The pane.** The pane's `InputItemModel` stays Python: on the engine's
+//! **The pane.** The pane's `InputItemModel` is made by the profile backend: on the engine's
 //! `PaneModelCreated` the sink asks the profile backend (`make_pane_model(model address)`)
 //! for `InputItemModel(draft.item, 0, model)` and keeps its pointer; `paneModel` reads it;
-//! `PaneModelDeleted` hands the old one back (`drop_pane_model`, `deleteLater`). As in
-//! Python, `paneModel` already reads the new model (or none, for a closed pane) when
+//! `PaneModelDeleted` hands the old one back (`drop_pane_model`, `deleteLater`).
+//! `paneModel` already reads the new model (or none, for a closed pane) when
 //! `paneModelChanged` is sent.
 //!
-//! **E (test helper `test/rust_layout.py`).** The 62 Python tests read the old model's
+//! **E (test helper).** Tests read the old model's
 //! private fields; they get them from these reads, through the base model's
 //! `layoutState()` slot (JSON text): `_rows` (the engine's rows, [`Row::to_json`] per row),
 //! `_undo`/`_redo` (step labels and depth: [`ControlLayout::undo_depth`] plus labels),
@@ -140,7 +140,7 @@ pub enum BaseSignal {
 }
 
 /// What the Qt object does for the driver (the generated `QAbstractListModel` calls, its
-/// signals, the program's notification and `actionsChanged`, and the Python pane model).
+/// signals, the program's notification and `actionsChanged`, and the pane model).
 pub trait QtSink {
     fn begin_insert_rows(&mut self, first: usize, last: usize);
     fn end_insert_rows(&mut self);
@@ -166,7 +166,7 @@ pub trait QtSink {
     fn drop_pane_model(&mut self, model: usize);
 }
 
-/// The program's side of a page model (Python's, through the profile backend): the pane's
+/// The program's side of a page model: the pane's
 /// `InputItemModel`, the notification and `actionsChanged`.
 pub trait LayoutHost {
     /// `InputItemModel(draft.item, 0, model)` over the open draft, `model` the page model's
@@ -178,8 +178,8 @@ pub trait LayoutHost {
     fn notify(&self, title: &str, text: &str);
     /// `signal.actionsChanged.emit()`.
     fn actions_changed(&self);
-    /// A mode was renamed: the open pane's item follows the new name (Python's
-    /// `_on_mode_renamed` set `_pane_shadow.mode`); the engine's steps follow it themselves.
+    /// A mode was renamed: the open pane's item follows the new name (`_on_mode_renamed`
+    /// sets `_pane_shadow.mode`); the engine's steps follow it themselves.
     fn mode_renamed(&self, _old: &str, _new: &str) {}
 }
 
@@ -188,7 +188,7 @@ pub trait LayoutHost {
 pub enum Call {
     /// A QML slot or a page's own call: skipped and logged.
     Slot,
-    /// A change notice from the rest of the program: skipped silently (Python's `_writing`).
+    /// A change notice from the rest of the program: skipped silently.
     Notice,
 }
 
@@ -236,7 +236,7 @@ pub enum BaseCall {
 }
 
 impl BaseCall {
-    /// The Qt slot name (the log line's name), or the notice's Python name.
+    /// The Qt slot name (the log line's name), or the notice's name.
     pub fn name(&self) -> &'static str {
         match self {
             Self::Undo => "undo",
@@ -415,7 +415,7 @@ impl<P: Page> Driver<P> {
     }
 
     /// [`Self::step`] for a slot that may raise: the raise is logged in its place in the
-    /// stream and the slot returns `default`, as Python's model did.
+    /// stream and the slot returns `default`.
     pub fn slot<T>(
         &self,
         slot: &'static str,
@@ -539,7 +539,7 @@ impl<P: Page> Driver<P> {
                 self.created_since_changed.set(true);
             }
             Event::PaneModelChanged => {
-                // `_clear_pane`: Python set the model to None before the signal; the engine
+                // `_clear_pane`: the model is set to None before the signal; the engine
                 // says so with the delete that follows the signal.
                 if !self.created_since_changed.get() && self.queue.next_is(&Event::PaneModelDeleted)
                 {
@@ -761,7 +761,7 @@ impl<P: Page> LayoutDriver for Driver<P> {
     }
 }
 
-// ---- A page over an in-memory store (the Python smoke and the tests) --------------------------
+// ---- A page over an in-memory store --------------------------
 
 /// A page whose layout store is a plain list (groups, then items in order), its profile
 /// questions answered by `profile`, its engine stream sent into `queue`. The smoke test's page

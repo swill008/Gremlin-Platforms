@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Mapping Editor's file rules (`gremlin/ui/hardware_profile.py`: `HardwareProfile`
+//! The Device Mapping Editor's file rules (`HardwareProfile`
 //! and its module-level helpers): layouts of other devices, layout templates, recovery copies,
 //! the pictures an edit keeps, and the small decisions around the clipboard, print and export
 //! code that stays in the model layer.
 //!
-//! What the module store owns (`gremlin/modules/store.py`: the folders, the edit's temporary
+//! What the module store owns (the folders, the edit's temporary
 //! pictures) is reached through [`MapStore`]; what the app owns (the activity trace, the system
-//! log) through the same trait. The signals the Python object emitted are collected in
+//! log) through the same trait. The signals the object emits are collected in
 //! [`HardwareRules::signals`] in order; the model emits them after each call.
 
 use std::cell::RefCell;
@@ -192,7 +192,7 @@ fn file_name(p: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// `str(path.parent)`: "." for a bare name (Python's `Path("x").parent`).
+/// `str(path.parent)`: "." for a bare name.
 fn parent_text(p: &Path) -> String {
     match p.parent() {
         Some(d) if !d.as_os_str().is_empty() => d.display().to_string(),
@@ -306,7 +306,7 @@ pub fn rewrite_refs(value: &mut Value, moved: &BTreeMap<String, String>) {
     }
 }
 
-/// Python's `exc.strerror` of an OS error (the Windows text).
+/// The `strerror` text of an OS error (the Windows text).
 fn strerror(e: &std::io::Error) -> String {
     let text = os_error_text(e, "", OsStyle::WinError);
     text.split_once("] ")
@@ -372,7 +372,7 @@ pub fn local_image(source_url: &str, to_local: &dyn Fn(&str) -> PathBuf) -> Opti
 
 // --- the object ----------------------------------------------------------------------------
 
-/// The Python object's own fields the rules read and assign (`_device_name`, `_device_guid`,
+/// The object's own fields the rules read and assign (`_device_name`, `_device_guid`,
 /// `_owner` ("" the Button Map, "setup" Module Setup), `_template_error`, `_path`, `_text`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fields {
@@ -403,10 +403,10 @@ enum FieldsCell<'a> {
     Shared(&'a RefCell<Fields>),
 }
 
-/// `HardwareProfile`'s state and file rules. A field is read where Python read it and written
-/// where Python assigned it, each a short borrow of the cell, never held across a call out:
-/// a call back into the model (a signal's handler, a dialog Python shows) sees and changes
-/// the same fields, and the last assignment wins as in Python.
+/// `HardwareProfile`'s state and file rules. A field is read and written at the points the
+/// rules name, each a short borrow of the cell, never held across a call out:
+/// a call back into the model (a signal's handler, a dialog it shows) sees and changes
+/// the same fields, and the last assignment wins.
 pub struct HardwareRules<'a> {
     pub store: &'a dyn MapStore,
     fields: FieldsCell<'a>,
@@ -416,7 +416,7 @@ pub struct HardwareRules<'a> {
     pub install_root: PathBuf,
     /// The signals the calls emitted, in order (`pathChanged`, `documentChanged`).
     pub signals: Vec<&'static str>,
-    /// Told each signal at the point Python sent it (the model sends it there).
+    /// Told each signal at the point it is sent (the model sends it there).
     pub on_signal: Option<&'a mut SignalHook<'a>>,
 }
 
@@ -511,7 +511,7 @@ impl<'a> HardwareRules<'a> {
         added.is_dir().then_some(added)
     }
 
-    /// A signal Python sent here (`self.<signal>.emit()`).
+    /// A signal sent here (`self.<signal>.emit()`).
     pub(crate) fn signal(&mut self, name: &'static str) {
         self.signals.push(name);
         if let Some(on_signal) = self.on_signal.as_mut() {
