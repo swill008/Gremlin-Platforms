@@ -39,7 +39,7 @@ impl HighlightEvent {
     }
 
     /// Reads [`Self::value_to_json`]. A missing or unreadable argument is the type's resting
-    /// value: the caller that sends none (the Python host, which keeps the event itself and
+    /// value: the caller that sends none (the old host, which keeps the event itself and
     /// answers `should_process` from it) never has this value read.
     pub fn value_from_json(event_type: InputType, arg: Option<&Value>) -> InputValue {
         match event_type {

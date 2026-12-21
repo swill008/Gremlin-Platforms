@@ -47,7 +47,7 @@ pub fn stick_at(
 pub fn pick_name(values: (i64, i64)) -> String {
     for (name, curvature, output) in QUICK_PICKS {
         if (curvature, output) == values {
-            // Python `str.capitalize`: the first character upper-cased, the rest lower-cased.
+            // `str.capitalize`: the first character upper-cased, the rest lower-cased.
             let mut chars = name.chars();
             return match chars.next() {
                 Some(first) => {
@@ -60,7 +60,7 @@ pub fn pick_name(values: (i64, i64)) -> String {
     String::new()
 }
 
-/// `gremlin.axis_shaping.basic_to_bezier`: points on the Basic curve and its exact slope at
+/// `axis_shaping.basic_to_bezier`: points on the Basic curve and its exact slope at
 /// each, for the Cubic Bezier Spline a curve gets when it turns Advanced.
 pub fn basic_to_bezier(
     shape: SensitivityShape,
@@ -87,12 +87,12 @@ pub fn basic_to_bezier(
     (points, slopes)
 }
 
-/// `gremlin.spline.bezier_through` with the slopes given: the flat point list (handle, knot,
+/// `spline.bezier_through` with the slopes given: the flat point list (handle, knot,
 /// handle for each knot) of a smooth Cubic Bezier Spline through `points`. `None` for fewer
-/// than two points or a slope count that does not match (Python raises ValueError).
+/// than two points or a slope count that does not match (the old program raises ValueError).
 pub fn bezier_through(points: &[(f64, f64)], slopes: &[f64]) -> Option<Vec<(f64, f64)>> {
     let mut pts = points.to_vec();
-    // Python's sort is stable and by x only.
+    // The old program's sort is stable and by x only.
     pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
     if pts.len() < 2 || slopes.len() != pts.len() {
         return None;

@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Export / Import Device, the model's rules (08 S49-S51, S72-S79, S106-S107; moved from the
-//! Device Pack slots of `gremlin/ui/hardware_profile.py`: `packDevices`,
+//! Device Pack slots of the hardware profile code: `packDevices`,
 //! `peekPackDeviceById`, `peekPackZip`, `exportPack`, `exportPackAsync`, `importPack`,
 //! `previewPackImport`, `undoPackImport`, `keepPackImport`, `dropPackPreview`,
 //! `canUndoPackImport`, `defaultExportUrl`, `exportFolderUrl`, `_pack_options`, `_pack_dest`,
 //! `_import_pack`, `_autosave_before_pack`, `_pack_in_background`, `_pack_done`).
 //!
-//! No Qt. Every slot returns the JSON text Python returns (`json.dumps` of the same dict,
+//! No Qt. Every slot returns the JSON text the saved answers hold (`json.dumps` of the same dict,
 //! same key order). What the slots decide lives here: the options and selection reading,
 //! the destination rule, the default selection of a plain import, the order of the owner
 //! calls, the exporting flag and its signals, the error texts, and what is logged. Where
-//! Python raises, the slot returns a [`PackError`]; the model layer
+//! the old slot raises, the slot returns a [`PackError`]; the model layer
 //! turns it into what a failing QML slot does (a message on the log; the QML call yields
 //! `undefined`) (RUST-H8-SLOT-RAISE).
 //!
@@ -27,7 +27,7 @@
 //! `DialogDevicePack.qml` gets its own `ModelFactory.create("DevicePackModel", ...)`;
 //! the QML changes `_hw` to that object, nothing else in the window changes). It owns a
 //! `DevicePackRules<RealBackend>`. Slots, all `QString` in and out, same names and
-//! argument order as Python: `packDevices()`, `peekPackDeviceById(name, guid)`,
+//! argument order as the old program: `packDevices()`, `peekPackDeviceById(name, guid)`,
 //! `peekPackZip(url)`, `exportPack(name, destUrl, options)`,
 //! `exportPackAsync(name, destUrl, options)`, `importPack(url, targetName, selection)`,
 //! `previewPackImport(url, targetName, selection)`, `undoPackImport()` and
@@ -47,7 +47,7 @@
 //!   (`gremlin_core::threads`) that runs `write_pack(plan, dest)`, then calls
 //!   `worker_result(written, dest, &mut log)` for the text (push the `log` events to the
 //!   log from that thread) and hands the text to the main thread by a queued
-//!   signal that calls `pack_done(text)`. If the window closed, drop the text (Python's
+//!   signal that calls `pack_done(text)`. If the window closed, drop the text (the old program's
 //!   `except RuntimeError`).
 //! - `RealBackend` is the only place that touches owners: `Path.is_file`, the module store
 //!   (`known_devices`, `module_file`, `damage_of`, `match_known_device`, `read_path`,
@@ -140,7 +140,7 @@ pub trait PackBackend: Send + Sync {
     /// The open profile's inputs for the device: (mode, has actions); `None` when there is no
     /// profile or `guid` is not an id.
     fn profile_inputs(&self, guid: &str) -> R<Option<Vec<(String, bool)>>>;
-    /// `device_pack.describe_zip(path)`: the dict, or the string Python returns.
+    /// `device_pack.describe_zip(path)`: the dict, or the string the old program returns.
     fn describe_zip(&self, path: &str) -> R<Value>;
     fn apply_zip(&self, path: &str, target: &str, chosen: &Doc, guid: &str) -> R<Value>;
     fn import_as_new(&self, path: &str, target: &str, chosen: &Doc) -> R<Value>;
@@ -217,7 +217,7 @@ pub trait PackBackend: Send + Sync {
 }
 
 /// `repr(value)` of a parsed JSON value, held values included (a big integer is its digits,
-/// NaN and the infinities are Python's `nan`, `inf`, `-inf`).
+/// NaN and the infinities are the old program's `nan`, `inf`, `-inf`).
 fn value_repr(value: &Value) -> String {
     match value {
         Value::Null => "None".to_owned(),
@@ -363,7 +363,7 @@ pub fn pack_modes(inputs: Option<Vec<(String, bool)>>) -> Value {
     )
 }
 
-/// `for x in (value or [])`: what Python iterates; `Err` is a value that is not a list.
+/// `for x in (value or [])`: what the old program iterates; `Err` is a value that is not a list.
 fn iterate(value: Option<&Value>) -> R<Vec<Value>> {
     if !gremlin_core::device_zip::truthy(value) {
         return Ok(Vec::new());
@@ -392,7 +392,7 @@ fn get_of<'a>(value: &'a Value, key: &str) -> R<Option<&'a Value>> {
 }
 
 /// What a plain import takes when the window sends no selection: every piece the file
-/// has onto the target (`_import_pack`). `Err`: the text of the exception Python raises
+/// has onto the target (`_import_pack`). `Err`: the text of the exception the old program raises
 /// there (an item with no id is not found, a section or an item that is not a dict has no such
 /// part, a list that is not one is the wrong type).
 pub fn default_selection(described: &Value) -> R<Doc> {

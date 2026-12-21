@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against saved answers of the old Python `SensitivityWindowModel` (golden.json, saved answers, kept by hand; first recorded over a fake page): every property after every scripted call,
-//! the signals counted, the trace lines, and the Basic-to-Bezier curve maths bit for bit.
+//! The rules against saved answers of the old `SensitivityWindowModel` (golden.json, saved answers,
+//! kept by hand; first recorded over a fake page): every property after every scripted call, the
+//! signals counted, the trace lines, and the Basic-to-Bezier curve maths bit for bit.
 
 use super::*;
 use serde_json::Value;
@@ -12,7 +13,7 @@ fn golden() -> Value {
     serde_json::from_str(include_str!("testdata/golden.json")).expect("golden.json")
 }
 
-/// A float written as Python repr text.
+/// A float written as the old program repr text.
 fn num(v: &Value) -> f64 {
     v.as_str()
         .expect("float text")
@@ -303,7 +304,7 @@ fn scenarios_match_the_python_model_step_by_step() {
     let mut steps_total = 0;
     for scenario in g["scenarios"].as_array().unwrap() {
         let mut h = Harness::new();
-        // Python's constructor has made one signal-free base snapshot; the counts the
+        // The old program's constructor has made one signal-free base snapshot; the counts the
         // golden records start after construction.
         let name = scenario["name"].as_str().unwrap();
         for (i, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
@@ -378,7 +379,7 @@ fn percent_rounds_half_away_from_zero() {
     assert_eq!(percent(0.0), Ok(0));
     assert_eq!(percent(-0.004), Ok(0));
     assert_eq!(percent(1.0), Ok(100));
-    // int(nan) and int(inf) raise in Python.
+    // int(nan) and int(inf) raise in the old program.
     assert_eq!(percent(f64::NAN), Err(MathsError::NotANumber));
     assert_eq!(percent(f64::INFINITY), Err(MathsError::Infinite));
     assert_eq!(percent(f64::NEG_INFINITY), Err(MathsError::Infinite));
@@ -601,7 +602,7 @@ fn copy_to_gives_another_axis_this_axis_settings_as_kept_edits() {
 
 /// D-SENS-FLOW: copying onto an axis that already has kept edits replaces them, as one step
 /// of that axis's own Undo (Undo there brings its edits back), and drops its Redo. Fails on
-/// the old code: `Rules` had no `copy_to`.
+/// The old code: `Rules` had no `copy_to`.
 #[test]
 fn copy_to_an_axis_with_kept_edits_is_one_undo_step_there() {
     let mut h = Harness::new();

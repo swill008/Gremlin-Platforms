@@ -36,7 +36,7 @@ pub trait DeleteEnv {
     fn in_one_library_change(&self, body: &mut dyn FnMut() -> String) -> String;
     /// `store.delete(name, guid, pictures=, who=)`: the error text, "" when it went.
     fn store_delete(&self, name: &str, guid: &str, pictures: bool, who: &str) -> String;
-    /// `run_scope.running() or shared_state.runtime_active()`.
+    /// `run_scope.running() or runtime_active()`.
     fn profile_running(&self) -> bool;
     /// `hardware.plugged_in(guid, name)`.
     fn plugged_in(&self, name: &str, guid: &str) -> bool;

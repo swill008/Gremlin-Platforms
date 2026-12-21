@@ -3,7 +3,7 @@
 //! `LabelValueSelectionModel`: the label/value lists behind `LabelValueComboBox` (action
 //! editors' pick lists), and `reuse_or_replace_selection_model` (upstream 66bb2477): the
 //! list already shown is kept when its entries are the same, so a list read twice is the
-//! same model. From `gremlin/ui/profile.py`.
+//! same model. From the old profile code.
 
 use super::Out;
 
@@ -20,7 +20,7 @@ pub struct Selection {
 }
 
 impl Selection {
-    /// A list; as many labels as values (Python asserts it; the extra ones are cut here).
+    /// A list; as many labels as values (the extra ones are cut).
     pub fn new(
         labels: Vec<String>,
         values: Vec<String>,
@@ -56,7 +56,7 @@ impl Selection {
         ))
     }
 
-    /// `currentValue` ("" for an empty list: Python raised `IndexError`).
+    /// `currentValue` ("" for an empty list: the old program raised `IndexError`).
     pub fn current_value(&self) -> String {
         self.values.get(self.current).cloned().unwrap_or_default()
     }

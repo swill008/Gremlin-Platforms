@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against saved answers of the old Python `UIState` (golden.json, saved answers, kept by hand): the op list is in the file, the test replays it and compares
-//! the signals in order, the facts read, and every property after every op.
+//! The rules against saved answers of the old `UIState` (golden.json, saved answers, kept by hand):
+//! the op list is in the file, the test replays it and compares the signals in order, the facts
+//! read, and every property after every op.
 
 use super::*;
 use crate::main_window::device::InputIdentifier;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: `testdata/photo_golden.json` was made by running the real
-//! `gremlin/ui/device_photo.py` (saved answers, kept by hand) over a fake module store, fake timers
+//! The old device_photo code (saved answers, kept by hand) over a fake module store, fake timers
 //! and a token counter. Every step's effects (render requests and timer starts and stops) and
 //! store calls (log lines, notices) must be the same here, and so must the files left.
 
@@ -322,8 +322,9 @@ fn matte_matches_python() {
         .zip(want.as_chunks::<4>().0)
         .enumerate()
     {
-        // The alpha is Python's; the colour is the picture on black, which Qt unpremultiplies
-        // (the same where the alpha is 0 or 255, within one of a plain formula elsewhere).
+        // The alpha is the saved one; the colour is the picture on black, which Qt
+        // unpremultiplies (the same where the alpha is 0 or 255, within one of a plain formula
+        // elsewhere).
         assert_eq!(g[3], w[3], "pixel {i}: alpha");
         if g[3] == 255 {
             assert_eq!(g[..3], w[..3], "pixel {i}: opaque colour");

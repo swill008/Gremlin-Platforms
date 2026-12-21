@@ -13,13 +13,13 @@ use serde_json::{json, Value as Json};
 use crate::notes;
 use crate::update::FoundRelease;
 
-/// A dotted version as numbers (Python `updater._version_tuple`); `None` when a part is
+/// A dotted version as numbers (`updater._version_tuple`); `None` when a part is
 /// not an integer.
 pub fn version_key(version: &str) -> Option<Vec<i64>> {
     version.split('.').map(int_part).collect()
 }
 
-/// Python `int(part)` for ASCII digits: surrounding spaces, a sign, `_` between digits.
+/// `int(part)` for ASCII digits: surrounding spaces, a sign, `_` between digits.
 fn int_part(part: &str) -> Option<i64> {
     let part = part.trim();
     let (negative, digits) = match part.strip_prefix(['+', '-']) {
@@ -104,7 +104,7 @@ pub fn banner_snapshot() -> Option<Vec<String>> {
     BANNER.get().cloned()
 }
 
-/// The notes file of one version with Python's newline handling; "" when missing or
+/// The notes file of one version with the old program's newline handling; "" when missing or
 /// unreadable.
 pub fn read_notes(notes_dir: &Path, version: &str) -> String {
     let path = notes_dir.join(format!("{version}.md"));

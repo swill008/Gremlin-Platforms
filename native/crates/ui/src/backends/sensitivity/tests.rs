@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Sensitivity backend held to `testdata/expected.json` (what today's Python
+//! The Sensitivity backend held to `testdata/expected.json` (what the old program
 //! `_SensitivityBackend` answered, asked of the page and logged, step by step; saved answers kept by hand).
 //!
 //! All 59 steps run through the backend: the reads, the open pane, the Precision button, the
@@ -113,7 +113,7 @@ impl SensitivityPage for FakePage {
     }
 }
 
-/// The detached editors' data in memory, handles counting from 100 as Python's did.
+/// The detached editors' data in memory, handles counting from 100 as the old program's did.
 struct FakeEditors {
     next: Mutex<u64>,
     data: Mutex<BTreeMap<u64, (Curve, [f64; 4])>>,
@@ -236,8 +236,8 @@ fn start_xml(golden: &Value) -> String {
         .to_owned()
 }
 
-/// Python's Dual Axis Deadzone on the axis was unfinished (no sticks chosen), so its save
-/// left it out while the Root still listed it. The profile the backend read in Python had
+/// The old program's Dual Axis Deadzone on the axis was unfinished (no sticks chosen), so its save
+/// left it out while the Root still listed it. The profile the backend read in the old program had
 /// it: the same action is put back (it stays out of the saved text here too).
 const MISSING: &str = r#"        <action id="00000000-0000-4000-8000-000000000004" type="dual-axis-deadzone">
             <output1-actions/>
@@ -266,7 +266,7 @@ fn model_of(xml: &str) -> ProfileModel {
         .unwrap_or_else(|e| panic!("the golden's profile: {e}"))
 }
 
-/// An editor's handle is Python's counter, its address a Qt pointer: compared as numbers.
+/// An editor's handle is the old program's counter, its address a Qt pointer: compared as numbers.
 fn scrub(value: &mut Value) {
     match value {
         Value::Object(map) => {
@@ -400,7 +400,7 @@ fn the_golden_replays_over_the_backend() {
             .unwrap_or_default();
         assert_eq!(lines, wanted, "{what}: INFO Sensitivity lines");
         if let Some(xml) = step["xml"].as_str().filter(|_| name.ends_with("_write")) {
-            // The write made the profile Python saved (ids by order of first appearance).
+            // The write made the profile the old program saved (ids by order of first appearance).
             assert_eq!(
                 write::tests::normalised(&rig.world.inner.xml()),
                 write::tests::normalised(xml),
@@ -416,9 +416,9 @@ fn the_golden_replays_over_the_backend() {
 
 /// CHECK-BC finding C (SMOKE2): saving the Sensitivity window again makes new pieces (the
 /// action the axis had is replaced), so an Axis Sensitivity the user labelled "Label sens
-/// <23>" comes back as "Normal" under a new id. Python does the same (`_new_piece` labels
-/// the new action "Normal"; Python's run: label "Label sens <23>" and id 0c7ad942 before,
-/// "Normal" and id 972f31fa after, output range 60). Matches Python.
+/// <23>" comes back as "Normal" under a new id. The old program does the same (`_new_piece` labels
+/// the new action "Normal"; the old program's run: label "Label sens <23>" and id 0c7ad942 before,
+/// "Normal" and id 972f31fa after, output range 60). Matches the old program.
 #[test]
 fn saving_again_replaces_a_relabelled_sensitivity_with_normal_as_python_does() {
     let golden = golden();
@@ -563,7 +563,7 @@ fn idents_are_json_text_as_python_writes_them() {
     );
 }
 
-/// Python's `AxisSensitivityData._from_xml`: an unknown shape or gentle end reads as the
+/// The old program's `AxisSensitivityData._from_xml`: an unknown shape or gentle end reads as the
 /// default and out-of-range numbers are set to the nearest end (S151). A profile file can
 /// hold any text, so the read applies the same rules.
 #[test]
@@ -630,7 +630,7 @@ fn an_axis_sensitivity_in_the_file_reads_as_python_loads_it() {
     );
 }
 
-/// Python's `_sens_data` and `_fill` keep an infinite coordinate in the curve (probed with
+/// The old program's `_sens_data` and `_fill` keep an infinite coordinate in the curve (probed with
 /// the program's own `spline` classes: Piecewise Linear, Cubic Spline and Bezier all
 /// give the point back as it was); `_sens_adv` then sends it as "inf" / "-inf".
 #[test]

@@ -16,7 +16,7 @@ pub const STICK_AT: [f64; 4] = [0.25, 0.5, 0.75, 1.0];
 /// The slope given to a Bezier handle is capped (`BEZIER_SLOPE_MAX`).
 pub const BEZIER_SLOPE_MAX: f64 = 10.0;
 
-/// Quick picks, in the order Python lists them: name, curvature, output range %.
+/// Quick picks, in the order the old program lists them: name, curvature, output range %.
 pub const QUICK_PICKS: [(&str, i64, i64); 4] = [
     ("linear", 0, 100),
     ("gentle", 40, 100),

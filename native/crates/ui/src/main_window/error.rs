@@ -5,7 +5,7 @@
 //! it as `<what>: <detail>` and give QML no value; a Backend call answers it as
 //! `{"error": {"what", "message", "code"}}` ([`MainError::from_answer`] reads it back).
 //!
-//! Replaced the Python-style `PyError` (a class name such as `ValueError` and its text) on
+//! Replaced the old-style `PyError` (a class name such as `ValueError` and its text) on
 //! 2026-12-21 (user, question 13 a).
 
 use std::fmt;

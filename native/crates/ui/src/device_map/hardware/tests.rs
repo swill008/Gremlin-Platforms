@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: `testdata/hardware_golden.json` was made by running the real
-//! `gremlin/ui/hardware_profile.py` (saved answers, kept by hand) over a fake module store on a
+//! The old hardware_profile code (saved answers, kept by hand) over a fake module store on a
 //! temporary folder. The same fake store and the same starting files are built here; every
 //! step's result, the object's state, the files changed, the log lines and the signals must be
 //! the same.
@@ -321,7 +321,7 @@ fn tree(root: &Path) -> BTreeMap<String, Value> {
     out
 }
 
-/// Python's text for a JSON value in the golden, with the temporary folder and path
+/// The old program's text for a JSON value in the golden, with the temporary folder and path
 /// separators normalised.
 fn norm(value: &Value, root: &str) -> Value {
     match value {
@@ -363,8 +363,8 @@ fn float_arg(v: &Value) -> Value {
 }
 
 fn look_arg(v: &Value) -> Value {
-    // Held non-finite values: Python's NaN / Infinity floats; serde has no such number, so the
-    // text stands for the float here (`look_values` reads text as a number the same way:
+    // Held non-finite values: NaN / Infinity floats in the saved answers; serde has no such number,
+    // so the text stands for the float here (`look_values` reads text as a number the same way:
     // float("NaN"), float("Infinity")).
     match v {
         Value::Object(o) => {
@@ -564,7 +564,7 @@ fn every_step_matches_python() {
             }
             other => panic!("unknown op {other}"),
         };
-        // setDeviceGuid(None) in Python is `str(guid or "")`.
+        // setDeviceGuid(None) in the old program is `str(guid or "")`.
         let want = &step["result"];
         assert_eq!(norm(&result, &root_text), *want, "{label}");
         let state = &step["state"];

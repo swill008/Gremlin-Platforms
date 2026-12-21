@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Python's number conversions on JSON values, as the Device Mapping Editor's slots use them
-//! (`float(x)`, `round(x)`, `bool(x)`), so a value QML hands in is read the way Python read it.
+//! Number conversions on JSON values, as the Device Mapping Editor's slots use them
+//! (`float(x)`, `round(x)`, `bool(x)`): a value QML hands in is read as Python reads it, so the
+//! saved answers still match.
 
 use serde_json::Value;
 
@@ -48,7 +49,7 @@ pub fn float_of_str(text: &str) -> Option<f64> {
     clean.parse::<f64>().ok().map(|v| sign * v)
 }
 
-/// Python `float(value)` of a JSON value: numbers, booleans and text convert; `None`, lists
+/// `float(value)` of a JSON value: numbers, booleans and text convert; `None`, lists
 /// and dicts are a `TypeError` (None here).
 pub fn float_of(value: &Value) -> Option<f64> {
     match value {
@@ -66,7 +67,7 @@ pub fn float_of(value: &Value) -> Option<f64> {
     }
 }
 
-/// Python `round(x)` of a float: halves go to the even whole number. `None` for NaN and
+/// `round(x)` of a float: halves go to the even whole number. `None` for NaN and
 /// infinity (`ValueError` / `OverflowError`).
 pub fn round_half_even(x: f64) -> Option<i64> {
     if !x.is_finite() {
@@ -77,7 +78,7 @@ pub fn round_half_even(x: f64) -> Option<i64> {
     Some(r as i64)
 }
 
-/// The exact decimal digits of a whole-valued finite float (Python `int(x)` keeps them all).
+/// The exact decimal digits of a whole-valued finite float (`int(x)` keeps them all).
 pub fn exact_int_digits(x: f64) -> String {
     let bits = x.abs().to_bits();
     let exp = ((bits >> 52) & 0x7ff) as i64;
@@ -121,7 +122,7 @@ pub fn exact_int_digits(x: f64) -> String {
     out
 }
 
-/// Python `round(x)` as a JSON integer: beyond 64 bits it is held as Python reads a big
+/// `round(x)` as a JSON integer: beyond 64 bits it is held as the old program reads a big
 /// integer (`pyjson::parse`). None for NaN and infinity.
 pub fn round_to_json(x: f64) -> Option<Value> {
     let r = round_half_even_f64(x)?;

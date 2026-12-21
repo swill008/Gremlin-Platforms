@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The pure logic of `Backend` (`gremlin/ui/backend.py:364`, the context property `backend`)
+//! The pure logic of `Backend` (the old backend code, the context property `backend`)
 //! as Qt-free rules (H25 part a; spec 01 S95 Run and Stop, 02 S89/S90 auto-load, 13 S17/S25
-//! menu commands). Every method keeps Python's name in snake case, and makes the same calls
+//! menu commands). Every method keeps the old method's name in snake case, and makes the same calls
 //! out, in the same order, through [`BackendHost`]: the golden file records those calls as
 //! text and the test's host writes the same text.
 //!
@@ -11,7 +11,7 @@
 //! decision, the command bridge's answers, the control API's `commands` and `command.run`,
 //! the window title and the save problem texts, the Action expanded state and the Recent list
 //! updates. It owns a [`UiStateRules`] (`ui_state`); its signals reach the host interleaved
-//! with Backend's own, as Python sends them.
+//! with Backend's own, as the old program sends them.
 //!
 //! Also here: profile save (`saveProfile` and its texts), load (`_read_profile`, `_load_profile`,
 //! `loadProfile`, `loadRecentProfile`, `openLastProfile`, `run_profile`), `newProfile`, the load
@@ -23,14 +23,14 @@
 //! Logical Device and OSC files, process monitor, recovery timer, health), the connected slots
 //! (`_profile_change_handler` runs on `profileChanged`: mode reset, user scripts, the Scripts
 //! models; `_device_change`, `_on_mode_changed`, `_on_run_started`/`stopped` are connected to the
-//! input thread and the EventListener), `restoreRecovery`, the three `discard*` slots,
+//! input thread and the device listener), `restoreRecovery`, the three `discard*` slots,
 //! `unfinishedActions`, `takeRecoveryOffer`, `profileContainsUnsavedChanges` /
 //! `profileLooksUnsaved`, `useDarkMode`, `uiScale`, `healthBrokenCount`, `recentProfiles`, the
 //! program folders and `minimize`; `setCommandBridge` keeps the two JavaScript functions (the rules
 //! hold only whether each is set; the model holds and calls them through
 //! [`BackendHost::js_call_list`] and [`BackendHost::js_call_run`]).
 //!
-//! Where Python raises, the rules return a [`MainError`]; nothing is changed that Python had
+//! Where the old Backend raises, the rules return a [`MainError`]; nothing is changed that it had
 //! not changed before it raised (the Run state after `activate_gremlin`'s `finally` block,
 //! for one).
 
@@ -63,7 +63,7 @@ pub use host::*;
 pub use profile_files::ntpath_dirname;
 pub use types::*;
 
-/// `MAX_RECENT_PROFILES` in Python: the Recent list keeps this many.
+/// `MAX_RECENT_PROFILES` in the old program: the Recent list keeps this many.
 pub const MAX_RECENT_PROFILES: i64 = 5;
 
 /// `Backend`'s state and rules.

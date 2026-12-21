@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests: the same steps the saved answers hold (`test/golden_files/`, kept by hand),
-//! first run through the old Python models, over the Rust profile model. Each step's log (notices, the
+//! first run through the old models, over the Rust profile model. Each step's log (notices, the
 //! model's own signals, row events, running-mode and main-window calls) must read as
-//! Python's, in order, and so must the answers, the rows and the saved profile.
+//! The old program's, in order, and so must the answers, the rows and the saved profile.
 //!
 //! The hub is the test's [`Bus`]: a notice is logged by the fake port and handed to the
-//! models that follow it, in the order they were made (Python's connection order).
+//! models that follow it, in the order they were made (the old program's connection order).
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -594,7 +594,7 @@ fn roots_of(port: &FakePort, item: &InputItem) -> Value {
 fn bindings_and_virtual_buttons_match_the_python_models_step_by_step() {
     let gold = golden();
     let steps = gold["bindings"]["steps"].as_array().expect("steps");
-    // The ids Python's uuid4 gave the new bindings (its load used some first).
+    // The ids the old program's uuid4 gave the new bindings (its load used some first).
     let first: u64 = steps[0]["roots"][0]
         .as_str()
         .and_then(|s| s.rsplit('-').next())
@@ -798,7 +798,7 @@ fn startup_mode_is_refused_while_the_profile_runs() {
 }
 
 /// 04 S49: a virtual button's limits and an action appended to a binding's tree do nothing
-/// while a Run goes (Python's `append_action` was one of the six `_edit_refused` places).
+/// while a Run goes (the old program's `append_action` was one of the six `_edit_refused` places).
 #[test]
 fn a_virtual_button_and_the_tree_are_refused_while_the_profile_runs() {
     use super::action_tree::BindingTree;
@@ -981,7 +981,7 @@ fn a_pane_copy_matches_the_python_models_step_by_step() {
     let gold = golden();
     let steps = gold["drafts"]["steps"].as_array().expect("steps");
     let mut model = load("actions_all.xml");
-    // The ids Python's uuid4 gave (its load used some first): the first new binding's.
+    // The ids the old program's uuid4 gave (its load used some first): the first new binding's.
     let first: u64 = gold["bindings"]["steps"][0]["roots"][0]
         .as_str()
         .and_then(|s| s.rsplit('-').next())
