@@ -4,11 +4,16 @@ Measured times, so estimates match reality. Add a row when a step finishes:
 start and end from the clock, not a guess. Use the medians here when quoting
 a time to the user.
 
-## Rules of thumb (from the rows below, 2026-10-09, 69 rows)
+## Rules of thumb (from the rows below, rechecked 2026-12-21 against that day's ~115 rows)
 
 | Kind | Rows | Took vs estimate | Quote |
 |---|---|---|---|
-| Agent fix / feature / docs | 36 | about 1/4 to 1/3 | 3-8 min per agent; a batch of parallel agents ~10 min |
+| Agent fix / feature / docs | 36 (+ ~115 on 2026-12-21) | about 1/4 to 1/3 | 3-8 min per agent; a batch of parallel agents ~10 min. 2026-12-21 Rust fixes without cargo: 1-4 min (est 3-8); with core cargo: 6-16 min (first build ~6 min); Opus new shared owner or feature: 10-16 min |
+| Comment rewording sweep (no cargo), 30-170 files (2026-12-21 COMMENTS-*, OLDNAMES-*, HELD-*, TESTS-*) | ~25 | about 1/4 of the 8-15 min guesses | 2-4 min typical, 1-8 min range (~1 min per 10-25 files for a script-assisted pass; 8 min for 87-115 files read by hand). Round two over leftovers: 1-2 min |
+| Polish pass over a sweep's diff (POLISH-*, TESTS-OP-*) | ~8 | about 1/5 of the 3-10 min guesses | 1-3 min; under 1 min when only ~200 lines are read |
+| Read-only scout (Sonnet) | ~12 | about 1/3 of the 5-10 min guesses | 1-4 min; up to 6 min when tracing callers to the screen or sweeping the whole tree |
+| Independent code review (Opus, read-only) | ~6 | about 2/3 of the 5-10 min guesses | 4-7 min for a few commits; Sonnet reviews 3-7 min |
+| Merge of N branches, lead (script for conflicts) | 3 (2026-12-21) | no estimate given | ~4 min for 5-8 branches with up to 5 conflicts; add the compile check (fmt + 3 clippy, ~4 min) and 5-20 min per compile or test fix when splits or merges break a crate (FIX-UIQT / FIX-APPOS 20 min each) |
 | Refactor | 12 | about 1/2 | 5-10 min per agent |
 | Review / read-only study | 3 | about 1/10 | 5-10 min with parallel agents |
 | Full test run + lint | 14 (+ 2026-11 rows) | on target | 8-10 min from 2026-11 (~10,000 tests; parts near the 10-min part limit, use GREMLIN_TEST_PART_LIMIT=2400); was 5-6 min |
@@ -16,6 +21,13 @@ a time to the user.
 | Stage F Python split (pure move + test re-points) | 9 (2026-12-11, W-* agents) | on target to 2x | 5-10 min small, 10-25 min for 2 splits or 50+ test files |
 | Window/module split, pure move with before/after screenshots (to-do 224) | 11 (2026-12-20 SPLIT-*) | about 1/4 of the 60-90 min guesses | 5-15 min a small window or Rust module, 15-35 min a 3,000-6,000-line window |
 | CI on a push | 3 (2026-10-09); 2026-11-23 runs 23-26 min | on target | ~25 min (3 parts, 2026-11-23) |
+
+Notes on 2026-12-21 rows: agents' own clock readings were sometimes unreliable
+(several rows say "agent clock unclear" or give a took shorter than the clock
+span); the Took values are used as given, so treat the ranges above as
+approximate and the short ones (under 1 min) as lower bounds. Rows are
+Sonnet unless named; "no cargo" means the agent did not build, so a compile
+fix may follow in the batch build.
 
 End to end, a batch is: agents (~10 min) + lead checks and map (~5 min) +
 full run (~5 min) + commit/push (~2 min) + CI (~10 min, in the background).
