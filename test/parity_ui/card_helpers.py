@@ -45,7 +45,7 @@ def wait_card(ui: Ui, program: Program, name: str) -> Item:
     main = main_title(program)
     ui.wait_for(main, text=name)
     # `text=` matches a part of a name ("Act Map Stick" is in "Act Map Stick 3", a card
-    # an earlier test left until Home redraws), so wait for the card of exactly this name.
+    # an earlier test left until Home redraws), so wait for the exact name.
     deadline = time.monotonic() + 10
     found = cards(ui, program)
     while name not in found and time.monotonic() < deadline:
