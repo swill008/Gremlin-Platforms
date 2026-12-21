@@ -13,6 +13,7 @@ import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -178,7 +179,7 @@ ApplicationWindow {
             filterLabel: _moduleSelection.currentText
         })
     }
-    Component.onDestruction: Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
     function undoEdit() {
         if (_calib.canUndo)

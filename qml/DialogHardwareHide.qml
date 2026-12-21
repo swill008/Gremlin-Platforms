@@ -14,6 +14,7 @@ import Gremlin.UI
 
 import "confirm.js" as Confirm
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -43,7 +44,7 @@ ApplicationWindow {
 
     onClosing: {
         _split.saveRatio()
-        Commands.closeWindow(_actions)
+        _actions = WindowActions.closeWindow(_actions)
     }
     // Declared actions (13 S119-S125): this window's key is "hidhide". The
     // model keeps its test-mode refusals for the real PC (13 S123).
@@ -156,7 +157,7 @@ ApplicationWindow {
               run: function(a) { _win.confirmRemoveGame(_win._game(a.row)) } }
         ])
     }
-    Component.onDestruction: Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
 
     // Path checks run on open and every 5 s while the page is shown.

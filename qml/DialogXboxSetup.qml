@@ -15,6 +15,7 @@ import Gremlin.UI
 import "confirm.js" as Confirm
 import "helpers.js" as Helpers
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 // Xbox Setup (D-XBOX-PADS): the ViGEmBus check and how many Xbox pads the
 // program sends to (1-4). OK applies, Cancel leaves it. Lowering the count
@@ -69,8 +70,8 @@ ApplicationWindow {
             { id: "xboxSetup.cancel", text: "Cancel", run: function() { _win.close() } }
         ])
     }
-    Component.onDestruction: Commands.closeWindow(_actions)
-    onClosing: Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
+    onClosing: _actions = WindowActions.closeWindow(_actions)
 
     readonly property XboxSetupModel setup: _setup
 

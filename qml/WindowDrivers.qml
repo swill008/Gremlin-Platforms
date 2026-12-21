@@ -13,6 +13,7 @@ import Gremlin.Style
 import Gremlin.UI
 import Gremlin.Menus
 import "confirm.js" as Confirm
+import "window_actions.js" as WindowActions
 
 // Tools › Drivers (06 S185): vJoy, ViGEmBus and HidHide with what is
 // installed and what is available, the vJoy device choice, and Apply, which
@@ -217,8 +218,8 @@ ApplicationWindow {
               run: function() { _win._restartDismissed = true } }
         ])
     }
-    Component.onDestruction: Commands.closeWindow(_actions)
-    onClosing: Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
+    onClosing: _actions = WindowActions.closeWindow(_actions)
 
     Component.onCompleted: {
         _declare()

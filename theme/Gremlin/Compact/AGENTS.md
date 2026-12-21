@@ -1,4 +1,4 @@
-# AGENT.md — `theme/Gremlin/Compact/`
+# AGENTS.md — `theme/Gremlin/Compact/`
 
 > Read this file fully before touching anything in this folder.
 

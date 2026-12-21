@@ -12,6 +12,7 @@ import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
+import "window_actions.js" as WindowActions
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -39,7 +40,7 @@ ApplicationWindow {
 
     onClosing: () => {
         backend.emitConfigChanged()
-        Commands.closeWindow(_actions)
+        _actions = WindowActions.closeWindow(_actions)
     }
 
     // Declared actions (13 S119): this window's key is "options". The pages
@@ -71,7 +72,7 @@ ApplicationWindow {
               } }
         ])
     }
-    Component.onDestruction: Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
     // The shown names of the sections, and the index of one (-1 none).
     function _sectionNames() {

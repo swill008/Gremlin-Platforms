@@ -14,6 +14,7 @@ import Gremlin.UI
 
 import "confirm.js" as Confirm
 import "control_menu.js" as ControlMenu
+import "window_actions.js" as WindowActions
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -128,8 +129,8 @@ ApplicationWindow {
               run: function() { modeHierarchy.redo() } }
         ])
     }
-    Component.onDestruction: Menus.Commands.closeWindow(_actions)
-    onClosing: Menus.Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
+    onClosing: _actions = WindowActions.closeWindow(_actions)
 
 
     minimumWidth: Style.fitWidth(Style.dp(900), Screen)

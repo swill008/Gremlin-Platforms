@@ -14,6 +14,7 @@ import Gremlin.Backend
 import "helpers.js" as Helpers
 import "device_library_open.js" as DeviceLibraryOpen
 import "confirm.js" as Confirm
+import "window_actions.js" as WindowActions
 
 // The Device Library (10 Device Library): every device the program has
 // known and its configurations, with a details pane whose place the pages
@@ -71,7 +72,7 @@ ApplicationWindow {
 
     onClosing: (close) => {
         if (!pageOpen || !page.dirty || _sent) {
-            Commands.closeWindow(_actions)
+            _actions = WindowActions.closeWindow(_actions)
             return
         }
         close.accepted = false
@@ -103,7 +104,7 @@ ApplicationWindow {
         if (lib)
             lib.refresh()
     }
-    Component.onDestruction: Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
     // | The window's actions (13 S118-S127): one list for the menu items, the buttons,
     // the rows and the control API; a control's click runs its action. Ids: library.<verb>.

@@ -14,6 +14,7 @@ import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
+import "window_actions.js" as WindowActions
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -1111,7 +1112,7 @@ ApplicationWindow {
                  { destructive: true, undoable: true })
         ])
     }
-    Component.onDestruction: Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
     // Opened with {mode: "import"} (Tools, Home card): on the Import tab.
     Component.onCompleted: {
@@ -1133,7 +1134,7 @@ ApplicationWindow {
     }
     // Closing keeps the last import: Restore Import is no longer offered.
     onClosing: {
-        Commands.closeWindow(_actions)
+        _actions = WindowActions.closeWindow(_actions)
         _hw.keepPackImport()
         // The preview pictures in %TEMP% go with the window.
         _hw.dropPackPreview()

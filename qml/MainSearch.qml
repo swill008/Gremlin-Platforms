@@ -17,7 +17,7 @@ QtObject {
     }
 
     // The row key the pages use ("parent:button:5"); a key's [scan code,
-    // extended] becomes its key id (gremlin.modules.claim.key_id).
+    // extended] becomes its key id (native/crates/core/src/modules/claims.rs, key_id).
     function rowKeyOf(inputType, inputId) {
         var type = Number(inputType)
         var word = type === 2 ? "axis" : (type === 4 ? "hat" : "button")

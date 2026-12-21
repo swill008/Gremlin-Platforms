@@ -11,6 +11,7 @@ import Gremlin.Backend
 import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
+import "window_actions.js" as WindowActions
 
 // Reset Devices (D-02-RESET-DEVICES): restarts the ticked USB game
 // controllers so every program opens them again and HidHide checks them.
@@ -99,10 +100,10 @@ ApplicationWindow {
             _declare()
         } else {
             _m.detach()
-            Commands.closeWindow(_actions)
+            _actions = WindowActions.closeWindow(_actions)
         }
     }
-    Component.onDestruction: Commands.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
     EscapeCloses { host: _win }
 
