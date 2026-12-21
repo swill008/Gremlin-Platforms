@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The control API's window calls' rules (13 S18, S25-S29): how a window and an item are named, what `window.read`
-//! lists, which item a name picks, and the error texts. No Qt: the windows and the shown
-//! item tree come in as plain values ([`Win`], [`Item`]) from `src/window_plumbing.cpp`,
+//! The control API's window calls' rules (13 S18, S25-S29): how a window and an item are named,
+//! what `window.read` lists, which item a name picks, and the error texts. No Qt: the windows and
+//! the shown item tree come in as plain values ([`Win`], [`Item`]) from `src/window_plumbing.cpp`,
 //! which also does the clicks, typing, closing and pictures.
 
 use gremlin_core::pyfloat::python_float;

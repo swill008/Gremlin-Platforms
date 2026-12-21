@@ -140,7 +140,7 @@ pub fn requested(args: &[String], env: Option<&str>) -> bool {
     args.iter().any(|a| a == FLAG) || env.is_some_and(|v| v.trim() == "1")
 }
 
-/// The GUID seed of the next `test.plug` stick (the Test Stick is 1), as before.
+/// The GUID seed of the next `test.plug` stick (the Test Stick is 1).
 static NEXT_PLUG_SEED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(2);
 
 /// The Test Stick's input module as test mode seeds it (D-CTL-API-ADDITIONS 5): its folder's

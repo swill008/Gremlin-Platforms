@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The selection lists and identifier objects of the editors (label and value selection models): [`AppLists`] and [`AppIdentifiers`] over the
-//! program's Qt objects ([`EditorObjects`]). The objects are children of the editor's model
-//! (each is parented to its editor), so they go with it.
+//! The selection lists and identifier objects of the editors (label and value selection models):
+//! [`AppLists`] and [`AppIdentifiers`] over the program's Qt objects ([`EditorObjects`]). The
+//! objects are children of the editor's model (each is parented to its editor), so they go with it.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

@@ -148,7 +148,8 @@ impl InputStateTable {
         lock(&self.0).switching = false;
     }
 
-    /// Takes the event's value as its input's state and leaves "connected" alone (the driver's device list says who is plugged in).
+    /// Takes the event's value as its input's state and leaves "connected" alone (the driver's
+    /// device list says who is plugged in).
     pub fn set_value(&self, event: &Event) {
         lock(&self.0).inputs.insert(event.key(), event.value);
     }
@@ -358,7 +359,8 @@ pub fn neutral(input_type: InputType) -> InputValue {
     }
 }
 
-/// What actions read: the Logical Device's controls from the Run's [`LogicalDevice`], everything else from the app's state.
+/// What actions read: the Logical Device's controls from the Run's [`LogicalDevice`], everything
+/// else from the app's state.
 pub(super) struct Inputs {
     pub(super) app: Box<dyn InputState>,
     pub(super) logical: LogicalDevice,

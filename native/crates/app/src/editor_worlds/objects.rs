@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Qt objects the action editors' worlds create, read and call, as one port
-//! ([`EditorObjects`]): the `InputIdentifier` objects, the selection lists, the main thread's queue (`QTimer.singleShot(0)`) and the
-//! Macro model's recorder slots. [`QtEditorObjects`] (feature `qt`) is the program's, over
-//! `gremlin_ui`; [`FakeObjects`] (tests) records every call and holds no Qt object.
+//! ([`EditorObjects`]): the `InputIdentifier` objects, the selection lists, the main thread's queue
+//! (`QTimer.singleShot(0)`) and the Macro model's recorder slots. [`QtEditorObjects`] (feature
+//! `qt`) is the program's, over `gremlin_ui`; [`FakeObjects`] (tests) records every call and holds
+//! no Qt object.
 
 use serde_json::Value;
 

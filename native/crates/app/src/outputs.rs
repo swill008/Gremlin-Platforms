@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The outputs (test mode): the `core::output` traits over the
-//! vJoy and Xbox drivers (the fakes in test mode, `runtime::drivers`), and keys and mouse input remembered instead of sent. Each
-//! keeps what `test.read_outputs` answers.
+//! The outputs (test mode): the `core::output` traits over the vJoy and Xbox drivers (the fakes in
+//! test mode, `runtime::drivers`), and keys and mouse input remembered instead of sent. Each keeps
+//! what `test.read_outputs` answers.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -648,8 +648,9 @@ impl KeySender for Sent {
     }
 }
 
-/// The program's key sender in test mode (the fake key event, called by the keyboard's sender loop): the key is remembered, then heard by the keyboard hook's queue as
-/// an injected key that is not marked own (`KeyEvent(.., True)`).
+/// The program's key sender in test mode (the fake key event, called by the keyboard's sender
+/// loop): the key is remembered, then heard by the keyboard hook's queue as an injected key that is
+/// not marked own (`KeyEvent(.., True)`).
 pub fn fake_key_send(sent: Sent, heard: Arc<dyn Fn(KeyEvent) + Send + Sync>) -> SendFn {
     Arc::new(move |inputs: &[Input]| {
         for input in inputs {

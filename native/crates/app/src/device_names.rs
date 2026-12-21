@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! DEV-DB: the names a known stick gives its inputs, for the screens that show them:
-//! The name of one input, over the
-//! core device database, the device list (the stick's vendor and product id, which the old program
-//! read from the driver by id) and the setting Options > Input names.
+//! DEV-DB: the names a known stick gives its inputs, for the screens that show them. The name of
+//! one input comes from the core device database, the device list (the stick's vendor and product
+//! id, read from the driver by id) and the setting Options > Input names.
 //!
 //! The pages' own ports (`LayoutWorld::input_name`, the Hardware page's `DeviceFacts.names`,
 //! the viewer's `ViewerOwners::input_name`, `binding_summary::InputName`) are answered by

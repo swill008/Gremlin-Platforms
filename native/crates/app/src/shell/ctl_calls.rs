@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The control API's option, command, trace, log, profile-save and test-rig calls in the Rust
-//! program (13 S10, S17, S19, S20, S22, S47, S48). Same names, arguments, answers, error codes and texts:
-//! `option.get`, `option.set`, `options.list`, `commands`, `command.run`, `trace.on`,
+//! program (13 S10, S17, S19, S20, S22, S47, S48). Same names, arguments, answers, error codes and
+//! texts: `option.get`, `option.set`, `options.list`, `commands`, `command.run`, `trace.on`,
 //! `trace.off`, `trace.status`, `log`, `devices`, `profile.save`, and in test mode
 //! `test.answer_dialog` and `test.read_tray`.
 //!
-//! Control API batch 1 (13): `program.exit` / `restart` / `version` / `paths`
-//! (`program_calls`), `events.tail` (`events`), `wait.until` / `wait.idle` and the
-//! `wait: true` settle (`waits`), `api.batch` (`ControlApi::batch`), `log.mark` / `log.since`
-//! and the `log` call's errors view `which: "errors"` (`log_calls`).
+//! Control API batch 1 (13): `program.exit` / `restart` / `version` / `paths` (`program_calls`),
+//! `events.tail` (`events`), `wait.until` / `wait.idle` and the `wait: true` settle (`waits`),
+//! `api.batch` (`ControlApi::batch`), `log.mark` / `log.since` and the `log` call's errors view
+//! `which: "errors"` (`log_calls`).
 //!
-//! The Options calls sit on the Options window's backend (`gremlin_ui::options_window`), which
-//! owns the settings layout (the layout, the shown words, `change_setting`); the command
-//! calls go to the main window's `Backend` rules over the menu's command list (`main_commands.js`
-//! through `command_list` / `api_command_run`).
+//! The Options calls sit on the Options window's backend (`gremlin_ui::options_window`), which owns
+//! the settings layout (the layout, the shown words, `change_setting`); the command calls go to the
+//! main window's `Backend` rules over the menu's command list (`main_commands.js` through
+//! `command_list` / `api_command_run`).
 
 use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom};

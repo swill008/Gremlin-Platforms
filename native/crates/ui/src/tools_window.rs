@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The `Tools` object of the Auto Mapping Tool dialog (08 S96-S98): `createMappings` and `lastOverwriteUsedInputs`.
+//! The `Tools` object of the Auto Mapping Tool dialog (08 S96-S98): `createMappings` and
+//! `lastOverwriteUsedInputs`.
 //!
-//! No Qt. What the tool does to the open profile (the mapper, the notices, the settings) stays
-//! with its owners; this file is the order of the calls and the choices between them,
-//! checked against saved answers of the old class in `tests.rs`.
+//! No Qt. What the tool does to the open profile (the mapper, the notices, the settings) stays with
+//! its owners; this file is the order of the calls and the choices between them, checked against
+//! saved answers of the old class in `tests.rs`.
 
 use std::sync::{Arc, Mutex};
 

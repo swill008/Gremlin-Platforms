@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `UpdateModel`: the Update window's model (01 S115-S118), the context property `updater`
-//! in QML (`DialogUpdate.qml`, `Main.qml`, `main_commands.js`). The rules are in [`crate::update`]. The start-up code
-//! makes it with `gremlin_ui.new_update_model` after installing the backend. The check and
-//! the download run on worker threads (`gremlin_core::threads`) and their answers are queued
-//! to the main thread.
+//! `UpdateModel`: the Update window's model (01 S115-S118), the context property `updater` in QML
+//! (`DialogUpdate.qml`, `Main.qml`, `main_commands.js`). The rules are in [`crate::update`]. The
+//! start-up code makes it with `gremlin_ui.new_update_model` after installing the backend. The
+//! check and the download run on worker threads (`gremlin_core::threads`) and their answers are
+//! queued to the main thread.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

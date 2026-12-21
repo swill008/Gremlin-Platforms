@@ -29,8 +29,8 @@ pub(super) fn squeeze(text: &str) -> String {
     py_split(text).join(" ")
 }
 
-/// The old program's `int(text)` rule for text of any size (the core reader): white space around, a sign,
-/// digits of any script with single underscores between them. `None` where the call raises
+/// The old program's `int(text)` rule for text of any size (the core reader): white space around, a
+/// sign, digits of any script with single underscores between them. `None` where the call raises
 /// `ValueError`.
 pub fn py_int(text: &str) -> Option<PyInt> {
     PyInt::parse(text)

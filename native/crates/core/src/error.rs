@@ -147,7 +147,8 @@ pub enum GremlinError {
     /// `VJoyError`.
     #[error("{0}")]
     VJoy(ErrorText),
-    /// `VJoyBusyError`: another program holds the device; expected, retried, logged once. Making one never logs.
+    /// `VJoyBusyError`: another program holds the device; expected, retried, logged once. Making
+    /// one never logs.
     #[error("{0}")]
     VJoyBusy(String),
     /// `VJoyConcurrencyError`.

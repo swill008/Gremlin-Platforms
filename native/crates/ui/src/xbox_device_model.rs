@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Xbox page's five QML types (06), made by QML (`import Gremlin.Backend`): `XboxDriverStatus`,
-//! `XboxOutputListModel`, `XboxPadSectionsModel`, `XboxPadChipsModel` and `XboxPadLive`. The rules are in
-//! [`crate::xbox_device_window`] and the program's side is `XboxBackend`.
+//! `XboxOutputListModel`, `XboxPadSectionsModel`, `XboxPadChipsModel` and `XboxPadLive`. The rules
+//! are in [`crate::xbox_device_window`] and the program's side is `XboxBackend`.
 //!
 //! The program tells the page when something changed: `gremlin_ui.xbox_page_changed(kind)` for the
 //! signal hub's `bindingsChanged` ("bindings"), `deviceNamesChanged` ("names"),
 //! `logicalDeviceModified` ("logical") and `xboxPadsChanged` ("pads"), and
-//! `gremlin_ui.xbox_live_event(...)` for each input module event (from the input thread).
-//! Timers are program-clock timers (50 ms live polls and axis repaint step) that queue onto the
-//! model's thread; no Rust lock is held while the backend is called.
+//! `gremlin_ui.xbox_live_event(...)` for each input module event (from the input thread). Timers
+//! are program-clock timers (50 ms live polls and axis repaint step) that queue onto the model's
+//! thread; no Rust lock is held while the backend is called.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

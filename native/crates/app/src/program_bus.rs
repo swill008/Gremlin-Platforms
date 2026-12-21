@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's one bus for the `EventListener` signals (HOOKS, page 14; the joystick, keyboard, mouse and virtual event signals). The old program had one emitter for all four; this is its one fan-out, so the
-//! input listener (Record Inputs, Search's Listen), the Macro recorder, Response Curve's live
-//! dot and the highlight feed all connect here and cannot drift apart.
+//! The program's one bus for the `EventListener` signals (HOOKS, page 14; the joystick, keyboard,
+//! mouse and virtual event signals). The old program had one emitter for all four; this is its one
+//! fan-out, so the input listener (Record Inputs, Search's Listen), the Macro recorder, Response
+//! Curve's live dot and the highlight feed all connect here and cannot drift apart.
 //!
-//! - The engine emits `joystick` for every hardware event BEFORE any input module's gate
-//!   (the driver callback did before) and `keyboard` for every key before the gate.
-//! - `mouse` is emitted by the mouse hook's pump (HOOK-B) through
-//!   [`mouse_event`]: an event whose button has no name is dropped.
-//! - Run's virtual buttons (`virtual_event`) are not on the bus: the engine feeds them back
-//!   to itself (`CallbackKind::Virtual`), and the one subscriber was Run's own handler.
+//! - The engine emits `joystick` for every hardware event BEFORE any input module's gate (the
+//!   driver callback did before) and `keyboard` for every key before the gate.
+//! - `mouse` is emitted by the mouse hook's pump (HOOK-B) through [`mouse_event`]: an event whose
+//!   button has no name is dropped.
+//! - Run's virtual buttons (`virtual_event`) are not on the bus: the engine feeds them back to
+//!   itself (`CallbackKind::Virtual`), and the one subscriber was Run's own handler.
 //!
-//! Emitting hands each connected sink the event on the emitting thread, none of the bus's
-//! locks held, so a sink may connect or disconnect while it is called. Dropping a [`Guard`]
-//! disconnects (a disconnect that finds nothing is ignored).
+//! Emitting hands each connected sink the event on the emitting thread, none of the bus's locks
+//! held, so a sink may connect or disconnect while it is called. Dropping a [`Guard`] disconnects
+//! (a disconnect that finds nothing is ignored).
 
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};

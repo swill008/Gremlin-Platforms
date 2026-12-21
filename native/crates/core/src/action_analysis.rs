@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The warnings of a binding's whole action sequence, over the open profile ([`ProfileModel`]): a Map to Mouse or
-//! Map to vJoy action followed by a Response Curve or Dual Axis Deadzone on an axis (the
-//! later action does not change what was already sent), and a Response Curve together with a
+//! The warnings of a binding's whole action sequence, over the open profile ([`ProfileModel`]): a
+//! Map to Mouse or Map to vJoy action followed by a Response Curve or Dual Axis Deadzone on an axis
+//! (the later action does not change what was already sent), and a Response Curve together with a
 //! Dual Axis Deadzone.
 //!
 //! Every path from the binding's root through the actions' containers is listed
-//! ([`extract_sequences`], an action's containers in selector
-//! order, the actions after a container continuing each of its paths), then three analyses
-//! run over the paths' action types. Only an axis binding is looked at. A warning that two
-//! paths share is shown once (warnings are compared by their message).
+//! ([`extract_sequences`], an action's containers in selector order, the actions after a container
+//! continuing each of its paths), then three analyses run over the paths' action types. Only an
+//! axis binding is looked at. A warning that two paths share is shown once (warnings are compared
+//! by their message).
 //!
 //! Differences from the old program, on purpose (page 14 ACTANALYSIS-DIFFERENCES): no 0.25 s cache
-//! (the answer is always current); the warnings come in the order the analyses and paths
-//! found them (the old program's came from a `set`, so their order changed from run to run).
+//! (the answer is always current); the warnings come in the order the analyses and paths found them
+//! (the old program's came from a `set`, so their order changed from run to run).
 
 use crate::action_tree::{container_ids, selectors};
 use crate::event::InputType;

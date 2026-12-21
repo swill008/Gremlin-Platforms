@@ -74,8 +74,9 @@ impl<'a> ActionContext<'a> {
         result
     }
 
-    /// Calls `f` at every mode change of this Run until it returns true (06 S88). A key already watched gets the new `f` in its
-    /// place. Run start and Stop forget every watch; Stop's own mode change calls none.
+    /// Calls `f` at every mode change of this Run until it returns true (06 S88). A key already
+    /// watched gets the new `f` in its place. Run start and Stop forget every watch; Stop's own
+    /// mode change calls none.
     pub fn watch_mode_change<F>(&mut self, key: ModeWatchKey, f: F)
     where
         F: FnMut(&ModeChange<'_>) -> bool + Send + 'static,

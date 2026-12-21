@@ -88,7 +88,7 @@ pub fn setup_name(version: &str) -> String {
     format!("Gremlin-Platforms-R2-{version}-Setup.exe")
 }
 
-// --- small helpers that read numbers and addresses as the old program did ---------------------------------------
+// --- small helpers that read numbers and addresses as the Python program did ---------------
 
 /// `str(doc.get(key) or "")` for the keys whose value must be text to be of
 /// any use (a non-text value can never be an https URL, a digest with a colon

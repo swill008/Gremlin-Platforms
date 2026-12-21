@@ -216,11 +216,12 @@ const CANT_SEND_TEXT: &str = "cantSendTextChanged";
 /// The handles of the open editors of an action type (`RustEditorBackend::open_handles`).
 type OpenOfTag = Arc<dyn Fn(&str) -> Vec<Handle> + Send + Sync>;
 
-/// The notices the open Send OSC and Map to Xbox editors follow (`D-05-CANT-SEND-LIVE`, `D-09-SENDOSC-TARGET-NAME`): a target renamed in OSC Setup
-/// (`oscServerSettingsChanged`, Send OSC: `_targets_changed`), what can't be sent
-/// (`cantSendChanged`, both: the warning is read again) and the Xbox pad count
-/// (`xboxPadsChanged`, Map to Xbox: the pad list and the warning). One program subscription
-/// each, walking the editors open at that moment; an editor closed since has no object.
+/// The notices the open Send OSC and Map to Xbox editors follow (`D-05-CANT-SEND-LIVE`,
+/// `D-09-SENDOSC-TARGET-NAME`): a target renamed in OSC Setup (`oscServerSettingsChanged`, Send
+/// OSC: `_targets_changed`), what can't be sent (`cantSendChanged`, both: the warning is read
+/// again) and the Xbox pad count (`xboxPadsChanged`, Map to Xbox: the pad list and the warning).
+/// One program subscription each, walking the editors open at that moment; an editor closed since
+/// has no object.
 fn follow_open_editors(
     notices: &Arc<dyn NoticeHub>,
     open: OpenOfTag,

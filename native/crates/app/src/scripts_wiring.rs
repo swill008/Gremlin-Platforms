@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! WIRE-SCRIPTS: the program's side of Options > Scripts and of a script's OSC. One
-//! [`ScriptList`] (the open profile's scripts and their variables) over the program's one `ProfileHost`, the scripts crate's loader,
-//! the Logical Device's rows, OSC's rows and the program's key table; the Scripts page's
-//! backend over it ([`install_program`]); and OSC's targets for a Run's `osc.send` from the
-//! program's OSC file owner.
+//! WIRE-SCRIPTS: the program's side of Options > Scripts and of a script's OSC. One [`ScriptList`]
+//! (the open profile's scripts and their variables) over the program's one `ProfileHost`, the
+//! scripts crate's loader, the Logical Device's rows, OSC's rows and the program's key table; the
+//! Scripts page's backend over it ([`install_program`]); and OSC's targets for a Run's `osc.send`
+//! from the program's OSC file owner.
 //!
 //! The list starts every script again when another profile became the open one (a load, a new
 //! profile, a Restore: [`follow_profile`] on the profile's `profileChanged`, as the
-//! `_profile_change_handler` called `scripts_changed`) and shows the page's rows again after
-//! every `profileChanged`. A Run's own scripts (`scripts::load`) are the engine's, not this
-//! list's.
+//! `_profile_change_handler` called `scripts_changed`) and shows the page's rows again after every
+//! `profileChanged`. A Run's own scripts (`scripts::load`) are the engine's, not this list's.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};

@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The mode manager of the stopped program (04 S44, S46, S52; MODE-LOCK, 2026-12-13).
-//! The last-mode store (the pending and stored last modes, their flushing and renaming, `resolve_start_mode`) and
+//! The mode manager of the stopped program (04 S44, S46, S52; MODE-LOCK, 2026-12-13). The last-mode
+//! store (the pending and stored last modes, their flushing and renaming, `resolve_start_mode`) and
 //! the toolbar mode a stopped program keeps; the Run's own mode stack is `Wiring`'s.
 //!
-//! - The mode shown while stopped (the toolbar's pick; it persists while stopped) and the one
-//!   a Run starts in ([`ModeManager::resolve_start_mode`]: a named start-up mode, else Last
-//!   Active: the mode the profile was last on while running, when it still exists, else the top
-//!   row of the mode list).
-//! - The stored last mode per profile (setting `last-mode-per-profile`, one entry per file,
-//!   matched with `same_path`): kept in memory while a Run goes ([`ModeManager::note_mode`]:
-//!   only a mode that is not temporary) and saved at Run stop and quit ([`ModeManager::flush`]), and an hour after the last change at
-//!   the latest (S55, the safety net).
-//! - A rename or delete of a mode, which only happens while stopped (modes are not edited
-//!   while a Run is going, 04 S49, D-04-NO-PROFILE-EDITS-RUNNING), rewrites the stored last mode
+//! - The mode shown while stopped (the toolbar's pick; it persists while stopped) and the one a Run
+//!   starts in ([`ModeManager::resolve_start_mode`]: a named start-up mode, else Last Active: the
+//!   mode the profile was last on while running, when it still exists, else the top row of the mode
+//!   list).
+//! - The stored last mode per profile (setting `last-mode-per-profile`, one entry per file, matched
+//!   with `same_path`): kept in memory while a Run goes ([`ModeManager::note_mode`]: only a mode
+//!   that is not temporary) and saved at Run stop and quit ([`ModeManager::flush`]), and an hour
+//!   after the last change at the latest (S55, the safety net).
+//! - A rename or delete of a mode, which only happens while stopped (modes are not edited while a
+//!   Run is going, 04 S49, D-04-NO-PROFILE-EDITS-RUNNING), rewrites the stored last mode
 //!   ([`ModeManager::rename_stored`], [`ModeManager::drop_stored`]); the window's mode follows
 //!   ([`ModeManager::follow_editor`]).
 

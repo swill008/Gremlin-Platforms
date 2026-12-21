@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Macro's world (the world, clock, record config, listener, OSC recorder, config setter, highlight and mouse-hook hooks): what the
-//! step rules and the recorder read from the program, and the recorder's input: hardware
-//! events from the engine's input path, OSC messages from OSC's recorders, the keyboard,
-//! mouse and virtual-button events from the hooks the program passes ([`RecorderHooks`]).
-//! Events reach the editor through the [`MacroTag`] [`Registered`] returns ([`AppMacroWorld::bind`]).
+//! Macro's world (the world, clock, record config, listener, OSC recorder, config setter, highlight
+//! and mouse-hook hooks): what the step rules and the recorder read from the program, and the
+//! recorder's input: hardware events from the engine's input path, OSC messages from OSC's
+//! recorders, the keyboard, mouse and virtual-button events from the hooks the program passes
+//! ([`RecorderHooks`]). Events reach the editor through the [`MacroTag`] [`Registered`] returns
+//! ([`AppMacroWorld::bind`]).
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};

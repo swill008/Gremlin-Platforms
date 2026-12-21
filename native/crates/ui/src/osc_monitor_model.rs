@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `OscMonitorModel`: the OSC Monitor's list (09 S138, D-09-OSC-MONITOR), made by QML
-//! (`OscMonitorModel {}`, `import Gremlin.Backend`) in `OscMonitorPanel.qml`. The rules are in [`crate::osc_monitor_window`].
-//! While `active` it holds OSC's port open (the runtime's `hold_open`) and takes each message
-//! the traffic log notes: the traffic listener calls `gremlin_ui.osc_monitor_note` on the main
-//! thread and every active model takes it at the end of that step (queued to its thread).
+//! (`OscMonitorModel {}`, `import Gremlin.Backend`) in `OscMonitorPanel.qml`. The rules are in
+//! [`crate::osc_monitor_window`]. While `active` it holds OSC's port open (the runtime's
+//! `hold_open`) and takes each message the traffic log notes: the traffic listener calls
+//! `gremlin_ui.osc_monitor_note` on the main thread and every active model takes it at the end of
+//! that step (queued to its thread).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

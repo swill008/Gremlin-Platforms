@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The control API's window calls in the Rust program (13 S18, S25-S29, S38-S45; gap
-//! RUST-WINDOW-TOOLS; includes `test.clipboard` / `test.fire_timers`). The rules and the Qt work are
-//! `gremlin_ui::window_plumbing::tools` over `ui_shim/src/window_tools.cpp`, every call runs on Qt's main thread through the API's main runner.
+//! RUST-WINDOW-TOOLS; includes `test.clipboard` / `test.fire_timers`). The rules and the Qt work
+//! are `gremlin_ui::window_plumbing::tools` over `ui_shim/src/window_tools.cpp`, every call runs on
+//! Qt's main thread through the API's main runner.
 //!
-//! `window.open` runs a main window command through the Backend's `command_list` /
-//! `run_command_id` (by the address `register` is given); `window.close`, `window.press`,
-//! `window.type`, `window.screenshot` and `window.read` (with or without details) are
+//! `window.open` runs a main window command through the Backend's `command_list` / `run_command_id`
+//! (by the address `register` is given); `window.close`, `window.press`, `window.type`,
+//! `window.screenshot` and `window.read` (with or without details) are
 //! `window_plumbing::tools::call` as well.
 
 use std::sync::atomic::{AtomicU8, Ordering};

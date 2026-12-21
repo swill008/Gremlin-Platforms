@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Screen Saver Mode's one instance in the program (its manager and the device-disable manager) and its place in the start and quit order (SSM-REAL).
+//! Screen Saver Mode's one instance in the program (its manager and the device-disable manager) and
+//! its place in the start and quit order (SSM-REAL).
 //!
 //! [`Ssm`] holds the mode (`core::screen_saver::ScreenSaverMode`), the device disabler with its
 //! Device Helper link (`core::screen_saver::disabler::DeviceDisabler`), the Windows reads and the
@@ -14,8 +15,8 @@
 //! - Test mode: fakes (no screen saver, waits of "never", nothing in front, a listener that never
 //!   listens, a helper that never starts), as the old program's test mode ran with its hooks off.
 //!
-//! The program's calls (`start`, `shutdown`, the device hooks, the arrival retry, the tray) are
-//! the window backend's ([`SsmProgram`], set by the Qt shell: `gremlin_ui::backends::screen_saver`
+//! The program's calls (`start`, `shutdown`, the device hooks, the arrival retry, the tray) are the
+//! window backend's ([`SsmProgram`], set by the Qt shell: `gremlin_ui::backends::screen_saver`
 //! `program`); without one (the headless test mode) the mode stays off and quit only ends it.
 //! Order: [`Ssm::recover_at_start`] at the runtime's build (S24), [`Ssm::start`] at start-up step
 //! 85, [`Ssm::shutdown`] at S9, [`Ssm::stop_helper`] at S11.
@@ -156,7 +157,8 @@ impl MainTimer for MainTick {
     }
 }
 
-/// The output module's facts for the wake line (`held_vjoy_ids`, `plugged_xbox_pads`, `last_write_age_s`).
+/// The output module's facts for the wake line (`held_vjoy_ids`, `plugged_xbox_pads`,
+/// `last_write_age_s`).
 struct OwnOutput(OutputModule);
 
 impl OutputInfo for OwnOutput {
@@ -195,9 +197,9 @@ fn directinput_reader() -> HidReader {
 const VJOY_VENDOR: u32 = 0x1234;
 const VJOY_PRODUCT: u32 = 0xBEAD;
 
-/// What the tracker asks about a device once: the
-/// driver's summary through the hardware info; `own` for vJoy, then for a pad Gremlin
-/// plugged in, the ViGEm Xbox summary check). None when the device isn't listed now.
+/// What the tracker asks about a device once: the driver's summary through the hardware info;
+/// `own` for vJoy, then for a pad Gremlin plugged in, the ViGEm Xbox summary check. None when the
+/// device isn't listed now.
 pub(crate) fn describer(
     devices: DeviceList,
     own_pads: Option<Arc<OwnPads>>,

@@ -472,7 +472,8 @@ mod tests {
         assert_eq!(vid_pid("ROOT\\HIDCLASS\\0000"), None);
     }
 
-    // Ports of the remaining tests, with their old names. The fake driver's "pJoy Pro" (0x5678 / 0xFACE) is "phys".
+    // Ports of the remaining tests, with their old names. The fake driver's "pJoy Pro" (0x5678 /
+    // 0xFACE) is "phys".
 
     fn make_phys(
         calls: Option<Arc<Mutex<Vec<String>>>>,
