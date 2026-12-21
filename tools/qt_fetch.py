@@ -9,8 +9,8 @@ installer) for compiling the Rust UI module (native/crates/ui, feature `qt`).
     python tools/qt_fetch.py --version 6.11.2 --arch win64_msvc2022_64 --out C:\\Qt
     python tools/qt_fetch.py --out C:\\Qt --addons-only --addons qtimageformats
 
-The Qt version must be the one PySide6 runs (`python -c "from PySide6 import
-QtCore; print(QtCore.qVersion())"`); the start-up guard refuses anything else.
+The Qt version must be the one the Rust program is built against (6.11.2, as in
+.github/workflows/ci.yml and tools/package_native.py).
 aqtinstall 3.3 cannot read Qt 6.11's repository layout, so this reads it
 directly: the per-compiler folder
 `<host>/desktop/qt6_<ver>/qt6_<ver>_<compiler>/Updates.xml`, each package's

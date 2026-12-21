@@ -274,7 +274,7 @@ const
   CloseWaitTries = 20;
   CloseWaitStep = 500;
   { The program's own quit request, handled by its tray window
-    (gremlin/ui/system_tray.py), which answers QuitRequestHandled. }
+    (native/crates/app/src/tray_host.rs), which answers QuitRequestHandled. }
   QuitRequestName = 'GremlinPlatformsQuitRequest';
   QuitRequestHandled = 1;
   TrayWindowClass = 'JoystickGremlinSystemTray';
@@ -721,7 +721,7 @@ const
   VJoyWarning = 'Running games will lose the vJoy devices until they restart.';
   VJoyMaxDevices = 16;
   VJoyAxisNames = 'x y z rx ry rz sl0 sl1';
-  { D-AXIS-NAMES: the column headings, gremlin/axis_names.py AXES' short
+  { D-AXIS-NAMES: the column headings, VJOY_AXES' short
     names in the same order (vJoyConfig still gets VJoyAxisNames). }
   VJoyAxisLabels = 'X Y Z Rx Ry Rz S1 S2';
   { D-01-VJOY-IN-USE: an in-use row's name hover text, and
@@ -1482,7 +1482,7 @@ begin
   S := Copy(S, P, Length(S));
 end;
 
-{ -- reading vJoyConfig -t: the same rules as gremlin/driver_jobs.py
+{ -- reading vJoyConfig -t: the same rules as native/crates/helper/src/jobs.rs
   parse_status_list and parse_report }
 
 { "Name: value" with a name of letters and spaces only (driver_jobs _FIELD);
@@ -1893,7 +1893,7 @@ end;
 
 { drivers.alike_warning(drivers.alike_devices(List)): one sentence per
   group of devices with the same number of axes, buttons and hats (the
-  program's own rule, gremlin/device_initialization.py); '' when none.
+  program's own rule, native/crates/app/src/runtime/devices.rs); '' when none.
   The rows are in id order, so each group's ids and the groups are too. }
 function VJoyAlikeWarning(const List: TVJoyDevices): String;
 var
