@@ -31,7 +31,7 @@ impl gremlin_core::output::OscRuntime for AppOscHost {
         inner.rows.by_number(input_type, id).map(|r| r.uid.clone())
     }
 
-    /// `OscAction.__call__` (gremlin/macro.py:1010).
+    /// What an OSC action does when called.
     fn play_step(&self, uid: Option<&str>, value: f64) -> bool {
         let row = uid.and_then(|u| lock(&self.inner).rows.by_uid(u).cloned());
         let Some(row) = row else {

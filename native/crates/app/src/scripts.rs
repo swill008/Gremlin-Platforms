@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The profile's user scripts in a Run (Python `gremlin/user_script.py` + `CodeRunner.
-//! _setup_user_scripts` / `_start`): each `<script>` of the profile is loaded through
+//! The profile's user scripts in a Run: each `<script>` of the profile is loaded through
 //! `gremlin_scripting` with the values saved in its `<variable>` nodes, the callbacks it
 //! registered become bindings of the Run's wiring (the right device, input and mode), and its
 //! `@periodic` functions run on the Run's timers.
@@ -11,7 +10,7 @@
 //! of the type [`ACTION_TAG`]. That action asks the Run's [`ScriptRun`] (set before the wiring
 //! is built, as builders are plain functions) to call the callback on the input thread.
 //!
-//! Scripts load one at a time, as Python's Run does; each load has its own current host
+//! Scripts load one at a time, as the Run does; each load has its own current host
 //! (thread-local in the scripting crate), so a parallel load would be safe too.
 
 use std::collections::HashMap;
@@ -48,7 +47,7 @@ use crate::outputs::AppInputs;
 
 /// The library action type of a script callback's binding.
 pub const ACTION_TAG: &str = "script-callback";
-/// The scripts folder below the user folder (Python `util.scripts_dir`).
+/// The scripts folder below the user folder.
 const SCRIPTS_FOLDER: &str = "scripts";
 
 // ---- The Run's scripts -------------------------------------------------------------------
@@ -110,8 +109,7 @@ pub fn register(factory: &mut ActionFactory) {
     factory.on_build(take_macro_scheduler);
 }
 
-/// Build hook: hands the Run's scripts the wiring's macro scheduler (Python's one
-/// `MacroManager`), whether or not a callback is bound (a periodic-only script).
+/// Build hook: hands the Run's scripts the wiring's macro scheduler (the one macro manager), whether or not a callback is bound (a periodic-only script).
 fn take_macro_scheduler(ctx: &BuildContext<'_>) {
     let run = lock(&ACTIVE).clone();
     if let Some(run) = run {
@@ -122,11 +120,10 @@ fn take_macro_scheduler(ctx: &BuildContext<'_>) {
 // ---- Each script's load error ----------------------------------------------------------
 
 /// How long a Run waits for a script still starting from the profile load: its top-level
-/// limit plus a margin (Python's `load_error` waits up to the time limit).
+/// limit plus a margin (the load error waits up to the time limit).
 const PROFILE_LOAD_WAIT: Duration = Duration::from_secs(7);
 
-/// What a Run asks of the one owner of each script's load error (Python's `Script`:
-/// `load_error`, `retry()` and `_failed`; the Scripts list in the program). Scripts are named
+/// What a Run asks of the one owner of each script's load error (its load error, retry and failed state; the Scripts list in the program). Scripts are named
 /// by their id in the profile.
 pub trait ScriptErrors: Send + Sync {
     /// `script.load_error`, waiting for a start still going: "" when it loaded (or the owner
@@ -225,8 +222,7 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
     });
 
     let specs = script_specs(profile, &with.user_folder);
-    // The folders of the scripts, loaded or not, put on `sys.path` for this Run once all are
-    // loaded (`code_runner.py:828-835`).
+    // The folders of the scripts, loaded or not, put on `sys.path` for this Run once all are loaded.
     let mut folders: Vec<PathBuf> = Vec::new();
 
     let mut scripts: Vec<Loaded> = Vec::new();
@@ -253,8 +249,8 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             ..ScriptServices::default()
         };
         // A script that failed to load is tried again; one that fails again is skipped before
-        // its folder is added (`code_runner.py:822-824`). Any other has its folder added even
-        // when its load then fails (`code_runner.py:828-833`).
+        // its folder is added. Any other has its folder added even
+        // when its load then fails.
         let id = script_id(spec);
         if let Some(id) = id {
             let error = with.errors.load_error(id);
@@ -266,7 +262,7 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             }
         }
         folders.extend(spec.path.parent().map(Path::to_path_buf));
-        // `script.reload()` (the top-level code once more, `code_runner.py:833`): a script
+        // `script.reload()` (runs the top-level code once more): a script
         // retried above ran its top-level code in the retry too.
         let loaded = match ScriptHost::load_described(&spec.path, &[], services.clone()) {
             Ok(host) => Some(host),
@@ -338,7 +334,7 @@ struct Spec<'a> {
     node: &'a Element,
 }
 
-/// The scripts of the profile in Python's order (path, then name).
+/// The scripts of the profile in order (path, then name).
 fn script_specs<'a>(profile: &'a Profile, user_folder: &Path) -> Vec<Spec<'a>> {
     let mut specs: Vec<Spec<'a>> = profile
         .scripts
@@ -365,7 +361,7 @@ fn script_specs<'a>(profile: &'a Profile, user_folder: &Path) -> Vec<Spec<'a>> {
 
 // ---- Saved values ------------------------------------------------------------------------
 
-/// Python's `InputType` member for a profile's input type name.
+/// The input type for a profile's input type name.
 fn member_name(type_name: &str) -> Option<&'static str> {
     Some(match InputType::from_name(type_name).ok()? {
         InputType::JoystickAxis => "JoystickAxis",
@@ -387,7 +383,7 @@ fn input_type_of_member(member: &str) -> Option<InputType> {
     })
 }
 
-/// A saved number as Python `int(text)` reads it (full-width digits, `1_0`, padding).
+/// A saved number as an integer (full-width digits, `1_0`, padding).
 fn saved_int(text: &str) -> Option<i64> {
     gremlin_core::pyfloat::python_int(text)
 }
@@ -778,8 +774,7 @@ impl Action for CallbackAction {
 
 // ---- Periodic callbacks ------------------------------------------------------------------
 
-/// Python's loop runs a callback only when its deadline is strictly before now
-/// (`queue[0][0] < now`, user_script.py `_thread_loop`); the timers here fire at or after their
+/// The loop runs a callback only when its deadline is strictly before now; the timers here fire at or after their
 /// time, so each is set this much past the deadline.
 const STRICTLY_AFTER: Duration = Duration::from_nanos(1);
 
@@ -843,7 +838,7 @@ fn fire(
 
 // ---- What scripts reach ------------------------------------------------------------------
 
-/// Mode changes from scripts (Python hands them to `mode_manager.on_input_thread`): queued,
+/// Mode changes from scripts (they go to the mode manager on the input thread): queued,
 /// and the wiring applies them once the callback returns.
 struct AppRequests {
     requests: Arc<Mutex<Vec<Request>>>,

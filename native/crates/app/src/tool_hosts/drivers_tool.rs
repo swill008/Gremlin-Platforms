@@ -59,7 +59,7 @@ impl Restart for NoRestart {
 }
 
 /// The Drivers window's backend. `app` is the installed program's folder (`None` in test mode,
-/// as Python's "running from source").
+/// which means "running from source").
 pub(crate) fn build(env: &ToolEnv, app: Option<PathBuf>) -> Arc<RustDriversBackend> {
     if env.test_mode {
         let folders = Folders::from_environment(None);

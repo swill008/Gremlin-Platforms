@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The program's runtime (J1 group C): the device list and its hot-plug, the input path, the
-//! output drivers, Screen Saver Mode and the control API, started and stopped in the Python
-//! program's order (`joystick_gremlin.py`; plan sections 2a and 2b). Normal mode builds it
+//! output drivers, Screen Saver Mode and the control API, started and stopped in the old program's order (plan sections 2a and 2b). Normal mode builds it
 //! over the real drivers, test mode over fakes (D-RUST-J-TESTMODE: one program).
 //!
 //! Order (golden: `test/golden_files/runtime_order_expected.json`, from `main()` over fakes):
@@ -11,7 +10,7 @@
 //!   `MainFailure.qml`, step 68), then the event listener with its hot-plug (step 55);
 //! - the steps after the window: the vJoy notice (step 77), then OSC discovery, OSC's
 //!   always-listen port, Screen Saver Mode and the control API (steps 83-87), each failure
-//!   logged as Python's `Could not start ...` and the next one still started. The Qt shell
+//!   logged as `Could not start ...` and the next one still started. The Qt shell
 //!   starts them one by one ([`Runtime::start_step`]); the headless test mode without Qt
 //!   (CI's parity corpus) all at once ([`Runtime::after_window`]);
 //! - [`Runtime::shutdown`]: `shutdown_cleanup`'s steps S3-S13 ([`Step::SHUTDOWN`]), each only
@@ -69,8 +68,8 @@ use main_jobs::MainJobs;
 /// `_QUIT_STOP_LIMIT_S`: the longest quitting waits for the Run's Stop (01 S95).
 pub(crate) const QUIT_STOP_LIMIT: Duration = Duration::from_secs(5);
 
-/// One step of the runtime's start or shutdown (Python's `shutdown_cleanup` blocks, in
-/// their order; their log names are Python's).
+/// One step of the runtime's start or shutdown (the shutdown cleanup blocks, in
+/// their order).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum Step {
     /// S3: `EventListener.terminate` (hot-plug timer, hooks, driver callbacks).
@@ -200,8 +199,7 @@ impl Part for StopPart {
     }
 }
 
-/// The parts a build made, by step (only what exists is stopped: Python's "only one that
-/// was loaded").
+/// The parts a build made, by step (only what was built is stopped).
 #[derive(Default, Clone)]
 pub(crate) struct Parts(BTreeMap<Step, Arc<dyn Part>>);
 
@@ -239,7 +237,7 @@ pub(crate) struct Options {
 }
 
 /// Runs one step; a failure (an error or a panic) is logged as `name` with the reason on
-/// the next line (Python's `log.exception(name)`), noted in `steps`, and not passed on.
+/// the next line, noted in `steps`, and not passed on.
 fn run_step(
     steps: &Mutex<Vec<String>>,
     name: &str,
@@ -378,7 +376,7 @@ fn program_store(
 fn engine_failed(text: String) -> GremlinError {
     // Rust-only plumbing around `Engine::over`'s `String` error; the engine's own steps
     // log what they report.
-    // UNLOGGED: Python has no GremlinError at this point.
+    // UNLOGGED: the old program had no error at this point.
     GremlinError::Gremlin(ErrorText::unlogged(text))
 }
 

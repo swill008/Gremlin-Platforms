@@ -584,7 +584,7 @@ fn civil_from_days(days: i64) -> (i32, u32, u32) {
 }
 
 /// `device_forget`'s port over the program's owners: the settings, the device names, History
-/// and the "settings changed" notice (`gremlin/device_forget.py` `_Hooks`).
+/// and the "settings changed" notice.
 struct ProgramForget {
     config: Arc<Config>,
     aliases: Arc<DeviceAliases>,

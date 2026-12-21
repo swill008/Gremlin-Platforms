@@ -5,8 +5,7 @@
 //!
 //! - [`HealthCount`] is `health.broken_count()` (the toolbar's Health number): the open
 //!   profile's rows with the `notFound` finding, over the one [`HealthResults`] the Health
-//!   window's backend also uses, and `health.on_changed(self._healthPoked.emit)` (backend.py
-//!   486, 391-394): a change of the results is queued to the main thread and told as
+//!   window's backend also uses, and its change notice: a change of the results is queued to the main thread and told as
 //!   `healthChanged`. The program keeps it ([`program_health`], like
 //!   `program_owners::program`) once `search_health::install` has built the results.
 //! - [`cant_send_bindings`] is `output.cant_send_bindings(profile)`: every use of the open

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The control API's option, command, trace, log, profile-save and test-rig calls in the Rust
-//! program (13 S10, S17, S19, S20, S22, S47, S48; Python `control_api._register_own` / `Backend.register_api_calls`
-//! and `test_api.register_calls`). Same names, arguments, answers, error codes and texts:
+//! program (13 S10, S17, S19, S20, S22, S47, S48). Same names, arguments, answers, error codes and texts:
 //! `option.get`, `option.set`, `options.list`, `commands`, `command.run`, `trace.on`,
 //! `trace.off`, `trace.status`, `log`, `devices`, `profile.save`, and in test mode
 //! `test.answer_dialog` and `test.read_tray`.
@@ -13,9 +12,9 @@
 //! and the `log` call's errors view `which: "errors"` (`log_calls`).
 //!
 //! The Options calls sit on the Options window's backend (`gremlin_ui::options_window`), which
-//! is Python's `settings_layout` (the layout, the shown words, `change_setting`); the command
+//! owns the settings layout (the layout, the shown words, `change_setting`); the command
 //! calls go to the main window's `Backend` rules over the menu's command list (`main_commands.js`
-//! through `command_list` / `api_command_run`), as Python does.
+//! through `command_list` / `api_command_run`).
 
 use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom};
@@ -48,8 +47,8 @@ const BY_API: &str = "(by API)";
 /// `settings_layout.LIVE_VALUES`' key: Windows' own sign-in list answers it.
 const START_WITH_WINDOWS: (&str, &str, &str) = ("global", "general", "start-with-windows");
 
-/// What the `devices` call reads: Python's `device_initialization.joystick_devices()`,
-/// `store.known_devices()` and the `device_class` rules. `LibraryStore` is the program's.
+/// What the `devices` call reads: the joystick devices found at the start,
+/// the store's known devices and the `device_class` rules. `LibraryStore` is the program's.
 pub(crate) trait DeviceSource: Send + Sync {
     /// The devices plugged in now, with their counts.
     fn plugged(&self) -> Vec<OutsideDevice>;
@@ -166,7 +165,7 @@ fn fault(error: &gremlin_core::error::GremlinError) -> CallError {
 }
 
 /// The program's start: the calls, and in test mode each QML file or folder dialog takes the
-/// queued answer (13 S48; Python installs the watch when the calls register). On Qt's main
+/// queued answer (13 S48; the watch is installed when the calls register). On Qt's main
 /// thread once the window is up, before the pipe opens.
 pub(crate) fn start(api: &Arc<ControlApi>, mut parts: Parts) {
     let watch = parts.test_mode;
@@ -658,7 +657,7 @@ fn answer_dialog(args: &Map<String, Value>) -> Result<Value, CallError> {
     let path = args.get("path").filter(|v| !v.is_null());
     let cancel = args.get("cancel").is_some_and(truthy);
     if path.is_none() == !cancel {
-        // Python: `(path is None) == (not cancel)`.
+        // The path is missing exactly when the dialog was cancelled.
         return Err(CallError::new(
             "test.answer_dialog takes path or cancel: true.",
             Code::BadArgs,
@@ -681,7 +680,7 @@ fn answer_dialog(args: &Map<String, Value>) -> Result<Value, CallError> {
 }
 
 /// `test.read_tray`: the tray's recorded state (`window_plumbing::tray::read_state`); the no-tray
-/// reply when the program has no tray icon (Python: `app.tray_icon` is None).
+/// reply when the program has no tray icon (the program's tray icon is `None`).
 fn read_tray() -> Value {
     #[cfg(feature = "qt")]
     if let Some(state) = crate::tray_wiring::read().and_then(|t| serde_json::from_str(&t).ok()) {
@@ -1081,7 +1080,7 @@ fn option_get(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> 
     describe(p, &*b, &key, &place)
 }
 
-/// Python's text of a number (`str(1)`, `str(0.5)`, `str(1.0)`).
+/// The text of a number, as the control API has always shown it (`1`, `0.5`, `1.0`).
 fn number_text(value: &Value) -> String {
     value.to_string()
 }
@@ -1204,7 +1203,7 @@ fn option_set(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> 
     let value = converted(p, &key, args.get("value").unwrap_or(&Value::Null))?;
     let full = key_text(&key);
     let title = history_title(&full);
-    // Python's `change_setting` raises, the answer is the fault "<Type>: <text>".
+    // When `change_setting` fails, the answer is the fault "<Type>: <text>".
     let done = by_api(p, &title, "settings", || b.change_entry(&key, value));
     match done {
         Ok(true) => describe(p, &*b, &key, &place),

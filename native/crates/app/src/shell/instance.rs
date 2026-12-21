@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The second-copy check (01 S17-S20, 13 S32; Python `_check_second_copy` and what it calls;
+//! The second-copy check (01 S17-S20, 13 S32;
 //! decision D-RUST-J-SECOND-COPY: ported as is).
 //!
 //! A clean start (lock taken, no Gremlin-Platforms window) runs no process scan and asks
@@ -11,7 +11,7 @@
 //! [`check_second_copy`] is the flow, over [`InstanceCheck`]; [`RealInstance`] is the real
 //! one (the lock file, the window and process scans and `TerminateProcess` of
 //! `os_win::instance_win`). Only `gremlin_platforms.exe` counts as another copy; the retired
-//! Python program is no longer looked for (01 decision 2026-12-21).
+//! old program is no longer looked for (01 decision 2026-12-21).
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -51,7 +51,7 @@ pub(crate) trait InstanceCheck {
     fn log(&mut self, level: Level, text: &str);
 }
 
-/// Python `_check_second_copy`: the lock (None when this copy runs without it) and whether
+/// The second-copy check: the lock (None when this copy runs without it) and whether
 /// to start.
 pub(crate) fn check_second_copy<I: InstanceCheck>(
     host: &mut I,
@@ -121,7 +121,7 @@ impl<'a> RealInstance<'a> {
         self.data_folder.join(LOCK_FILE)
     }
 
-    /// Python `_gremlin_windows`: every window another copy has open.
+    /// Every window another copy has open.
     fn windows(&mut self) -> Vec<instance_win::TitledWindow> {
         let protected = instance_win::this_process_tree();
         let mut is_gremlin =

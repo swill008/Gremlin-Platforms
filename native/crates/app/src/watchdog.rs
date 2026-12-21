@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Log When Not Responding: where the program is stuck when it freezes (Python
-//! `gremlin/watchdog.py`; 01 S112, S113).
+//! Log When Not Responding: where the program is stuck when it freezes (01 S112, S113).
 //!
 //! The main loop beats every [`BEAT`] ([`Watchdog::beat`], from a timer on the window thread).
 //! A watchdog thread checks once a second ([`CHECK`]): when the main loop has not beaten for
@@ -21,8 +20,8 @@
 //! `VirtualClock` with a fake; [`ProgramReporter`] is the program's: system.log, the Window
 //! events, the tracer, and the Windows blocks of `gremlin_os_win::stall_report`.
 //!
-//! Differences from Python, all because the program is Rust: every thread's stack is one native
-//! sample per thread (Python's were Python frames from `faulthandler`), and the low-level
+//! Differences from the old program, all because the program is Rust: every thread's stack is one native
+//! sample per thread (the old program's were Python frames), and the low-level
 //! hooks line says they run on their own threads (they always do here).
 
 use std::collections::HashMap;
@@ -60,7 +59,7 @@ const AREA_MAIN: &str = "Main window";
 /// The window events' area for the input thread.
 const AREA_INPUT: &str = "Input thread";
 
-/// The input thread's heartbeat (Python `input_thread.is_running`, `silent_for`, `last_beat`).
+/// The input thread's heartbeat.
 pub trait Heartbeat: Send + Sync {
     fn is_running(&self) -> bool;
     /// Time since the latest beat (zero when not running).
@@ -104,7 +103,7 @@ pub trait Reporter: Send + Sync {
     fn recent_block(&self) -> String;
 }
 
-/// `{x:.0f}` of Python: half to even.
+/// `{x:.0f}` rounds half to even.
 fn secs(d: Duration) -> String {
     format!("{}", d.as_secs_f64().round_ties_even())
 }
@@ -371,7 +370,7 @@ impl ProgramReporter {
     }
 }
 
-/// `Last known window state:` lines, Python's `f"  {k}: {v}"` with its `str` of the value.
+/// `Last known window state:` lines, `  {k}: {v}`.
 fn known_text(known: &std::collections::BTreeMap<String, RememberValue>) -> String {
     known
         .iter()

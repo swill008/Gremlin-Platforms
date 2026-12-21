@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The main thread's job queue: Python's `threads.main_call` and Qt's queued calls. Without
+//! The main thread's job queue: calls queued to run on the main thread. Without
 //! Qt (the headless test mode) the loop in `main` runs the jobs; with the Qt event loop
 //! a waker asks Qt's main thread to run them on its next turn ([`MainJobs::set_waker`]). It
 //! is the notice hub's [`MainThread`] without Qt (the Qt GUI thread's twin is

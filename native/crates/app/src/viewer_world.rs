@@ -25,7 +25,7 @@ pub(crate) struct ProgramViewerWorld {
     inputs: Arc<AppInputNames>,
     osc: Arc<gremlin_core::osc_device::OscDevice>,
     engine: Weak<Engine>,
-    /// What `assert_main` already warned about (Python warns once for each).
+    /// What `assert_main` already warned about.
     warned: Mutex<HashSet<String>>,
 }
 
@@ -97,7 +97,7 @@ impl ViewerWorld for ProgramViewerWorld {
             .unwrap_or_default()
     }
 
-    /// `threads.assert_main(what)`: off the main thread Python logs a warning, once for each
+    /// `threads.assert_main(what)`: off the main thread a warning is logged, once for each
     /// `what` (it raises only under the test guards); nothing is raised here.
     fn assert_main(&self, what: &str) -> Option<String> {
         if !QtMainThread.is_main() && lock(&self.warned).insert(what.to_owned()) {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests against `test/golden_files/shell_expected.json` (made by today's Python:
-//! `joystick_gremlin.py`, `gremlin/qt_log.py`), over fakes: nothing here shows a box, closes
+//! Golden tests against `test/golden_files/shell_expected.json` (made by the earlier
+//! program), over fakes: nothing here shows a box, closes
 //! a process, takes the real lock or touches the real user folder.
 
 use std::cell::RefCell;
@@ -239,7 +239,7 @@ fn off_screen_no_box_is_shown_and_the_answer_is_cancel() {
 
 // ---- the second-copy flow --------------------------------------------------------------
 
-/// A scripted check: the same scripts the Python run was given.
+/// A scripted check: the same scripts the earlier run was given.
 struct Scripted {
     locks: VecDeque<Option<String>>,
     titles: Vec<String>,
@@ -357,7 +357,7 @@ fn test_mode_runs_no_check_at_all() {
 
 // ---- the program: start and quit over a recorder ----------------------------------------
 
-/// What the Python run was told to do (the golden case's keys).
+/// What the earlier run was told to do (the golden case's keys).
 #[derive(Default, Clone)]
 struct Case {
     cancel: bool,
@@ -501,7 +501,7 @@ impl Program for FakeProgram {
     }
 
     fn start_control_api(&mut self) -> Result<(), String> {
-        // Python attaches the window calls, then starts the pipe: two steps, one failure
+        // The window calls attach first, then the program starts the pipe: two steps, one failure
         // message between them.
         self.step("control api attach");
         self.step("control api start");
@@ -597,8 +597,8 @@ impl Program for FakeProgram {
     }
 }
 
-/// The Python run's step names, made into what the Rust program takes: the quit slots S1
-/// and S2 come with `aboutToQuit` (Python's fake loop never emitted it).
+/// The earlier run's step names, made into what the Rust program takes: the quit slots S1
+/// and S2 come with `aboutToQuit` (the earlier fake loop never emitted it).
 fn expected_steps(case: &Value, about_to_quit: &Value) -> Vec<String> {
     let mut steps = Vec::new();
     for step in strings(&case["steps"]) {

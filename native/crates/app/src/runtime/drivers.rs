@@ -40,16 +40,16 @@ pub(crate) trait VJoyDriver: VJoyOutput {
     fn axis_raw_value(&self, _vjoy_id: u32, _axis: u32) -> Option<i32> {
         None
     }
-    /// Python `output.vjoy_layout`: (axes, buttons, hats); none when the driver can't say
+    /// vJoy's layout: (axes, buttons, hats); none when the driver can't say
     /// (the fakes: the joystick driver's listing of the vJoy device is read instead).
     fn layout(&self, _vjoy_id: u32) -> Option<(u32, u32, u32)> {
         None
     }
-    /// Python `output.vjoy_hats_continuous` (the fakes' hats are continuous).
+    /// Whether vJoy's hats are continuous (the fakes' hats are continuous).
     fn hats_continuous(&self, _vjoy_id: u32) -> bool {
         true
     }
-    /// Python `vjoy.held_by_another_program`.
+    /// Whether another program holds vJoy.
     fn held_by_another_program(&self, _vjoy_id: u32) -> bool {
         false
     }

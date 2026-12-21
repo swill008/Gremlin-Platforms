@@ -3,7 +3,7 @@
 //! What the Calibration, OSC Server and OSC Feedback screens ask of the program (BACKEND-WIRING
 //! group 6): their ports over the engine, the module files' owner, OSC's file
 //! owner, the notice hub and the Qt clipboard, and the one call that installs the three
-//! backends ([`install`]). Python: `rust_install._CalibrationBackend`, `_OscServerBackend`
+//! backends ([`install`]). The Calibration, OSC Server and OSC Feedback backends
 //! and `_OscFeedbackBackend` over `gremlin.modules.*`, `osc_discovery` and `action_state`.
 
 use std::path::PathBuf;
@@ -145,7 +145,7 @@ impl Browser for OffBrowser {
 }
 
 /// `osc_discovery.apply_settings`' reading of OSC's server settings: `announce`, `port`,
-/// `host`, `find_devices` (Python truthiness; `int(server.get("port") or 0)`).
+/// `host`, `find_devices` (a missing or empty port reads as 0).
 pub(crate) fn settings_of(server: &Doc) -> Settings {
     let truthy = |key: &str| match server.get(key) {
         None | Some(Value::Null) => false,
@@ -311,7 +311,7 @@ impl Part for OscListenPart {
 // ---- The install ----------------------------------------------------------------------
 
 /// Installs the Calibration, OSC Server and OSC Feedback backends over the runtime's owners
-/// (Python `install_defaults`), and adds OSC discovery's part to the runtime. `test_mode`:
+/// and adds OSC discovery's part to the runtime. `test_mode`:
 /// the fake network (nothing leaves this PC).
 pub(crate) fn install(
     runtime: &Runtime,

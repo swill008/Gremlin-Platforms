@@ -4,9 +4,7 @@
 //! module folders and the module store's one writer. [`LibraryStore`] implements the ports
 //! the Library's Copy, Restore and Swap, the Device Pack import and the `.gmap` build use:
 //! `PackStore`, `PackWorld`, `StickPort`, `SwapStore`, `GmapEnv` (with `WireEnv`) and
-//! `LibraryEnv`. Each method is the Rust twin of the Python function its doc comment names
-//! (`gremlin/modules/store.py`, `device_zip.py`, `device_library.py`, `library_copy.py`,
-//! `library_swap.py`); a device's class comes from `core::device_class` (03 S90b).
+//! `LibraryEnv`. Each method does one job of the module store, the device zip, the device library, the library copy or the library swap; a device's class comes from `core::device_class` (03 S90b).
 //!
 //! Over: `core::module_folders` and `core::modules` (where a device's folder is),
 //! `core::store_host::StoreHost` (every write: History, `device.json`, the burst notice) and
@@ -132,7 +130,7 @@ struct KnownRow {
     label: String,
 }
 
-/// A known-device row as Python's dict.
+/// A known-device row.
 fn row_doc(row: &KnownRow) -> Map<String, Value> {
     let mut d = Map::new();
     d.insert("name".into(), row.name.clone().into());
@@ -580,7 +578,7 @@ impl LibraryStore {
         out
     }
 
-    /// `store.known_devices()` as the rows Python's dicts are: `name`, `guid`, `connected`,
+    /// `store.known_devices()` as rows: `name`, `guid`, `connected`,
     /// `hasFile`, `fileName`, `label`.
     pub fn known_rows(&self) -> Vec<Map<String, Value>> {
         self.known_devices().iter().map(row_doc).collect()
@@ -802,7 +800,7 @@ fn dir_name(file: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// Python `str(value)` of a document's text value.
+/// The text of a document's value, as a string.
 fn device_text(value: &Value) -> String {
     match value {
         Value::String(s) => s.clone(),

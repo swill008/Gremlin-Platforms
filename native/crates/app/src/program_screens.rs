@@ -112,7 +112,7 @@ pub(crate) fn install_device_names(
     Some(DeviceNames { aliases, inputs })
 }
 
-/// What the settings hand to the layers above (Python `config.use`): the activity trace
+/// What the settings hand to the layers above: the activity trace
 /// (Live Log Reader), the names Options shows (History's titles) and the History the changed
 /// settings are recorded in (`Config::use_hooks`).
 pub(crate) fn install_config_hooks(runtime: &Runtime, config: &Arc<Config>) {
@@ -413,8 +413,7 @@ fn follow_library_changes(
     }
 }
 
-/// The Device Library window's model, the `deviceLibrary` context property (Python
-/// `new_device_library_model`): one model over the Library's owners. It reads the Library
+/// The Device Library window's model, the `deviceLibrary` context property: one model over the Library's owners. It reads the Library
 /// again when a device's shown name changes and when a device comes or goes, and says its Undo
 /// steps are empty after History's Clear (`device_library::install`).
 pub(crate) fn install_library_model(
@@ -444,7 +443,7 @@ pub(crate) fn install_library_model(
     gremlin_ui_shim::set_context_property(engine_address, "deviceLibrary", model)
 }
 
-/// The Update window's model, the `updater` context property (Python `new_update_model`):
+/// The Update window's model, the `updater` context property:
 /// made after What's New, because it records the running version (01 S121). Its backend is
 /// WIRE-4's (`tool_hosts`): in test mode no request leaves and no page opens. The model's
 /// address, for the start's update check (`UpdateModel.startup`).
@@ -680,7 +679,7 @@ pub(crate) fn install_device_map_pairing(
 /// The Device Mapping Editor's options model host: the settings it reads and writes are the
 /// program's `Config` (its `Settings`), the titles are Options' own (`settings_layout`), and
 /// `configChanged` goes out on the hub, where `hardware_world::follow_notices` hands it to every
-/// model. Python: `_DeviceMapBackend`'s `group_title`, `entry_title` and `config_changed`, made
+/// model. The device map backend's `group_title`, `entry_title` and `config_changed`, made
 /// only by `set_device_map_backend`.
 struct ProgramOptionsHost {
     config: Arc<Config>,

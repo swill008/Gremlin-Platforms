@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The mode manager of the stopped program (04 S44, S46, S52; MODE-LOCK, 2026-12-13).
-//! Python: `gremlin/mode_manager.py`'s module-level last-mode store (`_pending_last`,
-//! `_stored_last_modes`, `flush_last_modes`, `_rewrite_stored_name`, `resolve_start_mode`) and
+//! The last-mode store (the pending and stored last modes, their flushing and renaming, `resolve_start_mode`) and
 //! the toolbar mode a stopped program keeps; the Run's own mode stack is `Wiring`'s.
 //!
 //! - The mode shown while stopped (the toolbar's pick; it persists while stopped) and the one

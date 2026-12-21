@@ -12,7 +12,7 @@ impl AppOscHost {
     /// any of its addresses is (OR, S147).
     #[allow(
         clippy::too_many_arguments,
-        reason = "mirrors Python _button / _encoder"
+        reason = "one argument per OSC field; the encoder takes the same set"
     )]
     pub(super) fn button(
         &self,

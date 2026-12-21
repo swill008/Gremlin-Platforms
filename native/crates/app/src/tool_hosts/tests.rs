@@ -119,7 +119,7 @@ fn open_devices() -> OpenDevices {
 
 // ---- Reset Devices -----------------------------------------------------------------------
 
-/// Python `_profile_device_names`: a device with actions and a name counts once; one with no
+/// The profile's device names: a device with actions and a name counts once; one with no
 /// action or no name is left out; then the plugged-in sticks the profile uses.
 #[test]
 fn profile_device_names_are_the_ones_with_actions_then_the_sticks_in_use() {
