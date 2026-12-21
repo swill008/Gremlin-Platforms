@@ -3146,3 +3146,10 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | FIX-TEXTOF: update settings Json text via py_repr::value_str + test (Sonnet, no cargo) | agent fix | ~6 min | <1 min | 09:13 |
 | 2026-12-21 | FIX-RT: REVIEW-TEXTS 6 items + 27 a note reasons (Sonnet, no cargo) | agent fix | ~12 min | 7 min | 09:07–09:14 |
 | 2026-12-21 | Whole-day review workflow: 3 reviewers + 3 skeptics, 20 findings, 14 confirmed (Sonnet/inherit) | review | ~10 min | 9.5 min | 09:15–09:24 |
+| 2026-12-21 | FIX-WDR-UPDATE: Float/Hat plain text in update text_of (Sonnet, no cargo) | agent fix | ~5 min | <1 min | 09:25 |
+| 2026-12-21 | FIX-WDR-UI: 5 ui review findings (Sonnet, no cargo) | agent fix | ~10 min | 1 min | 09:25–09:26 |
+| 2026-12-21 | FIX-WDR-ACTIONS: axis-mode value, curve type 26 a, division text, guard doc (Sonnet, no cargo) | agent fix | ~8 min | 1 min | 09:25–09:26 |
+| 2026-12-21 | FIX-WDR-APP: lazy History title, one plain_error_reason owner (5 copies), wiring note quotes (Opus, no cargo) | agent fix | ~15 min | 7 min | 09:25–09:32 |
+| 2026-12-21 | Lead: check8 (compile check after the 08:40 merges) — fmt + clippy 1 found the into_owned error; left running and blocked PRECHECK-B2's build folder 09:47-10:04; stopped | lead compile check | ~15 min | stopped after 84 min | 08:40–10:04 |
+| 2026-12-21 | MERGE-BIG: 16 branches merged, 119 clippy doc-indent fixes, test/golden fixes, clippy clean, crate tests pass except 2 FIX-RT + 3 outside (Sonnet, cargo) | merge | ~30 min | 81 min | 08:52–10:13 |
+| 2026-12-21 | FINAL-MERGE: precheck-b2 into merge-big, leftovers, clippy x3 clean, all crate tests pass except 2 window_audit (need the build) (Opus, cargo) | merge | ~30 min | 34 min | 10:14–10:48 |
