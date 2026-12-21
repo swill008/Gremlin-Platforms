@@ -11,6 +11,7 @@ native/crates/core/src/fingerprint/*.txt -text
 native/crates/core/src/osc_rows/** -text
 native/crates/core/src/pytext/*.txt -text
 native/crates/ui/src/notes_testdata/** -text
+native/crates/ui/src/notes_data/** -text
 native/crates/core/src/device_pack/testdata/xml_errors.json -text
 native/crates/core/src/module_file_io/testdata/** -text
 native/crates/core/src/history_modules/testdata/** -text
