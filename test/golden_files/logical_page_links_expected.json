@@ -636,10 +636,7 @@
     "a6c372e2-017d-439f-bb72-54da49818df6",
     "sideways"
    ],
-   "error": [
-    "GremlinError",
-    "'Invalid AxisMode in lookup'"
-   ],
+   "error": "refused: 'Invalid AxisMode in lookup'",
    "profile": null,
    "logs": [
     "ERROR: Invalid AxisMode in lookup"

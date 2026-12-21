@@ -26,7 +26,7 @@
 //!
 //! Differences from Python: a core call that cannot fail here (the manager's `apply`, the
 //! disabler's reads, the keyboard and mouse list) has no "raised" path; a failure of the
-//! settings owner is logged as `Screen Saver Mode: <call> raised: <error>` with no Python
+//! settings owner is logged as `Screen Saver Mode: <call> raised: <what>: <detail>` with no Python
 //! traceback (accepted, user 2026-12-12).
 
 use std::collections::HashMap;
@@ -48,6 +48,7 @@ use gremlin_os_win::power_requests::{self, ElevatedRunner, ProgramRequest};
 use gremlin_os_win::process_paths;
 use serde_json::Value;
 
+use crate::screen_saver_state::error::ScreenSaverError;
 use crate::screen_saver_state::ScreenSaverBackend;
 use crate::screen_saver_window::{
     self as w, DeviceRow, DevicesResult, InputDevice, LocalTime, ProgramInfo, RequestsResult,
@@ -420,7 +421,7 @@ impl Inner {
         self.config
             .value(w::SECTION, w::GROUP, name)
             .map(|v| json_of(&v))
-            .map_err(|e| e.to_string())
+            .map_err(|e| ScreenSaverError::from(&e).to_string())
     }
 
     fn truthy(&self, name: &str) -> Result<bool, String> {
@@ -599,7 +600,7 @@ impl ScreenSaverBackend for RustScreenSaverBackend {
         self.inner
             .config
             .set(w::SECTION, w::GROUP, name, setting_of(name, value))
-            .map_err(|e| format!("GremlinError: {e}"))
+            .map_err(|e| ScreenSaverError::from(&e).to_string())
     }
 
     fn save_wake(&self, stored: &Value) -> bool {

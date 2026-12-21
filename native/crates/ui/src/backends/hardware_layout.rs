@@ -72,7 +72,7 @@ pub trait HardwareNotes {
     /// `item_note(item, indices)`; "" with no input.
     fn item_note(&self, real: Option<&InputKey>, indices: Option<&[usize]>) -> String;
     /// `collect_leaves(sequences[index].root_action)`; `[]` when there is none or Python
-    /// raised (`IndexError`, logged).
+    /// raised (an out-of-range place, logged).
     fn sequence_leaves(&self, real: &InputKey, index: usize) -> Vec<Leaf>;
     /// `sequence_is_simple(item, index)`; simple for no input.
     fn sequence_is_simple(&self, real: Option<&InputKey>, index: usize) -> bool;

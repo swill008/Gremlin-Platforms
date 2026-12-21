@@ -48,11 +48,11 @@ struct Profile {
     log: Log,
     restore: Mutex<Restored>,
     unsaved: Mutex<(bool, bool)>,
-    unfinished: Mutex<Result<Vec<String>, PyError>>,
+    unfinished: Mutex<Result<Vec<String>, MainError>>,
 }
 
 impl ProfilePort for Profile {
-    fn snapshot(&self) -> Result<String, PyError> {
+    fn snapshot(&self) -> Result<String, MainError> {
         Ok(String::new())
     }
     fn mode_names(&self) -> Vec<String> {
@@ -72,7 +72,7 @@ impl ProfilePort for Profile {
         Ok(())
     }
     fn create_pending(&self) {}
-    fn read_pending(&self, _: &str) -> Result<(), PyError> {
+    fn read_pending(&self, _: &str) -> Result<(), MainError> {
         Ok(())
     }
     fn adopt_pending(&self) {}
@@ -100,13 +100,13 @@ impl ProfilePort for Profile {
         }
         outcome
     }
-    fn cant_send_bindings(&self) -> Result<Vec<Value>, PyError> {
+    fn cant_send_bindings(&self) -> Result<Vec<Value>, MainError> {
         Ok(Vec::new())
     }
     fn binding_device_name(&self, _: &str) -> String {
         String::new()
     }
-    fn unfinished_actions(&self) -> Result<Vec<String>, PyError> {
+    fn unfinished_actions(&self) -> Result<Vec<String>, MainError> {
         lock(&self.unfinished).clone()
     }
 }
@@ -133,10 +133,10 @@ impl RunPort for Run {
     fn input_is_inline(&self) -> bool {
         false
     }
-    fn input_call(&self, _: &InputCommand) -> Result<(), PyError> {
+    fn input_call(&self, _: &InputCommand) -> Result<(), MainError> {
         Ok(())
     }
-    fn run_direct(&self, _: &InputCommand) -> Result<(), PyError> {
+    fn run_direct(&self, _: &InputCommand) -> Result<(), MainError> {
         Ok(())
     }
     fn hold_highlight(&self, _: &str) {}
@@ -524,7 +524,7 @@ fn the_properties_match_python() {
     for case in flows["unfinished"].as_array().unwrap() {
         let rig = rig();
         *lock(&rig.profile.unfinished) = if case["fails"].as_bool().unwrap() {
-            Err(PyError::new("RuntimeError", "no library"))
+            Err(MainError::Internal("no library".to_owned()))
         } else {
             Ok(vec!["Map to vJoy".into(), "Macro".into()])
         };

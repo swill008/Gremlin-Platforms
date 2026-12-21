@@ -55,9 +55,9 @@ pub enum Note {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Number {
     Int(i64),
-    /// A float: the arithmetic works, a list index with it does not.
+    /// A float: the arithmetic works, a row number with it does not.
     Float(f64),
-    /// The arithmetic raised: "TypeError: unsupported operand type(s) ...".
+    /// The arithmetic failed: the error's text, "wrong type: <detail>".
     Error(String),
 }
 
@@ -594,7 +594,7 @@ pub fn on_event(
                 Number::Float(f) => {
                     let row = base as f64 + f - 1.0;
                     if 0.0 <= row && row < len as f64 {
-                        Err("TypeError: list indices must be integers or slices, not float".into())
+                        Err("wrong type: a row number must be whole, not a fraction".into())
                     } else {
                         Ok(None)
                     }

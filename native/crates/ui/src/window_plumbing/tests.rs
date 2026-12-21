@@ -206,7 +206,7 @@ fn trace_unreadable_state_block_matches_python() {
             ..trace::StateInputs::default()
         };
         assert_eq!(
-            trace::state_text_unreadable("RuntimeError", s(&c["error"]), &inputs),
+            trace::state_text_unreadable(s(&c["error"]), &inputs),
             s(&c["text"])
         );
     }

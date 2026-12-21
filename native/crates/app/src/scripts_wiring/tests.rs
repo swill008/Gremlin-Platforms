@@ -13,7 +13,7 @@ use gremlin_core::logical_rows::{Ident, LogicalRow};
 use gremlin_core::notices::{Notice, Origin};
 use gremlin_core::osc_rows::OscRow;
 use gremlin_core::script_list::Declared;
-use gremlin_ui::scripts_window::{PyError, Res};
+use gremlin_ui::scripts_window::{Res, ScriptsError};
 
 use super::*;
 use crate::profile_host::tests::world;
@@ -78,10 +78,10 @@ struct NoIdentifiers;
 
 impl IdentifierObjects for NoIdentifiers {
     fn create(&self, _: usize, _: InputType, _: i64) -> Res<usize> {
-        Err(PyError::new("RuntimeError", "no Qt here"))
+        Err(ScriptsError::Internal("no Qt here".to_owned()))
     }
     fn fields(&self, _: usize) -> Res<(InputType, i64)> {
-        Err(PyError::new("RuntimeError", "no Qt here"))
+        Err(ScriptsError::Internal("no Qt here".to_owned()))
     }
 }
 

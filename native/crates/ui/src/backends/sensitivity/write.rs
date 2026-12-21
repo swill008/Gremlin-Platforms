@@ -36,7 +36,7 @@ use crate::action_editor_backend::response_curve::write_data;
 use crate::action_editors::curve::Curve;
 use crate::backends::hardware_layout::PendingEdit;
 use crate::backends::sensitivity::PageItem;
-use crate::binding_pages::control_layout::{parent_key, Raise, Res};
+use crate::binding_pages::control_layout::{parent_key, PageError, Res};
 use crate::editor_error::EditorError;
 
 /// `_SENS_NORMAL_LABEL`, `_SENS_PRECISION_LABEL`, `_SENS_CONDITION_LABEL`.
@@ -183,8 +183,8 @@ struct Pieces {
     precision: Option<String>,
 }
 
-fn raise(text: &str) -> Raise {
-    Raise::new("GremlinError", text)
+fn raise(text: &str) -> PageError {
+    PageError::Refused(text.to_owned())
 }
 
 /// `Library.create(tag, JoystickAxis, item=real)` and its first edit.

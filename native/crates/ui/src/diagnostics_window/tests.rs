@@ -90,7 +90,7 @@ fn diagnostics_matches_python() {
                     ));
                     let errors = fake.state.lock().unwrap().errors.clone();
                     if errors.len() > before {
-                        // Python raised ValueError; the Rust slot logs it and returns false.
+                        // Python refused the empty name; the Rust slot logs it and returns false.
                         let text = errors.last().unwrap().replace("saveAsync raised", "raised");
                         assert_eq!(result, json!(false));
                         result = json!(text);

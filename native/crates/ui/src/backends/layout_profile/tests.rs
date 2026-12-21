@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 
 use super::test_world::{repo_file, ScenarioFacts, TestWorld};
 use super::*;
-use crate::binding_pages::control_layout::Raise;
+use crate::binding_pages::control_layout::PageError;
 use gremlin_core::profile_model::DraftId;
 
 mod walk;
@@ -38,8 +38,8 @@ fn opt_key(value: &Value) -> Option<InputKey> {
     (!value.is_null()).then(|| key_of(value))
 }
 
-fn raised(error: &Raise) -> Value {
-    json!([error.kind, error.message])
+fn raised(error: &PageError) -> Value {
+    json!(error.to_string())
 }
 
 fn info_json(info: &DraftInfo) -> Value {
@@ -52,7 +52,7 @@ fn call(
     held: &mut BTreeMap<String, Value>,
     name: &str,
     args: &[Value],
-) -> Result<Value, Raise> {
+) -> Result<Value, PageError> {
     let guid_arg = |layout: &RustLayoutProfile| layout.set_guid(args[0].as_str().unwrap());
     Ok(match name {
         "has_profile" => json!(layout.has_profile()),
@@ -202,9 +202,10 @@ fn every_call_gives_python_s_answer_pane_and_profile() {
                 (Ok(answer), None) => assert_eq!(answer, &step["result"], "{at}: answer"),
                 (Err(e), Some(want)) => assert_eq!(&raised(e), want, "{at}: raise"),
                 // The Device Bindings page's `sequence_leaves` has no way to raise: the
-                // IndexError reads as no leaves (and is logged).
+                // out-of-range place reads as no leaves (and is logged).
                 (Ok(answer), Some(want))
-                    if step["call"] == "sequence_leaves" && want[0] == "IndexError" =>
+                    if step["call"] == "sequence_leaves"
+                        && want == "out of range: no binding at that place" =>
                 {
                     assert_eq!(answer, &json!([]), "{at}");
                 }
@@ -341,8 +342,10 @@ fn a_draft_of_a_profile_that_was_replaced_is_closed_and_cannot_touch_the_new_one
         "the pane's draft is not the new profile's"
     );
     let err = layout.draft_commit(&key, None).unwrap_err();
-    assert_eq!(err.kind, "GremlinError");
-    assert_eq!(err.message, "'That action editor copy is closed.'");
+    assert_eq!(
+        err,
+        PageError::Refused("'That action editor copy is closed.'".into())
+    );
     layout.draft_discard();
     assert_eq!(
         world.run_model(|m| m.drafts().len()),

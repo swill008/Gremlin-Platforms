@@ -343,11 +343,7 @@ fn matches_the_python_keyboard_page_step_by_step() {
             let result = run_op(&mut m, &step["op"]);
             match (&result, step.get("raised")) {
                 (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
-                (Err(e), Some(r)) => assert_eq!(
-                    format!("{}: {}", e.kind, e.message),
-                    r.as_str().unwrap(),
-                    "{at}"
-                ),
+                (Err(e), Some(r)) => assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}"),
                 (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
             }
             let events: Vec<String> = log.borrow().clone();

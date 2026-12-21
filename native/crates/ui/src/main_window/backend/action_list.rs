@@ -6,8 +6,8 @@ use super::*;
 
 impl BackendRules {
     /// The control API's answer while Main.qml hasn't handed over the action list yet.
-    fn actions_not_ready() -> PyError {
-        PyError::call_error("The window actions aren't ready yet.", "not_ready")
+    fn actions_not_ready() -> MainError {
+        MainError::call("The window actions aren't ready yet.", "not_ready")
     }
 
     /// `action_bridge`: both functions handed over and callable.
@@ -19,11 +19,11 @@ impl BackendRules {
     }
 
     /// A text argument, trimmed ("" when absent); `bad_args` when it is there but not text.
-    fn text_of(args: Option<&Value>, key: &str, call: &str) -> Result<String, PyError> {
+    fn text_of(args: Option<&Value>, key: &str, call: &str) -> Result<String, MainError> {
         match args.and_then(|a| a.get(key)) {
             None | Some(Value::Null) => Ok(String::new()),
             Some(Value::String(s)) => Ok(s.trim().to_owned()),
-            Some(_) => Err(PyError::call_error(
+            Some(_) => Err(MainError::call(
                 &format!("{call}: '{key}' must be text."),
                 "bad_args",
             )),
@@ -37,7 +37,7 @@ impl BackendRules {
         js: &mut dyn ActionJs,
         which: &str,
         request: &Value,
-    ) -> Result<Value, PyError> {
+    ) -> Result<Value, MainError> {
         host.assert_main(if which == "action_list" {
             "Backend.api_action_list"
         } else {
@@ -49,7 +49,7 @@ impl BackendRules {
         let result = js.call(which, &request.to_string());
         if result.is_error {
             let text = result.text.trim().trim_end_matches('.').to_owned();
-            return Err(PyError::call_error(
+            return Err(MainError::call(
                 &format!("The window actions failed: {text}."),
                 "failed",
             ));
@@ -59,7 +59,7 @@ impl BackendRules {
             _ => result.text.clone(),
         };
         let answer: Value = serde_json::from_str(&text).map_err(|_| {
-            PyError::call_error(
+            MainError::call(
                 "The window actions gave an answer that isn't JSON.",
                 "failed",
             )
@@ -70,10 +70,10 @@ impl BackendRules {
                 .and_then(Value::as_str)
                 .filter(|c| !c.is_empty())
                 .unwrap_or("failed");
-            return Err(PyError::call_error(&value_str(error), code));
+            return Err(MainError::call(&value_str(error), code));
         }
         if !answer.is_object() {
-            return Err(PyError::call_error(
+            return Err(MainError::call(
                 "The window actions gave an answer that isn't an object.",
                 "failed",
             ));
@@ -88,10 +88,10 @@ impl BackendRules {
         host: &mut dyn BackendHost,
         js: &mut dyn ActionJs,
         args: Option<&Value>,
-    ) -> Result<Value, PyError> {
+    ) -> Result<Value, MainError> {
         let window = Self::text_of(args, "window", "action.list")?;
         if window.is_empty() {
-            return Err(PyError::call_error("action.list needs window.", "bad_args"));
+            return Err(MainError::call("action.list needs window.", "bad_args"));
         }
         let page = Self::text_of(args, "page", "action.list")?;
         let request = serde_json::json!({ "window": window, "page": page });
@@ -106,11 +106,11 @@ impl BackendRules {
         host: &mut dyn BackendHost,
         js: &mut dyn ActionJs,
         args: Option<&Value>,
-    ) -> Result<Value, PyError> {
+    ) -> Result<Value, MainError> {
         let window = Self::text_of(args, "window", "action.run")?;
         let action = Self::text_of(args, "action", "action.run")?;
         if window.is_empty() || action.is_empty() {
-            return Err(PyError::call_error(
+            return Err(MainError::call(
                 "action.run needs window and action.",
                 "bad_args",
             ));
@@ -119,7 +119,7 @@ impl BackendRules {
             None | Some(Value::Null) => Value::Object(serde_json::Map::new()),
             Some(v @ Value::Object(_)) => v.clone(),
             Some(_) => {
-                return Err(PyError::call_error(
+                return Err(MainError::call(
                     "action.run: 'args' must be an object, e.g. {\"row\": \"Button 5\"}.",
                     "bad_args",
                 ))
@@ -129,7 +129,7 @@ impl BackendRules {
             None | Some(Value::Null) => false,
             Some(Value::Bool(b)) => *b,
             Some(_) => {
-                return Err(PyError::call_error(
+                return Err(MainError::call(
                     "action.run: 'confirm' must be true or false.",
                     "bad_args",
                 ))
@@ -140,7 +140,7 @@ impl BackendRules {
         });
         let answer = self.action_call(host, js, "action_run", &request)?;
         if !answer.get("ran").is_some_and(Value::is_boolean) {
-            return Err(PyError::call_error(
+            return Err(MainError::call(
                 &format!("The action '{action}' gave no answer."),
                 "failed",
             ));

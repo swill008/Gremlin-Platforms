@@ -29,7 +29,7 @@ use gremlin_core::sync::lock;
 use gremlin_core::threads;
 use serde_json::{json, Map, Value};
 
-use crate::device_pack_window::{Assembled, Finish, PackBackend, R};
+use crate::device_pack_window::{Assembled, Finish, PackBackend, PackError, R};
 
 type Doc = Map<String, Value>;
 
@@ -177,11 +177,11 @@ impl RustPackBackend {
         number
     }
 
-    fn take(&self, number: u64) -> Result<Held, String> {
+    fn take(&self, number: u64) -> R<Held> {
         lock(&self.held)
             .1
             .remove(&number)
-            .ok_or_else(|| format!("KeyError: {number}"))
+            .ok_or_else(|| PackError::NotFound(format!("nothing is held under {number}")))
     }
 
     /// A result dict of the import functions: Python's `{"ok", "device", "report",
@@ -207,10 +207,10 @@ impl RustPackBackend {
         d
     }
 
-    fn with_open<T>(&self, mut f: impl FnMut(OpenProfile<'_>) -> T) -> Result<T, String> {
+    fn with_open<T>(&self, mut f: impl FnMut(OpenProfile<'_>) -> T) -> R<T> {
         let mut out = None;
         self.owners.with_profile(&mut |p| out = Some(f(p)));
-        out.ok_or_else(|| "the open profile couldn't be reached".to_owned())
+        out.ok_or_else(|| PackError::Refused("the open profile couldn't be reached".to_owned()))
     }
 
     fn pack_bytes(path: &str) -> Result<Vec<u8>, String> {
@@ -257,10 +257,10 @@ impl PackBackend for RustPackBackend {
     fn read_module(&self, path: &str) -> R<Doc> {
         Ok(read_doc(Path::new(path)))
     }
-    fn file_size(&self, path: &str) -> Result<u64, String> {
+    fn file_size(&self, path: &str) -> R<u64> {
         std::fs::metadata(path)
             .map(|m| m.len())
-            .map_err(|e| os_error_text(&e, path, OsStyle::WinError))
+            .map_err(|e| PackError::Os(os_error_text(&e, path, OsStyle::WinError)))
     }
     fn shown_photo_ref(&self, name: &str, guid: &str, doc: &Doc) -> R<String> {
         let world = self.owners.export_world();
@@ -286,20 +286,14 @@ impl PackBackend for RustPackBackend {
     fn profile_inputs(&self, guid: &str) -> R<Option<Vec<(String, bool)>>> {
         self.with_open(|p| pack_mode_inputs(p.as_ref().map(|(_, m)| &**m), guid))
     }
-    fn describe_zip(&self, path: &str) -> Result<Value, String> {
+    fn describe_zip(&self, path: &str) -> R<Value> {
         // A refusal is the string Python returns, not an exception.
         Ok(match self.importer().describe(path) {
             Ok(doc) => Value::Object(doc),
             Err(text) => Value::String(text),
         })
     }
-    fn apply_zip(
-        &self,
-        path: &str,
-        target: &str,
-        chosen: &Doc,
-        guid: &str,
-    ) -> Result<Value, String> {
+    fn apply_zip(&self, path: &str, target: &str, chosen: &Doc, guid: &str) -> R<Value> {
         let selection = selection_of(chosen);
         let bytes = match Self::pack_bytes(path) {
             Ok(b) => b,
@@ -329,7 +323,7 @@ impl PackBackend for RustPackBackend {
         }
         Ok(Value::Object(Self::applied(&out, can)))
     }
-    fn import_as_new(&self, path: &str, target: &str, chosen: &Doc) -> Result<Value, String> {
+    fn import_as_new(&self, path: &str, target: &str, chosen: &Doc) -> R<Value> {
         let selection = selection_of(chosen);
         let importer = self.importer();
         let mut undo = lock(&self.undo).take_pack();
@@ -350,32 +344,30 @@ impl PackBackend for RustPackBackend {
         }
         Ok(Value::Object(result))
     }
-    fn preview_import(
-        &self,
-        path: &str,
-        target: &str,
-        chosen: &Doc,
-        guid: &str,
-    ) -> Result<Value, String> {
+    fn preview_import(&self, path: &str, target: &str, chosen: &Doc, guid: &str) -> R<Value> {
         let selection = selection_of(chosen);
         let importer = self.importer();
-        let doc = self.with_open(|p| {
-            importer.preview_import(
-                path,
-                target,
-                &selection,
-                guid,
-                p.as_ref().map(|(_, m)| &**m),
-            )
-        })??;
+        let doc = self
+            .with_open(|p| {
+                importer.preview_import(
+                    path,
+                    target,
+                    &selection,
+                    guid,
+                    p.as_ref().map(|(_, m)| &**m),
+                )
+            })?
+            .map_err(PackError::Refused)?;
         Ok(Value::Object(doc))
     }
-    fn preview_new(&self, path: &str, target: &str, chosen: &Doc) -> Result<Value, String> {
+    fn preview_new(&self, path: &str, target: &str, chosen: &Doc) -> R<Value> {
         let selection = selection_of(chosen);
         let importer = self.importer();
-        let doc = self.with_open(|p| {
-            importer.preview_new(path, target, &selection, p.as_ref().map(|(_, m)| &**m))
-        })??;
+        let doc = self
+            .with_open(|p| {
+                importer.preview_new(path, target, &selection, p.as_ref().map(|(_, m)| &**m))
+            })?
+            .map_err(PackError::Refused)?;
         Ok(Value::Object(doc))
     }
     fn direction_for(&self, name: &str, guid: &str) -> R<String> {
@@ -384,7 +376,7 @@ impl PackBackend for RustPackBackend {
     fn autosave(&self, name: &str, guid: &str, label: &str) -> R<String> {
         Ok(self.owners.autosave(name, guid, label))
     }
-    fn undo_import(&self, force: bool) -> Result<Value, String> {
+    fn undo_import(&self, force: bool) -> R<Value> {
         let mut undo = lock(&self.undo).take_pack();
         let done = self
             .with_open(|p| undo.undo_import(force, self.owners.store(), self.owners.world(), p));
@@ -427,7 +419,7 @@ impl PackBackend for RustPackBackend {
         modes: Option<&[String]>,
         notes: &Doc,
         guid: &str,
-    ) -> Result<Assembled, String> {
+    ) -> R<Assembled> {
         let exporter = self.exporter();
         let env = self.owners.gmap_env();
         let built = self.with_open(|p| {
@@ -438,10 +430,10 @@ impl PackBackend for RustPackBackend {
             Err(why) => Assembled::Refused(why),
         })
     }
-    fn save_pack(&self, built: u64, dest: &str) -> Result<Value, String> {
+    fn save_pack(&self, built: u64, dest: &str) -> R<Value> {
         match self.take(built)? {
             Held::Built(data, info) => Ok(self.exporter().save_pack(&data, &info, Path::new(dest))),
-            Held::Plan(_) => Err(format!("TypeError: {built} is a plan")),
+            Held::Plan(_) => Err(PackError::WrongType(format!("{built} is a plan"))),
         }
     }
     fn plan_pack(
@@ -450,7 +442,7 @@ impl PackBackend for RustPackBackend {
         modes: Option<&[String]>,
         notes: &Doc,
         guid: &str,
-    ) -> Result<Assembled, String> {
+    ) -> R<Assembled> {
         let exporter = self.exporter();
         let env = self.owners.gmap_env();
         let planned = self.with_open(|p| {
@@ -461,8 +453,11 @@ impl PackBackend for RustPackBackend {
             Err(why) => Assembled::Refused(why),
         })
     }
-    fn start_export(&self, plan: u64, dest: &str, finish: Finish) -> Result<(), String> {
-        let me = self.me.upgrade().ok_or("the backend is gone")?;
+    fn start_export(&self, plan: u64, dest: &str, finish: Finish) -> R<()> {
+        let me = self
+            .me
+            .upgrade()
+            .ok_or_else(|| PackError::Refused("the backend is gone".to_owned()))?;
         let dest = dest.to_owned();
         threads::start(
             "Export / Import Device export",
@@ -472,25 +467,25 @@ impl PackBackend for RustPackBackend {
                 let written = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     me.write_pack(plan, &dest)
                 }))
-                .unwrap_or_else(|why| Err(panic_text(&*why)));
+                .unwrap_or_else(|why| Err(PackError::Internal(panic_text(&*why))));
                 finish(&*me, written);
             },
             None,
         )
         .map(|_| ())
-        .map_err(|e| e.to_string())
+        .map_err(|e| PackError::Thread(e.to_string()))
     }
     fn show_folder(&self, folder_url: &str) -> R<()> {
         self.owners.show_folder(folder_url);
         Ok(())
     }
-    fn write_pack(&self, plan: u64, dest: &str) -> Result<Value, String> {
+    fn write_pack(&self, plan: u64, dest: &str) -> R<Value> {
         match self.take(plan)? {
             Held::Plan(plan) => Ok(self.exporter().write_pack(&plan, Path::new(dest))),
-            Held::Built(..) => Err(format!("TypeError: {plan} is a built pack")),
+            Held::Built(..) => Err(PackError::WrongType(format!("{plan} is a built pack"))),
         }
     }
-    fn export_failure(&self, dest: &str, fallback: &str) -> Result<String, String> {
+    fn export_failure(&self, dest: &str, fallback: &str) -> R<String> {
         Ok(library_build::export_failure(
             self.owners.export_port(),
             Path::new(dest),

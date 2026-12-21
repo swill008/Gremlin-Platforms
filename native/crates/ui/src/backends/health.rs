@@ -375,7 +375,7 @@ impl HealthBackend for RustHealthBackend {
         match self.row_of(row) {
             Some(found) => self.edits.describe(&row_ref(&found)),
             None => {
-                log::error!(target: "system", "Health: describe raised: LookupError: the row is gone");
+                log::error!(target: "system", "Health: describe raised: the row is gone");
                 String::new()
             }
         }

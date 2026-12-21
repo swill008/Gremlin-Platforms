@@ -11,7 +11,7 @@ impl BackendRules {
     pub(super) fn to_input(
         host: &mut dyn BackendHost,
         command: &InputCommand,
-    ) -> Result<bool, PyError> {
+    ) -> Result<bool, MainError> {
         if host.input_is_running() {
             host.input_call(command).map(|()| true)
         } else if host.input_is_inline() {
@@ -47,7 +47,7 @@ impl BackendRules {
     }
 
     /// `toggleActiveState` (slot).
-    pub fn toggle_active_state(&self, host: &mut dyn BackendHost) -> Result<(), PyError> {
+    pub fn toggle_active_state(&self, host: &mut dyn BackendHost) -> Result<(), MainError> {
         self.activate_gremlin(host, !self.wanted_active.get())
     }
 
@@ -57,7 +57,7 @@ impl BackendRules {
         &self,
         host: &mut dyn BackendHost,
         activate: bool,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         host.assert_main("Backend.activate_gremlin");
         let body = self.activate_body(host, activate);
         if !host.input_is_running() || host.input_is_inline() {
@@ -72,7 +72,7 @@ impl BackendRules {
         body
     }
 
-    fn activate_body(&self, host: &mut dyn BackendHost, activate: bool) -> Result<(), PyError> {
+    fn activate_body(&self, host: &mut dyn BackendHost, activate: bool) -> Result<(), MainError> {
         if activate {
             host.hold_highlight("run");
             // A copy taken now: edits apply at the next Run (answer 6a).

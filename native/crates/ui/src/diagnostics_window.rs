@@ -125,9 +125,9 @@ impl Diagnostics {
         let mut dest = self.env.to_local_path(url);
         let name = path_name(&dest);
         if name.is_empty() {
-            // Python: `with_name` raises ValueError out of the slot.
+            // Python: `with_name` refused the empty name and the error left the slot.
             self.env
-                .log_error("saveAsync raised: ValueError: WindowsPath('.') has an empty name");
+                .log_error("saveAsync raised: bad value: the file name is empty");
             return false;
         }
         if pytext::lower(py_suffix(&name)) != ".zip" {

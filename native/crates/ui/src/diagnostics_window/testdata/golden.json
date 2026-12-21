@@ -391,7 +391,7 @@
       "busy": false,
       "message": ""
      },
-     "result": "raised: ValueError: WindowsPath('.') has an empty name",
+     "result": "raised: bad value: the file name is empty",
      "collects": [],
      "starts": []
     },
@@ -401,7 +401,7 @@
       "busy": false,
       "message": ""
      },
-     "result": "raised: ValueError: WindowsPath('.') has an empty name",
+     "result": "raised: bad value: the file name is empty",
      "collects": [],
      "starts": []
     },

@@ -219,7 +219,7 @@ impl SearchBackend for RustSearchBackend {
         match self.snapshots.row(row.handle) {
             Ok(found) => self.edits.describe(&row_ref(&found)),
             Err(_) => {
-                log::error!(target: "system", "Search: describe raised: LookupError: the row is gone");
+                log::error!(target: "system", "Search: describe raised: the row is gone");
                 String::new()
             }
         }

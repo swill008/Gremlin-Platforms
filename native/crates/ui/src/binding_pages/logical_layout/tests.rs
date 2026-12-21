@@ -292,10 +292,10 @@ impl LogicalBackend for Fake {
                 InputType::VirtualButton => "VirtualButton",
                 _ => "Invalid",
             };
-            return Err(Raise::new(
-                "KeyError",
-                &format!("<InputType.{name}: {}>", input_type_value(kind)),
-            ));
+            return Err(PageError::NotFound(format!(
+                "input type {name} ({})",
+                input_type_value(kind)
+            )));
         };
         let top = self
             .base
@@ -560,11 +560,7 @@ fn matches_the_python_logical_page_step_by_step() {
             let result = run_op(&mut m, &step["op"]);
             match (&result, step.get("raised")) {
                 (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
-                (Err(e), Some(r)) => assert_eq!(
-                    format!("{}: {}", e.kind, e.message),
-                    r.as_str().unwrap(),
-                    "{at}"
-                ),
+                (Err(e), Some(r)) => assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}"),
                 (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
             }
             let events: Vec<String> = log.borrow().clone();

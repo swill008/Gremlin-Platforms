@@ -368,11 +368,7 @@ fn matches_the_python_device_bindings_page_step_by_step() {
             match (&result, step.get("raised")) {
                 (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
                 (Err(e), Some(r)) => {
-                    assert_eq!(
-                        format!("{}: {}", e.kind, e.message),
-                        r.as_str().unwrap(),
-                        "{at}"
-                    )
+                    assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}")
                 }
                 (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
             }

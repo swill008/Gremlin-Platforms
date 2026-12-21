@@ -234,8 +234,8 @@ impl Mapped {
             Ok(rows) => Some(rows),
             Err(_) => {
                 log::error!(
-                    "{}: _reload raised ValueError (a Map to vJoy target's input type is no \
-                     InputType)",
+                    "{}: _reload failed: a Map to vJoy target's input type is not a known \
+                     input type",
                     self.name()
                 );
                 None

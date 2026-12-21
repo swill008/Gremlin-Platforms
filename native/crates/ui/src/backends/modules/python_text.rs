@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Python's text of values: `repr` of an `OSError`, `Path.as_uri` and the order of a set of
+//! Python's text of values: an OS error in plain words, `Path.as_uri` and the order of a set of
 //! integers.
 
 use std::io;
@@ -11,12 +11,11 @@ use gremlin_core::module_file_io::py_path_text;
 use gremlin_core::os_errors::{os_error_text_paths, os_strerror, OsStyle};
 use gremlin_core::py_repr::str_repr;
 
-/// `repr(exc)` of an `OSError` as the store raised it: `PermissionError(13, 'Access is
-/// denied')` (the arguments `OSError` keeps; the file name is not among them). The class
-/// follows the errno, as Python's `OSError` picks it.
-pub fn os_error_repr(error: &io::Error) -> String {
+/// What an OS error was, in plain words: `no permission: Access is denied`. The words follow
+/// the errno, the way Python's `OSError` picked its class (the file name is not in the text).
+pub fn os_error_words(error: &io::Error) -> String {
     if error.raw_os_error().is_none() {
-        return format!("OSError({})", str_repr(&error.to_string()));
+        return format!("system error: {error}");
     }
     let head = os_error_text_paths(error, &[], OsStyle::Errno);
     let errno = head
@@ -24,33 +23,31 @@ pub fn os_error_repr(error: &io::Error) -> String {
         .and_then(|rest| rest.split_once(']'))
         .and_then(|(n, _)| n.parse::<i32>().ok());
     let Some(errno) = errno else {
-        return format!("OSError({})", str_repr(&error.to_string()));
+        return format!("system error: {error}");
     };
-    let class = match errno {
-        1 | 13 => "PermissionError",
-        2 => "FileNotFoundError",
-        3 => "ProcessLookupError",
-        4 => "InterruptedError",
-        10 => "ChildProcessError",
-        11 => "BlockingIOError",
-        17 => "FileExistsError",
-        20 => "NotADirectoryError",
-        21 => "IsADirectoryError",
-        32 => "BrokenPipeError",
-        110 => "TimeoutError",
-        _ => "OSError",
+    let what = match errno {
+        1 | 13 => "no permission",
+        2 => "file not found",
+        3 => "no such process",
+        4 => "interrupted",
+        10 => "no child process",
+        11 => "would block",
+        17 => "already exists",
+        20 => "not a folder",
+        21 => "is a folder",
+        32 => "pipe closed",
+        110 => "timed out",
+        _ => "system error",
     };
-    format!(
-        "{class}({errno}, {})",
-        str_repr(&os_strerror(error, OsStyle::WinError))
-    )
+    format!("{what}: {}", os_strerror(error, OsStyle::WinError))
 }
 
-/// `repr(exc)` of the error an owner returned for a failed write.
+/// The error an owner returned for a failed write, as the Persist log shows a value: its plain
+/// words in quotes.
 pub(super) fn repr_of(error: &GremlinError) -> String {
     match error {
-        GremlinError::Io { source, .. } => os_error_repr(source),
-        other => format!("OSError({})", str_repr(&other.to_string())),
+        GremlinError::Io { source, .. } => str_repr(&os_error_words(source)),
+        other => str_repr(&format!("system error: {other}")),
     }
 }
 

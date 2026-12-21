@@ -284,6 +284,7 @@ use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::threads::{self, TimerHandle};
 use serde_json::Value;
 
+use crate::screen_saver_state::error::ScreenSaverError;
 use crate::screen_saver_state::{
     self as state, Done, Job, ScreenSaverBackend, ScreenSaverState, Sig, TimerReq,
 };
@@ -672,7 +673,7 @@ impl qobject::ScreenSaverModeModel {
             // Python's `threads.start` raised and `_log.exception` logged it with its traceback.
             be.log_exception(
                 &format!("Screen Saver Mode: {name} could not start"),
-                &format!("RuntimeError: {err}"),
+                &ScreenSaverError::CouldNotStart(err.to_string()).to_string(),
             );
             let done = job.no_start();
             self.as_mut().rust_mut().st.take(be.as_ref(), done);

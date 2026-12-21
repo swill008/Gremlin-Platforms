@@ -455,7 +455,7 @@ fn every_library_change_is_the_recorded_history_entry_and_undo_redo_put_it_back(
                 let out = rig
                     .backend
                     .call(&method, args)
-                    .unwrap_or_else(|f| json!({"raised": format!("{}: {}", f.kind, f.message)}));
+                    .unwrap_or_else(|f| json!({"raised": f.to_string()}));
                 let noted = steps.note(since, "", None, None);
                 (out, json!(noted))
             }

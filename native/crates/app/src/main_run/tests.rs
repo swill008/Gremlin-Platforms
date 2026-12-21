@@ -144,7 +144,7 @@ impl World {
 
     /// What `Backend.activate_gremlin(True)` sends: a copy of the window's open profile and the
     /// toolbar's mode.
-    pub(crate) fn start(&self, mode: &str) -> Result<(), PyError> {
+    pub(crate) fn start(&self, mode: &str) -> Result<(), MainError> {
         let snapshot = self.host.host.snapshot_text().unwrap();
         self.run.input_call(&InputCommand::Start {
             snapshot,
@@ -254,7 +254,7 @@ fn stop_before_a_load_is_not_an_error() {
     assert!(none
         .input_call(&InputCommand::Stop)
         .unwrap_err()
-        .message
+        .detail()
         .contains("Run isn't available"));
 }
 

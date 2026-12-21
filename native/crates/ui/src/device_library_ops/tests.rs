@@ -1092,7 +1092,7 @@ fn a_start_time_that_raises_leaves_the_change_busy_as_python_did() {
     host.be.raise.lock().unwrap().insert("started".to_owned());
     let out = host.with(|ops, be| ops.start(be, "copy", call("copy", vec![]), true, true, &[], ""));
     let failure = out.unwrap_err();
-    assert_eq!(failure.printed(), "Exception: started broke");
+    assert_eq!(failure.to_string(), "refused: started broke");
     assert!(host.ops.borrow().busy());
     host.pump();
     assert!(host.be.called("copy").is_empty(), "nothing ran");
@@ -1132,7 +1132,7 @@ fn a_group_start_that_raises_leaves_no_group() {
     let failure = host
         .with(|ops, be| ops.begin_clear_setup(be, "dev-1"))
         .unwrap_err();
-    assert_eq!(failure.printed(), "Exception: begin_group broke");
+    assert_eq!(failure.to_string(), "refused: begin_group broke");
     assert_eq!(host.ops.borrow().group(), "");
 }
 
@@ -1167,28 +1167,28 @@ fn a_responsive_scope_that_raises() {
 }
 
 #[test]
-fn slot_input_raises_pythons_exceptions() {
+fn slot_input_gives_plain_errors() {
     let _serial = serial();
-    let printed = |r: Result<Map<String, Value>, Failure>| r.unwrap_err().printed();
+    let printed = |r: Result<Map<String, Value>, Failure>| r.unwrap_err().to_string();
     assert_eq!(
         printed(clean_settings(&json!({"keep": "abc"}))),
-        "ValueError: invalid literal for int() with base 10: 'abc'"
+        "bad value: not a whole number: 'abc'"
     );
     assert_eq!(
         printed(clean_settings(&json!({"keep": null}))),
-        "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'"
+        "wrong type: needs a number or text, got nothing"
     );
     assert_eq!(
         printed(clean_settings(&json!({"keep": [1]}))),
-        "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'list'"
+        "wrong type: needs a number or text, got a list"
     );
     assert_eq!(
         printed(clean_settings(&json!({"default_parts": 5}))),
-        "TypeError: 'int' object is not iterable"
+        "wrong type: the parts need a list, got a whole number"
     );
     assert_eq!(
         printed(clean_settings(&json!({"default_parts": null}))),
-        "TypeError: 'NoneType' object is not iterable"
+        "wrong type: the parts need a list, got nothing"
     );
     // A string iterates its characters, a dict its keys; "keep" at least 1.
     let ok = clean_settings(&json!({"keep": "0", "default_parts": "setup", "folder": 0})).unwrap();
@@ -1199,23 +1199,23 @@ fn slot_input_raises_pythons_exceptions() {
     let ok = clean_settings(&json!({"default_parts": {"setup": 1, "x": 2}})).unwrap();
     assert_eq!(ok["default_parts"], json!(["setup"]));
     assert_eq!(
-        moves(&json!({"x": 2})).unwrap_err().printed(),
-        "ValueError: invalid literal for int() with base 10: 'x'"
+        moves(&json!({"x": 2})).unwrap_err().to_string(),
+        "bad value: not a whole number: 'x'"
     );
     assert_eq!(
-        moves(&json!({"1": "1.5"})).unwrap_err().printed(),
-        "ValueError: invalid literal for int() with base 10: '1.5'"
+        moves(&json!({"1": "1.5"})).unwrap_err().to_string(),
+        "bad value: not a whole number: '1.5'"
     );
     assert_eq!(
         moves(&json!({"1": 2.0, " 3": "4"})).unwrap(),
         vec![(1, 2), (3, 4)]
     );
     assert_eq!(
-        export_dest("C:/").unwrap_err().printed(),
-        "ValueError: WindowsPath('C:/') has an empty name"
+        export_dest("C:/").unwrap_err().to_string(),
+        "bad value: the path 'C:/' has no file name"
     );
     assert_eq!(
-        export_dest("").unwrap_err().printed(),
-        "ValueError: WindowsPath('.') has an empty name"
+        export_dest("").unwrap_err().to_string(),
+        "bad value: the path '.' has no file name"
     );
 }

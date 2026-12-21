@@ -540,7 +540,7 @@ fn every_call_of_the_python_backend_gives_the_recorded_answer_and_leaves_the_rec
         let out = rig
             .backend
             .call(&now, args)
-            .unwrap_or_else(|f| json!({"raised": format!("{}: {}", f.kind, f.message)}));
+            .unwrap_or_else(|f| json!({"raised": f.to_string()}));
         let label = format!("call {i}: {method} {}", call["args"]);
         let mut got = rig.norm(&out);
         steady(method, &mut got);

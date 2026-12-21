@@ -34,7 +34,7 @@ use gremlin_ui::backends::main_backend::RunPort;
 use gremlin_ui::input_listener::relay::{Hear, Wants};
 use gremlin_ui::input_listener::significance::Significance;
 use gremlin_ui::main_window::backend::{HighlightEvent, InputCommand};
-use gremlin_ui::main_window::PyError;
+use gremlin_ui::main_window::MainError;
 use serde_json::{json, Value};
 
 use crate::listener_host::{Highlight, HighlightHolds};
@@ -410,11 +410,10 @@ impl MainRun {
         })
     }
 
-    fn engine(&self) -> Result<&Arc<Engine>, PyError> {
+    fn engine(&self) -> Result<&Arc<Engine>, MainError> {
         self.engine.as_ref().ok_or_else(|| {
-            PyError::new(
-                "RuntimeError",
-                "Run isn't available. Restart the program and try again.",
+            MainError::Internal(
+                "Run isn't available. Restart the program and try again.".to_owned(),
             )
         })
     }
@@ -474,7 +473,7 @@ impl RunPort for MainRun {
         false
     }
 
-    fn input_call(&self, command: &InputCommand) -> Result<(), PyError> {
+    fn input_call(&self, command: &InputCommand) -> Result<(), MainError> {
         let engine = self.engine()?;
         match command {
             InputCommand::Start { snapshot, mode } => {
@@ -487,18 +486,15 @@ impl RunPort for MainRun {
     }
 
     /// The command, and wait (bounded) until the input thread has done it.
-    fn run_direct(&self, command: &InputCommand) -> Result<(), PyError> {
+    fn run_direct(&self, command: &InputCommand) -> Result<(), MainError> {
         self.input_call(command)?;
         if self.engine()?.wait_input(RUN_WAIT) {
             Ok(())
         } else {
-            Err(PyError::new(
-                "TimeoutError",
-                format!(
-                    "The Run didn't finish its command within {} s.",
-                    RUN_WAIT.as_secs()
-                ),
-            ))
+            Err(MainError::Internal(format!(
+                "The Run didn't finish its command within {} s.",
+                RUN_WAIT.as_secs()
+            )))
         }
     }
 

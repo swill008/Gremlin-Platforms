@@ -55,6 +55,7 @@ pub(crate) mod osc_support; // J2-W2A: fakes for the OSC backends' tests
 #[cfg(test)]
 pub(crate) mod held_test_files; // PG-K: module files in memory, for the layout pages' tests
 pub mod osc_companion; // J2-W3A
+pub(crate) mod osc_error; // the OSC owner calls' log words (question 13 a)
 pub mod osc_feedback; // J2-W3A
 pub mod osc_server; // J2-W3A
 #[cfg(test)]

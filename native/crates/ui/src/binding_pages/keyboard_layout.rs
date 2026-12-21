@@ -19,7 +19,7 @@ use gremlin_core::search_tags;
 use serde_json::{json, Value};
 
 use super::control_layout::{
-    parent_key, py_int, Event, InputKey, Item, Link, Page, ProfileAccess, Raise, Res, Row,
+    parent_key, py_int, Event, InputKey, Item, Link, Page, PageError, ProfileAccess, Res, Row,
     RowChange,
 };
 use super::live_follow::{follows, FollowState, LiveInputs};
@@ -429,15 +429,12 @@ impl KeyboardStore {
         identifier: &str,
         group: Option<&str>,
         before: Option<&str>,
-    ) -> Result<(), Raise> {
+    ) -> Result<(), PageError> {
         let Some(ident) = py_int(identifier) else {
-            return Err(Raise::new(
-                "ValueError",
-                &format!(
-                    "invalid literal for int() with base 10: {}",
-                    gremlin_core::py_repr::str_repr(identifier)
-                ),
-            ));
+            return Err(PageError::BadValue(format!(
+                "not a whole number: {}",
+                gremlin_core::py_repr::str_repr(identifier)
+            )));
         };
         let folder = self.ensure(group.unwrap_or(""));
         if folder.is_empty() {
@@ -522,9 +519,9 @@ impl KeyboardStore {
         env: &mut dyn KeyboardEnv,
         identifier: &str,
         text: &str,
-    ) -> Result<(), Raise> {
+    ) -> Result<(), PageError> {
         let Some(ident) = py_int(identifier) else {
-            return Err(Raise::new("ValueError", "invalid literal for int()"));
+            return Err(PageError::BadValue("not a whole number".into()));
         };
         let mut cleaned = pytext::strip(text).to_owned();
         let codes = self.all_codes(env);
@@ -708,9 +705,9 @@ impl<B: KeyboardBackend> KeyboardPage<B> {
     }
 
     /// A `GremlinError`: Python logs its message when it is made; its text is the repr.
-    fn gremlin(&self, message: &str) -> Raise {
+    fn gremlin(&self, message: &str) -> PageError {
         self.b.event(&Event::Log("error", message.to_owned()));
-        Raise::new("GremlinError", &gremlin_core::py_repr::str_repr(message))
+        PageError::Refused(gremlin_core::py_repr::str_repr(message))
     }
 
     /// `_on_key`: `ident` is `key_id_of(event.identifier)`.

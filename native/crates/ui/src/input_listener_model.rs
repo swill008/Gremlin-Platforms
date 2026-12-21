@@ -201,7 +201,7 @@ impl qobject::InputListenerModel {
             Err(text) => {
                 log::error!(
                     target: "system",
-                    "InputListenerModel: eventTypes raised: GremlinError: '{text}'"
+                    "InputListenerModel: eventTypes raised: bad value: {text}"
                 );
             }
         }

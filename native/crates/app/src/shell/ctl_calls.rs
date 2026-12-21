@@ -36,7 +36,6 @@ use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::pytext;
 use gremlin_ui::backends::options_window::layout;
-use gremlin_ui::facade::python_exception;
 use gremlin_ui::options_window::{self as options, EntryRole, Key, OptionsBackend};
 use serde_json::{json, Map, Value};
 
@@ -161,10 +160,9 @@ fn failed(text: impl Into<String>) -> CallError {
     CallError::new(text, Code::Failed)
 }
 
-/// An owner's error as an unexpected fault answers it (`"<Type>: <text>"`, code failed;
-/// `<Type>` is the Python exception class of the error, `type(error).__name__`).
+/// An owner's error as an unexpected fault answers it: the error's own text, code failed.
 fn fault(error: &gremlin_core::error::GremlinError) -> CallError {
-    failed(format!("{}: {error}", python_exception(error).1))
+    failed(error.to_string())
 }
 
 /// The program's start: the calls, and in test mode each QML file or folder dialog takes the
@@ -720,8 +718,8 @@ pub(crate) fn backend_call_at(
     let message = error["message"].as_str().unwrap_or_default();
     let code = error["code"].as_str().unwrap_or_default();
     if code.is_empty() {
-        let class = error["class"].as_str().unwrap_or("Error");
-        return Err(failed(format!("{class}: {message}")));
+        let what = error["what"].as_str().unwrap_or("internal");
+        return Err(failed(format!("{what}: {message}")));
     }
     Err(CallError::new(message, Code::from_text(code)))
 }

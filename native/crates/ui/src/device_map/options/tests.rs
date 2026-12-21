@@ -67,11 +67,11 @@ fn nan_arg(a: &[Json], i: usize) -> bool {
     a[i] == json!("NaN")
 }
 
-fn ok_json<T: Into<Json>>(r: Res<T>) -> Result<Json, Raise> {
+fn ok_json<T: Into<Json>>(r: Res<T>) -> Result<Json, OptionError> {
     r.map(Into::into)
 }
 
-fn run(cfg: &Config, op: &str, a: &[Json]) -> Result<Json, Raise> {
+fn run(cfg: &Config, op: &str, a: &[Json]) -> Result<Json, OptionError> {
     match op {
         "registered" => register(cfg).map(|()| Json::Null),
         "value" => value(cfg, &arg_str(a, 0)),
@@ -117,7 +117,7 @@ fn run(cfg: &Config, op: &str, a: &[Json]) -> Result<Json, Raise> {
             let v = raw_value(&a[2]);
             cfg.set(SECTION, &arg_str(a, 0), &arg_str(a, 1), v)
                 .map(|()| Json::Null)
-                .map_err(|e| Raise::Gremlin(e.to_string()))
+                .map_err(|e| OptionError::Refused(e.to_string()))
         }
         "raw_global" => cfg
             .set(
@@ -127,7 +127,7 @@ fn run(cfg: &Config, op: &str, a: &[Json]) -> Result<Json, Raise> {
                 Value::Text(arg_str(a, 1)),
             )
             .map(|()| Json::Null)
-            .map_err(|e| Raise::Gremlin(e.to_string())),
+            .map_err(|e| OptionError::Refused(e.to_string())),
         "values" => Ok(Json::Array(
             values(cfg)
                 .into_iter()
@@ -166,7 +166,7 @@ fn set_props_split_f64(cfg: &Config, share: f64) -> Res<bool> {
         return Ok(false);
     }
     cfg.set(SECTION, PANELS_GROUP, PROPS_SPLIT_KEY, Value::Float(new))
-        .map_err(|e| Raise::Gremlin(e.to_string()))?;
+        .map_err(|e| OptionError::Refused(e.to_string()))?;
     Ok(true)
 }
 
@@ -215,14 +215,14 @@ fn every_step_matches_python() {
                 }
             }
             (Err(e), Some(raised)) => {
-                let (class, text) = (raised[0].as_str().unwrap(), raised[1].as_str().unwrap());
+                let (what, text) = (raised[0].as_str().unwrap(), raised[1].as_str().unwrap());
                 match e {
-                    Raise::Key(k) => {
-                        assert_eq!(class, "KeyError", "{label}");
+                    OptionError::NotFound(k) => {
+                        assert_eq!(what, "not found", "{label}");
                         assert_eq!(text, format!("'{k}'"), "{label}");
                     }
-                    Raise::Gremlin(t) => {
-                        assert_eq!(class, "GremlinError", "{label}");
+                    OptionError::Refused(t) => {
+                        assert_eq!(what, "refused", "{label}");
                         // The core settings word their type error differently from Python's
                         // ("expted: 'PropertyType.Int' got '<class ...>'"): same start, noted
                         // in the model contract.
@@ -230,9 +230,11 @@ fn every_step_matches_python() {
                     }
                 }
             }
-            (Ok(v), Some(raised)) => panic!("{label}: Rust returned {v}, Python raised {raised}"),
+            (Ok(v), Some(raised)) => {
+                panic!("{label}: Rust returned {v}, the golden raised {raised}")
+            }
             (Err(e), None) => panic!(
-                "{label}: Rust raised {e:?}, Python returned {}",
+                "{label}: Rust raised {e:?}, the golden returned {}",
                 step["result"]
             ),
         }

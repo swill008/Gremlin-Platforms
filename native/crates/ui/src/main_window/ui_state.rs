@@ -11,10 +11,10 @@
 //! ([`CurrentInput::Fresh`]; the model makes it).
 //!
 //! Signals come back in order from [`UiStateRules::take_emits`]. Where Python raises the
-//! rules return a [`PyError`].
+//! rules return a [`MainError`].
 
 use super::device::{uuid_text, InputIdentifier};
-use super::{py_uuid_text, PyError};
+use super::{py_uuid_text, MainError};
 use gremlin_core::event::UUID_KEYBOARD;
 use gremlin_core::modules::guid_key;
 use gremlin_core::references::IdKey;
@@ -47,10 +47,10 @@ pub enum CurrentInput {
 /// What `UIState` reads from outside.
 pub trait UiFacts {
     /// `device_initialization.physical_devices()`: their `str(device_guid)`.
-    fn physical_devices(&self) -> Result<Vec<String>, PyError>;
+    fn physical_devices(&self) -> Result<Vec<String>, MainError>;
     /// The device has a module here, so it can be edited while it isn't plugged in (02 S33,
     /// 03 S150).
-    fn has_module(&self, guid: &str) -> Result<bool, PyError>;
+    fn has_module(&self, guid: &str) -> Result<bool, MainError>;
 }
 
 #[derive(Debug, Clone)]
@@ -106,7 +106,7 @@ impl UiStateRules {
     /// a physical device that is gone, the page stays on it while the device has a module;
     /// a device with none moves the page to the first physical device, or to the Logical tab
     /// when there is none (02 S33).
-    pub fn device_change(&mut self, facts: &dyn UiFacts) -> Result<(), PyError> {
+    pub fn device_change(&mut self, facts: &dyn UiFacts) -> Result<(), MainError> {
         if self.room == "status" {
             return Ok(());
         }

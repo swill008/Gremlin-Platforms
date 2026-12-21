@@ -111,9 +111,8 @@ impl ScriptHost for FakeHost {
     }
     fn rename_script(&self, path: &str, old: &str, new: &str) -> Res<()> {
         self.calls.push(format!("rename {path} {old} {new}"));
-        Err(PyError::new(
-            "GremlinError",
-            "A script with that name exists",
+        Err(ScriptsError::Refused(
+            "A script with that name exists".to_owned(),
         ))
     }
     fn on_started(&self, handler: Arc<dyn Fn() + Send + Sync>) {
@@ -269,20 +268,24 @@ fn the_rows_show_the_scripts_texts() {
     assert_eq!(b.script_text(1, Field::LoadError).unwrap(), "SyntaxError");
     assert!(b.script_starting(1).unwrap());
     assert_eq!(b.script_variables(0).unwrap(), [4, 7]);
-    for err in [
-        b.script_text(2, Field::Path).unwrap_err(),
-        b.script_starting(2).unwrap_err(),
-        b.script_variables(9).unwrap_err(),
+    for (row, err) in [
+        (2, b.script_text(2, Field::Path).unwrap_err()),
+        (2, b.script_starting(2).unwrap_err()),
+        (9, b.script_variables(9).unwrap_err()),
     ] {
-        assert_eq!(err, PyError::new("IndexError", "list index out of range"));
+        assert_eq!(err, ScriptsError::OutOfRange(format!("no row {row}")));
+        assert_eq!(err.to_string(), format!("out of range: no row {row}"));
     }
 }
 
 #[test]
-fn a_variable_class_without_a_model_is_a_key_error() {
+fn a_variable_class_without_a_model_is_not_found() {
     let (b, _, _) = rig();
     assert_eq!(b.kind(4).unwrap(), Kind::Bool);
-    assert_eq!(b.kind(99).unwrap_err(), PyError::new("KeyError", "kind"));
+    assert_eq!(
+        b.kind(99).unwrap_err(),
+        ScriptsError::NotFound("no settings for this kind of variable".to_owned())
+    );
 }
 
 #[test]
@@ -291,7 +294,10 @@ fn the_manager_calls_get_paths_as_python_wrote_them() {
     assert_eq!(b.index_of("C:/s/a.py", "a").unwrap(), 1);
     b.remove_script("C:/s//a.py", "a").unwrap();
     let err = b.rename_script("C:/s/a.py", "a", "b").unwrap_err();
-    assert_eq!(err.kind, "GremlinError");
+    assert_eq!(
+        err,
+        ScriptsError::Refused("A script with that name exists".to_owned())
+    );
     assert_eq!(
         calls.take(),
         [
@@ -309,7 +315,7 @@ fn input_types_have_the_profile_names_in_both_directions() {
     assert_eq!(b.canonical_input_type(" HAT ").unwrap(), "hat");
     assert_eq!(
         b.canonical_input_type("stick").unwrap_err(),
-        PyError::new("GremlinError", "Invalid type in lookup")
+        ScriptsError::Refused("Invalid type in lookup".to_owned())
     );
     assert_eq!(b.virtual_type(4).unwrap(), "hat");
     b.set_virtual_type(4, "Axis").unwrap();
@@ -332,8 +338,10 @@ fn a_key_comes_from_its_scan_code() {
     b.set_key(4, &[30, 1]).unwrap();
     assert_eq!(calls.take(), ["set_key 4 A 30 true"]);
     let err = b.set_key(4, &[0xFF, 0]).unwrap_err();
-    assert_eq!(err.kind, "KeyboardError");
-    assert_eq!(err.msg, "Invalid scan code specified: (255, False)");
+    assert_eq!(
+        err,
+        ScriptsError::Keyboard("Invalid scan code specified: (255, False)".to_owned())
+    );
     assert!(calls.take().is_empty());
 }
 
@@ -365,7 +373,7 @@ fn a_physical_input_needs_a_real_device_id_and_type() {
     assert_eq!(
         b.set_physical(4, &event("not-a-guid", "button"))
             .unwrap_err(),
-        PyError::new("ValueError", "badly formed hexadecimal UUID string")
+        ScriptsError::BadValue("not a valid device id".to_owned())
     );
     assert!(b
         .set_physical(4, &event("abcdef0123456789abcdef0123456789", "wheel"))

@@ -122,7 +122,7 @@ use crate::main_window::device::{Emit, LogicalSelectorRules, SelectorCell};
 use crate::main_window::hosts::facts;
 
 /// Reports an error as the program reports one (the installed facts).
-fn report(error: &crate::main_window::PyError) {
+fn report(error: &crate::main_window::MainError) {
     facts().report(error);
 }
 

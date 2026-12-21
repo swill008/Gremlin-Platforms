@@ -54,15 +54,17 @@ pub trait Status {
     fn write(&self, key: &str, value: Value);
     /// `window_placement.split_ratio("home", old)`.
     fn split_ratio(&self, old: f64) -> f64;
-    /// `window_placement.save_split("home", ratio)`; `Err` where Python raised.
+    /// `window_placement.save_split("home", ratio)`; `Err` where it failed.
     fn save_split(&self, ratio: f64) -> Result<(), String>;
     /// `_logical_picture()`.
     fn logical_picture(&self) -> Value;
     /// `_image_state(name, guid)`.
     fn image_state(&self, device_name: &str, guid: &str) -> Value;
-    /// `_put_logical_picture(saved)`; `Err(repr(exc))` for an `OSError`.
+    /// `_put_logical_picture(saved)`; `Err` is the failure as the Persist log shows a value
+    /// (its plain words in quotes).
     fn put_logical_picture(&self, saved: &Value) -> Result<(), String>;
-    /// `_put_image_state(saved)`; `Err(repr(exc))` for an `OSError`.
+    /// `_put_image_state(saved)`; `Err` is the failure as the Persist log shows a value
+    /// (its plain words in quotes).
     fn put_image_state(&self, saved: &Value) -> Result<(), String>;
 }
 

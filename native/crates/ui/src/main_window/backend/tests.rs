@@ -71,19 +71,19 @@ impl Host {
         spec.clone().unwrap_or(Value::Null)
     }
 
-    fn run_now(&mut self, command: &InputCommand) -> Result<(), PyError> {
+    fn run_now(&mut self, command: &InputCommand) -> Result<(), MainError> {
         match command {
             InputCommand::Start { snapshot, mode } => {
                 self.note(format!("start:{snapshot}:{mode}"));
                 if self.flag("start_raises") {
-                    return Err(PyError::new("RuntimeError", "start failed"));
+                    return Err(MainError::Internal("start failed".to_owned()));
                 }
             }
             InputCommand::Stop => {
                 self.note("stop".to_owned());
                 self.path_at_stop.push(self.path.clone());
                 if self.flag("stop_raises") {
-                    return Err(PyError::new("RuntimeError", "stop failed"));
+                    return Err(MainError::Internal("stop failed".to_owned()));
                 }
             }
             InputCommand::SwitchMode(name) => self.note(format!("switch_mode:{name}")),
@@ -93,16 +93,16 @@ impl Host {
 }
 
 impl DeviceFacts for Host {
-    fn osc_label(&self, _t: InputType, _id: i64) -> Result<String, PyError> {
+    fn osc_label(&self, _t: InputType, _id: i64) -> Result<String, MainError> {
         unreachable!("the highlight uses linear_index only")
     }
-    fn shown_name(&self, _guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, _guid: &str) -> Result<String, MainError> {
         unreachable!()
     }
-    fn input_label(&self, _t: InputType, _id: &IdKey, _guid: &str) -> Result<String, PyError> {
+    fn input_label(&self, _t: InputType, _id: &IdKey, _guid: &str) -> Result<String, MainError> {
         unreachable!()
     }
-    fn device_info(&self, guid: &str) -> Result<DeviceInfo, PyError> {
+    fn device_info(&self, guid: &str) -> Result<DeviceInfo, MainError> {
         if guid_key(guid) == guid_key(STICK) {
             return Ok(DeviceInfo {
                 axis_count: 3,
@@ -112,9 +112,9 @@ impl DeviceFacts for Host {
                 ..Default::default()
             });
         }
-        Err(PyError::new("ValueError", "device not found"))
+        Err(MainError::BadValue("device not found".to_owned()))
     }
-    fn load_mapping(&self, _guid: &str) -> Result<(), PyError> {
+    fn load_mapping(&self, _guid: &str) -> Result<(), MainError> {
         unreachable!()
     }
 }
@@ -133,10 +133,10 @@ impl BackendHost for Host {
         self.note("suspend_input_highlighting".to_owned());
         self.flag("suspend_highlight")
     }
-    fn profile_snapshot(&mut self) -> Result<String, PyError> {
+    fn profile_snapshot(&mut self) -> Result<String, MainError> {
         self.note("profile_snapshot".to_owned());
         if self.flag("snapshot_raises") {
-            return Err(PyError::new("RuntimeError", "snapshot failed"));
+            return Err(MainError::Internal("snapshot failed".to_owned()));
         }
         Ok("SNAP".to_owned())
     }
@@ -148,7 +148,7 @@ impl BackendHost for Host {
         self.note("input_thread.is_inline".to_owned());
         self.flag("thread_inline")
     }
-    fn input_call(&mut self, command: &InputCommand) -> Result<(), PyError> {
+    fn input_call(&mut self, command: &InputCommand) -> Result<(), MainError> {
         let (name, args) = match command {
             InputCommand::Start { snapshot, mode } => ("start", format!("{snapshot},{mode}")),
             InputCommand::Stop => ("stop", String::new()),
@@ -160,7 +160,7 @@ impl BackendHost for Host {
         }
         Ok(())
     }
-    fn run_direct(&mut self, command: &InputCommand) -> Result<(), PyError> {
+    fn run_direct(&mut self, command: &InputCommand) -> Result<(), MainError> {
         self.run_now(command)
     }
     fn runner_is_running(&mut self) -> bool {
@@ -296,11 +296,14 @@ impl BackendHost for Host {
                 ),
                 failed: vec!["Device Library".to_owned(), "OSC.xml".to_owned()],
             }),
-            Some("error") => Err(SaveIssue::Failed(PyError::new(
-                "RuntimeError",
-                "disk full.",
-            ))),
-            Some("error_empty") => Err(SaveIssue::Failed(PyError::new("RuntimeError", ""))),
+            Some("error") => Err(SaveIssue::Failed {
+                class: "RuntimeError".to_owned(),
+                text: "disk full.".to_owned(),
+            }),
+            Some("error_empty") => Err(SaveIssue::Failed {
+                class: "RuntimeError".to_owned(),
+                text: String::new(),
+            }),
             _ => Ok(()),
         }
     }
@@ -322,15 +325,15 @@ impl BackendHost for Host {
         self.note("Profile()".to_owned());
         self.pending = None;
     }
-    fn profile_from_xml(&mut self, path: &str) -> Result<(), PyError> {
+    fn profile_from_xml(&mut self, path: &str) -> Result<(), MainError> {
         self.note(format!("from_xml:{path}"));
         let mode = match &self.env["from_xml"] {
             Value::Object(by_path) => by_path.get(path).and_then(Value::as_str).map(str::to_owned),
             other => other.as_str().map(str::to_owned),
         };
         match mode.as_deref() {
-            Some("error") => return Err(PyError::new("ValueError", "bad xml")),
-            Some("error_empty") => return Err(PyError::new("RuntimeError", "")),
+            Some("error") => return Err(MainError::BadValue("bad xml".to_owned())),
+            Some("error_empty") => return Err(MainError::Internal("".to_owned())),
             _ => {}
         }
         self.pending = Some(path.to_owned());
@@ -359,10 +362,10 @@ impl BackendHost for Host {
         self.note(format!("sys.path.insert:0:{folder}"));
         self.sys_path.insert(0, folder.to_owned());
     }
-    fn cant_send_bindings(&mut self) -> Result<Vec<Value>, PyError> {
+    fn cant_send_bindings(&mut self) -> Result<Vec<Value>, MainError> {
         self.note("cant_send_bindings".to_owned());
         match &self.env["cant_send"] {
-            Value::String(_) => Err(PyError::new("RuntimeError", "no list")),
+            Value::String(_) => Err(MainError::Internal("no list".to_owned())),
             Value::Array(items) => Ok(items.clone()),
             _ => Ok(Vec::new()),
         }
@@ -395,11 +398,11 @@ fn js_result(spec: &Value) -> JsResult {
     }
 }
 
-fn error_json(error: &PyError) -> Value {
+fn error_json(error: &MainError) -> Value {
     let mut out = Map::new();
-    out.insert("error".to_owned(), json!(error.class));
-    out.insert("message".to_owned(), json!(error.message));
-    if let Some(code) = &error.code {
+    out.insert("error".to_owned(), json!(error.what()));
+    out.insert("message".to_owned(), json!(error.detail()));
+    if let Some(code) = error.code() {
         out.insert("code".to_owned(), json!(code));
     }
     Value::Object(out)
@@ -492,12 +495,13 @@ fn backend_matches_python_op_by_op() {
         host.set_keys.clear();
         host.bridge = bridge.clone();
         let mut result = Value::Null;
-        let mut error: Option<PyError> = None;
-        let keep =
-            |r: Result<Value, PyError>, result: &mut Value, error: &mut Option<PyError>| match r {
-                Ok(v) => *result = v,
-                Err(e) => *error = Some(e),
-            };
+        let mut error: Option<MainError> = None;
+        let keep = |r: Result<Value, MainError>,
+                    result: &mut Value,
+                    error: &mut Option<MainError>| match r {
+            Ok(v) => *result = v,
+            Err(e) => *error = Some(e),
+        };
         match name {
             "activate" => {
                 let r = rules.activate_gremlin(&mut host, args[0].as_bool().unwrap());
@@ -1164,8 +1168,8 @@ fn actions_answering(answer: Value) -> (BackendRules, FakeActions) {
     (rules, js)
 }
 
-fn code_of(e: &PyError) -> &str {
-    e.code.as_deref().unwrap_or("")
+fn code_of(e: &MainError) -> &str {
+    e.code().unwrap_or("")
 }
 
 /// Before Main.qml hands the bridge over, both calls answer not_ready. Old code: no action
@@ -1247,7 +1251,7 @@ fn an_unknown_action_is_not_found() {
         .unwrap_err();
     assert_eq!(code_of(&e), "not_found");
     assert_eq!(
-        e.message,
+        e.detail(),
         "No action called 'library.nope' in Device Library."
     );
 }

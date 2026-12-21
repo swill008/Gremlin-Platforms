@@ -50,9 +50,10 @@ pub enum ErrorContext {
     Filter,
 }
 
-/// What a main window deleted under the tray raises (PySide's text, kept for the logs).
+/// What a main window deleted under the tray gives, for the logs: the window's type name and
+/// that it was already deleted.
 pub fn window_gone_text(type_name: &str) -> String {
-    format!("libshiboken: Internal C++ object ({type_name}) already deleted.")
+    format!("the {type_name} was already deleted")
 }
 
 /// The tray's program side. Every method runs on the Qt main thread.

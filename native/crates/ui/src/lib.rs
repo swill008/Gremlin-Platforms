@@ -36,7 +36,6 @@ pub mod diagnostics_window; // H16: Save Diagnostics and red debug mode rules
 pub mod driver_input_window; // H22: Configure Module input list rules
 pub mod drivers_window; // H8: Drivers window rules
 pub mod editor_error; // the editors' backend error, in the program's own words (question 19 a)
-pub mod facade; // J0: the facades' error mapping (D-RUST-J-HANDOVER)
 pub mod folder_memory; // MAIN-HOSTS: the last folder per kind of file (FolderMemory's rules)
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules

@@ -33,7 +33,7 @@ use gremlin_core::py_repr::value_str;
 use gremlin_os_win::process_paths;
 
 use crate::diagnostics_window::normalize_level;
-use crate::facade::python_exception;
+use crate::live_log_window::error::LiveLogError;
 use crate::live_log_window::{FeedEntry, LogEnv, MonitorEnv, Stamp};
 
 /// The Live session's source of caught lines (`gremlin.log_feed`).
@@ -287,8 +287,8 @@ impl LogEnv for RustLogBackend {
         };
         if let Err(error) = self.config.set(s, g, n, Value::Text(value.to_owned())) {
             log::error!(
-                "Live Log Reader: save_choice raised: {}: {error}",
-                python_exception(&error).1
+                "Live Log Reader: save_choice raised: {}",
+                LiveLogError::from(&error)
             );
         }
     }
@@ -308,8 +308,8 @@ impl LogEnv for RustLogBackend {
         let (s, g, n) = START_EMPTY;
         if let Err(error) = self.config.set(s, g, n, Value::Bool(value)) {
             log::error!(
-                "Live Log Reader: set_start_empty raised: {}: {error}",
-                python_exception(&error).1
+                "Live Log Reader: set_start_empty raised: {}",
+                LiveLogError::from(&error)
             );
         }
     }
@@ -367,7 +367,7 @@ impl LogEnv for RustLogBackend {
     }
 
     fn write_empty(&self, path: &str) {
-        // `if Path(path).is_file(): Path(path).write_bytes(b"")`, an `OSError` ignored.
+        // `if Path(path).is_file(): Path(path).write_bytes(b"")`, a write error ignored.
         if Path::new(path).is_file() {
             let _ = std::fs::write(path, b"");
         }
