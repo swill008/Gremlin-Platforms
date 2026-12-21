@@ -29,6 +29,11 @@ def _tests() -> dict[str, set[str]]:
         text = path.read_text(encoding="utf-8")
         names = re.findall(r"^\s*(?:async )?def (\w+)|^class (\w+)", text, re.M)
         found.setdefault(path.stem, set()).update(a or b for a, b in names)
+    for path in (_ROOT / "test" / "qml").rglob("tst_*.qml"):  # Qt Quick tests
+        text = path.read_text(encoding="utf-8")
+        found.setdefault(path.stem, set()).update(
+            re.findall(r"^\s*function (test_\w+)", text, re.M)
+        )
     return found
 
 
