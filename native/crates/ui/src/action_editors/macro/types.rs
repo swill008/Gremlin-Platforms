@@ -1,7 +1,15 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The macro's value types: input and step kinds, hats, mouse buttons, property values,
+//! keys, OSC rows, and what the model reads from outside ([`World`], [`Clocks`]).
+
+use gremlin_core::py_repr::float_repr;
+
+use super::*;
+use crate::action_editors::{py_repr_str, SlotError};
+
 /// `dill.UUID_Invalid`.
 pub const UUID_INVALID: &str = "00000000-0000-0000-0000-000000000000";
-/// `ids.OSC` (`gremlin.osc.OSC_DEVICE_UUID`).
-pub const UUID_OSC: &str = "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70";
 
 /// `InputType`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,7 +37,7 @@ impl It {
         }
     }
 
-    fn member(self) -> &'static str {
+    pub(super) fn member(self) -> &'static str {
         match self {
             It::Keyboard => "Keyboard",
             It::Axis => "JoystickAxis",
@@ -61,7 +69,7 @@ impl It {
     }
 
     /// The starting value of a step of this type (05 S116); none for the others.
-    fn start_value(self) -> Option<Pv> {
+    pub(super) fn start_value(self) -> Option<Pv> {
         match self {
             It::Axis => Some(Pv::F(0.0)),
             It::Button => Some(Pv::Bool(true)),
@@ -85,7 +93,7 @@ pub enum Hat {
     NorthWest,
 }
 
-const HATS: [(Hat, &str, &str); 9] = [
+pub(super) const HATS: [(Hat, &str, &str); 9] = [
     (Hat::Center, "center", "Center"),
     (Hat::North, "north", "North"),
     (Hat::NorthEast, "north-east", "NorthEast"),
@@ -103,7 +111,7 @@ impl Hat {
         HATS.iter().find(|h| h.0 == self).map_or("", |h| h.1)
     }
 
-    fn member(self) -> &'static str {
+    pub(super) fn member(self) -> &'static str {
         HATS.iter().find(|h| h.0 == self).map_or("", |h| h.2)
     }
 
@@ -133,7 +141,7 @@ impl Mode {
         }
     }
 
-    fn text(self) -> String {
+    pub(super) fn text(self) -> String {
         match self {
             Mode::Absolute => "AxisMode.Absolute".to_owned(),
             Mode::Relative => "AxisMode.Relative".to_owned(),
@@ -178,7 +186,7 @@ impl Mb {
         BUTTONS.iter().find(|b| b.0 == self).map_or("", |b| b.1)
     }
 
-    fn text(self) -> String {
+    pub(super) fn text(self) -> String {
         let member = BUTTONS.iter().find(|b| b.0 == self).map_or("", |b| b.2);
         format!("MouseButton.{member}")
     }
@@ -235,13 +243,13 @@ impl Pv {
         match self {
             Pv::Bool(true) => "True".to_owned(),
             Pv::Bool(false) => "False".to_owned(),
-            Pv::F(f) => py_float(*f),
+            Pv::F(f) => float_repr(*f),
             Pv::Hat(h) => format!("HatDirection.{}", h.member()),
         }
     }
 
     /// `bool(value)`.
-    fn truthy(&self) -> bool {
+    pub(super) fn truthy(&self) -> bool {
         match self {
             Pv::Bool(b) => *b,
             Pv::F(f) => *f != 0.0,
@@ -250,7 +258,7 @@ impl Pv {
     }
 
     /// `float(value)`.
-    fn float(&self) -> f64 {
+    pub(super) fn float(&self) -> f64 {
         match self {
             Pv::Bool(b) => f64::from(u8::from(*b)),
             Pv::F(f) => *f,
@@ -259,7 +267,7 @@ impl Pv {
     }
 
     /// `HatDirection.to_string(value)`.
-    fn hat_text(&self) -> Result<&'static str, SlotError> {
+    pub(super) fn hat_text(&self) -> Result<&'static str, SlotError> {
         match self {
             Pv::Hat(h) => Ok(h.short()),
             _ => Err(SlotError::gremlin("Invalid HatDirection in lookup")),
@@ -277,7 +285,7 @@ pub struct Key {
 }
 
 impl Key {
-    fn text(&self) -> String {
+    pub(super) fn text(&self) -> String {
         format!(
             "Key({},{},{})",
             py_repr_str(&self.name),
@@ -321,7 +329,7 @@ pub trait Clocks {
 }
 
 /// One instant for both clocks (the golden runs: the fakes read the same counter).
-struct Fixed(i64);
+pub(super) struct Fixed(pub(super) i64);
 
 impl Clocks for Fixed {
     fn monotonic(&mut self) -> f64 {
@@ -370,7 +378,7 @@ impl Kind {
         Kind::lookup(tag)
     }
 
-    fn lookup(tag: &str) -> Option<Kind> {
+    pub(super) fn lookup(tag: &str) -> Option<Kind> {
         [
             Kind::Joystick,
             Kind::Key,
@@ -385,4 +393,3 @@ impl Kind {
         .find(|k| k.tag() == tag)
     }
 }
-

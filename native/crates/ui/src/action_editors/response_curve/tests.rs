@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the real Python `ResponseCurveModel` over fakes
-//! (`testdata/gen_response_curve.py`) against these rules, step by step: the effects in
-//! order, the exception, the return value and the state, every float as Python's repr.
+//! Golden test: the Response Curve editor's rules over fakes, step by step, against the saved
+//! answers in `testdata/response_curve_golden.json`: the effects in order, the error, the
+//! return value and the state, every float as `float_repr` writes it.
 
 use super::*;
 use crate::action_editors::curve::{Curve, Kind};
-use gremlin_core::profile_xml::py_float;
+use gremlin_core::py_repr::float_repr;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -54,7 +54,7 @@ fn build(code: &str, points: &[(f64, f64)], symmetric: bool) -> Curve {
 fn view_text(v: &PointView) -> String {
     let q = |p: Option<(f64, f64)>| {
         p.map_or("None".to_owned(), |p| {
-            format!("({},{})", py_float(p.0), py_float(p.1))
+            format!("({},{})", float_repr(p.0), float_repr(p.1))
         })
     };
     format!("{} L{} R{}", q(Some(v.center)), q(v.left), q(v.right))
@@ -69,21 +69,21 @@ fn state(e: &ResponseCurveEditor) -> Value {
     let dz: Vec<Value> = e
         .deadzone_values()
         .iter()
-        .map(|v| py_float(*v).into())
+        .map(|v| float_repr(*v).into())
         .collect();
     out.insert("deadzone".into(), dz.into());
-    out.insert("liveValue".into(), py_float(e.live_value()).into());
+    out.insert("liveValue".into(), float_repr(e.live_value()).into());
     out.insert("liveInUse".into(), e.live_in_use().into());
     out.insert("curveColor".into(), e.curve_color().into());
     out.insert("extraCurves".into(), e.extra_curves().to_string().into());
     out.insert("showUnchanged".into(), e.show_unchanged().into());
     let coord = match e.selected_point_coord() {
-        Ok(c) => format!("({},{})", py_float(c.0), py_float(c.1)),
+        Ok(c) => format!("({},{})", float_repr(c.0), float_repr(c.1)),
         Err(err) => format!("!{}: {}", err.class, err.text),
     };
     out.insert("selectedPointCoord".into(), coord.into());
     let live = match e.live_output() {
-        Ok(v) => py_float(v),
+        Ok(v) => float_repr(v),
         Err(err) => format!("!{}: {}", err.class, err.text),
     };
     out.insert("liveOutput".into(), live.into());
@@ -91,7 +91,7 @@ fn state(e: &ResponseCurveEditor) -> Value {
         Ok(points) => {
             let text: Vec<String> = points
                 .iter()
-                .map(|p| format!("{},{}", py_float(p.0), py_float(p.1)))
+                .map(|p| format!("{},{}", float_repr(p.0), float_repr(p.1)))
                 .collect();
             let digest = Sha256::digest(text.join(";").as_bytes());
             digest.iter().map(|b| format!("{b:02x}")).collect()

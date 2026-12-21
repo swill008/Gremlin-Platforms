@@ -32,8 +32,10 @@ use std::sync::{Arc, Mutex};
 use serde_json::{json, Map, Value};
 
 use gremlin_core::action_write::{first_property, py_uuid};
+use gremlin_core::json_value::truthy;
 use gremlin_core::profile_model::ProfileModel;
-use gremlin_core::profile_xml::{py_bool, py_float, Element, Node};
+use gremlin_core::profile_xml::{py_bool, Element, Node};
+use gremlin_core::py_repr::float_repr;
 
 use super::fields::set_property;
 use super::{gremlin_py_error, key_error, py_error, CallCx, Record, RustEditorBackend, TagCalls};
@@ -285,18 +287,6 @@ fn py_eq(a: &Value, b: &Value) -> bool {
     }
 }
 
-/// Python `bool(value)`.
-fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
-}
-
 // ---- the steps' XML ------------------------------------------------------------------------
 
 /// A step read from its element: Python's step object (its tag and `_fields`), or the
@@ -495,9 +485,9 @@ fn property(kind: &str, name: &str, text: &str) -> Element {
 
 fn float_text(v: &Value) -> String {
     match v {
-        Value::Number(n) => py_float(n.as_f64().unwrap_or(0.0)),
-        Value::Bool(b) => py_float(f64::from(u8::from(*b))),
-        _ => py_float(0.0),
+        Value::Number(n) => float_repr(n.as_f64().unwrap_or(0.0)),
+        Value::Bool(b) => float_repr(f64::from(u8::from(*b))),
+        _ => float_repr(0.0),
     }
 }
 
@@ -505,7 +495,7 @@ fn int_text(v: &Value) -> String {
     match v {
         Value::Number(n) => n
             .as_i64()
-            .map_or_else(|| py_float(n.as_f64().unwrap_or(0.0)), |i| i.to_string()),
+            .map_or_else(|| float_repr(n.as_f64().unwrap_or(0.0)), |i| i.to_string()),
         Value::Bool(b) => i64::from(*b).to_string(),
         _ => "0".to_owned(),
     }

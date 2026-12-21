@@ -8,8 +8,7 @@
 //! window's data. Here the data is held by the backend (`open_detached`), the window's
 //! backend reads it back (`detached_data`), and the shared calls (`base_calls`) and the
 //! curve's typed calls (`RustEditorBackend::curve_editor_state`, ...) answer from it. Held to
-//! `testdata/detached.json`, written by
-//! `test/golden_files/make_editor_backend_detached_expected.py` from today's Python.
+//! the saved answers in `testdata/detached.json`.
 
 use serde_json::{json, Value};
 
@@ -162,11 +161,6 @@ impl RustEditorBackend {
         lock(&self.detached)
             .get(&handle)
             .map(|d| (d.curve.clone(), d.deadzone))
-    }
-
-    /// The data's id.
-    pub fn detached_id(&self, handle: Handle) -> Option<String> {
-        lock(&self.detached).get(&handle).map(|d| d.id.clone())
     }
 
     /// Whether `handle` is a detached editor's.

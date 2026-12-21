@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests of the editors' backend: `testdata/<family>.json`, written by
-//! `test/golden_files/make_editor_backend_<family>_expected.py` from Python's
-//! `rust_action_editors.Backend`, replayed call by call over the Rust backend, the fake
-//! port and [`FakeWorld`] (the same fixed answers the generator patched in:
-//! `editor_backend_common.py`). Each family adds its own `#[test]` with [`replay`].
+//! Golden tests of the editors' backend: the saved answers in `testdata/<family>.json`,
+//! replayed call by call over the backend, the fake port and [`FakeWorld`] (fixed answers
+//! for everything outside the profile). Each family adds its own `#[test]` with [`replay`].
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

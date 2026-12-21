@@ -1,3 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! A step model's property values as QML reads them.
+
+use super::*;
+use crate::action_editors::SlotError;
+
 /// A step model's property value as Qt hands it to QML (the property's type applied).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Sv {
@@ -91,7 +98,7 @@ pub fn step_value(s: &Step, name: &str, world: &dyn World) -> Option<Result<Sv, 
 
 /// `_shown_logical`: the current type and number of the control the stored id names; the
 /// saved ones when it is missing or unset.
-fn shown_logical(s: &Step, world: &dyn World) -> (It, Option<i64>) {
+pub(super) fn shown_logical(s: &Step, world: &dyn World) -> (It, Option<i64>) {
     if let (Some(uid), Some(_)) = (s.uid.as_deref().filter(|u| !u.is_empty()), s.input_id) {
         if let Some((t, id)) = world.logical_ident(uid) {
             return (t, Some(id));
@@ -101,12 +108,12 @@ fn shown_logical(s: &Step, world: &dyn World) -> (It, Option<i64>) {
 }
 
 /// `OscAction.row()`.
-fn osc_row<'a>(s: &Step, rows: &'a [OscRow]) -> Option<&'a OscRow> {
+pub(super) fn osc_row<'a>(s: &Step, rows: &'a [OscRow]) -> Option<&'a OscRow> {
     let uid = s.uid.as_deref()?;
     rows.iter().find(|r| r.uid == uid)
 }
 
 /// `OscActionModel._get_input_type`: the row's type, else the step's.
-fn osc_type(s: &Step, rows: &[OscRow]) -> It {
+pub(super) fn osc_type(s: &Step, rows: &[OscRow]) -> It {
     osc_row(s, rows).map_or(s.input_type, |r| r.input_type)
 }

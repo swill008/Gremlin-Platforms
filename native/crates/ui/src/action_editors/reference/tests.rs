@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the real Python `ReferenceModel` over a fake library, binding and place
-//! names (`testdata/gen_reference.py`), step by step.
+//! Golden test: the Reference editor over a fake library, binding and place names, step by
+//! step, against the saved answers in `testdata/reference_golden.json`.
 
 use super::*;
 use serde_json::Value;

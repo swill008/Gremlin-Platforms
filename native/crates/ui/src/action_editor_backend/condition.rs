@@ -39,7 +39,8 @@ use gremlin_core::action_write::{
 use gremlin_core::event::InputType;
 use gremlin_core::modules::{guid_key, UUID_OSC};
 use gremlin_core::notices::{Notice, Topic};
-use gremlin_core::profile_xml::{py_bool, py_float, Element, Node};
+use gremlin_core::profile_xml::{py_bool, Element, Node};
+use gremlin_core::py_repr::float_repr;
 
 pub use crate::action_editors::condition::{Comparator, Cond, It, Kind, OscRow, State};
 
@@ -1151,7 +1152,7 @@ fn comparator_element(c: &Value) -> Result<Element, PyError> {
             for (field, name) in [("lower", "lower-limit"), ("upper", "upper-limit")] {
                 let v =
                     as_num(&c[field]).ok_or_else(|| py_error("KeyError", format!("'{field}'")))?;
-                push("float", name, &py_float(v));
+                push("float", name, &float_repr(v));
             }
         }
         "pressed" => {

@@ -15,8 +15,8 @@ use serde_json::Value;
 
 use gremlin_core::action_write::{read_float_or, read_string_or};
 use gremlin_core::osc_files::VALUE_TYPES;
-use gremlin_core::profile_xml::{py_float, Element};
-use gremlin_core::py_repr::value_str;
+use gremlin_core::profile_xml::Element;
+use gremlin_core::py_repr::{float_repr, value_str};
 use gremlin_core::pyjson::{self, Style};
 
 use crate::action_editor_host::PyError;
@@ -174,8 +174,8 @@ fn write_data(action: &mut Element, d: &OscState) {
     let rows = Value::Array(d.values.iter().map(ValueRow::json).collect());
     let values = pyjson::dumps(&rows, &Style::DEFAULT);
     set_property(action, "values", "string", &values);
-    set_property(action, "input-min", "float", &py_float(d.input_min));
-    set_property(action, "input-max", "float", &py_float(d.input_max));
+    set_property(action, "input-min", "float", &float_repr(d.input_min));
+    set_property(action, "input-max", "float", &float_repr(d.input_max));
 }
 
 /// A limit as Python's `float(...)` took it: a value with no JSON form (NaN, infinity)

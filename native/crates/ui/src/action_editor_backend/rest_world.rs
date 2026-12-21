@@ -2,9 +2,9 @@
 
 //! What family 4's tag calls (Response Curve, Reference, Send OSC, Map to Keyboard, Map to
 //! Logical Device, Map to Xbox, Merge Axis, Dual Axis Deadzone) need from outside the
-//! profile, as small traits each tag's constructor takes (the app implements them at J3;
-//! the tests use fakes): the editors' list and identifier objects (Qt objects whose
-//! addresses QML gets) and a few helpers the calls share.
+//! profile, as small traits each tag's constructor takes (the app implements them; the
+//! tests use fakes): the editors' list and identifier objects (Qt objects whose addresses
+//! QML gets) and a few helpers the calls share.
 
 use serde_json::Value;
 

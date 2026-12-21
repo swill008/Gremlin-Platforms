@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test of the Condition editor's calls (`testdata/condition.json`, written by
-//! `test/golden_files/make_editor_backend_condition_expected.py` from today's Python over
-//! the Condition action of `actions_all.xml`), replayed over the Rust backend's typed calls,
+//! Golden test of the Condition editor's calls (`testdata/condition.json`: saved answers over
+//! the Condition action of `actions_all.xml`), replayed over the backend's typed calls,
 //! and the parts the golden cannot reach (the editors' watchers, the Qt objects).
 //!
 //! The golden recorded Python's string-named calls; [`golden`] gives each recorded name to

@@ -6,7 +6,7 @@
 //! User decision 3a (`claude/plans/rust-port.md`): the saved file keeps its
 //! MEANING, not its layout. Values are kept as the text they were read as, so
 //! Python's number spellings (`1e-05`, `inf`, `True`) survive a save; a value
-//! the program changes is written with [`py_float`] / [`py_bool`].
+//! the program changes is written with [`crate::py_repr::float_repr`] / [`py_bool`].
 //!
 //! Every action is an [`Element`] tree kept as read until the actions are
 //! ported, so known and unknown action types (Python `unknown_action.py`)
@@ -105,7 +105,7 @@ impl Element {
 
     /// Writes a changed float value in Python `str()` form.
     pub fn set_float(&mut self, value: f64) {
-        self.set_text(&py_float(value));
+        self.set_text(&crate::py_repr::float_repr(value));
     }
 
     /// Writes a changed bool value in Python `str()` form.
@@ -245,11 +245,6 @@ pub fn py_bool(value: bool) -> &'static str {
         "False"
     }
 }
-
-/// Python `str(value)` / `repr(value)` for a float (owner: [`crate::py_repr::float_repr`]).
-// The action editors still import this alias; remove it, and repoint them to `py_repr::float_repr`,
-// after the editor wave.
-pub use crate::py_repr::float_repr as py_float;
 
 // ---------------------------------------------------------------- reading
 
@@ -1049,7 +1044,7 @@ mod tests {
     }
 
     #[test]
-    fn py_float_matches_python_str() {
+    fn float_repr_matches_python_str() {
         for (value, text) in [
             (1e-5, "1e-05"),
             (0.1 + 0.2, "0.30000000000000004"),
@@ -1069,7 +1064,7 @@ mod tests {
             (f64::NEG_INFINITY, "-inf"),
             (f64::NAN, "nan"),
         ] {
-            assert_eq!(py_float(value), text);
+            assert_eq!(crate::py_repr::float_repr(value), text);
             if !value.is_nan() {
                 assert_eq!(python_float(text), Some(value));
             }

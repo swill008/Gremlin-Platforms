@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use gremlin_actions::math::{
     clamp_curvature, clamp_output_range, sensitivity, GentleEnd, SensitivityShape,
 };
-use gremlin_core::profile_xml::py_float;
+use gremlin_core::py_repr::float_repr;
 
 use super::{py_repr_str, Effect, Outcome, SlotError};
 
@@ -48,7 +48,7 @@ impl Val {
     /// Python's `repr` of the value (the golden files' text).
     pub fn text(&self) -> String {
         match self {
-            Val::F(v) => py_float(*v),
+            Val::F(v) => float_repr(*v),
             Val::I(v) => v.to_string(),
             Val::S(v) => py_repr_str(v),
             Val::B(v) => if *v { "True" } else { "False" }.to_owned(),

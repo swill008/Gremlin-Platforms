@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the real Python models of the table-driven editors over a real action data
-//! object and a fake binding (`testdata/gen_simple.py`), step by step.
+//! Golden test: the table-driven editors over real action data and a fake binding, step by
+//! step, against the saved answers in `testdata/simple_golden.json`.
 
 use super::*;
-use gremlin_core::profile_xml::py_float;
+use gremlin_core::py_repr::float_repr;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -78,7 +78,8 @@ fn compare_state(e: &SimpleEditor, spec: &ModelSpec, want: &Value, ctx: &str) {
                     Some(Value::from(n))
                 }
                 (_, "graphValues") => {
-                    let text: Vec<String> = e.graph_values().iter().map(|v| py_float(*v)).collect();
+                    let text: Vec<String> =
+                        e.graph_values().iter().map(|v| float_repr(*v)).collect();
                     let digest = Sha256::digest(text.join(";").as_bytes());
                     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
                     Some(Value::from(format!("'{hex}'")))

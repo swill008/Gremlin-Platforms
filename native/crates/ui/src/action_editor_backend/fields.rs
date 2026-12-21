@@ -22,7 +22,8 @@ use serde_json::{json, Map, Value};
 use gremlin_core::action_write::{first_property, property_node, raw_value};
 use gremlin_core::profile_model::actions as xml_actions;
 use gremlin_core::profile_model::{NoWriteEnv, ProfileModel, WriteCtx, WriteEnv, Written};
-use gremlin_core::profile_xml::{py_float, Element, Node};
+use gremlin_core::profile_xml::{Element, Node};
+use gremlin_core::py_repr::float_repr;
 use gremlin_core::pyfloat::{python_float, PyInt};
 
 use crate::action_editor_host::PyError;
@@ -460,8 +461,8 @@ fn text_of(field: &Field, value: &Value) -> Result<String, PyError> {
     };
     Ok(match (field.kind, value) {
         (Kind::Str | Kind::ChangeType, Value::String(s)) => s.clone(),
-        (Kind::Float, Value::Number(n)) => py_float(n.as_f64().ok_or_else(wrong)?),
-        (Kind::Float, Value::Null) => py_float(f64::NAN),
+        (Kind::Float, Value::Number(n)) => float_repr(n.as_f64().ok_or_else(wrong)?),
+        (Kind::Float, Value::Null) => float_repr(f64::NAN),
         (Kind::Int, Value::Number(n)) => n.as_i64().ok_or_else(wrong)?.to_string(),
         (Kind::Bool, Value::Bool(b)) => if *b { "True" } else { "False" }.to_owned(),
         (Kind::Named(pairs), Value::String(name)) => pairs

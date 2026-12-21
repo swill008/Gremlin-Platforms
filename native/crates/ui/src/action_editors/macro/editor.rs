@@ -1,11 +1,24 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! [`MacroEditor`]: the step list, the repeat and record settings and the recording flow.
+
+use std::collections::BTreeMap;
+
+use gremlin_core::device_class::{UUID_LOGICAL_DEVICE, UUID_OSC};
+use gremlin_core::event::UUID_VIRTUAL;
+use gremlin_core::py_repr::float_repr;
+
+use super::*;
+use crate::action_editors::{py_repr_str, Effect, Outcome, SlotError};
+
 /// The editor of one Macro action.
 pub struct MacroEditor {
-    steps: Vec<Step>,
-    repeat_mode: Repeat,
-    count: i64,
-    delay: f64,
-    exclusive: bool,
-    preemptive: bool,
+    pub(super) steps: Vec<Step>,
+    pub(super) repeat_mode: Repeat,
+    pub(super) count: i64,
+    pub(super) delay: f64,
+    pub(super) exclusive: bool,
+    pub(super) preemptive: bool,
     events_to_record: Vec<It>,
     record_timings: bool,
     rec: Recorder,
@@ -70,7 +83,7 @@ impl MacroEditor {
         &self.steps
     }
 
-    /// Takes in the macro's data as it is now (the action's data stays in Python; the
+    /// Takes in the macro's data as it is now (the action's data stays in the backend; the
     /// recorder's state and the record settings stay here).
     pub fn adopt(&mut self, steps: Vec<Step>, repeat: (Repeat, i64, f64), flags: (bool, bool)) {
         self.steps = steps;
@@ -166,7 +179,7 @@ impl MacroEditor {
             self.delay
         };
         m.insert("repeatCount".to_owned(), count.to_string());
-        m.insert("repeatDelay".to_owned(), py_float(delay));
+        m.insert("repeatDelay".to_owned(), float_repr(delay));
         m.insert(
             "repeatMode".to_owned(),
             py_repr_str(self.repeat_mode.name()),
@@ -746,7 +759,7 @@ impl MacroEditor {
                 put(
                     "axisValue",
                     if row_type == It::Axis {
-                        py_float(s.value.float())
+                        float_repr(s.value.float())
                     } else {
                         "0.0".to_owned()
                     },
@@ -760,7 +773,7 @@ impl MacroEditor {
                 put("dx", s.dx.to_string());
                 put("dy", s.dy.to_string());
             }
-            Kind::Pause => put("duration", py_float(s.duration)),
+            Kind::Pause => put("duration", float_repr(s.duration)),
             Kind::VJoy => {
                 put("inputType", txt(s.input_type.short()));
                 put(
@@ -787,7 +800,7 @@ impl MacroEditor {
 
     /// `_shown_logical`: the current type and number of the control the stored id names;
     /// the saved ones when it is missing or unset.
-    fn shown_logical(&self, s: &Step, world: &dyn World) -> (It, Option<i64>) {
+    pub(super) fn shown_logical(&self, s: &Step, world: &dyn World) -> (It, Option<i64>) {
         shown_logical(s, world)
     }
 
@@ -1090,4 +1103,3 @@ impl MacroEditor {
         self.finish(result)
     }
 }
-

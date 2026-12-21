@@ -7,21 +7,19 @@
 //! of them; QML reads only its own kind's), on the rules in
 //! [`crate::action_editors::r#macro`].
 //!
-//! The macro's data stays in Python. Each call reads what it needs (the macro's settings
-//! and its number of steps, or the one step), runs the rule with nothing borrowed (the
-//! editor is taken out of its cell while the rule runs, so a Python read the rule makes
-//! never meets a borrow), writes what the rule changed back (`macro_write` / `step_write`:
-//! new steps made by Python's own constructors, fields by assignment, then the edit count
-//! padded to the rule's `EditNoted` count), then replays the effects in Python's order. List
-//! changes happen in the replay, between the list model's begin and end rows calls, as
-//! Python's did.
+//! The macro's data is the action in the editors' backend (`action_editor_backend/macro_tag.rs`).
+//! Each call reads what it needs (the macro's settings and its number of steps, or the one
+//! step), runs the rule with nothing borrowed (the editor is taken out of its cell while the
+//! rule runs, so a backend read the rule makes never meets a borrow), writes what the rule
+//! changed back (new steps, changed fields, then the edit count padded to the rule's
+//! `EditNoted` count), then replays the effects in order. List changes happen in the
+//! replay, between the list model's begin and end rows calls.
 //!
 //! Recording: the recorder's state (on or off, the types recorded, each axis's tracker, the
-//! time of the last step) lives in the rules. Its listener connections are Python's own
-//! (`listener.connect` ... run Python's `connect` with a Python callable, so the connection
-//! type is what it was); the callable queues each event to the Qt thread with Python's own
-//! `QTimer.singleShot(0)` and the queued call reaches [`qobject::MacroModel::record_event`].
-//! Its clocks are read through the backend only where Python read them.
+//! time of the last step) lives in the rules. The backend's input listeners queue each event
+//! to the Qt thread (`queue_event` / `queue_osc`), and the queued call reaches
+//! [`qobject::MacroModel::record_event`]. Its clocks are read through the backend only where
+//! a rule asks for them.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -733,7 +731,7 @@ impl qobject::MacroModel {
         let Some(mut ed) = self.take_editor(slot) else {
             return;
         };
-        // The rules only count, move and append steps here: their contents stay in Python.
+        // The rules only count, move and append steps here: their contents stay in the backend.
         ed.adopt(vec![Step::pause(0.0); data.steps], data.repeat, data.flags);
         let before = macro_fields(&ed);
         let world = PyWorld::new(handle);

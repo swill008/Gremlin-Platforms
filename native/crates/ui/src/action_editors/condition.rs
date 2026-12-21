@@ -41,13 +41,11 @@
 
 use serde_json::{json, Value};
 
-use gremlin_core::profile_xml::py_float;
+use gremlin_core::device_class::UUID_OSC;
+use gremlin_core::py_repr::float_repr;
 use gremlin_core::{pyfloat, pytext};
 
 use super::{py_repr_str, Effect, Outcome, SlotError};
-
-/// `ids.OSC`.
-pub const OSC_GUID: &str = gremlin_core::modules::UUID_OSC;
 
 const HATS: [&str; 8] = [
     "North",
@@ -187,7 +185,7 @@ impl Comparator {
     pub fn json(&self) -> Value {
         match self {
             Comparator::Range { lower, upper } => {
-                json!({"type": "range", "lower": py_float(*lower), "upper": py_float(*upper)})
+                json!({"type": "range", "lower": float_repr(*lower), "upper": float_repr(*upper)})
             }
             Comparator::Pressed { is_pressed, test } => {
                 json!({"type": "pressed", "is_pressed": is_pressed, "test": test})
@@ -692,7 +690,7 @@ impl ConditionEditor {
                 lookup,
             } => {
                 self.find_joystick(guid, joystick, lookup, env);
-                if guid == OSC_GUID {
+                if guid == UUID_OSC {
                     let row = osc_uid
                         .as_deref()
                         .filter(|u| !u.is_empty())
@@ -717,7 +715,7 @@ impl ConditionEditor {
     /// `_find_joystick()`.
     fn find_joystick(&mut self, guid: &str, joystick: &mut bool, lookup: &mut bool, env: &dyn Env) {
         if !*joystick {
-            if env.joystick_present(guid) || guid == OSC_GUID {
+            if env.joystick_present(guid) || guid == UUID_OSC {
                 *joystick = true;
                 if !*lookup {
                     *lookup = env.has_mapping(guid);
@@ -738,7 +736,7 @@ impl ConditionEditor {
         env: &dyn Env,
     ) -> State {
         let (mut it, mut input, mut uid) = (it, input, None);
-        if guid == OSC_GUID {
+        if guid == UUID_OSC {
             let (ident, u) = env.osc_resolve(osc_uid.filter(|u| !u.is_empty()), it, input);
             uid = u;
             if let Some((t, n)) = ident {
@@ -747,7 +745,7 @@ impl ConditionEditor {
             }
         }
         let mut joystick = false;
-        if env.joystick_present(guid) || guid == OSC_GUID {
+        if env.joystick_present(guid) || guid == UUID_OSC {
             joystick = true;
         } else {
             self.out.push(Effect::Log("ERROR", guid_missing(guid)));
@@ -771,7 +769,7 @@ impl ConditionEditor {
             Kind::Keyboard => true,
             Kind::Joystick => !c.states.is_empty()
                 && c.states.iter().all(
-                    |s| matches!(s, State::Joy { it: It::Button, guid, .. } if guid != OSC_GUID),
+                    |s| matches!(s, State::Joy { it: It::Button, guid, .. } if guid != UUID_OSC),
                 ),
             _ => false,
         }
@@ -952,7 +950,7 @@ impl ConditionEditor {
                 return Ok(());
             };
             s.make_comparator(i, it, env)?;
-            let st = s.joy_state(OSC_GUID, it, id, Some(uid), env);
+            let st = s.joy_state(UUID_OSC, it, id, Some(uid), env);
             s.update_states(i, vec![st], env)
         })
     }
