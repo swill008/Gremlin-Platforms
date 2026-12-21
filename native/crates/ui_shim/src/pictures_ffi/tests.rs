@@ -136,14 +136,6 @@ fn soft(src: &Value, size: (i32, i32)) -> bool {
     w != 0 && (f == 3 || (w, h) != size)
 }
 
-/// `PIC_GEN_OUT` set: record the pixels of the soft cases there (after checking the old hash
-/// still holds) instead of comparing; how the golden "pixels" were made.
-fn recording() -> Option<String> {
-    std::env::var("PIC_GEN_OUT").ok()
-}
-
-static RECORDED: std::sync::Mutex<Vec<(String, Value)>> = std::sync::Mutex::new(Vec::new());
-
 /// The picture's bytes as `image_raw` hands them over: 3 x i32 (width, height, format), the
 /// pixel ratio as f64, then the pixel rows (Qt memory order, so B G R A for the 32-bit formats).
 fn pixels_json(image: &QImage) -> Value {
@@ -200,21 +192,13 @@ fn pixel_difference(want: &Value, image: &QImage) -> Option<String> {
     None
 }
 
-/// One soft result: the pixels pinned under `key`, or (recording) noted after the old hash
-/// (`old_got` against `old_want`) is shown to still hold on this PC.
-fn soft_pixels(key: &str, image: &QImage, old_got: Value, old_want: &Value) {
-    if recording().is_some() {
-        assert_eq!(&old_got, old_want, "the old golden no longer holds: {key}");
-        RECORDED
-            .lock()
-            .expect("lock")
-            .push((key.to_owned(), pixels_json(image)));
-    } else {
-        let want = &golden()["pixels"][key];
-        assert!(!want.is_null(), "no pinned pixels for {key}");
-        if let Some(diff) = pixel_difference(want, image) {
-            panic!("{key}: {diff}");
-        }
+/// One soft result: its pixels against those pinned under `key`, each channel within
+/// `TOLERANCE`.
+fn soft_pixels(key: &str, image: &QImage) {
+    let want = &golden()["pixels"][key];
+    assert!(!want.is_null(), "no pinned pixels for {key}");
+    if let Some(diff) = pixel_difference(want, image) {
+        panic!("{key}: {diff}");
     }
 }
 
@@ -227,12 +211,7 @@ fn exact_page_matches_python() {
         let (w, h) = size_of(&case["size"]);
         let page = super::exact_page(&source(&case["src"]), w, h);
         if let (true, Some(page)) = (soft(&case["src"], (w, h)), page.as_ref()) {
-            soft_pixels(
-                &case_key("exact_page", case),
-                page,
-                digest(page),
-                &case["out"],
-            );
+            soft_pixels(&case_key("exact_page", case), page);
         } else {
             let got = page.as_ref().map_or(Value::Null, digest);
             assert_eq!(got, case["out"], "exact_page: {case}");
@@ -274,12 +253,7 @@ fn save_image_matches_python() {
         if soft(&case["src"], (w, h)) {
             // The saved picture, read back: the page's pixels are what vary, not the encoder.
             let key = format!("{} {}", case_key("save_image", case), case["kind"]);
-            soft_pixels(
-                &key,
-                &super::load_picture(&path),
-                file_sha(&path, false),
-                &case["file"],
-            );
+            soft_pixels(&key, &super::load_picture(&path));
         } else {
             assert_eq!(file_sha(&path, false), case["file"], "save_image: {case}");
         }
@@ -311,12 +285,7 @@ fn save_area_matches_python() {
                 assert!(bytes.starts_with(b"%PDF-"), "save_area: {case}");
             } else {
                 let key = format!("{} {fmt:?} {}", case_key("save_area", case), case["setup"]);
-                soft_pixels(
-                    &key,
-                    &super::load_picture(&path),
-                    file_sha(&path, false),
-                    &case["file"],
-                );
+                soft_pixels(&key, &super::load_picture(&path));
             }
         } else {
             assert_eq!(file_sha(&path, pdf), case["file"], "save_area: {case}");
@@ -592,9 +561,4 @@ fn run_pictures() {
     clipboard_cases(&g);
     window_cases(&g);
     print_cases(&g);
-    if let Some(out) = recording() {
-        let map: serde_json::Map<String, Value> =
-            RECORDED.lock().expect("lock").drain(..).collect();
-        std::fs::write(out, serde_json::to_string_pretty(&map).expect("json")).expect("write");
-    }
 }
