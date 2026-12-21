@@ -876,6 +876,17 @@ mod active;
 /// and Save Diagnostics share since 2026-12-21 (J1-G(f)); each case gave these same words in
 /// all three copies before.
 #[test]
+fn write_problem_leaves_a_file_with_the_probe_name_alone() {
+    let dir = Dir::new("write-problem-probe");
+    let probe = dir
+        .0
+        .join(format!(".gremlin-probe-{}.tmp", std::process::id()));
+    std::fs::write(&probe, b"keep me").unwrap();
+    assert_eq!(write_problem(&dir.0.join("new.gmap"), "fb"), "fb");
+    assert_eq!(std::fs::read(&probe).unwrap(), b"keep me");
+}
+
+#[test]
 fn write_problem_words_are_the_shared_ones() {
     const FALLBACK: &str = "the file couldn't be written there";
     let dir = Dir::new("write-problem");
