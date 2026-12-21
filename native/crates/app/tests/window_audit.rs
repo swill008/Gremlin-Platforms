@@ -1340,10 +1340,14 @@ fn a_field_row_needs_an_action_too() {
         {"kind": "text", "name": "ro", "text": "read only"},
     ]});
     assert!(check_action_rows(&ok, &list, "W").is_empty());
-    let bad = json!({"items": [{"kind": "field", "name": "", "text": "5", "placeholder": "Search"}]});
+    let bad =
+        json!({"items": [{"kind": "field", "name": "", "text": "5", "placeholder": "Search"}]});
     let problems = check_action_rows(&bad, &list, "W");
     assert_eq!(problems.len(), 1, "{problems:?}");
-    assert!(problems[0].contains("\"W\", \"field\", \"\", 1"), "{problems:?}");
+    assert!(
+        problems[0].contains("\"W\", \"field\", \"\", 1"),
+        "{problems:?}"
+    );
     // 13 S129: a named field is covered with no action; a name shared in one window fails
     let named = json!({"items": [{"kind": "field", "name": "a", "text": "5"}]});
     assert!(check_action_rows(&named, &list, "W").is_empty());
