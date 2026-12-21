@@ -289,6 +289,39 @@ fn save_settings_refuses_odd_values_and_ignores_folders() {
     );
 }
 
+// S34. Fails on the old code: save_settings kept only known fields, so Keep Both was lost.
+#[test]
+fn accepted_conflicts_are_kept_and_odd_values_refused() {
+    let (mut p, _, _) = setup("snap_accepted");
+    let reply = call(&mut p, "settings", json!({}));
+    assert_eq!(result(&reply)["acceptedConflicts"], json!([]));
+    let keys = json!([
+        "a|b|Key_W|k:W|k:W",
+        "c|d|Key_X|k:X|k:X",
+        "a|b|Key_W|k:W|k:W"
+    ]);
+    let reply = call(&mut p, "save_settings", json!({"acceptedConflicts": keys}));
+    assert_eq!(
+        result(&reply)["acceptedConflicts"],
+        json!(["a|b|Key_W|k:W|k:W", "c|d|Key_X|k:X|k:X"]),
+        "a repeated key is kept once"
+    );
+    call(&mut p, "save_settings", json!({"watch": false}));
+    let reply = call(&mut p, "settings", json!({}));
+    assert_eq!(
+        result(&reply)["acceptedConflicts"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2,
+        "other saves keep the list"
+    );
+    let reply = call(&mut p, "save_settings", json!({"acceptedConflicts": [1]}));
+    assert_eq!(reply["error"]["code"], json!("bad_value"));
+    let reply = call(&mut p, "save_settings", json!({"acceptedConflicts": []}));
+    assert_eq!(result(&reply)["acceptedConflicts"], json!([]));
+}
+
 // Q11. Fails on the old code: the first call that saw the half-written file took it as the new
 // state (and kept a snapshot at once), so the next whole save kept the half file as "before".
 #[test]

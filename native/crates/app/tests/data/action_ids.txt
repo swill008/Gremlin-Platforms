@@ -476,6 +476,7 @@ plugin.eliteDangerous.compare.onlyDifferences
 plugin.eliteDangerous.conflict.change
 plugin.eliteDangerous.conflict.goTo
 plugin.eliteDangerous.conflict.keepBoth
+plugin.eliteDangerous.conflict.undoKeep
 plugin.eliteDangerous.filter.notBound
 plugin.eliteDangerous.findUses.close
 plugin.eliteDangerous.findUses.goTo

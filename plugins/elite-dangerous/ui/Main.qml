@@ -53,10 +53,12 @@ ApplicationWindow {
     // The tabs: the four commands tabs, then Compare (fifth) and Conflicts (sixth). The area
     // stays the last real one while those two show.
     readonly property var _tabModel: areas.concat([{ id: "compare", name: "Compare" },
-                                                   { id: "conflicts", name: "Conflicts" }])
+                                                   { id: "conflicts", name: "Conflicts" },
+                                                   { id: "accepted", name: "Accepted" }])
     readonly property string area: areas[Math.max(0, Math.min(_tabs.currentIndex, 3))].id
     readonly property bool _compareTab: _tabs.currentIndex === 4
     readonly property bool _conflictsTab: _tabs.currentIndex === 5
+    readonly property bool _acceptedTab: _tabs.currentIndex === 6
     readonly property bool _commandsTab: _tabs.currentIndex >= 0 && _tabs.currentIndex < 4
     // Column widths shared by the group heading and the rows, so they line up.
     // The commands list's columns (S45): name, key, controller, then the tail takes the rest.
@@ -286,6 +288,10 @@ ApplicationWindow {
         var r = reply.result || {}
         if (kind === "settings") {
             _settings = r
+            if (!_acceptedLoaded) {
+                _acceptedLoaded = true
+                _accepted = r.acceptedConflicts || []
+            }
             if (!_layoutApplied) {
                 _layoutApplied = true
                 var c = r.columns || [0, 0, 0]
@@ -618,7 +624,15 @@ ApplicationWindow {
         _kbTextWidth = w
     }
 
-    readonly property int _conflictCount: _conflicts.filter(function (p) { return !p.expected }).length
+    // Conflicts counts only the open pairs; Accepted the pairs kept with Keep Both (S34).
+    readonly property int _conflictCount: _conflictsView.openCount
+    readonly property int _acceptedCount: _conflictsView.acceptedCount
+    property var _accepted: []          // keys of the kept pairs, kept in the plugin's settings
+    property bool _acceptedLoaded: false
+    function _setAccepted(list) {
+        _accepted = list
+        askQuiet("save_settings", { acceptedConflicts: list }, "saved")
+    }
 
     // The number after a tab's name: its commands, or those with nothing bound while the
     // Not bound box is ticked.
@@ -1133,7 +1147,10 @@ ApplicationWindow {
               run: function (a) { changeConflict(_conflictId(a.row)) } },
             { id: P + "conflict.keepBoth", text: qsTr("Keep Both"),
               args: _rowArg(qsTr("The pair as shown: first command / second command."), function () { return _conflictsView.pairNames() }),
-              run: function (a) { _conflictsView.keepBoth(a.row) } }
+              run: function (a) { _conflictsView.keepBoth(a.row) } },
+            { id: P + "conflict.undoKeep", text: qsTr("Undo"),
+              args: _rowArg(qsTr("The accepted pair as shown: first command / second command."), function () { return _conflictsView.acceptedNames() }),
+              run: function (a) { _conflictsView.undoKeep(a.row) } }
         ]
     }
 
@@ -1861,12 +1878,15 @@ ApplicationWindow {
                                 required property var modelData
                                 objectName: modelData.id === "compare" ? "eliteCompareTab"
                                     : modelData.id === "conflicts" ? "eliteConflictsTab"
+                                    : modelData.id === "accepted" ? "eliteAcceptedTab"
                                     : "eliteTab_" + modelData.id
                                 actionId: "plugin.eliteDangerous.tab.select"
                                 onClicked: _root.act("tab.select", { row: modelData.name })
                                 text: modelData.id === "compare" ? qsTr("Compare")
                                     : modelData.id === "conflicts"
                                         ? qsTr("Conflicts") + (_root._conflictCount ? "  " + _root._conflictCount : "")
+                                    : modelData.id === "accepted"
+                                        ? qsTr("Accepted") + (_root._acceptedCount ? "  " + _root._acceptedCount : "")
                                     : modelData.name + _root._tabCount(modelData.id)
                             }
                         }
@@ -1915,13 +1935,21 @@ ApplicationWindow {
                     }
                     ConflictsView {
                         objectName: "eliteConflicts"
-                        visible: _root._conflictsTab
+                        visible: _root._conflictsTab || _root._acceptedTab
+                        mode: _root._acceptedTab ? "accepted" : "open"
+                        accepted: _root._accepted
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.dp(520)
                         pairs: _root._conflicts
                         id: _conflictsView
                         onGoTo: function (commandId) { _root.act("conflict.goTo", { row: commandId }) }
                         onChange: function (commandId) { _root.act("conflict.change", { row: commandId }) }
+                        onKeep: function (key) {
+                            if (_root._accepted.indexOf(key) < 0) _root._setAccepted(_root._accepted.concat([key]))
+                        }
+                        onUndo: function (key) {
+                            _root._setAccepted(_root._accepted.filter(function (k) { return k !== key }))
+                        }
                     }
                     RowLayout {
                         visible: _root._commandsTab

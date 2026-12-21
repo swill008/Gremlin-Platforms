@@ -29,6 +29,8 @@ pub struct Settings {
     pub columns: [u32; 3],
     /// The commands list's height in dp (0 = the usual height).
     pub list_height: u32,
+    /// Conflict pairs the user chose to keep (Keep Both, S34), each as the window's pair key.
+    pub accepted: Vec<String>,
 }
 
 impl Default for Settings {
@@ -40,6 +42,7 @@ impl Default for Settings {
             last_tab: String::new(),
             columns: [0; 3],
             list_height: 0,
+            accepted: Vec::new(),
         }
     }
 }
@@ -53,6 +56,26 @@ fn columns_of(v: Option<&Value>) -> [u32; 3] {
     if let Some(list) = v.and_then(Value::as_array) {
         for (slot, item) in out.iter_mut().zip(list) {
             *slot = item.as_u64().map_or(0, |n| n.min(MAX_DP) as u32);
+        }
+    }
+    out
+}
+
+/// Most accepted conflict pairs kept, and the longest key.
+const MAX_ACCEPTED: usize = 1000;
+const MAX_ACCEPTED_LEN: usize = 400;
+
+/// The accepted pair keys from a JSON list; anything else is dropped.
+fn accepted_of(v: Option<&Value>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for item in v.and_then(Value::as_array).into_iter().flatten() {
+        if let Some(s) = item
+            .as_str()
+            .filter(|s| !s.is_empty() && s.len() <= MAX_ACCEPTED_LEN)
+        {
+            if out.len() < MAX_ACCEPTED && !out.iter().any(|o| o == s) {
+                out.push(s.to_string());
+            }
         }
     }
     out
@@ -102,6 +125,7 @@ impl Settings {
                 .get("listHeight")
                 .and_then(Value::as_u64)
                 .map_or(0, |v| v.min(MAX_DP) as u32),
+            accepted: accepted_of(root.get("acceptedConflicts")),
         }
     }
 
@@ -114,6 +138,7 @@ impl Settings {
             "lastTab": self.last_tab,
             "columns": self.columns,
             "listHeight": self.list_height,
+            "acceptedConflicts": self.accepted,
         }))
         .map_err(|e| e.to_string())?;
         write_atomic(&data.join(FILE_NAME), &text)
@@ -314,6 +339,7 @@ pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
     let stored = ctx.stored();
     let (watch, last_tab) = (stored.watch, stored.last_tab);
     let (columns, list_height) = (stored.columns, stored.list_height);
+    let accepted = stored.accepted.clone();
     let typed = stored.game_folder;
     let (detected, from) = match game_folder::find(effective(ctx, machine)) {
         Some((p, from)) => (path_text(&p), from),
@@ -334,6 +360,7 @@ pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
         "lastTab": last_tab,
         "columns": columns,
         "listHeight": list_height,
+        "acceptedConflicts": accepted,
     })
 }
 
@@ -413,6 +440,22 @@ fn apply_window_keys(stored: &mut Settings, args: &Value) -> Result<(), Settings
             .ok_or_else(|| serr("bad_value", "listHeight must be a height."))?;
         stored.list_height = h as u32;
     }
+    if let Some(v) = args.get("acceptedConflicts") {
+        let list = v
+            .as_array()
+            .filter(|a| {
+                a.len() <= MAX_ACCEPTED
+                    && a.iter()
+                        .all(|s| s.as_str().is_some_and(|s| s.len() <= MAX_ACCEPTED_LEN))
+            })
+            .ok_or_else(|| {
+                serr(
+                    "bad_value",
+                    "acceptedConflicts must be a list of pair keys.",
+                )
+            })?;
+        stored.accepted = accepted_of(Some(&Value::Array(list.clone())));
+    }
     Ok(())
 }
 
@@ -429,7 +472,8 @@ pub fn save_settings(ctx: &Ctx, args: &Value) -> Result<Value, SettingsError> {
         )
     })?;
     Ok(json!({"watch": stored.watch, "lastTab": stored.last_tab,
-        "columns": stored.columns, "listHeight": stored.list_height}))
+        "columns": stored.columns, "listHeight": stored.list_height,
+        "acceptedConflicts": stored.accepted}))
 }
 
 /// True when `path` is inside `root` (both resolved, so `..` and links don't fool it).
