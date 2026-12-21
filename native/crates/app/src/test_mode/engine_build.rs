@@ -294,6 +294,10 @@ impl Engine {
                 output: output.clone(),
             }),
         );
+        let xbox_state = crate::xbox_wiring::XboxBusState::new(
+            Arc::clone(&xbox) as Arc<dyn gremlin_drivers::xbox_output::XboxOutput>,
+            crate::xbox_wiring::AppXboxWorld::default_driver_file(),
+        );
         let engine = Arc::new_cyclic(|me| Self {
             time: clock,
             fakes,
@@ -321,6 +325,7 @@ impl Engine {
             vjoy_out,
             vjoy,
             xbox,
+            xbox_state,
             sent,
             keys,
             hook_queue,

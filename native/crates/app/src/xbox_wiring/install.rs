@@ -32,6 +32,8 @@ pub(crate) struct XboxInputs {
     pub facts: Arc<dyn UsageFacts + Send + Sync>,
     pub names: Arc<ProgramNames>,
     pub bus: Arc<dyn gremlin_drivers::xbox_output::XboxOutput>,
+    /// The program's kept ViGEmBus answer; the page's driver checks refresh it (05, fix 2).
+    pub bus_state: Arc<super::XboxBusState>,
     /// The modules folder (`<user folder>/modules`).
     pub folder: PathBuf,
     /// `output.refresh`.
@@ -54,7 +56,8 @@ pub(crate) fn install(inputs: XboxInputs) -> Arc<dyn AutoMappingSink> {
         inputs.folder.clone(),
         inputs.desktop,
         AppXboxWorld::default_driver_file(),
-    );
+    )
+    .with_bus_state(inputs.bus_state);
     xbox_page::install(Arc::new(RustXboxBackend::new(Arc::new(world))));
     RustXboxBackend::subscribe(
         &hub,
@@ -101,6 +104,12 @@ pub(crate) fn install_program(
         return None;
     };
     let facts = engine.program_facts();
+    // The ViGEmBus check, read at start off the UI thread (05, fix 2); test mode keeps its
+    // fake "available" and asks no driver.
+    let bus_state = engine.xbox_state();
+    if !test_mode {
+        bus_state.check_in_background();
+    }
     let names = Arc::new(ProgramNames::new(Arc::clone(&profile)));
     let weak = Arc::downgrade(engine);
     let (context, refresh, vjoy) = (weak.clone(), weak.clone(), weak);
@@ -139,6 +148,7 @@ pub(crate) fn install_program(
         facts,
         names,
         bus: engine.xbox_bus(),
+        bus_state,
         folder,
         refresh: Arc::new(move || {
             if let Some(engine) = refresh.upgrade() {

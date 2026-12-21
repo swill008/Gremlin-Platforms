@@ -593,6 +593,11 @@ impl XboxPads for XboxOut {
         self.fake.user_index(pad_id)
     }
 
+    /// One pad unplugged at once (03 S142, S147); nothing when it is not in.
+    fn remove(&self, pad: u8) {
+        self.fake.remove_pad(u32::from(pad));
+    }
+
     fn remove_all(&self) {
         for pad in 1..=MAX_PADS {
             self.fake.remove_pad(pad);
@@ -1053,6 +1058,21 @@ mod tests {
         module.run_stopped();
         assert_eq!(out.read(), json!({}), "unplugged at Stop");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 03 S142 fix 1, S147: the output module unplugs one pad through the bus's own unplug,
+    /// and the other pads stay in. Fails on the old code: `XboxOut` had no `remove`.
+    #[test]
+    fn xbox_out_remove_unplugs_one_pad() {
+        let out = XboxOut::new(Arc::new(FakeXbox::new()));
+        out.apply(1, XboxTarget::A, XboxValue::Button(true)).unwrap();
+        out.apply(2, XboxTarget::A, XboxValue::Button(true)).unwrap();
+        assert_eq!(out.plugged(), vec![1, 2]);
+        out.remove(2);
+        assert_eq!(out.plugged(), vec![1], "only pad 2 is unplugged");
+        assert!(out.read().get("2").is_none(), "pad 2 keeps no report");
+        out.remove(3);
+        assert_eq!(out.plugged(), vec![1], "a pad not in: nothing");
     }
 
     #[test]

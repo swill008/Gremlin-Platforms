@@ -94,7 +94,8 @@ pub(crate) fn register(api: &ControlApi, engine: &Arc<Engine>) {
         "xbox.pads",
         CallSpec::new(
             "The Xbox pads the program sends to: each pad's name, whether it is plugged in now \
-             and its XInput slot. Never probes the ViGEm bus or plugs a pad.",
+             and its XInput slot. `output` says whether Xbox output is on in Xbox Setup. Never \
+             probes the ViGEm bus or plugs a pad.",
         ),
         |e, _| Ok(e.live_xbox_pads()),
     );
@@ -412,6 +413,29 @@ mod tests {
             before + 1,
             "only the test's own pad is in"
         );
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// 13: `xbox.pads` answers `output`, Xbox output as pad 1's module file holds it (03 S147):
+    /// on with no file, off once the file says so and the output module has read it. Fails on
+    /// the old code: the answer had no `output`.
+    #[test]
+    fn xbox_pads_says_whether_xbox_output_is_on() {
+        let (engine, dir) = behaviour_engine("live-xbox-output", KEY_LOOPBACK);
+        let api = api(&engine);
+        let on = api.dispatch("xbox.pads", None);
+        assert_eq!(on["result"]["output"], json!(true), "{on}");
+        let pad_one = dir.join("modules").join("Xbox 360 Controller");
+        fs::create_dir_all(&pad_one).unwrap();
+        let mut module = json!({"device": "Xbox 360 Controller", "direction": "dest"});
+        module[gremlin_core::modules::XBOX_OUTPUT_KEY] = json!(false);
+        fs::write(pad_one.join("module.json"), module.to_string()).unwrap();
+        engine.refresh_output();
+        let off = api.dispatch("xbox.pads", None);
+        assert_eq!(off["ok"], json!(true), "{off}");
+        assert_eq!(off["result"]["output"], json!(false), "{off}");
+        assert_eq!(off["result"]["pads"][0]["pad"], json!(1), "{off}");
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }

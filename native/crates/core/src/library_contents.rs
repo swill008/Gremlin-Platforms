@@ -102,8 +102,11 @@ pub fn need_state(need: &Need, facts: &dyn UsageFacts, world: &dyn PackWorld) ->
             return NeedState::Unlinked;
         }
         Need::Vjoy(n) => world.vjoy_driver_problem().0.is_empty() && world.vjoy_exists(*n),
+        // Xbox output off (03 S147) sends to no pad, so the need isn't met.
         Need::Xbox(n) => {
-            world.xbox_driver_problem().0.is_empty() && i64::from(facts.xbox_pad_count()) >= *n
+            facts.xbox_output_on()
+                && world.xbox_driver_problem().0.is_empty()
+                && i64::from(facts.xbox_pad_count()) >= *n
         }
         // Windows finds a program by its bare name.
         Need::Program(path) => !path.contains(['\\', '/']) || facts.file_accessible(path),

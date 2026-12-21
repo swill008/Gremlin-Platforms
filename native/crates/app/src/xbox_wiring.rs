@@ -11,12 +11,15 @@
 //! - [`AppPadUsages`] (`PadUsages`): the usages of the current profile, and
 //!   `output._usage_device_name`;
 //! - [`AppModules`] (`ModuleRegistry`): the module files in the modules folder, the store's
-//!   folder rules and the output module's vJoy modules.
+//!   folder rules and the output module's vJoy modules;
+//! - [`XboxBusState`]: the program's kept answer to the ViGEmBus check, which the facts read
+//!   (05, fix 2), and [`FollowDrivers`], Tools > Drivers reading it again.
 //!
 //! Xbox Setup needs no port of its own for the module files: its backend makes and deletes
 //! them through the module store's owner (`ModuleStoreOwner`).
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use gremlin_core::event::InputType;
@@ -24,9 +27,11 @@ use gremlin_core::modules::{is_gremlin_xbox_name, read_modules, DeviceContext, M
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::usages::{iter_usages, Ref, Usage, UsageFacts};
 use gremlin_drivers::xbox_output::XboxOutput;
+use gremlin_helper::drivers::VJoyDevice;
 use gremlin_ui::backends::auto_mapping::ModuleRegistry;
 use gremlin_ui::backends::xbox_page::{PadReport, XboxPageWorld, VIGEM_DOWNLOAD};
 use gremlin_ui::backends::xbox_setup::{pad_name, PadUsages};
+use gremlin_ui::drivers_window::{BackendError, DriversBackend, LaunchError, Process};
 
 use crate::profile_host::ProfileHost;
 
@@ -153,6 +158,118 @@ pub(crate) fn xbox_driver_problem(bus: &dyn XboxOutput, driver_file: &Path) -> (
     )
 }
 
+/// The program's last answer to the ViGEmBus check ([`xbox_driver_problem`], 06 S64), which
+/// the facts read (05, fix 2): Map to Xbox shows "not Found" while ViGEmBus can't be used. The
+/// check talks to the driver, so the facts never run it: it is read at start on a worker
+/// thread ([`XboxBusState::check_in_background`]) and again by every Xbox Setup driver check
+/// and every Tools > Drivers read. False until the first check.
+pub(crate) struct XboxBusState {
+    bus: Arc<dyn XboxOutput>,
+    driver_file: PathBuf,
+    available: AtomicBool,
+}
+
+impl XboxBusState {
+    pub(crate) fn new(bus: Arc<dyn XboxOutput>, driver_file: PathBuf) -> Arc<Self> {
+        Arc::new(Self {
+            bus,
+            driver_file,
+            available: AtomicBool::new(false),
+        })
+    }
+
+    /// The last check's answer; never asks the driver.
+    pub(crate) fn available(&self) -> bool {
+        self.available.load(Ordering::SeqCst)
+    }
+
+    /// What the facts answer: test mode keeps its fake "available"; the real program the
+    /// last check's answer.
+    pub(crate) fn answer(&self, test_mode: bool) -> bool {
+        test_mode || self.available()
+    }
+
+    /// A check that ran elsewhere (Xbox Setup's) gives its answer.
+    pub(crate) fn note(&self, available: bool) {
+        self.available.store(available, Ordering::SeqCst);
+    }
+
+    /// Runs the check now (it asks the driver: not on the UI thread) and keeps its answer.
+    pub(crate) fn check(&self) -> (String, String) {
+        let answer = xbox_driver_problem(&*self.bus, &self.driver_file);
+        self.note(answer.0.is_empty());
+        answer
+    }
+
+    /// Runs the check on a worker thread of the program's list; it ends by itself.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "started by the Qt program (feature qt)")
+    )]
+    pub(crate) fn check_in_background(self: &Arc<Self>) {
+        let state = Arc::clone(self);
+        if let Err(error) = gremlin_core::threads::start(
+            "xbox driver check",
+            move || {
+                state.check();
+            },
+            None,
+        ) {
+            log::warn!(target: "system", "The ViGEmBus check could not start: {error}");
+        }
+    }
+}
+
+/// The Drivers window's backend, which also reads the ViGEmBus check again each time the
+/// window reads the drivers (on opening, and after an install or a removal).
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
+)]
+pub(crate) struct FollowDrivers {
+    inner: Arc<dyn DriversBackend>,
+    state: Arc<XboxBusState>,
+}
+
+impl FollowDrivers {
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "installed by the Qt program (feature qt)")
+    )]
+    pub(crate) fn new(inner: Arc<dyn DriversBackend>, state: Arc<XboxBusState>) -> Self {
+        Self { inner, state }
+    }
+}
+
+impl DriversBackend for FollowDrivers {
+    fn installed_versions(&self) -> Result<Vec<(String, String)>, BackendError> {
+        let versions = self.inner.installed_versions();
+        self.state.check_in_background();
+        versions
+    }
+    fn app_dir(&self) -> Option<PathBuf> {
+        self.inner.app_dir()
+    }
+    fn temp_dir(&self) -> PathBuf {
+        self.inner.temp_dir()
+    }
+    fn lost_path(&self) -> PathBuf {
+        self.inner.lost_path()
+    }
+    fn vjoy_devices(&self) -> Result<Vec<VJoyDevice>, BackendError> {
+        self.inner.vjoy_devices()
+    }
+    fn busy_ids(&self) -> Result<Vec<i64>, BackendError> {
+        self.inner.busy_ids()
+    }
+    fn launch(&self, file: &str, params: &str) -> Result<Box<dyn Process>, LaunchError> {
+        self.inner.launch(file, params)
+    }
+    fn restart(&self) -> Result<(), BackendError> {
+        self.inner.restart()
+    }
+}
+
 /// ViGEmBus's version as Drivers shows it: the installer's number, the driver file's only
 /// when there is none (the shared reader, `helper::drivers::installed_version`).
 pub(crate) fn driver_version_of(
@@ -171,6 +288,9 @@ pub(crate) struct AppXboxWorld {
     folder: PathBuf,
     desktop: Arc<dyn Desktop>,
     driver_file: PathBuf,
+    /// The program's ViGEmBus answer, which each driver check here refreshes (none: a test's
+    /// world, which keeps no answer).
+    bus_state: Option<Arc<XboxBusState>>,
 }
 
 impl AppXboxWorld {
@@ -191,7 +311,19 @@ impl AppXboxWorld {
             folder,
             desktop,
             driver_file,
+            bus_state: None,
         }
+    }
+
+    /// Each driver check of the page gives its answer to the program's (05, fix 2).
+    #[must_use]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "installed by the Qt program (feature qt)")
+    )]
+    pub(crate) fn with_bus_state(mut self, state: Arc<XboxBusState>) -> Self {
+        self.bus_state = Some(state);
+        self
     }
 
     /// The ViGEmBus driver file (`vigem.ids.driver_file`).
@@ -239,6 +371,11 @@ impl XboxPageWorld for AppXboxWorld {
         pad_label(&self.folder, pad)
     }
 
+    /// Xbox output (03 S147), as pad 1's module file holds it now.
+    fn output_on(&self) -> bool {
+        gremlin_core::modules::xbox_output_enabled(&self.folder)
+    }
+
     fn report(&self, pad: i64) -> Option<PadReport> {
         let report = self.bus.report(u32::try_from(pad).ok()?)?;
         Some(PadReport {
@@ -263,7 +400,11 @@ impl XboxPageWorld for AppXboxWorld {
     /// `output.xbox_driver_problem`: nothing when the bus answers; else what is wrong. The
     /// client DLL's load error is the start's (the program does not start without it).
     fn driver_problem(&self) -> (String, String) {
-        xbox_driver_problem(&*self.bus, &self.driver_file)
+        let answer = xbox_driver_problem(&*self.bus, &self.driver_file);
+        if let Some(state) = &self.bus_state {
+            state.note(answer.0.is_empty());
+        }
+        answer
     }
 
     fn open_url(&self, url: &str) {
@@ -377,5 +518,57 @@ impl ModuleRegistry for AppModules {
             .map(|d| &d.guid)
             .chain(context.vjoys.iter().map(|d| &d.guid))
             .any(|guid| keys.contains(&gremlin_core::modules::guid_key(guid)))
+    }
+}
+
+/// 05 fix 2: the real program's Map to Xbox answer is ViGEmBus's (06 S64), read by a driver
+/// check and kept; test mode keeps its fake "available".
+#[cfg(test)]
+mod bus_state_tests {
+    use super::*;
+    use gremlin_drivers::abi::XusbReport;
+
+    /// A ViGEm bus whose answer the test sets: missing, then installed.
+    #[derive(Default)]
+    struct SetBus(AtomicBool);
+
+    impl XboxOutput for SetBus {
+        fn available(&self) -> bool {
+            self.0.load(Ordering::SeqCst)
+        }
+        fn add_pad(&self, _pad_id: u32) -> gremlin_core::Result<()> {
+            Ok(())
+        }
+        fn remove_pad(&self, _pad_id: u32) {}
+        fn update(&self, _pad_id: u32, _report: XusbReport) -> gremlin_core::Result<()> {
+            Ok(())
+        }
+        fn report(&self, _pad_id: u32) -> Option<XusbReport> {
+            None
+        }
+        fn user_index(&self, _pad_id: u32) -> Option<u32> {
+            None
+        }
+    }
+
+    /// Fails on the old code: the program's facts answered "available" whatever the driver
+    /// said, so Map to Xbox never showed "not Found" without ViGEmBus.
+    #[test]
+    fn the_real_program_says_xbox_is_unavailable_without_vigembus() {
+        let bus = Arc::new(SetBus::default());
+        let missing = std::env::temp_dir().join("gremlin-xo-c-no-such-vigem-driver.sys");
+        let state = XboxBusState::new(Arc::clone(&bus) as Arc<dyn XboxOutput>, missing);
+        assert!(!state.answer(false), "nothing checked yet: not available");
+        assert_eq!(state.check().0, "ViGEmBus isn't installed.");
+        assert!(!state.answer(false), "the real program: not available");
+        assert!(state.answer(true), "test mode keeps its fake 'available'");
+        // ViGEmBus installed: the answer changes only at the next driver check.
+        bus.0.store(true, Ordering::SeqCst);
+        assert!(!state.answer(false), "the facts never ask the driver themselves");
+        assert_eq!(state.check(), (String::new(), String::new()));
+        assert!(state.answer(false));
+        // Xbox Setup's check gives its answer too.
+        state.note(false);
+        assert!(!state.answer(false));
     }
 }
