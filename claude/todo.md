@@ -85,7 +85,6 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Approved 2026-12-21 (question 6 a), being built (GF-COPYUNDO): Copy Undo moves onto the one owner (design: claude/plans/undo-import-one-owner.md).
     Proof: native/crates/core/src/library_made.rs (Copy Undo); claude/plans/undo-import-one-owner.md.
 
-227. CLOSED (checked 2026-12-21: no bug, guard test `tst_rig_delete_spine.qml`) **DELETE-SPINE** Delete Spine in the Device Mapping Editor removes only the selected spine (`rig_selection.js deleteSelection()` splices one spine of the selected leader, never touches chips, shapes or pictures); the guard test in test/qml/gremlin_style/ passes on today's code.
 
 228. OPEN (checked 2026-12-21) Spec pages 08-13 still carry "partly" test tags that the tag audit found incomplete; agent TAG-PARTLY is working through them (2026-12-21).
     Proof: claude/audits/2026-12-21-port-cleanup/review/AUDIT-TAGS-B.md.
