@@ -14,6 +14,7 @@ a time to the user.
 | Full test run + lint | 14 (+ 2026-11 rows) | on target | 8-10 min from 2026-11 (~10,000 tests; parts near the 10-min part limit, use GREMLIN_TEST_PART_LIMIT=2400); was 5-6 min |
 | Rust port agent (one module + tests, cargo fmt/clippy/test) | 8 (2026-12-11: E-CORE, E-WIRE, R-DRIVERS, R-FINGER, R-INPUT, R-PROFILE, R-HOUSE, R-DENY) | about 1/5 of the 20-40 min guesses | 5-10 min per agent |
 | Stage F Python split (pure move + test re-points) | 9 (2026-12-11, W-* agents) | on target to 2x | 5-10 min small, 10-25 min for 2 splits or 50+ test files |
+| Window/module split, pure move with before/after screenshots (to-do 224) | 11 (2026-12-20 SPLIT-*) | about 1/4 of the 60-90 min guesses | 5-15 min a small window or Rust module, 15-35 min a 3,000-6,000-line window |
 | CI on a push | 3 (2026-10-09); 2026-11-23 runs 23-26 min | on target | ~25 min (3 parts, 2026-11-23) |
 
 End to end, a batch is: agents (~10 min) + lead checks and map (~5 min) +
@@ -2996,3 +2997,16 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-20 | Lead: stale-test fixes (Health pin, Elite device_check, Supercruise), Missing devices array fix | lead fix | no data | ~10 min | 18:15-18:25 |
 | 2026-12-20 | Open-every-window + Elite window tests on the final build (66) | targeted test run | 1-2 min | 23 s | 18:24-18:25 |
 | 2026-12-20 | Test conversion to-do 215: 9 agents (Sonnet), each its own files, before/after runs | agents in parallel | no data; guess 30-60 min | 3 min each for the first 5 (18:30-18:33) | 18:30- |
+| 2026-12-20 | SPLIT-MAIN: qml/Main.qml 3381→2283, 7 pieces, before/after shots + 269 window tests on two copies (Opus) | agent split (QML window) | no data; guess 60-90 min | 32 min | 22:10-22:42 |
+| 2026-12-20 | SPLIT-DME: DialogDeviceMappingEditor.qml 6114→3933, 11 parts, 6 shot pairs, 69 window tests x2 (Opus) | agent split (QML window) | no data; guess 60-90 min | 17 min | 22:10-22:27 |
+| 2026-12-20 | SPLIT-ELITE: Elite Main.qml 3313→1947, 11 pieces + WindowActions, 8 shot pairs (Opus) | agent split (QML window) | no data; guess 60-90 min | 20 min | 22:10-22:30 |
+| 2026-12-20 | SPLIT-STATUS: StatusPage.qml 1628→1232, 4 pieces, 5 shot pairs (Sonnet) | agent split (QML window) | no data; guess 60-90 min | 6 min | 22:14-22:20 |
+| 2026-12-20 | SPLIT-PACK: DialogDevicePack.qml 1937→1244, 4 pieces, 4 shot pairs (Sonnet) | agent split (QML window) | no data; guess 60-90 min | 11 min | 22:14-22:25 |
+| 2026-12-20 | SPLIT-SENS: SensitivityWindow.qml 1839→837, 18 pieces, 28 shot pairs (Sonnet) | agent split (QML window) | no data; guess 60-90 min | 12 min | 22:14-22:26 |
+| 2026-12-20 | SPLIT-LIB: WindowDeviceLibrary.qml 1790→1254, 4 pieces, 8 shot pairs (Sonnet; waited 11 min for the shared unit-test lock) | agent split (QML window) | no data; guess 60-90 min | 24 min | 22:14-22:38 |
+| 2026-12-20 | SPLIT-VKB: VkbRigEditor.qml 1994→1279, 9 QML + 3 JS, 19 shot pairs (Sonnet) | agent split (QML window) | no data; guess 60-90 min | 21 min | 22:14-22:35 |
+| 2026-12-20 | SPLIT-AEM: ui action_editor_models.rs 6414→4143, 4 include! parts; gremlin_ui 1179 tests (Sonnet; cold gremlin_ui test build ~8 min) | agent split (Rust module) | no data; guess 60-90 min | 11 min | 22:20-22:31 |
+| 2026-12-20 | SPLIT-DPK: core device_pack.rs 4514→234, 11 parts; core 1764 tests (Sonnet) | agent split (Rust module) | no data; guess 60-90 min | ~9 min | 22:26-22:35 |
+| 2026-12-20 | SPLIT-CORETESTS: 6 core files' inline tests to <name>/tests.rs; core 1771 tests (Sonnet, warm build folder) | agent split (Rust tests move) | no data; guess 45-75 min | 3 min | 22:27-22:30 |
+| 2026-12-20 | FIX-HWJUMP: Elite Show in Hardware scroll target (real bug, old-code proof) (Sonnet) | agent fix | 20-30 min (agent fix) | 13 min | 22:30-22:43 |
+| 2026-12-20 | Lead: 11 merges (1 conflict), one-card test retarget, gremlin_ui qt_base lib tests (~5 min warm) | lead merge | no data | ~15 min | 22:30-22:46 |
