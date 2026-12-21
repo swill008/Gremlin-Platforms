@@ -103,7 +103,7 @@ pub struct ScriptServices {
     /// How long a script's top-level code may run (real time) before the load fails.
     pub top_level_limit: Duration,
     /// The profile's saved variable values by variable name. Each variable class reads its
-    /// own when it is constructed, so top-level code sees them, as before; `ScriptHost::apply_values` can still change them later.
+    /// own when it is constructed, so top-level code sees them; `ScriptHost::apply_values` can still change them later.
     pub saved_values: HashMap<String, ScriptValue>,
 }
 

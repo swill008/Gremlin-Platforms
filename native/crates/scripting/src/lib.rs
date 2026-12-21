@@ -1179,8 +1179,7 @@ impl gremlin_core::script_list::ScriptLoader for ScriptDeclarer {
 /// `sys.path` as it was before the Run put the script folders on it.
 static RUN_SAVED_PATH: Mutex<Option<Vec<String>>> = Mutex::new(None);
 
-/// Keeps the
-/// `sys.path` from before the Run, then makes it every entry as `normcase(abspath(..))` plus
+/// Keeps the `sys.path` from before the Run, then makes it every entry as `normcase(abspath(..))` plus
 /// each script folder not already in it. Call once all the scripts are loaded.
 pub fn begin_run_paths(folders: &[PathBuf]) -> Result<()> {
     start_python(&[])?;
@@ -1211,8 +1210,7 @@ pub fn begin_run_paths(folders: &[PathBuf]) -> Result<()> {
     .map_err(|e| py_err("sys.path", e))
 }
 
-/// Puts `sys.path` back as
-/// it was before `begin_run_paths`. Does nothing when no Run set it.
+/// Puts `sys.path` back as it was before `begin_run_paths`. Does nothing when no Run set it.
 pub fn end_run_paths() -> Result<()> {
     let Some(saved) = lock(&RUN_SAVED_PATH).take() else {
         return Ok(());

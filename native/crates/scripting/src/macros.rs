@@ -16,7 +16,7 @@
 //! are `gremlin.types` enums (`MouseButton.Left`, `AxisMode.Relative`); a step
 //! reaches the app with the member's name. `MacroManager.playing_threads` lists one
 //! `PlayingMacro` (a `threading.Thread` subclass from the stub source, kept as the private
-//! `_PlayingMacro`: the `gremlin.macro` module has no public such name) per macro run the
+//! `_PlayingMacro`: the `gremlin.macro` module has no such name) per macro run the
 //! app is playing now (the app plays macros on its own scheduler, not on Python threads).
 
 use std::ffi::CString;

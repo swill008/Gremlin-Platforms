@@ -4,8 +4,7 @@
 //! once, a number of times, while held or until toggled off, with exclusive and preemptive
 //! macros scheduled against each other.
 //!
-//! Here a run
-//! is a small state machine on the input thread: its steps run with the action context
+//! A run is a small state machine on the input thread: its steps run with the action context
 //! (outputs, Logical Device sends) until it must wait, and every wait (a Pause, the
 //! repeat delay) is a Run timer on the input thread's clock. Program times, the order of
 //! steps between macros and Stop (05 S92: a run ends at once, its later steps never come)
@@ -183,7 +182,7 @@ fn collect_steps<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
 }
 
 /// Why each step of this macro can't be read (in file order), and
-/// how many steps it has in all; nothing is logged (the problem is not logged here).
+/// how many steps it has in all; nothing is logged here.
 pub fn step_problems(element: &Element, keys: &KeyService) -> (Vec<String>, usize) {
     let mut entries = Vec::new();
     collect_steps(element, &mut entries);
@@ -222,7 +221,7 @@ fn read_step(entry: &Element, keys: &KeyService) -> std::result::Result<Step, St
     })
 }
 
-/// `JoystickAction.from_xml`.
+/// A joystick step, read from its XML element.
 fn read_joystick(e: &Element) -> Result<Step> {
     let device_guid = normalize_guid(&read_named(e, "device-guid", "uuid")?);
     let input_type = read_input_type(e)?;
@@ -280,7 +279,7 @@ fn read_mouse_button(e: &Element) -> Result<Step> {
     })
 }
 
-/// `MouseMotionAction.from_xml`.
+/// A mouse motion step, read from its XML element.
 fn read_motion(e: &Element) -> Result<Step> {
     Ok(Step::MouseMotion {
         dx: read_i32(e, "dx")?,
@@ -288,7 +287,7 @@ fn read_motion(e: &Element) -> Result<Step> {
     })
 }
 
-/// `OscAction.from_xml`.
+/// An OSC step, read from its XML element.
 fn read_osc(e: &Element) -> Result<Step> {
     let input_type = read_input_type(e)?;
     let value = if input_type == InputType::JoystickAxis {
@@ -306,7 +305,7 @@ fn read_osc(e: &Element) -> Result<Step> {
     })
 }
 
-/// `VJoyAction.from_xml`.
+/// A vJoy step, read from its XML element.
 fn read_vjoy(e: &Element) -> Result<Step> {
     let vjoy_id = read_u32(e, "vjoy-id")?;
     let input_type = read_input_type(e)?;
@@ -369,7 +368,7 @@ fn unlogged_range(name: &str) -> GremlinError {
 }
 
 /// The profile's macro delay, or the Options default when it has none or says to use
-/// Options.
+/// the Options default.
 fn default_delay(profile: &Profile, options_delay: f64) -> f64 {
     let settings = &profile.settings;
     let from_options = settings
