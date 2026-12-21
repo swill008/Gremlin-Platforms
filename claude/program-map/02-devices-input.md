@@ -386,7 +386,7 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 - **S76** Allow list: only listed programs (and Gremlin-Platforms itself) see hidden devices; Block list: listed programs don't (Gremlin-Platforms is never blocked). [help: HidHide] [user confirmed 2026-10-06; was code only for the Gremlin part]
 - **S77** "Test HidHide" should open Windows Game Controllers. [help: HidHide]
 - **S78** A setting that can't be saved should be shown in the window. [tracker: N12]
-- **S79** HidHide messages should go to the system log; a missing driver at start is a warning. [test: rs:drivers::hidhide_setup::tests::a_missing_driver_at_start_is_a_warning_in_the_log]
+- **S79** HidHide messages should go to the system log; a missing driver at start is a warning. [test: rs:drivers::hidhide_setup::tests::a_missing_driver_at_start_is_a_warning_in_the_log, rs:app::runtime::hidhide_log_tests::hidhide_lines_go_to_the_system_log_with_their_level]
 - **S80** An off-screen run should never change HidHide. [tracker: AU-114] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - **S81** Saved programs should load sorted by name; devices sorted by name then id. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - **S82** A device picture is used where it was picked (not copied); if moved or deleted the card shows no picture until another is picked. [user confirmed 2026-10-06; was code only] [tracker: B19]

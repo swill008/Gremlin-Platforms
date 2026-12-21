@@ -26,6 +26,8 @@ pub(crate) mod drivers;
 pub(crate) mod hosts;
 pub(crate) mod main_jobs;
 #[cfg(test)]
+mod hidhide_log_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod twin_folder_tests;
