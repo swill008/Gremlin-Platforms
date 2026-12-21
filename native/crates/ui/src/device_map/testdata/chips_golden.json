@@ -1361,10 +1361,7 @@
    },
    {
     "guid": "44444444-0000-0000-0000-000000000004",
-    "raised": [
-     "TypeError",
-     "'int' object is not iterable"
-    ]
+    "raised": "wrong type: a list of ids was expected, found a number"
    },
    {
     "guid": "55555555-0000-0000-0000-000000000005",
@@ -1574,10 +1571,7 @@
    },
    {
     "guid": "44444444-0000-0000-0000-000000000004",
-    "raised": [
-     "TypeError",
-     "'int' object is not iterable"
-    ]
+    "raised": "wrong type: a list of ids was expected, found a number"
    },
    {
     "guid": "55555555-0000-0000-0000-000000000005",

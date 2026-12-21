@@ -85,9 +85,9 @@ impl DestFacts for FakePort {
 }
 
 fn missing(what: &str) -> GremlinError {
-    // UNLOGGED: Python's KeyError in a fake world, not a GremlinError.
+    // UNLOGGED: an entry missing in a fake world, not a GremlinError.
     GremlinError::Gremlin(crate::error::ErrorText::unlogged(format!(
-        "KeyError {what}"
+        "not found: {what}"
     )))
 }
 
@@ -235,7 +235,7 @@ fn replay(scenario: &Json) -> Vec<Json> {
                                 .collect(),
                         )
                     })
-                    .map_err(|raise| raise.class.to_owned())
+                    .map_err(|raise| raise.to_string())
             }),
             "map_refs" => call(kind, args, &|| Ok(json!(map_refs(&refs_of(&op[1]))))),
             "watch" => call(kind, args, &|| {

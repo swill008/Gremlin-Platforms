@@ -5,9 +5,7 @@
 //! its window ([`LibraryError::detail`]).
 //!
 //! Replaced the Python-style `Failure { kind, message }` (a class name such as `ValueError`
-//! and its text) on 2026-12-21 (user, question 13 a). The Library's owners still name a
-//! Python class for a refused `setSettings`; [`LibraryError::of_class`] turns it into the
-//! variant for what happened.
+//! and its text) on 2026-12-21 (user, question 13 a).
 
 use std::fmt;
 
@@ -47,17 +45,6 @@ impl LibraryError {
             LibraryError::BadValue(_) => "bad value",
             LibraryError::OutOfRange(_) => "out of range",
             LibraryError::NoSuchPart(_) => "no such part",
-        }
-    }
-
-    /// An owner's refusal by the Python class it still names.
-    pub fn of_class(class: &str, text: String) -> Self {
-        match class {
-            "TypeError" => LibraryError::WrongType(text),
-            "ValueError" => LibraryError::BadValue(text),
-            "OverflowError" => LibraryError::OutOfRange(text),
-            "AttributeError" => LibraryError::NoSuchPart(text),
-            _ => LibraryError::Refused(text),
         }
     }
 }

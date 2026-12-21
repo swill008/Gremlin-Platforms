@@ -269,11 +269,12 @@ fn moving_the_library_switches_its_folder() {
         default_parts: None,
         folder: Some(inside.display().to_string()),
     });
-    let (kind, message) = refused.unwrap_err();
-    assert_eq!(kind, "ValueError");
+    let error = refused.unwrap_err();
     assert!(
-        message.contains("is inside the Device Library's folder"),
-        "{message}"
+        error
+            .detail()
+            .contains("is inside the Device Library's folder"),
+        "{error}"
     );
 
     let target = w.dir.join("moved library");

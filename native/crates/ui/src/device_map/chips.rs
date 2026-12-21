@@ -14,7 +14,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use gremlin_core::dest_text::{self, DestFacts, PyRaise};
+use gremlin_core::dest_error::DestError;
+use gremlin_core::dest_text::{self, DestFacts};
 use gremlin_core::py_repr::str_repr;
 use gremlin_core::usages::Ref;
 use serde_json::{json, Map, Value};
@@ -257,18 +258,18 @@ pub fn profile_input_ids(items: &[ItemView]) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
 /// `claim.claim_ids(claim, kind)` (`gremlin_core::dest_text::claim_ids`): a bucket that is no
 /// list reads as Python reads it, and a bare number is Python's `TypeError`. Ids beyond 64 bits
 /// are kept (the core wide int), as Python's int keeps them.
-pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, PyRaise> {
+pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, DestError> {
     dest_text::claim_ids(claim, kind)
 }
 
 /// `chips_for_guid`: one chip per input this device's module reports, its `dest` what the
 /// open profile's bindings of it do (`profile`: the open profile as the chip labels read it,
-/// [`labels::pool_text`]). Err: the claim's `TypeError`, raised out of the slot as Python did.
+/// [`labels::pool_text`]). Err: the claim's list is a bare number, raised out of the slot as Python did.
 pub fn chips_for_guid(
     p: &dyn Pairing,
     guid: &str,
     profile: Option<&LabelProfile>,
-) -> Result<Vec<Value>, PyRaise> {
+) -> Result<Vec<Value>, DestError> {
     let text = gremlin_core::pytext::strip(guid);
     if text.is_empty() {
         return Ok(Vec::new());
@@ -388,7 +389,7 @@ pub fn chips_key(p: &dyn Pairing, guid: &str) -> String {
 
 /// `deviceControls(guid)`: the controls a device has, `{"known", "btn", "axis", "hat"}`.
 /// Err: [`chips_for_guid`]'s raise.
-pub fn device_controls(p: &dyn Pairing, guid: &str) -> Result<Value, PyRaise> {
+pub fn device_controls(p: &dyn Pairing, guid: &str) -> Result<Value, DestError> {
     let text = gremlin_core::pytext::strip(guid);
     let reported = if text.is_empty() {
         None

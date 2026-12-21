@@ -66,9 +66,8 @@ pub trait LibraryOwners: Send + Sync {
     // The Library (`gremlin.device_library`)
     fn devices(&self) -> Vec<DeviceRow>;
     fn settings(&self) -> Settings;
-    /// `set_settings`: what could not be done (the owners' class name and message; the
-    /// backend turns it into a [`LibraryError`]).
-    fn set_settings(&self, change: &SettingsChange) -> Result<(), (String, String)>;
+    /// `set_settings`: what could not be done.
+    fn set_settings(&self, change: &SettingsChange) -> Result<(), LibraryError>;
     fn note_seen(&self, guids: &[String]);
     /// `inputs(key)`: `{"buttons", "axes", "hats", "from"}` or `{}`.
     fn inputs(&self, key: &str) -> Value;
@@ -602,8 +601,7 @@ impl RustLibraryBackend {
                         .map(|s| s.trim().to_owned())
                         .filter(|s| !s.is_empty()),
                 };
-                o.set_settings(&change)
-                    .map_err(|(kind, message)| LibraryError::of_class(&kind, message))?;
+                o.set_settings(&change)?;
                 Value::Null
             }
             "plan_copy" => Self::plan_of_copy(&o.plan_copy(

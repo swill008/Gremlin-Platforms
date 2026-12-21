@@ -21,7 +21,7 @@ use gremlin_core::device_zip::{OscResolved, OscTargetInfo, WireEnv};
 use gremlin_core::event::InputType;
 use gremlin_core::fingerprint::plain_slug;
 use gremlin_core::history::{History, HistoryHost};
-use gremlin_core::library::{DiskFs, LibraryRoot};
+use gremlin_core::library::{DiskFs, LibraryRoot, MoveError};
 use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::logical_rows::{Ident, Ref as LogicalRef};
 use gremlin_core::modules::{DeviceContext, Kind};
@@ -706,7 +706,7 @@ impl LibraryOs for ProgramLibraryOs {
 
     /// `device_library._move_to(target)`: the Library's owner copies its files, then the
     /// folder setting and the files' root switch.
-    fn move_folder(&self, target: &str) -> Result<(), (String, String)> {
+    fn move_folder(&self, target: &str) -> Result<(), MoveError> {
         let config = Arc::clone(&self.config);
         self.host
             .library()

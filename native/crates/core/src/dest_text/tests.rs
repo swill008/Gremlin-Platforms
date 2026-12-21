@@ -27,18 +27,14 @@ impl DestFacts for Fake {
     }
 }
 
-fn expect(case: &Value, got: Result<Value, PyRaise>) {
+fn expect(case: &Value, got: Result<Value, DestError>) {
     match got {
         Ok(v) => assert_eq!(
             Some(&v),
             case.get("ids").or_else(|| case.get("text")),
             "{case}"
         ),
-        Err(e) => assert_eq!(
-            case["raised"],
-            serde_json::json!([e.class, e.text]),
-            "{case}"
-        ),
+        Err(e) => assert_eq!(case["raised"], serde_json::json!(e.to_string()), "{case}"),
     }
 }
 
@@ -57,11 +53,14 @@ fn claim_ids_match_python() {
 }
 
 #[test]
-fn a_bare_number_bucket_raises_type_error() {
+fn a_bare_number_bucket_is_an_error() {
     let claim = serde_json::json!({"buttons": 5});
     let err = claim_ids(&claim, "button").unwrap_err();
-    assert_eq!(err.class, "TypeError");
-    assert_eq!(err.text, "'int' object is not iterable");
+    assert_eq!(err, DestError::NotAList("a number"));
+    assert_eq!(
+        err.to_string(),
+        "wrong type: a list of ids was expected, found a number"
+    );
 }
 
 #[test]

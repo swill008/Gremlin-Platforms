@@ -54,6 +54,7 @@ mod importing;
 mod keeping;
 mod limits;
 mod merging;
+mod move_error;
 mod move_to;
 mod naming;
 mod prefs;
@@ -65,6 +66,7 @@ mod view;
 pub use disk::{DiskFs, LibraryFs, LibraryRoot};
 pub(crate) use doc::active_json;
 pub use doc::setup_title;
+pub use move_error::MoveError;
 pub use record::{HistoryRecorder, LibraryRecorder};
 pub use steps::{HistoryPort, HistoryRef, Steps};
 
