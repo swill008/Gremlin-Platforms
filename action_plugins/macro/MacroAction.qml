@@ -473,6 +473,7 @@ Item {
                     }
 
                     LogicalDeviceSelector {
+                        objectName: "macroLogicalInput_" + index
                         // The ordering is important, swapping it will result in the
                         // wrong item being displayed.
                         validTypes: ["axis", "button", "hat"]
@@ -740,6 +741,7 @@ Item {
 
                 actionItem: RowLayout {
                     VJoySelector {
+                        objectName: "macroVjoyInput_" + index
                         Layout.alignment: Qt.AlignTop
 
                         validTypes: ["axis", "button", "hat"]

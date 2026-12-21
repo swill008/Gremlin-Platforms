@@ -52,6 +52,7 @@ Item {
             }
 
             ActionSelector {
+                objectName: "smartToggleActions"
                 actionNode: _root.action
                 callback: function(x) { _root.action.appendAction(x, "children"); }
             }

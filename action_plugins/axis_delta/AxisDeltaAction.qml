@@ -54,6 +54,7 @@ Item {
         // | Positive change actions
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "axisDeltaPositiveActions"
             Layout.fillWidth: true
             label: "Positive change"
             actionNode: _root.action
@@ -86,6 +87,7 @@ Item {
         // | Negative change actions
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "axisDeltaNegativeActions"
             Layout.fillWidth: true
             label: "Negative change"
             actionNode: _root.action

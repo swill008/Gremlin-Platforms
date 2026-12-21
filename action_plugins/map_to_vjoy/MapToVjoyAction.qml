@@ -43,6 +43,7 @@ Item {
         anchors.right: parent.right
 
         VJoySelector {
+            objectName: "vjoyTarget"
             Layout.fillWidth: true
             Layout.minimumWidth: Style.dp(160)
             validTypes: _root._onButton ? ["button", "axis", "hat"]

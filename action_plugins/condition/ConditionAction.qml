@@ -136,6 +136,7 @@ Item {
         // The label wraps beside Add Action; in a narrow pane the picker
         // moves onto the line below.
         ActionSelector {
+            objectName: "conditionTrueActions"
             id: _trueHeader
 
             Layout.fillWidth: true
@@ -173,6 +174,7 @@ Item {
         // The label wraps beside Add Action; in a narrow pane the picker
         // moves onto the line below.
         ActionSelector {
+            objectName: "conditionFalseActions"
             id: _falseHeader
 
             Layout.fillWidth: true
@@ -315,6 +317,7 @@ Item {
 
                 conditionItem: RowLayout {
                     LogicalDeviceSelector {
+                        objectName: "condition" + index + "LogicalDevice"
                         // The ordering is important, swapping it will result in the
                         // wrong item being displayed.
                         validTypes: ["axis", "button", "hat"]
@@ -347,6 +350,7 @@ Item {
 
                 conditionItem: RowLayout {
                     VJoySelector {
+                        objectName: "condition" + index + "Vjoy"
                         validTypes: ["axis", "button", "hat"]
                         useCompact: true
 

@@ -95,19 +95,19 @@ def has(ui: Ui, main: str, name: str) -> Item:
     return found
 
 
-def test_float_boxes_are_named_in_the_editor(
+def test_float_boxes_are_reachable_by_their_name(
     program: Program,
     ui: Ui,
     base: None,  # noqa: F811
 ) -> None:
-    # A float box is named on its root; window.set refuses it today (see the
-    # report: the Loader's spin box is not what the name picks), so this checks
-    # the name is there, once per editor.
+    # A float box's inner box goes by its name plus "Field".
     main = open_editor(program, ui, "tempo.xml", "button", 1, "Tempo")
-    wait_until("tempo box", lambda: named(wtools.read(ui, main), "tempoThreshold"))
+    wait_until("tempo box", lambda: named(wtools.read(ui, main), "tempoThresholdField"))
+    assert wtools.set_value(ui, main, "tempoThresholdField", 25) is not None
     program.call("command.run", id="view.home")
     main = open_editor(program, ui, "chain.xml", "button", 1, "Chain")
-    wait_until("chain box", lambda: named(wtools.read(ui, main), "chainTimeout"))
+    wait_until("chain box", lambda: named(wtools.read(ui, main), "chainTimeoutField"))
+    assert wtools.set_value(ui, main, "chainTimeoutField", 5) is not None
     program.call("command.run", id="view.home")
 
 

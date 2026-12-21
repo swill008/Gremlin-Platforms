@@ -245,6 +245,7 @@ Item {
         // | Child action selection
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "mergeAxisActions"
             Layout.fillWidth: true
             label: "Actions"
             actionNode: _root.action

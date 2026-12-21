@@ -96,6 +96,7 @@ Item {
         // | Short press actions
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "doubleTapSingleActions"
             Layout.fillWidth: true
             label: "Single Tap"
             actionNode: _root.action
@@ -125,6 +126,7 @@ Item {
         // | Long press actions
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "doubleTapDoubleActions"
             Layout.fillWidth: true
             label: "Double Tap"
             actionNode: _root.action

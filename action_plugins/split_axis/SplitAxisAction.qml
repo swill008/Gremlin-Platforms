@@ -51,6 +51,7 @@ Item {
         // The label wraps beside Add Action; in a narrow pane the picker
         // moves onto the line below.
         ActionSelector {
+            objectName: "splitAxisLowerActions"
             id: _lowerHeader
 
             Layout.fillWidth: true
@@ -89,6 +90,7 @@ Item {
         // The label wraps beside Add Action; in a narrow pane the picker
         // moves onto the line below.
         ActionSelector {
+            objectName: "splitAxisUpperActions"
             id: _upperHeader
 
             Layout.fillWidth: true

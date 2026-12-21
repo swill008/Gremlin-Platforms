@@ -89,6 +89,7 @@ Item {
         Layout.fillWidth: true
 
         ActionSelector {
+            objectName: "hatButtonsActions_" + index
             Layout.fillWidth: true
             label: _root.action.buttonName(index)
             actionNode: _root.action

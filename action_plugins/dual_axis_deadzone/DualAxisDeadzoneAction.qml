@@ -255,6 +255,7 @@ Item {
         // | First axis actions
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "dualAxisDeadzoneFirstActions"
             Layout.fillWidth: true
             label: "First axis"
             actionNode: _root.action
@@ -284,6 +285,7 @@ Item {
         // | Second axis actions
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "dualAxisDeadzoneSecondActions"
             Layout.fillWidth: true
             label: "Second axis"
             actionNode: _root.action

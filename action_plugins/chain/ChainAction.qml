@@ -84,6 +84,7 @@ Item {
             Layout.fillWidth: true
 
             ActionSelector {
+                objectName: "chainSequence_" + index
                 Layout.fillWidth: true
                 label: "Sequence " + (index + 1)
                 actionNode: _root.action

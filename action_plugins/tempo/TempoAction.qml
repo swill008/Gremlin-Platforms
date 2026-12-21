@@ -89,6 +89,7 @@ Item {
         // | Short press actions
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "tempoShortActions"
             Layout.fillWidth: true
             label: "Short press"
             actionNode: _root.action
@@ -118,6 +119,7 @@ Item {
         // | Long press actions
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "tempoLongActions"
             Layout.fillWidth: true
             label: "Long press"
             actionNode: _root.action
