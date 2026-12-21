@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Included into action_editor_models.rs (`include!`), so the bridge sees its private
-// items: the table-driven (simple.rs) editors' value reading and writing, and the setter and
-// identifier helpers over the typed backend calls.
+//! The table-driven (simple.rs) editors' value reading and writing, and the setter and
+//! identifier helpers over the typed backend calls.
+
+use super::*;
 
 // ---- table-driven editors (simple.rs) -----------------------------------------------------
 
 /// A field's value from `simple_state`: int and float kept apart (`1` and `1.0`), an enum by
 /// its name, a list of texts, a list of lists of action ids.
-fn val_of(v: &Value) -> Option<Val> {
+pub(super) fn val_of(v: &Value) -> Option<Val> {
     Some(match v {
         Value::Bool(b) => Val::B(*b),
         Value::Number(n) if !n.is_f64() => Val::I(n.as_i64()?),
@@ -40,7 +41,7 @@ fn val_of(v: &Value) -> Option<Val> {
     })
 }
 
-fn val_json(v: &Val) -> Value {
+pub(super) fn val_json(v: &Val) -> Value {
     match v {
         Val::F(x) => serde_json::Number::from_f64(*x).map_or(Value::Null, Value::Number),
         Val::I(x) => json!(x),
@@ -54,7 +55,7 @@ fn val_json(v: &Val) -> Value {
 /// Runs one rule of the table-driven editor `name` on the data as it is now: the fields are
 /// read from the action first (no copy is kept, so every read is live), the rule runs, and
 /// the fields it changed are written back before anything is replayed.
-fn simple_run<T>(
+pub(super) fn simple_run<T>(
     handle: Handle,
     name: &str,
     slot: &str,
@@ -112,7 +113,7 @@ fn simple_run<T>(
 }
 
 /// A table-driven editor's property as QML reads it.
-fn simple_get(handle: Handle, name: &str, qml: &str) -> Option<Val> {
+pub(super) fn simple_get(handle: Handle, name: &str, qml: &str) -> Option<Val> {
     simple_run(handle, name, qml, |e| Outcome {
         effects: Vec::new(),
         result: Ok(e.get(qml)),
@@ -121,7 +122,7 @@ fn simple_get(handle: Handle, name: &str, qml: &str) -> Option<Val> {
 }
 
 /// `model.<qml> = value`.
-fn simple_set(handle: Handle, address: usize, name: &str, qml: &str, value: Val) {
+pub(super) fn simple_set(handle: Handle, address: usize, name: &str, qml: &str, value: Val) {
     if let Some(outcome) = simple_run(handle, name, qml, |e| e.set(qml, value)) {
         host::finish(handle, qml, outcome, &mut QtSink { address });
     }
@@ -129,7 +130,7 @@ fn simple_set(handle: Handle, address: usize, name: &str, qml: &str, value: Val)
 
 /// A slot beyond the properties; its return value.
 // Used by the table-driven editors per property and slot type (kept by hand).
-fn simple_call(
+pub(super) fn simple_call(
     handle: Handle,
     address: usize,
     name: &str,
@@ -140,7 +141,7 @@ fn simple_call(
     host::finish(handle, slot, outcome, &mut QtSink { address }).flatten()
 }
 
-fn val_f64(v: Option<Val>) -> f64 {
+pub(super) fn val_f64(v: Option<Val>) -> f64 {
     match v {
         Some(Val::F(x)) => x,
         Some(Val::I(x)) => x as f64,
@@ -149,7 +150,7 @@ fn val_f64(v: Option<Val>) -> f64 {
 }
 
 // Used by the table-driven editors per property and slot type (kept by hand).
-fn val_i32(v: Option<Val>) -> i32 {
+pub(super) fn val_i32(v: Option<Val>) -> i32 {
     match v {
         Some(Val::I(x)) => i32::try_from(x).unwrap_or(0),
         // PySide turned a float into an int property by truncation.
@@ -159,12 +160,12 @@ fn val_i32(v: Option<Val>) -> i32 {
 }
 
 // Used by the table-driven editors per property and slot type (kept by hand).
-fn val_bool(v: Option<Val>) -> bool {
+pub(super) fn val_bool(v: Option<Val>) -> bool {
     matches!(v, Some(Val::B(true)))
 }
 
 // Used by the table-driven editors per property and slot type (kept by hand).
-fn val_qstring(v: Option<Val>) -> QString {
+pub(super) fn val_qstring(v: Option<Val>) -> QString {
     match v {
         Some(Val::S(x)) => QString::from(x.as_str()),
         Some(other) => QString::from(other.text().as_str()),
@@ -173,7 +174,7 @@ fn val_qstring(v: Option<Val>) -> QString {
 }
 
 // Used by the table-driven editors per property and slot type (kept by hand).
-fn val_list(v: Option<Val>) -> QList<QVariant> {
+pub(super) fn val_list(v: Option<Val>) -> QList<QVariant> {
     let mut list = QList::<QVariant>::default();
     match v {
         Some(Val::L(items)) => {
@@ -193,7 +194,7 @@ fn val_list(v: Option<Val>) -> QList<QVariant> {
 
 /// Axis Sensitivity's `graphValues`: the output at x = -1..1 (simple.rs `graph_values`).
 // Used by the table-driven editors (kept by hand).
-fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
+pub(super) fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
     let values = simple_run(handle, name, "graphValues", |e| Outcome {
         effects: Vec::new(),
         result: Ok(e.graph_values()),
@@ -209,7 +210,7 @@ fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
 
 /// A setter changed the data: for each of `signals`, the program's notice and then the
 /// signal, as Python's setter emitted them; then `inputItemChanged(row)` when there is a row.
-fn setter_changed(
+pub(super) fn setter_changed(
     handle: Handle,
     address: usize,
     what: &str,
@@ -232,7 +233,7 @@ fn setter_changed(
 }
 
 /// The `QObject*` at `address` as a `QVariant` (0: none).
-fn object_variant(address: Option<u64>) -> QVariant {
+pub(super) fn object_variant(address: Option<u64>) -> QVariant {
     qobject::editor_object_variant(address.and_then(|a| usize::try_from(a).ok()).unwrap_or(0))
 }
 
@@ -240,7 +241,7 @@ fn object_variant(address: Option<u64>) -> QVariant {
 /// Logical Device goes through the table's rule; any other (another device, no type) is
 /// the family's `set_identifier`, which compares and assigns as the old model did.
 /// Either way the program's notice, the picker, then the property's signal.
-fn set_logical_identifier(handle: Handle, address: usize, value: &QVariant) {
+pub(super) fn set_logical_identifier(handle: Handle, address: usize, value: &QVariant) {
     let object = u64::try_from(qobject::editor_variant_object(value)).unwrap_or(0);
     let Some(fields) = editor_call(handle, "identifierFields", |cx| {
         Ok(cx.backend.logical_device()?.identifier_fields(object))
@@ -293,6 +294,6 @@ pub fn set_logical_target(handle: Handle, kind: &str, id: i64) {
 
 /// QML's value for a slot argument or a setter, as the table's rules take it.
 // Used by the table-driven editors per property and slot type (kept by hand).
-fn val_from_variant(v: &QVariant) -> Val {
+pub(super) fn val_from_variant(v: &QVariant) -> Val {
     val_of(&json_of(v)).unwrap_or(Val::S(String::new()))
 }

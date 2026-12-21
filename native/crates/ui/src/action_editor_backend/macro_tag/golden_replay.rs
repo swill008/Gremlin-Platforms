@@ -17,8 +17,6 @@ pub(super) fn arg_str(args: &[Value], i: usize) -> Result<&str, PyError> {
         .ok_or_else(|| py_error("TypeError", format!("argument {i} must be str")))
 }
 
-/// `GremlinError(text)`: Python logs the text at ERROR when it is made, and this raise stands
-
 /// A recorded `macro_world` step (`[what, ...]`) over the world, as Python's backend
 /// answered it.
 pub(super) fn golden_world(w: &dyn MacroWorld, args: &[Value]) -> Result<Value, PyError> {

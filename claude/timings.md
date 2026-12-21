@@ -3038,3 +3038,12 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | SPLIT-CORE: config, search_index, os_errors, settings table by subject (Sonnet) | agent split (Rust module) | 20-30 min | 8 min | 07:14-07:22 |
 | 2026-12-21 | SPLIT-LIBUI: device_library_window 1648->44, device_library_ops 1708->52, backends/modules 1697->404 (Sonnet) | agent split (Rust module) | 20-30 min | 11 min | 07:14-07:25 |
 | 2026-12-21 | SPLIT-APP: shell/program 1855->840, diag_calls 1518->169, osc_host 1511->432, screen_saver_win 2143->79 (Sonnet) | agent split (Rust module) | 20-30 min | 11 min | 07:14-07:25 |
+| 2026-12-21 | DOC-NOTES: What's New draft lines (Sonnet) | agent docs | ~10 min | ~1 min | 07:28-07:29 |
+| 2026-12-21 | UI-SMALL: page_default on page_size, 3 unused QML methods removed; Undo retry stopped (rules differ) (Sonnet) | agent fix | 10-15 min | ~1 min | 07:28-07:29 |
+| 2026-12-21 | DOC-HELP: Help vs today's changes, 7 updates (Sonnet) | agent docs | 10-15 min | 2 min | 07:28-07:30 |
+| 2026-12-21 | DOC-RECORDS: 16 reports into the repo, indexes, to-do 226-228 (Sonnet) | agent docs | ~10 min | ~1 min | 07:28-07:29 |
+| 2026-12-21 | DOC-MAP: map README counts (open gaps 151->99), AGENTS.md, 56 stale sizes (Sonnet) | agent docs | ~15 min | 6 min | 07:28-07:34 |
+| 2026-12-21 | TAG-PARTLY: 28 of 52 partly tags named (Sonnet) | agent docs | ~15 min | 3 min | 07:28-07:31 |
+| 2026-12-21 | SCOUT-SPINE: Delete Spine, no bug (+ right-click trace) (Sonnet) | read-only study | ~5 min | ~1 min | 07:30-07:32 |
+| 2026-12-21 | GF-COPYUNDO analysis: 12 differences, stopped for questions 8-11 (Opus) | read-only study | n/a | ~2 min | 07:29-07:31 |
+| 2026-12-21 | RETRY-OWNER: one picture removal retry in core picture_delete.rs (Sonnet) + lead fix: sharing violation counts as held | agent fix | 5-10 min | 2 min + 2 min lead | 07:31-07:35 |

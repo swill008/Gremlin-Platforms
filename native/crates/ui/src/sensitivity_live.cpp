@@ -4,7 +4,7 @@
 #include "gremlin_ui_sensitivity.h"
 #include "gremlin_ui_action_editors.h"
 #include "gremlin_ui/src/sensitivity_world.cxxqt.h"
-#include "gremlin_ui/src/action_editor_models.cxxqt.h"
+#include "gremlin_ui/src/action_editor_response_curve_bridge.cxxqt.h"
 
 #include <QtCore/QMetaObject>
 #include <QtCore/QPointer>

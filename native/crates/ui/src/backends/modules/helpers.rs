@@ -12,7 +12,6 @@ use gremlin_core::modules::{Claim, Kind};
 use serde_json::{json, Value};
 
 use super::world::ModulesWorld;
-use crate::driver_input_window::Key;
 
 /// `claim.claim_friendly(claim, kind, hid)`.
 pub(super) fn claim_friendly(

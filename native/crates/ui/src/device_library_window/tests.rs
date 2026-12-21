@@ -10,7 +10,7 @@
 #[cfg(feature = "qt_base")]
 use std::collections::HashMap;
 
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 use super::*;
 

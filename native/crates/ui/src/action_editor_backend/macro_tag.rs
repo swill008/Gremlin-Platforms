@@ -41,6 +41,7 @@ use super::fields::set_property;
 use super::{gremlin_py_error, key_error, py_error, CallCx, Record, RustEditorBackend, TagCalls};
 use crate::action_editor_host::{Handle, PyError};
 
+#[cfg(test)]
 mod golden_replay;
 mod helpers;
 mod macro_data;
@@ -65,7 +66,6 @@ use macro_data::*;
 use step_read::*;
 use step_write::*;
 use tables::*;
-use world_calls::literal_list;
 
 #[cfg(test)]
 pub(crate) use golden_replay::golden;

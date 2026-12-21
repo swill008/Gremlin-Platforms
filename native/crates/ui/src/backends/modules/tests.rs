@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use base64::Engine as _;
 use gremlin_core::clock::VirtualClock;
 use gremlin_core::module_file_io::ModuleFileDamaged;
 use gremlin_core::module_pictures::{ModulePicturesOwner, PictureSrc};

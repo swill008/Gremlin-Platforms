@@ -219,24 +219,34 @@ type VariantMap = QMap<QMapPair_QString_QVariant>;
 
 // ---- Qt-side helpers and the base macro (action_editor_models/qt_support.rs) -------------
 
-include!("action_editor_models/qt_support.rs");
+#[macro_use]
+mod qt_support;
+use self::qt_support::*;
+pub use self::qt_support::{
+    delete_later, editor_model_address, emit, emit_signal, int_property, invoke, invoke_json,
+    new_editor,
+};
 
 // ---- table-driven editors (action_editor_models/simple_support.rs) -------------------------
 
-include!("action_editor_models/simple_support.rs");
+mod simple_support;
+pub use self::simple_support::set_logical_target;
+use self::simple_support::*;
 
 // ---- the editors, each with its own bridge and Rust impl (action_editor_models/) -----------
 //
 // The shims above (and the Unknown action below) stay in this file's bridge; every other
-// editor has a bridge of its own in its file, so no file holds more than one subject.
+// editor family has a bridge of its own, `src/action_editor_<family>_bridge.rs` (cxx-qt-build
+// takes one folder of bridge files per QML module), declared as the `bridge` module of its
+// family's file here, so no file holds more than one subject.
 
-mod condition_model;
-mod effect_editors;
-mod group_b;
-mod map_editors;
-mod reference_model;
-mod response_curve;
-mod simple_editors;
+pub mod condition_model;
+pub mod effect_editors;
+pub mod group_b;
+pub mod map_editors;
+pub mod reference_model;
+pub mod response_curve;
+pub mod simple_editors;
 pub use response_curve::{rc_kept_curves, rc_live_event, rc_restore_kept};
 
 // ---- Unknown action (hand-written) ----------------------------------------------------------
@@ -264,6 +274,5 @@ impl qobject::UnknownActionModel {
 
 // ---- Macro ---------------------------------------------------------------------------------
 
-mod macro_editor;
+pub mod macro_editor;
 pub use macro_editor::{macro_orphan_record, MacroModelRust, MacroStepListRust, MacroStepRust};
-

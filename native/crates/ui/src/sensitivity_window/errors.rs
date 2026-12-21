@@ -2,8 +2,6 @@
 
 //! The Sensitivity window's rules: the Python exceptions the window's maths raise.
 
-use super::*;
-
 /// What Python raises where the window evaluates a curve or turns a value into a whole
 /// number. The rules return it and the model raises the same exception in the same slot or
 /// property getter. Nothing is changed before it is raised: the state is as it was, the

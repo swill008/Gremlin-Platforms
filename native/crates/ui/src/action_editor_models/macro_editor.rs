@@ -31,12 +31,13 @@ use cxx_qt_lib::{
 };
 use serde_json::{json, Map, Value};
 
+#[path = "../action_editor_macro_editor_bridge.rs"]
 mod bridge;
 
 use super::qobject as shims;
 use super::*;
 
-use self::bridge::qobject;
+pub use self::bridge::qobject;
 use crate::action_editor_backend::macro_tag::{
     MacroInit, MacroSettings, MacroWorld, NewStep, RecordSettings,
 };

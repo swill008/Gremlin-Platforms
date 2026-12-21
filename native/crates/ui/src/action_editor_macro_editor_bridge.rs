@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The cxx-qt bridge of Macro's editor: `MacroModel`, its step list and its step object (the
-//! Rust sides are in [`super`]).
+//! Rust sides are in [`super`], `action_editor_models/macro_editor.rs`, which declares this
+//! module). cxx-qt-build takes one folder of bridge files per QML module, so it is in `src/`
+//! with the others.
 
 use super::{MacroModelRust, MacroStepListRust, MacroStepRust};
 

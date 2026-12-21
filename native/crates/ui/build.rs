@@ -105,14 +105,14 @@ const QT_FILES: &[&str] = &[
     // H24 part b (action editor models; ACT-HOSTS: on qt_base, the backend is Rust's)
     "src/action_editor_models.rs",
     // one bridge for each editor family (split out of it 2026-12-21)
-    "src/action_editor_models/response_curve.rs",
-    "src/action_editor_models/condition_model.rs",
-    "src/action_editor_models/reference_model.rs",
-    "src/action_editor_models/group_b.rs",
-    "src/action_editor_models/simple_editors.rs",
-    "src/action_editor_models/effect_editors.rs",
-    "src/action_editor_models/map_editors.rs",
-    "src/action_editor_models/macro_editor/bridge.rs",
+    "src/action_editor_response_curve_bridge.rs",
+    "src/action_editor_condition_model_bridge.rs",
+    "src/action_editor_reference_model_bridge.rs",
+    "src/action_editor_group_b_bridge.rs",
+    "src/action_editor_simple_editors_bridge.rs",
+    "src/action_editor_effect_editors_bridge.rs",
+    "src/action_editor_map_editors_bridge.rs",
+    "src/action_editor_macro_editor_bridge.rs",
     // MH-WIN: the `memoryRelease` and `windowTrace` context properties
     "src/window_trace_model.rs",
     // 01 S57 (WIRE-TITLE): the title bars, started by the Rust program too

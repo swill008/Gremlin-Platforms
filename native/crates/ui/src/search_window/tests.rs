@@ -8,7 +8,7 @@
 
 use super::*;
 use gremlin_core::search_query::{self, Labels, NoLabels};
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 

@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Included into action_editor_models.rs (`include!`, so its
-// private items are the parent's): the Qt-side helpers every model shares: making an editor, calling and emitting by address, JSON/QVariant conversion, the `action_base!` macro and `Behavior`.
+//! The Qt-side helpers every action editor model shares: making an editor, calling and
+//! emitting by address, JSON/QVariant conversion, the `action_base!` macro and `Behavior`.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use cxx_qt_lib::{QList, QString, QVariant};
+use serde_json::{json, Map, Value};
+
+use super::{qobject, VariantMap};
+use crate::action_editor_backend::base_calls::BaseProp;
+use crate::action_editor_host::{self as host, Handle, Sink};
 
 /// Makes the editor model for an action tag (`gremlin_ui_new_action_editor`): the new
 /// model's address, or 0 for a tag with no editor.
@@ -75,7 +85,7 @@ pub fn invoke(address: usize, name: &str, args: &QList<QVariant>) -> Option<QVar
 }
 
 /// A JSON value as Python's value reached QML (an int fits 32 bits where it can).
-fn variant_of(value: &Value) -> QVariant {
+pub(super) fn variant_of(value: &Value) -> QVariant {
     match value {
         Value::Null => QVariant::default(),
         Value::Bool(b) => QVariant::from(b),
@@ -92,7 +102,7 @@ fn variant_of(value: &Value) -> QVariant {
     }
 }
 
-fn list_of(items: &[Value]) -> QList<QVariant> {
+pub(super) fn list_of(items: &[Value]) -> QList<QVariant> {
     let mut list = QList::<QVariant>::default();
     for item in items {
         list.append(variant_of(item));
@@ -100,7 +110,7 @@ fn list_of(items: &[Value]) -> QList<QVariant> {
     list
 }
 
-fn map_of(map: &Map<String, Value>) -> VariantMap {
+pub(super) fn map_of(map: &Map<String, Value>) -> VariantMap {
     let mut out = VariantMap::default();
     for (key, item) in map {
         out.insert(QString::from(key.as_str()), variant_of(item));
@@ -109,7 +119,7 @@ fn map_of(map: &Map<String, Value>) -> VariantMap {
 }
 
 /// What QML handed in, as JSON (Python got the same values from PySide6).
-fn json_of(variant: &QVariant) -> Value {
+pub(super) fn json_of(variant: &QVariant) -> Value {
     match variant.type_name() {
         "" | "std::nullptr_t" => Value::Null,
         "bool" => json!(variant.value::<bool>().unwrap_or(false)),
@@ -136,11 +146,11 @@ fn json_of(variant: &QVariant) -> Value {
     }
 }
 
-fn json_list(list: &QList<QVariant>) -> Value {
+pub(super) fn json_list(list: &QList<QVariant>) -> Value {
     Value::Array(list.iter().map(json_of).collect())
 }
 
-fn text_of(value: &Value) -> QString {
+pub(super) fn text_of(value: &Value) -> QString {
     QString::from(value.as_str().unwrap_or_default())
 }
 
@@ -151,8 +161,8 @@ pub fn emit(address: usize, name: &str) {
 }
 
 /// Replays effects on a model whose signals all live on the model itself.
-struct QtSink {
-    address: usize,
+pub(super) struct QtSink {
+    pub(super) address: usize,
 }
 
 impl Sink for QtSink {
@@ -289,9 +299,11 @@ macro_rules! action_base {
                 let found = host::get_actions(self.handle(), &selector.to_string());
                 let mut list = QList::<QVariant>::default();
                 for address in found {
-                    list.append($crate::action_editor_models::qobject::editor_object_variant(
-                        usize::try_from(address).unwrap_or(0),
-                    ));
+                    list.append(
+                        $crate::action_editor_models::qobject::editor_object_variant(
+                            usize::try_from(address).unwrap_or(0),
+                        ),
+                    );
                 }
                 list
             }
@@ -332,7 +344,7 @@ macro_rules! action_base {
 
 /// The action behavior an editor reports: by default its parent's (`_action_behavior`),
 /// which the backend reads.
-trait Behavior {
+pub(super) trait Behavior {
     fn behavior(&self, handle: Handle) -> String {
         host::base_get(handle, BaseProp::ActionBehavior)
             .as_str()

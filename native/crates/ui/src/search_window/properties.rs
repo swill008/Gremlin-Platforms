@@ -10,7 +10,7 @@ use gremlin_core::search_query;
 use serde_json::{json, Map, Value};
 
 use super::{
-    is_kind_filter, py_str, Arm, Changes, Item, SearchBackend, SearchWindow, WindowRow,
+    is_kind_filter, py_str, Arm, Changes, Hint, Item, SearchBackend, SearchWindow, WindowRow,
     KIND_FILTERS, LOOK_IN, RECENT_MAX, ROLES, USER_ROLE,
 };
 

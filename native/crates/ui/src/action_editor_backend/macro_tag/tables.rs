@@ -3,8 +3,6 @@
 //! Macro: the name tables of the step kinds (input types, hat directions, mouse buttons,
 //! known steps, listener kinds).
 
-use super::*;
-
 /// The input types by `InputType.to_string`.
 pub(super) const INPUT_TYPES: [&str; 7] = [
     "axis",

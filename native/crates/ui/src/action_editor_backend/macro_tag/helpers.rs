@@ -25,6 +25,7 @@ pub(super) fn type_name(v: &Value) -> &'static str {
     }
 }
 
+/// `GremlinError(text)`: Python logs the text at ERROR when it is made, and this raise stands
 /// for it (D-14-ERRORS-LOG-WHEN-MADE), so it is made once here and never logged again.
 pub(super) fn gremlin_error(text: &str) -> PyError {
     let made = gremlin_core::error::GremlinError::gremlin(text);
