@@ -65,8 +65,8 @@ fn evaluate(
     curve: &Curve,
     value: f64,
 ) -> std::result::Result<f64, &'static str> {
-    // ZeroDivisionError in the Bezier lookup (`spline.py` :585).
-    try_response_value(deadzone, curve, value).ok_or("float division by zero")
+    // The Bezier lookup divides by zero (`spline.py` :585); a log text (decision 13 a).
+    try_response_value(deadzone, curve, value).ok_or("the curve can't be worked out at this value")
 }
 
 /// A `point` property value, `Point2D.from_string` (:`gremlin/types.py` 640).
@@ -159,8 +159,8 @@ fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape>
                     GremlinError::profile(text)
                 }
             }),
-        // an unknown curve type is an error whose text is the key in quotes.
-        other => Err(fail(&format!("'{other}'"))),
+        // A damaged setting (decision 26 a).
+        other => Err(bad_value("curve-type", Some(other), "curve_type")),
     }
 }
 
@@ -352,7 +352,7 @@ mod tests {
     }
 
     /// A Bezier segment whose lookup has no width fails with a division by zero
-    /// (`float division by zero`) at the value, which ends the call as a failure of the whole
+    /// (`the curve can't be worked out at this value`) at the value, which ends the call as a failure of the whole
     /// action (`An action for ... failed`), like every other exception of the functor: no
     /// output, and the binding answers the next value (which here raises again).
     #[test]
@@ -365,7 +365,7 @@ mod tests {
         assert!(got.is_empty(), "{got:?}");
         let curve = Curve::from_profile("CubicBezierSpline", &upright, false).unwrap();
         let error = evaluate(&[-1.0, 0.0, 0.0, 1.0], &curve, 0.3).expect_err("raises");
-        assert_eq!(error, "float division by zero");
+        assert_eq!(error, "the curve can't be worked out at this value");
     }
 
     /// `_from_xml` builds the curve before it reads `symmetric`: a too-short Bezier with a
@@ -410,11 +410,15 @@ mod tests {
     }
 
     /// Where the old load failed, the build does with the old text: an unknown curve type
-    /// is an unknown-key error (`'Foo'`), a Bezier of fewer than two points an out-of-range error.
+    /// is a damaged-setting error, a Bezier of fewer than two points an out-of-range error.
     #[test]
     fn what_fails_at_load_fails_with_pythons_text() {
         for (kind, points, text) in [
-            ("Foo", &[(-1.0, -1.0), (1.0, 1.0)][..], "'Foo'"),
+            (
+                "Foo",
+                &[(-1.0, -1.0), (1.0, 1.0)][..],
+                "The saved value 'Foo' of 'curve-type' isn't a known curve type.",
+            ),
             ("CubicBezierSpline", &[(0.0, 0.0)][..], "index out of range"),
             ("CubicBezierSpline", &[][..], "index out of range"),
         ] {

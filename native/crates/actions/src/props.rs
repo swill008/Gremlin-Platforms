@@ -69,6 +69,7 @@ fn should_be(kind: &str) -> &'static str {
         "bool" => "yes or no",
         "input_type" => "a known input type",
         "axis_mode" => "a known axis mode",
+        "curve_type" => "a known curve type",
         "upper_lower" => "'upper' or 'lower'",
         "uuid" => "a valid id",
         other => type_noun(other).unwrap_or("a valid value"),
@@ -442,8 +443,9 @@ mod tests {
     use super::testkit::*;
     use gremlin_core::wiring::ActionFactory;
 
-    /// The Macro action's private copy (removed) gave the same answers as `props::truthy`;
-    /// Tempo's differs only on a centred hat.
+    /// A guard that the shared rule's answers stay the same as the removed Macro copy gave
+    /// (not a proof of the merge: it can't fail on the old code); Tempo's differs only on a
+    /// centred hat.
     #[test]
     fn truthy_matches_the_removed_macro_copy() {
         use gremlin_core::event::{HatDirection, InputValue};
