@@ -20,7 +20,7 @@
 //! `drivers::hidhide_setup::reset_rows`, because it needs the HID system edge that lives in
 //! the drivers crate. The runner, enumerator and presence check are
 //! arguments. A script that cannot be written in the ANSI code page is
-//! a [`RunError::Os`] with the log's `UnicodeEncodeError` text. Either way the temp
+//! a [`RunError::Os`] with the plain text of the file problem. Either way the temp
 //! folder is removed (gap J1-G-1). The temp folder is made by
 //! the same private-folder call `power_requests` uses (owner-only rights).
 
@@ -604,15 +604,19 @@ fn encode_ansi(text: &str) -> Result<Vec<u8>, RunError> {
                 n if n < 0x10000 => format!("\\u{n:04x}"),
                 n => format!("\\U{n:08x}"),
             };
-            return Err(RunError::Os(format!(
+            log::info!(
+                target: "system",
                 "'mbcs' codec can't encode character '{shown}' in position {position}: invalid character"
-            )));
+            );
+            return Err(RunError::Os(NAME_CHARACTER_TEXT.to_owned()));
         }
     }
-    Err(RunError::Os(
-        "'mbcs' codec can't encode the text".to_owned(),
-    ))
+    log::info!(target: "system", "'mbcs' codec can't encode the text");
+    Err(RunError::Os(NAME_CHARACTER_TEXT.to_owned()))
 }
+
+/// Shown on the row when the text can't be written in the ANSI code page (the detail is logged).
+const NAME_CHARACTER_TEXT: &str = "the device name has a character Windows can't use here";
 
 /// `tempfile.mkdtemp(prefix="gremlin_reset_")` (see `power_requests::make_work_folder`).
 fn make_work_folder() -> Result<PathBuf, RunError> {
@@ -621,7 +625,10 @@ fn make_work_folder() -> Result<PathBuf, RunError> {
         let mut name = String::from(WORK_PREFIX);
         while name.len() < WORK_PREFIX.len() + 8 {
             let mut byte = [0u8; 1];
-            getrandom::fill(&mut byte).map_err(|e| RunError::Os(e.to_string()))?;
+            getrandom::fill(&mut byte).map_err(|e| {
+                log::info!(target: "system", "Reset Devices: no random bytes for the work folder name: {e}");
+                RunError::Os(NO_FREE_FOLDER_NAME_TEXT.to_owned())
+            })?;
             // 222 = 6 * 37: no modulo bias.
             if byte[0] < 222 {
                 name.push(char::from(ALPHABET[usize::from(byte[0]) % 37]));
@@ -632,13 +639,26 @@ fn make_work_folder() -> Result<PathBuf, RunError> {
             Ok(()) => return Ok(folder),
             // ERROR_ALREADY_EXISTS (183): the name is taken, try another.
             Err(e) if e.winerror == 183 => {}
-            Err(e) => return Err(RunError::Os(e.message)),
+            Err(e) => {
+                log::info!(target: "system", "Reset Devices couldn't make its work folder: {}", e.message);
+                return Err(RunError::Os(folder_error(e.winerror, &folder)));
+            }
         }
     }
-    Err(RunError::Os(
-        "[Errno 17] No usable temporary directory name found".to_owned(),
-    ))
+    log::info!(target: "system", "[Errno 17] No usable temporary directory name found");
+    Err(RunError::Os(NO_FREE_FOLDER_NAME_TEXT.to_owned()))
 }
+
+/// The row's text when the work folder can't be made: the reason in plain words and the
+/// folder's name (question 22 a).
+fn folder_error(winerror: u32, folder: &std::path::Path) -> String {
+    let code = i32::try_from(winerror).unwrap_or(i32::MAX);
+    let os = std::io::Error::from_raw_os_error(code);
+    gremlin_core::os_errors::plain_reason_named(&os, folder).into_owned()
+}
+
+/// Shown on the row when no work folder name could be made (the detail is logged).
+const NO_FREE_FOLDER_NAME_TEXT: &str = "no free name was found for the work folder";
 
 /// Writes reset.cmd, has `launch(script, folder)` run it to the end, then reads the exit codes
 /// back. `command` is the line each device gets.
@@ -675,11 +695,11 @@ fn run_in_folder(
     let script = format!("{folder_text}\\reset.cmd");
     let result_path = format!("{folder_text}\\result.txt");
     let bytes = encode_ansi(&batch_text(ids, &result_path, command))?;
-    std::fs::write(&script, bytes).map_err(|e| RunError::Os(os_text(&e, &script)))?;
+    std::fs::write(&script, bytes).map_err(|e| RunError::Os(work_file_error(&e, &script)))?;
     // The folder only lets SYSTEM, Administrators and the owner in: a result file made by the
     // elevated cmd would be Administrators' and unreadable here, so make it now and let the
     // batch append to it.
-    std::fs::File::create(&result_path).map_err(|e| RunError::Os(os_text(&e, &result_path)))?;
+    std::fs::File::create(&result_path).map_err(|e| RunError::Os(work_file_error(&e, &result_path)))?;
     launch(&script, folder_text)?;
     Ok(match std::fs::read(&result_path) {
         Ok(bytes) => parse_results(&String::from_utf8_lossy(&bytes), ids),
@@ -687,8 +707,15 @@ fn run_in_folder(
     })
 }
 
-fn os_text(e: &std::io::Error, path: &str) -> String {
-    gremlin_core::os_errors::os_error_text(e, path, gremlin_core::os_errors::OsStyle::Errno)
+/// The row's "failed: <reason> (<file name>)" text (question 22 a); Windows' full text with the
+/// path goes to the log.
+fn work_file_error(e: &std::io::Error, path: &str) -> String {
+    log::info!(
+        target: "system",
+        "Reset Devices couldn't use its work file: {}",
+        gremlin_core::os_errors::os_error_text(e, path, gremlin_core::os_errors::OsStyle::Errno)
+    );
+    gremlin_core::os_errors::plain_reason_named(e, std::path::Path::new(path))
 }
 
 /// The real runner: ONE elevated, hidden `cmd.exe` for all the devices.
@@ -747,8 +774,11 @@ fn elevated_launch(script: &str, folder: &str) -> Result<(), RunError> {
         if code == ERROR_CANCELLED {
             return Err(RunError::Cancelled);
         }
+        log::info!(target: "system", "[Errno {code}] ShellExecuteExW failed");
+        let io = std::io::Error::from_raw_os_error(i32::try_from(code).unwrap_or(0));
         return Err(RunError::Os(format!(
-            "[Errno {code}] ShellExecuteExW failed"
+            "Windows couldn't start the elevated step: {}",
+            gremlin_core::os_errors::plain_reason(&io)
         )));
     }
     let process: HANDLE = info.hProcess;

@@ -343,7 +343,7 @@ fn a_failed_folder_delete_names_the_inner_file_as_rmtree_does() {
                 .replace(&root.to_string_lossy().replace('\\', "/"), "<root>")
         };
         assert_eq!(
-            shown(&result.err().unwrap_or_default()),
+            shown(&result.err().map(|f| f.full).unwrap_or_default()),
             case["result"].as_str().unwrap(),
             "{name}: text"
         );

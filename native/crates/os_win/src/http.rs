@@ -33,7 +33,7 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
 use gremlin_core::clock::{Clock, SystemClock};
-use gremlin_core::os_errors::{os_error_text, os_error_text_paths, winerror_text, OsStyle};
+use gremlin_core::os_errors::{os_error_text, plain_reason, winerror_text, OsStyle};
 use gremlin_core::py_repr::str_repr;
 use gremlin_core::sync::lock;
 use gremlin_core::threads::{self, ThreadHandle};
@@ -282,11 +282,12 @@ impl HttpClient {
         let mut handle = match File::create(part) {
             Ok(h) => h,
             Err(e) => {
-                return TransferEnd::WriteError(os_error_text(
-                    &e,
-                    &part.to_string_lossy(),
-                    OsStyle::Errno,
-                ))
+                log::info!(
+                    target: "system",
+                    "The download file couldn't be made: {}",
+                    os_error_text(&e, &part.to_string_lossy(), OsStyle::Errno)
+                );
+                return TransferEnd::WriteError(plain_reason(&e).into_owned());
             }
         };
         let mut reply = match self.open(url, false, stall) {
@@ -302,12 +303,8 @@ impl HttpClient {
                 Err(e) => return TransferEnd::NetworkError(e.why()),
             };
             if let Err(e) = handle.write_all(&chunk[..n]) {
-                let text = os_error_text_paths(&e, &[], OsStyle::Errno);
-                return TransferEnd::WriteError(if text.is_empty() {
-                    "the disk may be full".to_owned()
-                } else {
-                    text
-                });
+                log::info!(target: "system", "The download couldn't be written: {e}");
+                return TransferEnd::WriteError(plain_reason(&e).into_owned());
             }
             received += n as u64;
             progress(received);
@@ -400,7 +397,7 @@ impl HttpClient {
         let request = Request::parse(full_url)?;
         // A name with a user part is looked up as it stands and is not found.
         if request.hostname.contains('@') {
-            return Err(NetError::Url("[Errno 11003] getaddrinfo failed".to_owned()));
+            return Err(NetError::Url(socket_reason(11003, "[Errno 11003] getaddrinfo failed")));
         }
         // Real network only for the real program; tests reach this PC's loopback at most.
         let loopback = matches!(request.hostname.as_str(), "127.0.0.1" | "localhost" | "::1");
@@ -1202,16 +1199,16 @@ fn map_send_failure(
 ) -> NetError {
     match f.code {
         c if c == wh::ERROR_WINHTTP_NAME_NOT_RESOLVED => {
-            NetError::Url("[Errno 11001] getaddrinfo failed".to_owned())
+            NetError::Url(socket_reason(11001, "[Errno 11001] getaddrinfo failed"))
         }
         c if c == wh::ERROR_WINHTTP_TIMEOUT => NetError::Url("timed out".to_owned()),
         c if c == wh::ERROR_WINHTTP_CANNOT_CONNECT => {
             NetError::Url(connect_reason(request, choice, timeout))
         }
-        c if c == wh::ERROR_WINHTTP_CONNECTION_ERROR => NetError::Url(
-            "[WinError 10054] An existing connection was forcibly closed by the remote host"
-                .to_owned(),
-        ),
+        c if c == wh::ERROR_WINHTTP_CONNECTION_ERROR => NetError::Url(socket_reason(
+            10054,
+            "[WinError 10054] An existing connection was forcibly closed by the remote host",
+        )),
         c if c == wh::ERROR_WINHTTP_SECURE_FAILURE
             || c == wh::ERROR_WINHTTP_SECURE_CHANNEL_ERROR
             || c == wh::ERROR_WINHTTP_SECURE_FAILURE_PROXY =>
@@ -1263,11 +1260,26 @@ fn connect_reason(request: &Request, choice: &Choice, timeout: Duration) -> Stri
     }
     match last {
         Some(e) if e.kind() == io::ErrorKind::TimedOut => "timed out".to_owned(),
-        Some(e) => winerror_text(&e),
-        None => "[WinError 10061] No connection could be made because the target machine \
-                 actively refused it"
-            .to_owned(),
+        Some(e) => plain_net_reason(&e, &winerror_text(&e)),
+        None => socket_reason(
+            10061,
+            "[WinError 10061] No connection could be made because the target machine \
+             actively refused it",
+        ),
     }
+}
+
+/// A socket error shown in Windows' own plain words (question 22 a); Python's full text
+/// (`full`) goes to the log.
+pub(crate) fn socket_reason(code: i32, full: &str) -> String {
+    plain_net_reason(&io::Error::from_raw_os_error(code), full)
+}
+
+/// [`socket_reason`] for an error already in hand: Windows' plain words are returned, `full`
+/// goes to the log.
+pub(crate) fn plain_net_reason(e: &io::Error, full: &str) -> String {
+    log::info!(target: "system", "The connection failed: {full}");
+    plain_reason(e).into_owned()
 }
 
 /// OpenSSL's words for a certificate problem (`ssl.SSLCertVerificationError`).

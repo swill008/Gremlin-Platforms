@@ -10,6 +10,7 @@ use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use crate::http::plain_net_reason;
 use gremlin_core::os_errors::{getaddrinfo_text, winerror_text};
 use gremlin_core::osc::{self, Message, Value};
 use gremlin_core::output::{OscArg, OscRequest, OscSender, OscType, OscValue};
@@ -195,14 +196,17 @@ impl OscSender for UdpOscSender {
         let sent = wire.map_err(|e| e.to_string()).and_then(|datagram| {
             let to = (host.as_str(), port)
                 .to_socket_addrs()
-                .map_err(|e| getaddrinfo_text(&e))?
+                .map_err(|e| plain_net_reason(&e, &getaddrinfo_text(&e)))?
                 .next()
-                .ok_or_else(|| getaddrinfo_text(&io::Error::from_raw_os_error(11001)))?;
-            let (socket, new) = self.client(to).map_err(|e| winerror_text(&e))?;
+                .ok_or_else(|| {
+                    let e = io::Error::from_raw_os_error(11001);
+                    plain_net_reason(&e, &getaddrinfo_text(&e))
+                })?;
+            let (socket, new) = self.client(to).map_err(|e| plain_net_reason(&e, &winerror_text(&e)))?;
             opened = new;
             socket
                 .send_to(&datagram.bytes, to)
-                .map_err(|e| winerror_text(&e))?;
+                .map_err(|e| plain_net_reason(&e, &winerror_text(&e)))?;
             Ok(datagram)
         });
         let sent = sent.map(|datagram| {

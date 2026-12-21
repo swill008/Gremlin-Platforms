@@ -17,7 +17,7 @@ use crate::modules::{
     stored_guid_key, unique_name, why_name_not_used, DeviceContext, DeviceDir, ID_FILE,
     MODULE_FILE,
 };
-use crate::os_errors::{os_error_text, OsStyle};
+use crate::os_errors::{os_error_text, plain_file_problem, OsStyle};
 use crate::py_repr::value_str;
 
 const NAME_LIMIT: usize = 80;
@@ -308,6 +308,14 @@ fn unlink_like_windows(path: &Path, dir: bool) -> std::io::Result<()> {
     }
 }
 
+/// Why `py_rmtree` stopped: the plain words the window shows (question 22 a), and Python's
+/// full text with the path, which goes to the log.
+#[derive(Debug)]
+pub(crate) struct RmtreeFailure {
+    pub(crate) plain: String,
+    pub(crate) full: String,
+}
+
 /// `shutil.rmtree(path)` of Python 3.13 on Windows (`_rmtree_unsafe`), and its first error as
 /// `str(exc)`: the folder is walked bottom up (`os.walk(topdown=False)`, a symlink counts as a
 /// file); in each folder the sub-folders go first (`os.rmdir`), then its files (`os.unlink`),
@@ -315,15 +323,23 @@ fn unlink_like_windows(path: &Path, dir: bool) -> std::io::Result<()> {
 /// the text names the inner file or folder that failed and what came before it is gone, as
 /// Python leaves it. (The standard library's `remove_dir_all` would also take a read-only
 /// file away, which `os.unlink` refuses.)
-pub(crate) fn py_rmtree(path: &Path) -> Result<(), String> {
-    let text = |p: &Path, e: &std::io::Error| {
-        os_error_text(e, &module_file_io::py_path_text(p), OsStyle::WinError)
+pub(crate) fn py_rmtree(path: &Path) -> Result<(), RmtreeFailure> {
+    let text = |p: &Path, e: &std::io::Error| RmtreeFailure {
+        plain: plain_file_problem("A file in the device's folder couldn't be deleted", e, p),
+        full: os_error_text(e, &module_file_io::py_path_text(p), OsStyle::WinError),
     };
     let meta = std::fs::symlink_metadata(path).map_err(|e| text(path, &e))?;
     if meta.file_type().is_symlink() {
-        return Err("Cannot call rmtree on a symbolic link".to_owned());
+        let said = "Cannot call rmtree on a symbolic link".to_owned();
+        return Err(RmtreeFailure {
+            plain: said.clone(),
+            full: said,
+        });
     }
-    fn walk(dir: &Path, text: &dyn Fn(&Path, &std::io::Error) -> String) -> Result<(), String> {
+    fn walk(
+        dir: &Path,
+        text: &dyn Fn(&Path, &std::io::Error) -> RmtreeFailure,
+    ) -> Result<(), RmtreeFailure> {
         let entries = match std::fs::read_dir(dir) {
             Ok(entries) => entries,
             // `os.walk`'s onerror ignores a folder that is gone; the final rmdir then skips it.
@@ -379,7 +395,8 @@ pub fn delete(
     let path = base.join(MODULE_FILE);
     if path.is_file() {
         if let Err(error) = store.delete_path(&path, who) {
-            return format!(
+            log::info!(
+                target: "system",
                 "The module file couldn't be deleted. {}",
                 os_error_text(
                     &error,
@@ -387,12 +404,13 @@ pub fn delete(
                     OsStyle::WinError
                 )
             );
+            return plain_file_problem("The module file couldn't be deleted", &error, &path);
         }
     }
     if !pictures {
         return String::new();
     }
-    let result = (|| -> Result<(), String> {
+    let result = (|| -> Result<(), RmtreeFailure> {
         for temp in edit_dirs(folder, ctx, name, guid) {
             py_rmtree(&temp)?;
         }
@@ -404,7 +422,13 @@ pub fn delete(
     })();
     store.hooks().dirs_changed();
     store.hooks().notify_module_files();
-    result.err().unwrap_or_default()
+    match result {
+        Ok(()) => String::new(),
+        Err(failure) => {
+            log::info!(target: "system", "The device's folder couldn't be deleted: {}", failure.full);
+            failure.plain
+        }
+    }
 }
 
 #[cfg(test)]

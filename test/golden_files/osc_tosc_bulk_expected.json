@@ -3050,7 +3050,7 @@
        "missing"
       ],
       "result": {
-       "error": "Can't read the TouchOSC file: [Errno 2] No such file or directory: '<DIR>\\\\missing.tosc'",
+       "error": "Can't read the TouchOSC file: it isn't there (missing.tosc).",
        "rows": [],
        "skipped": [],
        "count": 0
@@ -3071,13 +3071,13 @@
       "traces": [
        [
         "setup",
-        "TouchOSC <DIR>\\missing.tosc refused: Can't read the TouchOSC file: [Errno 2] No such file or directory: '<DIR>\\\\missing.tosc'",
+        "TouchOSC <DIR>\\missing.tosc refused: Can't read the TouchOSC file: it isn't there (missing.tosc).",
         true,
         false
        ]
       ],
       "logs": [
-       "WARNING: TouchOSC file <DIR>\\missing.tosc refused: Can't read the TouchOSC file: [Errno 2] No such file or directory: '<DIR>\\\\missing.tosc'"
+       "WARNING: TouchOSC file <DIR>\\missing.tosc refused: Can't read the TouchOSC file: it isn't there (missing.tosc)."
       ]
      },
      {
@@ -3090,7 +3090,7 @@
       ],
       "result": {
        "added": [],
-       "text": "Can't read the TouchOSC file: [Errno 2] No such file or directory: '<DIR>\\\\missing.tosc'"
+       "text": "Can't read the TouchOSC file: it isn't there (missing.tosc)."
       },
       "state": {
        "inputs": [],
@@ -3108,13 +3108,13 @@
       "traces": [
        [
         "setup",
-        "TouchOSC <DIR>\\missing.tosc refused: Can't read the TouchOSC file: [Errno 2] No such file or directory: '<DIR>\\\\missing.tosc'",
+        "TouchOSC <DIR>\\missing.tosc refused: Can't read the TouchOSC file: it isn't there (missing.tosc).",
         true,
         false
        ]
       ],
       "logs": [
-       "WARNING: TouchOSC file <DIR>\\missing.tosc refused: Can't read the TouchOSC file: [Errno 2] No such file or directory: '<DIR>\\\\missing.tosc'"
+       "WARNING: TouchOSC file <DIR>\\missing.tosc refused: Can't read the TouchOSC file: it isn't there (missing.tosc)."
       ]
      },
      {

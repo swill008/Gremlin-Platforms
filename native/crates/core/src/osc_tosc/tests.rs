@@ -62,14 +62,13 @@ fn every_file_reads_as_python_read_it() {
 }
 
 #[test]
-fn a_missing_file_is_refused_with_pythons_words() {
+fn a_missing_file_is_refused_in_plain_words() {
     let path = std::env::temp_dir().join("gremlin-tosc-missing-file.tosc");
     let _ = std::fs::remove_file(&path);
     let refused = parse(&path).unwrap_err().to_string();
-    let shown = crate::py_repr::str_repr(&path.to_string_lossy());
     assert_eq!(
         refused,
-        format!("Can't read the TouchOSC file: [Errno 2] No such file or directory: {shown}")
+        "Can't read the TouchOSC file: it isn't there (gremlin-tosc-missing-file.tosc)."
     );
 }
 

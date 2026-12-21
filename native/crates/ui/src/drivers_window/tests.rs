@@ -848,21 +848,21 @@ fn a_pending_entry_without_a_file_raises_as_python_did() {
 }
 
 #[test]
-fn the_job_file_error_reads_as_pythons_oserror_does() {
+fn the_job_file_error_reads_in_plain_words() {
     let mut fake = Fake::new(&[("vjoy", ""), ("vigembus", "1.22.0"), ("hidhide", "1.5.230")]);
     let blocker = fake.folder.0.join("blocker");
     std::fs::write(&blocker, b"a file").unwrap();
     fake.folder.0 = blocker.clone();
     let (mut w, _) = window(&fake);
-    // The folder is a file: Python's Path.mkdir(exist_ok=True) says WinError 183 for it.
+    // The folder is a file: the window says why in plain words and names it (question 22 a).
     assert!(!w.apply(&fake));
-    let shown = blocker.to_string_lossy().replace('\\', "\\\\");
-    assert_eq!(
-        w.progress(),
-        format!(
-            "The program couldn't prepare the steps for Gremlin Device Helper: [WinError 183] Cannot create a file when that file already exists: '{shown}'. Try again."
-        )
+    let text = w.progress();
+    assert!(
+        text.starts_with("The program couldn't prepare the steps for Gremlin Device Helper: "),
+        "{text}"
     );
+    assert!(text.ends_with(" (blocker). Try again."), "{text}");
+    assert!(!text.contains("WinError") && !text.contains("Errno"), "{text}");
 }
 
 // -- the file errors the Drivers window logs read as Python's OSError (ERR-TEXT) -----------

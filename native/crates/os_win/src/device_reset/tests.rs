@@ -626,10 +626,24 @@ fn a_script_the_ansi_page_cannot_hold_still_removes_the_folder() {
     let ids = ["USB\\\u{1F600}".to_owned()];
     let err = run_batch_in(&maker, &ids, &launch, RESTART).expect_err("encode");
     assert!(
-        matches!(err, RunError::Os(ref t) if t.contains("'mbcs' codec can't encode")),
+        matches!(err, RunError::Os(ref t) if t == "the device name has a character Windows can't use here"),
         "{err:?}"
     );
     assert!(!launched.get());
     let folder = made.borrow().clone().expect("folder made");
     assert!(!folder.exists(), "{folder:?}");
+}
+
+/// Question 22 a: a work folder Windows refuses shows a plain reason and the folder's name,
+/// never the API name, the Windows sentence or an "os error" number.
+#[test]
+fn a_refused_work_folder_shows_plain_words() {
+    let folder = PathBuf::from("C:\\Users\\x\\Temp\\gremlin_reset_abc12345");
+    for code in [5, 3, 112] {
+        let text = folder_error(code, &folder);
+        assert!(text.contains("gremlin_reset_abc12345"), "{text}");
+        for bad in ["Errno", "WinError", "os error", "CreateDirectory", "Users"] {
+            assert!(!text.contains(bad), "{text}");
+        }
+    }
 }
