@@ -11,6 +11,7 @@ use super::control_text::{
 use super::item_rows::{clip, image_item, item, PictureRow};
 use super::wire_text::{groups_lines, logical_lines, osc_lines};
 
+/// The rows of one module file, each id starting with `prefix`.
 fn module_items(
     prefix: &str,
     doc: &Doc,
@@ -102,6 +103,7 @@ fn module_items(
     items
 }
 
+/// The module rows with the map picture rows put after the layout row, or at the end.
 fn place_pictures(
     doc: &Doc,
     pictures: &[PictureRow],

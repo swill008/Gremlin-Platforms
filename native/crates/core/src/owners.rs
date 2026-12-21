@@ -8,7 +8,7 @@
 //!
 //! `Config` and `History` exist, so their traits are implemented here by delegation only.
 //! The module store's trait is implemented by J1 group E (`app/src/store_host.rs`), as are
-//! The Logical Device and OSC file traits (`core/src/logical_store.rs`,
+//! the Logical Device and OSC file traits (`core/src/logical_store.rs`,
 //! `core/src/osc_files.rs`).
 
 use std::path::{Path, PathBuf};
@@ -34,7 +34,7 @@ pub trait FileOwner: Send + Sync {
     fn flush(&self);
 }
 
-/// `configuration.json` (Configuration; owner `core::config::Config`).
+/// `configuration.json` (the settings file; owner `core::config::Config`).
 pub trait ConfigOwner: FileOwner {
     /// `Configuration().value(section, group, name)`.
     fn value(&self, section: &str, group: &str, name: &str) -> Result<Value>;
@@ -108,7 +108,7 @@ impl ConfigOwner for Config {
     }
 }
 
-/// Tools › History (History; owner `core::history::History::shared`).
+/// Tools › History (the History file; owner `core::history::History::shared`).
 pub trait HistoryOwner: FileOwner {
     /// `history.entries(area)`.
     fn entries(&self, area: Option<&str>) -> Vec<Entry>;

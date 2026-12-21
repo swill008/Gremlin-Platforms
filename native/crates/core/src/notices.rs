@@ -18,7 +18,7 @@ pub mod hub; // J1-B: the hub
 #[cfg(test)]
 mod tests; // J1-B: the hub's rules and races
 
-/// One the old signals signal. Order and names as the old signals had them.
+/// One notice of the hub. Order and names as the old signals had them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Topic {
     /// `reloadCurrentInputItem()`.

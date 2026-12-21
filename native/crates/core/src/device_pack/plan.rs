@@ -92,6 +92,7 @@ pub(super) fn tree_get<'a>(tree: &'a Tree, name: &str) -> Option<&'a str> {
         .map(|(_, p)| p.as_str())
 }
 
+/// Whether an action block belongs to OSC: it has an `<osc-uid>` or names the OSC device.
 pub(super) fn is_osc_block(node: &Element) -> bool {
     node.child("osc-uid").is_some()
         || guid_key(&find_text(node, "device-id").unwrap_or_default()) == guid_key(UUID_OSC)

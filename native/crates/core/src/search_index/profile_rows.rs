@@ -28,6 +28,7 @@ fn device_kind(guid: &str) -> Option<&'static str> {
     }
 }
 
+/// The kinds a row is found under: always action, plus name, device kinds and target kinds.
 pub(super) fn kinds(device_guid: &str, custom: &str, keys: &[Target]) -> Vec<String> {
     let mut found: BTreeSet<&str> = BTreeSet::from(["action"]);
     if !custom.is_empty() {

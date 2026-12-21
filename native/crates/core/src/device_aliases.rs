@@ -8,8 +8,8 @@
 //! unsaved, when that fails (03 S131).
 //!
 //! What only the program knows comes through [`AliasPort`] (the settings, the device list,
-//! The module store's folders, the system log); the notice goes through the notice hub and
-//! The burst timer ([`crate::burst`]). The order of the port calls and of the notices is
+//! the module store's folders, the system log); the notice goes through the notice hub and
+//! the burst timer ([`crate::burst`]). The order of the port calls and of the notices is
 //! the old program's (`test/golden_files/device_aliases_expected.json`). No lock is held across a
 //! port call or a notice: a port call may send `ConfigChanged`, which comes back here.
 //!

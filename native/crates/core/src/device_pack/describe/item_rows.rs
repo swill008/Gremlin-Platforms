@@ -16,6 +16,7 @@ pub(super) fn clip(lines: &[String]) -> String {
     shown.join("\n")
 }
 
+/// One row of the import window: id, title, body, ticked state and kind.
 pub(super) fn item(id: &str, title: &str, body: &str, checked: bool, kind: &str) -> Doc {
     let mut row = Doc::new();
     row.insert("id".into(), id.into());
@@ -35,6 +36,7 @@ pub(super) struct PictureRow {
     pub(super) item: Doc,
 }
 
+/// The row of one picture: ticked, with its address and whether the map uses it.
 fn picture_item(arc: &str, title: &str, url: &str, on_map: bool) -> Doc {
     let mut row = item(&format!("pic:{arc}"), title, title, true, "image");
     row.insert("url".into(), url.into());

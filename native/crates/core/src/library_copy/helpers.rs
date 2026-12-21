@@ -181,6 +181,7 @@ pub fn module_items(
     ids.iter().filter(|i| wanted.contains(i)).cloned().collect()
 }
 
+/// The wire items (`wire:<mode>`) for the pack modes, when the parts include bindings.
 pub fn wire_items(
     pack_modes: &[String],
     parts: &[String],

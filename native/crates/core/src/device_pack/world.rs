@@ -34,8 +34,8 @@ pub struct LiveDevice {
     pub vjoy_id: i64,
 }
 
-/// The module store an import writes through (the module store). Writes record
-/// History in the app; files are plain files, so reads go straight to the disk.
+/// The module store an import writes through (device folders, damage marks and the module
+/// files). Writes record History in the app; files are plain files, so reads go straight to the disk.
 pub trait PackStore {
     /// `store.match_known_device(name, guid)`.
     fn match_known_device(&self, name: &str, guid: &str) -> Option<KnownDevice>;

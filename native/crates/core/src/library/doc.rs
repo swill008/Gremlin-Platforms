@@ -66,7 +66,7 @@ pub(super) fn setups_mut(rec: &mut Value) -> &mut Vec<Value> {
     }
 }
 
-/// `(device index, setup index)`.
+/// Where the setup with this key is: `(device index, setup index)`.
 pub(super) fn find_setup(doc: &Map<String, Value>, key: &str) -> Option<(usize, usize)> {
     for (d, rec) in devices_of(doc).iter().enumerate() {
         for (s, setup) in setups_of(rec).iter().enumerate() {
@@ -78,7 +78,7 @@ pub(super) fn find_setup(doc: &Map<String, Value>, key: &str) -> Option<(usize, 
     None
 }
 
-/// The device's index.
+/// The index of the device record with this key.
 pub(super) fn find_record(doc: &Map<String, Value>, key: &str) -> Option<usize> {
     devices_of(doc)
         .iter()

@@ -79,7 +79,8 @@ pub trait SwapStore {
     fn controls(&self, guid: &str) -> Option<Controls>;
     /// `device_class::can(Can::Swap, ..)` (a device id, normalised).
     fn can_swap(&self, uid: &str) -> bool;
-    /// "the Keyboard", "the Logical Device", "OSC", "vJoy"...
+    /// How the refused device is named in the reason: "the Keyboard", "the Logical Device",
+    /// "OSC", "vJoy"...
     fn refused_word(&self, uid: &str) -> String;
     /// `store.module_file(name, guid)` as text, to tell two sticks with one file apart.
     fn module_path(&self, name: &str, guid: &str) -> String;
@@ -277,6 +278,7 @@ fn exchange_setup(a: &mut Map<String, Value>, b: &mut Map<String, Value>, shared
     b.insert("claim".to_owned(), Value::Object(claim_b));
 }
 
+/// Swaps the calibration of the shared axes between the two module files.
 fn exchange_calibration(a: &mut Map<String, Value>, b: &mut Map<String, Value>, shared: &Controls) {
     let mut cal_a = a
         .get("calibration")
@@ -303,6 +305,7 @@ fn exchange_calibration(a: &mut Map<String, Value>, b: &mut Map<String, Value>, 
     b.insert("calibration".to_owned(), Value::Object(cal_b));
 }
 
+/// Swaps the values of the named top-level keys between the two module files.
 fn exchange_keys(a: &mut Map<String, Value>, b: &mut Map<String, Value>, keys: &[&str]) {
     for key in keys {
         let va = a.shift_remove(*key);

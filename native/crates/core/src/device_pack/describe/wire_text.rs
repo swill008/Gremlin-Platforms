@@ -109,6 +109,7 @@ pub(crate) fn groups_lines(doc: &Doc) -> Vec<String> {
     lines
 }
 
+/// The Logical Device's controls and groups, one line each.
 pub(crate) fn logical_lines(doc: &Doc) -> Vec<String> {
     let Some(layout) = doc.get(LOGICAL_KEY).and_then(Value::as_object) else {
         return Vec::new();
@@ -136,6 +137,7 @@ pub(crate) fn logical_lines(doc: &Doc) -> Vec<String> {
     lines
 }
 
+/// OSC's addresses and server settings, one line each.
 pub(crate) fn osc_lines(doc: &Doc) -> Vec<String> {
     let inputs = doc.get("inputs").and_then(Value::as_array);
     let server = doc.get("server").and_then(Value::as_object);

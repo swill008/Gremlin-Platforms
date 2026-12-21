@@ -13,7 +13,7 @@
 //! What is not in Rust yet is behind two small traits the app implements (tests fake
 //! them), as `library_copy` does:
 //!
-//! - [`PackStore`]: the module store (the module store: device folders, damage
+//! - [`PackStore`]: the module store (device folders, damage
 //!   checks, the History-recording writes, known and live devices).
 //! - [`PackWorld`]: the Logical Device's and OSC's own files (`LogicalDevice`,
 //!   `osc_persist`), which an import can add inputs to. [`NoWorld`] has neither.

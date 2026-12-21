@@ -677,6 +677,7 @@ pub fn declared(
         .collect()
 }
 
+/// Whether a usage target is what the query asks for.
 fn matches(query: &Query, target: &Target) -> bool {
     match query.kind.as_str() {
         "mode" => return matches!(target, Target::Mode(name) if *name == query.mode),
@@ -760,6 +761,7 @@ type OrderKey = (
     Vec<String>,
 );
 
+/// The sort key of a usage: role, device name, mode, input, binding, path.
 fn order(usage: &Usage) -> OrderKey {
     (
         ROLES

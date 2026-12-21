@@ -128,8 +128,8 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 pub trait HistoryFiles: Send + Sync {
     /// The area file's bytes; `None` when it is not there.
     fn read_area(&self, area: &str) -> Option<Vec<u8>>;
-    /// Its change time (ns) and size; `None` when it is not there (the read cache's
-    /// stat, lines). The default knows none: the file is read whole each time.
+    /// Its change time (ns) and size; `None` when it is not there (what the read
+    /// cache uses to tell a changed file). The default knows none: the file is read whole each time.
     fn area_stat(&self, _area: &str) -> Option<(u128, u64)> {
         None
     }
