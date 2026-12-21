@@ -115,3 +115,4 @@
 - `action-editor-typed-calls.md` — plan 2026-12-21 (port clean-up, agent EDITORCALLS): the action editors' string-named backend calls (`EditorBackend::call`, `PyError`) replaced by typed Rust methods in 13 groups, smallest first; inventory of every name, target design, tests (golden transcripts kept through a test-side name table), what is deleted, risks, effort; status per group
 | `patches/` | Saved patch files kept for reference (`device-map-labels-timer.patch`: a Hardware Profile model change, not applied as a patch) |
 | `rust-port-j3-gate.flag` | The J3 gate switch of the Rust port (2026-12-13): while this file exists, `test/unit/test_temporary_code.py` fails on any temporary-code row still open |
+- `handover-2026-12-21-port-cleanup.md` — newest handover (2026-12-21 06:40): port clean-up state, branches done/running/queued, approvals 1-45, the end steps

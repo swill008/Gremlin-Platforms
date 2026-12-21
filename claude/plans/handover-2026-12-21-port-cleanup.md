@@ -1,0 +1,52 @@
+# Handover 2026-12-21 06:40 — port clean-up (read this first after compaction)
+
+## Where everything is
+- Integration branch: **act/stage2**, worktree **E:\RustBuild\wt\act-stage2**, HEAD **d110e4649** ("Merge branch 'gf-osc'")
+  plus ONE uncommitted edit: claude/program-map/03-modules.md line ~627 tag fixed to
+  `[test: `rs:core::module_pictures::tests::remove_image_retries_a_picture_that_is_held_open_for_a_moment`]` — COMMIT IT.
+- 2.0.7 is installed on the user's PC (06:17 Dec 21, from a5899750c + the 2 release-notes lines). NOT released (user q20 a):
+  release-notes/2.0.7.md line 2 says "Not released yet" — must go back to "Released <date>" before publishing (tools/release_body.py strips only that exact form).
+- Nothing pushed. No build/install since 06:17. User: build + full run + CI mirror + picture compare ONLY at the very end, after all code changes.
+- Compile checks after EVERY merge (user approved, q16 a): all three CI clippy lines + fmt (memory compile-check-after-merge.md):
+  `source /e/RustBuild/j3env.sh; export CARGO_TARGET_DIR=E:/RustBuild/split-rust1; cd native; cargo fmt --all; cargo clippy --workspace --all-targets --features gremlin_ui/qt_base --release -- -D warnings; cargo clippy -p gremlin_app -p gremlin_input_tester --features gremlin_app/qt,gremlin_input_tester/qt --all-targets --release -- -D warnings`
+  then run the NEW tests of the merged branches (targeted cargo test filters). Map guards: test/unit/test_spec_test_tags.py, test_program_map_covers_files.py, test_docs_index_covers_files.py (poetry python).
+- A test run (bzawxg94x) was finishing: GF-UITEXT/GAP-DEVCLASS/GF-OSC new tests (core 34 ok, app osc 52 ok so far; os_win osc_net and ui still running).
+
+## Branches DONE, waiting to merge into act/stage2 (merge, settle conflicts, compile check, run their new tests)
+- gf-editor (c86763b4a) — editor bugs 32.1/.4/.7/.13/.14, 33f/g; edits Rust test side_panel_state_qml_tests.rs (compile!).
+- gf-elite (2cb04006f) — Conflicts layout 32.8, 33b allow-writing typed folder (Rust host/plugin/manifest: compile!), catalog additions.
+- gf-diag (337c1292f) — 33j folder scrub in diagnostics zip.
+- gf-ssm (2a0c89072) — 32.6 UAC hold (adds windows feature Win32_System_RemoteDesktop), 33h controller match by instance.
+- gf-gapdocs (0efc558b3) — ~62 gaps closed, ~60 retired, hands-on checklist = to-do 225 (renumber if clash). Its 03:627 note = already fixed by the lead.
+
+## Agents STILL RUNNING (wait for their reports)
+- GF-LIBRARY (branch gf-library): 32.5 picture digest, gripe 38, 32.12 export name alias, 33d one pack version 2, dup helpers.
+- GF-RUNTIME (gf-runtime): 32.2 plugin mode, 32.9 flicker, 32.10 Xbox trace, twin name, stale watch, pack temp folders, 32.15 undo-delete-mode test, 33k spec, set_switched cfg(test).
+- GF-UNDO (gf-undo, act/stage2 merged in at de0bbed31): building ONE Undo Import owner (core/src/import_undo/), Module kind follows Restore Import rules (user q35-38 a), one slot per window (q39 a). Design: claude/plans/undo-import-one-owner.md.
+- AUDIT-TAGS-A (read-only, pages 01-07): matches "[test: none (… Rust tests cover it)]" tags to Rust tests. AUDIT-TAGS-B (pages 08-13) DONE: 116 covered (retag list in my message history; save it), 53 partly, 11 none — NONE/PARTLY must go to the user for disposition (user: "bring the gaps to me").
+
+## Approved, NOT yet started (start after the merges above)
+- FOLLOWUP (may compile): q34 a profile keeps "Left stick (2)" (update saved answer core device_pack/testdata/new2_profile.xml + S59b); q40 a OSC allow-list zone `fe80::1%eth0` matches address; q41 a Elite area names accepted (note); q42 a Plugins window "Files it can change" lists an allowed typed folder (app/src/plugin_host/mod.rs ~643); q43 a Width/Height `linkSize` added to core device_pack MAP_VIEW_KEYS; q44/45 a Save Diagnostics sentence (APPROVED text): "This saves one zip to send with a problem report. Tick what goes in it. Your user name is replaced by <user>, and your user, data and Library folders by <user folder>, <data folder> and <library folder>." + update test/parity_ui/test_diagnostics.py:102; MCP text tools/gremlin_mcp/server.py:1795; 33h second half: SSM Devices list shows two rows for two same-model sticks (row key + ~300 goldens in ui screen_saver_window/testdata/golden.json and test/golden_files/ssm_backend_expected.json — needs compiler).
+- GF-DEVMAP: page size owner exposed to QML (ui device_map/hardware.rs page_size → VkbRigEditor worldPageW/H), G12 two label producers (device_map/chips.rs vs labels.rs), G8 three photo writers, J1-G(f) three write_problem copies (os_win diagnostics.rs, ui device_map/hardware.rs, core library_build.rs), Leader menu rows in qml/help/device_mapping_editor.js.
+- GF-EDITORAREA (wave B for the editor files): remove profile_xml::py_float alias (editor importers), OSC id copies (action_editors/macro/types.rs, osc_guid_is_cores test, macro/editor.rs:542 → device_class), 13 stale #[allow(dead_code)] in action_editor_models/simple_support.rs, action_editors/macro include! → mod, editor-area comments (DOCSUI list: action_editor_host.rs:7,:54, action_editor_models.rs:6,:3915, macro_editor.rs:10,:695, macro.rs:859, rest_world.rs:5, "made by" lines in editor tests), RUSTDEAD's dead editor items (detached_id, rc_widget_size, is_detached, set_deadzone_raw, variant_address…), plus wave-B REVIEW of the editor typed-calls rework and the new input path.
+- GF-TRUTHY: remaining truthy copies core config.rs:1443, device_aliases.rs:142, history_modules.rs:208, osc.rs:427, screen_saver/disabler.rs:997, ui backends/update.rs:107, action_editors/base.rs:290, macro_tag.rs:289; ui window_plumbing/windows.rs:384 py_float duplicate; Undo-path retry in ui backends/modules.rs remove_pictures_soon vs new core remove_picture_file_soon (one owner).
+- q19 a (queued LAST): replace the editors' Python-style error type (PyError) with a plain one; update log lines and saved answers (no screen changes). Also Sensitivity window's string layer shares it.
+- 06 S100 etc. tag-audit NONE/PARTLY disposition → ask the user.
+
+## Then the END
+one build (bash /e/RustBuild/stage2-build.sh) → open every window → full run (test/run_tests.py --parts 6 test/parity_ui test/behaviour + unit) → CI mirror (bash /e/RustBuild/ci-mirror-stage.sh /e/RustBuild/wt/act-stage2) → pyright baseline refresh (`tools/pyright_baseline.py --update`) → picture compare (rule) → installer (stage2-inst.sh) → ask the user to install → living documents full check (map counts, Help, README, AGENTS.md, indexes, todo, handover) → push only with the user.
+
+## Records written today
+- Sweeps: claude/audits/2026-12-21-port-cleanup/ (SWEEP-*.md, INPUT-THREAD-TRACE.md). Reviews + audits: E:\RustBuild\audit-port-cleanup\review\ (REVIEW-*.md, AUDIT-GAPS-A/B/C.md, FIX-RULES.md, GAPFIX-RULES.md) — copy them into claude/audits/2026-12-21-port-cleanup/ before the end.
+- Plans: claude/plans/action-editor-typed-calls.md, undo-import-one-owner.md (gf-undo).
+- Memory: compile-check-after-merge.md (all 3 clippy lines), separate-question-sets.md (keep original question numbers).
+- TODO for the lead: timings.md rows for today's work (not logged yet), todo.md items for queued work if the session ends, handover file claude/plans/handover-2026-12-19-program-plugins.md new section.
+
+## User's standing decisions today (all "approved as recommended" unless noted)
+1-33 port clean-up set (see chat); 17 a/18 a joystick claim check + unplug releases (done, JOYGATE); 19 a plain error type (last); 20 a not released; 21 a OSC test waits real time (done); 22 a retire 3 spec lines (done); 23 a "not bound" (done); 24 a pack comparisons (done; new2 differs → q34 a); 25-29 a gaps (done/in progress); 30-33 a gap dispositions; 34-45 a (above).
+
+
+## Tag audits (q28)
+- AUDIT-TAGS-A (pages 01-07): 529 statements: 138 covered, 239 partly, 149 none, 3 retired-but-tagged (01 S182, 03 S94, 04 S65). Most NONE on 05 (S163-S181) and 07 (S39-S161) are QML/gesture behaviour — the tag 'Rust tests cover it' is false for them; needs 'none (UI only)' or new Qt Quick tests. 02 S30 contradicts 03 S46 (Module Setup Save while unplugged) — ask the user. Full table: claude/audits/2026-12-21-port-cleanup/review/AUDIT-TAGS-A.md.
+- AUDIT-TAGS-B (pages 08-13): 180: 116 covered, 53 partly, 11 none. Table + retag list: review/AUDIT-TAGS-B.md.
+- NEXT: one agent retags all COVERED rows (run test_spec_test_tags.py after); bring NONE/PARTLY lists to the user for disposition (write tests / mark UI-only).
