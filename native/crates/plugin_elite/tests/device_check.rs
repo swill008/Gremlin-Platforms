@@ -558,3 +558,97 @@ fn row_is_the_exact_hardware_key_so_vjoy_2_is_not_vjoy_1() {
         .collect();
     assert!(keys.contains(&"vJoy:1"), "{keys:?}");
 }
+
+// ---- S52: the dismissed report. Each fails on the old code: device_check had no `logSignature` or
+// `logSeen`, and there was no `dismiss_report` method (it answered `unknown_method`).
+
+fn put_log(bindings: &std::path::Path, text: &str, secs: u64) {
+    let path = bindings.join("BindingLoadingErrors.log");
+    fs::write(&path, text).unwrap();
+    let f = fs::File::options().write(true).open(&path).unwrap();
+    f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs))
+        .unwrap();
+}
+
+fn sig_of(p: &mut Plugin) -> (Value, Value) {
+    let reply = call(p, "device_check", json!({"devices": []}));
+    let r = result(&reply);
+    (r["logSignature"].clone(), r["logSeen"].clone())
+}
+
+const REPORT: &str = "Missing devices: GamePad\n";
+
+#[test]
+fn the_log_signature_is_stable_and_not_seen_until_dismissed() {
+    let (mut p, bindings) = setup(
+        "dc_sig_stable",
+        &[("YawLeftButton", "Keyboard", 0, "Key_A")],
+    );
+    put_log(&bindings, REPORT, 1_766_000_000);
+    let (a, seen) = sig_of(&mut p);
+    let (b, _) = sig_of(&mut p);
+    assert!(
+        a.as_str().is_some_and(|s| s.starts_with("1766000000-")),
+        "{a}"
+    );
+    assert_eq!(a, b, "the same log gives the same signature");
+    assert_eq!(seen, json!(false));
+}
+
+#[test]
+fn dismiss_report_marks_it_seen_and_survives_a_reload() {
+    let (mut p, bindings) = setup(
+        "dc_sig_dismiss",
+        &[("YawLeftButton", "Keyboard", 0, "Key_A")],
+    );
+    put_log(&bindings, REPORT, 1_766_000_000);
+    let (sig, _) = sig_of(&mut p);
+    let reply = call(&mut p, "dismiss_report", json!({"signature": sig}));
+    assert_eq!(result(&reply)["seenReport"], sig);
+    assert_eq!(sig_of(&mut p).1, json!(true));
+    // A second plugin on the same data folder (a restart) still sees it as seen.
+    let data = bindings.parent().unwrap().join("data");
+    let mut q = Plugin::new();
+    result(&call(
+        &mut q,
+        "start",
+        json!({"interface": 1, "dataFolder": data.to_string_lossy(), "testMode": true, "programVersion": "0.0.0"}),
+    ));
+    let reply = call(&mut q, "device_check", json!({"devices": []}));
+    assert_eq!(result(&reply)["logSeen"], json!(true));
+    // An empty signature is refused.
+    let reply = call(&mut p, "dismiss_report", json!({"signature": ""}));
+    assert_eq!(reply["error"]["code"], json!("bad_value"));
+}
+
+#[test]
+fn a_new_report_is_not_seen() {
+    let (mut p, bindings) = setup("dc_sig_new", &[("YawLeftButton", "Keyboard", 0, "Key_A")]);
+    put_log(&bindings, REPORT, 1_766_000_000);
+    let (sig, _) = sig_of(&mut p);
+    call(&mut p, "dismiss_report", json!({"signature": sig}));
+    // Same bytes, later time.
+    put_log(&bindings, REPORT, 1_766_000_100);
+    let (later, seen) = sig_of(&mut p);
+    assert_ne!(later, sig);
+    assert_eq!(seen, json!(false), "a newer time is a new report");
+    // Same time, other bytes.
+    call(&mut p, "dismiss_report", json!({"signature": later}));
+    put_log(&bindings, "Missing devices: Other\n", 1_766_000_100);
+    let (changed, seen) = sig_of(&mut p);
+    assert_ne!(changed, later);
+    assert_eq!(seen, json!(false), "other bytes are a new report");
+}
+
+#[test]
+fn no_log_has_no_signature_and_is_not_seen() {
+    let (mut p, _) = setup("dc_sig_none", &[("YawLeftButton", "Keyboard", 0, "Key_A")]);
+    call(
+        &mut p,
+        "save_settings",
+        json!({"seenReport": "1766000000-abc"}),
+    );
+    let (sig, seen) = sig_of(&mut p);
+    assert_eq!(sig, Value::Null);
+    assert_eq!(seen, json!(false));
+}

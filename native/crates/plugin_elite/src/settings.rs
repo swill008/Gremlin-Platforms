@@ -34,6 +34,8 @@ pub struct Settings {
     pub accepted: Vec<String>,
     /// Friendly names (S50) of imported keybinds, by their store id. Only Gremlin shows them.
     pub friendly_names: BTreeMap<String, String>,
+    /// The signature of the Elite load report the user dismissed (S52); "" = none.
+    pub seen_report: String,
 }
 
 impl Default for Settings {
@@ -47,6 +49,7 @@ impl Default for Settings {
             list_height: 0,
             accepted: Vec::new(),
             friendly_names: BTreeMap::new(),
+            seen_report: String::new(),
         }
     }
 }
@@ -105,6 +108,16 @@ fn accepted_of(v: Option<&Value>) -> Vec<String> {
     out
 }
 
+/// The longest report signature kept.
+const MAX_SIGNATURE_LEN: usize = 100;
+
+/// A report signature the settings may keep: letters, digits, '-' and '_'.
+fn signature_ok(s: &str) -> bool {
+    s.len() <= MAX_SIGNATURE_LEN
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
 /// The longest `lastTab` kept.
 const MAX_TAB_LEN: usize = 40;
 
@@ -151,6 +164,12 @@ impl Settings {
                 .map_or(0, |v| v.min(MAX_DP) as u32),
             accepted: accepted_of(root.get("acceptedConflicts")),
             friendly_names: names_of(root.get("friendlyNames")),
+            seen_report: root
+                .get("seenReport")
+                .and_then(Value::as_str)
+                .filter(|s| signature_ok(s))
+                .unwrap_or("")
+                .to_string(),
         }
     }
 
@@ -165,6 +184,7 @@ impl Settings {
             "listHeight": self.list_height,
             "acceptedConflicts": self.accepted,
             "friendlyNames": self.friendly_names,
+            "seenReport": self.seen_report,
         }))
         .map_err(|e| e.to_string())?;
         write_atomic(&data.join(FILE_NAME), &text)
@@ -482,7 +502,29 @@ fn apply_window_keys(stored: &mut Settings, args: &Value) -> Result<(), Settings
             })?;
         stored.accepted = accepted_of(Some(&Value::Array(list.clone())));
     }
+    if let Some(v) = args.get("seenReport") {
+        stored.seen_report = v
+            .as_str()
+            .filter(|s| signature_ok(s))
+            .ok_or_else(|| serr("bad_value", "seenReport must be a report signature."))?
+            .to_string();
+    }
     Ok(())
+}
+
+/// `dismiss_report {signature}`: remembers that the user has seen Elite's load report with that
+/// signature (S52). Replies `{seenReport}`. Errors: `bad_value` (empty or odd signature),
+/// `save_failed`.
+pub fn dismiss_report(ctx: &Ctx, args: &Value) -> Result<Value, SettingsError> {
+    let sig = args.get("signature").and_then(Value::as_str).unwrap_or("");
+    if sig.is_empty() {
+        return Err(serr(
+            "bad_value",
+            "dismiss_report needs the report's signature.",
+        ));
+    }
+    save_settings(ctx, &json!({"seenReport": sig}))?;
+    Ok(json!({"seenReport": sig}))
 }
 
 /// `save_settings {watch?, lastTab?, columns?, listHeight?}`: keeps only those two keys, touching no folder and
@@ -499,7 +541,7 @@ pub fn save_settings(ctx: &Ctx, args: &Value) -> Result<Value, SettingsError> {
     })?;
     Ok(json!({"watch": stored.watch, "lastTab": stored.last_tab,
         "columns": stored.columns, "listHeight": stored.list_height,
-        "acceptedConflicts": stored.accepted}))
+        "acceptedConflicts": stored.accepted, "seenReport": stored.seen_report}))
 }
 
 /// True when `path` is inside `root` (both resolved, so `..` and links don't fool it).

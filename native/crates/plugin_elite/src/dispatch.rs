@@ -193,6 +193,10 @@ impl Plugin {
             "restore_plan" => snapshots::restore_plan(self, args),
             "conflicts" => conflicts::run(self, args),
             "save_settings" => self.save_settings(args),
+            "dismiss_report" => {
+                let ctx = self.ctx()?;
+                Ok(settings::dismiss_report(&ctx, args)?)
+            }
             _ => Err(err(
                 "unknown_method",
                 format!("This plugin has no method {method}."),
