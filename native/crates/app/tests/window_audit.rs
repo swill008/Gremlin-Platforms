@@ -256,11 +256,60 @@ fn check_window_read(read: &Value) -> Vec<String> {
     out
 }
 
+/// TEMP (TMP-997): removed at to-do 216 landing. Rows of `window.read` that a user operates but
+/// that name no action yet (to-do 216): `(window title, kind, objectName, how many)`. The
+/// widened check (text boxes are `field` rows now, not only buttons and checks) passes while a
+/// window has no more such rows than listed here (an unnamed row is `""`; a spin box's text is
+/// its value, so rows are counted by name, never by text); one more fails, so a NEW gap is
+/// caught, and each closed gap lets its count drop (a count above the rows found is printed as
+/// "can be lowered").
+const ACTION_GAPS: &[(&str, &str, &str, usize)] = &[
+    ("Auto Mapping Tool", "field", "", 1),
+    ("Calibration", "field", "", 21),
+    ("Device Library", "field", "searchField", 1),
+    ("Drivers", "field", "", 3),
+    ("Export / Import Device", "field", "", 1),
+    ("Export / Import Device", "field", "packAuthor", 1),
+    ("Export / Import Device", "field", "packNote", 1),
+    ("Help", "field", "searchField", 1),
+    ("History", "field", "", 1),
+    ("History", "field", "searchField", 1),
+    ("Input Module Setup", "field", "", 24),
+    ("Manage Modes", "field", "", 1),
+    ("Options", "field", "", 3),
+    ("Options", "field", "searchField", 1),
+    ("Screen Saver Mode", "field", "ssmControllerHold", 1),
+    ("Screen Saver Mode", "field", "ssmControllerMovement", 1),
+    ("Screen Saver Mode", "field", "ssmDevicesWait", 1),
+    ("Screen Saver Mode", "field", "ssmOffWaitBox", 1),
+    ("Screen Saver Mode", "field", "ssmSaverWaitBox", 1),
+    ("Search", "field", "searchField", 1),
+    ("Untitled", "field", "", 4),
+    ("Untitled", "field", "searchField", 2),
+];
+
+/// How many rows of this window, kind and objectName `ACTION_GAPS` allows.
+fn allowed_gaps(window: &str, kind: &str, name: &str) -> usize {
+    ACTION_GAPS
+        .iter()
+        .find(|g| g.0 == window && g.1 == kind && g.2 == name)
+        .map_or(0, |g| g.3)
+}
+
+/// The kinds of `window.read` row that a user operates: buttons, checks and (to-do 216) fields.
+/// A combo box, a tab-less list row (a mouse area with no objectName), a `?` mark and a stock
+/// dialog button are not rows of their own in `window.read`; the source guard
+/// (`action_guard.rs`, `every_operable_control_kind_has_an_action_or_a_reason`) covers them.
+fn operable(kind: Option<&str>) -> bool {
+    matches!(kind, Some("button" | "check" | "field"))
+}
+
 /// The live half of the action guard (13 S127): what is wrong between one `window.read` answer
-/// (with details) and the same window's `action.list` answer. A row of kind button or check must
-/// give an `action` that is in the list, or `exempt: true` (its `noAction`); the listed ids are
-/// unique. Hidden rows are not checked (as in `check_window_read`).
-fn check_action_rows(read: &Value, list: &Value) -> Vec<String> {
+/// (with details) and the same window's `action.list` answer, for the window titled `window`. A
+/// row of kind button, check or field must give an `action` that is in the list, or `exempt:
+/// true` (its `noAction`), or be on the `ACTION_GAPS` list; the listed ids are unique. Hidden
+/// rows are not checked (as in `check_window_read`).
+fn check_action_rows(read: &Value, list: &Value, window: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut ids: Vec<&str> = Vec::new();
     for a in list["actions"].as_array().map_or(&[][..], Vec::as_slice) {
@@ -273,11 +322,12 @@ fn check_action_rows(read: &Value, list: &Value) -> Vec<String> {
             ids.push(id);
         }
     }
+    let mut gaps: std::collections::BTreeMap<(String, String), Vec<String>> = Default::default();
     let rows = read["items"].as_array().map_or(&[][..], Vec::as_slice);
     for row in rows {
         let hidden = row.get("visible").and_then(Value::as_bool) == Some(false)
             || row.get("opacity").and_then(Value::as_f64) == Some(0.0);
-        if hidden || !matches!(row["kind"].as_str(), Some("button" | "check")) {
+        if hidden || !operable(row["kind"].as_str()) {
             continue;
         }
         let action = row["action"].as_str().unwrap_or("");
@@ -290,10 +340,27 @@ fn check_action_rows(read: &Value, list: &Value) -> Vec<String> {
                 ));
             }
         } else if !exempt {
+            let kind = row["kind"].as_str().unwrap_or("").to_owned();
+            let name = row["name"].as_str().unwrap_or("").to_owned();
+            gaps.entry((kind, name)).or_default().push(row_label(row));
+        }
+    }
+    for ((kind, name), labels) in gaps {
+        let allowed = allowed_gaps(window, &kind, &name);
+        if labels.len() > allowed {
             out.push(format!(
-                "{}: no `action` and not `exempt` (set actionId, or noAction with a reason)",
-                row_label(row)
+                "{} {kind} row(s) named '{name}' have no `action` and are not `exempt` (set \
+                 actionId, or noAction with a reason); {allowed} allowed by ACTION_GAPS \
+                 [gap: (\"{window}\", \"{kind}\", \"{name}\", {})]: {}",
+                labels.len(),
+                labels.len(),
+                labels.join("; ")
             ));
+        } else if labels.len() < allowed {
+            eprintln!(
+                "ACTION_GAPS can be lowered: ({window}, {kind}, {name}) allows {allowed}, {} found",
+                labels.len()
+            );
         }
     }
     out
@@ -537,7 +604,7 @@ impl Audit {
                 }
                 match self.call("action.list", &json!({"window": title})) {
                     Ok(list) => {
-                        for text in check_action_rows(&read, &list) {
+                        for text in check_action_rows(&read, &list, title) {
                             self.problem(ctx, format!("window '{title}': {text}"));
                         }
                     }
@@ -1196,18 +1263,36 @@ fn a_window_read_is_checked_against_its_action_list() {
         {"kind": "button", "name": "h", "text": "Hid", "visible": false},
         {"kind": "text", "name": "t", "text": "Label"},
     ]});
-    assert!(check_action_rows(&read, &list).is_empty());
+    assert!(check_action_rows(&read, &list, "W").is_empty());
 
     let bad = json!({"items": [
         {"kind": "button", "name": "x", "text": "Gone", "action": "library.gone"},
         {"kind": "check", "name": "y", "text": "Bare"},
     ]});
     let dup = json!({"actions": [{"id": "a.b"}, {"id": "a.b"}]});
-    let problems = check_action_rows(&bad, &list);
+    let problems = check_action_rows(&bad, &list, "W");
     assert_eq!(problems.len(), 2, "{problems:?}");
     assert!(problems[0].contains("library.gone"));
     assert!(problems[1].contains("no `action`"));
-    assert_eq!(check_action_rows(&json!({"items": []}), &dup).len(), 1);
+    assert_eq!(check_action_rows(&json!({"items": []}), &dup, "W").len(), 1);
+}
+
+/// To-do 216: a text box is a `field` row and needs an action (or `exempt`) like a button; a
+/// read-only field is a `text` row and is not checked; the gap message names the row so it can
+/// be put on `ACTION_GAPS`. Fails on the old code (fields were not checked).
+#[test]
+fn a_field_row_needs_an_action_too() {
+    let list = json!({"actions": [{"id": "w.name"}]});
+    let ok = json!({"items": [
+        {"kind": "field", "name": "n", "text": "x", "action": "w.name"},
+        {"kind": "field", "name": "m", "text": "", "exempt": true},
+        {"kind": "text", "name": "ro", "text": "read only"},
+    ]});
+    assert!(check_action_rows(&ok, &list, "W").is_empty());
+    let bad = json!({"items": [{"kind": "field", "name": "", "text": "5", "placeholder": "Search"}]});
+    let problems = check_action_rows(&bad, &list, "W");
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(problems[0].contains("\"W\", \"field\", \"\", 1"), "{problems:?}");
 }
 
 #[test]
