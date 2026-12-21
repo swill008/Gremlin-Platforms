@@ -26,7 +26,15 @@ impl Network {
             Some((host, prefix)) => (host, Some(prefix)),
             None => (text, None),
         };
+        // An IPv6 address may carry a zone ("fe80::1%eth0"); it is ignored when matching.
+        let host = match (prefix, host.split_once('%')) {
+            (None, Some((address, zone))) if !zone.is_empty() && !zone.contains('%') => address,
+            _ => host,
+        };
         let addr: IpAddr = host.parse().ok()?;
+        if text.contains('%') && addr.is_ipv4() {
+            return None;
+        }
         let width = if addr.is_ipv4() { 32 } else { 128 };
         let prefix = match prefix {
             None => width,

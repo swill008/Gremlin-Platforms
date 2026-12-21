@@ -312,6 +312,16 @@ fn allow_list_rules_match_python() {
     assert!(list(&[]).allows_host("anything"));
 }
 
+/// Spec 09 S160 (question 40a): a zone on an entry is ignored, so it still matches.
+#[test]
+fn allow_list_entry_with_an_ipv6_zone_matches_the_sender() {
+    let a = list(&["fe80::1%eth0"]);
+    assert!(a.allows(ip("fe80::1")));
+    assert!(!a.allows(ip("fe80::2")));
+    assert!(!list(&["fe80::1%"]).allows(ip("fe80::1")), "empty zone is bad");
+    assert!(!list(&["10.0.0.1%eth0"]).allows(ip("10.0.0.1")), "IPv4 has no zone");
+}
+
 #[test]
 fn sender_entries_are_normalised() {
     assert_eq!(
