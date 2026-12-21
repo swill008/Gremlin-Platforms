@@ -683,7 +683,7 @@ ApplicationWindow {
                 var m = _openMap
                 m[area + "|" + groups[gi].name] = true
                 _openMap = m
-                rebuild()
+                _doRebuild()
                 pick(JSON.stringify(groups[gi].commands[ci]), groups[gi].name)
                 for (var ri = 0; ri < _rows.count; ri++)
                     if (_rows.get(ri).cmdId === g.id) { _list.positionViewAtIndex(ri, ListView.Center); break }
@@ -837,6 +837,20 @@ ApplicationWindow {
 
     function _tabNames() {
         return _tabModel.map(function (t) { return t.name })
+    }
+
+    // Show in Hardware: scroll to the Hardware line of the device named `row` and mark it.
+    function _showDeviceInHardware(row) {
+        var devs = _hardware.devices || []
+        var at = -1
+        for (var i = 0; i < devs.length && at < 0; i++)
+            if (devs[i].name === row) at = i
+        for (var j = 0; j < devs.length && at < 0; j++)
+            if (String(devs[j].name).indexOf(row) >= 0 || row.indexOf(devs[j].name) >= 0) at = j
+        _hardwareBox.highlightRow = at
+        if (at < 0) return
+        var y = _hardwareBox.mapToItem(_scroll.contentItem, 0, 0).y + _hardwareBox.rowY(at)
+        _scroll.contentItem.contentY = Math.max(0, y - Style.dp(80))
     }
 
     function _rowArg(about, choices) {
@@ -1021,6 +1035,9 @@ ApplicationWindow {
             { id: P + "findUses.close", text: qsTr("Close"), run: function () { _findUses.close() } },
             { id: P + "missing.details", text: qsTr("Details…"), run: function () { _missingBox.showDetails() } },
             { id: P + "missing.close", text: qsTr("Close"), run: function () { _missingBox.hideDetails() } },
+            { id: P + "missing.showInHardware", text: qsTr("Show in Hardware"),
+              args: _rowArg(qsTr("The not-found device's Elite name."), function () { return _missingBox.notFoundRows() }),
+              run: function (a) { _missingBox.showInHardware(a.row) } },
             { id: P + "hardware.reset", text: qsTr("Reset to Default"),
               enabled: function () { return _hardwareBox.offDefault },
               reason: function () { return qsTr("The hardware is already at its default.") },
@@ -1116,7 +1133,12 @@ ApplicationWindow {
 
     property string _rebuiltArea: ""   // the area the list was last built for
 
-    function rebuild() {
+    // Never rebuild inside a list delegate's own handler: clearing the model deletes the clicked
+    // heading or row while its onClicked still runs (Qt aborts). Every caller goes through this
+    // one deferred, coalesced call.
+    function rebuild() { Qt.callLater(_doRebuild) }
+
+    function _doRebuild() {
         // A fold, Find or reload in the same area keeps the list where it was (M17); another
         // area starts at the top.
         var keepY = _rebuiltArea === area ? _list.contentY : -1
@@ -1635,6 +1657,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     missing: _root._missing.missing || []
                     log: _root._missing.log || []
+                    onShowInHardware: function (row) { _root._showDeviceInHardware(row) }
                 }
                 Label {
                     visible: _root._note.length > 0
@@ -1883,8 +1906,8 @@ ApplicationWindow {
                                 height: Style.dp(44)
                                 color: Style.bgCard
                                 activeFocusOnTab: true
-                                Keys.onSpacePressed: _root.toggleGroup(section)
-                                Keys.onReturnPressed: _root.toggleGroup(section)
+                                Keys.onSpacePressed: Qt.callLater(_root.toggleGroup, section)
+                                Keys.onReturnPressed: Qt.callLater(_root.toggleGroup, section)
                                 Rectangle {
                                     anchors.bottom: parent.bottom
                                     width: parent.width
@@ -1941,7 +1964,7 @@ ApplicationWindow {
                                             _groupMenu.heading = true
                                             _groupMenu.openAt(_head, mouse.x, mouse.y)
                                         } else {
-                                            _root.act("group.toggle", { row: _head.section })
+                                            Qt.callLater(function (g) { _root.act("group.toggle", { row: g }) }, _head.section)
                                         }
                                     }
                                 }
@@ -2011,6 +2034,7 @@ ApplicationWindow {
                                     }
                                     RowLayout {
                                         Layout.preferredWidth: _root._colTail
+                                        Layout.fillWidth: false  // else this tail takes the spare width and squeezes the name
                                         spacing: Style.dp(6)
                                         StatePill {
                                             visible: _rowItem.mapped
