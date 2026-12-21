@@ -131,6 +131,7 @@ ColumnLayout {
         SearchBox {
             id: _findText
             objectName: _bar.namePrefix + "Find"
+            fieldName: _bar.namePrefix + "FindField"
             Layout.fillWidth: true
             Layout.minimumWidth: Style.dp(160) + tickRoom
             Layout.alignment: Qt.AlignTop

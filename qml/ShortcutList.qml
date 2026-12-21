@@ -160,6 +160,7 @@ Item {
         SearchBox {
             id: _search
             objectName: "shortcutsSearch"
+            fieldName: "shortcutsSearchField"
             Layout.fillWidth: true
             tagWindow: "mappingEditor"
             placeholder: "Search commands or keys"

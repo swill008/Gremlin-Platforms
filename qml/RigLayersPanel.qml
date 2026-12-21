@@ -404,6 +404,7 @@ Rectangle {
         SearchBox {
             id: _search
             objectName: "layersSearch"
+            fieldName: "layersSearchField"
             Layout.fillWidth: true
             placeholder: "Search layers…"
             findShortcut: false

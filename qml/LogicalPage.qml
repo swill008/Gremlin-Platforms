@@ -644,6 +644,7 @@ Item {
             SearchBox {
                 id: _search
                 objectName: "hardwareSearch"
+                fieldName: "hardwareSearchField"
                 Layout.fillWidth: true
                 tagWindow: "assignHardware"
                 placeholder: "Search"

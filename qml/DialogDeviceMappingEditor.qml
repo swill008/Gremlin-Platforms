@@ -4766,6 +4766,7 @@ ApplicationWindow {
                                     // Never wider than the panel's inside (its margins are 8 and 10).
                                     Layout.maximumWidth: Math.max(0, _poolFloat.width - Style.dp(18))
                                     objectName: "poolFilter"
+                                    fieldName: "poolFilterField"
                                     placeholder: "Filter friendly or hardware"
                                     findShortcut: false
                                     Component.onCompleted: text = poolFilter
