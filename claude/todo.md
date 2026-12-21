@@ -9,9 +9,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 14 |
 | PARTLY | 3 |
 | HANDS-ON | 6 |
-| PLANNED | 19 |
+| PLANNED | 20 |
 | PARKED | 11 |
-| Total | 53 |
+| Total | 54 |
 
 ## Open concerns
 
@@ -179,6 +179,8 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Kept: the user's choice, 2026-12-20 ("we wont be making the changes now, so just drop it for now").
 223. PLANNED (checked 2026-12-20) **SET-RANGE-SLIDER** window.set can't set a two-handle range slider (NumericalRangeSlider; native/crates/ui/src/window_plumbing set_kind knows only QQuickSlider); its two number boxes work through window.type. Also window.set on a decimal box takes whole steps (25 = 0.25); consider taking the decimal value. Found by V216-REST.
     Kept: found by V216-REST while naming value boxes (to-do 216, user's choice "make every value box reachable, as recommended", 2026-12-20).
+224. PLANNED (checked 2026-12-20) **SPLIT-ELITE-WINDOW** plugins/elite-dangerous/ui/Main.qml is about 3,000 lines, and tonight every Elite window change queued behind it because only one agent may edit a file at a time. Split it into pieces with one owner each (keybinds bar, Hardware section, folder rows, command list, tab area, banners), with no visible change, so window changes can run in parallel. Rough guess 30-45 min with one agent plus a full window run.
+    Kept: the user's choice, 2026-12-20 ("yes, add splitting the Elite window to the to-do"), for after the release.
 
 ## Parked (the user's choice)
 
