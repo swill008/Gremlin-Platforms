@@ -53,8 +53,7 @@ pub const TAGS: [&str; 10] = [
 
 /// Registers every family's calls with the backend.
 pub fn register_all(backend: &RustEditorBackend, worlds: FamilyWorlds) -> Registered {
-    let condition = Arc::new(ConditionCalls::new(worlds.condition));
-    backend.register_tag("condition", condition.clone());
+    let condition = super::condition::register(backend, worlds.condition);
     let macro_tag = Arc::new(MacroTag::new(worlds.macro_world));
     backend.register_tag("macro", macro_tag.clone());
     map_to_keyboard::register(backend, worlds.layout);
