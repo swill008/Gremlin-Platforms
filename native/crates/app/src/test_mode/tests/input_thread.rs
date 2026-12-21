@@ -292,3 +292,126 @@ fn a_macro_plays_with_the_window_frozen() {
     assert!(played, "the macro pressed vJoy button 3: {}", w.buttons());
     w.deliver(1, false);
 }
+
+/// The button indexes the input module feed hears, and whether each came on the input thread.
+fn hear_module_feed(engine: &Engine) -> Arc<Mutex<Vec<(u32, bool)>>> {
+    let heard: Arc<Mutex<Vec<(u32, bool)>>> = Arc::default();
+    let (sink, input) = (Arc::clone(&heard), engine.input.clone());
+    engine.follow_module_events(Arc::new(move |event: &Event| {
+        if let InputId::Index(index) = &event.identifier {
+            lock(&sink).push((*index, input.is_input_thread()));
+        }
+    }));
+    heard
+}
+
+/// 06 S100: the joystick claim check runs on the input thread. The input module feed hears
+/// only what the check passed, right after it, so while the input thread is held a claimed
+/// press (button 1) and an unclaimed one (button 250, outside the Test Stick's claims) reach
+/// the pump but neither is checked; let go, button 1 alone is heard, on the input thread.
+/// Fails on the old code: the check and the feed ran on the pump thread, so button 1 was
+/// heard while the input thread was still held, off the input thread.
+#[test]
+fn the_joystick_claim_check_runs_on_the_input_thread() {
+    let w = Frozen::new("joy-gate", AVJOY);
+    let heard = hear_module_feed(&w.engine);
+    let gate = w.hold();
+    w.send(INPUT_BUTTON, 1, 1);
+    w.send(INPUT_BUTTON, 250, 1);
+    assert!(
+        lock(&heard).is_empty(),
+        "held: the pump has handed both on, the claim check has not run"
+    );
+    w.let_go(&gate);
+    assert_eq!(
+        *lock(&heard),
+        [(1_u32, true)],
+        "checked on the input thread"
+    );
+    w.send(INPUT_BUTTON, 1, 0);
+    assert!(w.engine.input.wait_idle(WAIT));
+}
+
+/// 06 S100: `input.simulate` takes its turn behind what the driver queued first. With the
+/// driver queue held (the pump can't take from it), the driver's press of button 1 is queued,
+/// then button 2 is simulated from another thread; once the queue is let go the module feed
+/// hears button 1, then button 2, both on the input thread. Fails on the old code: the
+/// simulated press ran its claim check and the feed on the control API's thread at once,
+/// ahead of the driver's press still in the queue (heard 2, then 1).
+#[test]
+fn input_simulate_goes_through_the_driver_queue_in_arrival_order() {
+    let w = Frozen::new("simulate-order", AVJOY);
+    let heard = hear_module_feed(&w.engine);
+    let fakes = w.engine.fakes.as_ref().expect("test mode");
+    let base = w.engine.pump_requested.load(Ordering::SeqCst);
+    let held = lock(&w.engine.receiver);
+    fakes.source.deliver(stick_guid(), INPUT_BUTTON, 1, 1);
+    let engine = Arc::clone(&w.engine);
+    let simulated = std::thread::spawn(move || {
+        let mut args = Map::new();
+        args.insert("device".into(), json!(guid_text(&stick_guid())));
+        args.insert("kind".into(), json!("button"));
+        args.insert("id".into(), json!(2));
+        args.insert("value".into(), json!(true));
+        engine.live_simulate(&args)
+    });
+    // Until the simulated press is queued (or, on the old code, already heard).
+    let mut waited = Duration::ZERO;
+    while w.engine.pump_requested.load(Ordering::SeqCst) == base
+        && lock(&heard).is_empty()
+        && waited < WAIT
+    {
+        std::thread::sleep(Duration::from_millis(5));
+        waited += Duration::from_millis(5);
+    }
+    drop(held);
+    let answer = simulated
+        .join()
+        .expect("the simulate thread")
+        .expect("input.simulate answers");
+    assert_eq!(answer["handled"], json!(true));
+    assert!(w.engine.input.wait_idle(WAIT));
+    assert_eq!(
+        *lock(&heard),
+        [(1_u32, true), (2, true)],
+        "the driver's press first, then the simulated one"
+    );
+    w.deliver(1, false);
+    w.deliver(2, false);
+}
+
+/// The vJoy profile with its stick button 2 binding (vJoy button 6, inverted: a release
+/// presses it) moved to stick button 250, which the Test Stick's module does not claim.
+fn avjoy_with_unclaimed_button() -> String {
+    let (at, _) = AVJOY
+        .match_indices("<input-type>button</input-type>")
+        .nth(1)
+        .expect("the second button input");
+    let (head, tail) = AVJOY.split_at(at);
+    let tail = tail.replacen("<input-id>2</input-id>", "<input-id>250</input-id>", 1);
+    format!("{head}{tail}")
+}
+
+/// 06 S100 (question 18 a, 2026-12-21): an unplugged stick's releases pass its input module's
+/// claim check like any stick input. Held when the stick goes: button 1 (claimed, vJoy button
+/// 5) and button 250 (not claimed: its press never reached the profile). The unplug lets go of
+/// button 1 (vJoy 5 released) and drops button 250's release, so its binding's release action
+/// (vJoy 6, inverted) never runs. Fails on the old code: the releases skipped the check, so
+/// button 250's release ran its binding and pressed vJoy button 6.
+#[test]
+fn an_unplugged_sticks_releases_pass_the_claim_check() {
+    let profile = avjoy_with_unclaimed_button();
+    let w = Frozen::new("unplug-gate", &profile);
+    w.deliver(1, true);
+    w.deliver(250, true);
+    assert_eq!(w.buttons(), json!([5]), "button 250's press was dropped");
+    let before = w.changes().len();
+    w.engine.let_go(&guid_text(&stick_guid()));
+    assert!(w.engine.input.wait_idle(WAIT));
+    assert_eq!(
+        w.changes()[before..].to_vec(),
+        [json!({"kind": "button", "id": 5, "value": false})],
+        "only the claimed button's release reached the profile"
+    );
+    assert_eq!(w.buttons(), json!([]));
+}

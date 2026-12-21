@@ -490,7 +490,7 @@ pub(crate) fn install_viewer(
     .with_history(runtime.history().map(|h| Arc::clone(&h.history)));
     let backend = viewer_owners::install_program(Arc::new(owners));
     // `InputModuleRuntime().event` to the live device states (`viewer_live_forward`): the Device
-    // Bindings page's rows tint from them (05 S131). From the pump thread, so queued.
+    // Bindings page's rows tint from them (05 S131). From the input thread, so queued.
     engine.follow_module_events(Arc::new(|event: &gremlin_core::event::Event| {
         let feed = viewer_live_args(event);
         gremlin_ui::input_viewer_model::live_event(
