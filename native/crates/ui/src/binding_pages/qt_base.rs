@@ -39,8 +39,8 @@
 //! slots ([`BaseCall`]). In its `Initialize` a page model:
 //! 1. builds its page over a new [`EventQueue`] and `ControlLayout::new(page)`;
 //! 2. makes `Rc::new(Driver::new(engine, queue))`, keeps one clone for its own slots and
-//!   hands one to the base: `self.upcast_pin().install(driver.clone())`
-//!   (`Rc<dyn LayoutDriver>`);
+//!    hands one to the base: `self.upcast_pin().install(driver.clone())`
+//!    (`Rc<dyn LayoutDriver>`);
 //! 3. runs its first rebuild through the base: `base.call(BaseCall::Rebuild)`.
 //!
 //! Its own slots run as one step each: `driver.step("<qtSlotName>", Call::Slot, sink, |e|

@@ -369,9 +369,9 @@ fn write(
 
 /// The page's item, or the error the old program gave for a missing one.
 fn item_of(env: &WriteEnv<'_>, key: &str) -> Result<PageItem, EditorError> {
-    env.page.item_info(key).ok_or_else(|| {
-        EditorError::NoSuchPart("the page has no input for that key".into())
-    })
+    env.page
+        .item_info(key)
+        .ok_or_else(|| EditorError::NoSuchPart("the page has no input for that key".into()))
 }
 
 /// `save_write(keys, state)`: writes the axis and each ticked "Also use for" axis, one Undo

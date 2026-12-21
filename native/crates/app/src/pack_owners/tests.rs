@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::fingerprint::sha1_hex;
 use gremlin_ui::backends::device_pack::{Changed, RustPackBackend};
-use gremlin_ui::device_pack_window::{Assembled, PackBackend, PackError};
+use gremlin_ui::device_pack_window::{Assembled, PackBackend};
 use serde_json::{json, Map, Value};
 
 use super::*;

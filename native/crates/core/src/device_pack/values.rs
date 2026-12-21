@@ -55,28 +55,6 @@ pub(super) fn py_int_strict(v: &Value) -> Result<i64, String> {
     })
 }
 
-#[cfg(test)]
-mod strict_tests {
-    use super::py_int_strict;
-    use serde_json::json;
-
-    /// A null (or other non-number, non-text) value says "a value", not "the number null".
-    /// Fails on the old code: null read "the number null in the file isn't a whole number".
-    #[test]
-    fn a_value_that_is_not_a_number_is_not_quoted_as_one() {
-        for v in [json!(null), json!([1]), json!({})] {
-            assert_eq!(
-                py_int_strict(&v).unwrap_err(),
-                "a value in the file isn't a whole number"
-            );
-        }
-        assert_eq!(
-            py_int_strict(&json!("x1")).unwrap_err(),
-            "the number 'x1' in the file isn't a whole number"
-        );
-    }
-}
-
 /// `" ".join(text.split())`.
 pub(super) fn collapse(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -119,4 +97,26 @@ pub fn module_text(doc: &Doc) -> String {
     let mut out = crate::device_zip::dumps_indent2(&Value::Object(doc.clone()));
     out.push('\n');
     out
+}
+
+#[cfg(test)]
+mod strict_tests {
+    use super::py_int_strict;
+    use serde_json::json;
+
+    /// A null (or other non-number, non-text) value says "a value", not "the number null".
+    /// Fails on the old code: null read "the number null in the file isn't a whole number".
+    #[test]
+    fn a_value_that_is_not_a_number_is_not_quoted_as_one() {
+        for v in [json!(null), json!([1]), json!({})] {
+            assert_eq!(
+                py_int_strict(&v).unwrap_err(),
+                "a value in the file isn't a whole number"
+            );
+        }
+        assert_eq!(
+            py_int_strict(&json!("x1")).unwrap_err(),
+            "the number 'x1' in the file isn't a whole number"
+        );
+    }
 }
