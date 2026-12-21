@@ -599,7 +599,7 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 - **S79** Error and notification dialogs should be readable in both themes. [test-plan: W-12]
 
 ### Look: UI scale and Windows scaling
-- **S80** With Windows scaling on (default), the program follows Windows' display scale and the UI scale slider is disabled at 100 %. [help: Options] [test-plan: OPT-U06] [test: rs:app::shell::program::tests::dp_follows_the_saved_scale_only_with_windows_scaling_off, rs:ui::option_models::tests::scale_slider_follows_windows_scaling]
+- **S80** With Windows scaling on (default), the program follows Windows' display scale and the UI scale slider is disabled at 100 %. [help: Options] [test-plan: OPT-U06] [test: rs:app::shell::program::paths::tests::dp_follows_the_saved_scale_only_with_windows_scaling_off, rs:ui::option_models::tests::scale_slider_follows_windows_scaling]
 - **S81** With "Ignore Windows display scaling" on, the slider (70-200 %, steps of 5) sizes the whole UI when the slider is released, without a restart. [test-plan: OPT-U06] [test: rs:ui::option_models::tests::scale_is_clamped_both_ways, rs:ui::backends::option::tests::set_ui_scale_saves_only_a_change_and_always_tells_the_hub]
 - **S82** Changing "Ignore Windows display scaling" should ask Restart / Later / Cancel; Cancel undoes the change; Restart restarts and the new start reads the new value. [test-plan: OPT-U02, W-11]
 - **S83** No window or its smallest size should be larger than the screen at any scale. [tracker: UI1, UI3, C20] [test-plan: UI3-TOOL-WINDOWS-FIT] [test: none (UI only)]

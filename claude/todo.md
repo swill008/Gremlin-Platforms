@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 17 |
+| OPEN | 16 |
 | PARTLY | 3 |
 | HANDS-ON | 7 |
 | PLANNED | 19 |
 | PARKED | 10 |
-| Total | 56 |
+| Total | 55 |
 
 ## Open concerns
 
