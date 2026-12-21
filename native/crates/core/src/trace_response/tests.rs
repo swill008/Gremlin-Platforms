@@ -355,7 +355,7 @@ fn a_marked_step_ends_in_another_call_and_is_written_when_slow() {
 }
 
 #[test]
-fn the_ticks_are_the_four_parts_and_read_back_by_name() {
+fn the_ticks_are_the_seven_parts_and_read_back_by_name() {
     let (t, _clock) = tracer();
     assert!(t.set_category("response-times/device-maps", true));
     assert!(t.set_category("response-times/devices", true));
@@ -372,9 +372,96 @@ fn the_ticks_are_the_four_parts_and_read_back_by_name() {
             "Device maps",
             "Windows and pages",
             "Profiles and files",
-            "Devices"
+            "Devices",
+            "Device answers per build",
+            "Lists and cards",
+            "Live Log (read and draw)",
         ]
     );
+}
+
+/// 01 S205, D-TRACE-RESPONSE-ROWS: three new sub-rows, all off by default, "0 of 7".
+#[test]
+fn the_three_new_rows_exist_and_start_unticked() {
+    let (t, _clock) = tracer();
+    assert_eq!(Part::ALL.len(), 7);
+    let rows: Vec<_> = t
+        .categories()
+        .into_iter()
+        .filter(|c| c.name.starts_with("response-times"))
+        .collect();
+    assert_eq!(rows.len(), 1 + 7, "the parent and its seven parts");
+    for key in ["device-answers", "lists-cards", "live-log"] {
+        let name = format!("response-times/{key}");
+        let row = rows.iter().find(|c| c.name == name).expect(&name);
+        assert!(!row.ticked, "{name} starts unticked");
+    }
+    assert!(t.response_ticked().is_empty());
+    assert!(t.set_category("response-times/live-log", true));
+    assert_eq!(t.response_ticked(), [Part::LiveLog]);
+}
+
+/// Each step the user listed belongs to its new area.
+#[test]
+fn the_listed_steps_are_in_their_new_areas() {
+    let areas: [(Part, &[&str]); 3] = [
+        (
+            Part::DeviceAnswers,
+            &[
+                "dev.facts_snapshot",
+                "dev.joystick_list",
+                "dev.vjoy_layout",
+                "dev.input_refs",
+                "dev.output_modules",
+            ],
+        ),
+        (
+            Part::ListsCards,
+            &[
+                "list.home_cards",
+                "list.vjoy_picker",
+                "list.hidhide_rows",
+                "list.xbox_page",
+                "list.bindings_rows",
+                "map.usages_batch",
+                "dev.process_list",
+            ],
+        ),
+        (
+            Part::LiveLog,
+            &[
+                "list.live_log_load",
+                "list.live_log_draw",
+                "list.live_log_refresh",
+            ],
+        ),
+    ];
+    for (part, ids) in areas {
+        for id in ids {
+            assert_eq!(step_of(id).expect(id).part, part, "{id}");
+        }
+        assert_eq!(
+            STEPS.iter().filter(|s| s.part == part).count(),
+            ids.len(),
+            "{part:?} holds only the listed steps"
+        );
+    }
+}
+
+/// A step of an unticked new area writes nothing; ticked, it writes its line.
+#[test]
+fn a_new_area_writes_only_when_it_is_ticked() {
+    let (t, clock) = tracer();
+    t.set_enabled(true);
+    t.set_response(Part::Devices, true);
+    t.timed("list.home_cards", || wait(&clock, 150));
+    t.timed("dev.facts_snapshot", || wait(&clock, 150));
+    t.timed("list.live_log_load", || wait(&clock, 150));
+    assert!(lines(&t).is_empty(), "{:?}", lines(&t));
+    t.set_response(Part::ListsCards, true);
+    t.timed("list.home_cards", || wait(&clock, 150));
+    t.timed("list.live_log_load", || wait(&clock, 150));
+    assert_eq!(lines(&t), ["Build the Home cards: 150 ms"]);
 }
 
 fn crates() -> PathBuf {

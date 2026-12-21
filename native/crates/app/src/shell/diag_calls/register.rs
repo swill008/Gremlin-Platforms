@@ -104,7 +104,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         .arg(
             "rows",
             Arg::new(ArgType::Object)
-                .help("{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names)."),
+                .help("{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps)."),
         )
         .arg(
             "max_mb",
