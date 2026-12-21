@@ -203,7 +203,7 @@ fn canonical_values(element: &mut Element) {
 /// XML: Map to Xbox rebuilt; the id lists of a container in `get_actions()` order (Chain's
 /// numbered from 0 in number order, Hat Buttons' by direction); the `action-label` then
 /// `activation-mode` property written last, once each; and float, int and bool values in
-/// The old program's text.
+/// the old program's text form.
 pub fn normal_action(
     action: &Element,
     rules: Option<&ActionRules>,

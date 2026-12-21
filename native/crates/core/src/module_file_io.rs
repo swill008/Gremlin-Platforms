@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! A device's module file (`<Device Folder>/module.json`): read it to change it, and write
-//! it safely (it replaces the old module file code). Where the file is belongs to the module store.
+//! it safely. Where the file is belongs to the module store.
 //!
 //! A file that can't be read is never treated as empty: a save that would replace it with
 //! a nearly empty file is refused ([`ModuleFileDamaged`]) and the user is told. Writes go
 //! to a temporary file that then replaces the real one, so a crash or a full disk can't
 //! leave half a file.
 //!
-//! The reasons shown to the user carry the old program's own words, byte for byte: the JSON error
-//! (`json.JSONDecodeError`: `pyjson::json_error_text`, a port of the C scanner of the old program's runtime), the
-//! UTF-8 error (`UnicodeDecodeError`: `pyjson::utf8_error_text`) and the OS error
-//! (`OSError`: `os_errors::os_error_text`). The JSON is read and written by `pyjson`, so the
-//! values are the ones the old program reads (NaN, Infinity, lone surrogates, deep nesting).
+//! The reasons shown to the user carry the old program's own words, byte for byte: the JSON
+//! error (`json.JSONDecodeError`: `pyjson::json_error_text`, a port of the C scanner of the old
+//! program's runtime), the UTF-8 error (`UnicodeDecodeError`: `pyjson::utf8_error_text`) and
+//! the OS error (`OSError`: `os_errors::os_error_text`). The JSON is read and written by
+//! `pyjson`, so the values are the ones the old program reads (NaN, Infinity, lone surrogates,
+//! deep nesting).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -102,7 +103,8 @@ pub fn disk_busy(error: &io::Error) -> bool {
     matches!(error.raw_os_error(), Some(32 | 33)) || error.kind() == io::ErrorKind::PermissionDenied
 }
 
-/// The file's text as the old program reads it, or the words for why it can't (and whether it is busy).
+/// The file's text as the old program reads it, or the words for why it can't (and whether it
+/// is busy).
 /// A file that vanished since the `is_file` check (a Library Move or Delete) reads as missing:
 /// the default state, not damaged and not busy.
 fn read_text(path: &Path) -> Result<String, DamageState> {
@@ -367,8 +369,8 @@ pub fn begin_save() {
     LAST_FAILURE.with(|last| *last.borrow_mut() = None);
 }
 
-/// The last file this thread failed to write (gripe 93): the path, the old program's error class and
-/// its text. The windows that say "<file> wasn't saved: <reason>." read it through
+/// The last file this thread failed to write (gripe 93): the path, the old program's error
+/// class and its text. The windows that say "<file> wasn't saved: <reason>." read it through
 /// [`crate::stores::last_write_failure_notice`] after a save returned false.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WriteFailure {
@@ -382,7 +384,8 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
-/// The old program's error class for an I/O error, as [`plain_save_failure`](crate::stores::plain_save_failure) reads it.
+/// The old program's error class for an I/O error, as
+/// [`plain_save_failure`](crate::stores::plain_save_failure) reads it.
 pub fn error_class(error: &io::Error) -> &'static str {
     match error.kind() {
         io::ErrorKind::PermissionDenied => "PermissionError",

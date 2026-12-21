@@ -130,7 +130,7 @@ pub fn writable_line(entry: &Entry) -> Result<String, Unwritable> {
 }
 
 /// Why the clean-up stopped: a file it could not write, or an entry
-/// The old program could not encode.
+/// that could not be encoded.
 #[derive(Debug)]
 pub enum PruneError {
     Os(io::Error),

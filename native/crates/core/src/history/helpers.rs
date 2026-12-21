@@ -10,7 +10,7 @@ pub(super) use crate::json_value::truthy;
 pub(super) use crate::py_repr::value_str as py_str;
 
 /// A value as History's Before and After show it (gripe 100): a switch reads Off / On, not
-/// The old program's False / True.
+/// False / True.
 pub fn shown_value(v: &Value) -> String {
     match v {
         Value::Bool(true) => "On".to_owned(),

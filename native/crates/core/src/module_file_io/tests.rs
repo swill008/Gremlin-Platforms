@@ -45,7 +45,7 @@ impl Drop for Temp {
 }
 
 /// The text with the temporary folder as `<TMP>`, as the golden file has it (also as
-/// The old program's `repr` doubles the backslashes).
+/// the old program's `repr` doubles the backslashes).
 fn masked(text: &str, root: &Path) -> String {
     let root = root.to_string_lossy().into_owned();
     text.replace(&root.replace('\\', "\\\\\\\\"), "<TMP>")
@@ -223,7 +223,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// The bytes of a value case: its hex, or rebuilt from its rule and checked against the
-/// SHA-256 of the old program's bytes.
+/// SHA-256 of the saved bytes.
 fn case_input(case: &Value) -> Vec<u8> {
     if let Some(h) = case["hex"].as_str() {
         return hex::decode(h).unwrap();
@@ -246,9 +246,10 @@ fn case_input(case: &Value) -> Vec<u8> {
     bytes
 }
 
-/// What the old program reads that `serde_json::Value` can't hold (NaN, Infinity, a number too big
-/// for a float or for 64 bits, a lone surrogate, nesting deeper than 128 levels): read as
-/// The old program reads it, and written back as `json.dumps(doc, indent=2) + "\n"` writes it.
+/// Values the old program reads that `serde_json::Value` can't hold (NaN, Infinity, a number
+/// too big for a float or for 64 bits, a lone surrogate, nesting deeper than 128 levels): read
+/// as the old program reads them, and written back as `json.dumps(doc, indent=2) + "\n"`
+/// writes them.
 #[test]
 fn values_serde_cannot_hold_read_and_write_back_as_python_does() {
     let doc = expected();

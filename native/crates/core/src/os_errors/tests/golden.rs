@@ -34,8 +34,9 @@ fn every_code_reads_as_python_words_it() {
             row[5].as_str().unwrap().to_owned(),
         );
         // The golden came from a PC whose Windows has message text for every code. A machine
-        // lacking the text for a code (a CI runner) gives "Windows Error 0x.." where the old program's
-        // table has words; there the text cannot match, so only errno and class are checked.
+        // lacking the text for a code (a CI runner) gives "Windows Error 0x.." where the old
+        // program's table has words; there the text cannot match, so only errno and class are
+        // checked.
         let want_text = want.0.clone();
         let machine_lacks_text = got.0 == format!("Windows Error 0x{code:x}") && want_text != got.0;
         let same = if machine_lacks_text {

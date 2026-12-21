@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! One script variable as the program holds it (`AbstractVariable` and its 11 classes, the program's side:
-//! `value`, `is_valid`, `from_xml`,
-//! `to_xml`, the ranges, the options and the references to the Logical Device and OSC).
+//! One script variable as the program holds it (`AbstractVariable` and its 11 classes): its
+//! `value`, `is_valid`, `from_xml` and `to_xml`, the ranges, the options and the references to
+//! the Logical Device and OSC.
 //!
 //! What a script file declares comes from the scripting crate ([`Declared`]); the values live
 //! here, so the Scripts page reads and writes them without the interpreter.
@@ -123,7 +123,7 @@ impl Class {
         }
     }
 
-    /// The class name.
+    /// The saved class name of the variable kind, as the profile file writes it.
     pub fn class_name(self) -> &'static str {
         match self {
             Class::Bool => "BoolVariable",
@@ -201,7 +201,8 @@ pub trait LogicalRefs: Send + Sync {
     fn identifier_of_uid(&self, uid: &str) -> Option<Ident>;
     fn uid_of(&self, kind: InputType, id: i64) -> Option<String>;
     fn exists(&self, ident: Ident) -> bool;
-    /// `self[ident].label`; the text of the old program's `KeyError` for a control that is not there.
+    /// `self[ident].label`; the text of the old program's `KeyError` for a control that is not
+    /// there.
     ///
     /// # Errors
     /// No such control.
@@ -339,7 +340,8 @@ fn first_type(valid_types: &[InputType]) -> Result<InputType, String> {
         .ok_or_else(|| "This variable can't hold a button, axis or hat.".to_owned())
 }
 
-/// `clamp_value(value, min, max)` with the old program's `max` and `min` picking (the first of equals).
+/// `clamp_value(value, min, max)` with the old program's `max` and `min` picking (the first of
+/// equals).
 fn clamp(value: &Value, lo: Value, hi: Value) -> Result<Value, ScriptError> {
     let (lo, hi) = match (lo.number(), hi.number()) {
         (Some(l), Some(h)) if l > h => (hi, lo),
@@ -780,8 +782,8 @@ impl Var {
 
     /// `variable.to_xml()`: none for a variable that is not valid; a Logical Device or OSC
     /// variable whose control or input is gone is kept. A bool variable that holds 0 or 1
-    /// (valid in the old program) is written as the bool it equals, where the old program's `to_xml` raised a
-    /// `ProfileError` and the save failed (PY-BOOL-VARIABLE-NOT-BOOL).
+    /// (valid in the old program) is written as the bool it equals, where the old program's
+    /// `to_xml` raised a `ProfileError` and the save failed (PY-BOOL-VARIABLE-NOT-BOOL).
     pub fn to_xml(&self, ctx: &Ctx<'_>) -> Option<Element> {
         let missing = match &self.data {
             Data::LogicalDevice { uid, .. } => Self::logical_missing(uid, ctx),
@@ -1084,7 +1086,7 @@ fn python_uuid(text: &str) -> Option<String> {
 }
 
 /// `util.read_property(node, name, types)`: the value of the named property, or the text
-/// The old program's `ProfileError` gave.
+/// of the profile error it gave.
 fn read(who: &str, node: &Element, name: &str, types: &[Prop]) -> Result<Parsed, String> {
     let property = node
         .elements()

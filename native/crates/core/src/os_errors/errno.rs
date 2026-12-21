@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! The errno the old program maps a Windows code to, that errno's `strerror` and the class `OSError` takes.
+//! The errno the old program maps a Windows code to, that errno's `strerror` and the class
+//! `OSError` takes.
 
 use super::win_errno_high::WIN_TO_ERRNO_HIGH;
 use super::win_errno_low::WIN_TO_ERRNO_LOW;
@@ -50,7 +51,8 @@ pub(super) static ERRNO_CLASS: [(i32, &str); 20] = [
     (10061, "ConnectionRefusedError"),
 ];
 
-/// The errno the old program's `OSError(errno, strerror, filename, winerror)` takes for a Windows code.
+/// The errno the old program's `OSError(errno, strerror, filename, winerror)` takes for a
+/// Windows code.
 pub fn win_errno(code: i32) -> i32 {
     let table: &[(i32, i32)] = if code < 11000 {
         &WIN_TO_ERRNO_LOW
@@ -63,7 +65,8 @@ pub fn win_errno(code: i32) -> i32 {
     }
 }
 
-/// `os.strerror(errno)` (the C runtime's text), as the old program gives it ("Unknown error" past its table).
+/// `os.strerror(errno)` (the C runtime's text), as the old program gives it ("Unknown error"
+/// past its table).
 pub fn errno_text(errno: i32) -> String {
     match ERRNO_TEXT.binary_search_by_key(&errno, |r| r.0) {
         Ok(at) => ERRNO_TEXT[at].1.to_owned(),

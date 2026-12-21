@@ -6,7 +6,8 @@ use super::*;
 
 #[test]
 fn search_matches_names_contents_profiles_modes_vjoy_and_reasons() {
-    // test_device_library_LS_store::test_search_matches_names_contents_profiles_modes_vjoy_and_reasons
+    // test_device_library_LS_store::
+    //   test_search_matches_names_contents_profiles_modes_vjoy_and_reasons
     let f = fx();
     f.module(NAME, GUID);
     let mut saved = draft("Flight", "user", true, "");

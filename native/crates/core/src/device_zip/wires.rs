@@ -232,8 +232,7 @@ fn xbox_short(value: &str) -> Option<&'static str> {
 }
 
 /// Where a Map to vJoy action sends to: the vJoy, the kind of control ("axis", "hat",
-/// "button"), its number and the words "vJoy 2 X"; None when its properties can't be read
-///.
+/// "button"), its number and the words "vJoy 2 X"; None when its properties can't be read.
 fn vjoy_target(action: &Element) -> Option<(i64, &'static str, i64, String)> {
     let id = crate::pyfloat::python_int(&property_text(action, "vjoy-device-id")?)?;
     let number = crate::pyfloat::python_int(&property_text(action, "vjoy-input-id")?)?;

@@ -110,7 +110,7 @@ fn skipped_entries_come_back_in_file_order_with_their_place() {
     );
 }
 
-// -- the editable rows against what the old program's OscRows did (osc_rows_expected.json) ---------
+// -- the editable rows against what the old program's OscRows did (osc_rows_expected.json) ----
 
 mod golden {
     use super::*;

@@ -43,8 +43,7 @@ pub fn get_profile(config: &Config, exec_path: &str) -> Result<Option<String>> {
 
 /// The profile for this program: the exact one first, then the first ticked pattern (rows sorted
 /// by the pattern in lower case) that matches anywhere in the path, ignoring case. A blank
-/// row, one that names a real file (exact only) and a pattern
-/// that is not valid match nothing.
+/// row, one that names a real file (exact only) and a pattern that is not valid match nothing.
 pub fn get_profile_with_regex(config: &Config, exec_path: &str) -> Result<Option<String>> {
     if let Some(profile) = get_profile(config, exec_path)? {
         log::info!(target: "system", "Found exact match for {exec_path}, returning {profile}");

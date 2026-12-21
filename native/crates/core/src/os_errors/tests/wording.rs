@@ -8,7 +8,8 @@ use crate::os_errors::*;
 /// Tests moved from the Library: the wording of common codes.
 #[test]
 fn os_errors_read_as_python_words_them() {
-    // str(OSError) from open() / os.unlink on Windows, as the old program ran it (saved answers, kept by hand).
+    // str(OSError) from open() / os.unlink on Windows, as the old program ran it (saved answers,
+    // kept by hand).
     let path = r"C:\x\a.gmap";
     let err = |code| io::Error::from_raw_os_error(code);
     assert_eq!(
@@ -46,7 +47,7 @@ fn os_errors_read_as_python_words_them() {
     assert_eq!(os_error_class(&err(267)), "NotADirectoryError");
     assert_eq!(os_error_class(&err(112)), "OSError");
     // A code with no entry of its own: EINVAL for the errno, "Windows Error 0x..." as
-    // The old program words a code Windows has no text for (every code: `os_errors` tests).
+    // the old program words a code Windows has no text for (every code: `os_errors` tests).
     assert_eq!(
         os_error_text(&err(9999), path, OsStyle::Errno),
         r"[Errno 22] Invalid argument: 'C:\\x\\a.gmap'"

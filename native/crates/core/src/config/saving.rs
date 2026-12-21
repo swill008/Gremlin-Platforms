@@ -43,7 +43,8 @@ impl Config {
         lock(&self.inner).pending
     }
 
-    /// Runs the write waiting for its delay now, if there is one (also what `flush_all` does on quit).
+    /// Runs the write waiting for its delay now, if there is one (also what `flush_all` does on
+    /// quit).
     pub fn flush(&self) {
         let waiting = {
             let mut inner = lock(&self.inner);
@@ -62,7 +63,7 @@ impl Config {
     }
 
     /// A change was made: with the deferred save on, one write is scheduled (the one waiting is
-    /// moved later), as the old program `save()` does after every change.
+    /// moved later), and the change hook is called.
     pub(super) fn after_change(&self) {
         let hook = lock(&self.inner).on_change.clone();
         if let Some(hook) = hook {

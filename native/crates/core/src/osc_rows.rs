@@ -8,11 +8,12 @@
 //! named in `load_warnings` and kept in `unreadable` with its place, for Save to write back.
 //! Addresses fold with `core::pytext::casefold`, as the old program's `casefold`.
 //!
-//! A `GremlinError` the old program makes is a [`RowError`]: its text is made by `ErrorText::made`, which logs
-//! unless the thread is [`Quiet`] (the old `quiet()`), and reads as `repr(value)` as the old program's
-//! `str(error)` does. A load that fails for another reason (an entry that isn't an object, an
-//! id that isn't a whole number) is a [`Fail::Unreadable`]; its text is told to the user in the
-//! load warning, in plain words (the note names the input and says why).
+//! A `GremlinError` the old program makes is a [`RowError`]: its text is made by
+//! `ErrorText::made`, which logs unless the thread is [`Quiet`] (the old `quiet()`), and reads as
+//! `repr(value)` as the old program's `str(error)` does. A load that fails for another reason
+//! (an entry that isn't an object, an id that isn't a whole number) is a [`Fail::Unreadable`];
+//! its text is told to the user in the load warning, in plain words (the note names the input
+//! and says why).
 
 use std::sync::Arc;
 
@@ -99,7 +100,8 @@ pub enum Fail {
 impl std::fmt::Display for Fail {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            // The note says the reason in plain words, not as the `repr` the old program's error gives.
+            // The note says the reason in plain words, not as the `repr` the old program's error
+            // gives.
             Fail::Gremlin(e) => f.write_str(&e.value),
             Fail::Unreadable(text) => f.write_str(text),
         }
@@ -158,7 +160,7 @@ impl Kind {
     }
 }
 
-/// One input: the old program's `OscRow`.
+/// One OSC input: its address, kind, number, label and permanent id.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OscRow {
     /// The permanent id: text when made here; a file's `uid` is kept as it is, any truthy
@@ -349,7 +351,7 @@ fn norm(text: &str) -> Norm {
 }
 
 /// `repr(value)` of a parsed JSON value, a held NaN, infinity or big integer as the number
-/// The old program made of it.
+/// the old program made of it.
 pub fn value_repr(value: &Value) -> String {
     match value {
         Value::String(s) => match pyjson::held_literal(s) {
@@ -657,7 +659,7 @@ fn what_it_is(entry: &Value) -> &'static str {
 /// Where fresh uids come from (`uuid.uuid4().hex`).
 pub type IdSource = Arc<dyn Fn() -> String + Send + Sync>;
 
-/// The OSC inputs: the old program's `OscRows`.
+/// The OSC inputs, in their saved order, with the rules for creating, renaming and loading them.
 pub struct OscRows {
     rows: Vec<OscRow>,
     dirty: bool,

@@ -6,7 +6,7 @@ use super::*;
 use crate::device_pack::{base_name, mouse_word};
 
 /// [`WireEnv`] as the actions' write hooks see it (`WriteEnv`), with the key tables
-/// The old program keeps in `keyboard`'s globals (one set for the whole build).
+/// the old program keeps in `keyboard`'s globals (one set for the whole build).
 struct HookEnv<'a> {
     env: &'a dyn WireEnv,
     keys: std::cell::RefCell<crate::keys::KeyTables>,
@@ -308,7 +308,7 @@ pub fn collect_wires_report(
         has_action: &has_action,
         env: &hook_env,
     };
-    // The old program walks every action object but writes only those whose `to_xml()` gives a node;
+    // Every action object is walked but only those whose `to_xml()` gives a node are written;
     // the others (unfinished, or failing to load) are left out and said.
     let mut dropped: HashSet<String> = HashSet::new();
     let library: HashMap<String, Element> = profile

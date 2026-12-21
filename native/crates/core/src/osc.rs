@@ -502,7 +502,8 @@ pub fn norm_value(value: &Value) -> Norm {
     }
 }
 
-/// Is pressed: no values is pressed; else the first is non-zero.
+/// Whether a message counts as a press: with no values it is pressed; else when the first value
+/// is non-zero.
 pub fn is_pressed(args: &[Value]) -> bool {
     match args.first() {
         None => true,
@@ -510,12 +511,12 @@ pub fn is_pressed(args: &[Value]) -> bool {
     }
 }
 
-/// The number: the value as a finite number, else `None`.
+/// The value as a finite number, else `None`.
 pub fn number(value: &Value) -> Option<f64> {
     float_of(value).filter(|n| n.is_finite())
 }
 
-/// What a message with no row yet looks like.
+/// What a message with no row yet looks like: a button or an axis, guessed from its values.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GuessedInput {
     Button,

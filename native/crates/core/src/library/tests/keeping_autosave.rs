@@ -46,7 +46,8 @@ fn an_autosave_file_is_named_autosave_and_keeps_its_covers() {
 
 #[test]
 fn the_limit_keeps_the_newest_autosaves_and_never_the_users_own() {
-    // test_device_library_LS_store::test_the_limit_keeps_the_newest_autosaves_and_never_the_users_own
+    // test_device_library_LS_store::
+    //   test_the_limit_keeps_the_newest_autosaves_and_never_the_users_own
     let f = fx();
     f.module(NAME, GUID);
     let own = save(&f, "Mine").keys[0].clone();

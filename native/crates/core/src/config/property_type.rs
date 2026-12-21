@@ -161,7 +161,7 @@ impl PropertyType {
     }
 }
 
-/// A hat direction.
+/// A hat direction, as a setting value: the centre or one of the eight compass points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HatDirection {
     Center,

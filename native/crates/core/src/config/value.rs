@@ -5,8 +5,8 @@
 use super::*;
 
 /// A setting's value. `Text` holds String, Selection and the other text-form types; `Path` holds
-/// a Path setting (the old program's `Path`, as `str(Path(text))` prints it: see [`Value::path`]; a plain
-/// `str` is refused for one, as in the old program); `Json` holds List, Dict and the types the file keeps raw.
+/// a Path setting (as `str(Path(text))` prints it: see [`Value::path`]; a plain text is refused
+/// for one); `Json` holds List, Dict and the types the file keeps raw.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Text(String),
@@ -52,8 +52,8 @@ impl Value {
     }
 
     /// What kind of value this is, in the plain words an error shows (questions 13 a / 22 a):
-    /// yes/no, whole number, number, text, path, list. Held NaN / big ints count as the float / int
-    /// The old program reads them as.
+    /// yes/no, whole number, number, text, path, list. Held NaN / big ints count as the float /
+    /// int they are read as.
     pub(super) fn kind_phrase(&self) -> &'static str {
         match self {
             Self::Text(_) => "text",
@@ -76,8 +76,8 @@ impl Value {
         }
     }
 
-    /// The old program's `str(type(value))` for this value (`<class 'int'>`), held NaN / big ints
-    /// counting as the float / int the old program reads them as.
+    /// Python's `str(type(value))` for this value (`<class 'int'>`), held NaN / big ints
+    /// counting as the float / int they are read as.
     pub(super) fn python_type_text(&self) -> &'static str {
         match self {
             Self::Text(_) => "<class 'str'>",
@@ -100,8 +100,8 @@ impl Value {
         }
     }
 
-    /// The value as text: a text or path as is, a float as the old program's `repr`, `True` /
-    /// `False`, a hat by its name, JSON as the old program's `json.dumps` writes it.
+    /// The value as text: a text or path as is, a float as Python's `repr`, `True` / `False`,
+    /// a hat by its name, JSON as `json.dumps` writes it.
     pub fn text(&self) -> String {
         match self {
             Self::Text(s) | Self::Path(s) => s.clone(),

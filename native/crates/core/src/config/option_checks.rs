@@ -89,7 +89,7 @@ pub(super) fn check_properties(
     Ok(())
 }
 
-/// A big integer a file or a caller held as text (an `int` in the old program).
+/// A big integer a file or a caller held as text; it counts as an integer.
 fn held_int(v: &Json) -> bool {
     matches!(v, Json::String(s) if pyjson::held_literal(s).is_some() && !is_float(v))
 }

@@ -30,8 +30,8 @@ pub enum OsStyle {
 }
 
 /// An error's `strerror` as the old program gives it (no path): for a Windows call the message
-/// Windows has for the code, for a C-runtime call the text of the errno the old program maps it to
-/// (`os_errors`: every code).
+/// Windows has for the code, for a C-runtime call the text of the errno the old program maps it
+/// to (`os_errors`: every code).
 pub fn os_strerror(e: &io::Error, style: OsStyle) -> String {
     let Some(code) = e.raw_os_error() else {
         return e.to_string();

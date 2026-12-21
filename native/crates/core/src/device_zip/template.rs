@@ -37,7 +37,7 @@ pub trait TemplateEnv {
     /// `store.template_dir(name)`: a template's folder (it may not exist yet).
     fn template_dir(&self, name: &str) -> PathBuf;
     /// `module_file.write_bytes`: the whole file, safely (parents made). An error is
-    /// The old program's `OSError`.
+    /// the OS error of the failed write.
     fn write_file(&self, path: &Path, data: &[u8]) -> io::Result<()>;
 }
 

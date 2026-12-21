@@ -10,10 +10,11 @@
 //! `_changed()` counts in [`LogicalRows::changes`], so the owner knows to note the edit and
 //! send `logicalDeviceModified`.
 //!
-//! The old program's rules kept: the label lookup is an insertion-ordered dict (a rename moves the
-//! label to the end); `inputs` keep the order they were made in; `_changed()` runs before the
-//! checks, so an edit that raises still counts as a change; a `GremlinError` logs when made
-//! (`osc_rows::RowError`); a lookup by an identifier that isn't there is the old program's `KeyError`.
+//! The old program's rules kept: the label lookup is an insertion-ordered dict (a rename moves
+//! the label to the end); `inputs` keep the order they were made in; `_changed()` runs before
+//! the checks, so an edit that raises still counts as a change; a `GremlinError` logs when made
+//! (`osc_rows::RowError`); a lookup by an identifier that isn't there is the old program's
+//! `KeyError`.
 
 use std::collections::HashMap;
 
@@ -245,7 +246,8 @@ impl std::error::Error for RowsError {}
 
 impl From<RowsError> for crate::error::GremlinError {
     fn from(error: RowsError) -> Self {
-        // UNLOGGED: a `RowError` was made (and logged) where the old program raised it; this only carries it.
+        // UNLOGGED: a `RowError` was made (and logged) where the old program raised it; this
+        // only carries it.
         crate::error::GremlinError::Gremlin(crate::error::ErrorText::unlogged(error.value()))
     }
 }

@@ -137,8 +137,8 @@ impl Config {
                 VERSION_KEY.2,
                 Value::Text(current_version.to_owned()),
             )?;
-            // The old program sets the very object it just registered, and setting the stored
-            // object again counts as a change (`stored is value`): a save is made.
+            // The stored version text is set from the very value just registered, which counts as
+            // a change (`stored is value`): a save is made.
             if !changed {
                 self.after_change();
             }

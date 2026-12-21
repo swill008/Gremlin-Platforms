@@ -620,10 +620,10 @@ fn without_new_keys(value: &Value) -> Value {
     value
 }
 
-/// The old program's text with the two things this program words differently (D-XI-FIXES 16, G11): the
-/// importing PC works the wire sentences out itself, without the exporting PC's "(no output
-/// module)" and "(not claimed)", and the zoom is a whole percent of the shown zoom (a stored
-/// 80 is "8000%").
+/// The old program's text with the two things this program words differently (D-XI-FIXES 16,
+/// G11): the importing PC works the wire sentences out itself, without the exporting PC's
+/// "(no output module)" and "(not claimed)", and the zoom is a whole percent of the shown zoom
+/// (a stored 80 is "8000%").
 fn in_this_programs_words(value: &Value) -> Value {
     match value {
         Value::String(text) => Value::String(

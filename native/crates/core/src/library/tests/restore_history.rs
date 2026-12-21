@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tests: restore_history.
+//! Tests of restoring from History: the restore result text and the failures it words in plain
+//! language.
 
 use super::*;
 

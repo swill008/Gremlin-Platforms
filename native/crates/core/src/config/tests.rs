@@ -760,7 +760,8 @@ fn golden_sample_is_read_and_written_back_byte_for_byte() {
     assert_eq!(saved.trim_end(), text.trim_end());
 }
 
-// ---- Gap fixes (RUST-CFG-PATH, RUST-CFG-NAN): the old program's values from `str(Path(text))` and
+// ---- Gap fixes (RUST-CFG-PATH, RUST-CFG-NAN): the old program's values from `str(Path(text))`
+// and
 // `json.loads` / `json.dumps`.
 
 #[test]
@@ -789,7 +790,7 @@ fn path_values_are_normalised_as_python_does() {
         ),
         ("  spaced  ", "  spaced  "),
         ("a\\\\b", "a\\b"),
-        // UNC shares with a colon, recorded from the old program's `str(Path(text))` (J2W1B-UNC-COLON).
+        // UNC shares with a colon, recorded from `str(Path(text))` (J2W1B-UNC-COLON).
         ("//localhost/C:/a.py", "\\\\localhost\\C:\\a.py"),
         ("//localhost/C:", "\\\\localhost\\C:\\"),
         ("//localhost/C:/", "\\\\localhost\\C:\\"),
