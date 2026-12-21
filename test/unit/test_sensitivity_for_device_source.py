@@ -129,7 +129,7 @@ def test_copy_to_other_axes_lists_the_other_axes_and_copies_into_kept_edits() ->
     assert "_model.copyToAxes(keys)" in text
     model = _read("native/crates/ui/src/sensitivity_model.rs")
     assert "fn copy_to_axes(self: Pin<&mut SensitivityWindowModel>, keys: &QStringList);" in model
-    rules = _read("native/crates/ui/src/sensitivity_window.rs")
+    rules = _read("native/crates/ui/src/sensitivity_window/history.rs")
     assert "pub fn copy_to(&mut self, target: Option<Parked>) -> Parked" in rules
 
 
@@ -141,7 +141,10 @@ def test_the_apply_to_other_axes_row_is_gone() -> None:
     assert "setAlsoAxis" not in text
     for path in (
         "native/crates/ui/src/sensitivity_model.rs",
+        "native/crates/ui/src/sensitivity_model/slots.rs",
         "native/crates/ui/src/sensitivity_window.rs",
+        "native/crates/ui/src/sensitivity_window/history.rs",
+        "native/crates/ui/src/sensitivity_window/setters.rs",
         "native/crates/ui/src/backends/sensitivity/read.rs",
     ):
         source = _read(path)
