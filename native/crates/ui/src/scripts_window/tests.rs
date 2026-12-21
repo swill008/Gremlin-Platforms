@@ -6,7 +6,7 @@
 //! scenario is replayed here through the rules over a fake backend that keeps the same state
 //! The old variables keep; the result (or error), the signals with the variable's state
 //! at each one, and the state after must equal what the old models gave. An error is saved
-//! as the text of a `ScriptsError` (`<what>: <detail>`), not as the old program's class and message.
+//! as the text of a `ScriptsError` (`<what>: <detail>`), not as the saved class and message.
 
 use super::*;
 use serde_json::{json, Value};

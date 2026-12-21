@@ -18,8 +18,8 @@
 //! it: no borrow of the state is held across a call into the host or a signal, so a listener (QML,
 //! the page, an editor) may call back into the model while it plays. The one exception is the
 //! precision button's test, which the rules call while it reads the button; the backend call
-//! behind it reads the input state only and cannot reach the model. A rule that the old program
-//! raised in (a Cubic Bezier Spline segment with the same x twice, `int(nan)`) is logged as
+//! behind it reads the input state only and cannot reach the model. A rule that raised in the
+//! old code (a Cubic Bezier Spline segment with the same x twice, `int(nan)`) is logged as
 //! `<name> raised: <class>: <text>` (RUST-H8-SLOT-RAISE) and gives no value.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;

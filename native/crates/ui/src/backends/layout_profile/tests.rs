@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `RustLayoutProfile` against the old it replaces
-//! (`the old layout profile backend`): `testdata/expected.json` holds saved answers, kept by hand; first recorded over the profile fixtures and the
-//! usages generator's faked program states. Each run replays a script of calls and compares,
-//! after every call, the answer (or the exception's class and `str(exc)`), the pane's mode
-//! and the profile's XML text.
+//! `RustLayoutProfile` against the answers of the layout profile backend it replaces:
+//! `testdata/expected.json` holds saved answers, kept by hand; first recorded over the profile
+//! fixtures and the usages generator's faked program states. Each run replays a script of calls and
+//! compares, after every call, the answer (or the exception's class and `str(exc)`), the pane's
+//! mode and the profile's XML text.
 
 use std::collections::BTreeMap;
 
@@ -220,9 +220,9 @@ fn every_call_gives_python_s_answer_pane_and_profile() {
             ) {
                 committed = false;
             }
-            // The old program kept the pane's emptied shadow after OK until Cancel; the Rust pane has no
-            // draft then, so `make_pane_model` gives 0 (accepted: nothing makes a pane model
-            // between OK and the page's next `draft_reopen`).
+            // The saved answer has the pane's emptied shadow kept after OK until Cancel; the Rust
+            // pane has no draft then, so `make_pane_model` gives 0 (accepted: nothing makes a
+            // pane model between OK and the page's next `draft_reopen`).
             let mode = pane_mode(&world, &layout);
             let after_ok = mode.is_null() && step["call"] != "draft_discard" && committed;
             if !after_ok {

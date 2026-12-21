@@ -4,7 +4,7 @@
 
 use super::*;
 
-/// Everything the Backend calls out to. Each method is one the old program call; the host does it
+/// Everything the Backend calls out to. Each method is one call the Backend makes; the host does it
 /// (and the golden test's host logs it).
 pub trait BackendHost: DeviceFacts {
     /// `threads.assert_main(what)`.
@@ -37,7 +37,7 @@ pub trait BackendHost: DeviceFacts {
     fn devices_switching(&mut self) -> bool;
     /// `trace.screen_saver(text)`.
     fn trace_screen_saver(&mut self, text: &str);
-    /// `util.same_path(a, b)`; `None` is the old program's `None`.
+    /// `util.same_path(a, b)`; `None` is an absent path.
     fn same_path(&mut self, a: Option<&str>, b: Option<&str>) -> bool;
     /// `sys.executable`.
     fn executable(&self) -> String;

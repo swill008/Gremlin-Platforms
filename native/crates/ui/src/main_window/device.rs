@@ -2,8 +2,8 @@
 
 //! The old device code as Qt-free rules (H25 part a; spec 01 S-main-window, 02 S10, S-input
 //! labels): `InputIdentifier`, `DeviceListModel` and `Device` (the per-device input list and
-//! its identifier cache). Each method has the same name in snake case as the old method; the file and
-//! line of the old code is named where it is not obvious.
+//! its identifier cache). Each method has the same name in snake case as the old method; the
+//! file and line of the saved code is named where it is not obvious.
 //!
 //! No Qt. What the rules read from outside the file comes in through two small traits, so the
 //! tests can drive the rules over fakes and the Qt model implements them over the
@@ -64,7 +64,7 @@ pub trait DeviceFacts {
 /// shown name).
 #[derive(Debug, Clone, PartialEq)]
 pub struct InputIdentifier {
-    /// `str(uuid)`, lower case with dashes; `None` is the old program's `None`.
+    /// `str(uuid)`, lower case with dashes; `None` when there is no device.
     device_guid: Option<String>,
     input_type: Option<InputType>,
     input_id: Option<IdKey>,
@@ -292,7 +292,7 @@ pub struct DeviceListRules {
 
 impl DeviceListRules {
     /// The constructor: the input devices are read, then the "all" list (the constructor's
-    /// `_reload_devices`; the first read is dropped as in the old program).
+    /// `_reload_devices`; the first read is dropped).
     pub fn new(source: &dyn DeviceSource) -> Result<Self, MainError> {
         let mut model = Self {
             selected_index: -1,
@@ -420,7 +420,7 @@ impl DeviceListRules {
     }
 
     /// `selectedIndex` setter: no signal is sent (`selectedIndexChanged` is declared but
-    /// never emitted in the old program).
+    /// never emitted).
     pub fn set_selected_index(&mut self, index: i64) {
         if 0 <= index && index < self.devices.len() as i64 && index != self.selected_index {
             self.selected_index = index;

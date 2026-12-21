@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against saved answers of the old `SensitivityWindowModel` (golden.json, saved answers, kept by hand; first recorded over a fake page): every property after every scripted call,
-//! the signals counted, the trace lines, and the Basic-to-Bezier curve maths bit for bit.
+//! The rules against saved answers of the old `SensitivityWindowModel` (golden.json, saved answers,
+//! kept by hand; first recorded over a fake page): every property after every scripted call, the
+//! signals counted, the trace lines, and the Basic-to-Bezier curve maths bit for bit.
 
 use super::*;
 use serde_json::Value;

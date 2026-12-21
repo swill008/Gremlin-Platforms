@@ -363,8 +363,8 @@ fn float_arg(v: &Value) -> Value {
 }
 
 fn look_arg(v: &Value) -> Value {
-    // Held non-finite values: the old program's NaN / Infinity floats; serde has no such number, so the
-    // text stands for the float here (`look_values` reads text as a number the same way:
+    // Held non-finite values: NaN / Infinity floats in the saved answers; serde has no such number,
+    // so the text stands for the float here (`look_values` reads text as a number the same way:
     // float("NaN"), float("Infinity")).
     match v {
         Value::Object(o) => {

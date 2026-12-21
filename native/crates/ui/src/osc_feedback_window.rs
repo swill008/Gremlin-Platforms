@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Feedback section of OSC's Module Setup (09 D-09-OSC-FEEDBACK, D-09-OSC-COMPANION,
-//! S149-S158; moved from `OscFeedbackModel` in the old osc_feedback_model code): the feedback switches and the feedback rows, checked, then written
-//! at once.
+//! S149-S158; moved from `OscFeedbackModel`): the feedback switches and the feedback rows,
+//! checked, then written at once.
 //!
 //! No Qt. OSC's file, the OSC address checker, the vJoy list, the Logical Device and the
 //! profile's stateful actions stay with their owners in the host; the model reaches them
@@ -76,8 +76,8 @@ pub enum Event {
     Changed,
     Message,
     /// Not a signal: the model's own handler for this notice comes next, so the models made
-    /// before it hear the notice first (the old program ran every model's handler in the order they
-    /// were made, the writer's nested among them).
+    /// before it hear the notice first (every model's handler runs in the order the models were
+    /// made, the writer's nested among them).
     NoticeStart,
     /// Not a signal: the model's own handler for this notice is done, so the models made
     /// after it hear the notice.
@@ -218,9 +218,9 @@ pub enum Notice {
     Reload,
 }
 
-/// What the page needs from OSC's file and the old program's other owners.
+/// What the page needs from OSC's file and its other owners.
 pub trait FeedbackBackend: Send + Sync {
-    /// The notices that came in during the last call (the old program ran its handlers inside the
+    /// The notices that came in during the last call (the old handlers ran inside the
     /// call; the model runs them right after it, before anything else).
     fn take_notices(&self) -> Vec<Notice> {
         Vec::new()

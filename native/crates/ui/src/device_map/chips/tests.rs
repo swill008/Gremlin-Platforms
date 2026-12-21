@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: `testdata/chips_golden.json` was made by running the real the old pairing code,
-//! The old input_pairing code and the old hardware_profile code (saved answers, kept by hand) over fake profile
+//! Golden test: `testdata/chips_golden.json` was made by running the real pairing,
+//! input pairing and hardware profile code (saved answers, kept by hand) over fake profile
 //! items and a fake store described in the same data this test reads. The chips' `dest` texts
 //! were re-recorded by hand on 2026-12-21 (07 G12, user question 5 a): they are the chips'
 //! binding text now, over the world's `label_profile` (the open profile as the chip labels read

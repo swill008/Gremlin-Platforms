@@ -20,7 +20,7 @@ pub struct Selection {
 }
 
 impl Selection {
-    /// A list; as many labels as values (the old program asserts it; the extra ones are cut here).
+    /// A list; as many labels as values (the extra ones are cut).
     pub fn new(
         labels: Vec<String>,
         values: Vec<String>,

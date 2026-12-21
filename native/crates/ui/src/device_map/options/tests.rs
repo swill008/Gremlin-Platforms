@@ -224,8 +224,8 @@ fn every_step_matches_python() {
                     OptionError::Refused(t) => {
                         assert_eq!(what, "refused", "{label}");
                         // The core settings word their type error in plain words, not
-                        // The old program's ("expted: 'PropertyType.Int' got '<class ...>'"; questions
-                        // 13 a / 22 a).
+                        // as the saved answer does ("expted: 'PropertyType.Int' got
+                        // '<class ...>'"; questions 13 a / 22 a).
                         assert!(t.starts_with("The setting needs "), "{label}: {t}");
                         assert!(!t.contains("PropertyType") && !t.contains("<class"), "{t}");
                     }

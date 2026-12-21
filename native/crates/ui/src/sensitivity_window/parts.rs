@@ -6,7 +6,7 @@
 use super::*;
 
 /// An Advanced curve: a private Response Curve (`ResponseCurveData`) the window edits.
-/// `id` is the data's own id; the fingerprint (the old program's XML of the data) is its id, curve
+/// `id` is the data's own id; the fingerprint (the XML of the data) is its id, curve
 /// type, deadzone and points, so two curves with the same id and content are the same.
 #[derive(Debug, Clone)]
 pub struct Advanced {
@@ -62,7 +62,7 @@ impl Advanced {
         try_response_value(&self.deadzone, &self.curve, x).ok_or(MathsError::SameX)
     }
 
-    /// What tells two curves apart (the old program: the data's XML).
+    /// What tells two curves apart (the data's XML).
     pub fn fingerprint(&self) -> String {
         format!(
             "{}|{}|{:?}|{:?}|{}",
@@ -101,7 +101,7 @@ pub type ButtonTest = Box<dyn Fn(&str, Works) -> bool>;
 /// Asks the slot's editor for its kept curves (None without an editor).
 pub type KeptSource = Box<dyn Fn(Slot) -> Option<Kept>>;
 
-/// What the Advanced editors need after a call (the old program's `_set_advanced` / `_drop_editor`).
+/// What the Advanced editors need after a call (`_set_advanced` / `_drop_editor`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum EditorEvent {
     /// A new editor on the slot's (new) Advanced curve.

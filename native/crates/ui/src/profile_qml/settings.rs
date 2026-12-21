@@ -221,8 +221,8 @@ impl VjoyModes {
             return Ok(Vec::new());
         }
         with_open(port, |m| {
-            // The old program assigns `vjoy_as_input[vid] = value` every time: a device set to output
-            // that wasn't listed takes its place in the order then (the old program's dict did), an
+            // `vjoy_as_input[vid] = value` is assigned every time: a device set to output
+            // that wasn't listed takes its place in the order then (as a dict does), an
             // unchanged entry changes nothing.
             let entry = m
                 .settings()

@@ -2,7 +2,7 @@
 
 //! The pure logic of `Backend` (the old backend code, the context property `backend`)
 //! as Qt-free rules (H25 part a; spec 01 S95 Run and Stop, 02 S89/S90 auto-load, 13 S17/S25
-//! menu commands). Every method keeps the old program's name in snake case, and makes the same calls
+//! menu commands). Every method keeps the old method's name in snake case, and makes the same calls
 //! out, in the same order, through [`BackendHost`]: the golden file records those calls as
 //! text and the test's host writes the same text.
 //!
@@ -30,7 +30,7 @@
 //! hold only whether each is set; the model holds and calls them through
 //! [`BackendHost::js_call_list`] and [`BackendHost::js_call_run`]).
 //!
-//! Where the old program raises, the rules return a [`MainError`]; nothing is changed that the old program had
+//! Where the old Backend raises, the rules return a [`MainError`]; nothing is changed that it had
 //! not changed before it raised (the Run state after `activate_gremlin`'s `finally` block,
 //! for one).
 

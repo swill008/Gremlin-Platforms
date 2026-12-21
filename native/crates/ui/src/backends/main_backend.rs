@@ -9,7 +9,7 @@
 //! its recovery copies: `ProfileHost`), [`RunPort`] (the Run, the modes, input highlighting:
 //! the runtime) and [`ProgramPort`] (program facts, folders, the shared Logical Device and OSC
 //! files); the settings are the [`ConfigOwner`] and every program-wide signal goes to the
-//! [`NoticeHub`]. What this file does is what the old program did on top of them: the JSON form of a
+//! [`NoticeHub`]. What this file does on top of them is: the JSON form of a
 //! setting the rules read and write, the Recent list's update, a chosen file's local path, the
 //! folders' `file:` addresses, the properties and the Restore, Discard and profile change
 //! steps, with the same signals in the same order.
@@ -128,7 +128,8 @@ pub trait RunPort: Send + Sync {
 /// Program facts, folders and the shared files (the shell and the stores).
 pub trait ProgramPort: Send + Sync {
     /// What reading the Logical Device and OSC files at start-up warned of (logical, osc),
-    /// handed over once (`Backend.the constructor's `_load_logical_device()`, `_load_osc_device()`).
+    /// handed over once (read by the Backend's constructor: `_load_logical_device()`,
+    /// `_load_osc_device()`).
     fn take_start_warnings(&self) -> (Vec<String>, Vec<String>) {
         (Vec::new(), Vec::new())
     }
@@ -391,7 +392,7 @@ impl RustBackendLink {
         }
     }
 
-    /// `_profile_change_handler`, then the Backend's own `profileChanged` (the old program's relay was
+    /// `_profile_change_handler`, then the Backend's own `profileChanged` (the relay to it is
     /// connected first, so it ran before QML's handlers).
     fn profile_changed(&self, object: &dyn BackendObject) {
         self.ports.program.profile_changed();
@@ -507,7 +508,7 @@ impl BackendLink for RustBackendLink {
             Restored::Done => {
                 let answer = object.call("activate_gremlin", &json!([false]));
                 if let Some(error) = answer.get("error") {
-                    // The old program's slot raised here and answered nothing (read as False).
+                    // The slot answered nothing here (read as False).
                     self.report(&MainError::from_answer(
                         error["what"].as_str().unwrap_or_default(),
                         error["message"].as_str().unwrap_or_default(),
@@ -580,7 +581,7 @@ impl BackendLink for RustBackendLink {
     }
 }
 
-/// One call out of the rules (the old backend_host code's `BackendHost`, method by method).
+/// One call out of the rules (`BackendHost`, method by method).
 struct RustHost<'a> {
     link: &'a RustBackendLink,
     object: &'a dyn BackendObject,
@@ -755,8 +756,8 @@ impl BackendHost for RustHost<'_> {
         self.ports().program.persist_log(text);
     }
     fn log_system(&mut self, level: &str, text: &str) {
-        // "exception": an error; the old program also printed the traceback (no the old program traceback,
-        // user 2026-12-12).
+        // "exception": an error; the traceback is not printed here
+        // (user 2026-12-12).
         match level {
             "debug" => log::debug!(target: "system", "{text}"),
             "info" => log::info!(target: "system", "{text}"),
@@ -870,7 +871,7 @@ pub struct Installed {
     subscriptions: Vec<gremlin_core::notices::SubscriptionId>,
 }
 
-/// the device-change event, to everything the old program connected to it, in the old program's
+/// the device-change event, to everything connected to it, in the
 /// connection order: the UIState (02 S33), the device list, the device models, the Logical
 /// Device selector, then the Backend at `backend`'s `_device_change` (02 S32), given what
 /// changed ("Name was unplugged."). Main thread only (the app queues each device change here).
@@ -911,8 +912,8 @@ impl Drop for Installed {
 
 /// Makes the main window's `UIState` and `Backend` (owned by the QObject at `parent`, 0:
 /// none) over the Rust owners, installs the device models' facts, and connects the
-/// program-wide notices the old program connected (the old backend code's constructor, `device_models.install`,
-/// The old ui_state code, the old input_identifier code), in the old program's order. Main thread only. The caller sets
+/// program-wide notices the Backend's constructor connects (`device_models.install`, the UIState
+/// and InputIdentifier code), in that order. Main thread only. The caller sets
 /// the context properties `backend` and `uiState` to the two addresses, then sends the start's
 /// `profileChanged` (`installed.call("profile_changed", &json!([]))`) once QML is loaded.
 #[cfg(feature = "qt_base")]

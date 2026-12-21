@@ -47,7 +47,7 @@ impl Rules {
         rules
     }
 
-    // Inputs the owner (the old program today) keeps.
+    // Inputs the owner keeps.
 
     /// The Run state (`editing_locked()`); the model calls `refresh` after changing it.
     pub fn set_running(&mut self, running: bool) {

@@ -2,7 +2,7 @@
 
 //! `VirtualButtonModel` (an axis range or hat directions used as a button: the binding's
 //! virtual button) and `HatDirectionModel` (a list of hat directions), from
-//! The old profile code. The old program edited the binding's `VirtualAxisButton` /
+//! the old profile code. The old model edited the binding's `VirtualAxisButton` /
 //! `VirtualHatButton` object in place; here the binding's `<virtual-button>` element is
 //! read and written through the open profile ([`BindingAt`]).
 
@@ -189,7 +189,7 @@ impl VirtualButton {
     }
 
     /// The `direction` setter (`AxisButtonDirection.to_enum(value.lower())`; an unknown
-    /// name raises as the old program's lookup did).
+    /// name is refused).
     pub fn set_direction(
         &self,
         port: &dyn ProfilePort,

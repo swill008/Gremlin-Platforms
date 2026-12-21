@@ -322,8 +322,9 @@ fn matte_matches_python() {
         .zip(want.as_chunks::<4>().0)
         .enumerate()
     {
-        // The alpha is the old program's; the colour is the picture on black, which Qt unpremultiplies
-        // (the same where the alpha is 0 or 255, within one of a plain formula elsewhere).
+        // The alpha is the saved one; the colour is the picture on black, which Qt
+        // unpremultiplies (the same where the alpha is 0 or 255, within one of a plain formula
+        // elsewhere).
         assert_eq!(g[3], w[3], "pixel {i}: alpha");
         if g[3] == 255 {
             assert_eq!(g[..3], w[..3], "pixel {i}: opaque colour");

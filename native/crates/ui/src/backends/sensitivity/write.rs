@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Sensitivity window's Save and Remove (05 S156, S159; piece C of
-//! `claude/plans/rust-port-sensitivity-backend.md`; the old program
+//! `claude/plans/rust-port-sensitivity-backend.md`; the old
 //! `_SensitivityBackend.c_save_write`, `c_remove_write`, `_write`, `_new_piece`, `_ours`).
 //!
 //! Each axis is one Undo step on the Device Bindings page (S127): the write sets the page's
@@ -12,7 +12,7 @@
 //! and Precision, and, with a Precision button, a Condition holding them (TRUE = Precision,
 //! FALSE = Normal). The same new actions go to every ticked axis. The edit asks the page
 //! nothing: what it needs of the page (device, mode, the items) is read first and held, as
-//! The old program's `rec.held` did, because the page's step is running while the edit runs.
+//! `rec.held` did, because the page's step is running while the edit runs.
 //!
 //! The functions are free functions over [`WriteEnv`] so the backend struct (piece B) plugs
 //! them in: `save_write` and `remove_write` are the calls of the same names.
@@ -207,7 +207,7 @@ fn create(
     Ok(id)
 }
 
-/// `change(real, binding, others)` of the old program's `_write`: rebuilds the binding's root children
+/// `change(real, binding, others)` as `_write` calls it: rebuilds the binding's root children
 /// (the root is empty); `others` are the actions that were on it besides the window's pieces.
 type Change = dyn Fn(&mut ProfileModel, &InputKey, &str, &[String]) -> Res<()>;
 

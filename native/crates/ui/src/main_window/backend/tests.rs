@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against saved answers of the old `Backend` methods (golden.json, saved answers, kept by hand; first recorded over a stand-in `self`): the op list and each op's environment are
-//! in the file; the test replays them against a host that logs the same call texts, and
-//! compares the whole log (every call out, in order), the result or the exception, and the
-//! Backend's state after each op.
+//! The rules against saved answers of the old `Backend` methods (golden.json, saved answers, kept
+//! by hand; first recorded over a stand-in `self`): the op list and each op's environment are in
+//! the file; the test replays them against a host that logs the same call texts, and compares the
+//! whole log (every call out, in order), the result or the exception, and the Backend's state after
+//! each op.
 
 use super::*;
 use crate::main_window::device::{DeviceFacts, DeviceInfo};

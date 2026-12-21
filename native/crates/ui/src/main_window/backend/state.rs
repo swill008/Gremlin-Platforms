@@ -62,8 +62,7 @@ impl BackendRules {
         self.autoload_missing.borrow().iter().cloned().collect()
     }
 
-    /// `_load_problem`: why the last profile load failed (the profile loading, still
-    /// The old program's, sets it).
+    /// `_load_problem`: why the last profile load failed (set by the profile loading).
     pub fn load_problem(&self) -> String {
         self.load_problem.borrow().clone()
     }
@@ -95,8 +94,8 @@ impl BackendRules {
         self.action_run_set.set(run_set);
     }
 
-    /// Hands the UIState's signals to the host in order, as the old program sends them from inside the
-    /// Backend's own methods.
+    /// Hands the UIState's signals to the host in order, as the Backend's own methods
+    /// send them.
     pub fn flush_ui(&self, host: &mut dyn BackendHost) {
         let emits = self.ui_state.borrow_mut().take_emits();
         for emit in emits {

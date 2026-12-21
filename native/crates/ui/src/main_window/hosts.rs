@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MAIN-HOSTS: what the main window's Qt objects read from outside, as installed hosts,
-//! so the objects themselves need no the old program (`qt_base`). Two kinds:
+//! so the objects themselves need no Qt base class (`qt_base`). Two kinds:
 //!
 //! - [`MainWindowFacts`]: the device lists, the identifier and device facts, the Logical
 //!   Device's inputs, the clock and the error report every device model reads (`DeviceListModel`,
@@ -184,7 +184,7 @@ pub trait BackendObject {
 }
 
 /// Everything one `Backend` object calls besides its rules (see the module doc). Each method
-/// is one the old program call of the old backend_host code (the properties and slots the old program owned).
+/// is one call the Backend makes outside its rules (the properties and slots it owns).
 pub trait BackendLink {
     /// The host the rules call out to, for one call.
     fn host<'a>(&'a self, object: &'a dyn BackendObject) -> Box<dyn BackendHost + 'a>;

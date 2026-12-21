@@ -3,9 +3,8 @@
 //! The four layout pages' questions to the open profile, Rust implementation (J2 wave 3,
 //! PG-P; 05 S142): [`RustLayoutProfile`] is [`ProfileAccess`] and [`LayoutHost`] for the
 //! Device Bindings (hardware), Keyboard, Logical Device and OSC pages, over the open profile
-//! ([`ProfileModel`], through [`LayoutWorld`]'s `OpenProfile`). The old program:
-//! The old layout profile backend (one call per question, named as the Rust
-//! side calls it), .
+//! ([`ProfileModel`], through [`LayoutWorld`]'s `OpenProfile`). Each method answers one
+//! question of the pages and is named as the Rust side calls it.
 //!
 //! What the pages need from the model is the model's own rules: an input by (device, type,
 //! number, mode), its bindings' rows and leaves (`core::binding_summary`), the pane's draft
@@ -17,7 +16,7 @@
 //! A keyboard key's id is the page's `key_id` (scan code, extended flag in bit 16); the
 //! profile holds `extended << 8 | scan code`, so the id is converted at this edge. Scan codes
 //! are 8 bits in the profile file, so a key with a scan code over 255 reads back as its low
-//! byte (the old program kept the wider number in memory until the next save).
+//! byte (the page keeps the wider number in memory until the next save).
 //!
 //! The pane's `InputItemModel` stays behind [`PaneModels`]; QML-PROFILE (fu21-qmlprof) ports
 //! that model and implements the port (its `make` gets the page model's `QObject*` address and
@@ -137,8 +136,8 @@ fn key_repr(key: Option<&InputKey>) -> String {
     }
 }
 
-/// A refused step made here: the old program's `GremlinError` constructor logs it (`logging.getLogger("system")`,
-/// no traceback: the accepted difference of 2026-12-12) and `str(exc)` is `repr(value)`.
+/// A refused step made here: the error constructor logs it to the system log (no traceback:
+/// the accepted difference of 2026-12-12), and the error's text is `repr(value)`.
 fn gremlin_error(make: fn(String) -> PageError, text: &str) -> PageError {
     log::error!(target: "system", "{text}");
     make(str_repr(text))
@@ -180,7 +179,7 @@ fn snapshot_json(snapshot: &InputSnapshot) -> Value {
     json!({"input": snapshot.input, "actions": snapshot.actions})
 }
 
-/// The kept copy as the page held it (`json.loads` of the old program's `json.dumps`).
+/// The kept copy as the page held it (the JSON text parsed back to a value).
 fn snapshot_of(side: &Value) -> Res<InputSnapshot> {
     let text = |v: &Value| v.as_str().map(str::to_owned);
     let input = side

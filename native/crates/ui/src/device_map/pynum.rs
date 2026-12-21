@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The old program's number conversions on JSON values, as the Device Mapping Editor's slots use them
-//! (`float(x)`, `round(x)`, `bool(x)`), so a value QML hands in is read the way the old program read it.
+//! Number conversions on JSON values, as the Device Mapping Editor's slots use them
+//! (`float(x)`, `round(x)`, `bool(x)`): a value QML hands in is read as Python reads it, so the
+//! saved answers still match.
 
 use serde_json::Value;
 
@@ -73,7 +74,7 @@ pub fn round_half_even(x: f64) -> Option<i64> {
         return None;
     }
     let r = x.round_ties_even();
-    // Beyond i64 the old program still has a (huge) int; the callers clamp or test > 0, so saturate.
+    // Beyond i64 Python still has a (huge) int; the callers clamp or test > 0, so saturate.
     Some(r as i64)
 }
 

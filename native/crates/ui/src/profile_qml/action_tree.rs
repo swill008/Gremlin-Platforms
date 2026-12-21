@@ -6,7 +6,7 @@
 //! profile, through the port. The tree itself is `gremlin_core::action_tree`; this adds
 //! the edit lock (`_edit_refused`), the profile lock and the binding's `rootActionChanged`.
 //!
-//! As the old program, the tree is kept between edits and built again only by `sync_data` and by
+//! The tree is kept between edits and built again only by `sync_data` and by
 //! the edits that do (an outside change of the profile is seen at the next one).
 
 use gremlin_core::action_tree::{self, ActionTree, Insertion};

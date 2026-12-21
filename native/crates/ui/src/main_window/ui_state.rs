@@ -7,10 +7,10 @@
 //! Identifiers the pages hand in are QObjects; the rules keep a [`Handle`] (the model's
 //! number for the object) next to the three fields they compare, and give the handle back
 //! from `current_input`, so the getter returns the very object that was set. With no input
-//! set for the device the old program returns a new empty `InputIdentifier()` on every read
+//! set for the device the getter returns a new empty `InputIdentifier()` on every read
 //! ([`CurrentInput::Fresh`]; the model makes it).
 //!
-//! Signals come back in order from [`UiStateRules::take_emits`]. Where the old program raises the
+//! Signals come back in order from [`UiStateRules::take_emits`]. Where the old UIState raises the
 //! rules return a [`MainError`].
 
 use super::device::{uuid_text, InputIdentifier};
@@ -55,7 +55,8 @@ pub trait UiFacts {
 
 #[derive(Debug, Clone)]
 struct Entry {
-    /// `input.device_guid` of the object (the dictionary's key); `None` is the old program's `None`.
+    /// `input.device_guid` of the object (the dictionary's key); `None` when the input has no
+    /// device.
     key: Option<String>,
     handle: Handle,
     identifier: InputIdentifier,
@@ -146,7 +147,7 @@ impl UiStateRules {
         }
     }
 
-    /// `setCurrentInput(input, index)`; `None` is the old program's `None` (ignored).
+    /// `setCurrentInput(input, index)`; `None` is ignored.
     pub fn set_current_input(&mut self, input: Option<(Handle, InputIdentifier)>, index: i64) {
         let Some((handle, identifier)) = input else {
             return;

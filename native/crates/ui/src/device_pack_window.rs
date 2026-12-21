@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Export / Import Device, the model's rules (08 S49-S51, S72-S79, S106-S107; moved from the
-//! Device Pack slots of the old hardware_profile code: `packDevices`,
+//! Device Pack slots of the hardware profile code: `packDevices`,
 //! `peekPackDeviceById`, `peekPackZip`, `exportPack`, `exportPackAsync`, `importPack`,
 //! `previewPackImport`, `undoPackImport`, `keepPackImport`, `dropPackPreview`,
 //! `canUndoPackImport`, `defaultExportUrl`, `exportFolderUrl`, `_pack_options`, `_pack_dest`,
 //! `_import_pack`, `_autosave_before_pack`, `_pack_in_background`, `_pack_done`).
 //!
-//! No Qt. Every slot returns the JSON text the old program returns (`json.dumps` of the same dict,
+//! No Qt. Every slot returns the JSON text the saved answers hold (`json.dumps` of the same dict,
 //! same key order). What the slots decide lives here: the options and selection reading,
 //! the destination rule, the default selection of a plain import, the order of the owner
 //! calls, the exporting flag and its signals, the error texts, and what is logged. Where
-//! The old program raises, the slot returns a [`PackError`]; the model layer
+//! the old slot raises, the slot returns a [`PackError`]; the model layer
 //! turns it into what a failing QML slot does (a message on the log; the QML call yields
 //! `undefined`) (RUST-H8-SLOT-RAISE).
 //!

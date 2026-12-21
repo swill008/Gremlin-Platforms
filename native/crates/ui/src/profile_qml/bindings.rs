@@ -5,7 +5,7 @@
 //! from the old profile code, over the open profile: a real input or a pane's draft copy
 //! of one ([`ItemRef`]).
 //!
-//! A binding is found by its root action's id ([`BindingAt`]): the old program held the
+//! A binding is found by its root action's id ([`BindingAt`]): the old model held the
 //! `InputItemBinding` object and made a new binding model when its root action was
 //! replaced (`_binding_model`), so the root is the binding's identity here too.
 //!
@@ -269,7 +269,7 @@ impl InputItem {
     }
 }
 
-/// One warning of a binding (`{"type": 1 | 2 | 3, "message": ...}`): the old program's `UserFeedback`.
+/// One warning of a binding (`{"type": 1 | 2 | 3, "message": ...}`).
 pub use gremlin_core::action_analysis::Feedback;
 
 /// `InputItemBindingModel`: one binding of an input.

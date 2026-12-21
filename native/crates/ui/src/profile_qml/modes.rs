@@ -124,7 +124,7 @@ fn refused(port: &dyn ProfilePort) -> bool {
 }
 
 /// `ModeHierarchyModel`: Manage Modes and Change Mode's mode questions. Every answer reads
-/// the open profile; without one every slot does nothing and answers empty (the old program raised
+/// the open profile; without one every slot does nothing and answers empty (the old code raised
 /// `AttributeError` on `None.modes`; only tests and tools have no profile).
 #[derive(Debug, Default)]
 pub struct ModeHierarchy;
