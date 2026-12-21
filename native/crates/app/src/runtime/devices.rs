@@ -177,15 +177,15 @@ struct State {
     devices: Vec<DeviceInfo>,
     /// Ids (`guid`) of vJoy devices left out.
     left_out: BTreeSet<String>,
-    /// The vJoy problems.
+    /// The vJoy problems found by the last scan: (device number, text).
     problems: Vec<(u32, String)>,
-    /// What was already told.
+    /// The vJoy problems already told to the user, so each change is told once.
     told: Vec<(u32, String)>,
-    /// Whether the window is up.
+    /// Whether the main window is up (notices wait for it).
     window_up: bool,
-    /// The program's own pads.
+    /// The program's own virtual pads, listed beside the plugged-in sticks.
     own_pads: Vec<DeviceInfo>,
-    /// Whether the layout changed.
+    /// Ids the last scan found with another layout (02 S143).
     layout_changed: BTreeSet<String>,
     /// Each stick's own name from its driver, before a twin's number, by upper-case id (the
     /// Input Tester's Windows name, 02 TW-TWIN-NAME).

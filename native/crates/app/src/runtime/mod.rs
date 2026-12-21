@@ -7,8 +7,8 @@
 //!
 //! Order (golden: `test/golden_files/runtime_order_expected.json`, from `main()` over fakes):
 //! - [`Runtime::build_test_mode`] (the fakes) or [`Runtime::build_with`] (the real drivers): the
-//!   device scan (start-up steps 37-38; a failed scan is kept for the shell's `MainFailure.qml`,
-//!   the start-up scan), then the event listener with its hot-plug;
+//!   device scan (start-up steps 37-38; a failed scan is kept for the shell's `MainFailure.qml`),
+//!   then the event listener with its hot-plug;
 //! - the steps after the window: the vJoy notice, then OSC discovery, OSC's always-listen
 //!   port, Screen Saver Mode and the control API (steps 83-87), each failure logged as `Could not
 //!   start ...` and the next one still started. The Qt shell starts them one by one

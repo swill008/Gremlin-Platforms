@@ -46,7 +46,7 @@ pub(crate) trait OscRecording: Send + Sync {
 pub(crate) trait RecorderHooks: Send + Sync {
     /// `MouseHook().acquire()` / `release()`.
     fn mouse_hook(&self, acquire: bool);
-    /// the holds and releases of input highlighting ([`HighlightHolds`]).
+    /// Hold or release input highlighting for `holder` ([`HighlightHolds`]).
     fn highlight(&self, hold: bool, holder: &str);
 }
 

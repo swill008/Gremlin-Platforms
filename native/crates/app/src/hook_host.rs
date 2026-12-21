@@ -186,7 +186,7 @@ impl HookHost {
         Self::new(port, feed, no_hooks, wake)
     }
 
-    /// Start or restart: starts the keyboard hook (once; false when it
+    /// Starts the keyboard hook (once; false when it
     /// is off, already on or did not start). Call where `Step::EventListener` is built.
     pub(crate) fn start(&self) -> bool {
         if self.no_hooks {
