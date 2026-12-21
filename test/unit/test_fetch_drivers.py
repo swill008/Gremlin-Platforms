@@ -16,6 +16,9 @@ from typing import IO
 
 import pytest
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import rust_driver_source  # noqa: E402
+
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location(
     "fetch_drivers", _ROOT / "tools" / "fetch_drivers.py"
@@ -140,19 +143,20 @@ def test_main_succeeds_when_every_file_is_good(
     assert fd.main(["--dest", str(tmp_path)], _opener(DATA)) == 0
 
 
-def test_pins_agree_with_gremlin_drivers() -> None:
-    drivers = pytest.importorskip("gremlin.drivers")
+def test_pins_agree_with_the_rust_drivers() -> None:
+    rows = {row["key"]: row for row in rust_driver_source.drivers()}
+    pinned = {pin.key for pin in fd.PINS} - {"vcredist"}
+    assert pinned == set(rows), "a driver has no pin, or a pin has no driver"
     for pin in fd.PINS:
         if pin.key == "vcredist":
             continue
-        info = drivers.DRIVERS[pin.key]
-        assert info.bundled_file == pin.file
-        assert info.sha256 == pin.sha256
+        assert rows[pin.key]["bundled_file"] == pin.file
+        assert rows[pin.key]["sha256"] == pin.sha256
 
 
 def test_vcredist_pin_agrees_with_the_installer() -> None:
     # The Rust program holds no runtime constant: this pin is the one source, and the
-    # installer's defines must equal it (gremlin/drivers.py is frozen Python).
+    # installer's defines must equal it.
     pin = next(p for p in fd.PINS if p.key == "vcredist")
     iss = (_ROOT / "installer" / "gremlin_platforms.iss").read_text(encoding="utf-8")
 

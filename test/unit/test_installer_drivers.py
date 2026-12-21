@@ -1,8 +1,13 @@
 """01 S187-S192, 06 S186: setup's Drivers page and driver jobs.
 
 ISCC is not run in tests, so these read installer/gremlin_platforms.iss: the
-names and keys must match gremlin/drivers.py, the job file the script writes
-must be one the helper reads, and the Pascal must at least be well formed.
+names and keys must match the Rust driver code (native/crates/helper/src/
+drivers.rs, read as text through rust_driver_source.py), the job file the script
+writes must be one the helper reads, and the Pascal must at least be well formed.
+
+Facts the Rust code does not hold (the Visual C++ Runtime, the GitHub repo and
+asset names for the newer-version check) belong to the installer alone and are
+pinned in this file.
 """
 
 from __future__ import annotations
@@ -11,10 +16,12 @@ import json
 import pathlib
 import re
 import sys
+from typing import NamedTuple
 
 import pytest
 
-from gremlin import drivers
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import rust_driver_source as rs  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).parents[2]
 _ISS = _ROOT / "installer" / "gremlin_platforms.iss"
@@ -173,56 +180,62 @@ def test_states_follow_drivers_compare() -> None:
     assert "NextVersionPart(A)" in compare and "NextVersionPart(B)" in compare
 
 
-def test_bundled_names_and_versions_match_drivers_py() -> None:
+# What setup's newer-version check asks GitHub for: the Rust driver code holds
+# none of it (the Drivers window only compares with the bundled copy), so the
+# installer owns these. The asset name is prefix + digits and dots + suffix.
+_UPDATE_SOURCES = {
+    "vjoy": ("BrunnerInnovation/vJoy", "vJoySetup_v", "_Win10_Win11.exe"),
+    "vigembus": ("", "", ""),  # retired: no newer release will come
+    "hidhide": ("nefarius/HidHide", "HidHide_", "_x64.exe"),
+}
+
+
+def test_bundled_names_and_versions_match_the_rust_drivers() -> None:
     defines = {
         "vjoy": ("VJoyBundled", "VJoyFile"),
         "vigembus": ("ViGEmBusBundled", "ViGEmBusFile"),
         "hidhide": ("HidHideBundled", "HidHideFile"),
     }
-    assert list(drivers.DRIVERS) == list(defines)
+    table = rs.drivers()
+    assert [row["key"] for row in table] == list(defines)
+    assert list(_UPDATE_SOURCES) == list(defines)
     init = _routine(_code(), "procedure InitDrivers;")
-    for index, (key, info) in enumerate(drivers.DRIVERS.items()):
+    for index, row in enumerate(table):
+        key = row["key"]
         version_name, file_name = defines[key]
-        assert _define(version_name) == info.bundled_version
-        assert _define(file_name) == info.bundled_file
+        assert _define(version_name) == row["bundled_version"]
+        assert _define(file_name) == row["bundled_file"]
         call = re.search(
-            rf"SetDriver\({index}, '{key}', '{re.escape(info.name)}', "
+            rf"SetDriver\({index}, '{key}', '{re.escape(row['name'])}', "
             rf"'\{{#{version_name}\}}', '\{{#{file_name}\}}',\s*"
             r"'([^']*)', '([^']*)', '([^']*)'\);",
             init,
         )
         assert call, f"SetDriver for {key}"
-        repo, prefix, suffix = call.groups()
-        assert repo == (info.repo or "")
-        if info.asset_regex is None:
-            assert (prefix, suffix) == ("", "")
-        else:
-            # Prefix + digits and dots + suffix is drivers.py's asset_regex.
-            assert re.escape(prefix) + r"[\d.]+" + re.escape(suffix) == info.asset_regex
+        assert call.groups() == _UPDATE_SOURCES[key]
 
 
-def test_detection_reads_the_same_keys_as_drivers_py() -> None:
+def test_detection_reads_the_same_keys_as_the_rust_drivers() -> None:
     code = _code()
-    assert f"UninstallRoot = '{drivers.UNINSTALL}';" in code
-    assert f"VJoyUninstallKey = '{drivers.VJOY_UNINSTALL}';" in code
-    assert f"HidHideKey = '{drivers.HIDHIDE_KEY}';" in code
-    names = drivers.VIGEMBUS_DISPLAY_NAMES
+    assert f"UninstallRoot = '{rs.const_str('UNINSTALL')}';" in code
+    assert f"VJoyUninstallKey = '{rs.const_str('VJOY_UNINSTALL')}';" in code
+    assert f"HidHideKey = '{rs.const_str('HIDHIDE_KEY')}';" in code
+    names = rs.str_array("VIGEMBUS_DISPLAY_NAMES")
+    assert len(names) == 2
     assert f"ViGEmBusDisplayName = '{names[0]}';" in code
     assert f"ViGEmBusDisplayName2 = '{names[1]}';" in code
     found = _routine(code, "function InstalledDriverVersion(")
     assert "MachineValue(VJoyUninstallKey, 'DisplayVersion')" in found
     assert "MachineValue(HidHideKey, 'Version')" in found
     assert r"ExpandConstant('{sys}\drivers\ViGEmBus.sys')" in found
-    assert pathlib.Path(drivers.vigembus_sys_path()).parts[-3:] == (
-        "System32", "drivers", "ViGEmBus.sys"
-    )
+    assert rs.vigembus_sys_parts() == ["System32", "drivers", "ViGEmBus.sys"]
     assert "UninstallVersion(ViGEmBusDisplayName)" in found
     assert "UninstallVersion(ViGEmBusDisplayName2)" in found
     # The Uninstall entry is read before the .sys file (whose version differs).
     assert found.index("UninstallVersion(ViGEmBusDisplayName)") < found.index(
         "ViGEmBus.sys"
     )
-    # Both registry views, like drivers.WindowsRegistry.
+    # Both registry views (the 64-bit one first).
     machine = _routine(code, "function MachineValue(")
     assert "HKLM64" in machine and "HKLM32" in machine
 
@@ -232,14 +245,15 @@ def test_detection_reads_the_same_keys_as_drivers_py() -> None:
 
 def test_bundled_installers_and_licences_are_in_files() -> None:
     files = _section("Files")
-    for info in drivers.DRIVERS.values():
+    for row in rs.drivers():
+        key = row["key"]
         name = {
             "vjoy": "VJoyFile", "vigembus": "ViGEmBusFile", "hidhide": "HidHideFile",
-        }[info.key]
+        }[key]
         line = next(
             (x for x in files.splitlines() if f"{{#{name}}}" in x), None
         )
-        assert line, f"{info.key} is not in [Files]"
+        assert line, f"{key} is not in [Files]"
         assert line.startswith(
             rf'Source: "drivers\{{#{name}}}"; DestDir: "{{app}}\drivers"'
         )
@@ -312,7 +326,80 @@ def _job_file(jobs: list[str]) -> str:
     return _eval(line, {"Jobs": ", ".join(jobs)})
 
 
-def test_the_job_file_is_one_the_helper_reads(tmp_path: pathlib.Path) -> None:
+class _Dev(NamedTuple):
+    """A vJoy device as the job file lists it."""
+
+    id: int
+    axes: tuple[str, ...] = ()
+    buttons: int = 128
+    hats: int = 4
+
+
+def _full_axes() -> tuple[str, ...]:
+    return tuple(rs.str_array("VJOY_AXES"))
+
+
+def _dev(vjoy_id: int, axes: tuple[str, ...] | None = None, buttons: int = 128,
+         hats: int = 4) -> _Dev:
+    return _Dev(vjoy_id, _full_axes() if axes is None else axes, buttons, hats)
+
+
+def _device_dict(device: _Dev) -> dict[str, object]:
+    return {
+        "id": device.id, "axes": list(device.axes),
+        "buttons": device.buttons, "hats": device.hats,
+    }
+
+
+def _check_the_helper_reads(data: dict) -> list[tuple[str, str]]:
+    """The checks of the Rust `read_jobs` (drivers.rs), run on a job file.
+
+    The rules are the ones its source states; test_the_rust_reader_still_has_
+    these_rules pins that source, so a changed reader fails there first.
+    """
+    assert data["version"] == 1
+    ops, kinds = rs.str_array("JOB_OPS"), rs.str_array("FILE_KINDS")
+    keys = {row["key"] for row in rs.drivers()}
+    seen = []
+    for job in data["jobs"]:
+        assert job["op"] in ops, job
+        assert job["driver"] in keys, job
+        assert isinstance(job["files"], list) and isinstance(job["devices"], list)
+        for item in job["files"]:
+            assert isinstance(item["path"], str) and item["kind"] in kinds, item
+        if job["op"] in ("install", "update"):
+            assert job["files"], f"{job['op']} lists no file"
+        for device in job["devices"]:
+            assert isinstance(device["id"], int)
+            assert set(device["axes"]) <= set(_full_axes())
+            assert isinstance(device["buttons"], int)
+            assert isinstance(device["hats"], int)
+        if job["op"] in ("vjoy_setup", "vjoy_restore"):
+            assert job["driver"] == "vjoy" and job["devices"]
+        if job["op"] == "remove":
+            assert job["driver"] == "hidhide"
+        seen.append((job["op"], job["driver"]))
+    return seen
+
+
+def test_the_rust_reader_still_has_these_rules() -> None:
+    body = rs.fn_body(rs.source(), "read_jobs")
+    lits = rs.literals(body)
+    for key in ("version", "jobs", "op", "driver", "files", "devices", "path", "kind"):
+        assert key in lits, f"read_jobs no longer reads {key!r}"
+    assert "job file has no version 1" in lits
+    assert any("lists no file" in x for x in lits)
+    assert any("needs vjoy and devices" in x for x in lits)
+    assert any("only HidHide can be removed" in x for x in lits)
+    device = rs.fn_body(rs.source(), "device_from")
+    for key in ("id", "axes", "buttons", "hats"):
+        assert key in rs.literals(device), key
+    assert rs.str_array("JOB_OPS") == [
+        "install", "update", "remove", "vjoy_setup", "vjoy_restore"
+    ]
+
+
+def test_the_job_file_is_one_the_helper_reads() -> None:
     # Paths with a quote-free space and backslashes, as {app} and {tmp} are.
     app = r"C:\Users\A B\AppData\Local\Programs\Gremlin-Platforms"
     tmp = r"C:\Users\A B\AppData\Local\Temp\is-ABC.tmp"
@@ -324,24 +411,21 @@ def test_the_job_file_is_one_the_helper_reads(tmp_path: pathlib.Path) -> None:
         _job_json("remove", "hidhide", "", app + r"\drivers\HidHide_1.5.230_x64.exe"),
     ])
     data = json.loads(text)
-    assert data["version"] == 1
-    path = tmp_path / "jobs.json"
-    path.write_text(text, encoding="utf-8")
-    jobs = drivers.read_jobs(path)
-    assert [(j.op, j.driver) for j in jobs] == [
+    assert _check_the_helper_reads(data) == [
         ("install", "vjoy"), ("update", "vigembus"), ("remove", "hidhide")
     ]
+    jobs = data["jobs"]
     # Download first, bundled second (01 S189, 12 S25); a remove lists no file.
-    assert jobs[0].files == [
+    assert jobs[0]["files"] == [
         {"path": tmp + r"\vJoySetup_v2.2.3.0_Win10_Win11.exe", "kind": "download"},
         {
             "path": app + r"\drivers\vJoySetup_v2.2.2.0_Win10_Win11.exe",
             "kind": "bundled",
         },
     ]
-    assert [f["kind"] for f in jobs[1].files] == ["bundled"]
-    assert jobs[2].files == []
-    assert all(j.devices == [] for j in jobs)
+    assert [f["kind"] for f in jobs[1]["files"]] == ["bundled"]
+    assert jobs[2]["files"] == []
+    assert all(j["devices"] == [] for j in jobs)
 
 
 def test_the_job_file_has_no_bom_and_lives_in_tmp() -> None:
@@ -353,7 +437,7 @@ def test_the_job_file_has_no_bom_and_lives_in_tmp() -> None:
     assert "ResultsFile := ExpandConstant('{tmp}\\' + ResultsFileName);" in run
     ops = _routine(code, "procedure DriversPageDone;")
     for op in re.findall(r"Drivers\[I\]\.Op := '(\w+)'", ops):
-        assert op in drivers.JOB_OPS
+        assert op in rs.str_array("JOB_OPS")
 
 
 # -- 01 S190: one admin prompt -----------------------------------------------------
@@ -435,19 +519,29 @@ def test_progress_comes_from_the_results_file_until_finished() -> None:
     assert "FailOpenJobs('Gremlin Device Helper did not finish in time.');" in wait
 
 
-def test_the_results_file_fields_match_drivers_py(tmp_path: pathlib.Path) -> None:
-    path = tmp_path / "results.json"
-    drivers.write_results(
-        path, [drivers.JobResult("done", "vJoy 2.2.2.0 installed", True, "bundled")],
-        finished=True,
+def test_the_results_file_fields_match_the_rust_writer() -> None:
+    body = rs.fn_body(rs.source(), "write_results")
+    keys = re.findall(r'"(\w+)":', body)
+    # The job's six fields, then the file's three.
+    assert keys == [
+        "state", "message", "restart", "used", "lost", "added",
+        "version", "finished", "jobs",
+    ]
+    # The script's reader keeps to ASCII \u escapes: the writer must be the one
+    # that escapes everything non-ASCII (json.dumps ensure_ascii).
+    assert "dumps_indent2(data)" in rs.fn_body(rs.source(), "atomic_write_staged")
+    core = _ROOT / "native" / "crates" / "core" / "src"
+    zipper = (core / "device_zip.rs").read_text(encoding="utf-8")
+    indent2 = "fn dumps_indent2(value: &Value) -> String {\n    dumps_indent(value, 2)"
+    assert indent2 in zipper
+    assert "crate::pyjson::dumps(value, &crate::pyjson::Style::indent(step))" in zipper
+    pyjson = (core / "pyjson.rs").read_text(encoding="utf-8")
+    # Style::indent builds on Style::DEFAULT, which keeps ensure_ascii on.
+    assert re.search(
+        r"pub const fn indent\(step: usize\) -> Style \{[^}]*\.\.Style::DEFAULT", pyjson
     )
-    data = json.loads(path.read_text(encoding="utf-8"))
-    assert set(data) == {"version", "finished", "jobs"}
-    assert set(data["jobs"][0]) == {
-        "state", "message", "restart", "used", "lost", "added"
-    }
-    # The script's reader keeps to ASCII \u escapes, which json writes by default.
-    assert path.read_text(encoding="utf-8").isascii()
+    default = pyjson[pyjson.index("pub const DEFAULT: Style = Style {"):]
+    assert "ensure_ascii: true," in default[: default.index("};")]
 
 
 # -- 01 S191: Gremlin always installs ---------------------------------------------
@@ -529,7 +623,7 @@ def test_removing_hidhide_shows_progress_and_asks_for_the_restart() -> None:
     assert "HidHideRemoved := True;" in summary
 
 
-def test_pending_json_is_written_after_the_remove(tmp_path: pathlib.Path) -> None:
+def test_pending_json_is_written_after_the_remove() -> None:
     code = _code()
     run = _routine(code, "procedure RunDriverJobs;")
     assert run.index("BuildDriverSummary;") < run.index(
@@ -537,24 +631,29 @@ def test_pending_json_is_written_after_the_remove(tmp_path: pathlib.Path) -> Non
     )
     pending = _routine(code, "procedure WriteHidHidePending(")
     assert "ExpandConstant('{app}\\drivers\\pending.json')" in pending
-    parts = drivers.pending_path(pathlib.Path("A")).parts
-    assert parts[-2:] == ("drivers", "pending.json")
+    assert rs.pending_parts() == ["drivers", "pending.json"]
     (line,) = _assignments(pending, "Lines[0]")
     text = _eval(line, {
         "Version": "1.5.230",
         "Path": r"C:\Users\A B\Gremlin-Platforms\drivers\HidHide_1.5.230_x64.exe",
         "Kind": "bundled",
     })
-    app = tmp_path / "app"
-    (app / "drivers").mkdir(parents=True)
-    drivers.pending_path(app).write_text(text, encoding="utf-8")
-    assert drivers.read_pending(app) == {
+    # The Rust reader takes any non-empty JSON object; the Drivers window reads
+    # the HidHide entry's three fields (drivers_window.rs).
+    assert json.loads(text) == {
         "hidhide": {
             "version": "1.5.230",
             "file": r"C:\Users\A B\Gremlin-Platforms\drivers\HidHide_1.5.230_x64.exe",
             "kind": "bundled",
         }
     }
+    reader = rs.fn_body(rs.source(), "read_pending")
+    assert "Value::Object(map) if !map.is_empty()" in reader
+    window = (
+        _ROOT / "native" / "crates" / "ui" / "src" / "drivers_window.rs"
+    ).read_text(encoding="utf-8")
+    for field in ("version", "file", "kind"):
+        assert f'"{field}"' in window, f"drivers_window.rs no longer reads {field!r}"
     assert "SaveStringsToUTF8FileWithoutBOM(" in pending
 
 
@@ -650,15 +749,21 @@ def _pascal_default_buttons(vjoy_id: int) -> int:
     return max(0, min(top, top + 1 - vjoy_id))
 
 
-def test_new_devices_count_down_like_drivers_py() -> None:
+def _rust_default_buttons(vjoy_id: int) -> int:
+    """default_buttons as the Rust source states it: (A - id).clamp(LOW, HIGH)."""
+    top, low, high = rs.default_buttons_rule()
+    return max(low, min(high, top - vjoy_id))
+
+
+def test_new_devices_count_down_like_the_rust_drivers() -> None:
     """D-01-VJOY-COUNTDOWN (1a, 3a): one rule, vJoy N gets 129 - N buttons."""
+    assert rs.default_buttons_rule() == (129, 0, 128)
     for vjoy_id in range(0, 20):
-        assert _pascal_default_buttons(vjoy_id) == drivers.default_buttons(vjoy_id)
-    for vjoy_id in range(1, drivers.VJOY_MAX_DEVICES + 1):
-        dev = drivers.new_device(vjoy_id)
-        assert (dev.axes, dev.buttons, dev.hats) == (
-            drivers.VJOY_AXES, _pascal_default_buttons(vjoy_id), 4
-        )
+        assert _pascal_default_buttons(vjoy_id) == _rust_default_buttons(vjoy_id)
+    # new_device: every axis, the countdown buttons, 4 hats.
+    new = rs.fn_body(rs.source(), "new_device")
+    assert "VJOY_AXES.iter()" in new
+    assert "VJoyDevice::new(vjoy_id, &axes, default_buttons(vjoy_id), 4)" in new
     # Add device gives the new row that count, wherever it is slotted in.
     add = _routine(_code(), "procedure VJoyAddClick(")
     assert "AddVJoyDevice(VJoyChosen, Id, VJoyAllAxes, DefaultButtons(Id), " in add
@@ -681,13 +786,33 @@ def _alike_sentence(groups: list[list[int]]) -> str:
     return " ".join(out)
 
 
-def test_the_alike_warning_matches_drivers_py() -> None:
+def _names_joined(names: list[str]) -> str:
+    """The Rust `joined`/`alike_warning` list rule: "a, b and c"."""
+    joined = rs.literals(rs.fn_body(rs.source(), "alike_warning"))
+    assert joined[:2] == ["{} and {}", ", "]
+    return f"{', '.join(names[:-1])} and {names[-1]}" if len(names) > 1 else names[0]
+
+
+def _rust_alike_warning(groups: list[list[int]]) -> str:
+    template = rs.one_literal(
+        rs.literals(rs.fn_body(rs.source(), "alike_warning")), r"^\{who\}", "alike text"
+    )
+    return " ".join(
+        template.replace("{who}", _names_joined([f"vJoy {i}" for i in ids]))
+        for ids in groups
+    )
+
+
+def test_the_alike_warning_matches_the_rust_drivers() -> None:
     """D-01-VJOY-COUNTDOWN (4a, 5a): same wording and the same sameness rule."""
     for groups in ([[1, 3]], [[1, 2, 4]], [[1, 2], [3, 5, 6, 7]]):
-        assert _alike_sentence(groups) == drivers.alike_warning(groups)
+        assert _alike_sentence(groups) == _rust_alike_warning(groups)
     assert _const("VJoyAlikeQuestion") == " Continue anyway?"
     alike = _routine(_code(), "function VJoyAlikeWarning(")
-    # The key is drivers.layout_key: (axes count, buttons, hats).
+    # The key is the Rust layout_key: (axes count, buttons, hats).
+    assert "(self.axes.len(), self.buttons, self.hats)" in rs.fn_body(
+        rs.source(), "layout_key"
+    )
     assert "(AxesCountOf(List[J].Axes) = AxesCountOf(List[K].Axes)) and" in alike
     same = "(List[J].Buttons = List[K].Buttons) and (List[J].Hats = List[K].Hats)"
     assert same in alike
@@ -728,7 +853,9 @@ def test_the_hint_sits_under_the_box_above_the_bottom_line() -> None:
 
 
 def test_the_vjoy_choice_has_the_presets_and_custom() -> None:
-    assert [_const("VJoyPresetOne"), _const("VJoyPresetTwo")] == list(drivers.PRESETS)
+    presets = rs.presets()
+    assert [_const("VJoyPresetOne"), _const("VJoyPresetTwo")] == list(presets)
+    assert list(presets) == rs.str_array("PRESET_NAMES")
     # drivers_window.rs CUSTOM (the Rust Drivers window keeps the word).
     assert _const("VJoyCustom") == "Custom"
     create = _routine(_code(), "procedure CreateDriverPages;")
@@ -745,18 +872,18 @@ def test_the_vjoy_choice_has_the_presets_and_custom() -> None:
         preset
     )
     assert "if Name = VJoyPresetTwo then\n    Count := 2;" in preset
-    assert int(_const_int("VJoyAllAxes")) == 2 ** len(drivers.VJOY_AXES) - 1
+    assert int(_const_int("VJoyAllAxes")) == 2 ** len(_full_axes()) - 1
     assert int(_const_int("VJoyMaxButtons")) == 128
     assert int(_const_int("VJoyMaxHats")) == 4
-    for name, devices in drivers.PRESETS.items():
+    # Each preset lists new_device(1..N): all axes, countdown buttons, 4 hats.
+    for name, ids in presets.items():
         count = 2 if name == _const("VJoyPresetTwo") else 1
-        assert [(d.id, d.axes, d.buttons, d.hats) for d in devices] == [
-            (k, drivers.VJOY_AXES, _pascal_default_buttons(k), 4)
-            for k in range(1, count + 1)
-        ]
-    assert [d.buttons for d in drivers.PRESETS[_const("VJoyPresetTwo")]] == [128, 127]
+        assert ids == list(range(1, count + 1))
+    assert [_pascal_default_buttons(k) for k in presets[_const("VJoyPresetTwo")]] == [
+        128, 127
+    ]
     assert re.search(r"^  VJoyMaxDevices = 16;$", _code(), re.M)
-    assert drivers.VJOY_MAX_DEVICES == 16
+    assert rs.const_int("VJOY_MAX_DEVICES") == 16
 
 
 def test_the_vjoy_rows_have_named_axis_boxes_lists_and_add_remove() -> None:
@@ -772,7 +899,7 @@ def test_the_vjoy_rows_have_named_axis_boxes_lists_and_add_remove() -> None:
     assert "for N := 0 to VJoyMaxButtons do" in rows
     assert "for N := 0 to VJoyMaxHats do" in rows
     assert "Button.OnClick := @VJoyRemoveClick;" in rows
-    # The headings name the axes X ... S2 (axis_names), then Buttons, Hats.
+    # The headings name the axes X ... S2 (VJOY_AXIS_LABELS), then Buttons, Hats.
     create = _routine(code, "procedure CreateDriverPages;")
     assert "AddVJoyHeading(AxisHeading(K), X + K * BoxW, ScaleY(2));" in create
     assert "AddVJoyHeading('Buttons', X, ScaleY(2));" in create
@@ -869,7 +996,7 @@ def test_vjoy_not_installed_gets_the_default_preset_and_no_current_layout() -> N
     )
 
 
-def test_the_current_layout_is_read_like_driver_jobs() -> None:
+def test_the_current_layout_is_read_like_the_rust_helper() -> None:
     code = _code()
     run = _routine(code, "function RunVJoyConfig(")
     # Never as administrator; output to a file in setup's temp folder.
@@ -884,7 +1011,7 @@ def test_the_current_layout_is_read_like_driver_jobs() -> None:
     assert "RunVJoyConfig('-t', Lines)" in layout
     assert "RunVJoyConfig('-t ' + IntToStr(Ids[J]), Report)" in layout
     # The same rules as parse_status_list and parse_report.
-    assert _const("VJoyAxisNames") == " ".join(drivers.VJOY_AXES)
+    assert _const("VJoyAxisNames") == " ".join(rs.str_array("VJOY_AXES"))
     status = _routine(code, "procedure ParseVJoyStatus(")
     assert "(State = 'MISSING') or (State = 'UNKNOWN')" in status
     report = _routine(code, "procedure ParseVJoyReport(")
@@ -902,7 +1029,7 @@ def test_the_current_layout_is_read_like_driver_jobs() -> None:
 def _axes_from_report(value: str) -> tuple[str, ...]:
     """AxesFromReport's rule, run on a line: bit K set when token K isn't '-'."""
     tokens = value.split()[:8]
-    return tuple(drivers.VJOY_AXES[k] for k, t in enumerate(tokens) if t != "-")
+    return tuple(_full_axes()[k] for k, t in enumerate(tokens) if t != "-")
 
 
 def test_existing_devices_change_only_when_edited_with_the_warning() -> None:
@@ -943,7 +1070,7 @@ def test_vjoy_setup_comes_after_the_vjoy_install_job() -> None:
     assert "Result := VJoySetupPlanned;" in planned
 
 
-def _devices_json(devices: list[drivers.VJoyDevice]) -> str:
+def _devices_json(devices: list[_Dev]) -> str:
     """What VJoyDevicesJson(List) builds, from its own pieces."""
     routine = _routine(_code(), "function VJoyDevicesJson(")
     parts = _assignments(routine, "Result")
@@ -964,24 +1091,24 @@ def _devices_json(devices: list[drivers.VJoyDevice]) -> str:
     return text
 
 
-def _vjoy_job_json(header: str, call: str, devices: list[drivers.VJoyDevice]) -> str:
+def _vjoy_job_json(header: str, call: str, devices: list[_Dev]) -> str:
     routine = _routine(_code(), header)
     (result,) = _assignments(routine, "Result")
     return _eval(result, {call: _devices_json(devices)})
 
 
-def _vjoy_setup_json(devices: list[drivers.VJoyDevice]) -> str:
+def _vjoy_setup_json(devices: list[_Dev]) -> str:
     return _vjoy_job_json(
         "function VJoySetupJobJson:", "VJoyDevicesJson(VJoyChosen)", devices
     )
 
 
-def test_the_vjoy_setup_job_is_one_the_helper_reads(tmp_path: pathlib.Path) -> None:
+def test_the_vjoy_setup_job_is_one_the_helper_reads() -> None:
     app = r"C:\Users\A B\AppData\Local\Programs\Gremlin-Platforms"
     layout = [
-        drivers.VJoyDevice(1),
-        drivers.VJoyDevice(3, axes=(), buttons=0, hats=0),
-        drivers.VJoyDevice(16, axes=("x", "y", "sl0"), buttons=12, hats=1),
+        _dev(1),
+        _dev(3, axes=(), buttons=0, hats=0),
+        _dev(16, axes=("x", "y", "sl0"), buttons=12, hats=1),
     ]
     text = _job_file([
         _job_json("install", "vjoy", "",
@@ -991,20 +1118,13 @@ def test_the_vjoy_setup_job_is_one_the_helper_reads(tmp_path: pathlib.Path) -> N
     assert json.loads(text)["jobs"][1] == {
         "op": "vjoy_setup", "driver": "vjoy", "files": [],
         "devices": [
-            {"id": 1, "axes": list(drivers.VJOY_AXES), "buttons": 128, "hats": 4},
+            {"id": 1, "axes": list(_full_axes()), "buttons": 128, "hats": 4},
             {"id": 3, "axes": [], "buttons": 0, "hats": 0},
             {"id": 16, "axes": ["x", "y", "sl0"], "buttons": 12, "hats": 1},
         ],
     }
-    path = tmp_path / "jobs.json"
-    path.write_text(text, encoding="utf-8")
-    jobs = drivers.read_jobs(path)
-    assert [(j.op, j.driver) for j in jobs] == [
+    assert _check_the_helper_reads(json.loads(text)) == [
         ("install", "vjoy"), ("vjoy_setup", "vjoy")
-    ]
-    assert jobs[1].files == []
-    assert [(d.id, d.axes, d.buttons, d.hats) for d in jobs[1].devices] == [
-        (1, drivers.VJOY_AXES, 128, 4), (3, (), 0, 0), (16, ("x", "y", "sl0"), 12, 1)
     ]
 
 
@@ -1013,7 +1133,7 @@ def test_the_job_file_names_the_axes_like_drivers_py() -> None:
     body = _routine(_code(), "function AxesJson(")
     assert "Result := Result + '\"' + AxisName(K) + '\"';" in body
     assert "Result := '[' + Result + ']';" in body
-    assert _const("VJoyAxisNames").split() == list(drivers.VJOY_AXES)
+    assert _const("VJoyAxisNames").split() == rs.str_array("VJOY_AXES")
 
 
 def test_the_vjoy_setup_job_has_its_progress_and_result_line() -> None:
@@ -1101,18 +1221,29 @@ def _runtime_install() -> str:
     return _routine(_code(), "procedure InstallRuntime;")
 
 
-def test_the_runtime_matches_drivers_py() -> None:
-    info = drivers.RUNTIME
-    assert info.key not in drivers.DRIVERS
+# The Visual C++ Runtime is the installer's alone (setup installs it; the Rust
+# program never handles it), so no Rust constant holds these: they are pinned here.
+# Exit codes are Microsoft's: 0 done, 1638 a newer one is present, 3010 restart.
+_RUNTIME_SIGNER = "Microsoft Corporation"
+_RUNTIME_NAME = "Microsoft Visual C++ Runtime"
+_RUNTIME_ARGS = "/install /quiet /norestart"
+_RUNTIME_KEY = r"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+_RUNTIME_KEY_32 = r"SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+_RUNTIME_DONE_CODES = (0, 1638)
+_RUNTIME_RESTART_CODE = 3010
+
+
+def test_the_runtime_matches_the_pinned_facts() -> None:
+    assert "vcredist" not in {row["key"] for row in rs.drivers()}
     # Version, file and hash: tools/fetch_drivers.py's pin is the one source (the
-    # runtime moved to 14.52 on the Rust port; gremlin/drivers.py is frozen Python).
+    # runtime moved to 14.52 on the Rust port).
     pin = next(p for p in _fetch_drivers().PINS if p.key == "vcredist")
     assert _define("RuntimeBundled") == _fetch_drivers().VCREDIST_VERSION
     assert _define("RuntimeFile") == pin.file
     assert _define("RuntimeSha256") == pin.sha256
-    assert _define("RuntimeSigner") == info.signer_prefix
-    assert _const("RuntimeName") == info.name
-    assert _const("RuntimeArgs") == " ".join(info.install_args)
+    assert _define("RuntimeSigner") == _RUNTIME_SIGNER
+    assert _const("RuntimeName") == _RUNTIME_NAME
+    assert _const("RuntimeArgs") == _RUNTIME_ARGS
 
 
 def test_the_runtime_file_goes_to_tmp_only() -> None:
@@ -1128,10 +1259,10 @@ def test_the_runtime_file_goes_to_tmp_only() -> None:
     assert r"{tmp}\vc_redist" not in _iss().lower()
 
 
-def test_runtime_detection_reads_drivers_py_key_in_both_views() -> None:
-    assert _const("RuntimeKey") == drivers.RUNTIME_KEYS[0]
-    # The 32-bit view of RuntimeKey is drivers.py's WOW6432Node key.
-    assert drivers.RUNTIME_KEYS[1] == drivers.RUNTIME_KEYS[0].replace(
+def test_runtime_detection_reads_the_key_in_both_views() -> None:
+    assert _const("RuntimeKey") == _RUNTIME_KEY
+    # The 32-bit view of RuntimeKey is the same key under WOW6432Node.
+    assert _RUNTIME_KEY_32 == _RUNTIME_KEY.replace(
         "SOFTWARE\\", "SOFTWARE\\WOW6432Node\\", 1
     )
     found = _routine(_code(), "function RuntimeInstalled:")
@@ -1220,10 +1351,9 @@ def _const_int(name: str) -> str:
 
 
 def test_runtime_exit_codes() -> None:
-    assert int(_const_int("RuntimeDoneCode")) == drivers.RUNTIME_DONE_CODES[0]
-    assert int(_const_int("RuntimeNewerCode")) == drivers.RUNTIME_DONE_CODES[1]
-    assert int(_const_int("RuntimeRestartCode")) == drivers.RUNTIME_RESTART_CODE
-    assert drivers.RUNTIME.restart_codes == (drivers.RUNTIME_RESTART_CODE,)
+    assert int(_const_int("RuntimeDoneCode")) == _RUNTIME_DONE_CODES[0]
+    assert int(_const_int("RuntimeNewerCode")) == _RUNTIME_DONE_CODES[1]
+    assert int(_const_int("RuntimeRestartCode")) == _RUNTIME_RESTART_CODE
     codes = _routine(_code(), "function RuntimeCodeResult(")
     restart = codes[
         codes.index("Code = RuntimeRestartCode"):
@@ -1611,6 +1741,24 @@ def test_the_showing_line_under_the_box() -> None:
     assert "Bottom := VJoyHint.Top - ScaleY(2);" in create
 
 
+def _rust_axes_text(picked: tuple[str, ...]) -> str:
+    """describe_axes (jobs.rs) on axis names, by the rules its source states."""
+    body = rs.fn_body(rs.source(rs.JOBS_RS), "describe_axes")
+    lits = rs.literals(body)
+    assert lits == ["axis", "axes", "{text} ({}-{})", "{text} ({})", ", "], lits
+    assert "axes.len() == VJOY_AXES.len()" in body
+    assert "axis_label(&axes[0])" in body
+    assert "axis_label(&axes[axes.len() - 1])" in body
+    names, labels = rs.str_array("VJOY_AXES"), rs.str_array("VJOY_AXIS_LABELS")
+    text = f"{len(picked)} {'axis' if len(picked) == 1 else 'axes'}"
+    if len(picked) == len(names):
+        first, last = (labels[names.index(a)] for a in (picked[0], picked[-1]))
+        return f"{text} ({first}-{last})"
+    if not picked:
+        return text
+    return f"{text} ({', '.join(labels[names.index(a)] for a in picked)})"
+
+
 def test_vjoy_layout_text_uses_singular_for_one() -> None:
     count = _routine(_code(), "function CountText(")
     assert "if Count = 1 then\n    Result := '1 ' + One" in count
@@ -1618,16 +1766,12 @@ def test_vjoy_layout_text_uses_singular_for_one() -> None:
     device = _routine(_code(), "function VJoyDeviceText(")
     assert "AxesText(D.Axes)" in device
     axes = _routine(_code(), "function AxesText(")
-    # driver_jobs.describe_device: "3 axes (X, Y, S1)", "8 axes (X-S2)".
+    # The Rust describe_device: "3 axes (X, Y, S1)", "8 axes (X-S2)".
     assert "CountText(AxesCountOf(Mask), 'axis', 'axes')" in axes
     assert "' (' + AxisLabel(0) + '-' + AxisLabel(7) + ')'" in axes
     assert "Names := Names + ', ';" in axes
-    from gremlin import driver_jobs
-    assert driver_jobs.describe_device(
-        drivers.VJoyDevice(1, axes=("x", "y", "sl0"), buttons=8, hats=0)
-    ) == "3 axes (X, Y, S1), 8 buttons, 0 hats"
-    full = driver_jobs.describe_device(drivers.VJoyDevice(1))
-    assert full.startswith("8 axes (X-S2)")
+    assert _rust_axes_text(("x", "y", "sl0")) == "3 axes (X, Y, S1)"
+    assert _rust_axes_text(_full_axes()) == "8 axes (X-S2)"
     assert "CountText(D.Buttons, 'button', 'buttons')" in device
     assert "CountText(D.Hats, 'hat', 'hats')" in device
     assert "' hats'" not in device and "' axes, '" not in device
@@ -1643,11 +1787,8 @@ def test_vjoy_layout_text_uses_singular_for_one() -> None:
 
 def test_the_headings_are_axis_names_short_names() -> None:
     """D-AXIS-NAMES: one table; vJoyConfig still gets sl0/sl1."""
-    from gremlin import axis_names
-
-    assert _const("VJoyAxisLabels").split() == [a.short for a in axis_names.AXES]
-    assert _const("VJoyAxisLabels").split() == list(drivers.VJOY_AXIS_LABELS)
-    assert _const("VJoyAxisNames").split() == [a.vjoy_config for a in axis_names.AXES]
+    assert _const("VJoyAxisLabels").split() == rs.str_array("VJOY_AXIS_LABELS")
+    assert _const("VJoyAxisNames").split() == rs.str_array("VJOY_AXES")
     heading = _routine(_code(), "function AxisHeading(")
     assert "Names := VJoyAxisLabels;" in heading
     rows = _routine(_code(), "procedure CreateVJoyRows(")
@@ -1658,7 +1799,7 @@ def test_the_headings_are_axis_names_short_names() -> None:
 
 
 def test_the_last_ticked_axis_cant_be_unticked() -> None:
-    """D-01-VJOY-ONE-AXIS (drivers.can_untick_axis)."""
+    """D-01-VJOY-ONE-AXIS (the Rust can_untick_axis)."""
     axis = _routine(_code(), "procedure VJoyAxisClick(")
     guard = (
         "if (not TNewCheckBox(Sender).Checked) and\n"
@@ -1669,10 +1810,11 @@ def test_the_last_ticked_axis_cant_be_unticked() -> None:
     retick = axis.index("TNewCheckBox(Sender).Checked := True;")
     assert axis.index("VJoyFilling := True;") < retick
     assert axis.index("Exit;", retick) < axis.index("VJoyChosen[R].Axes or (1 shl K)")
-    # The same rule as drivers.can_untick_axis.
-    only = drivers.VJoyDevice(1, ("x",), 8, 0)
-    assert not drivers.can_untick_axis(only, "x")
-    assert drivers.can_untick_axis(drivers.VJoyDevice(1, ("x", "y"), 8, 0), "x")
+    # The same rule as the Rust can_untick_axis: false only for a device's one axis.
+    rule = rs.fn_body(rs.source(), "can_untick_axis")
+    assert rule.strip() == (
+        "!(device.axes.iter().any(|a| a == name) && device.axes.len() <= 1)"
+    )
 
 
 def _in_use_sentence(ids: list[int]) -> str:
@@ -1687,10 +1829,20 @@ def _in_use_sentence(ids: list[int]) -> str:
     return who + _pascal_string((one if len(ids) == 1 else many).group(1))
 
 
-def test_the_in_use_warning_matches_drivers_py() -> None:
+def _rust_in_use_warning(ids: list[int]) -> str:
+    lits = rs.literals(rs.fn_body(rs.source(), "in_use_warning"))
+    assert lits[:2] == ["is", "it"] and lits[4:6] == ["are", "them"]
+    template = rs.one_literal(lits, r"^\{who\} \{verb\}", "in-use text")
+    verb, them = ("is", "it") if len(ids) == 1 else ("are", "them")
+    who = _names_joined([f"vJoy {i}" for i in ids])
+    filled = template.replace("{who}", who).replace("{verb}", verb)
+    return filled.replace("{them}", them)
+
+
+def test_the_in_use_warning_matches_the_rust_drivers() -> None:
     """D-01-VJOY-IN-USE: same wording as Tools › Drivers, 1, 2 and 3 ids."""
     for ids in ([4], [1, 4], [1, 2, 4]):
-        assert _in_use_sentence(ids) == drivers.in_use_warning(ids)
+        assert _in_use_sentence(ids) == _rust_in_use_warning(ids)
     warn = _routine(_code(), "function VJoyInUseWarning(")
     assert "Result := Result + ' and vJoy ' + IntToStr(Ids[J])" in warn
     assert "Result := Result + ', vJoy ' + IntToStr(Ids[J]);" in warn
@@ -1762,19 +1914,15 @@ def _pascal_axes_text(mask: int) -> str:
     return f"{text} ({', '.join(ticked)})" if ticked else text
 
 
-def test_setup_now_line_names_axes_like_drivers_axis_label() -> None:
-    """4a: setup's "Now:" axes use drivers.axis_label's short names."""
-    from gremlin import driver_jobs
-
-    assert [drivers.axis_label(a) for a in drivers.VJOY_AXES] == (
-        _const("VJoyAxisLabels").split()
-    )
-    names = drivers.VJOY_AXES
+def test_setup_now_line_names_axes_like_the_rust_axis_label() -> None:
+    """4a: setup's "Now:" axes use the Rust axis_label's short names."""
+    label = rs.fn_body(rs.source(), "axis_label")
+    assert "VJOY_AXIS_LABELS[i]" in label and "VJOY_AXES" in label
+    names = tuple(rs.str_array("VJOY_AXES"))
+    assert rs.str_array("VJOY_AXIS_LABELS") == _const("VJoyAxisLabels").split()
     for picked in (("x",), ("x", "y", "sl0"), ("rx", "ry", "rz", "sl1"), (), names):
         mask = sum(1 << names.index(a) for a in picked)
-        dev = drivers.VJoyDevice(1, axes=tuple(picked), buttons=8, hats=0)
-        want = driver_jobs.describe_device(dev).split(", 8 buttons")[0]
-        assert _pascal_axes_text(mask) == want
+        assert _pascal_axes_text(mask) == _rust_axes_text(tuple(picked))
     assert "AxesText(D.Axes)" in _routine(_code(), "function VJoyDeviceText(")
     assert "UpperCase(AxisName" not in _code()
 
@@ -1836,7 +1984,7 @@ def test_the_add_rows_preview_names_the_next_device() -> None:
     assert preview([1, 2]) == "vJoy 3 \u00b7 126 buttons"
     assert preview([1, 3]) == "vJoy 2 \u00b7 127 buttons"
     assert preview([]) == "vJoy 1 \u00b7 128 buttons"
-    assert _pascal_default_buttons(3) == drivers.default_buttons(3) == 126
+    assert _pascal_default_buttons(3) == _rust_default_buttons(3) == 126
 
 
 # -- 01 S187, D-01-VJOY-UPDATE-KEEPS: a vJoy update keeps the devices ---------------
@@ -1866,24 +2014,23 @@ def _count(n: int, one: str, many: str) -> str:
     return f"1 {one}" if n == 1 else f"{n} {many}"
 
 
-def _devices(*ids: int) -> list[drivers.VJoyDevice]:
-    return [
-        drivers.VJoyDevice(i, axes=drivers.VJOY_AXES[: 9 - i], buttons=32, hats=i % 2)
-        for i in ids
-    ]
+def _devices(*ids: int) -> list[_Dev]:
+    return [_dev(i, axes=_full_axes()[: 9 - i], buttons=32, hats=i % 2) for i in ids]
 
 
-def test_the_names_join_like_drivers_py() -> None:
+def test_the_names_join_like_the_rust_drivers() -> None:
     body = _routine(_code(), "function VJoyNamesJoined(")
     assert "if K = 0 then\n      Result := Names[K]" in body
     assert "else if K = N - 1 then\n      Result := Result + ' and ' + Names[K]" in body
     assert "Result := Result + ', ' + Names[K];" in body
     for n in range(1, 5):
         names = [f"vJoy {i}" for i in range(1, n + 1)]
-        assert _joined(names) == drivers._join(names)
+        assert _joined(names) == _names_joined(names)
+    # The Rust `joined`: "a, b and c" (its literals are the same two).
+    assert rs.literals(rs.fn_body(rs.source(), "joined")) == ["{} and {}", ", "]
 
 
-def _info_text(devices: list[drivers.VJoyDevice]) -> str:
+def _info_text(devices: list[_Dev]) -> str:
     if not devices:
         return (
             _const_text("VJoyUpdateUnreadHead") + "\u203a"
@@ -1897,7 +2044,17 @@ def _info_text(devices: list[drivers.VJoyDevice]) -> str:
     )
 
 
-def test_the_update_info_box_says_what_drivers_py_says() -> None:
+def _rust_info_text(devices: list[_Dev]) -> str:
+    lits = rs.literals(rs.fn_body(rs.source(), "update_info_text"))
+    if not devices:
+        return rs.one_literal(lits, r"^vJoy's devices couldn't be read", "unread text")
+    template = rs.one_literal(lits, r"\{noted\} \(\{names\}\)", "info text")
+    noted = _count(len(devices), "vJoy device", "vJoy devices")
+    names = ", ".join(f"vJoy {d.id}" for d in devices)
+    return template.replace("{noted}", noted).replace("{names}", names)
+
+
+def test_the_update_info_box_says_what_the_rust_drivers_say() -> None:
     body = _routine(_code(), "function VJoyUpdateInfoText(")
     results = _assignments(body, "Result")
     assert results == [
@@ -1909,7 +2066,7 @@ def test_the_update_info_box_says_what_drivers_py_says() -> None:
     assert "Names := Names + ', ';" in body
     assert "Names := Names + 'vJoy ' + IntToStr(List[K].Id);" in body
     for devices in (_devices(1), _devices(1, 2), _devices(1, 3, 4, 16), []):
-        assert _info_text(devices) == drivers.update_info_text(devices)
+        assert _info_text(devices) == _rust_info_text(devices)
     assert _const_text("VJoyUpdateInfoTitle") == "vJoy update and your devices"
 
 
@@ -1927,7 +2084,7 @@ def test_the_info_box_shows_before_a_vjoy_update_only() -> None:
     assert logged in nxt
 
 
-def test_the_vjoy_update_job_carries_the_devices(tmp_path: pathlib.Path) -> None:
+def test_the_vjoy_update_job_carries_the_devices() -> None:
     body = _routine(_code(), "function JobJson(")
     assert "if (Drivers[I].Key = 'vjoy') and (Drivers[I].Op = 'update') then" in body
     assert "Devices := VJoyDevicesJson(VJoyCurrent);" in body
@@ -1937,14 +2094,27 @@ def test_the_vjoy_update_job_carries_the_devices(tmp_path: pathlib.Path) -> None
         text = _job_file([
             _job_json("update", "vjoy", "", bundled, _devices_json(devices)),
         ])
-        path = tmp_path / "jobs.json"
-        path.write_text(text, encoding="utf-8")
-        (job,) = drivers.read_jobs(path)
-        assert (job.op, job.driver) == ("update", "vjoy")
-        assert job.devices == devices
+        data = json.loads(text)
+        assert _check_the_helper_reads(data) == [("update", "vjoy")]
+        assert data["jobs"][0]["devices"] == [_device_dict(d) for d in devices]
 
 
-def _lost_text(devices: list[drivers.VJoyDevice]) -> str:
+def _rust_lost_text(devices: list[_Dev]) -> str:
+    lits = rs.literals(rs.fn_body(rs.source(), "lost_text"))
+    one = rs.one_literal(lits, r"\{who\} is missing", "lost text, one")
+    many = rs.one_literal(lits, r"\{who\} are missing", "lost text, many")
+    brief = rs.fn_body(rs.source(), "device_brief")
+    assert rs.literals(brief) == ["vJoy {} ({}, {}, {})", "axis", "axes", "button",
+                                  "buttons", "hat", "hats"]
+    names = [
+        f"vJoy {d.id} ({_count(len(d.axes), 'axis', 'axes')}, "
+        f"{_count(d.buttons, 'button', 'buttons')}, {_count(d.hats, 'hat', 'hats')})"
+        for d in sorted(devices, key=lambda d: d.id)
+    ]
+    return (one if len(devices) == 1 else many).replace("{who}", _joined(names))
+
+
+def _lost_text(devices: list[_Dev]) -> str:
     names = [
         f"vJoy {d.id} ({_count(len(d.axes), 'axis', 'axes')}, "
         f"{_count(d.buttons, 'button', 'buttons')}, {_count(d.hats, 'hat', 'hats')})"
@@ -1954,7 +2124,7 @@ def _lost_text(devices: list[drivers.VJoyDevice]) -> str:
     return _const_text("VJoyLostHead") + _joined(names) + tail
 
 
-def test_the_lost_box_says_what_drivers_py_says() -> None:
+def test_the_lost_box_says_what_the_rust_drivers_say() -> None:
     body = _routine(_code(), "function VJoyLostText(")
     assert "CountText(AxesCountOf(List[K].Axes), 'axis', 'axes') + ', ' +" in body
     assert "CountText(List[K].Buttons, 'button', 'buttons') + ', ' +" in body
@@ -1963,10 +2133,19 @@ def test_the_lost_box_says_what_drivers_py_says() -> None:
     one = "if GetArrayLength(List) = 1 then\n    Result := Result + VJoyLostOne"
     assert one in body
     assert "Result := Result + VJoyLostMany;" in body
-    four = drivers.VJoyDevice(4, axes=drivers.VJOY_AXES, buttons=32, hats=0)
+    four = _dev(4, buttons=32, hats=0)
     for devices in ([four], _devices(2, 4), _devices(1, 2, 7)):
-        assert _lost_text(devices) == drivers.lost_text(devices)
+        assert _lost_text(devices) == _rust_lost_text(devices)
     assert "vJoy 4 (8 axes, 32 buttons, 0 hats) is missing." in _lost_text([four])
+
+
+def _rust_added_text(ids: list[int]) -> str:
+    lits = rs.literals(rs.fn_body(rs.source(), "added_text"))
+    assert lits[:2] == ["was", "were"]
+    template = rs.one_literal(lits, r"\{verb\} added by the vJoy update", "added text")
+    verb = "was" if len(ids) == 1 else "were"
+    names = _joined([f"vJoy {i}" for i in ids])
+    return template.replace("{}", names, 1).replace("{verb}", verb)
 
 
 def test_the_results_line_names_the_added_devices() -> None:
@@ -1975,15 +2154,23 @@ def test_the_results_line_names_the_added_devices() -> None:
     assert "Result := VJoyNamesJoined(Names);" in body
     for ids in ([1], [1, 3], [1, 2, 5]):
         tail = _const_text("VJoyAddedOne" if len(ids) == 1 else "VJoyAddedMany")
-        assert _joined([f"vJoy {i}" for i in ids]) + tail == drivers.added_text(ids)
+        assert _joined([f"vJoy {i}" for i in ids]) + tail == _rust_added_text(ids)
     line = _routine(_code(), "function DriverResultLine(")
     assert "(GetArrayLength(VJoyUpdateAdded) > 0) then" in line
     assert "Result := Result + '; ' + VJoyAddedText(VJoyUpdateAdded);" in line
 
 
-def test_the_vjoy_update_result_lost_and_added_are_read(
-    tmp_path: pathlib.Path,
-) -> None:
+def _result_job(lost: list[_Dev], added: list[int]) -> dict[str, object]:
+    """One job of a results file as write_results writes lost and added."""
+    device = rs.fn_body(rs.source(), "device_value")
+    assert re.findall(r'"(\w+)":', device) == ["id", "axes", "buttons", "hats"]
+    writer = rs.fn_body(rs.source(), "write_results")
+    assert '"lost": r.lost.iter().map(device_value)' in writer
+    assert '"added": r.added' in writer
+    return {"lost": [_device_dict(d) for d in lost], "added": added}
+
+
+def test_the_vjoy_update_result_lost_and_added_are_read() -> None:
     code = _code()
     read = _routine(code, "function ReadDriverResults(")
     assert "if IsVJoyJob(J) then" in read
@@ -2004,12 +2191,7 @@ def test_the_vjoy_update_result_lost_and_added_are_read(
         code, "function AxesFromJson("
     )
     # What the helper writes there: plain device dicts and a list of ids.
-    path = tmp_path / "results.json"
-    lost = _devices(2)
-    drivers.write_results(
-        path, [drivers.JobResult("done", "", False, "bundled", lost, [1])], True
-    )
-    job = json.loads(path.read_text(encoding="utf-8"))["jobs"][0]
+    job = _result_job(_devices(2), [1])
     assert [set(d) for d in job["lost"]] == [{"id", "axes", "buttons", "hats"}]
     assert job["added"] == [1]
 
@@ -2030,9 +2212,7 @@ def test_the_lost_box_has_repair_now_and_repair_later() -> None:
     assert run.index("BuildDriverSummary;") < run.index("AskVJoyRepair;")
 
 
-def test_repair_now_runs_the_helper_with_one_vjoy_restore_job(
-    tmp_path: pathlib.Path,
-) -> None:
+def test_repair_now_runs_the_helper_with_one_vjoy_restore_job() -> None:
     body = _routine(_code(), "procedure RunVJoyRestore;")
     assert "JobFile := ExpandConstant('{tmp}\\' + RestoreJobFileName);" in body
     assert "ResultsFile := ExpandConstant('{tmp}\\' + RestoreResultsFileName);" in body
@@ -2047,11 +2227,11 @@ def test_repair_now_runs_the_helper_with_one_vjoy_restore_job(
         "function VJoyRestoreJobJson:", "VJoyDevicesJson(VJoyUpdateLost)", lost
     )
     text = _eval(line, {"VJoyRestoreJobJson": restore})
-    path = tmp_path / "restore.json"
-    path.write_text(text, encoding="utf-8")
-    (job,) = drivers.read_jobs(path)
-    assert (job.op, job.driver, job.files) == ("vjoy_restore", "vjoy", [])
-    assert job.devices == lost
+    data = json.loads(text)
+    assert _check_the_helper_reads(data) == [("vjoy_restore", "vjoy")]
+    (job,) = data["jobs"]
+    assert job["files"] == []
+    assert job["devices"] == [_device_dict(d) for d in lost]
     # The restore job has its own progress text and result slot.
     code = _code()
     progress = _routine(code, "function JobProgressText(")
@@ -2060,7 +2240,7 @@ def test_repair_now_runs_the_helper_with_one_vjoy_restore_job(
     assert "VJoyRestoreState := State;" in _routine(code, "procedure SetJobResult(")
 
 
-def test_lost_is_taken_from_the_last_vjoy_result(tmp_path: pathlib.Path) -> None:
+def test_lost_is_taken_from_the_last_vjoy_result() -> None:
     """Update + vjoy_setup: the vjoy_setup result's lost/added decide the box."""
 
     def last(results: list[tuple[str, list, list]]) -> tuple[list, list]:
@@ -2070,17 +2250,7 @@ def test_lost_is_taken_from_the_last_vjoy_result(tmp_path: pathlib.Path) -> None
                 lost, added = lo, ad  # ReadVJoyUpdateCheck resets, then fills
         return lost, added
 
-    path = tmp_path / "results.json"
-    dev = _devices(2)
-    drivers.write_results(
-        path,
-        [
-            drivers.JobResult("done", "", False, "bundled", [], []),
-            drivers.JobResult("done", "", False, "bundled", dev, [1]),
-        ],
-        True,
-    )
-    jobs = json.loads(path.read_text(encoding="utf-8"))["jobs"]
+    jobs = [_result_job([], []), _result_job(_devices(2), [1])]
     assert last([("update", j["lost"], j["added"]) for j in jobs[:1]]) == ([], [])
     lost, added = last(
         [("update", jobs[0]["lost"], jobs[0]["added"]),
