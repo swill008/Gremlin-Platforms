@@ -172,18 +172,21 @@ function topics() {
                 + _how([
                     "Open <b>Elite Dangerous: Commands</b>.",
                     "Tick the filter \"Not bound\" to list the commands that have nothing bound in the game. Each tab shows its own count.",
-                    "Read <b>Missing devices</b> at the top. It names the devices your keybinds use that aren't plugged in.",
-                    "Open the <b>Conflicts</b> tab to see controls used by two commands that can be active together. For each pair, choose <b>Change</b> and the command's name, or <b>Keep Both</b>.",
+                    "Read <b>Missing devices</b> at the top. It checks your current keybinds against the devices plugged in now.",
+                    "Open the <b>Conflicts</b> tab to see keys used by two commands that are active at the same moment. Each key has one card. Choose <b>Change</b> and the command's name, or <b>Keep Both</b>.",
                     "In the <b>Hardware</b> section, pick which of your devices each device in the keybinds should be. Choose <b>Reset to Default</b> to put the drop-downs back, then <b>Apply</b>."
                 ])
                 + _see([
-                    "For each missing device, <b>Missing devices</b> says what kind of device it is, names your matching device and says how many commands use it. <b>Show in Hardware</b> opens it in Hardware.",
-                    "Under <b>Missing devices</b>, Elite's own error log in plain words. A line Gremlin doesn't know shows as Elite wrote it.",
+                    "For each device that isn't plugged in, <b>Missing devices</b> says what kind it is and names your matching device. It gives how many commands use it, with examples. <b>Show in Hardware</b> opens it in Hardware.",
+                    "Under that, <b>Elite's last load report</b> in plain words, with the date Elite wrote it. When it is older than your keybinds, it says so and may be out of date. A line Gremlin doesn't know shows as Elite wrote it.",
+                    "Drag the line between two column headings to resize a column, or double-click it to reset. Drag the bar under the list to make it taller or shorter. Both are kept.",
                     "For your own keybinds, <b>Apply</b> shows what will change. Then choose <b>Apply</b> or <b>Cancel</b>."
                 ])
                 + _good([
                     "Elite skips a keybinds file when one of its devices is missing. That is why your binds can seem to vanish.",
                     "A command in <b>General</b> is active in every area, so it can conflict with a command in any of them.",
+                    "<b>Conflicts</b> leaves out keys Elite shares between situations, such as W for UI Panel Up and Move Forward. Those are never active together. Pairs Elite itself warns about are listed.",
+                    "The mouse wheel over the commands list scrolls only that list.",
                     "<b>Apply</b> keeps a backup of the files it changes, and <b>Undo</b> puts them back. It is also in <b>History</b>."
                 ]),
             related: ["plugins-elite-commands", "plugins-keybinds", "plugins-watch"]
