@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What a profile piece points at (Python `gremlin/references.py`): the target shapes,
+//! What a profile piece points at: the target shapes,
 //! what a piece declares (`Reference`), the naming of devices and inputs, and the path
 //! key of a profile file. The shapes live here only; [`crate::usages`] walks a profile
 //! and asks each action what it uses (`usages/actions.rs`), so Search and Health read
 //! the same rows.
 //!
-//! Python's `Reference` targets are tuples; [`Target`] is the same thing as an enum, and
+//! The old `Reference` targets were tuples; [`Target`] is the same thing as an enum, and
 //! [`Target::to_value`] writes it as the tuple (a JSON array) for the golden files.
 
 use serde_json::{json, Map, Value};
@@ -29,7 +29,7 @@ pub const ROLES: [&str; 6] = [
     "loads-profile",
 ];
 
-/// An input type as its number (`type_int`: Python `InputType.value`).
+/// An input type as its number (`type_int`).
 pub fn type_number(input_type: InputType) -> i64 {
     match input_type {
         InputType::Keyboard => 1,
@@ -70,7 +70,7 @@ pub enum IdKey {
 impl IdKey {
     /// `id_key` of a number written as text; anything else stays text.
     pub fn from_text(text: &str) -> Self {
-        // Python `int(value)`: any size; one beyond i64 is a `Wide` number.
+        // Any size; one beyond i64 is a `Wide` number.
         if let Some(number) = crate::pyfloat::PyInt::parse(text) {
             if let Some(n) = number.as_i64() {
                 return Self::Num(n);
@@ -82,7 +82,7 @@ impl IdKey {
         Self::Text(text.to_owned())
     }
 
-    /// The Python value as JSON: a number, `[scan, extended]`, or text.
+    /// The value as JSON: a number, `[scan, extended]`, or text.
     pub fn to_value(&self) -> Value {
         match self {
             Self::Num(n) => json!(n),
@@ -92,7 +92,7 @@ impl IdKey {
         }
     }
 
-    /// Python's order of ids (`_id_order`): numbers, then keys, then text.
+    /// The order of ids: numbers, then keys, then text.
     pub fn order(&self) -> (u8, i128, i128, String) {
         match self {
             Self::Num(n) => (0, i128::from(*n), 0, String::new()),
@@ -104,7 +104,7 @@ impl IdKey {
 }
 
 impl fmt::Display for IdKey {
-    /// Python's `str()` of the id.
+    /// The id as text.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Num(n) => write!(f, "{n}"),
@@ -115,7 +115,7 @@ impl fmt::Display for IdKey {
     }
 }
 
-/// What a reference points at (the target shapes of `references.py`).
+/// What a reference points at (the target shapes).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Target {
     /// ("vjoy", device id, input type number, control number).
@@ -137,7 +137,7 @@ pub enum Target {
 }
 
 impl Target {
-    /// The Python tuple as a JSON array.
+    /// The tuple as a JSON array.
     pub fn to_value(&self) -> Value {
         match self {
             Self::Vjoy(d, t, c) => json!(["vjoy", d, t, c]),
@@ -318,7 +318,7 @@ pub fn in_condition(number: usize, mut reference: Reference) -> Reference {
     reference
 }
 
-/// Python `str.capitalize`.
+/// The text with its first letter upper case and the rest lower case.
 fn capitalize(text: &str) -> String {
     let mut chars = text.chars();
     chars.next().map_or_else(String::new, |first| {

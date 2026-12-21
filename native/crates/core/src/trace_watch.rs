@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Out-of-step check for control tracing (Python `gremlin/trace_watch.py`, D-01-TRACE; 06
+//! Out-of-step check for control tracing (D-01-TRACE; 06
 //! S87, 01 S150).
 //!
 //! While tracing is on, once a second, for every device ticked for the check: (a) each

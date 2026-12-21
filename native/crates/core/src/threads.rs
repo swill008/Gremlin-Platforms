@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Every thread the program starts: named, listed while it runs, and stopped on exit
-//! (Python `gremlin/threads.py`). The only module that calls `std::thread`'s spawn.
+//! The only module that calls `std::thread`'s spawn.
 //!
 //! A stop request only asks (sets a flag, wakes a wait, cancels a timer) and returns at
 //! once; [`shutdown`] does the waiting, within one time limit. A panic in a thread is

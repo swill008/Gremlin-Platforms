@@ -31,8 +31,8 @@ pub trait Turns: Send + Sync {
 }
 
 /// What runs once when a notice starts: connects what may change the fact to [`Burst::ask`].
-/// A failure (the Python function raised) leaves the notice not started, so the next
-/// `watch` runs it again, as Python's `watch()` did (what it did before failing is done
+/// A failure (the function raised) leaves the notice not started, so the next
+/// `watch` runs it again, as the old `watch()` did (what it did before failing is done
 /// again too).
 pub type Listen = Arc<dyn Fn(&Arc<Burst>) -> Result<()> + Send + Sync>;
 

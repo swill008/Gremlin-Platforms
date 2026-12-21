@@ -1,14 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The shared pieces of the action write hooks (RUST-GMAP-DIFFS): what Python's
-//! `util.read_property` and `util.create_property_node` do, so each action type's hook in
-//! `gremlin_actions` reads its XML as `_from_xml` does and writes it as `_to_xml` does.
-//! `None` from a reader is a Python exception (the action fails to load and a
-//! `.gmap` leaves it out).
-//!
-//! Reference: `gremlin/util.py` (`read_property`, `_process_property`, `parse_bool`,
-//! `create_property_node`, `read_action_ids`, `create_action_ids`, `read_action_id`) and
-//! `gremlin/base_classes.py` (`AbstractActionData.from_xml` / `to_xml`).
+//! The shared pieces of the action write hooks (RUST-GMAP-DIFFS): what the
+//! old program's property readers and writers do, so each action type's hook in
+//! `gremlin_actions` reads and writes its XML the same way. `None` from a reader is an
+//! error in the old program (the action fails to load and a `.gmap` leaves it out).
 
 use crate::profile_xml::{py_bool, Element, Node};
 use crate::py_repr::float_repr;
@@ -55,12 +50,12 @@ pub fn read_text_of(action: &Element, name: &str, kinds: &[&str]) -> Option<Stri
     Some(raw_value(first_property(action, name), kinds)?.unwrap_or_default())
 }
 
-/// `read_property(.., Int)`: Python `int(text)` (None: no text is a TypeError).
+/// `read_property(.., Int)`: an integer read from the text (None: no text).
 pub fn read_int(action: &Element, name: &str) -> Option<PyInt> {
     PyInt::parse(&raw_value(first_property(action, name), &["int"])??)
 }
 
-/// `read_property(.., Float)`: Python `float(text)`.
+/// `read_property(.., Float)`: a float read from the text.
 pub fn read_float(action: &Element, name: &str) -> Option<f64> {
     python_float(&raw_value(first_property(action, name), &["float"])??)
 }
@@ -70,7 +65,7 @@ pub fn read_bool(action: &Element, name: &str) -> Option<bool> {
     parse_bool(raw_value(first_property(action, name), &["bool"])?.as_deref())
 }
 
-/// `util.parse_bool(value, False)`: None is Python's `ProfileError`.
+/// `util.parse_bool(value, False)`: None is a profile error.
 pub fn parse_bool(text: Option<&str>) -> Option<bool> {
     // No text (`<value/>`) is the default, False.
     let Some(text) = text else {
@@ -201,7 +196,7 @@ pub fn action_ids_node(name: &str, ids: &[String]) -> Element {
     node
 }
 
-/// `util.create_property_node` with the value already as Python's `str()` of it.
+/// `util.create_property_node` with the value already as its text form.
 pub fn property_node(kind: &str, name: &str, value: &str) -> Element {
     crate::profile_model::actions::property(kind, name, value)
 }

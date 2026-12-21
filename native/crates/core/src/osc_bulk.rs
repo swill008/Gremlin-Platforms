@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Bulk capture in the Add window (Python `gremlin/ui/osc_bulk.py`, D-09-OSC-INPUT, S19, S151):
+//! Bulk capture in the Add window:
 //! every new address heard while Bulk capture listens becomes an input with the window's
 //! settings. A message that repeats within [`DEBOUNCE_S`] (same address, any case, and same
 //! values) is ignored, and so is an address an input already answers (counted, and shown as
@@ -12,7 +12,7 @@
 //! per packet, only for the window that started it) is the manager's
 //! (`gremlin_os_win::osc_manager::OscManager::listen_bulk`); the model that owns this state
 //! starts it, hands each message heard here, and shows `commandCaptured` and `bulkSkipped`.
-//! Time is the clock the caller gives (Python `clock.monotonic`).
+//! Time is the clock the caller gives.
 
 use serde_json::{Map, Value};
 
@@ -39,7 +39,7 @@ pub enum BulkOutcome {
     Answered,
     /// `commandCaptured(address, shown)` is said, and the input is asked for (`created`: the
     /// model's `createConfiguredInput` / `createMappedInput` answer; an error is a type name the
-    /// program does not know, which Python let rise out of `on_bulk_learned`).
+    /// program does not know, which the old program let rise out of `on_bulk_learned`).
     Captured {
         shown: String,
         created: Result<AddOutcome, RowError>,
@@ -58,7 +58,7 @@ pub struct BulkCapture {
     skipped: i64,
 }
 
-/// Python's `==` on two received values: numbers (and bools) by value, the rest as they are.
+/// Equality of two received values: numbers (and bools) by value, the rest as they are.
 fn same_value(a: &osc::Value, b: &osc::Value) -> bool {
     let num = |v: &osc::Value| match v {
         osc::Value::True => Some(1.0),

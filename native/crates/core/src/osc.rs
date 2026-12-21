@@ -28,7 +28,7 @@ fn err<T>(text: &str) -> Result<T, OscError> {
     Err(OscError(text.to_owned()))
 }
 
-/// One OSC argument. Python gets `int` for `Int`, `Int64`, `Rgba`; `float` for `Float`, `Double`.
+/// One OSC argument. The old program got `int` for `Int`, `Int64`, `Rgba`; `float` for `Float`, `Double`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
     Int(i32),
@@ -403,7 +403,7 @@ pub fn encode_bundle(timestamp: Timestamp, elements: &[Vec<u8>]) -> Result<Vec<u
 
 // -- values as input values (gremlin.osc) --------------------------------------------
 
-/// Python's `float(value)` on one argument; `None` where Python raises.
+/// One argument as a float; `None` where it has none.
 fn float_of(value: &Value) -> Option<f64> {
     match value {
         Value::Int(v) => Some(f64::from(*v)),
@@ -423,7 +423,7 @@ fn parse_float(text: &str) -> Option<f64> {
     crate::pyfloat::python_float(text)
 }
 
-/// Python's `bool(value)`.
+/// Whether the value counts as true.
 fn truthy(value: &Value) -> bool {
     match value {
         Value::Int(v) => *v != 0,
@@ -439,7 +439,7 @@ fn truthy(value: &Value) -> bool {
     }
 }
 
-/// Python's `repr(value)` of a received value (what an array's items and a tuple show).
+/// The `repr` text of a received value (what an array's items and a tuple show).
 fn py_repr_of(value: &Value) -> String {
     match value {
         Value::Str(s) => crate::py_repr::str_repr(s),
@@ -448,7 +448,7 @@ fn py_repr_of(value: &Value) -> String {
     }
 }
 
-/// Python's `str(value)` of a received value: `1`, `0.5`, `True`, `None`, `abc`.
+/// The `str` text of a received value: `1`, `0.5`, `True`, `None`, `abc`.
 pub fn py_str(value: &Value) -> String {
     match value {
         Value::Int(n) => n.to_string(),
@@ -543,7 +543,7 @@ pub fn is_pattern(text: &str) -> bool {
     text.chars().any(|c| "?*[]{}".contains(c))
 }
 
-/// Why `text` can't be an OSC address (empty when it can). Python's `check`.
+/// Why `text` can't be an OSC address (empty when it can). The old `check`.
 pub fn check(text: &str, allow_pattern: bool) -> String {
     if text.trim().is_empty() {
         return BLANK.to_owned();
@@ -589,7 +589,7 @@ pub struct Pattern {
 }
 
 impl Pattern {
-    /// The pattern, or the reason it is bad (the same text Python gives).
+    /// The pattern, or the reason it is bad (the same text the old program gave).
     pub fn compile(text: &str) -> Result<Self, String> {
         let chars: Vec<char> = crate::pytext::lower(text).chars().collect();
         let mut tokens = Vec::new();
@@ -651,7 +651,7 @@ impl Pattern {
     }
 }
 
-/// Python's `osc_pattern.matches`: compile, then match.
+/// Compiles the pattern, then matches the address.
 pub fn matches(pattern: &str, address: &str) -> Result<bool, String> {
     Pattern::compile(pattern).map(|p| p.matches(address))
 }

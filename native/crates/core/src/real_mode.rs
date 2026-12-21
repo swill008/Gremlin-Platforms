@@ -19,7 +19,7 @@ static ENABLED: AtomicBool = AtomicBool::new(false);
 pub const REFUSED_TEXT: &str = "real ports are off (not the real program, or a test)";
 
 /// Turns real mode on for this process, for good. Call it only from a program's `main` in
-/// normal mode (`test/unit/test_real_mode_guard.py` checks this).
+/// normal mode.
 pub fn enable() {
     ENABLED.store(true, Ordering::SeqCst);
 }

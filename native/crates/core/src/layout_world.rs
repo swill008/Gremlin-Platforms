@@ -2,7 +2,7 @@
 
 //! What the four layout pages (Device Bindings, Keyboard, Logical Device, OSC) ask of the
 //! rest of the program, as one port (J2 wave 3, PG-P). The open profile itself comes through
-//! [`OpenProfile`]; this adds what Python's `rust_install._LayoutProfileBackend` read from
+//! [`OpenProfile`]; this adds what the old layout profile backend read from
 //! `shared_state`, `binding_summary` and `signal`: the edit lock, the program's facts, an
 //! input's own name on a stick, the notification and `actionsChanged`.
 //!

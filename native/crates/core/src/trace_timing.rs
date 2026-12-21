@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Timing probes (Python `gremlin/trace_timing.py`, 01 S179): input delay per hop,
+//! Timing probes: input delay per hop,
 //! summarised as TIMING lines in `trace.log`.
 //!
 //! Active only while Tracing is on and the Timing row is ticked ([`Tracer::timing_on`]).
@@ -46,7 +46,7 @@ pub const HOPS: [&str; 6] = [
 ];
 
 /// Nanoseconds on a clock that only goes forward, from an arbitrary origin an hour before
-/// the first call (Python `time.perf_counter_ns`).
+/// the first call.
 pub fn counter() -> u64 {
     const ORIGIN_NS: u64 = 3_600_000_000_000;
     static START: OnceLock<Duration> = OnceLock::new();
@@ -225,7 +225,7 @@ pub fn thousands(n: u64) -> String {
     out
 }
 
-/// Python `f"{v:,.0f}"`.
+/// A number with thousands separators and no decimals.
 fn grouped(v: f64) -> String {
     let rounded = format!("{v:.0}");
     let (sign, digits) = rounded
@@ -262,7 +262,7 @@ fn hop_parts(data: &Data) -> Vec<String> {
 }
 
 /// The text of a summary line (without the CPU part) from per-hop samples; exposed for the
-/// golden test against Python.
+/// golden test against the old program.
 #[cfg(test)]
 pub fn summary_text(
     date: &str,

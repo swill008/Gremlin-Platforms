@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! LIB-VIEW: the lists of the vJoy Viewer and the Device Mapping Editor's device list
-//! (`gremlin/ui/module_pairing.py`: `device_rows`, `_module_pair_rows`;
-//! `gremlin/ui/viewer_devices.py`: `device_rows`). The rules live here; what only the program
+//! (`device_rows`, `_module_pair_rows`;
+//! `device_rows`). The rules live here; what only the program
 //! knows (the device lists, the module files, the output modules' documents, the Home cards'
 //! names, the built-in inputs' own labels) comes through [`ModulePairingPort`], on top of
 //! [`PairingPort`] for the open profile's inputs and their refs.
 //!
 //! Golden: `test/golden_files/module_pairing_expected.json`, kept by hand (saved answers from the
-//! frozen Python modules), which records what each
+//! the frozen old modules), which records what each
 //! seam answered for each call; the Rust test answers the same calls from that record.
 
 use std::collections::HashSet;
@@ -23,7 +23,7 @@ use crate::pairing::{device_name, identifier_of, maps_of, PairingPort};
 
 use crate::json_value::truthy_opt as truthy;
 
-/// What the lists read outside themselves, by the Python seam each answers.
+/// What the lists read outside themselves, by the seam each answers.
 pub trait ModulePairingPort: PairingPort {
     /// `device_initialization.physical_devices()`: (`str(device_guid)`, name).
     fn physical_devices(&self) -> Vec<(String, String)>;

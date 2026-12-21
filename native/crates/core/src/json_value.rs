@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What Python makes of a parsed JSON value, the one owner: `bool(value)`, `a == b` and
+//! What a parsed JSON value means as in the old program, the one owner: `bool(value)`, `a == b` and
 //! `int(value)`. Text rules (`str`, `repr`) are `py_repr`'s; number reading from text is
 //! `pyfloat`'s.
 
@@ -47,8 +47,8 @@ pub fn py_eq(a: &Value, b: &Value) -> bool {
     }
 }
 
-/// `int(value)`: a number cut toward zero, a bool as 0 or 1, text read as Python reads it
-/// (`pyfloat::python_int`); `None` where Python raises.
+/// `int(value)`: a number cut toward zero, a bool as 0 or 1, text read as the old program read it
+/// (`pyfloat::python_int`); `None` where there is no number.
 pub fn to_int(value: &Value) -> Option<i64> {
     match value {
         Value::Bool(b) => Some(i64::from(*b)),

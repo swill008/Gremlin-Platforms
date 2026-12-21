@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page's held layout changes (PG-H; Python `gremlin/modules/store.py`
-//! `_pending`, `add_pending_listener`, `set_pending_layout`, `set_pending_name`,
+//! The Device Bindings page's held layout changes (PG-H; `_pending`, `add_pending_listener`, `set_pending_layout`, `set_pending_name`,
 //! `pending_layout`, `layout_for`, `friendly_name_for`, `has_pending`, `discard_pending`,
 //! `normalize_layout`, `read_layout`): a device's groups, order and friendly names stay in
 //! memory, unsaved, until File > Save Profile writes them (05 S122, 05 S133).
@@ -39,7 +38,7 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// Python's dict equality: the lists in order, `group_of` without regard to its order.
+    /// Dict equality: the lists in order, `group_of` without regard to its order.
     fn same_as(&self, other: &Layout) -> bool {
         let sorted = |l: &Layout| {
             let mut v = l.group_of.clone();
@@ -194,7 +193,7 @@ pub struct ListenerId(u64);
 
 #[derive(Default)]
 struct State {
-    /// `guid_key(guid)` to its entry, in Python's dict order.
+    /// `guid_key(guid)` to its entry, in the old dict order.
     pending: Vec<(String, Entry)>,
     listeners: Vec<(ListenerId, PendingListener)>,
     next: u64,

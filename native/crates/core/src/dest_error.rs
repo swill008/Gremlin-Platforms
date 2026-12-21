@@ -4,7 +4,7 @@
 //! a bare number, an id that is infinite, a vJoy target whose type isn't an input type. It is
 //! written to the log as `<what>: <detail>`; nothing shows it on screen.
 //!
-//! Replaced the Python-style `PyRaise { class, text }` (a class name such as `TypeError` and
+//! Replaced the old `PyRaise { class, text }` (a class name such as `TypeError` and
 //! its text) on 2026-12-21 (user, question 13 a).
 
 use std::fmt;

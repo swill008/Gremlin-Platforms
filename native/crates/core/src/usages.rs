@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Every use of an input, an output, a mode or an action type in a profile, for Search
-//! and the walkers built on it (Python `gremlin/usages.py`). Data only: one walk over the
+//! and the walkers built on it. Data only: one walk over the
 //! profile's inputs, bindings and actions, asking each action what it uses
 //! (`usages/actions.rs` is each action type's `references()`; a macro and a condition
 //! pass on their steps' and conditions'), plus mode inheritance.
 //!
-//! Python walks loaded action objects; here the walk reads the profile document
+//! The old program walked loaded action objects; here the walk reads the profile document
 //! ([`profile_xml::Profile`]) and answers what each action would. What the program knows
 //! now (devices, vJoy claims, Xbox pads, OSC, files, the Logical Device, key names) is
 //! behind [`UsageFacts`] (health's [`Facts`] plus the vJoy module name), supplied by the
@@ -149,7 +149,7 @@ fn tag_of(action: &Element) -> &str {
     action.attribute("type").unwrap_or("")
 }
 
-/// The actions inside an action, in the order Python's `get_actions()` gives them: the
+/// The actions inside an action, in the order the editors list them: the
 /// action type's own container order (a Tempo's long actions come before its short ones),
 /// not the document's.
 pub fn children_of<'a>(profile: &'a Profile, action: &'a Element) -> Vec<&'a Element> {
@@ -394,7 +394,7 @@ fn inheriting<'a>(
     found
 }
 
-/// The input's id as Python holds it: a keyboard key is (scan code, extended).
+/// The input's id as the old program held it: a keyboard key is (scan code, extended).
 pub fn input_id_of(item: &Input) -> IdKey {
     id_key(&item.input_type, &item.input_id)
 }
@@ -427,7 +427,7 @@ pub fn iter_usages(profile: &Profile, facts: &dyn UsageFacts) -> Vec<Ref> {
     let facts = &AskOnce::new(facts);
     let children = descendants(profile);
     let mut names: HashMap<String, String> = HashMap::new();
-    // Python's inputs are a dict by device: devices in the order they first appear.
+    // The inputs are a dict by device: devices in the order they first appear.
     let mut order: Vec<&str> = Vec::new();
     for item in &profile.inputs {
         if !order.contains(&item.device_id.as_str()) {

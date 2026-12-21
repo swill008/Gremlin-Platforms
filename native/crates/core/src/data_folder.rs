@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Where the user's data lives (Python `gremlin/util.py`: `userprofile_path`, `data_folder`,
+//! Where the user's data lives (`userprofile_path`, `data_folder`,
 //! `modules_dir`, `logs_dir`, `profiles_dir`, `scripts_dir`, `export_dir`, `history_dir`,
 //! `ensure_data_folders`, `freeze_start_folders`, `announce_folder_fallbacks`) and the updates
-//! folder (Python `gremlin/updater.py: updates_dir`).
+//! folder.
 //!
 //! The default data folder is `%USERPROFILE%\Gremlin Platforms`; Options can choose another
 //! (`global/files/data-folder`) and a folder for each kind (`global/files/<name>-folder`). A
@@ -20,16 +20,15 @@ use std::sync::{Arc, Mutex};
 use crate::config::{Config, Notice, Value};
 use crate::sync::lock;
 
-/// The folder below `%USERPROFILE%` for `configuration.json` and the default user data (Python
-/// `USER_DATA_FOLDER`).
+/// The folder below `%USERPROFILE%` for `configuration.json` and the default user data.
 pub const USER_DATA_FOLDER: &str = "Gremlin Platforms";
 
 #[derive(Default)]
 struct State {
-    /// Folders fixed for the session (Python `_start_folders`).
+    /// Folders fixed for the session.
     start: HashMap<&'static str, PathBuf>,
     /// Chosen folders that could not be made or reached, by the chosen path, in the order they
-    /// were met: the default folder used instead (Python `_fallbacks`).
+    /// were met: the default folder used instead.
     fallbacks: Vec<(String, String)>,
     told: HashSet<String>,
 }
@@ -41,7 +40,7 @@ pub struct DataFolders {
     state: Mutex<State>,
 }
 
-/// Python `Path.resolve()` for a folder that exists, without the `\\?\` form `canonicalize`
+/// The resolved path of a folder that exists, without the `\\?\` form `canonicalize`
 /// gives on Windows.
 fn resolved(path: &Path) -> PathBuf {
     std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf())
@@ -58,7 +57,7 @@ impl DataFolders {
         }
     }
 
-    /// `%USERPROFILE%\Gremlin Platforms` (Python `userprofile_path`).
+    /// `%USERPROFILE%\Gremlin Platforms`.
     pub fn userprofile_path(&self) -> PathBuf {
         resolved(&self.profile.join(USER_DATA_FOLDER))
     }
@@ -92,7 +91,7 @@ impl DataFolders {
 
     /// Tells the user once per session, once the main window is up, that a folder chosen in
     /// Options could not be reached and the default is used (01 Q5, S126). The notice is for the
-    /// layer above to show (Python `announce_folder_fallbacks`).
+    /// layer above to show.
     pub fn announce_folder_fallbacks(&self) -> Option<Notice> {
         let mut state = lock(&self.state);
         let new: Vec<(String, String)> = state
@@ -132,7 +131,7 @@ impl DataFolders {
         state.start.insert("logs", logs);
     }
 
-    /// The folder that holds user files (Python `data_folder`): the one chosen in Options when
+    /// The folder that holds user files: the one chosen in Options when
     /// it can be made, else the Gremlin Platforms folder in the user's profile.
     /// `configuration.json` stays in the profile folder so the setting can be found.
     pub fn data_folder(&self) -> String {
@@ -156,7 +155,7 @@ impl DataFolders {
         root.display().to_string()
     }
 
-    /// The folder for one kind of file (Python `_configured_child`): the one chosen in Options,
+    /// The folder for one kind of file: the one chosen in Options,
     /// else `name` in the data folder, else (a data folder that cannot be written) `name` in the
     /// user's profile folder (01 S126).
     fn configured_child(&self, key: &str, name: &str) -> PathBuf {
@@ -231,13 +230,13 @@ impl DataFolders {
         self.child_dir("plugins")
     }
 
-    /// Where downloaded updates are kept: `updates` in the data folder (Python
-    /// `updater.updates_dir`; the folder is made by the download, not here).
+    /// Where downloaded updates are kept: `updates` in the data folder
+    /// (the folder is made by the download, not here).
     pub fn updates_dir(&self) -> PathBuf {
         Path::new(&self.data_folder()).join("updates")
     }
 
-    /// Creates the data folder and the folders inside it (Python `ensure_data_folders`).
+    /// Creates the data folder and the folders inside it.
     pub fn ensure_data_folders(&self) {
         self.modules_dir();
         self.logs_dir();
@@ -326,7 +325,7 @@ mod tests {
         dir.0.join("home").join(USER_DATA_FOLDER)
     }
 
-    /// Python `test_user_data_lives_in_gremlin_platforms` (test_user_data_folder.py).
+    /// User data lives in the Gremlin Platforms folder.
     #[test]
     fn user_data_lives_in_gremlin_platforms() {
         assert_eq!(USER_DATA_FOLDER, "Gremlin Platforms");
@@ -361,7 +360,7 @@ mod tests {
         assert!(f.announce_folder_fallbacks().is_none());
     }
 
-    /// Python `test_a_missing_data_folder_uses_the_default_and_says_so_once` (test_batch2_B1.py).
+    /// A missing data folder uses the default and says so once.
     #[test]
     fn a_missing_data_folder_uses_the_default_and_says_so_once() {
         let dir = Dir::new();
@@ -381,7 +380,7 @@ mod tests {
             .contains(&resolved(&home(&dir)).display().to_string()));
     }
 
-    /// Python `test_a_data_folder_that_cannot_be_written_never_stops_folder_lookups`.
+    /// A data folder that cannot be written never stops folder lookups.
     #[test]
     fn a_folder_that_cannot_be_made_falls_back_to_the_profile_one() {
         let dir = Dir::new();
@@ -426,7 +425,7 @@ mod tests {
         assert!(f.announce_folder_fallbacks().is_none());
     }
 
-    /// Python `test_the_logs_folder_stays_until_the_next_start`.
+    /// The logs folder stays until the next start.
     #[test]
     fn the_logs_folder_stays_until_the_next_start() {
         let dir = Dir::new();

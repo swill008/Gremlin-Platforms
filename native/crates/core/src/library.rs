@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Library's operations, without a window (Python
-//! `gremlin/device_library.py`, `gremlin/library_undo.py`; spec
+//! The Device Library's operations, without a window (spec
 //! `claude/program-map/10-device-library.md`).
 //!
 //! Built here: the list (`library.json`, kept whole through
@@ -14,9 +13,9 @@
 //! (S4), when sticks were seen (S8), the settings (S36), the last change
 //! Undo uses (S41) and the Undo / Redo steps (S53).
 //!
-//! History (S51, 08 S12a): each change is one History entry ([`record`]: Python's
-//! `_action`, `_finish`), written through the Library's one write path; `restore_history`
-//! puts one back. Every result carries `titles`, what Python passes to `_name_action`; they
+//! History (S51, 08 S12a): each change is one History entry ([`record`]: `_action`,
+//! `_finish`), written through the Library's one write path; `restore_history`
+//! puts one back. Every result carries `titles`, what the caller passes to name the action; they
 //! name the change's entry. Building a `.gmap`, Copy, Swap, Change vJoy Output and Make
 //! Active are in `library_build`, `library_copy` and `library_swap`.
 //!
@@ -250,14 +249,14 @@ pub trait LibraryEnv: Send + Sync {
 
 // ---- results and rows -------------------------------------------------------
 
-/// What an operation answers (Python `_result`).
+/// What an operation answers.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct LibResult {
     pub ok: bool,
     pub error: String,
     pub warnings: Vec<String>,
     pub notes: Vec<String>,
-    /// What Python names the action (`_name_action`): the caller's History
+    /// What names the action: the caller's History
     /// entry title, the last one being the most specific.
     pub titles: Vec<String>,
     pub keys: Vec<String>,
@@ -504,7 +503,7 @@ pub struct AutosavePlan {
     pub mark_deleted: bool,
 }
 
-/// Python `int(value)` of a JSON value (numbers cut toward zero, numeric
+/// A whole number from a JSON value (numbers cut toward zero, numeric
 /// text).
 fn py_int(v: &Value) -> Option<i64> {
     match v {

@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J1-D1: `gremlin/device_forget.py` (Remove from Library forgets the device's settings:
+//! J1-D1: Remove from Library forgets the device's settings:
 //! friendly name, Home card settings, stored calibration; 10 S52, D-10-REMOVE-ALL). The rules
 //! live here; what only the program knows (the settings, the names, the History, the card
 //! key, the "settings changed" notice) comes through [`ForgetPort`], so the golden test runs
-//! the same cases over a fake as the frozen Python did.
+//! the same cases over a fake as the frozen old program did.
 //!
-//! The order of the port calls is Python's (`test/golden_files/device_forget_expected.json`):
+//! The order of the port calls is the old program's (`test/golden_files/device_forget_expected.json`):
 //! the alias rows are read, the aliases forgotten, the changes worked out from the settings,
 //! then each setting read and set in turn, then the History entry and the notice. A port
-//! call that fails (the Python function raised) stops the steps after it, as the exception
+//! call that fails (the function raised) stops the steps after it, as the exception
 //! did.
 
 use serde_json::{Map, Value as Json};
@@ -103,7 +103,7 @@ pub fn without_stacked(raw: &str, slug: &str) -> String {
     groups.join("|")
 }
 
-/// Python's `str(x or "")` of a stored setting.
+/// A stored setting as text; a missing one is empty.
 fn text_of(value: &Json) -> String {
     match value {
         Json::Null | Json::Bool(false) => String::new(),

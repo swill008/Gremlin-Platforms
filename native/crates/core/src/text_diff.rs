@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What changed between two texts, line by line and word by word, for the History window's
-//! Before and After (08 S104, D-08-HISTORY-DIFF). Port of `gremlin/text_diff.py`, with its
+//! Before and After (08 S104, D-08-HISTORY-DIFF). With its
 //! `difflib.SequenceMatcher(autojunk=False)` (no junk function) written out so the rows
-//! pair up exactly as Python's do. Ranges are in characters (Python's code points).
+//! pair up exactly as the old ones did. Ranges are in characters (code points).
 
 use std::collections::HashMap;
 use std::hash::Hash;
@@ -24,7 +24,7 @@ pub struct Row {
 }
 
 impl Row {
-    /// The row as Python's dict (JSON).
+    /// The row as a dict (JSON).
     pub fn to_json(&self) -> Value {
         json!({
             "kind": self.kind,

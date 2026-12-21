@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Swap with Another Stick (10 F, S26-S29; `gremlin/library_swap.py`). No UI.
+//! Swap with Another Stick (10 F, S26-S29). No UI.
 //!
 //! Two connected sticks exchange the ticked parts. Module-file parts go through the
 //! module store ([`SwapStore`]: each stick's device map pictures are copied into its
@@ -233,7 +233,7 @@ fn exchange_setup(a: &mut Map<String, Value>, b: &mut Map<String, Value>, shared
     let mut claim_b = obj_of(b, "claim");
     let mut names_a = obj_of(&claim_a, "friendly");
     let mut names_b = obj_of(&claim_b, "friendly");
-    // As Python assigns them first: a missing claim or friendly is made here.
+    // Assigned first: a missing claim or friendly is made here.
     claim_a.insert("friendly".to_owned(), Value::Object(names_a.clone()));
     claim_b.insert("friendly".to_owned(), Value::Object(names_b.clone()));
     for kind in KINDS {
@@ -344,7 +344,7 @@ pub fn normal_ref(stored: &str) -> String {
 
 /// `store.named_refs` for a doc holding only the map: every picture layer's `src`.
 /// (The device photo is made from the destination's own background and never copied, so
-/// it is left out here; Python names it and `copy_pictures` skips it.)
+/// it is left out here; the old program named it and `copy_pictures` skips it.)
 fn named_refs(doc: &Map<String, Value>) -> Vec<String> {
     fn walk(value: &Value, refs: &mut Vec<String>) {
         match value {

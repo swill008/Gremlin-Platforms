@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The module store's write path (`gremlin/modules/store.py`: `_write`, `write_file`,
+//! The module store's write path (`_write`, `write_file`,
 //! `_sync_id_file`, `_write_id`, `update_path`): the one place a module file is written,
 //! with History hooked here only.
 //!
@@ -27,7 +27,7 @@ use crate::modules::{guid_key, plain_slug, stored_guid_key, ID_FILE};
 use crate::py_repr::value_str;
 
 /// The pending layout changes of one module file (`_held_parts_of`): each held change's key
-/// and the file's layout and claim now (`_parts`), as Python's `json.dumps(sort_keys=True)`
+/// and the file's layout and claim now (`_parts`), as `json.dumps(sort_keys=True)`
 /// texts. The app owns them; the store only hands them back after the write.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HeldParts(pub Vec<(String, (String, String))>);
@@ -81,7 +81,7 @@ pub trait ModuleStoreHooks: Send + Sync {
     /// A log line the store writes (`syslog.warning`).
     fn warn(&self, _message: &str) {}
 
-    /// A log line the store writes at error level (`syslog.exception`; no Python traceback,
+    /// A log line the store writes at error level (`syslog.exception`; no traceback,
     /// user 2026-12-12).
     fn error(&self, _message: &str) {}
 
@@ -93,9 +93,9 @@ pub trait ModuleStoreHooks: Send + Sync {
 /// Why [`ModuleStore::replace`] wrote nothing.
 #[derive(Debug)]
 pub enum ReplaceError {
-    /// The module file there is damaged (Python's `ModuleFileDamaged`).
+    /// The module file there is damaged.
     Damaged(ModuleFileDamaged),
-    /// The write failed (Python's `OSError`).
+    /// The write failed.
     Io(WriteError),
 }
 
@@ -384,7 +384,7 @@ impl ModuleStore {
     }
 
     /// `delete_path`: deletes one file (a module file is kept by History once it is gone,
-    /// 08 S12). A missing file is fine; `Err` is the OS error (Python's `OSError`).
+    /// 08 S12). A missing file is fine; `Err` is the OS error.
     pub fn delete_path(&self, path: &Path, who: &str) -> std::io::Result<()> {
         if !path.exists() {
             return Ok(());

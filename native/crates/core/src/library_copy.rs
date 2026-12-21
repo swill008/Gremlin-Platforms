@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Copy to Another Stick, Make Active, Change vJoy Output and Undo for the Device Library
-//! (10 S22-S25, S30-S33, S41, S81, S82; `gremlin/library_copy.py`). No UI.
+//! (10 S22-S25, S30-S33, S41, S81, S82). No UI.
 //!
 //! The orchestration is here, line for line; what is not in Rust yet is behind small
 //! traits the app implements (and tests fake):
@@ -186,7 +186,7 @@ impl Edited {
     }
 }
 
-/// What each operation answers (Python `_result`, plus the fields the plans add).
+/// What each operation answers (the result, plus the fields the plans add).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct OpResult {
     pub ok: bool,

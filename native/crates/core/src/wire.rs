@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! gremlin-pipe 1, the pure part: frames, handshake messages, MACs, limits and
-//! error codes. The Rust twin of `gremlin/pipe_wire.py` (claude/plans/pipe-wire-contract.md);
+//! error codes. The pipe contract (claude/plans/pipe-wire-contract.md);
 //! the pipe itself is in `gremlin_os_win::pipe`. Held to
 //! `test/golden_files/pipe_wire_handshake.json` byte for byte.
 
@@ -27,7 +27,7 @@ pub type Frame = Map<String, Value>;
 
 type HmacSha256 = Hmac<Sha256>;
 
-/// What kind of pipe failure; `as_str` gives the Python `PipeError.code`.
+/// What kind of pipe failure; `as_str` gives the error code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PipeErrorCode {
     AuthFailed,
@@ -76,7 +76,7 @@ impl fmt::Display for PipeErrorCode {
     }
 }
 
-/// A pipe failure, as Python's `PipeError`.
+/// A pipe failure, as the old `PipeError`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PipeError {
     pub code: PipeErrorCode,
@@ -153,7 +153,7 @@ pub fn server_mac(
     mac_hex(key, &server_text(link, server_nonce_hex, client_nonce_hex))
 }
 
-/// Constant-time check of a received MAC. Like Python's compare of the hex
+/// Constant-time check of a received MAC. Like a compare of the hex
 /// strings, only the exact lowercase hex form passes.
 fn mac_matches(key: &[u8], text: &str, received: Option<&Value>) -> bool {
     let Some(Value::String(got)) = received else {
@@ -199,10 +199,9 @@ pub fn pipe_path(name: &str) -> String {
 }
 
 /// The frame body: compact JSON, non-ASCII kept as UTF-8, keys in order
-/// (Python `json.dumps(obj, separators=(",", ":"), ensure_ascii=False)`).
 pub fn encode_body(obj: &Frame) -> Vec<u8> {
     // `allow_nan=False` can't trip: a frame read here refuses NaN and Infinity, and a held
-    // big int or lone surrogate is written as Python writes it.
+    // big int or lone surrogate is written as `json.dumps` writes it.
     crate::pyjson::dumps(
         &serde_json::Value::Object(obj.clone()),
         &crate::pyjson::Style::COMPACT.utf8(),
@@ -303,8 +302,8 @@ pub fn server_refusal(code: PipeErrorCode, text: &str) -> Frame {
     f
 }
 
-/// A JSON value written the way Python's `str()` shows the decoded value,
-/// for error texts that must match the Python twin.
+/// A JSON value written the way `str()` shows the decoded value,
+/// for error texts that must match the old twin.
 fn py_str(value: Option<&Value>) -> String {
     match value {
         None | Some(Value::Null) => "None".into(),
@@ -320,7 +319,7 @@ fn py_str(value: Option<&Value>) -> String {
 }
 
 fn version_ok(value: Option<&Value>) -> bool {
-    // Python: type(v) is int and v == 1 (so no bool, no 1.0).
+    // The version is an int and v == 1 (so no bool, no 1.0).
     matches!(value, Some(Value::Number(n)) if n.as_u64() == Some(WIRE_VERSION))
 }
 
@@ -663,7 +662,7 @@ mod tests {
 
     #[test]
     fn nan_is_written_as_null() {
-        // Python writes NaN (not JSON); serde_json can't hold it in a Value.
+        // `json.dumps` writes NaN (not JSON); serde_json can't hold it in a Value.
         let mut f = Frame::new();
         f.insert("x".into(), serde_json::json!(f64::NAN));
         assert_eq!(encode_body(&f), b"{\"x\":null}");
@@ -712,7 +711,7 @@ mod json_reader_tests {
         // A big int and a lone surrogate are fine for Python's json.loads.
         let ok = br#"{"n": 123456789012345678901234567890, "s": "\ud800"}"#;
         assert!(decode_body(ok).is_ok());
-        // parse_constant refuses NaN / Infinity with Python's text.
+        // parse_constant refuses NaN / Infinity with the matching text.
         let err = decode_body(br#"{"a": 1, "b": NaN}"#).unwrap_err();
         assert!(err.to_string().contains("NaN is not valid JSON"), "{err}");
         let err = decode_body(br#"[-Infinity]"#);

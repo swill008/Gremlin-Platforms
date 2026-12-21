@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! [`BuildPort`] over the Device Library and the `.gmap` build chain: the glue
-//! `gremlin/device_library.py` has in `autosave`, `save_setup`, `_keep` and
-//! `current_pack`, and Save Configuration to Library (S75). The first half of `_keep` (build and read back each pack) is
+//! the old Device Library had in `autosave`, `save_setup`, `_keep` and `current_pack`, and
+//! Save Configuration to Library (S75). The first half of `_keep` (build and read back each
+//! pack) is
 //! [`device_zip::keep_drafts`]; the second half (write, read back, list, limit) is
 //! [`Library::keep_setups`]. Nothing here touches the disk itself.
 //!
 //! Spec: `claude/program-map/10-device-library.md` (S12, S14, S16-S20, S22, S73, S75, S81).
 //!
-//! Python reads the list (`_load`) before it reads the profiles, so a damaged list is
+//! The old program read the list before it read the profiles, so a damaged list is
 //! reported before a profile that can't be read; `keep` checks it first the same way.
 
 use std::io;
@@ -62,7 +63,7 @@ impl LibraryBuild<'_> {
             };
             format!("Saved {shown} to the Device Library")
         };
-        // Python reads the list first: a damaged one is reported before any profile.
+        // The list is read first: a damaged one is reported before any profile.
         let damaged = self.lib.list_error();
         if !damaged.is_empty() {
             return bad(damaged);
@@ -235,7 +236,7 @@ pub fn readable_pack(bytes: &[u8]) -> Result<(), String> {
 /// `write_failure._write_problem(dest, fallback)`: why a file can't be written at `dest`, in a
 /// few words (probes the folder; `fallback` when nothing is wrong). The one owner (J1-G(f)):
 /// the Library's export, the Device Mapping Editor and Save Diagnostics all ask it. A bare
-/// file name is in the current folder (Python's `Path("name").parent` is "."); an OS error
+/// file name is in the current folder (the parent of a bare name is "."); an OS error
 /// other than a refusal is Windows' own text (D-WRITE-PROBLEM-ONE).
 pub fn write_problem(dest: &Path, fallback: &str) -> String {
     if dest.as_os_str().is_empty() {
@@ -386,7 +387,7 @@ pub fn export_failure(port: &dyn ExportPort, dest: &Path, reason: &str, fallback
     )
 }
 
-/// `Path.as_uri()` of an absolute path ("" for a relative one, where Python raises).
+/// `Path.as_uri()` of an absolute path ("" for a relative one, where there is no URI).
 pub fn as_uri(path: &Path) -> String {
     let text = path.display().to_string().replace('\\', "/");
     let bytes = text.as_bytes();

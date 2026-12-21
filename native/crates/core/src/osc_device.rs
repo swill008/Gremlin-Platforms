@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC's editable input rows with their file: the one owner of `OscDevice().rows` (Python
-//! `gremlin/osc.py` `OscDevice`, `gremlin/osc_rows.py` `OscRows`) and of the load, save and
-//! reload of OSC's module file that fill and write them (`gremlin/osc_device_file.py`
-//! `load`, `save`, `save_if_dirty`; `gremlin/modules/store.py` `_reload_osc`). The rows' own
+//! OSC's editable input rows with their file: the one owner of `OscDevice().rows`
+//! (with `OscRows`) and of the load, save and reload of OSC's module file that fill and
+//! write them (`load`, `save`, `save_if_dirty`, `_reload_osc`). The rows' own
 //! rules are [`crate::osc_rows`]; the model functions of the OSC page (`add_input`,
 //! `import_text`, `update_settings`, ...) are in [`crate::osc_device_model`].
 //!
 //! The file is reached through [`OscFilesOwner`], the change notices go out through the
 //! [`NoticeHub`]. One lock covers the rows, so an edit from one thread and a reload from
 //! another each happen whole; a notice goes out after the lock is let go (a handler may call
-//! back). Python's single main thread did the same one at a time.
+//! back). The old single main thread did the same one at a time.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};

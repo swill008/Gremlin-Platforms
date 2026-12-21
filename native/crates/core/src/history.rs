@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tools > History without the window: the writer (`gremlin/history.py`) and
-//! what the window shows and does for an entry (`gremlin/history_restore.py`:
-//! describe, restore, tags, filters).
+//! Tools > History without the window: the writer and
+//! what the window shows and does for an entry
+//! (describe, restore, tags, filters).
 //!
 //! Spec: 08-history-pack-automap S1-S27 (what is kept, store, limits) and
 //! S38-S48 (Restore). History is for configuration only: callers record
@@ -14,7 +14,7 @@
 //! the plug-in names, Options limits, the local time zone) goes through
 //! [`HistoryHost`]; the app implements it, tests use a recording fake.
 //!
-//! The writer is Python's: a History store made with [`History::shared`]
+//! The writer is the old program's: a History store made with [`History::shared`]
 //! starts a bounded program thread ([`crate::threads`]) when something is
 //! queued, which writes the queue and ends after [`IDLE`] with nothing to
 //! do; `flush` writes on the calling thread, a read waits (bounded) for the
@@ -22,7 +22,7 @@
 //! writer thread: `flush` and the reads write what is queued. Reads use the
 //! incremental cache of `_lines` (only what was appended since is parsed).
 //!
-//! Differences from Python (reported on page 14): the window's row/word diff
+//! Differences from the old program (reported on page 14): the window's row/word diff
 //! (`text_diff`) is a UI matter and is not part of `describe`.
 
 use std::cell::RefCell;
@@ -188,7 +188,7 @@ mod tests;
 // ---- what the app provides ----------------------------------------------------
 
 /// What History needs from the rest of the program. Each method is the one
-/// thing the Python code reaches into another module for.
+/// thing the old code reached into another module for.
 pub trait HistoryHost: Send + Sync {
     /// Options > History: (days to keep, largest file in MB), already >= 1;
     /// `None` gives the defaults (90, 20).
@@ -289,7 +289,7 @@ enum Item {
 }
 
 /// What is waiting to be written, and how many items are not finished (queued or
-/// being written: Python's `unfinished_tasks`).
+/// being written: the old `unfinished_tasks`).
 #[derive(Default)]
 struct Queue {
     items: VecDeque<Item>,

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's error type: one variant per Python `gremlin.error` class, plus core's own.
+//! The program's error type: one variant per class of the old `gremlin.error` module, plus core's own.
 //!
-//! D-14-ERRORS-LOG-WHEN-MADE: Python's `GremlinError.__init__` writes the error's text to the
-//! "system" log at ERROR when the error is made. The eight variants that stand for a Python
+//! D-14-ERRORS-LOG-WHEN-MADE: making an error writes its text to the
+//! "system" log at ERROR when the error is made. The eight variants that stand for an old
 //! class hold an [`ErrorText`], which can only be made by [`ErrorText::made`] (logs unless the
-//! thread is [`Quiet`]) or [`ErrorText::unlogged`] (Rust-only plumbing with a Python-free
+//! thread is [`Quiet`]) or [`ErrorText::unlogged`] (Rust-only plumbing with a
 //! reason, marked `// UNLOGGED:`). So an error cannot exist without its log line, and nobody
-//! else writes it. The other variants are Rust-only or Python's silent `VJoyBusyError`.
+//! else writes it. The other variants are Rust-only or the old silent `VJoyBusyError`.
 
 use std::cell::Cell;
 use std::io;
@@ -47,7 +47,7 @@ impl Drop for Quiet {
     }
 }
 
-/// The one place an error line is written (Python `GremlinError.__init__`).
+/// The one place an error line is written.
 fn log_made(value: &str) {
     if QUIET.with(Cell::get) == 0 {
         ::log::error!(target: "system", "{value}");
@@ -56,7 +56,7 @@ fn log_made(value: &str) {
     }
 }
 
-/// The text of a `GremlinError` that Python logs when it is made (`GremlinError.__init__`).
+/// The text of a `GremlinError` that is logged when it is made.
 /// The field is private: the only ways to get one are [`ErrorText::made`] (logs unless quiet)
 /// and [`ErrorText::unlogged`] (Rust-only plumbing; its line or the line above says why with
 /// `// UNLOGGED: <why>`). There is no `From<String>`, `From<&str>` or `Default`: each would
@@ -65,7 +65,7 @@ fn log_made(value: &str) {
 pub struct ErrorText(String);
 
 impl ErrorText {
-    /// Python `GremlinError.__init__`: writes `value` at ERROR on the "system" log unless this
+    /// Writes `value` at ERROR on the "system" log unless this
     /// thread is [`Quiet`].
     pub fn made(value: impl Into<String>) -> Self {
         let value = value.into();
@@ -73,7 +73,7 @@ impl ErrorText {
         Self(value)
     }
 
-    /// A text Python never logs at this point (a Rust-only wrapper with no Python
+    /// A text that is never logged at this point (a Rust-only wrapper that is not an old
     /// `GremlinError`). The call line or the line above carries `// UNLOGGED: <why>`.
     pub fn unlogged(value: impl Into<String>) -> Self {
         Self(value.into())
@@ -126,7 +126,7 @@ impl PartialEq<String> for ErrorText {
     }
 }
 
-/// An error of the program (Python `gremlin.error.GremlinError` and its subclasses).
+/// An error of the program (`GremlinError` and its subclasses).
 #[derive(Debug, thiserror::Error)]
 pub enum GremlinError {
     /// `GremlinError` itself.
@@ -147,8 +147,7 @@ pub enum GremlinError {
     /// `VJoyError`.
     #[error("{0}")]
     VJoy(ErrorText),
-    /// `VJoyBusyError`: another program holds the device; expected, retried, logged once. Python's
-    /// `VJoyBusyError` skips `GremlinError.__init__`, so making one never logs.
+    /// `VJoyBusyError`: another program holds the device; expected, retried, logged once. Making one never logs.
     #[error("{0}")]
     VJoyBusy(String),
     /// `VJoyConcurrencyError`.
@@ -163,8 +162,8 @@ pub enum GremlinError {
     /// A call or event was refused: the thread is not running, is stopping, or its queue is full.
     #[error("{0}")]
     NotRunning(String),
-    /// The operating system refused a new thread. The text is CPython's `RuntimeError` from
-    /// `threading.Thread.start()` (`gremlin/threads.py:78` lets it through unchanged); the
+    /// The operating system refused a new thread. The text is the `RuntimeError` text of
+    /// `threading.Thread.start()`; the
     /// thread's name and the OS error stay in the fields for `source()` and the debug text.
     #[error("can't start new thread")]
     ThreadStart {
@@ -225,7 +224,7 @@ impl GremlinError {
         Self::Plugin(ErrorText::made(value))
     }
 
-    /// True for the vJoy errors (`VJoyError` and its subclasses in Python).
+    /// True for the vJoy errors (`VJoyError` and its subclasses).
     pub fn is_vjoy(&self) -> bool {
         matches!(
             self,
@@ -266,8 +265,8 @@ mod tests {
         assert!(!GremlinError::NotRunning("stopped".into()).is_vjoy());
     }
 
-    /// Python's `threading.Thread.start()` fails with `RuntimeError: can't start new thread`
-    /// (`gremlin/threads.py:78`, the call `threads.start` does not catch).
+    /// A failed thread start reads with `RuntimeError: can't start new thread`
+    /// when the operating system refuses a new thread.
     #[test]
     fn thread_start_reads_as_pythons_runtime_error() {
         use std::error::Error;

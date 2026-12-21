@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Stage J0 contract: the notice hub that replaces `gremlin.signal` (`gremlin/signal.py`,
-//! the `Signal` singleton and its 28 Qt signals). This file is the API only; the hub itself
+//! Stage J0 contract: the notice hub that replaces `gremlin.signal` (the
+//! `Signal` singleton and its 28 Qt signals). This file is the API only; the hub itself
 //! is J1 group B's (`notices/hub.rs`, `notices/tests.rs`). Changing a topic, a payload or a
 //! delivery rule here is a contract change for the lead (claude/plans/rust-port-j0-contract.md).
 //!
-//! Topics keep the Python signal names ([`Topic::name`]), so QML's
-//! `signal.<name>` handlers map one to one. Payloads are the Python signal's arguments
-//! in order. Delivery follows Qt's connection types as the Python program used them: the
+//! Topics keep the old signal names ([`Topic::name`]), so QML's
+//! `signal.<name>` handlers map one to one. Payloads are the old signal's arguments
+//! in order. Delivery follows Qt's connection types as the old program used them: the
 //! `Signal` object lives on the main thread, so a slot of a main-thread object ran at once
 //! when the sender was on the main thread and was queued to the main thread otherwise
 //! ([`Delivery::Auto`]).
@@ -18,7 +18,7 @@ pub mod hub; // J1-B: the hub
 #[cfg(test)]
 mod tests; // J1-B: the hub's rules and races
 
-/// One `gremlin.signal` signal. Order and names as in `gremlin/signal.py`.
+/// One `gremlin.signal` signal. Order and names as the old signals had them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Topic {
     /// `reloadCurrentInputItem()`.
@@ -81,7 +81,7 @@ pub enum Topic {
     /// `showNotification(str title, str text)`.
     ShowNotification,
     /// `goToBindingAt(str json)`: a plugin's window asks the main window to show one binding
-    /// (15 S19). Not a signal of `gremlin/signal.py`: added for the program plugins.
+    /// (15 S19). Not an old signal: added for the program plugins.
     GoToBinding,
     // The program events (13 S62): sent on the hub for the control API's event feed
     // (`events.tail`), never Qt signals (not in [`Topic::ALL`]; see [`Topic::EVENTS`]). Each
@@ -109,7 +109,7 @@ pub enum Topic {
 }
 
 impl Topic {
-    /// Every topic the QML `signal` object carries, in `gremlin/signal.py` order (the program
+    /// Every topic the QML `signal` object carries, in the old signal order (the program
     /// events, [`Topic::EVENTS`], are not among them).
     pub const ALL: [Topic; 28] = [
         Topic::ReloadCurrentInputItem,
@@ -157,7 +157,7 @@ impl Topic {
     ];
 
     /// The topic's name: the QML `signal.<name>` handler and the control API's event name
-    /// (the names the Python signals had).
+    /// (the names the old signals had).
     pub fn name(self) -> &'static str {
         match self {
             Topic::ReloadCurrentInputItem => "reloadCurrentInputItem",
@@ -213,10 +213,10 @@ impl Topic {
     }
 }
 
-/// One notice: a topic with the Python signal's arguments.
+/// One notice: a topic with the old signal's arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
-    /// A topic whose Python signal has no arguments.
+    /// A topic whose old signal had no arguments.
     Plain(Topic),
     /// `inputItemChanged(int)`.
     InputItemChanged(i32),
@@ -257,7 +257,7 @@ impl Notice {
         }
     }
 
-    /// Whether the topic's Python signal takes no arguments (only those go in
+    /// Whether the topic's old signal took no arguments (only those go in
     /// [`Notice::Plain`]).
     pub fn is_plain(topic: Topic) -> bool {
         !topic.is_event()
@@ -275,7 +275,7 @@ impl Notice {
     }
 }
 
-/// How a subscriber is called (Qt's connection types as the Python program used them).
+/// How a subscriber is called (Qt's connection types as the old program used them).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Delivery {
     /// On the sending thread, before `send` returns (Qt `DirectConnection`).
@@ -316,7 +316,7 @@ pub trait MainThread: Send + Sync {
 /// - subscribers of one topic are called in subscription order (Qt's slot order);
 /// - no hub lock is held while a handler runs (a handler may send, subscribe or
 ///   unsubscribe);
-/// - a handler that panics is logged and the others still run (a Python slot's exception
+/// - a handler that panics is logged and the others still run (a slot's exception
 ///   was printed and the emit went on);
 /// - a subscriber removed before a queued notice runs is not called.
 pub trait NoticeHub: Send + Sync {
@@ -326,7 +326,7 @@ pub trait NoticeHub: Send + Sync {
     fn unsubscribe(&self, id: SubscriptionId);
     /// Sends a notice to the topic's subscribers.
     fn send(&self, notice: Notice, origin: Origin);
-    /// Program end (shutdown step S13, Python `signal.close_hub()`): the hub sends nothing
+    /// Program end (shutdown step S13, `close_hub()`): the hub sends nothing
     /// more. The default does nothing (a hub with nothing to stop).
     fn close(&self) {}
 }

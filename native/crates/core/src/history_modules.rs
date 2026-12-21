@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! History of module files: each save or delete of a device's module file
-//! (`gremlin/history_modules.py`).
+//! History of module files: each save or delete of a device's module file is recorded.
 //!
 //! Only the module store calls these: its writes call [`ModuleHistory::before_change`]
 //! first (the pictures the file names are kept before anything replaces them) and
@@ -128,7 +127,7 @@ pub fn resolve(path: &Path) -> PathBuf {
     }
 }
 
-/// Paths compared as Python's `WindowsPath` does: case ignored.
+/// Paths compared as `WindowsPath` does: case ignored.
 fn same_path(a: &Path, b: &Path) -> bool {
     let text = |p: &Path| {
         let text = py_path_text(p);
@@ -155,7 +154,7 @@ fn read(path: &Path) -> Option<String> {
         .map(|text| crate::module_file_io::universal_newlines(&text))
 }
 
-/// Python equality of two JSON values: `1 == 1.0 == True`, dicts without regard to order.
+/// Equality of two JSON values as the old program compared them: `1 == 1.0 == True`, dicts without regard to order.
 pub(crate) fn py_eq(a: &Value, b: &Value) -> bool {
     fn number(v: &Value) -> Option<f64> {
         match v {
@@ -205,7 +204,7 @@ pub fn changed_keys(
         .collect()
 }
 
-/// `" ".join(text.split())`: Python's whitespace.
+/// `" ".join(text.split())`: white space as `split()` sees it.
 fn squeezed(text: &str) -> String {
     text.split(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
         .filter(|part| !part.is_empty())

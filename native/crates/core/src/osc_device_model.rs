@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the OSC page's model does to OSC's rows (`gremlin/ui/osc_device_model.py`: the module
+//! What the OSC page's model does to OSC's rows (the module
 //! functions `normalize_settings`, `deadzone_error`, `row_fields`, `find_duplicate`,
 //! `settings_of`, `add_input`, `import_text`, `parse_import_line`, `update_settings`,
 //! `companion_actions`, `companion_text`, `seen_addresses`, `seen_matching`, and the model's
 //! slots `createConfiguredInput`, `createMappedInput`, `importInputs`). Each runs on the rows
-//! whole (one lock); the notices go out after, in Python's order: the edit is named, then
+//! whole (one lock); the notices go out after, in the old order: the edit is named, then
 //! `oscDeviceModified`; a refused add says `showError`. The screen's own part (resetting the
 //! list, selecting the input it is told about) is the caller's.
 //!
@@ -50,7 +50,7 @@ pub const COMPANION_SOURCE_PORT: i64 = 9001;
 /// `PATTERN_COMPANION_NOTE`.
 pub const PATTERN_COMPANION_NOTE: &str = "Companion sends exact addresses; set one per button.";
 
-/// What the Add and Import windows give back about an input: Python's `(row, error)`.
+/// What the Add and Import windows give back about an input: the row and an error text.
 pub type Added = (Option<OscRow>, String);
 
 /// `str(value or "")`.
@@ -61,7 +61,7 @@ fn text_or_empty(value: Option<&Value>) -> String {
     }
 }
 
-/// `_opt_float(value, default)`: `float(value)`, or the default when Python's raises.
+/// `_opt_float(value, default)`: `float(value)`, or the default when it fails.
 fn opt_float(value: &Value, default: f64) -> f64 {
     match value {
         Value::Bool(b) => f64::from(u8::from(*b)),

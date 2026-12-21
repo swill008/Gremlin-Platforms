@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Search text: parsing, matching, scoring and the "Did you mean" hint (Python
-//! `gremlin/search_query.py`, 01 S159-S160, S164, S169-S170). Pure logic, no Qt: the one
+//! Search text: parsing, matching, scoring and the "Did you mean" hint
+//! (01 S159-S160, S164, S169-S170). Pure logic, no Qt: the one
 //! owner the Search and Health screens use.
 //!
-//! Rows are anything with [`QueryRow`]'s accessors (`gremlin/search_index.py`
-//! `SearchRow` in Python). Positions in spans are characters (Python code points), not
-//! bytes. Scores are computed in the same order as Python so they are the same `f64`.
+//! Rows are anything with [`QueryRow`]'s accessors (the search index's
+//! `SearchRow`). Positions in spans are characters (code points), not
+//! bytes. Scores are computed in the same order as the old program so they are the same `f64`.
 //! What the program supplies, the shown name of a control and of a device, comes through
-//! [`Labels`]; the Python code falls back to a plain text when it has none, so does this.
+//! [`Labels`]; the old code fell back to a plain text when it had none, and so does this.
 //!
-//! Two plug-in points as in Python: [`PREFIXES`] (one entry per prefix name) and
+//! Two plug-in points as in the old program: [`PREFIXES`] (one entry per prefix name) and
 //! [`display`] (one entry per Reference target kind).
 //!
 //! Regular expressions run on `fancy_regex`, but the pattern is read the way Python's `re`
@@ -39,7 +39,7 @@ use crate::py_repr::{str_repr, value_repr};
 use crate::pytext;
 use crate::search_tags;
 
-/// The row fields free terms look at, with their weight in the score (Python `FIELDS`).
+/// The row fields free terms look at, with their weight in the score.
 pub const FIELDS: [(&str, f64); 9] = [
     ("input_label", 1.0),
     ("custom_name", 1.0),
@@ -70,7 +70,7 @@ pub type TargetKey = Vec<Value>;
 // ---------------------------------------------------------------- labels
 
 /// What the program knows that this module does not: how a control and a device are
-/// named. `None` is "no label" (Python's exception path).
+/// named. `None` is "no label" (the old exception path).
 pub trait Labels {
     /// `references.input_label(InputType(input_type), input_id)`.
     fn input_label(&self, input_type: i64, input_id: &Value) -> Option<String>;
@@ -115,7 +115,7 @@ fn tuple_repr(part: &Value) -> String {
     }
 }
 
-/// Python `int(x)` of a target part, `None` where Python raises.
+/// A target part as a whole number, `None` where it is not one.
 fn py_int(part: &Value) -> Option<i64> {
     match part {
         Value::Bool(b) => Some(i64::from(*b)),
@@ -164,7 +164,7 @@ fn profile_name(path: &str) -> String {
     }
 }
 
-/// How one target kind's tuple reads; `None` when it is malformed (Python raises).
+/// How one target kind's tuple reads; `None` when it is malformed (the old program raised).
 fn show(kind: &str, key: &[Value], labels: &dyn Labels) -> Option<String> {
     let part = |i: usize| key.get(i);
     match kind {
@@ -213,7 +213,7 @@ fn show(kind: &str, key: &[Value], labels: &dyn Labels) -> Option<String> {
     }
 }
 
-/// A target tuple as the results show it; never fails (Python `display`).
+/// A target tuple as the results show it; never fails.
 pub fn display(key: &[Value], labels: &dyn Labels) -> String {
     let Some(kind) = key.first() else {
         return "()".to_owned();
@@ -228,7 +228,7 @@ pub fn display(key: &[Value], labels: &dyn Labels) -> String {
 
 // --------------------------------------------------------------- rows
 
-/// What the query reads of a row (Python's duck-typed `SearchRow` attributes).
+/// What the query reads of a row (the attributes of a search row).
 pub trait QueryRow {
     /// One of `input_label`, `custom_name`, `action_name`, `action_tag`, `text`, `mode`,
     /// `device_name`, `source_name`.
@@ -239,7 +239,7 @@ pub trait QueryRow {
     fn kinds(&self) -> &[String];
 }
 
-/// A plain row: every attribute of Python's `SearchRow` that the query reads.
+/// A plain row: every attribute of a search row that the query reads.
 #[derive(Clone, Debug, Default)]
 pub struct Row {
     pub input_label: String,
@@ -299,8 +299,8 @@ pub enum Look {
     Action,
 }
 
-/// PLUG-IN POINT: prefix name, what it looks at, the line the ? popup shows (Python
-/// `PREFIXES`, in its order).
+/// PLUG-IN POINT: prefix name, what it looks at, the line the ? popup shows
+/// (in the table's order).
 pub const PREFIXES: [(&str, Look, &str); 9] = [
     (
         "key",
@@ -376,7 +376,7 @@ fn has_kind(row: &dyn QueryRow, kind: &str) -> bool {
     row.kinds().iter().any(|k| k == kind)
 }
 
-/// The texts of a row the prefix looks at (Python `prefix_texts`); none for an unknown
+/// The texts of a row the prefix looks at; none for an unknown
 /// prefix name.
 pub fn prefix_texts(name: &str, row: &dyn QueryRow, labels: &dyn Labels) -> Texts {
     let Some((_, look, _)) = PREFIXES.iter().find(|(n, _, _)| *n == name) else {
@@ -471,7 +471,7 @@ struct Variant {
     re: std::sync::OnceLock<Option<Regex>>,
     source: String,
     /// The same pattern made to match something, built when `re` first finds an empty
-    /// match. Python's `finditer` tries again for a longer match where the first was
+    /// match. The old `finditer` tried again for a longer match where the first was
     /// empty (`a*?` finds the `a`s); the plain engine moves on instead.
     non_empty: std::sync::OnceLock<Option<Regex>>,
     retry_source: String,
@@ -589,7 +589,7 @@ fn is_word_char(c: char) -> bool {
     pychars::is_alnum(c) || c == '_'
 }
 
-/// (prefix, value) pairs; prefix empty when not a known prefix name (Python `tokens`,
+/// (prefix, value) pairs; prefix empty when not a known prefix name (the tokenizer:
 /// the regular expression `(?:(\w[\w-]*):)?(?:"([^"]*)"?|(\S*))` walked by hand).
 pub fn tokens(text: &str) -> Vec<(String, String)> {
     let cs: Vec<char> = text.chars().collect();
@@ -642,7 +642,7 @@ pub fn tokens(text: &str) -> Vec<(String, String)> {
     out
 }
 
-/// Python's `re.escape`: the text as a literal in a Python pattern (for the error scan).
+/// `re.escape`: the text as a literal in a Python pattern (for the error scan).
 fn py_escape(text: &str) -> String {
     let mut out = String::new();
     for c in text.chars() {
@@ -706,7 +706,7 @@ fn tag_terms(tag: &str) -> Vec<Term> {
 }
 
 /// The search box's query as a Query; a bad regular expression gives `Query::error`, no
-/// failure (Python `parse`). Match case counts for tags too; Whole word and Regular
+/// failure. Match case counts for tags too; Whole word and Regular
 /// expression are for the typed text only.
 pub fn parse(query: &str, case: bool, word: bool, regex: bool) -> Query {
     let search = search_tags::split(query);
@@ -792,7 +792,7 @@ fn find_sub(hay: &[char], needle: &[char], from: usize) -> Option<usize> {
 
 /// Positions of the term's characters in order in `text`, the first at `start`, then
 /// preferring contiguous runs (and word starts when `starts`); `None` when not all are
-/// there (Python `_subsequence`).
+/// there.
 fn subsequence(
     term: &[char],
     text: &[char],
@@ -838,7 +838,7 @@ fn runs(positions: &[usize]) -> Vec<Span> {
     spans
 }
 
-/// The best in-order scattered match that isn't too scattered (Python `_fuzzy`).
+/// The best in-order scattered match that isn't too scattered.
 fn fuzzy(needle: &[char], hay: &[char], text: &[char]) -> Option<(f64, Vec<Span>)> {
     let limit = 1 + needle.len().div_ceil(2);
     let mut best: Option<(f64, Vec<Span>)> = None;
@@ -879,7 +879,7 @@ fn fuzzy(needle: &[char], hay: &[char], text: &[char]) -> Option<(f64, Vec<Span>
     best
 }
 
-/// How well one term matches one text: (score, spans) or `None` (Python `score_text`).
+/// How well one term matches one text: (score, spans) or `None`.
 /// `folded`: the text's `casefold()` when the caller has it already.
 pub fn score_text(
     term: &Term,
@@ -976,14 +976,14 @@ fn fold(texts: Texts) -> Vec<Folded> {
         .collect()
 }
 
-/// Python's `_is_subsequence`: the needle's characters in order in the haystack.
+/// True when the needle's characters appear in order in the haystack.
 fn is_subsequence(needle: &str, hay: &str) -> bool {
     let mut hay = hay.chars();
     needle.chars().all(|c| hay.any(|h| h == c))
 }
 
-/// A row's free texts, folded: build once per row and reuse for every query (Python's
-/// `_free` cache; the owner of the rows keeps these and drops them when it rebuilds).
+/// A row's free texts, folded: build once per row and reuse for every query
+/// (the free-text cache; the owner of the rows keeps these and drops them when it rebuilds).
 #[derive(Clone, Debug)]
 pub struct Prepared {
     pub texts: Vec<Folded>,
@@ -1024,7 +1024,7 @@ fn spans_for<'a>(spans: &'a mut SpanMap, key: &str) -> &'a mut Vec<Span> {
 }
 
 /// The term's best score over the texts and its spans in each; `containing`: only the
-/// texts that have this (already folded) text (Python `_best`).
+/// texts that have this (already folded) text.
 fn best_over(
     term: &Term,
     texts: &[Folded],
@@ -1062,7 +1062,7 @@ fn merge(mut spans: Vec<Span>) -> Vec<Span> {
     out
 }
 
-/// The row's Match for the query (every term must match), or `None` (Python `match`).
+/// The row's Match for the query (every term must match), or `None`.
 pub fn match_row(
     row: &dyn QueryRow,
     prepared: &Prepared,
