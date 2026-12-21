@@ -10,8 +10,7 @@ use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use crate::http::plain_net_reason;
-use gremlin_core::os_errors::{getaddrinfo_text, winerror_text};
+use gremlin_core::os_errors::{getaddrinfo_text, plain_reason, winerror_text};
 use gremlin_core::osc::{self, Message, Value};
 use gremlin_core::output::{OscArg, OscRequest, OscSender, OscType, OscValue};
 use gremlin_core::py_repr::str_repr as py_repr;
@@ -193,22 +192,22 @@ impl OscSender for UdpOscSender {
         let traced = self.output_on().then(|| tracer_of(&self.tracer.0).clone());
         let wire = build_datagram(&self.shared, &address, &request.args, traced.as_ref());
         let mut opened = false;
-        let sent = wire.map_err(|e| e.to_string()).and_then(|datagram| {
-            let to = (host.as_str(), port)
-                .to_socket_addrs()
-                .map_err(|e| plain_net_reason(&e, &getaddrinfo_text(&e)))?
-                .next()
-                .ok_or_else(|| {
-                    let e = io::Error::from_raw_os_error(11001);
-                    plain_net_reason(&e, &getaddrinfo_text(&e))
-                })?;
-            let (socket, new) = self.client(to).map_err(|e| plain_net_reason(&e, &winerror_text(&e)))?;
-            opened = new;
-            socket
-                .send_to(&datagram.bytes, to)
-                .map_err(|e| plain_net_reason(&e, &winerror_text(&e)))?;
-            Ok(datagram)
-        });
+        // Err holds (the plain words shown, the full Windows text for the keyed log line).
+        let sent = wire
+            .map_err(|e| (e.to_string(), String::new()))
+            .and_then(|datagram| {
+                let lookup = |e: io::Error| (plain_reason(&e).into_owned(), getaddrinfo_text(&e));
+                let to = (host.as_str(), port)
+                    .to_socket_addrs()
+                    .map_err(lookup)?
+                    .next()
+                    .ok_or_else(|| lookup(io::Error::from_raw_os_error(11001)))?;
+                let socket_err = |e: io::Error| (plain_reason(&e).into_owned(), winerror_text(&e));
+                let (socket, new) = self.client(to).map_err(socket_err)?;
+                opened = new;
+                socket.send_to(&datagram.bytes, to).map_err(socket_err)?;
+                Ok(datagram)
+            });
         let sent = sent.map(|datagram| {
             // The Monitor shows what went.
             self.shared.traffic().note(
@@ -247,10 +246,16 @@ impl OscSender for UdpOscSender {
                 }
                 true
             }
-            Err(error) => {
+            Err((error, full)) => {
                 let text = format!("OSC: could not send {address} to {host}:{port}: {error}");
                 let key = format!("osc-send {target}");
-                self.log.log("system", &key, log::Level::Warn, &text);
+                // The system log keeps Windows' full text; the user's log the plain words.
+                let system_text = if full.is_empty() {
+                    text.clone()
+                } else {
+                    format!("{text} ({full})")
+                };
+                self.log.log("system", &key, log::Level::Warn, &system_text);
                 self.log.log("user", &key, log::Level::Warn, &text);
                 if let Some(tracer) = &traced {
                     tracer.osc(

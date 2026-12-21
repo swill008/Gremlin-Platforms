@@ -30,7 +30,7 @@ use windows::Win32::UI::Shell::{
     ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SEE_MASK_NO_CONSOLE, SHELLEXECUTEINFOW,
 };
 
-use gremlin_core::os_errors::{os_error_text, plain_reason, plain_reason_named, OsStyle};
+use gremlin_core::os_errors::{os_error_text, plain_reason_code, plain_reason_named, OsStyle};
 
 use crate::codepage::decode_oem;
 
@@ -802,10 +802,9 @@ fn elevated_cmd(parameters: &str, folder: &str) -> Result<Option<i64>, RunError>
             return Err(RunError::Refused);
         }
         log::info!(target: "system", "[Errno {code}] ShellExecuteExW failed");
-        let io = std::io::Error::from_raw_os_error(i32::try_from(code).unwrap_or(0));
         return Err(RunError::Os(format!(
             "Windows couldn't start the elevated step: {}",
-            plain_reason(&io)
+            plain_reason_code(code)
         )));
     }
     let process: HANDLE = info.hProcess;

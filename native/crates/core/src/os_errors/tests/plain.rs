@@ -92,3 +92,15 @@ fn a_named_reason_is_reason_and_file_name() {
         "it isn't there (x.json)"
     );
 }
+
+#[test]
+fn an_hresult_over_i32_max_keeps_windows_words_not_success() {
+    // ERROR_CANCELLED as an HRESULT (0x800704C7): the old `i32::try_from(code).unwrap_or(0)`
+    // turned it into code 0, "the operation completed successfully".
+    let text = plain_reason_code(0x8007_04C7);
+    assert!(
+        !text.to_lowercase().contains("completed successfully"),
+        "{text}"
+    );
+    assert!(!text.is_empty());
+}
