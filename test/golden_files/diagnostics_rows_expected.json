@@ -242,9 +242,9 @@
       "connected": false
      }
     ],
-    "devicesError": "RuntimeError: stopped"
+    "devicesError": "failed: stopped"
    },
-   "json": "{\n  \"devices\": [\n    {\n      \"name\": \"Stick\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"046D\",\n      \"productId\": \"C216\",\n      \"axes\": 6,\n      \"buttons\": 24,\n      \"hats\": 1\n    },\n    {\n      \"name\": \"vJoy Device\",\n      \"id\": \"CD-34\",\n      \"kind\": \"vJoy device\",\n      \"connected\": true,\n      \"vendorId\": \"1234\",\n      \"productId\": \"BEAD\",\n      \"axes\": 8,\n      \"buttons\": 32,\n      \"hats\": 4\n    }\n  ],\n  \"modules\": [\n    {\n      \"name\": \"Stick module\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Input module\",\n      \"folder\": \"stick-1\",\n      \"file\": \"stick-1/module.json\",\n      \"connected\": true\n    },\n    {\n      \"name\": \"Out module\",\n      \"id\": \"CD-34\",\n      \"kind\": \"Output module\",\n      \"folder\": \"out-1\",\n      \"file\": \"out-1/module.json\"\n    },\n    {\n      \"name\": \"Unbound\",\n      \"id\": \"\",\n      \"kind\": \"Input module\",\n      \"folder\": \"u\",\n      \"file\": \"u/module.json\",\n      \"connected\": false\n    }\n  ],\n  \"devicesError\": \"RuntimeError: stopped\"\n}"
+   "json": "{\n  \"devices\": [\n    {\n      \"name\": \"Stick\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"046D\",\n      \"productId\": \"C216\",\n      \"axes\": 6,\n      \"buttons\": 24,\n      \"hats\": 1\n    },\n    {\n      \"name\": \"vJoy Device\",\n      \"id\": \"CD-34\",\n      \"kind\": \"vJoy device\",\n      \"connected\": true,\n      \"vendorId\": \"1234\",\n      \"productId\": \"BEAD\",\n      \"axes\": 8,\n      \"buttons\": 32,\n      \"hats\": 4\n    }\n  ],\n  \"modules\": [\n    {\n      \"name\": \"Stick module\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Input module\",\n      \"folder\": \"stick-1\",\n      \"file\": \"stick-1/module.json\",\n      \"connected\": true\n    },\n    {\n      \"name\": \"Out module\",\n      \"id\": \"CD-34\",\n      \"kind\": \"Output module\",\n      \"folder\": \"out-1\",\n      \"file\": \"out-1/module.json\"\n    },\n    {\n      \"name\": \"Unbound\",\n      \"id\": \"\",\n      \"kind\": \"Input module\",\n      \"folder\": \"u\",\n      \"file\": \"u/module.json\",\n      \"connected\": false\n    }\n  ],\n  \"devicesError\": \"failed: stopped\"\n}"
   },
   {
    "label": "modules_after_1",
@@ -351,9 +351,9 @@
       "connected": true
      }
     ],
-    "modulesError": "ValueError: cut"
+    "modulesError": "failed: cut"
    },
-   "json": "{\n  \"devices\": [\n    {\n      \"name\": \"Stick\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"046D\",\n      \"productId\": \"C216\",\n      \"axes\": 6,\n      \"buttons\": 24,\n      \"hats\": 1\n    },\n    {\n      \"name\": \"vJoy Device\",\n      \"id\": \"CD-34\",\n      \"kind\": \"vJoy device\",\n      \"connected\": true,\n      \"vendorId\": \"1234\",\n      \"productId\": \"BEAD\",\n      \"axes\": 8,\n      \"buttons\": 32,\n      \"hats\": 4\n    },\n    {\n      \"name\": \"Third\",\n      \"id\": \"EE-00\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"0001\",\n      \"productId\": \"0002\",\n      \"axes\": 0,\n      \"buttons\": 0,\n      \"hats\": 0\n    }\n  ],\n  \"modules\": [\n    {\n      \"name\": \"Stick module\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Input module\",\n      \"folder\": \"stick-1\",\n      \"file\": \"stick-1/module.json\",\n      \"connected\": true\n    }\n  ],\n  \"modulesError\": \"ValueError: cut\"\n}"
+   "json": "{\n  \"devices\": [\n    {\n      \"name\": \"Stick\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"046D\",\n      \"productId\": \"C216\",\n      \"axes\": 6,\n      \"buttons\": 24,\n      \"hats\": 1\n    },\n    {\n      \"name\": \"vJoy Device\",\n      \"id\": \"CD-34\",\n      \"kind\": \"vJoy device\",\n      \"connected\": true,\n      \"vendorId\": \"1234\",\n      \"productId\": \"BEAD\",\n      \"axes\": 8,\n      \"buttons\": 32,\n      \"hats\": 4\n    },\n    {\n      \"name\": \"Third\",\n      \"id\": \"EE-00\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"0001\",\n      \"productId\": \"0002\",\n      \"axes\": 0,\n      \"buttons\": 0,\n      \"hats\": 0\n    }\n  ],\n  \"modules\": [\n    {\n      \"name\": \"Stick module\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Input module\",\n      \"folder\": \"stick-1\",\n      \"file\": \"stick-1/module.json\",\n      \"connected\": true\n    }\n  ],\n  \"modulesError\": \"failed: cut\"\n}"
   },
   {
    "label": "both_after_1_and_2",
@@ -445,10 +445,10 @@
       "file": "out-1/module.json"
      }
     ],
-    "devicesError": "RuntimeError: stopped",
-    "modulesError": "ValueError: cut"
+    "devicesError": "failed: stopped",
+    "modulesError": "failed: cut"
    },
-   "json": "{\n  \"devices\": [\n    {\n      \"name\": \"Stick\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"046D\",\n      \"productId\": \"C216\",\n      \"axes\": 6,\n      \"buttons\": 24,\n      \"hats\": 1\n    }\n  ],\n  \"modules\": [\n    {\n      \"name\": \"Stick module\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Input module\",\n      \"folder\": \"stick-1\",\n      \"file\": \"stick-1/module.json\",\n      \"connected\": true\n    },\n    {\n      \"name\": \"Out module\",\n      \"id\": \"CD-34\",\n      \"kind\": \"Output module\",\n      \"folder\": \"out-1\",\n      \"file\": \"out-1/module.json\"\n    }\n  ],\n  \"devicesError\": \"RuntimeError: stopped\",\n  \"modulesError\": \"ValueError: cut\"\n}"
+   "json": "{\n  \"devices\": [\n    {\n      \"name\": \"Stick\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"046D\",\n      \"productId\": \"C216\",\n      \"axes\": 6,\n      \"buttons\": 24,\n      \"hats\": 1\n    }\n  ],\n  \"modules\": [\n    {\n      \"name\": \"Stick module\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Input module\",\n      \"folder\": \"stick-1\",\n      \"file\": \"stick-1/module.json\",\n      \"connected\": true\n    },\n    {\n      \"name\": \"Out module\",\n      \"id\": \"CD-34\",\n      \"kind\": \"Output module\",\n      \"folder\": \"out-1\",\n      \"file\": \"out-1/module.json\"\n    }\n  ],\n  \"devicesError\": \"failed: stopped\",\n  \"modulesError\": \"failed: cut\"\n}"
   },
   {
    "label": "devices_after_0",
@@ -536,9 +536,9 @@
       "connected": false
      }
     ],
-    "devicesError": "RuntimeError: stopped"
+    "devicesError": "failed: stopped"
    },
-   "json": "{\n  \"devices\": [],\n  \"modules\": [\n    {\n      \"name\": \"Stick module\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Input module\",\n      \"folder\": \"stick-1\",\n      \"file\": \"stick-1/module.json\",\n      \"connected\": true\n    },\n    {\n      \"name\": \"Out module\",\n      \"id\": \"CD-34\",\n      \"kind\": \"Output module\",\n      \"folder\": \"out-1\",\n      \"file\": \"out-1/module.json\"\n    },\n    {\n      \"name\": \"Unbound\",\n      \"id\": \"\",\n      \"kind\": \"Input module\",\n      \"folder\": \"u\",\n      \"file\": \"u/module.json\",\n      \"connected\": false\n    }\n  ],\n  \"devicesError\": \"RuntimeError: stopped\"\n}"
+   "json": "{\n  \"devices\": [],\n  \"modules\": [\n    {\n      \"name\": \"Stick module\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Input module\",\n      \"folder\": \"stick-1\",\n      \"file\": \"stick-1/module.json\",\n      \"connected\": true\n    },\n    {\n      \"name\": \"Out module\",\n      \"id\": \"CD-34\",\n      \"kind\": \"Output module\",\n      \"folder\": \"out-1\",\n      \"file\": \"out-1/module.json\"\n    },\n    {\n      \"name\": \"Unbound\",\n      \"id\": \"\",\n      \"kind\": \"Input module\",\n      \"folder\": \"u\",\n      \"file\": \"u/module.json\",\n      \"connected\": false\n    }\n  ],\n  \"devicesError\": \"failed: stopped\"\n}"
   }
  ]
 }
