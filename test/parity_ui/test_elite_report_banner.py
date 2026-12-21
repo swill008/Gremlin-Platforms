@@ -110,3 +110,22 @@ def test_a_newer_report_is_yellow_again_and_the_action_dismisses(rig: Rig) -> No
     os.utime(log, (later, later))
     reopen_same(rig)
     rig.wait(ELITE_WINDOW, yellow, "yellow again for other contents")
+
+
+def test_switching_the_folder_shows_the_new_folders_report(rig: Rig) -> None:
+    """S43/S52: with the window open, "Use This Folder" on a folder with another report makes
+    the banner and the Details box show THAT folder's report, never the previous one."""
+    elite_ready(rig)
+    use_folder_with_log(rig, "Missing devices: 231D0200\n")
+    rig.wait(ELITE_WINDOW, yellow, "folder A's report")
+    rig.ui.press(ELITE_WINDOW, "eliteReportDetails")
+    items = rig.wait(ELITE_WINDOW, lambda i: has_text(i, "Why this matters"), "A's Details box")
+    assert any("231D0200" in t for t in texts(items)), texts(items)
+    wtools.key(rig.ui, ELITE_WINDOW, "Escape")
+    use_folder_with_log(rig, "Missing devices: 231D0300\n")
+    rig.wait(ELITE_WINDOW, lambda i: not has_text(i, "Working…"), "the new folder read")
+    rig.ui.press(ELITE_WINDOW, "eliteReportDetails")
+    items = rig.wait(ELITE_WINDOW, lambda i: has_text(i, "Why this matters"), "B's Details box")
+    assert any("231D0300" in t for t in texts(items)), [t for t in texts(items) if "Elite:" in t or "load report" in t]
+    assert not any("231D0200" in t for t in texts(items)), texts(items)
+    wtools.key(rig.ui, ELITE_WINDOW, "Escape")
