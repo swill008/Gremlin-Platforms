@@ -4,6 +4,17 @@
 
 use super::*;
 
+/// Where a command sent by `send` went.
+enum Sent {
+    /// On the running input thread's queue: its answer comes later.
+    Queued,
+    /// Done already, inline or here.
+    Done,
+    /// The running input thread refused it (its queue full, or it is stopping): it will not
+    /// run and no answer comes.
+    Refused(PyError),
+}
+
 impl BackendRules {
     /// `_to_input(fn, *args)`: to the input thread as a command (no wait); before it runs
     /// (start-up, a test without it), here. True when it was queued on the running thread
@@ -12,13 +23,42 @@ impl BackendRules {
         host: &mut dyn BackendHost,
         command: &InputCommand,
     ) -> Result<bool, PyError> {
-        if host.input_is_running() {
-            host.input_call(command).map(|()| true)
-        } else if host.input_is_inline() {
-            host.input_call(command).map(|()| false)
-        } else {
-            host.run_direct(command).map(|()| false)
+        match Self::send(host, command)? {
+            Sent::Queued => Ok(true),
+            Sent::Done => Ok(false),
+            Sent::Refused(error) => Err(error),
         }
+    }
+
+    /// [`Self::to_input`], telling a refusal by the running thread apart from an error of a
+    /// command done here.
+    fn send(host: &mut dyn BackendHost, command: &InputCommand) -> Result<Sent, PyError> {
+        if host.input_is_running() {
+            return Ok(match host.input_call(command) {
+                Ok(()) => Sent::Queued,
+                Err(error) => Sent::Refused(error),
+            });
+        }
+        if host.input_is_inline() {
+            host.input_call(command)?;
+        } else {
+            host.run_direct(command)?;
+        }
+        Ok(Sent::Done)
+    }
+
+    /// The input thread refused a Run or Stop: no answer will come, so the status and the
+    /// input highlighting follow what runs now. Logged, not an error box (06 THR-QUICK-STOP).
+    fn refused(&self, host: &mut dyn BackendHost, what: &str, error: &PyError) {
+        log::warn!(
+            target: "system",
+            "The {what} command was not sent to the input thread: {}",
+            error.message
+        );
+        self.starting.set(false);
+        let running = host.runner_is_running();
+        self.wanted_active.set(running);
+        Self::sync_run_highlight_hold(host);
     }
 
     /// A Run or Stop went to the input thread: one more answer to wait for.
@@ -80,23 +120,21 @@ impl BackendRules {
             self.starting.set(true);
             self.wanted_active.set(true);
             let mode = self.ui_state.borrow().current_mode().to_owned();
-            match Self::to_input(host, &InputCommand::Start { snapshot, mode }) {
-                Ok(queued) => self.note_queued(queued),
-                // Not queued (the input thread's queue is full or it is stopping): no answer
-                // will come, so the status shows what runs now (06 THR-QUICK-STOP). Inline:
-                // logged and shown by the runner, which has stopped.
-                Err(_) => {
-                    self.starting.set(false);
-                    let running = host.runner_is_running();
-                    self.wanted_active.set(running);
-                }
+            match Self::send(host, &InputCommand::Start { snapshot, mode }) {
+                Ok(Sent::Queued) => self.note_queued(true),
+                Ok(Sent::Refused(error)) => self.refused(host, "Run", &error),
+                // Inline or here: logged and shown by the runner, which has stopped.
+                Ok(Sent::Done) | Err(_) => {}
             }
             Ok(())
         } else {
             self.starting.set(false);
             self.wanted_active.set(false);
-            let queued = Self::to_input(host, &InputCommand::Stop)?;
-            self.note_queued(queued);
+            match Self::send(host, &InputCommand::Stop)? {
+                Sent::Queued => self.note_queued(true),
+                Sent::Refused(error) => self.refused(host, "Stop", &error),
+                Sent::Done => {}
+            }
             Ok(())
         }
     }

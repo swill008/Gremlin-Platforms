@@ -231,6 +231,14 @@ fn run_send(p: &Parts, run: bool) -> Result<(bool, &'static str), CallError> {
     if !(run && state == "starting") {
         // A Run already on its way isn't asked for again: its answer follows.
         p.call("activate_gremlin", &json!([run]))?;
+        if run {
+            // A Run the input thread refused (its queue full) isn't Starting: no answer will
+            // come, so the call ends now with what runs (06 THR-QUICK-STOP).
+            let now = run_state(p)?;
+            if now != "starting" {
+                return Ok((true, now));
+            }
+        }
     }
     if !p.engine.input_is_running() {
         return Ok((true, run_state(p)?));
