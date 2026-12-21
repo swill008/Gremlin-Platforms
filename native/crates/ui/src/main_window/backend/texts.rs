@@ -46,7 +46,7 @@ impl BackendRules {
     }
 
     /// `isActionExpanded(uuid_str, index)`: expanded unless it was closed.
-    pub fn is_action_expanded(&self, uuid_str: &str, index: i64) -> Result<bool, PyError> {
+    pub fn is_action_expanded(&self, uuid_str: &str, index: i64) -> Result<bool, MainError> {
         let key = (py_uuid(uuid_str)?, index);
         Ok(self
             .action_state
@@ -62,7 +62,7 @@ impl BackendRules {
         uuid_str: &str,
         index: i64,
         is_expanded: bool,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         let key = (py_uuid(uuid_str)?, index);
         self.action_state.borrow_mut().insert(key, is_expanded);
         Ok(())

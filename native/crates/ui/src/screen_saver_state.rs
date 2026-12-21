@@ -13,6 +13,8 @@
 //! ([`Job`]) and the "in use now" timer to arm or stop ([`TimerReq`]). Work results come back
 //! through the `take_*` methods on the Qt thread, in whatever order the threads finish.
 
+pub mod error;
+
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -33,9 +35,10 @@ pub trait ScreenSaverBackend: Send + Sync {
     fn setup(&self);
     /// `_value(name)`: a saved setting (`Null` when it can't be read).
     fn value(&self, name: &str) -> Value;
-    /// `_set(name, value)`; `Err("Type: message")` when it raised. A Python slot that raised
-    /// let PySide print the traceback and went no further; the Rust slot logs
-    /// `<slot> raised: <Type>: <message>` and goes no further (RUST-H8-SLOT-RAISE).
+    /// `_set(name, value)`; `Err("<what>: <detail>")` (a [`error::ScreenSaverError`]'s text)
+    /// when it raised. A Python slot that raised let PySide print the traceback and went no
+    /// further; the Rust slot logs `<slot> raised: <what>: <detail>` and goes no further
+    /// (RUST-H8-SLOT-RAISE).
     fn set(&self, name: &str, value: &Value) -> Result<(), String>;
     /// `_set(WAKE_PC, stored)` as `_save_wake` called it: false when it raised, after the
     /// backend logged "the Wake PC list could not be saved" with its traceback.

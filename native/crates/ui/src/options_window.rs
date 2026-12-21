@@ -392,7 +392,7 @@ mod tests {
         let rows = pairs(&[("a", true), ("b", true), ("c", true)]);
         assert!(moved(&rows, 1, 1).is_none());
         assert!(moved(&rows, 1, 2).is_none());
-        // Out of range: nothing is written (Python raised IndexError).
+        // Out of range: nothing is written (Python refused a place outside the list).
         assert!(moved(&rows, 7, 0).is_none());
         assert!(moved(&rows, -1, 0).is_none());
     }

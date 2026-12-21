@@ -64,7 +64,7 @@ impl Calls {
         if self.fail == Some(call) {
             return Err(CallFailed {
                 call: call.to_owned(),
-                class: "RuntimeError".to_owned(),
+                what: "internal".to_owned(),
                 message: "boom".to_owned(),
             });
         }
@@ -436,7 +436,7 @@ fn a_failed_call_ends_the_start_and_skips_the_rest() {
         ..StartArgs::default()
     };
     let error = process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap_err();
-    assert_eq!(error.summary, "RuntimeError: boom");
+    assert_eq!(error.summary, "internal: boom");
     assert!(
         error.details.contains("open_last_profile"),
         "{}",

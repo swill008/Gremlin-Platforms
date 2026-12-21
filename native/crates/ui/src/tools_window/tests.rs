@@ -196,7 +196,7 @@ fn a_mapper_that_raised_stops_before_the_notices_and_the_setting() {
             _: bool,
             _: &str,
         ) -> Result<String, String> {
-            Err("KeyError: 'x'".into())
+            Err("not found: 'x'".into())
         }
         fn emit_changed(&self) {
             panic!("notices after a raise");
@@ -210,5 +210,5 @@ fn a_mapper_that_raised_stops_before_the_notices_and_the_setting() {
         }
     }
     let got = create_mappings(&Raises, "m", &[], &[], false, false, false, "");
-    assert_eq!(got, Err("KeyError: 'x'".to_string()));
+    assert_eq!(got, Err("not found: 'x'".to_string()));
 }

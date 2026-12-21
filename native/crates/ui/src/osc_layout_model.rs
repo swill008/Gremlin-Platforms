@@ -430,10 +430,7 @@ impl qobject::OscLayoutModel {
             match e.set_feedback_field(&name, &arg) {
                 Ok(why) => why,
                 Err(r) => {
-                    *queue_line.borrow_mut() = Some(format!(
-                        "setFeedbackField raised: {}: {}",
-                        r.kind, r.message
-                    ));
+                    *queue_line.borrow_mut() = Some(format!("setFeedbackField raised: {r}"));
                     String::new()
                 }
             }

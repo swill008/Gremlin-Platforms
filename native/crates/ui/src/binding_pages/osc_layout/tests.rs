@@ -12,7 +12,7 @@ use serde_json::{json, Map, Value};
 
 use super::*;
 use crate::binding_pages::control_layout::ControlLayout;
-use crate::binding_pages::control_layout::{Event, ProfileAccess, Raise, Res, Row, RowChange};
+use crate::binding_pages::control_layout::{Event, PageError, ProfileAccess, Res, Row, RowChange};
 use crate::binding_pages::hardware_layout::normalize;
 use crate::binding_pages::keyboard_layout::KeyLayout;
 use crate::binding_pages::testkit::{assert_events, event_line, run_engine_op, FakePage, Log};
@@ -669,7 +669,7 @@ fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
         "setFeedbackField" => m
             .set_feedback_field(&a(0), &arg(&args[1]))
             .map(|v| json!(v))
-            .map_err(|e| Raise::new(e.kind, e.message)),
+            .map_err(|e| PageError::BadValue(e.detail().to_owned())),
         "feedbackDirty" => Ok(json!(m.feedback_dirty())),
         "commitFeedback" => m.commit_feedback().map(|v| json!(v)),
         "discardFeedback" => {
@@ -731,11 +731,7 @@ fn matches_the_python_osc_page_step_by_step() {
             match (&result, step.get("raised")) {
                 (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
                 (Err(e), Some(r)) => {
-                    assert_eq!(
-                        format!("{}: {}", e.kind, e.message),
-                        r.as_str().unwrap(),
-                        "{at}"
-                    )
+                    assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}")
                 }
                 (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
             }

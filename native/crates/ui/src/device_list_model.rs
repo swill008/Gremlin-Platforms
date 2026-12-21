@@ -128,7 +128,7 @@ use crate::main_window::device::{Cell, DeviceListRules, Emit};
 use crate::main_window::hosts::facts;
 
 /// Reports an error as the program reports one (the installed facts).
-fn report(error: &crate::main_window::PyError) {
+fn report(error: &crate::main_window::MainError) {
     facts().report(error);
 }
 
@@ -142,7 +142,7 @@ pub struct DeviceListModelRust {
 }
 
 /// One change of the rules, made between `beginResetModel` and `endResetModel`.
-type Change = Box<dyn FnOnce(&mut DeviceListRules) -> Result<(), crate::main_window::PyError>>;
+type Change = Box<dyn FnOnce(&mut DeviceListRules) -> Result<(), crate::main_window::MainError>>;
 
 impl cxx_qt::Initialize for qobject::DeviceListModel {
     fn initialize(mut self: Pin<&mut Self>) {
@@ -207,7 +207,7 @@ impl qobject::DeviceListModel {
     /// resets never nest.
     fn reset_with(
         mut self: Pin<&mut Self>,
-        change: impl FnOnce(&mut DeviceListRules) -> Result<(), crate::main_window::PyError> + 'static,
+        change: impl FnOnce(&mut DeviceListRules) -> Result<(), crate::main_window::MainError> + 'static,
     ) {
         if self.rust().resetting {
             self.as_mut().rust_mut().queued.push_back(Box::new(change));

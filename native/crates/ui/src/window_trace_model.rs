@@ -197,7 +197,7 @@ pub trait MemoryReleaseHost: Send + Sync {
     /// A Window trace step for "Main window" (`window_state.note("Main window", text)`).
     fn note(&self, text: &str);
     /// The window or the engine (`type_name`) was gone when the tray memory release came to
-    /// work on it (Python: PySide's RuntimeError, to `sys.excepthook`).
+    /// work on it (Python: PySide refused its deleted object, to `sys.excepthook`).
     fn deleted(&self, type_name: &str);
 }
 
@@ -480,14 +480,14 @@ fn state_text(host: &dyn WindowTraceHost) -> String {
     let recent = host.recent_lines();
     let recent_max = host.recent_max();
     if gone {
-        // Python: win.x() raised RuntimeError inside its try; the window, tray, pages,
+        // Python: win.x() refused its deleted window inside its try; the window, tray, pages,
         // displays and Screen Saver Mode lines were not written.
         let inputs = StateInputs {
             recent,
             recent_max,
             ..StateInputs::default()
         };
-        return trace::state_text_unreadable("RuntimeError", &host.window_gone_text(), &inputs);
+        return trace::state_text_unreadable(&host.window_gone_text(), &inputs);
     }
     let inputs = StateInputs {
         tray_says,

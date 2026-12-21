@@ -7,8 +7,8 @@ use super::*;
 impl BackendRules {
     /// `_commands_not_ready`: the control API's answer while Main.qml hasn't handed over its
     /// menu commands yet.
-    fn commands_not_ready() -> PyError {
-        PyError::call_error("The menu commands aren't ready yet.", "not_ready")
+    fn commands_not_ready() -> MainError {
+        MainError::call("The menu commands aren't ready yet.", "not_ready")
     }
 
     /// `_command_bridge`: both functions handed over and callable.
@@ -20,7 +20,7 @@ impl BackendRules {
     }
 
     /// `command_list()`: [{id, text, group, window}] in menu order.
-    pub fn command_list(&self, host: &mut dyn BackendHost) -> Result<Vec<CommandRow>, PyError> {
+    pub fn command_list(&self, host: &mut dyn BackendHost) -> Result<Vec<CommandRow>, MainError> {
         host.assert_main("Backend.command_list");
         if !self.command_bridge(host) {
             return Err(Self::commands_not_ready());
@@ -53,7 +53,7 @@ impl BackendRules {
         &self,
         host: &mut dyn BackendHost,
         command_id: &str,
-    ) -> Result<bool, PyError> {
+    ) -> Result<bool, MainError> {
         host.assert_main("Backend.run_command_id");
         if !self.command_bridge(host) {
             return Err(Self::commands_not_ready());
@@ -61,7 +61,7 @@ impl BackendRules {
         let value = host.js_call_run(command_id);
         if value.is_error {
             let text = value.text.trim().trim_end_matches('.').to_owned();
-            return Err(PyError::call_error(
+            return Err(MainError::call(
                 &format!("The command '{command_id}' failed: {text}."),
                 "failed",
             ));
@@ -90,7 +90,7 @@ impl BackendRules {
         &self,
         host: &mut dyn BackendHost,
         args: Option<&Value>,
-    ) -> Result<bool, PyError> {
+    ) -> Result<bool, MainError> {
         let id = args
             .and_then(|a| a.get("id"))
             .filter(|v| py_truthy(v))
@@ -98,11 +98,11 @@ impl BackendRules {
             .unwrap_or_default();
         let command_id = id.trim().to_owned();
         if command_id.is_empty() {
-            return Err(PyError::call_error("command.run needs id.", "bad_args"));
+            return Err(MainError::call("command.run needs id.", "bad_args"));
         }
         let known: Vec<String> = self.command_list(host)?.into_iter().map(|r| r.id).collect();
         if !known.contains(&command_id) {
-            return Err(PyError::call_error(
+            return Err(MainError::call(
                 &format!("No command called '{command_id}'."),
                 "not_found",
             ));

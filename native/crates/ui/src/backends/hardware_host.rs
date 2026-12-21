@@ -536,11 +536,7 @@ impl HardwarePictures for QtPictures {
 #[cfg(test)]
 mod tests;
 
-/// The debug line for an export thread that did not start: `<class>: <text>` as the end of
-/// Python's traceback reads.
+/// The debug line for an export thread that did not start.
 fn export_start_failure(e: &gremlin_core::error::GremlinError) -> String {
-    format!(
-        "Device Map export: {}: {e}",
-        crate::facade::python_exception(e).1
-    )
+    format!("Device Map export: could not start: {e}")
 }

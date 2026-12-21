@@ -22,11 +22,11 @@ struct Facts {
 }
 
 impl UiFacts for Facts {
-    fn physical_devices(&self) -> Result<Vec<String>, PyError> {
+    fn physical_devices(&self) -> Result<Vec<String>, MainError> {
         self.calls.borrow_mut().push("physical_devices".to_owned());
         Ok(self.physical.borrow().clone())
     }
-    fn has_module(&self, guid: &str) -> Result<bool, PyError> {
+    fn has_module(&self, guid: &str) -> Result<bool, MainError> {
         Ok(self.with_module.iter().any(|g| g == guid))
     }
 }

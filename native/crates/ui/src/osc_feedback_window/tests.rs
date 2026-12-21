@@ -134,7 +134,7 @@ fn numbers_are_read_like_python() {
         let got = match whole(text) {
             Ok(Some(n)) => n.value(),
             Ok(None) => Value::Null,
-            Err(r) => json!({"raises": [r.kind, r.message]}),
+            Err(r) => json!({"raises": r.to_string()}),
         };
         assert_eq!(got, case["whole"], "whole {text:?}");
         if let (Some(n), Value::String(s)) = (n, &case["show"]) {
@@ -264,7 +264,7 @@ fn the_model_follows_the_python_model_step_by_step() {
             };
             let (ret, events, raised) = match done {
                 Ok((ret, events)) => (ret, events, Value::Null),
-                Err(r) => (Value::Null, Vec::new(), json!([r.kind, r.message])),
+                Err(r) => (Value::Null, Vec::new(), json!(r.to_string())),
             };
             assert_eq!(raised, want["raises"], "what Python raised, {at}");
             assert_eq!(json!(names(&events)), want["events"], "events, {at}");

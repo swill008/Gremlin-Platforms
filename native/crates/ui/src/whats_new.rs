@@ -109,20 +109,16 @@ pub fn banner_snapshot() -> Option<Vec<String>> {
 pub fn read_notes(notes_dir: &Path, version: &str) -> String {
     let path = notes_dir.join(format!("{version}.md"));
     let failure = match std::fs::read(&path) {
-        Ok(bytes) => match gremlin_core::pyjson::utf8_error_text(&bytes) {
-            None => {
-                let text = String::from_utf8_lossy(&bytes);
-                return text.replace("\r\n", "\n").replace('\r', "\n");
-            }
-            // `read_text(encoding="utf-8")`: a `UnicodeDecodeError`, a `ValueError`.
-            Some(why) => why,
+        Ok(bytes) => match std::str::from_utf8(&bytes) {
+            Ok(text) => return text.replace("\r\n", "\n").replace('\r', "\n"),
+            // `read_text(encoding="utf-8")` refused the bytes.
+            Err(e) => format!(
+                "the file is not valid text (byte {} can't be read)",
+                e.valid_up_to()
+            ),
         },
-        // `open()`: a C-runtime call, `[Errno 2] No such file or directory: 'p'`.
-        Err(e) => gremlin_core::os_errors::os_error_text(
-            &e,
-            &path.to_string_lossy(),
-            gremlin_core::os_errors::OsStyle::Errno,
-        ),
+        // `open()` failed: no file, or no right to read it.
+        Err(e) => format!("the file can't be read: {e}"),
     };
     log::warn!(target: "system", "What's New: no notes for {version} ({failure})");
     String::new()
@@ -682,22 +678,21 @@ mod tests {
     }
 
     /// `whats_new.read_notes` (`gremlin/whats_new.py:65-73` before the port): the warning
-    /// carries the `OSError` text of `open()` or the `UnicodeDecodeError` text.
+    /// says in plain words that the file can't be read or is not valid text.
     #[test]
-    fn an_unreadable_notes_file_warns_with_pythons_error_text() {
+    fn an_unreadable_notes_file_warns_in_plain_words() {
         use crate::test_log::{capture_logs, logged};
         capture_logs();
         let notes = Notes::new("read_errors");
         assert_eq!(read_notes(&notes.0, "9.9.9"), "");
-        let missing = notes.0.join("9.9.9.md");
+        let missing = std::fs::read(notes.0.join("9.9.9.md")).unwrap_err();
         assert!(logged(&format!(
-            "WARN: What's New: no notes for 9.9.9 ([Errno 2] No such file or directory: {})",
-            gremlin_core::py_repr::str_repr(&missing.to_string_lossy())
+            "WARN: What's New: no notes for 9.9.9 (the file can't be read: {missing})"
         )));
         std::fs::write(notes.0.join("8.8.8.md"), b"ab\xffcd").unwrap();
         assert_eq!(read_notes(&notes.0, "8.8.8"), "");
         assert!(logged(
-            "WARN: What's New: no notes for 8.8.8 ('utf-8' codec can't decode byte 0xff in position 2: invalid start byte)"
+            "WARN: What's New: no notes for 8.8.8 (the file is not valid text (byte 2 can't be read))"
         ));
     }
 }

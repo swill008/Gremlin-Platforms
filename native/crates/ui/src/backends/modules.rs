@@ -21,7 +21,7 @@ mod status;
 mod status_options;
 mod world;
 
-pub use python_text::{as_uri, os_error_repr, py_int_set_order};
+pub use python_text::{as_uri, os_error_words, py_int_set_order};
 pub use status_options::{status_options, StatusOption};
 pub use world::ModulesWorld;
 

@@ -9,7 +9,7 @@
 //! program knows ([`OscPageEnv`]). The profile questions of the page itself are a
 //! [`ProfileAccess`] (PG-P's `backends/layout_profile.rs` in the program), forwarded as they are.
 //!
-//! A call that raised in Python is logged as `Binding page: <name> raised: <text>` and gives the
+//! A call that failed is logged as `Binding page: <name> raised: <text>` and gives the
 //! default the Python adapter (`PyOscBackend`) gave; a file error comes back as its text.
 //!
 //! Notices: the hub tells the page's model through [`follow`]; one that comes in while the
@@ -154,7 +154,7 @@ pub fn follow(
     .collect()
 }
 
-/// A call that raised: logged as the Python adapter logged it.
+/// A call that failed: logged as `Binding page: <name> raised: <what happened>`.
 fn raised(name: &str, why: &str) {
     log::error!("Binding page: {name} raised: {why}");
 }
@@ -438,7 +438,7 @@ impl<P: ProfileAccess> OscBackend for RustOscBackend<P> {
         match clean_feedback(Some(&list), &mut || self.files.new_id()) {
             Ok(rows) => rows.into_iter().next().map_or_else(
                 || {
-                    raised("clean_row", "list index out of range");
+                    raised("clean_row", "no row came back");
                     row.clone()
                 },
                 Value::Object,
@@ -513,8 +513,8 @@ impl<P: ProfileAccess> OscBackend for RustOscBackend<P> {
         match fw::template_row(self.feedback.as_ref(), kind, &Map::new(), target_id) {
             Ok(row) => Ok(Value::Object(row)),
             Err(fw::Fail::Why(text)) => Err(text),
-            Err(fw::Fail::Raise(raise)) => {
-                raised("template_row", raise.message);
+            Err(fw::Fail::Number(e)) => {
+                raised("template_row", &e.to_string());
                 Err(String::new())
             }
         }
@@ -586,10 +586,7 @@ impl<P: ProfileAccess> OscBackend for RustOscBackend<P> {
     }
     fn companion_text(&self, uid: &str) -> String {
         let Some(row) = self.row(uid) else {
-            raised(
-                "companion_text",
-                "'NoneType' object has no attribute 'is_pattern'",
-            );
+            raised("companion_text", "no such input");
             return String::new();
         };
         quietly(
@@ -617,12 +614,12 @@ impl<P: ProfileAccess> OscBackend for RustOscBackend<P> {
             Some(other) => {
                 raised(
                     "release_delay_ms",
-                    &format!("int() of {}", value_str(other)),
+                    &format!("not a whole number: {}", value_str(other)),
                 );
                 0
             }
             None => {
-                raised("release_delay_ms", "'autorelease_delay_ms'");
+                raised("release_delay_ms", "no autorelease_delay_ms setting");
                 0
             }
         }

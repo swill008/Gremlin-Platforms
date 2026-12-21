@@ -18,7 +18,8 @@ use gremlin_core::script_list::{Class, PyFail, ScriptList, Value};
 
 use super::{KeyLookup, ScriptHost, ScriptRow};
 use crate::main_window::device::{DeviceFacts, InputIdentifier};
-use crate::scripts_window::{Handle, Kind, PyError, Res, Val, VarInfo};
+use crate::main_window::MainError;
+use crate::scripts_window::{Handle, Kind, Res, ScriptsError, Val, VarInfo};
 
 /// The label of a physical input variable's input
 /// (`input_identifier.label(input_identifier.make(guid, type, id))`).
@@ -40,7 +41,7 @@ impl PhysicalLabels for DeviceLabels {
     fn label(&self, guid: Option<&str>, kind: InputType, id: i64) -> Res<String> {
         InputIdentifier::new(guid, Some(kind), Some(IdKey::Num(id)))
             .label(&*self.0)
-            .map_err(|e| PyError::new(&e.class, e.message))
+            .map_err(from_main)
     }
 }
 
@@ -72,8 +73,23 @@ impl OwnerHost {
     }
 }
 
-fn fail(f: PyFail) -> PyError {
-    PyError::new(&f.class, f.text)
+/// The scripts owner's error, by the Python class it still names.
+fn fail(f: PyFail) -> ScriptsError {
+    ScriptsError::of_class(&f.class, f.text)
+}
+
+/// A main window device fact's error, by what happened.
+fn from_main(e: MainError) -> ScriptsError {
+    match e {
+        MainError::NotFound(t) => ScriptsError::NotFound(t),
+        MainError::WrongType(t) => ScriptsError::WrongType(t),
+        MainError::BadValue(t) => ScriptsError::BadValue(t),
+        MainError::OutOfRange(t) => ScriptsError::OutOfRange(t),
+        MainError::NoSuchPart(t) => ScriptsError::NoSuchPart(t),
+        MainError::Refused(t) => ScriptsError::Refused(t),
+        MainError::ProfileData(t) => ScriptsError::ProfileData(t),
+        MainError::Internal(t) | MainError::Call { text: t, .. } => ScriptsError::Internal(t),
+    }
 }
 
 fn val(value: Value) -> Val {
@@ -267,7 +283,6 @@ mod tests {
 
     use super::*;
     use crate::main_window::device::DeviceInfo;
-    use crate::main_window::PyError as FactError;
 
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
@@ -276,22 +291,22 @@ mod tests {
     }
 
     impl DeviceFacts for Facts {
-        fn osc_label(&self, _: InputType, id: i64) -> Result<String, FactError> {
+        fn osc_label(&self, _: InputType, id: i64) -> Result<String, MainError> {
             Ok(format!("/osc/{id}"))
         }
-        fn shown_name(&self, guid: &str) -> Result<String, FactError> {
+        fn shown_name(&self, guid: &str) -> Result<String, MainError> {
             if self.broken {
-                return Err(FactError::new("ValueError", "no such device"));
+                return Err(MainError::BadValue("no such device".to_owned()));
             }
             Ok(format!("Device {}", &guid[..4]))
         }
-        fn input_label(&self, _: InputType, id: &IdKey, _: &str) -> Result<String, FactError> {
+        fn input_label(&self, _: InputType, id: &IdKey, _: &str) -> Result<String, MainError> {
             Ok(format!("Input {id}"))
         }
-        fn device_info(&self, _: &str) -> Result<DeviceInfo, FactError> {
+        fn device_info(&self, _: &str) -> Result<DeviceInfo, MainError> {
             Ok(DeviceInfo::default())
         }
-        fn load_mapping(&self, _: &str) -> Result<(), FactError> {
+        fn load_mapping(&self, _: &str) -> Result<(), MainError> {
             Ok(())
         }
     }
@@ -310,15 +325,12 @@ mod tests {
     }
 
     #[test]
-    fn a_fact_that_fails_comes_back_as_its_class_and_text() {
+    fn a_fact_that_fails_comes_back_as_what_happened_and_its_text() {
         let labels = DeviceLabels::new(Arc::new(Facts { broken: true }));
         let error = labels
             .label(Some(STICK), InputType::JoystickButton, 1)
             .unwrap_err();
-        assert_eq!(
-            (error.kind.as_str(), error.msg.as_str()),
-            ("ValueError", "no such device")
-        );
+        assert_eq!(error, ScriptsError::BadValue("no such device".to_owned()));
     }
 
     #[test]
@@ -349,6 +361,6 @@ mod tests {
         assert_eq!(names[4], "LogicalDeviceModel");
         assert_eq!(names[10], "VirtualInputVariableModel");
         let error = fail(PyFail::new("KeyError", "k"));
-        assert_eq!((error.kind.as_str(), error.msg.as_str()), ("KeyError", "k"));
+        assert_eq!(error, ScriptsError::NotFound("k".to_owned()));
     }
 }

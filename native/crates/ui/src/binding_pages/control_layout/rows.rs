@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rows' vocabulary: [`Raise`] and [`Res`] (an error a slot raises), the parent and group keys,
+//! The rows' vocabulary: [`Res`] (a slot's answer or its [`PageError`]), the parent and group keys,
 //! the input kinds and their texts, [`Item`], [`InputKey`], [`GroupCount`] and [`Row`] with its
 //! roles (`get`, `set`, `to_json`).
 
@@ -10,32 +10,13 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 use super::events::Event;
+use super::page_error::PageError;
 
 /// Qt's `UserRole`.
 pub const USER_ROLE: i32 = 0x0100;
 
-/// Python's exception reaching a slot: the class name (`GremlinError`, `ProfileError`,
-/// `DraftOutdated`, `KeyError`, ...) and `str(exception)`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Raise {
-    pub kind: String,
-    pub message: String,
-}
-
-impl Raise {
-    pub fn new(kind: &str, message: &str) -> Self {
-        Self {
-            kind: kind.into(),
-            message: message.into(),
-        }
-    }
-    /// The log line the model writes for a slot that raised.
-    pub fn slot_line(&self, slot: &str) -> String {
-        format!("{slot} raised: {}: {}", self.kind, self.message)
-    }
-}
-
-pub type Res<T> = Result<T, Raise>;
+/// What a slot gives: its answer, or the error where the old Python slot raised.
+pub type Res<T> = Result<T, PageError>;
 
 /// The page's button, axis and hat order.
 pub const TYPE_ORDER: [InputType; 3] = [

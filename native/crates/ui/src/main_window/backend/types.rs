@@ -79,8 +79,9 @@ pub enum SaveIssue {
         message: String,
         failed: Vec<String>,
     },
-    /// Any other exception.
-    Failed(PyError),
+    /// The file was not written: the profile owner's failure kind (which
+    /// `gremlin_core::stores::plain_save_failure` turns into the window's words) and its text.
+    Failed { class: String, text: String },
 }
 
 /// What the main window's QML answers a menu-command call with (`QJSValue`).

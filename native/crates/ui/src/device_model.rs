@@ -138,10 +138,10 @@ use cxx_qt_lib::{
 use crate::input_identifier_model::encode_fields;
 use crate::main_window::device::{Cell, DeviceRules, Emit};
 use crate::main_window::hosts::facts;
-use crate::main_window::PyError;
+use crate::main_window::MainError;
 
 /// Reports an error as the program reports one (the installed facts).
-fn report(error: &PyError) {
+fn report(error: &MainError) {
     facts().report(error);
 }
 
@@ -157,7 +157,7 @@ pub struct DeviceRust {
 }
 
 /// One change of the rules, made between `beginResetModel` and `endResetModel`.
-type Change = Box<dyn FnOnce(&mut DeviceRules) -> Result<(), PyError>>;
+type Change = Box<dyn FnOnce(&mut DeviceRules) -> Result<(), MainError>>;
 
 impl cxx_qt::Initialize for qobject::Device {
     fn initialize(mut self: Pin<&mut Self>) {
@@ -201,7 +201,7 @@ impl qobject::Device {
     /// resets never nest.
     fn reset_with(
         mut self: Pin<&mut Self>,
-        change: impl FnOnce(&mut DeviceRules) -> Result<(), PyError> + 'static,
+        change: impl FnOnce(&mut DeviceRules) -> Result<(), MainError> + 'static,
     ) {
         if self.rust().resetting {
             self.as_mut().rust_mut().queued.push_back(Box::new(change));

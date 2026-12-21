@@ -119,10 +119,7 @@ impl RustOscServerBackend {
     /// A call that raised something that is not a written-file error: the slot logs it
     /// and the call reads as nothing.
     fn raised(slot: &str, error: &OscError) {
-        match error {
-            OscError::Overflow(why) => log::error!("{slot} raised: OverflowError: {why}"),
-            OscError::Hook(why) => log::error!("{slot} raised: {why}"),
-        }
+        log::error!("{slot} raised: {}", super::osc_error::log_text(error));
     }
 
     fn quietly<T>(slot: &str, result: Result<T, OscError>, default: T) -> T {

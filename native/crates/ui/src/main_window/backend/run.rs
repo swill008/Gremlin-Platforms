@@ -12,7 +12,7 @@ enum Sent {
     Done,
     /// The running input thread refused it (its queue full, or it is stopping): it will not
     /// run and no answer comes.
-    Refused(PyError),
+    Refused(MainError),
 }
 
 impl BackendRules {
@@ -22,7 +22,7 @@ impl BackendRules {
     pub(super) fn to_input(
         host: &mut dyn BackendHost,
         command: &InputCommand,
-    ) -> Result<bool, PyError> {
+    ) -> Result<bool, MainError> {
         match Self::send(host, command)? {
             Sent::Queued => Ok(true),
             Sent::Done => Ok(false),
@@ -32,7 +32,7 @@ impl BackendRules {
 
     /// [`Self::to_input`], telling a refusal by the running thread apart from an error of a
     /// command done here.
-    fn send(host: &mut dyn BackendHost, command: &InputCommand) -> Result<Sent, PyError> {
+    fn send(host: &mut dyn BackendHost, command: &InputCommand) -> Result<Sent, MainError> {
         if host.input_is_running() {
             return Ok(match host.input_call(command) {
                 Ok(()) => Sent::Queued,
@@ -49,11 +49,11 @@ impl BackendRules {
 
     /// The input thread refused a Run or Stop: no answer will come, so the status and the
     /// input highlighting follow what runs now. Logged, not an error box (06 THR-QUICK-STOP).
-    fn refused(&self, host: &mut dyn BackendHost, what: &str, error: &PyError) {
+    fn refused(&self, host: &mut dyn BackendHost, what: &str, error: &MainError) {
         log::warn!(
             target: "system",
             "The {what} command was not sent to the input thread: {}",
-            error.message
+            error.detail()
         );
         self.refused.set(true);
         self.starting.set(false);
@@ -93,7 +93,7 @@ impl BackendRules {
     }
 
     /// `toggleActiveState` (slot).
-    pub fn toggle_active_state(&self, host: &mut dyn BackendHost) -> Result<(), PyError> {
+    pub fn toggle_active_state(&self, host: &mut dyn BackendHost) -> Result<(), MainError> {
         self.activate_gremlin(host, !self.wanted_active.get())
     }
 
@@ -103,7 +103,7 @@ impl BackendRules {
         &self,
         host: &mut dyn BackendHost,
         activate: bool,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         host.assert_main("Backend.activate_gremlin");
         self.refused.set(false);
         let body = self.activate_body(host, activate);
@@ -119,7 +119,7 @@ impl BackendRules {
         body
     }
 
-    fn activate_body(&self, host: &mut dyn BackendHost, activate: bool) -> Result<(), PyError> {
+    fn activate_body(&self, host: &mut dyn BackendHost, activate: bool) -> Result<(), MainError> {
         if activate {
             host.hold_highlight("run");
             // A copy taken now: edits apply at the next Run (answer 6a).

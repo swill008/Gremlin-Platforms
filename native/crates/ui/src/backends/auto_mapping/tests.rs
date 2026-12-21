@@ -140,18 +140,18 @@ fn rows_match_what_python_gives_for_every_golden_case() {
 #[test]
 fn a_read_that_raised_carries_its_text_for_the_list_to_log() {
     let backend = RustAutoMappingBackend::new(Arc::new(FakeRegistry {
-        inputs: Err("OSError: no modules folder".into()),
+        inputs: Err("file: no modules folder".into()),
         own: BTreeMap::new(),
-        vjoy: Err("RuntimeError: no output layer".into()),
+        vjoy: Err("internal: no output layer".into()),
         gone: Vec::new(),
     }));
     assert_eq!(
         backend.modules(Kind::Input),
-        Err("OSError: no modules folder".to_owned())
+        Err("file: no modules folder".to_owned())
     );
     assert_eq!(
         backend.modules(Kind::Output),
-        Err("RuntimeError: no output layer".to_owned())
+        Err("internal: no output layer".to_owned())
     );
 }
 

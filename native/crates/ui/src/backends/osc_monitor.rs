@@ -172,9 +172,12 @@ impl MonitorBackend for RustOscMonitorBackend {
         match add_sender(self.files.as_ref(), host) {
             Ok((true, _)) => String::new(),
             Ok((false, why)) => why,
-            Err(OscError::Overflow(why)) => {
-                // Python let an error that is not an OSError go up: the slot logs it.
-                log::error!("OscMonitorModel.allowSender raised: OverflowError: {why}");
+            Err(error @ OscError::Overflow(_)) => {
+                // An error that is not a written-file error goes up: the slot logs it.
+                log::error!(
+                    "OscMonitorModel.allowSender raised: {}",
+                    super::osc_error::log_text(&error)
+                );
                 String::new()
             }
             Err(OscError::Hook(_)) => not_written(),

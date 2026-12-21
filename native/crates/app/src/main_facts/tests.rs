@@ -193,7 +193,7 @@ fn a_shown_name_is_the_one_rules_answer_with_the_alias_once() {
         vec![format!("name:{}", STICK.to_uppercase())]
     );
     let bad = facts.shown_name("not an id").unwrap_err();
-    assert_eq!(bad.class, "ValueError");
+    assert!(matches!(bad, MainError::BadValue(_)));
 }
 
 #[test]
@@ -211,10 +211,16 @@ fn hardware_counts_and_the_mapping_come_from_the_connected_device() {
     );
     assert_eq!(info.guid_text, STICK.to_uppercase());
     let gone = facts.device_info(GONE).unwrap_err();
-    assert_eq!(gone.class, "ValueError");
-    assert_eq!(gone.message, format!("Device {GONE} is not connected"));
-    assert_eq!(facts.load_mapping(GONE).unwrap_err().class, "ValueError");
-    assert_eq!(facts.device_info("zz").unwrap_err().class, "ValueError");
+    assert!(matches!(gone, MainError::BadValue(_)));
+    assert_eq!(gone.detail(), format!("Device {GONE} is not connected"));
+    assert!(matches!(
+        facts.load_mapping(GONE).unwrap_err(),
+        MainError::BadValue(_)
+    ));
+    assert!(matches!(
+        facts.device_info("zz").unwrap_err(),
+        MainError::BadValue(_)
+    ));
     // Without `load_mapping` the device has no mapping: the plain name.
     assert_eq!(
         facts

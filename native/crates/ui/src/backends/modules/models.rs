@@ -16,7 +16,7 @@ use gremlin_core::sync::lock;
 use serde_json::{json, Map, Value};
 
 use super::helpers::{claim_friendly, file_name, stamp_of};
-use super::python_text::{as_uri, os_error_repr, py_int_set_order, repr_of};
+use super::python_text::{as_uri, os_error_words, py_int_set_order, repr_of};
 use super::{RustModulesBackend, LOGICAL_GUID, LOGICAL_NAME, SETUP_EDIT};
 use crate::driver_input_window::{
     apply_claim, save_input_of, DeviceInfo, Key, OscItem, SaveParams,
@@ -121,10 +121,12 @@ impl ModulesBackend for RustModulesBackend {
             }
         }
         let read = std::fs::read(&path)
-            .map_err(|e| os_error_repr(&e))
-            .and_then(|bytes| String::from_utf8(bytes).map_err(|_| "UnicodeDecodeError".to_owned()))
+            .map_err(|e| str_repr(&os_error_words(&e)))
+            .and_then(|bytes| {
+                String::from_utf8(bytes).map_err(|_| str_repr("the file is not text"))
+            })
             .and_then(|text| {
-                pyjson::parse(&text).map_err(|e| format!("JSONDecodeError({})", str_repr(&e)))
+                pyjson::parse(&text).map_err(|e| str_repr(&format!("not valid JSON: {e}")))
             });
         let doc = match read {
             Ok(Value::Object(doc)) => doc,
@@ -495,7 +497,7 @@ impl ModulesBackend for RustModulesBackend {
             .and_then(|b| String::from_utf8(b).ok())
             .and_then(|t| pyjson::parse(&t).ok());
         let Some(written) = written else {
-            fail("JSONDecodeError".to_owned());
+            fail(str_repr("not valid JSON"));
             self.world.trace("SAVE", who, "saveClaim", &path, "error");
             return None;
         };

@@ -4190,7 +4190,7 @@
      null,
      "error",
      0.0,
-     "TypeError: unsupported operand type(s) for +: 'int' and 'str'",
+     "wrong type: the number is text, not a number",
      0.1,
      false,
      0,
@@ -5625,14 +5625,14 @@
      2,
      "error",
      0.0,
-     "TypeError: unsupported operand type(s) for +: 'int' and 'str'",
+     "wrong type: the number is text, not a number",
      null,
      true,
      0,
      0
     ],
     "op": "event",
-    "raised": "TypeError: unsupported operand type(s) for +: 'int' and 'str'"
+    "raised": "wrong type: the number is text, not a number"
    },
    {
     "after": {
@@ -5722,14 +5722,14 @@
      null,
      "error",
      0.0,
-     "TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'",
+     "wrong type: the number is missing",
      null,
      true,
      0,
      0
     ],
     "op": "event",
-    "raised": "TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'"
+    "raised": "wrong type: the number is missing"
    },
    {
     "after": {
@@ -5826,7 +5826,7 @@
      0
     ],
     "op": "event",
-    "raised": "TypeError: list indices must be integers or slices, not float"
+    "raised": "wrong type: a row number must be whole, not a fraction"
    },
    {
     "after": {
@@ -6128,14 +6128,14 @@
      1,
      "error",
      0.0,
-     "TypeError: unsupported operand type(s) for +: 'int' and 'str'",
+     "wrong type: the number is text, not a number",
      null,
      false,
      1,
      0
     ],
     "op": "event",
-    "raised": "TypeError: unsupported operand type(s) for +: 'int' and 'str'"
+    "raised": "wrong type: the number is text, not a number"
    },
    {
     "after": {
@@ -6328,7 +6328,7 @@
      0
     ],
     "op": "event",
-    "raised": "TypeError: list indices must be integers or slices, not float"
+    "raised": "wrong type: a row number must be whole, not a fraction"
    },
    {
     "after": {
@@ -6425,7 +6425,7 @@
      0
     ],
     "op": "event",
-    "raised": "TypeError: list indices must be integers or slices, not float"
+    "raised": "wrong type: a row number must be whole, not a fraction"
    },
    {
     "after": {

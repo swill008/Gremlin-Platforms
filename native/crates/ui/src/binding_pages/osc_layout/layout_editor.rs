@@ -41,7 +41,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         &mut self,
         name: &str,
         value: &Arg,
-    ) -> Result<String, crate::py_value::Raise> {
+    ) -> Result<String, crate::py_value::NumberError> {
         let Some(draft) = self.page.editor.draft.clone() else {
             return Ok("No feedback row is open, so there's nothing to change.".to_owned());
         };

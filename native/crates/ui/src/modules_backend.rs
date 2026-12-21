@@ -74,7 +74,8 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     fn typing_in_a_text_box(&self) -> bool;
     /// `_same_device`: `Some(guid)` (the loaded device's id, or a re-plugged stick's new one).
     fn same_device(&self, event_guid: &str, guid: &str, name: &str) -> Option<String>;
-    /// The module file Save writes (made with its folder); `Err(repr(exc))`.
+    /// The module file Save writes (made with its folder); `Err` is the failure as the Persist
+    /// log shows a value (its plain words in quotes).
     fn claim_path(&self, name: &str, guid: &str) -> Result<String, String>;
     /// `saveClaim`'s write and read back: the written document and its size.
     fn write_claim(&self, args: &Value) -> Option<(Value, u64)>;
@@ -82,9 +83,8 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     /// The module file's path and (mtime_ns, size), `None` when it can't be read.
     fn module_stamp(&self, name: &str, guid: &str) -> (String, Option<(i64, i64)>);
     fn read_doc(&self, name: &str, guid: &str) -> Option<Value>;
-    /// What PySide printed when a slot's `int` result overflowed: its warning for `value`,
-    /// after "OverflowError: int too big to convert" when it is past 64 bits, then
-    /// "OverflowError".
+    /// A slot's `int` result that does not fit 32 bits: the log line for the number `value`
+    /// (`past_64_bits` says which size it is past).
     fn slot_overflow(&self, value: &str, past_64_bits: bool);
 }
 

@@ -7,7 +7,7 @@ use super::*;
 impl BackendRules {
     /// `_device_change`: what a device change does to a running profile
     /// (D-12-SWITCH-OFF-NO-RELOAD).
-    pub fn device_change(&self, host: &mut dyn BackendHost, what: &str) -> Result<(), PyError> {
+    pub fn device_change(&self, host: &mut dyn BackendHost, what: &str) -> Result<(), MainError> {
         if host.devices_switching() {
             host.trace_screen_saver(
                 "device change: profile kept running (devices being \
@@ -67,7 +67,7 @@ impl BackendRules {
         &self,
         host: &mut dyn BackendHost,
         mode_name: Option<&str>,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         host.assert_main("Backend.selectMode");
         let name = mode_name.unwrap_or("");
         if !host.mode_names().iter().any(|n| n == name) {

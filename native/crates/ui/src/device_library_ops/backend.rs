@@ -2,27 +2,24 @@
 
 //! The Device Library's owners as the model sees them: the [`Backend`] each call goes
 //! through, its [`Failure`], and the cleaning of what QML hands in (`setSettings`, `_moves`,
-//! the export file name), with the exception Python raised.
+//! the export file name), with the error each gives.
 
 use serde_json::{json, Map, Value};
 
+use super::error::LibraryError;
 use crate::device_library_window::{self as win, get, py_int, py_str, truthy};
 
 /// The refusal of an import onto a stick the Library no longer lists.
 pub const STICK_GONE_TEXT: &str =
     "That stick isn't in the Device Library any more. Choose another one.";
 
-/// A backend call that raised. `text` is Python's `str(e) or type(e).__name__`; [`log`]
-/// writes it the way Python's `logging.getLogger("system").exception(message)` did (with its
-/// traceback, for a Python backend).
+/// A backend call that failed. `text` is the error's detail, or the words for what happened
+/// when it has none; [`log`] writes it to the log, the way the program logs a failed call.
 ///
 /// [`log`]: Failure::log
 pub struct Failure {
     pub text: String,
-    /// The exception's type name (`type(e).__name__`).
-    pub kind: String,
-    /// `str(e)`, which may be empty.
-    pub message: String,
+    error: LibraryError,
     logger: Option<Logger>,
 }
 
@@ -35,39 +32,34 @@ impl std::fmt::Debug for Failure {
     }
 }
 
-impl Failure {
-    /// A raise of `kind` with `message` (`str(e)`).
-    pub fn raised(kind: impl Into<String>, message: impl Into<String>) -> Failure {
-        let (kind, message) = (kind.into(), message.into());
-        let text = if message.is_empty() {
-            kind.clone()
-        } else {
-            message.clone()
+impl std::fmt::Display for Failure {
+    /// `<what>: <detail>`, the line a slot logs after `raised:`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.error)
+    }
+}
+
+impl From<LibraryError> for Failure {
+    fn from(error: LibraryError) -> Failure {
+        let text = match error.detail() {
+            "" => error.to_string(),
+            detail => detail.to_owned(),
         };
         Failure {
             text,
-            kind,
-            message,
+            error,
             logger: None,
         }
     }
+}
 
-    /// A failure of no particular exception type (tests, fakes).
+impl Failure {
+    /// A failure of no particular kind (tests, fakes): the call was refused with `text`.
     pub fn new(text: impl Into<String>) -> Failure {
-        Failure::raised("Exception", text)
+        LibraryError::Refused(text.into()).into()
     }
 
-    /// The last line of the traceback PySide prints for it: `ValueError: ...`, or the type
-    /// alone when `str(e)` is empty.
-    pub fn printed(&self) -> String {
-        if self.message.is_empty() {
-            self.kind.clone()
-        } else {
-            format!("{}: {}", self.kind, self.message)
-        }
-    }
-
-    /// Logs it with `message` (Python's `log.exception(message)`).
+    /// Logs it with `message`.
     pub fn log(self, message: &str) {
         match self.logger {
             Some(write) => write(message),
@@ -89,11 +81,10 @@ pub(super) fn has(be: &dyn Backend, name: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// A Python slot (or Qt callback) raised: PySide printed the traceback and the slot stopped
-/// there. A Rust slot can't raise into Python (RUST-H8-SLOT-RAISE): it logs
-/// `<name> raised: <Type>: <message>` and stops at the same point.
+/// A slot (or Qt callback) failed: it logs `<name> raised: <what>: <detail>` and stops there
+/// (RUST-H8-SLOT-RAISE).
 pub fn raised(name: &str, failure: &Failure) {
-    log::error!(target: "system", "{name} raised: {}", failure.printed());
+    log::error!(target: "system", "{name} raised: {failure}");
 }
 
 /// `library_undo.started()`: when an action starts (the program clock's seconds). Python let a
@@ -103,58 +94,51 @@ pub(super) fn step_start(be: &dyn Backend) -> Result<f64, Failure> {
         .map(|v| v.as_f64().unwrap_or(0.0))
 }
 
-/// Python's `int(x)` with the exception it raises (type, message).
+/// Python's `int(x)` of a value from QML, with the error it gives.
 pub fn py_int_strict(v: &Value) -> Result<i64, Failure> {
     let name = json_type(v);
     match v {
         Value::Number(n) if n.as_i64().is_none() && n.as_u64().is_none() => {
             let f = n.as_f64().unwrap_or(0.0);
             if f.is_nan() {
-                Err(Failure::raised("ValueError", "cannot convert float NaN to integer"))
+                Err(
+                    LibraryError::BadValue("not a number can't be made a whole number".into())
+                        .into(),
+                )
             } else if f.is_infinite() {
-                Err(Failure::raised(
-                    "OverflowError",
-                    "cannot convert float infinity to integer",
-                ))
+                Err(LibraryError::OutOfRange("infinity can't be made a whole number".into()).into())
             } else {
                 Ok(f.trunc() as i64)
             }
         }
-        Value::Bool(_) | Value::Number(_) => py_int(v).ok_or_else(|| {
-            Failure::raised("OverflowError", "Python int too large to convert to C long")
-        }),
+        Value::Bool(_) | Value::Number(_) => {
+            py_int(v).ok_or_else(|| LibraryError::OutOfRange("the number is too big".into()).into())
+        }
         Value::String(t) => py_int(v).ok_or_else(|| {
-            Failure::raised(
-                "ValueError",
-                format!(
-                    "invalid literal for int() with base 10: {}",
-                    gremlin_core::py_repr::str_repr(t)
-                ),
-            )
+            LibraryError::BadValue(format!(
+                "not a whole number: {}",
+                gremlin_core::py_repr::str_repr(t)
+            ))
+            .into()
         }),
-        _ => Err(Failure::raised(
-            "TypeError",
-            format!(
-                "int() argument must be a string, a bytes-like object or a real number, not '{name}'"
-            ),
-        )),
+        _ => Err(LibraryError::WrongType(format!("needs a number or text, got {name}")).into()),
     }
 }
 
-/// `type(x).__name__` of a value from QML.
+/// What a value from QML is, in words.
 fn json_type(v: &Value) -> &'static str {
     match v {
-        Value::Null => "NoneType",
-        Value::Bool(_) => "bool",
-        Value::Number(n) if n.is_f64() => "float",
-        Value::Number(_) => "int",
-        Value::String(_) => "str",
-        Value::Array(_) => "list",
-        Value::Object(_) => "dict",
+        Value::Null => "nothing",
+        Value::Bool(_) => "a yes/no value",
+        Value::Number(n) if n.is_f64() => "a decimal number",
+        Value::Number(_) => "a whole number",
+        Value::String(_) => "text",
+        Value::Array(_) => "a list",
+        Value::Object(_) => "a set of named values",
     }
 }
 
-/// `setSettings`'s cleaning as Python ran it, with the exception it raised: "keep" is
+/// `setSettings`'s cleaning, with the error it gives: "keep" is
 /// `max(1, int(keep))`, "default_parts" keeps the known parts of whatever it iterates (a
 /// string's characters, a dict's keys), "folder" is a local path when truthy.
 pub fn clean_settings(values: &Value) -> Result<Map<String, Value>, Failure> {
@@ -168,10 +152,11 @@ pub fn clean_settings(values: &Value) -> Result<Map<String, Value>, Failure> {
             Value::String(t) => t.chars().map(|c| json!(c.to_string())).collect(),
             Value::Object(map) => map.keys().map(|k| json!(k)).collect(),
             other => {
-                return Err(Failure::raised(
-                    "TypeError",
-                    format!("'{}' object is not iterable", json_type(other)),
+                return Err(LibraryError::WrongType(format!(
+                    "the parts need a list, got {}",
+                    json_type(other)
                 ))
+                .into())
             }
         };
         let kept: Vec<Value> = items
@@ -194,7 +179,7 @@ pub fn clean_settings(values: &Value) -> Result<Map<String, Value>, Failure> {
     Ok(clean)
 }
 
-/// `_moves(moves)`: `{int(k): int(v)}` in Python's dict order, with the exception it raised.
+/// `_moves(moves)`: `{int(k): int(v)}` in Python's dict order, with the error it gives.
 pub fn moves(moves: &Value) -> Result<Vec<(i64, i64)>, Failure> {
     let mut out: Vec<(i64, i64)> = Vec::new();
     if let Some(map) = moves.as_object() {
@@ -211,7 +196,7 @@ pub fn moves(moves: &Value) -> Result<Vec<(i64, i64)>, Failure> {
 }
 
 /// `_export_dest(url)`: a picked ".gmap" stays, any other name gets ".gmap" added; a path
-/// with no name raised `ValueError: WindowsPath('C:/') has an empty name`.
+/// with no file name is a bad value (`the path 'C:/' has no file name`).
 pub fn export_dest(url: &str) -> Result<String, Failure> {
     win::export_dest(url).ok_or_else(|| {
         let (path, _) = win::to_local_path(url);
@@ -220,12 +205,10 @@ pub fn export_dest(url: &str) -> Result<String, Failure> {
         } else {
             path.replace('\\', "/")
         };
-        Failure::raised(
-            "ValueError",
-            format!(
-                "WindowsPath({}) has an empty name",
-                gremlin_core::py_repr::str_repr(&posix)
-            ),
-        )
+        LibraryError::BadValue(format!(
+            "the path {} has no file name",
+            gremlin_core::py_repr::str_repr(&posix)
+        ))
+        .into()
     })
 }

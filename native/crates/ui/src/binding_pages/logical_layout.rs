@@ -22,8 +22,8 @@ use serde_json::{json, Value};
 
 use super::control_layout::{
     group_key, input_type_value, invalid_type_log, kind_word, parent_key, parse_parent_with,
-    py_int, take_own_items, type_of_name, ControlLayout, Item, Link, Page, ProfileAccess, Raise,
-    Res, Row,
+    py_int, take_own_items, type_of_name, ControlLayout, Item, Link, Page, PageError,
+    ProfileAccess, Res, Row,
 };
 use super::live_follow::{follows, FollowState, LiveInputs};
 
@@ -147,7 +147,7 @@ pub trait LogicalBackend: Page {
     fn key_name(&self, scan: i64, extended: bool) -> Option<String>;
     /// `_action_by_id(id) is not None` for a non-empty id with a profile.
     fn action_exists(&self, id: &str) -> bool;
-    /// `action.axis_mode = AxisMode.to_enum(mode)`; `GremlinError` for an unknown mode.
+    /// `action.axis_mode = AxisMode.to_enum(mode)`; a refused mode is `PageError::Refused`.
     fn set_axis_mode(&mut self, id: &str, mode: &str) -> Res<()>;
     fn set_axis_scaling(&mut self, id: &str, scale: f64);
     fn set_button_inverted(&mut self, id: &str, inverted: bool);
@@ -570,7 +570,7 @@ pub fn parse_control(key: &str, on_invalid: impl FnOnce()) -> Option<Control> {
     })
 }
 
-/// Python's `uuid.UUID(text)` text, `None` where it raises `ValueError`.
+/// Python's `uuid.UUID(text)` text, `None` where it is not a valid id.
 pub fn uuid_text(text: &str) -> Option<String> {
     let t = text.replace("urn:", "").replace("uuid:", "");
     let t = t.trim_matches(|c| c == '{' || c == '}').replace('-', "");
@@ -608,7 +608,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
     ) -> Res<()> {
         let Some(kind) = type_of_name(type_name) else {
             self.page.event(&invalid_type_log());
-            return Err(Raise::new("GremlinError", "'Invalid type in lookup'"));
+            return Err(PageError::Refused("'Invalid type in lookup'".into()));
         };
         let word = if count == 1 {
             capitalize(type_name)
@@ -644,7 +644,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
         }
         match self.page.b.set_axis_mode(writer_id, mode) {
             Ok(()) => {}
-            Err(e) if e.kind == "GremlinError" => return Ok(()),
+            Err(PageError::Refused(_)) => return Ok(()),
             Err(e) => return Err(e),
         }
         self.rebuild();
@@ -842,10 +842,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
                     };
                 }
                 let Some(guid_obj) = uuid_text(&spec.guid) else {
-                    return Err(Raise::new(
-                        "ValueError",
-                        "badly formed hexadecimal UUID string",
-                    ));
+                    return Err(PageError::BadValue("not a valid device id".into()));
                 };
                 let linked = page.b.links_for(logical_kind, logical_id).iter().any(|s| {
                     s.device_id == guid_obj

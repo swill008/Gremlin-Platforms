@@ -272,7 +272,7 @@ pub struct SystemTrayRust {
 
 /// Why a step stopped.
 enum Fail {
-    /// The main window was deleted (PySide raised RuntimeError).
+    /// The main window was deleted (PySide refused to use its deleted object).
     Gone,
     /// A backend call failed where nothing caught it.
     Backend(BackendError),

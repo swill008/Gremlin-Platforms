@@ -74,10 +74,7 @@
    "in": "inf",
    "number": "inf",
    "whole": {
-    "raises": [
-     "OverflowError",
-     "cannot convert float infinity to integer"
-    ]
+    "raises": "bad value: an infinite number has no whole number"
    },
    "show": "inf",
    "off_on": Infinity
@@ -86,10 +83,7 @@
    "in": "-Infinity",
    "number": "-inf",
    "whole": {
-    "raises": [
-     "OverflowError",
-     "cannot convert float infinity to integer"
-    ]
+    "raises": "bad value: an infinite number has no whole number"
    },
    "show": "-inf",
    "off_on": -Infinity
@@ -98,10 +92,7 @@
    "in": "nan",
    "number": "nan",
    "whole": {
-    "raises": [
-     "ValueError",
-     "cannot convert float NaN to integer"
-    ]
+    "raises": "bad value: NaN has no whole number"
    },
    "show": "nan",
    "off_on": NaN
@@ -14516,10 +14507,7 @@
      "events": [],
      "calls": [],
      "ret": null,
-     "raises": [
-      "OverflowError",
-      "cannot convert float infinity to integer"
-     ],
+     "raises": "bad value: an infinite number has no whole number",
      "state": {
       "feedbackEnabled": true,
       "resendRun": true,
@@ -14682,10 +14670,7 @@
      "events": [],
      "calls": [],
      "ret": null,
-     "raises": [
-      "OverflowError",
-      "cannot convert float infinity to integer"
-     ],
+     "raises": "bad value: an infinite number has no whole number",
      "state": {
       "feedbackEnabled": true,
       "resendRun": true,
@@ -14848,10 +14833,7 @@
      "events": [],
      "calls": [],
      "ret": null,
-     "raises": [
-      "ValueError",
-      "cannot convert float NaN to integer"
-     ],
+     "raises": "bad value: NaN has no whole number",
      "state": {
       "feedbackEnabled": true,
       "resendRun": true,
@@ -15914,10 +15896,7 @@
      "events": [],
      "calls": [],
      "ret": null,
-     "raises": [
-      "OverflowError",
-      "cannot convert float infinity to integer"
-     ],
+     "raises": "bad value: an infinite number has no whole number",
      "state": {
       "feedbackEnabled": true,
       "resendRun": true,
@@ -16570,10 +16549,7 @@
      "events": [],
      "calls": [],
      "ret": null,
-     "raises": [
-      "ValueError",
-      "cannot convert float NaN to integer"
-     ],
+     "raises": "bad value: NaN has no whole number",
      "state": {
       "feedbackEnabled": true,
       "resendRun": true,
@@ -18960,10 +18936,7 @@
       }
      ],
      "ret": null,
-     "raises": [
-      "OverflowError",
-      "cannot convert float infinity to integer"
-     ],
+     "raises": "bad value: an infinite number has no whole number",
      "state": {
       "feedbackEnabled": true,
       "resendRun": true,
@@ -19145,10 +19118,7 @@
       }
      ],
      "ret": null,
-     "raises": [
-      "ValueError",
-      "cannot convert float NaN to integer"
-     ],
+     "raises": "bad value: NaN has no whole number",
      "state": {
       "feedbackEnabled": true,
       "resendRun": true,
@@ -19330,10 +19300,7 @@
       }
      ],
      "ret": null,
-     "raises": [
-      "OverflowError",
-      "cannot convert float infinity to integer"
-     ],
+     "raises": "bad value: an infinite number has no whole number",
      "state": {
       "feedbackEnabled": true,
       "resendRun": true,

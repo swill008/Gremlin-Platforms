@@ -117,7 +117,7 @@ use gremlin_core::py_repr::float_repr;
 use serde_json::{json, Map, Value};
 
 use crate::osc_feedback_window::{self as win, Arg, Event, Feedback};
-use crate::py_value::{is_held, plain_number, Raise};
+use crate::py_value::{is_held, plain_number, NumberError};
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
 
@@ -427,12 +427,12 @@ impl qobject::OscFeedbackModel {
     }
 
     /// As [`with`](Self::with) for a slot that can raise where Python's did: the slot ends,
-    /// the state stays, and the raise is logged as `<slot> raised: <Type>: <message>`
+    /// the state stays, and the raise is logged as `<slot> raised: <what>: <detail>`
     /// (RUST-H8-SLOT-RAISE).
     fn with_raise<T: Default>(
         self: Pin<&mut Self>,
         slot: &str,
-        f: impl FnOnce(&mut Feedback, &dyn win::FeedbackBackend) -> Result<(T, Vec<Event>), Raise>,
+        f: impl FnOnce(&mut Feedback, &dyn win::FeedbackBackend) -> Result<(T, Vec<Event>), NumberError>,
     ) -> T {
         let mut raised = None;
         let out = self.with(|st, be| match f(st, be) {
@@ -443,7 +443,7 @@ impl qobject::OscFeedbackModel {
             }
         });
         if let Some(r) = raised {
-            log::error!("OscFeedbackModel.{slot} raised: {}: {}", r.kind, r.message);
+            log::error!("OscFeedbackModel.{slot} raised: {r}");
         }
         out
     }

@@ -302,7 +302,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
             "is_inside" => json!(b.is_inside(&s(0)).unwrap()),
             "file_size" => match b.file_size(&s(0)) {
                 Ok(n) => json!(n),
-                Err(e) => json!({"raised": format!("FileNotFoundError: {e}")}),
+                Err(e) => json!({"raised": format!("FileNotFoundError: {}", e.detail())}),
             },
             "export_refusal" => json!(b.export_refusal(&s(0)).unwrap()),
             "read_module" => json!(b.read_module(&s(0)).unwrap()),

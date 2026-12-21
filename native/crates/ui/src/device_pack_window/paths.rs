@@ -6,6 +6,8 @@
 
 use gremlin_core::pytext;
 
+use super::PackError;
+
 /// `" ".join(str(text or "").split())`: the name with white space runs folded to one space.
 pub fn fold_spaces(text: &str) -> String {
     text.split(pytext::is_space)
@@ -127,8 +129,8 @@ fn quote(text: &str) -> String {
     out
 }
 
-/// `Path.as_uri()` of an absolute Windows path, or the `ValueError` text.
-pub fn as_uri(path: &str) -> Result<String, String> {
+/// `Path.as_uri()` of an absolute Windows path, or why a relative one can't be.
+pub fn as_uri(path: &str) -> Result<String, PackError> {
     let chars: Vec<char> = path.chars().collect();
     if chars.len() >= 3 && chars[1] == ':' && chars[2] == '\\' {
         let posix = path[2..].replace('\\', "/");
@@ -137,5 +139,7 @@ pub fn as_uri(path: &str) -> Result<String, String> {
     if let Some(unc) = path.strip_prefix("\\\\") {
         return Ok(format!("file://{}", quote(&unc.replace('\\', "/"))));
     }
-    Err("relative path can't be expressed as a file URI".to_owned())
+    Err(PackError::BadValue(
+        "relative path can't be expressed as a file URI".to_owned(),
+    ))
 }

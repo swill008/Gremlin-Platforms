@@ -47,7 +47,7 @@ impl Fake {
             };
         }
         if let Some(text) = value.get("$raise") {
-            return Err(text.as_str().unwrap().to_owned());
+            return Err(PackError::Refused(text.as_str().unwrap().to_owned()));
         }
         Ok(value)
     }
@@ -132,11 +132,11 @@ impl PackBackend for Fake {
         let doc = self.ans("read_module", json!({}), Some(path))?;
         Ok(doc.as_object().cloned().unwrap_or_default())
     }
-    fn file_size(&self, path: &str) -> Result<u64, String> {
+    fn file_size(&self, path: &str) -> R<u64> {
         self.rec(vec![s("file_size"), s(path)]);
         match self.sc["sizes"].get(path) {
             Some(size) => Ok(size.as_u64().unwrap()),
-            None => Err(format!("no such file {path}")),
+            None => Err(PackError::Os(format!("no such file {path}"))),
         }
     }
     fn shown_photo_ref(&self, _: &str, _: &str, _: &Doc) -> R<String> {
@@ -175,17 +175,11 @@ impl PackBackend for Fake {
                 .collect(),
         ))
     }
-    fn describe_zip(&self, path: &str) -> Result<Value, String> {
+    fn describe_zip(&self, path: &str) -> R<Value> {
         self.rec(vec![s("describe_zip"), s(path)]);
         self.ans("describe_zip", Value::Null, None)
     }
-    fn apply_zip(
-        &self,
-        path: &str,
-        target: &str,
-        chosen: &Doc,
-        guid: &str,
-    ) -> Result<Value, String> {
+    fn apply_zip(&self, path: &str, target: &str, chosen: &Doc, guid: &str) -> R<Value> {
         self.rec(vec![
             s("apply_zip"),
             s(path),
@@ -195,7 +189,7 @@ impl PackBackend for Fake {
         ]);
         self.ans("apply_zip", Value::Null, None)
     }
-    fn import_as_new(&self, path: &str, target: &str, chosen: &Doc) -> Result<Value, String> {
+    fn import_as_new(&self, path: &str, target: &str, chosen: &Doc) -> R<Value> {
         self.rec(vec![
             s("import_as_new"),
             s(path),
@@ -204,13 +198,7 @@ impl PackBackend for Fake {
         ]);
         self.ans("import_as_new", Value::Null, None)
     }
-    fn preview_import(
-        &self,
-        path: &str,
-        target: &str,
-        chosen: &Doc,
-        guid: &str,
-    ) -> Result<Value, String> {
+    fn preview_import(&self, path: &str, target: &str, chosen: &Doc, guid: &str) -> R<Value> {
         self.rec(vec![
             s("preview_import"),
             s(path),
@@ -220,7 +208,7 @@ impl PackBackend for Fake {
         ]);
         self.ans("preview_import", Value::Null, None)
     }
-    fn preview_new(&self, path: &str, target: &str, chosen: &Doc) -> Result<Value, String> {
+    fn preview_new(&self, path: &str, target: &str, chosen: &Doc) -> R<Value> {
         self.rec(vec![
             s("preview_new"),
             s(path),
@@ -237,7 +225,7 @@ impl PackBackend for Fake {
         self.rec(vec![s("autosave"), s(name), s(guid), s(label)]);
         self.text("autosave", "", None)
     }
-    fn undo_import(&self, force: bool) -> Result<Value, String> {
+    fn undo_import(&self, force: bool) -> R<Value> {
         self.rec(vec![s("undo_import"), json!(force)]);
         self.ans("undo_import", Value::Null, None)
     }
@@ -262,7 +250,7 @@ impl PackBackend for Fake {
         modes: Option<&[String]>,
         notes: &Doc,
         guid: &str,
-    ) -> Result<Assembled, String> {
+    ) -> R<Assembled> {
         self.rec(vec![
             s("assemble"),
             s(name),
@@ -272,7 +260,7 @@ impl PackBackend for Fake {
         ]);
         built(self.ans("assemble", Value::Null, None)?)
     }
-    fn save_pack(&self, handle: u64, dest: &str) -> Result<Value, String> {
+    fn save_pack(&self, handle: u64, dest: &str) -> R<Value> {
         self.rec(vec![s("save_pack"), json!(handle), s(dest)]);
         self.ans("save_pack", Value::Null, None)
     }
@@ -282,7 +270,7 @@ impl PackBackend for Fake {
         modes: Option<&[String]>,
         notes: &Doc,
         guid: &str,
-    ) -> Result<Assembled, String> {
+    ) -> R<Assembled> {
         self.rec(vec![
             s("plan_pack"),
             s(name),
@@ -292,17 +280,17 @@ impl PackBackend for Fake {
         ]);
         built(self.ans("plan_pack", Value::Null, None)?)
     }
-    fn start_export(&self, plan: u64, dest: &str, _finish: Finish) -> Result<(), String> {
+    fn start_export(&self, plan: u64, dest: &str, _finish: Finish) -> R<()> {
         self.rec(vec![s("start_export"), json!(plan), s(dest)]);
         self.ans("start_export", Value::Null, None).map(|_| ())
     }
     fn show_folder(&self, _folder_url: &str) -> R<()> {
         Ok(())
     }
-    fn write_pack(&self, _plan: u64, _dest: &str) -> Result<Value, String> {
+    fn write_pack(&self, _plan: u64, _dest: &str) -> R<Value> {
         unreachable!("the fake never runs the worker")
     }
-    fn export_failure(&self, dest: &str, fallback: &str) -> Result<String, String> {
+    fn export_failure(&self, dest: &str, fallback: &str) -> R<String> {
         self.rec(vec![s("export_failure"), s(dest), s(fallback)]);
         self.text(
             "export_failure",
@@ -368,7 +356,7 @@ impl PackBackend for Fake {
     }
 }
 
-fn built(answer: Value) -> Result<Assembled, String> {
+fn built(answer: Value) -> R<Assembled> {
     Ok(match answer.get("refused") {
         Some(text) => Assembled::Refused(text.as_str().unwrap().to_owned()),
         None => Assembled::Built(answer["built"].as_u64().unwrap()),
@@ -377,17 +365,17 @@ fn built(answer: Value) -> Result<Assembled, String> {
 
 /// A slot's result as the golden writes it.
 #[cfg(feature = "qt_base")] // used only by the tests that read `file:` text (Qt)
-fn shown<T: Into<Value>>(result: Result<T, SlotRaise>) -> Value {
+fn shown<T: Into<Value>>(result: Result<T, PackError>) -> Value {
     match result {
         Ok(value) => value.into(),
-        Err(SlotRaise(text)) => json!({"$raise": text}),
+        Err(why) => json!({"$raise": why.detail()}),
     }
 }
 
 #[cfg(feature = "qt_base")] // used only by the tests that read `file:` text (Qt)
 fn event_value(event: &Event) -> Value {
     match event {
-        Event::LogException(text, _) | Event::LogStartFailed(text, _) => {
+        Event::LogException(text, _) => {
             json!(["log", "ERROR", text])
         }
         Event::PackExportingChanged => json!(["signal", "packExportingChanged"]),
@@ -498,7 +486,7 @@ fn path_words_match_python() {
         check("stem", paths::stem_of(&path), &w["stem"], &mut bad);
         match (paths::as_uri(&path), w["uri"].get("$raise")) {
             (Ok(uri), None) => check("uri", uri, &w["uri"], &mut bad),
-            (Err(text), Some(want)) => check("uri error", text, want, &mut bad),
+            (Err(why), Some(want)) => check("uri error", why.detail().to_owned(), want, &mut bad),
             (got, _) => bad.push(format!("uri {got:?} != {}", w["uri"])),
         }
         if !bad.is_empty() {
@@ -546,7 +534,7 @@ fn a_failed_export_and_a_failed_import_log_the_exception_line_too() {
     let mut log = vec![];
     worker_text(
         &*rules.backend,
-        Err("OSError: disk full".into()),
+        Err(PackError::Os("disk full".into())),
         "C:/x/a.gmap",
         &mut log,
     );
@@ -554,7 +542,7 @@ fn a_failed_export_and_a_failed_import_log_the_exception_line_too() {
         log,
         vec![Event::LogException(
             "Export of C:/x/a.gmap failed".into(),
-            "OSError: disk full".into()
+            PackError::Os("disk full".into())
         )]
     );
 }

@@ -14,7 +14,7 @@ use crate::binding_pages::control_layout::{default_filtering, Filter};
 use crate::binding_pages::hardware_layout::smap_get;
 use crate::osc_feedback_window as fw;
 use crate::osc_feedback_window::Arg;
-use crate::py_value::{float_value, Raise as PyRaise};
+use crate::py_value::{float_value, NumberError};
 
 /// `is_axis_input(mode, enc_output)` (S161).
 pub fn is_axis_input(mode: &str, enc_output: &str) -> bool {
@@ -397,17 +397,14 @@ pub fn filtering(patterns_only: bool, filter: &Filter) -> bool {
     patterns_only || default_filtering(filter)
 }
 
-/// A raise of Python's `int()` on a non-finite number.
-pub(super) type FieldRaise = PyRaise;
-
 /// `set_field`: puts one editor field into a stored feedback row (in place); "" or why it
-/// was refused. The same checks as Module Setup's rows. `Err` is what Python raises.
+/// was refused. The same checks as Module Setup's rows. `Err`: a number with no whole number.
 pub fn set_field(
     be: &dyn OscBackend,
     row: &mut Value,
     name: &str,
     value: &Arg,
-) -> Result<String, FieldRaise> {
+) -> Result<String, NumberError> {
     let mut source = obj(&row["source"]);
     let text = |v: &Arg| pytext::strip(&arg_text(v)).to_owned();
     match name {

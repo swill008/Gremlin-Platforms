@@ -242,7 +242,7 @@ impl<P: Page> Walk<'_, P> {
 
     fn ok<T>(&self, op: &str, result: Res<T>) {
         if let Err(e) = result {
-            self.fail("slot raised", &format!("{op}: {}: {}", e.kind, e.message));
+            self.fail("slot raised", &format!("{op}: {e}"));
         }
     }
 

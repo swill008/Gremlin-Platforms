@@ -205,7 +205,7 @@ use serde_json::{json, Value};
 use crate::main_window::backend::{ActionJs, BackendHost, BackendRules, HighlightEvent, JsResult};
 use crate::main_window::hosts::{facts, BackendLink, BackendObject};
 use crate::main_window::ui_state::UiStateRules;
-use crate::main_window::PyError;
+use crate::main_window::MainError;
 
 /// What `new_address` hands the object being made (read by its `initialize`).
 struct Pending {
@@ -378,7 +378,7 @@ impl cxx_qt::Initialize for qobject::Backend {
     }
 }
 
-fn report(error: &PyError) {
+fn report(error: &MainError) {
     facts().report(error);
 }
 
@@ -401,7 +401,7 @@ impl qobject::Backend {
     }
 
     /// A slot QML calls: an error is reported like a Python slot that raised.
-    fn slot(&self, f: impl FnOnce(&BackendRules, &mut dyn BackendHost) -> Result<(), PyError>) {
+    fn slot(&self, f: impl FnOnce(&BackendRules, &mut dyn BackendHost) -> Result<(), MainError>) {
         if let Some(Err(e)) = self.with(f) {
             report(&e);
         }
@@ -410,7 +410,7 @@ impl qobject::Backend {
     /// A slot the link does.
     fn link_slot(
         &self,
-        f: impl FnOnce(&dyn BackendLink, &dyn BackendObject) -> Result<(), PyError>,
+        f: impl FnOnce(&dyn BackendLink, &dyn BackendObject) -> Result<(), MainError>,
     ) {
         if let Some(Err(e)) = self.with_link(f) {
             report(&e);
@@ -422,7 +422,7 @@ impl qobject::Backend {
     fn read<T: Default>(
         &self,
         property: &str,
-        get: impl FnOnce(&dyn BackendLink) -> Result<T, PyError>,
+        get: impl FnOnce(&dyn BackendLink) -> Result<T, MainError>,
     ) -> T {
         let Some(inner) = self.inner() else {
             return T::default();
@@ -431,11 +431,7 @@ impl qobject::Backend {
             Ok(value) => value,
             Err(e) => {
                 report(&e);
-                qobject::backend_raise(
-                    self,
-                    &QString::from(property),
-                    &QString::from(e.message.as_str()),
-                );
+                qobject::backend_raise(self, &QString::from(property), &QString::from(e.detail()));
                 T::default()
             }
         }
@@ -716,8 +712,8 @@ impl qobject::Backend {
         });
     }
 
-    /// The calls the program makes: `{"ok": value}` or `{"error": {"class", "message", "code"}}`
-    /// (the link keeps the error itself, for Python to raise again).
+    /// The calls the program makes: `{"ok": value}` or `{"error": {"what", "message", "code"}}`
+    /// ([`MainError::from_answer`] reads it back; the link keeps the error itself).
     fn call(&self, name: &QString, args_json: &QString) -> QString {
         let name = name.to_string();
         let args: Value = serde_json::from_str(&args_json.to_string()).unwrap_or(Value::Null);
@@ -771,16 +767,11 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
                 dispatch(&inner.rules, &mut *host, name, args)
             })
         }
-        None => Err(PyError::new("RuntimeError", "the backend has no host")),
+        None => Err(MainError::Internal("the backend has no host".to_owned())),
     };
     match answer {
         Ok(value) => json!({ "ok": value }),
-        Err(e) => {
-            if let Some(inner) = inner {
-                inner.link.keep_error(&e);
-            }
-            json!({"error": {"class": e.class, "message": e.message, "code": e.code}})
-        }
+        Err(e) => json!({"error": {"what": e.what(), "message": e.detail(), "code": e.code()}}),
     }
 }
 
@@ -807,7 +798,7 @@ fn dispatch(
     host: &mut dyn BackendHost,
     name: &str,
     args: &Value,
-) -> Result<Value, PyError> {
+) -> Result<Value, MainError> {
     let text = |i: usize| args.get(i).and_then(Value::as_str).unwrap_or("").to_owned();
     let flag = |i: usize| args.get(i).and_then(Value::as_bool).unwrap_or(false);
     match name {
@@ -968,7 +959,7 @@ fn dispatch(
             host.emit("profileChanged", &[]);
             Ok(Value::Null)
         }
-        other => Err(PyError::new("AttributeError", format!("no call {other}"))),
+        other => Err(MainError::NoSuchPart(format!("no call {other}"))),
     }
 }
 

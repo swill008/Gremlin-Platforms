@@ -106,9 +106,6 @@ fn log_events(events: Vec<Event>) {
     for event in events {
         match event {
             Event::LogException(text, why) => ::log::error!(target: "system", "{text}\n{why}"),
-            Event::LogStartFailed(text, why) => {
-                ::log::error!(target: "system", "{text}\nRuntimeError: {why}");
-            }
             Event::PackExportingChanged | Event::PackExported(_) => {}
         }
     }
@@ -116,17 +113,19 @@ fn log_events(events: Vec<Event>) {
 
 impl PackPort for ProgramPack {
     fn devices(&self) -> Result<String, String> {
-        rules()?.pack_devices().map_err(|e| e.0)
+        rules()?.pack_devices().map_err(|e| e.to_string())
     }
 
     fn peek_device(&self, name: &str, guid: &str) -> Result<String, String> {
-        rules()?.peek_pack_device_by_id(name, guid).map_err(|e| e.0)
+        rules()?
+            .peek_pack_device_by_id(name, guid)
+            .map_err(|e| e.to_string())
     }
 
     fn peek_size(&self, name: &str, guid: &str, options: &str) -> Result<String, String> {
         rules()?
             .peek_pack_size(name, guid, options)
-            .map_err(|e| e.0)
+            .map_err(|e| e.to_string())
     }
 
     fn start_export(&self, name: &str, dest: &str, options: &str) -> Result<String, String> {
@@ -134,7 +133,7 @@ impl PackPort for ProgramPack {
         // The worker's own log lines go to the log; the result waits in the backend.
         let answer = rules
             .export_pack_async(name, dest, options, Box::new(log_events))
-            .map_err(|e| e.0);
+            .map_err(|e| e.to_string());
         log_events(rules.take_events());
         answer
     }
@@ -150,7 +149,7 @@ impl PackPort for ProgramPack {
     fn preview_import(&self, path: &str, target: &str, selection: &str) -> Result<String, String> {
         rules()?
             .preview_pack_import(path, target, selection)
-            .map_err(|e| e.0)
+            .map_err(|e| e.to_string())
     }
 
     fn drop_preview(&self) {
@@ -161,19 +160,21 @@ impl PackPort for ProgramPack {
 
     fn import(&self, path: &str, target: &str, selection: &str) -> Result<String, String> {
         let mut rules = rules()?;
-        let answer = rules.import_pack(path, target, selection).map_err(|e| e.0);
+        let answer = rules
+            .import_pack(path, target, selection)
+            .map_err(|e| e.to_string());
         log_events(rules.take_events());
         answer
     }
 
     fn can_undo(&self) -> bool {
         rules()
-            .and_then(|r| r.can_undo_pack_import().map_err(|e| e.0))
+            .and_then(|r| r.can_undo_pack_import().map_err(|e| e.to_string()))
             .unwrap_or(false)
     }
 
     fn undo_import(&self, force: bool) -> Result<String, String> {
-        rules()?.undo_pack_import(force).map_err(|e| e.0)
+        rules()?.undo_pack_import(force).map_err(|e| e.to_string())
     }
 }
 

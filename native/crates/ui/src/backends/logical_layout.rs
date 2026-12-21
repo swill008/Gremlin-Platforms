@@ -8,7 +8,7 @@
 //!
 //! The page names a control by its identifier text (`"axis-3"`, `_ident`); the Undo memento
 //! carries types as `InputType` values (2, 3, 4), as `store_memento` did. A store call that
-//! raised in Python comes back as its [`Raise`] (class name, `str(exc)`).
+//! raised in Python comes back as its [`PageError`] (what happened, then the detail).
 //!
 //! [`LogicalPage`]: crate::binding_pages::logical_layout::LogicalPage
 
@@ -22,7 +22,7 @@ use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use serde_json::{Map, Value};
 
 use crate::binding_pages::control_layout::{
-    Event, Item, Page, ProfileAccess, Raise, Res, RowChange,
+    Event, Item, Page, PageError, ProfileAccess, Res, RowChange,
 };
 use crate::binding_pages::live_follow::FollowState;
 use crate::binding_pages::logical_layout::{
@@ -106,9 +106,12 @@ fn type_of_value(value: i64) -> Option<InputType> {
     }
 }
 
-/// A store error as the slot sees it.
-fn raise(error: &RowsError) -> Raise {
-    Raise::new(error.class_name(), &error.to_string())
+/// A store error as the slot sees it: an identifier that isn't there, or a refused step.
+fn raise(error: &RowsError) -> PageError {
+    match error {
+        RowsError::Key(_) => PageError::NotFound(error.to_string()),
+        RowsError::Gremlin(_) => PageError::Refused(error.to_string()),
+    }
 }
 
 /// `_ident(text)`: `"axis-3"` as the control's type and number.
@@ -121,16 +124,13 @@ fn ident(text: &str) -> Res<Ident> {
         .ok_or_else(|| {
             // Made, the GremlinError logs (as Python's did).
             let made = gremlin_core::osc_rows::RowError::new("Invalid type in lookup".to_owned());
-            Raise::new("GremlinError", &made.to_string())
+            PageError::Refused(made.to_string())
         })?;
     let id = gremlin_core::pyfloat::python_int(number).ok_or_else(|| {
-        Raise::new(
-            "ValueError",
-            &format!(
-                "invalid literal for int() with base 10: {}",
-                gremlin_core::py_repr::str_repr(number)
-            ),
-        )
+        PageError::BadValue(format!(
+            "not a whole number: {}",
+            gremlin_core::py_repr::str_repr(number)
+        ))
     })?;
     Ok(Ident::new(kind, id))
 }
@@ -249,17 +249,17 @@ impl<P: ProfileAccess> Page for RustLogicalBackend<P> {
     fn restore_memento(&mut self, memento: &Value) -> Res<()> {
         let mut memo: Map<String, Value> = memento.as_object().cloned().unwrap_or_default();
         let Some(Value::Array(inputs)) = memo.get_mut("inputs") else {
-            return Err(Raise::new("KeyError", "'inputs'"));
+            return Err(PageError::NotFound("'inputs'".into()));
         };
         for entry in inputs {
             let kind = entry["type"].as_i64().and_then(type_of_value);
             match kind {
                 Some(kind) => entry["type"] = Value::from(kind.name()),
                 None => {
-                    return Err(Raise::new(
-                        "ValueError",
-                        &format!("{} is not a valid InputType", entry["type"]),
-                    ))
+                    return Err(PageError::BadValue(format!(
+                        "{} is not an input type",
+                        entry["type"]
+                    )))
                 }
             }
         }
@@ -275,7 +275,7 @@ impl<P: ProfileAccess> Page for RustLogicalBackend<P> {
         match ident(identifier) {
             Ok(at) => self.rows.exists(Ref::Ident(at)),
             Err(e) => {
-                log::error!("Logical Device page: store_exists raised: {}", e.message);
+                log::error!("Logical Device page: store_exists raised: {e}");
                 false
             }
         }
@@ -328,10 +328,7 @@ impl<P: ProfileAccess> Page for RustLogicalBackend<P> {
         if let Err(e) = self.edit_at(identifier, |rows, at| {
             rows.set_hide_system(Ref::Ident(at), hide)
         }) {
-            log::error!(
-                "Logical Device page: store_set_hide_system raised: {}",
-                e.message
-            );
+            log::error!("Logical Device page: store_set_hide_system raised: {e}");
         }
     }
 }
