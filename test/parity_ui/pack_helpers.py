@@ -376,15 +376,10 @@ def open_list(ui: Ui, combo: str | list[int]) -> list[Item]:
 
 
 def export_combo(items: list[Item]) -> list[int]:
-    """The Export tab's device box (it has no name): the first unnamed
-    field or text row across the top of the tab, as wide as the window."""
+    """The Export tab's device box (named packExportDevice; its inner text
+    box is packExportDeviceField)."""
     for i in items:
-        if (
-            i["kind"] in ("field", "text")
-            and not i["name"]
-            and 120 <= i["y"] < 200
-            and i["width"] >= 500
-        ):
+        if i["name"] == "packExportDevice":
             return centre(i)
     raise AssertionError(f"No device box on the Export tab: {texts(items)}")
 
