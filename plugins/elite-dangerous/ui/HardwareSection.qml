@@ -216,13 +216,16 @@ ColumnLayout {
     Repeater {
         id: _rows
         model: _root.devices
-        delegate: ColumnLayout {
+        // An Item, not a layout: the highlight is anchored behind the line, which a layout
+        // would refuse (it manages its children's place).
+        delegate: Item {
             id: _line
             required property var modelData
             required property int index
             objectName: "eliteHardwareRow_" + index
             readonly property int orderIdx: _root.orderIndexOf(modelData)
             Layout.fillWidth: true
+            implicitHeight: _flow.height
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: -Style.dp(4)
@@ -230,12 +233,13 @@ ColumnLayout {
                 visible: _root.highlightRow === _line.index
                 color: Style.bgSelected
             }
-            spacing: Style.dp(4)
             // One line: name, count, arrow, note or drop-down, then the vJoy order controls. A
             // window too narrow for all of it wraps the order controls to a second line.
             Flow {
-                Layout.fillWidth: true
-                Layout.preferredHeight: childrenRect.height
+                id: _flow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: childrenRect.height
                 spacing: Style.dp(12)
 
                 Label {
