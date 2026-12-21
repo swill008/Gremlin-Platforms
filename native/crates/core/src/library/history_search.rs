@@ -252,9 +252,7 @@ impl Library {
         let file = st(&setups_of(&devices_of(&doc)[d])[s], "file");
         Some(match self.fs.read(&file) {
             Ok(Some(bytes)) => Ok(bytes),
-            Ok(None) => Err(crate::os_errors::plain_reason(&std::io::Error::from(
-                std::io::ErrorKind::NotFound,
-            ))
+            Ok(None) => Err(crate::os_errors::plain_reason(&std::io::Error::from_raw_os_error(2))
             .into_owned()),
             Err(e) => {
                 log::info!(
