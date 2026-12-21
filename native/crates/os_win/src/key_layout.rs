@@ -2,7 +2,7 @@
 
 //! The real [`KeyLayout`]: the layout-dependent keyboard calls on this PC's current keyboard
 //! layout (`GetKeyboardLayout(0)`, `MapVirtualKeyExW`,
-//! `_to_unicode_ex`, `_vk_key_scan_ex`). Core owns the key tables and the lookups; this is
+//! `ToUnicodeEx`, `VkKeyScanExW`). Core owns the key tables and the lookups; this is
 //! only the Windows side.
 
 use std::ffi::c_void;

@@ -194,7 +194,7 @@ pub fn iso_seconds(t: LocalTime) -> String {
     )
 }
 
-/// `_app_is`: a HidHide app entry (DOS or volume path) is this file.
+/// A HidHide app entry (DOS or volume path) is this file.
 pub fn app_is(app: &str, path: &str) -> bool {
     if app.is_empty() || path.is_empty() {
         return false;
@@ -321,7 +321,7 @@ struct Inner {
     clock: Arc<dyn Clock>,
     state: Mutex<State>,
     hooks: Mutex<Vec<Hook>>,
-    /// Guards `_connected`: a start (main thread) and the watch timer's stop (timer thread)
+    /// Guards the connected flag: a start (main thread) and the watch timer's stop (timer thread)
     /// may hook or unhook at the same moment; the flag's check and set are one step.
     connected: Mutex<bool>,
 }
@@ -426,7 +426,7 @@ impl TesterLink {
         state
     }
 
-    /// `_feeds`: "vJoy N" for each vJoy device this stick's Map to vJoy actions reach.
+    /// "vJoy N" for each vJoy device this stick's Map to vJoy actions reach.
     fn feeds(&self, uuid: &str) -> Vec<String> {
         let mut ids: Vec<String> = Vec::new();
         match self.inner.sources.target_texts(uuid) {
@@ -444,7 +444,7 @@ impl TesterLink {
         ids.into_iter().map(|n| format!("vJoy {n}")).collect()
     }
 
-    /// `_instance_ids`.
+    /// The instance ids of the stick on the given rows.
     fn instance_ids(&self, stick: &Stick, rows: &[HidRow]) -> Result<Vec<String>, String> {
         let mut out: Vec<String> = Vec::new();
         for row in self.inner.sources.stick_rows(stick, rows)? {
@@ -858,7 +858,7 @@ fn guid_text(guid: &str) -> String {
     format!("{{{}}}", guid.trim_matches(['{', '}']))
 }
 
-/// `_write_atomic`: the folder is made, the text goes to `<name>.tmp`, then it replaces the
+/// The folder is made, the text goes to `<name>.tmp`, then it replaces the
 /// file.
 fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
     let folder = path.parent().ok_or("no folder")?;

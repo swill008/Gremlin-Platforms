@@ -15,7 +15,7 @@ use crate::props::read_string;
 /// `QProcess.splitCommand`: white space separates arguments, double quotes group, three
 /// quotes in a row are one literal quote, a quote pair left open at the end counts for
 /// nothing. Checked against Qt 6.11.2's own `QProcess.splitCommand` on a table of inputs
-/// (the `split_command_follows_qt` test, run with PySide6 from the venv).
+/// (the `split_command_follows_qt` test, run against Qt itself).
 pub fn split_command(command: &str) -> Vec<String> {
     let mut args = Vec::new();
     let mut current = String::new();
@@ -237,7 +237,7 @@ mod tests {
         assert!(w.is_active());
     }
 
-    /// `QProcess.splitCommand` of Qt 6.11.2 (PySide6 in the venv), every input of this
+    /// `QProcess.splitCommand` of Qt 6.11.2 (checked against Qt itself), every input of this
     /// table run through it; the quotes, the three-quote literal, the open ends, the
     /// backslashes (which Qt does not treat as escapes) and Unicode white space.
     #[test]

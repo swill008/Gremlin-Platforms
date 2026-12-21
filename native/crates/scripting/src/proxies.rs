@@ -2,7 +2,7 @@
 
 //! The callback parameters `vjoy`, `joy`, `keyboard` and `osc`, as Rust classes over
 //! `ScriptIo` and `OscOutput`.
-//! The shapes mirror `gremlin.modules.output.ScriptVJoy` and `gremlin.modules.inputs`.
+//! The shapes are what the old script classes gave scripts: `vjoy[...]` and the input proxies.
 
 use std::sync::Arc;
 

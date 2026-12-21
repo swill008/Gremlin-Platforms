@@ -403,7 +403,7 @@ impl SelectionVariable {
                 )
             })?;
         // Saved as an index; one out of range is ignored
-        // with a warning (`_set_current_index`).
+        // with a warning.
         if let Some(ScriptValue::Selection(saved_index)) = saved(&name) {
             match usize::try_from(saved_index)
                 .ok()
@@ -452,7 +452,7 @@ impl SelectionVariable {
 }
 
 impl SelectionVariable {
-    /// `_set_current_index`: an index out of range is ignored with a warning.
+    /// An index out of range is ignored with a warning.
     fn set_index(&mut self, index: i64) {
         match usize::try_from(index)
             .ok()
@@ -561,7 +561,7 @@ impl KeyboardVariable {
 pub struct LogicalDeviceVariable {
     #[pyo3(get, set)]
     uid: Option<String>,
-    /// `_identifier`: the type (an `InputType` member name) and number last known for the
+    /// The type (an `InputType` member name) and number last known for the
     /// control; none when the Logical Device had no control to start from.
     identifier: Option<(String, i64)>,
     /// The first of `valid_types`: the type the control has until the app resolves `uid`.
@@ -657,7 +657,7 @@ impl LogicalDeviceVariable {
         // The control it starts from: the Logical Device's first of its types, a new one when
         // there is none (`inputs[0]`).
         let first = logical_first_or_create(&names);
-        // What the profile saved replaces both (`_initialize_from_registry`).
+        // What the profile saved replaces both.
         let (uid, identifier) = match saved(&name) {
             Some(ScriptValue::Logical {
                 uid,
@@ -698,7 +698,7 @@ impl LogicalDeviceVariable {
                 .is_some_and(|(kind, id)| logical_by_identifier(&kind, id).is_some())
     }
 
-    /// The named control (`LogicalDevice()[self._current()]`): a `KeyError` when the Logical
+    /// The named control (the current one): an error when the Logical
     /// Device has no control with the number last known either.
     #[getter]
     fn value(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
@@ -1167,7 +1167,7 @@ pub enum ScriptValue {
     Uid(String),
     /// `LogicalDeviceVariable`: the saved uid (empty: none) and the type (an `InputType` member
     /// name) and number it names now, or the saved ones when the Logical Device has no such
-    /// control (`_from_xml`'s `_identifier`).
+    /// control.
     Logical {
         uid: String,
         input_type: String,

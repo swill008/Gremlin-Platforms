@@ -20,9 +20,9 @@ fn uses_params(scheme: &str) -> bool {
     matches!(scheme, "" | "ftp" | "http" | "https")
 }
 
-/// `urlsplit` then `_splitparams` (`urlparse`), with `default_scheme` for a url without one.
+/// `urlsplit` then the params split (`urlparse`), with `default_scheme` for a url without one.
 pub fn urlparse(url: &str, default_scheme: &str) -> Parts {
-    // `_WHATWG_C0_CONTROL_OR_SPACE` is stripped at the left; tab, CR and LF are removed.
+    // The WHATWG C0 control characters and space are stripped at the left; tab, CR and LF are removed.
     let trimmed = url.trim_start_matches(|c: char| c <= ' ');
     let cleaned: String = trimmed
         .chars()
@@ -74,7 +74,7 @@ pub fn urlparse(url: &str, default_scheme: &str) -> Parts {
     }
 }
 
-/// `_splitparams`.
+/// Splits the `;params` off the last path segment.
 fn split_params(url: &str) -> (String, String) {
     let i = if url.contains('/') {
         let slash = url.rfind('/').unwrap_or(0);

@@ -162,7 +162,7 @@ fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape>
                     GremlinError::profile(text)
                 }
             }),
-        // `lookup[curve-type]` is a KeyError, whose text is the key's repr.
+        // an unknown curve type is an error whose text is the key in quotes.
         other => Err(fail(&format!("'{other}'"))),
     }
 }
@@ -354,7 +354,7 @@ mod tests {
         }
     }
 
-    /// `spline.py` :585: a Bezier segment whose lookup has no width raises ZeroDivisionError
+    /// A Bezier segment whose lookup has no width fails with a division by zero
     /// (`float division by zero`) at the value, which ends the call as a failure of the whole
     /// action (`An action for ... failed`), like every other exception of the functor: no
     /// output, and the binding answers the next value (which here raises again).
@@ -412,8 +412,8 @@ mod tests {
         );
     }
 
-    /// Where Python's load raises, the build does with Python's text: an unknown curve type
-    /// is a KeyError (`'Foo'`), a Bezier of fewer than two points an IndexError.
+    /// Where the old load failed, the build does with the old text: an unknown curve type
+    /// is an unknown-key error (`'Foo'`), a Bezier of fewer than two points an out-of-range error.
     #[test]
     fn what_fails_at_load_fails_with_pythons_text() {
         for (kind, points, text) in [

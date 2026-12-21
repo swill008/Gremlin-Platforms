@@ -56,7 +56,7 @@ pub trait SpeechEngine: Send {
     fn is_ready(&self) -> bool;
     /// Stops the speech (`stop()`). True when that moved the engine to Ready from another
     /// state: Qt emits `stateChanged(Ready)` inside `stop()`, so the caller runs the
-    /// signal's handler (`_on_state_changed`) before `stop()` returns to its own code.
+    /// signal's handler before `stop()` returns to its own code.
     fn stop(&mut self) -> bool;
     /// Returns at once; synthesis and playback run on the engine's own program thread.
     fn say(&mut self, utterance: &Utterance);

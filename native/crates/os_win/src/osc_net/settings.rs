@@ -78,7 +78,7 @@ fn py_text(value: Option<&Json>) -> String {
     }
 }
 
-/// `_flag`: bool, "true/1/yes/on", "false/0/no/off/", numbers; anything else the default.
+/// Bool, "true/1/yes/on", "false/0/no/off/", numbers; anything else the default.
 fn flag(value: Option<&Json>, default: bool) -> bool {
     match value {
         Some(Json::Bool(b)) => *b,
@@ -92,7 +92,7 @@ fn flag(value: Option<&Json>, default: bool) -> bool {
     }
 }
 
-/// `_port`: whole number text 1..=65535 (commas dropped); else the default.
+/// Whole number text 1..=65535 (commas dropped); else the default.
 fn port(value: Option<&Json>, default: u16) -> u16 {
     gremlin_core::pyfloat::python_int(&py_text(value).replace(',', ""))
         .and_then(|n| u16::try_from(n).ok())
@@ -100,7 +100,7 @@ fn port(value: Option<&Json>, default: u16) -> u16 {
         .unwrap_or(default)
 }
 
-/// `_rate`: a whole number of at least 1 (a decimal is cut, commas dropped); else the default.
+/// A whole number of at least 1 (a decimal is cut, commas dropped); else the default.
 fn rate(value: Option<&Json>, default: u32) -> u32 {
     let text = py_text(value).replace(',', "");
     match gremlin_core::pyfloat::python_float(&text) {
@@ -110,7 +110,7 @@ fn rate(value: Option<&Json>, default: u32) -> u32 {
     }
 }
 
-/// `_delay`: milliseconds 0..=10000, a decimal is cut; else the default.
+/// Milliseconds 0..=10000, a decimal is cut; else the default.
 fn delay(value: Option<&Json>, default: u32) -> u32 {
     let text = py_text(value).replace(',', "");
     match gremlin_core::pyfloat::python_float(&text) {

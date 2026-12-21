@@ -43,7 +43,7 @@ use windows::Win32::Networking::WinHttp as wh;
 
 use self::proxy::{Choice, ProxyError, RegistryProxy};
 
-/// `_CHUNK`: how much one read asks for.
+/// How much one read asks for.
 pub const CHUNK: usize = 64 * 1024;
 /// `HTTPRedirectHandler.max_redirections` and `max_repeats`.
 const MAX_REDIRECTIONS: usize = 10;
@@ -55,11 +55,11 @@ const INF_MSG: &str = "The HTTP server returned a redirect error that would lead
 /// A failed request, as the error text it stands for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NetError {
-    /// `URLError(reason)`: `str` is `<urlopen error {reason}>`; `_why` gives the reason.
+    /// `URLError(reason)`: `str` is `<urlopen error {reason}>`.
     Url(String),
     /// `HTTPError`: `HTTP Error {code}: {msg}`.
     Http { code: u16, msg: String },
-    /// Any other `OSError`, `ValueError` or `HTTPException`: `str(exc)`.
+    /// Any other OS, value or HTTP-library error: its text.
     Text(String),
 }
 
@@ -352,7 +352,7 @@ impl HttpClient {
 
     /// `urlopen(_request(url, accept), timeout=...)`: the open reply, redirects followed.
     fn open(&self, url: &str, accept: bool, timeout: Duration) -> Result<Reply, NetError> {
-        // `_request`: only http(s) is ever opened.
+        // Only http(s) is ever opened.
         let scheme = url::urlparse(url, "").scheme;
         if scheme != "http" && scheme != "https" {
             return Err(NetError::Text(format!("Not a web address: {url}")));
@@ -485,7 +485,7 @@ fn unwrap_url(url: &str) -> String {
     url.to_owned()
 }
 
-/// `_splittag`: the address without its `#fragment`.
+/// The address without its `#fragment`.
 fn strip_fragment(url: &str) -> String {
     match url.rfind('#') {
         Some(i) => url[..i].to_owned(),
@@ -510,7 +510,7 @@ impl Request {
     /// What `urlopen` makes of the address: Err for the cases `urlopen` rejects.
     pub fn parse(full_url: &str) -> Result<Self, NetError> {
         let no_fragment = strip_fragment(full_url);
-        // `_splittype`: `([^/:]+):(.*)`.
+        // `([^/:]+):(.*)`.
         let Some(colon) = no_fragment
             .find(':')
             .filter(|&i| i > 0 && !no_fragment[..i].contains('/'))
@@ -522,7 +522,7 @@ impl Request {
         };
         let scheme = no_fragment[..colon].to_lowercase();
         let rest = &no_fragment[colon + 1..];
-        // `_splithost`: `//([^/#?]*)(.*)`.
+        // `//([^/#?]*)(.*)`.
         let (host, selector) = match rest.strip_prefix("//") {
             Some(after) => {
                 let end = after.find(['/', '#', '?']).unwrap_or(after.len());

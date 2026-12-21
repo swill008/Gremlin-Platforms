@@ -15,8 +15,8 @@
 //!   for [`RUN_TIMEOUT_S`]. Unless the real program enabled `gremlin_core::real_mode` (never in
 //!   a test or test mode) it refuses with [`RunError::Blocked`] and never creates a process.
 //!
-//! A [`RunError::Blocked`] (a `RuntimeError`
-//! that escapes `_run`) comes back as a failed result with its text, and logs an error; the
+//! A [`RunError::Blocked`] (an error
+//! that escapes the run) comes back as a failed result with its text, and logs an error; the
 //! temp folder is made inside the user's temp folder (it inherits that folder's access
 //! rights) instead of by `tempfile.mkdtemp`.
 
@@ -81,7 +81,7 @@ const LIST_OVERRIDES: &str = "powercfg /requestsoverride";
 /// tracer's, tests a collector.
 pub type TraceFn<'a> = &'a dyn Fn(&str);
 
-/// Why a run failed (refused, timed out, `OSError` / `ValueError`, and
+/// Why a run failed (refused, timed out, an OS or value error, and
 /// blocked in a test).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RunError {

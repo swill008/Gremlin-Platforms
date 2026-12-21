@@ -158,7 +158,7 @@ impl OscShared {
         &self.traffic
     }
 
-    /// The runtime's signals (J2-W2A: the OSC card's `incoming` and `listenChanged`).
+    /// The runtime's signals (the OSC card's `incoming` and `listenChanged`).
     pub fn signals(&self) -> &OscSignals {
         &self.signals
     }
@@ -187,7 +187,7 @@ impl OscShared {
 }
 
 /// Hears every message the listener receives, before the sender allow-list and the inputs
-/// (`OscRuntime.incoming`, emitted from `_from_thread`): address (casefolded), values, sender.
+/// (the runtime's `incoming` signal): address (casefolded), values, sender.
 pub type IncomingListener = Arc<dyn Fn(&str, &[Value], SocketAddr) + Send + Sync>;
 /// Hears that the port's state changed (`OscRuntime.listenChanged`).
 pub type ListenListener = Arc<dyn Fn() + Send + Sync>;
@@ -716,7 +716,7 @@ fn handle_datagram(data: &[u8], peer: SocketAddr, ctx: &ReceiveContext) {
                         trace_noop(tracer_of(&ctx.tracer), peer);
                     } else {
                         trace_blocked_sender(tracer_of(&ctx.tracer), peer.ip());
-                        // `incoming` comes before the allow-list (`_from_thread`).
+                        // `incoming` comes before the allow-list.
                         ctx.shared
                             .signals()
                             .emit_incoming(&address, &timed.message.args, peer);

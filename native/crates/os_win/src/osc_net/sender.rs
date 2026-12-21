@@ -210,7 +210,7 @@ impl OscSender for UdpOscSender {
             Ok(datagram)
         });
         let sent = sent.map(|datagram| {
-            // The Monitor shows what went (`_note_out`).
+            // The Monitor shows what went.
             self.shared.traffic().note(
                 Direction::Out,
                 &address,
@@ -387,7 +387,7 @@ fn convert(
         },
         (OscValue::Text(text), _) => gremlin_core::pyfloat::python_float(text),
     };
-    // `int(round(nan))` raises ValueError, so NaN as an int is sent as text, like a word.
+    // NaN cannot be rounded to an int, so NaN as an int is sent as text, like a word.
     let number = number.filter(|n| !(kind == Kind::Int && n.is_nan()));
     let Some(number) = number else {
         if let Some(tracer) = tracer {
