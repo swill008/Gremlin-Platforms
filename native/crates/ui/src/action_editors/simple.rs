@@ -2,11 +2,11 @@
 
 //! The action editors whose model is a table of properties over the action's fields: one
 //! engine, one table per model (`MODELS`). Each row is a QML property with its notify signal
-//! and the rule its setter follows in Python. The few
+//! and the rule its setter follows. The few
 //! slots that go beyond a property (Chain's sequences, Change Mode's target modes, Hat
 //! Buttons' names) are [`SimpleEditor::call`]. Every edit also tells the program
 //! (`ActionModel._report_edits`), so `emit` puts [`Effect::ActionsChanged`] before the
-//! signal, as Python's slot order does.
+//! signal, as every slot does.
 
 use std::collections::BTreeMap;
 
@@ -17,7 +17,7 @@ use gremlin_core::py_repr::float_repr;
 
 use super::{py_repr_str, Effect, Outcome, SlotError};
 
-/// A field's value as the model reads and writes it. Equality is Python's: `1 == 1.0`.
+/// A field's value as the model reads and writes it. Equality is by value: `1 == 1.0`.
 #[derive(Clone, Debug)]
 pub enum Val {
     F(f64),
@@ -45,7 +45,7 @@ impl PartialEq for Val {
 }
 
 impl Val {
-    /// Python's `repr` of the value (the golden files' text).
+    /// The `repr` text of the value (the golden files' text).
     pub fn text(&self) -> String {
         match self {
             Val::F(v) => float_repr(*v),
@@ -576,7 +576,7 @@ pub const MODELS: &[ModelSpec] = &[
     },
 ];
 
-/// Fields a model's rules read or write beyond its properties' (read from Python with
+/// Fields a model's rules read or write beyond its properties' (read with
 /// them: Map to Logical Device compares the control's number).
 pub fn rule_fields(name: &str) -> &'static [&'static str] {
     match name {
@@ -605,7 +605,7 @@ pub const MERGE_OPERATIONS: [(&str, &str); 7] = [
 /// Dual Axis Deadzone's `_MIN_GAP`.
 const MIN_GAP: f64 = 0.01;
 
-/// Python's `round(value, 4)`.
+/// A number rounded to 4 decimals, as `round(value, 4)`.
 fn round4(value: f64) -> f64 {
     format!("{value:.4}").parse().unwrap_or(value)
 }
@@ -636,7 +636,7 @@ pub struct SimpleEditor {
     pub first_mode: String,
     /// The binding's input item's enumeration index (`inputItemChanged`'s argument).
     pub enumeration_index: i64,
-    /// Fields whose list Python changed in place (the same list object kept).
+    /// Fields whose list was changed in place (the same list object kept).
     in_place: Vec<String>,
     out: Vec<Effect>,
 }
@@ -672,7 +672,7 @@ impl SimpleEditor {
         &self.data
     }
 
-    /// The fields whose list the last calls changed in place (Python kept the list object:
+    /// The fields whose list the last calls changed in place (the list object is kept:
     /// a write-back changes the data's own list, which counts no edit by itself).
     pub fn in_place_fields(&self) -> &[String] {
         &self.in_place
@@ -695,7 +695,7 @@ impl SimpleEditor {
         }
     }
 
-    /// A signal as Python delivers it: the program's notice first (the signal notifies a
+    /// A signal as delivered: the program's notice first (the signal notifies a
     /// property), then whoever listens.
     /// A property's notify signal, then what its setter does after it.
     fn emit_prop(&mut self, prop: Prop) {
@@ -799,7 +799,7 @@ impl SimpleEditor {
 
     fn set_field(&mut self, field: &str, value: Val) {
         // A NaN set over a NaN is the same float object in the golden's generator, so
-        // Python's `old is value` check sees no edit; `NaN != NaN` alone would.
+        // the `old is value` identity check sees no edit; `NaN != NaN` alone would.
         let nan_over_nan =
             |old: &Val| matches!((old, &value), (Val::F(a), Val::F(b)) if a.is_nan() && b.is_nan());
         if self

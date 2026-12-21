@@ -175,7 +175,7 @@ pub(crate) fn golden(
     args: &[serde_json::Value],
 ) -> Option<Result<serde_json::Value, crate::editor_error::EditorError>> {
     use serde_json::json;
-    // The recorded codes (a list that isn't one raised as Python's iteration did).
+    // The recorded codes (a value that is not a list is an error).
     let codes = || -> Result<Vec<KeyCode>, EditorError> {
         args.first()
             .and_then(Value::as_array)

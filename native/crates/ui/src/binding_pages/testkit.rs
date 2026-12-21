@@ -134,7 +134,7 @@ impl FakePage {
         self.log.borrow_mut().push(line);
     }
 
-    /// A raised `GremlinError`: Python logs the message when the error is made, and its text
+    /// A raised `GremlinError`: the message is logged when the error is made, and its text
     /// is the message's repr.
     pub(crate) fn gremlin(&self, message: &str) -> PageError {
         self.put(format!("log|error|{message}"));

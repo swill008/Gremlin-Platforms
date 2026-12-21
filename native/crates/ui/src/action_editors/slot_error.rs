@@ -4,7 +4,7 @@
 //! for what the rules call it. Variants say what happened; the log line is
 //! `<slot> raised: <what>: <detail>`.
 //!
-//! Replaced the struct that carried a Python class name (`KeyError`, `ValueError`, ...) on
+//! Replaced the struct that carried an exception class name (`KeyError`, `ValueError`, ...) on
 //! 2026-12-21 (user, question 13 a).
 
 use crate::editor_error::EditorError;

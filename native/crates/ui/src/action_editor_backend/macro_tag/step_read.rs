@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Macro: reading a step's XML as the Python step object's attributes.
+//! Macro: reading a step's XML as the step's attributes.
 
 use super::*;
 
 // ---- the steps' XML ------------------------------------------------------------------------
 
-/// A step read from its element: Python's step object (its tag and `_fields`), or the
+/// A step read from its element (its tag and `_fields`), or the
 /// step kept as saved (tag "unreadable", the problem).
 pub(super) fn is_step(e: &Element) -> bool {
     e.tag == "macro-action"
@@ -30,7 +30,7 @@ pub(super) fn step_at(action: &Element, place: usize) -> Option<&Element> {
     }
 }
 
-/// Python's `str(GremlinError)` of an error of `util.read_property`: the message's `repr`.
+/// The `str` of an error of `util.read_property`: the message's `repr`.
 pub(super) fn py_text(e: gremlin_core::error::GremlinError) -> String {
     gremlin_core::py_repr::str_repr(&e.to_string())
 }
@@ -66,9 +66,9 @@ pub(super) fn enum_prop(
     }
 }
 
-/// The `value` (and `axis-mode`) of a step by its input type, as Python's `from_xml` reads
+/// The `value` (and `axis-mode`) of a step by its input type, as `from_xml` reads
 /// them: a type with no value keeps `create()`'s `True`; the axis mode of a button or hat
-/// step is the one the editor last set (kept in the element, Python kept it in the object).
+/// step is the one the editor last set (kept in the element).
 pub(super) fn read_value(e: &Element, input_type: &str, f: &mut StepFields) -> Result<(), String> {
     let mode_name = |e: &Element| enum_prop(e, "axis-mode", "axis_mode", &["absolute", "relative"]);
     // A step that isn't an axis step has an axis mode only when the editor set one
@@ -92,7 +92,7 @@ pub(super) fn read_value(e: &Element, input_type: &str, f: &mut StepFields) -> R
     Ok(())
 }
 
-/// A step's Python attributes (`_fields`) from its element; Err: Python could not read it
+/// A step's attributes (`_fields`) from its element; Err: it could not be read
 /// (the error text).
 pub(super) fn read_known(
     e: &Element,

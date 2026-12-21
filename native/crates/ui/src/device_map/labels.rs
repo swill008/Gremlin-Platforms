@@ -64,7 +64,7 @@ pub struct LabelProfile {
 }
 
 /// `_guid`: `uuid.UUID(str(value or "").strip().strip("{}"))` as the 32 lower-case hex digits,
-/// None when Python's `UUID()` raises.
+/// None when `UUID()` raises.
 pub fn guid_key(value: &str) -> Option<String> {
     let text = pytext::strip(value).trim_matches(['{', '}']);
     let hex = text.replace("urn:", "").replace("uuid:", "");

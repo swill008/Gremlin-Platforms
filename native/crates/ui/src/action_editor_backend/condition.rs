@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Condition editor's own backend calls (ACT-HOSTS part 2, family 2), typed: what
-//! `action_plugins/condition/model.py` registered with `register_tag("condition", ...)`,
-//! over the action's XML. Python read and wrote the live data objects (a `Condition`'s
-//! `conditions` list of condition objects, each with its comparator and states); here the
+//! The Condition editor's own backend calls (ACT-HOSTS part 2, family 2), typed, over the
+//! action's XML. No live data objects are kept: the
 //! conditions are the action's `<condition>` children, read as `from_xml` reads them and
 //! written as `to_xml` writes them.
 //!
 //! The editor's side (`action_editor_models/condition_model.rs`) reaches the calls through
 //! [`RustEditorBackend::condition`] and names a condition by a key and a comparator by a
-//! key. In Python the keys were `id(object)` of the live objects, kept in the record's
-//! `extra` for as long as the editor lived. Here the keys are numbers this owner hands out
+//! key. The keys are numbers this owner hands out
 //! (1, 2, 3 ..., conditions and comparators alike, in the order they first appear in an
 //! answer), kept per editor in [`HState`]: the list's conditions by position, a removed
 //! condition's last state (its editor keeps working on it), and each comparator's last
@@ -19,7 +16,7 @@
 //!
 //! What lies outside the profile is the [`ConditionEnv`] the app gives (sticks, OSC rows,
 //! the Logical Device, vJoy modules, key names; the Qt objects of the editors): the same
-//! questions Python's `cond_env` answered.
+//! questions the editor's environment hook answers.
 //!
 //! Inside this module a condition is kept as JSON (`{"kind", "comparator", "states"}`, the
 //! shape [`cond_element`] writes, which the Sensitivity window's writer also uses); the
@@ -81,8 +78,8 @@ const PRESSED_TESTS: [&str; 2] = ["pressed", "switched"];
 /// control the reference names now, and its uid.
 pub type Resolved = (Option<(It, i64)>, Option<String>);
 
-/// What the Condition editor asks of the program around the profile (Python `_env(rec,
-/// name, *args)`, the `cond_env` hook, and the Qt objects of the editors). Each question
+/// What the Condition editor asks of the program around the profile (the `cond_env`
+/// hook and the Qt objects of the editors). Each question
 /// may fail.
 pub trait ConditionEnv: Send + Sync {
     /// `logical_controls`: (type, number) of every Logical Device control.
@@ -173,7 +170,7 @@ pub struct CondList {
     pub conds: Vec<CondView>,
 }
 
-/// One condition editor's watcher.
+/// Follows the device names for one Joystick condition's editor (by its address).
 struct Watcher {
     address: u64,
     /// Connected to the device-name notice (a Joystick condition's, until disposed).
@@ -187,7 +184,7 @@ struct CmpRef {
     json: Value,
 }
 
-/// What one editor keeps.
+/// What one editor keeps: the conditions' and comparators' keys, their last states and watchers.
 #[derive(Default)]
 struct HState {
     next: i64,
@@ -990,7 +987,7 @@ impl ConditionCalls {
         self.env.identifier_read(address)
     }
 
-    /// The rules' program line (`Effect::Program`): a notice by its Python signal name,
+    /// The rules' program line (`Effect::Program`): a notice by its signal name,
     /// or `showNotification:<title>:<text>`.
     pub fn program(&self, cx: &CallCx<'_>, name: &str) -> Result<(), EditorError> {
         if let Some(rest) = name.strip_prefix("showNotification:") {

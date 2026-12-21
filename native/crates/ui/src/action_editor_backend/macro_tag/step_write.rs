@@ -68,7 +68,7 @@ pub(super) fn text_field(f: &StepFields, name: &str) -> String {
         .to_owned()
 }
 
-/// The element of a step from its Python attributes (`to_xml`); `unfinished` steps are
+/// The element of a step from its attributes (`to_xml`); `unfinished` steps are
 /// marked.
 pub(super) fn step_element(tag: &str, f: &StepFields) -> Element {
     let null = Value::Null;
@@ -154,7 +154,7 @@ pub(super) fn created(
     world: &dyn MacroWorld,
 ) -> Result<(StepFields, usize), EditorError> {
     // The edits the constructor itself noted (a Logical Device step on a control sets its
-    // number and uid after the first values: Python's `EditNoted` counted both).
+    // number and uid after the first values: both are counted).
     let mut noted = 0;
     let mut f = StepFields::new();
     let mut put = |k: &str, v: Value| {
@@ -305,8 +305,8 @@ pub(super) fn py_value(
     })
 }
 
-/// Sets the fields in order, as `_set_fields` does; how many changed a value (the edits
-/// Python's `EditNoted` assignments noted), and the error that stopped it.
+/// Sets the fields in order, as `_set_fields` does; how many changed a value (the edit
+/// count noted), and the error that stopped it.
 pub(super) fn set_fields(
     f: &mut StepFields,
     new: &StepFields,

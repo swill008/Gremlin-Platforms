@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Macro's own calls of the action editors' backend (ED-MACRO; Python
-//! `action_plugins/macro/model.py`'s `register_tag("macro", ...)`): the macro's settings, its
+//! Macro's own calls of the action editors' backend (ED-MACRO): the macro's settings, its
 //! steps and the recorder's plumbing, over the macro action's XML in the open profile.
 //! The editor reaches them as typed methods of [`MacroTag`] ([`RustEditorBackend::macro_tag`];
-//! each method's doc names the call Python's backend had).
+//! each method's doc names the call it answers).
 //!
-//! What Python kept in objects is the XML here. A step is a `<macro-action>` child of the
-//! action; [`step_fields`] reads it as the Python step object's attributes (`_fields`), and
+//! The macro's data is the XML. A step is a `<macro-action>` child of the
+//! action; [`step_fields`] reads it as the step's attributes (`_fields`), and
 //! a write turns the changed attributes back into the element. A step the editor made but
 //! the user has not filled in yet (a key with no key, a joystick on no device, an OSC step
 //! with no input, a Logical Device step with no control) is kept as an element with the
-//! attribute `unfinished="true"` and the properties it has (Python kept it as an object and
-//! left it out of the saved file, `_never_filled_in`).
+//! attribute `unfinished="true"` and the properties it has (it is left out of the
+//! saved file, `_never_filled_in`).
 //!
 //! The editor's key for a step, its new steps not yet in the
 //! list (`pending`) and the recorder's queued events are per editor, in [`EditorState`];

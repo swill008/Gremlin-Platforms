@@ -58,7 +58,7 @@ pub fn rc_curve_of(v: &Value) -> Option<Curve> {
                 .collect()
         })
         .unwrap_or_default();
-    // A Bezier curve's lookup as the Python object holds it (a failed fit left the old one).
+    // A Bezier curve's lookup as the curve object holds it (a failed fit left the old one).
     let lookup: Option<Vec<Vec<(f64, f64)>>> =
         v.get("lookup").and_then(Value::as_array).map(|segs| {
             segs.iter()
@@ -93,8 +93,8 @@ pub fn rc_point_json(p: &P) -> Value {
     json!([rc_num_json(p.x), rc_num_json(p.y)])
 }
 
-/// A curve as `rc_write` takes it; `fits`: Python's lookup can be built from the points
-/// (when not, the data keeps its old lookup, as after Python's failed `fit`).
+/// A curve as `rc_write` takes it; `fits`: the lookup can be built from the points
+/// (when not, the data keeps its old lookup, as after a failed `fit`).
 pub fn rc_curve_json(curve: &Curve) -> Value {
     let mut out = Map::new();
     out.insert("kind".into(), json!(curve.kind.name()));

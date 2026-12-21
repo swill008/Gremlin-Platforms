@@ -44,21 +44,21 @@
 //! 3. runs its first rebuild through the base: `base.call(BaseCall::Rebuild)`.
 //!
 //! Its own slots run as one step each: `driver.step("<qtSlotName>", Call::Slot, sink, |e|
-//! ...)` (or [`Driver::slot`] for a `Res` with the Python slot's default), where `sink` is
+//! ...)` (or [`Driver::slot`] for a `Res` with the slot's default), where `sink` is
 //! the base's sink (`ControlLayoutModel::sink(self.upcast_pin())`). The program's change
 //! notices (store changed elsewhere, profile reloaded, mode renamed ...) use `Call::Notice`:
 //! a notice that arrives while a step runs is skipped silently;
 //! any other call that arrives during a step is skipped and logged. Properties read through
 //! [`Driver::read`].
 //!
-//! **The pane.** The pane's `InputItemModel` stays Python: on the engine's
+//! **The pane.** The pane's `InputItemModel` is made by the profile backend: on the engine's
 //! `PaneModelCreated` the sink asks the profile backend (`make_pane_model(model address)`)
 //! for `InputItemModel(draft.item, 0, model)` and keeps its pointer; `paneModel` reads it;
-//! `PaneModelDeleted` hands the old one back (`drop_pane_model`, `deleteLater`). As in
-//! Python, `paneModel` already reads the new model (or none, for a closed pane) when
+//! `PaneModelDeleted` hands the old one back (`drop_pane_model`, `deleteLater`).
+//! `paneModel` already reads the new model (or none, for a closed pane) when
 //! `paneModelChanged` is sent.
 //!
-//! **E (test helper `test/rust_layout.py`).** The 62 Python tests read the old model's
+//! **E (test helper).** Tests read the old model's
 //! private fields; they get them from these reads, through the base model's
 //! `layoutState()` slot (JSON text): `_rows` (the engine's rows, [`Row::to_json`] per row),
 //! `_undo`/`_redo` (step labels and depth: [`ControlLayout::undo_depth`] plus labels),
@@ -140,7 +140,7 @@ pub enum BaseSignal {
 }
 
 /// What the Qt object does for the driver (the generated `QAbstractListModel` calls, its
-/// signals, the program's notification and `actionsChanged`, and the Python pane model).
+/// signals, the program's notification and `actionsChanged`, and the pane model).
 pub trait QtSink {
     fn begin_insert_rows(&mut self, first: usize, last: usize);
     fn end_insert_rows(&mut self);
@@ -178,8 +178,8 @@ pub trait LayoutHost {
     fn notify(&self, title: &str, text: &str);
     /// `signal.actionsChanged.emit()`.
     fn actions_changed(&self);
-    /// A mode was renamed: the open pane's item follows the new name (Python's
-    /// `_on_mode_renamed` set `_pane_shadow.mode`); the engine's steps follow it themselves.
+    /// A mode was renamed: the open pane's item follows the new name (`_on_mode_renamed`
+    /// sets `_pane_shadow.mode`); the engine's steps follow it themselves.
     fn mode_renamed(&self, _old: &str, _new: &str) {}
 }
 
@@ -236,7 +236,7 @@ pub enum BaseCall {
 }
 
 impl BaseCall {
-    /// The Qt slot name (the log line's name), or the notice's Python name.
+    /// The Qt slot name (the log line's name), or the notice's name.
     pub fn name(&self) -> &'static str {
         match self {
             Self::Undo => "undo",
@@ -415,7 +415,7 @@ impl<P: Page> Driver<P> {
     }
 
     /// [`Self::step`] for a slot that may raise: the raise is logged in its place in the
-    /// stream and the slot returns `default`, as Python's model did.
+    /// stream and the slot returns `default`.
     pub fn slot<T>(
         &self,
         slot: &'static str,
@@ -539,7 +539,7 @@ impl<P: Page> Driver<P> {
                 self.created_since_changed.set(true);
             }
             Event::PaneModelChanged => {
-                // `_clear_pane`: Python set the model to None before the signal; the engine
+                // `_clear_pane`: the model is set to None before the signal; the engine
                 // says so with the delete that follows the signal.
                 if !self.created_since_changed.get() && self.queue.next_is(&Event::PaneModelDeleted)
                 {

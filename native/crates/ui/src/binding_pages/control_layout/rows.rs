@@ -15,7 +15,7 @@ use super::page_error::PageError;
 /// Qt's `UserRole`.
 pub const USER_ROLE: i32 = 0x0100;
 
-/// What a slot gives: its answer, or the error where the old Python slot raised.
+/// What a slot gives: its answer, or the error where the slot raises.
 pub type Res<T> = Result<T, PageError>;
 
 /// The page's button, axis and hat order.
@@ -48,7 +48,7 @@ pub fn input_type_value(kind: InputType) -> i64 {
 }
 
 /// `InputType.to_enum` for a profile name (case-insensitive, no trimming); `None` where
-/// Python raises `GremlinError`.
+/// it raises `GremlinError`.
 pub fn type_of_name(name: &str) -> Option<InputType> {
     match pytext::lower(name).as_str() {
         "axis" => Some(InputType::JoystickAxis),
@@ -85,7 +85,7 @@ pub fn py_int(text: &str) -> Option<i64> {
     Some(if neg { -value } else { value })
 }
 
-/// `parse_parent`: `"parent:<word>:<id>"` or `"<word>:<id>"`. Python's `InputType.to_enum`
+/// `parse_parent`: `"parent:<word>:<id>"` or `"<word>:<id>"`. `InputType.to_enum`
 /// logs an ERROR line (`Invalid type in lookup`) when the word is unknown; `on_invalid` is
 /// called then, before the number is read.
 pub fn parse_parent_with(key: &str, on_invalid: impl FnOnce()) -> Option<(InputType, i64)> {
@@ -220,7 +220,7 @@ impl Item {
     }
 }
 
-/// An input in a mode.
+/// An input in a mode: device, type, number and mode.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct InputKey {
     pub device: String,
@@ -273,8 +273,8 @@ pub struct Row {
     pub group_custom_names: i64,
     pub group_other_modes: Vec<String>,
     pub extra: BTreeMap<String, Value>,
-    /// Roles this row does not have at all (a page's own plain row: Python built it as a
-    /// dict without them, so the QML side reads `undefined`, not a default).
+    /// Roles this row does not have at all (a page's own plain row is a dict without
+    /// them, so the QML side reads `undefined`, not a default).
     pub absent: Vec<String>,
 }
 

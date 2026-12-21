@@ -22,8 +22,7 @@ impl MacroTag {
             .post(Box::new(move || me.record_event(handle, event)));
     }
 
-    /// What the OSC runtime calls for a message (any thread; Python
-    /// `_queue_osc_recording`).
+    /// What the OSC runtime calls for a message (any thread; `_queue_osc_recording`).
     pub fn queue_osc(self: &Arc<Self>, handle: Handle, uid: &str, kind: &str, value: Value) {
         let me = Arc::clone(self);
         let (uid, kind) = (uid.to_owned(), kind.to_owned());

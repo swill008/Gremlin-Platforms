@@ -34,7 +34,7 @@ pub struct ValueRow {
 }
 
 impl ValueRow {
-    /// The row as the dict Python hands QML.
+    /// The row as the dict QML receives.
     pub fn json(&self) -> Value {
         json!({"source": self.source, "value": self.value, "type": self.kind})
     }

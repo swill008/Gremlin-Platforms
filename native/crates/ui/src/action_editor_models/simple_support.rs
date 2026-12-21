@@ -101,7 +101,7 @@ pub(super) fn simple_run<T>(
     let outcome = f(&mut editor);
     let mut changed = Map::new();
     for (field, value) in editor.data() {
-        // Compared as Python's repr: NaN over NaN is no change.
+        // Compared as text: NaN over NaN is no change.
         if before.get(field).map(Val::text) != Some(value.text()) {
             changed.insert(field.clone(), val_json(value));
         }
@@ -153,7 +153,7 @@ pub(super) fn val_f64(v: Option<Val>) -> f64 {
 pub(super) fn val_i32(v: Option<Val>) -> i32 {
     match v {
         Some(Val::I(x)) => i32::try_from(x).unwrap_or(0),
-        // PySide turned a float into an int property by truncation.
+        // A float given to an int property is truncated.
         Some(Val::F(x)) if x.is_finite() => x as i32,
         _ => 0,
     }
@@ -209,7 +209,7 @@ pub(super) fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
 }
 
 /// A setter changed the data: for each of `signals`, the program's notice and then the
-/// signal, as Python's setter emitted them; then `inputItemChanged(row)` when there is a row.
+/// signal, in the setter's order; then `inputItemChanged(row)` when there is a row.
 pub(super) fn setter_changed(
     handle: Handle,
     address: usize,

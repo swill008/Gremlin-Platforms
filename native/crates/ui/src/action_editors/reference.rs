@@ -75,7 +75,7 @@ pub struct Listing {
 }
 
 /// `uuid.UUID(text)` then `str()`: lower-case with hyphens. The 32 characters go through
-/// Python's `int(hex, 16)` (sign, `0x`, spaces, underscores), then must fit 128 bits.
+/// `int(hex, 16)` (sign, `0x`, spaces, underscores), then must fit 128 bits.
 fn py_uuid(text: &str) -> Result<String, SlotError> {
     let hex = text.replace("urn:", "").replace("uuid:", "");
     let hex = hex.trim_matches(|c| c == '{' || c == '}').replace('-', "");

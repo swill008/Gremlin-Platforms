@@ -73,21 +73,21 @@ pub trait KeyboardEnv {
     /// `store.friendly_name`: the file's name for a key.
     fn friendly_name(&self, ident: i64) -> String;
     /// `store.set_pending_layout(GUID_TEXT, layout, names, "Keyboard")` (the layout is
-    /// normalised already; names are `(key:<id>, name)` in Python's dict order).
+    /// normalised already; names are `(key:<id>, name)` in dict order).
     fn set_pending(&mut self, layout: &KeyLayout, names: &[(String, String)]);
     /// The profile's keys in any mode, profile order (`profile.inputs[GUID]`).
     fn profile_codes(&self) -> Vec<Code>;
     /// `key_name(code)`.
     fn key_name(&self, code: Code) -> String;
-    /// `keyboard.key_from_code(*code).virtual_code`; `None` where Python raises.
+    /// `keyboard.key_from_code(*code).virtual_code`; `None` where it raises.
     fn virtual_code(&self, code: Code) -> Option<i64>;
 }
 
 /// `KeyboardLayoutStore`: order, groups and names of the keys.
 #[derive(Debug, Clone, Default)]
 pub struct KeyboardStore {
-    /// A "discarded" or "replaced" notice arrived while a step ran: Python loaded the store at
-    /// once, in the middle of the step. Here it loads at the next point the store is free:
+    /// A "discarded" or "replaced" notice arrived while a step ran: the store does not load
+    /// in the middle of the step. It loads at the next point the store is free:
     /// right after the layout is handed to the unsaved layouts (where the notice came from),
     /// else at the next rebuild. Shared with [`KeyLive`].
     pub reload: Rc<Cell<bool>>,
@@ -195,7 +195,7 @@ impl KeyboardStore {
             .collect();
         env.set_pending(&self.layout_doc(), &names);
         // A notice that came while it was handed over: the store reads the layout again now,
-        // as Python's listener did, and the rest of the step goes on with it.
+        // and the rest of the step goes on with it.
         if self.reload.take() {
             self.load(&*env);
         }
@@ -704,7 +704,7 @@ impl<B: KeyboardBackend> KeyboardPage<B> {
         self.live.len()
     }
 
-    /// A `GremlinError`: Python logs its message when it is made; its text is the repr.
+    /// A `GremlinError`: its message is logged when it is made; its text is the repr.
     fn gremlin(&self, message: &str) -> PageError {
         self.b.event(&Event::Log("error", message.to_owned()));
         PageError::Refused(gremlin_core::py_repr::str_repr(message))

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page's rules (D-05-CFG-PAGE, 05 S121-S131; moved from
-//! `gremlin/ui/hardware_layout.py`): one parent per input the device's input module claims
+//! The Device Bindings page's rules (D-05-CFG-PAGE, 05 S121-S131): one parent per input
+//! the device's input module claims
 //! (connected inputs only), the layout store (groups, order, names, held unsaved), the Type and
 //! Output filters, the live decoration indexes, the pane-guarded Delete and the announcements
 //! other views hear. The shared rows, Undo and pane are
@@ -108,8 +108,8 @@ pub trait HardwareEnv {
         device_name: &str,
     );
     /// The page's device uuid after each [`HardwareStore::load`]: the profile questions the
-    /// page asks without a device (`device_bound_modes`, `device_inputs`) follow it, as
-    /// Python's `_device_guid()` did.
+    /// page asks without a device (`device_bound_modes`, `device_inputs`) follow it
+    /// (`_device_guid()`).
     fn follow_device(&self, _uuid: &str) {}
 }
 
@@ -1097,8 +1097,8 @@ impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
     }
 
     /// The Sensitivity window's write (05 S127): the backend's edit of the input `parent`
-    /// shows in the open profile runs as one Undo step named `label`, as the Python window's
-    /// `layout._apply(lambda: links, label)` did. `Ok(false)`: refused or no such input.
+    /// shows in the open profile runs as one Undo step named `label`
+    /// (`layout._apply(lambda: links, label)`). `Ok(false)`: refused or no such input.
     pub fn apply_edit(&mut self, parent: &str, label: &str) -> Res<bool> {
         let Some((_, Some(real))) = self.spec(parent) else {
             return Ok(false);

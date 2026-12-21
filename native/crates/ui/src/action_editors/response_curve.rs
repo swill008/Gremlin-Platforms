@@ -73,7 +73,7 @@ fn same_view(a: &PointView, b: &PointView) -> bool {
     point_eq(a.center, b.center) && opt_eq(a.left, b.left) && opt_eq(a.right, b.right)
 }
 
-/// Python `==` of two JSON values where an int and a float of the same size are equal.
+/// `==` of two JSON values where an int and a float of the same size are equal.
 pub fn py_json_eq(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => match (x.as_f64(), y.as_f64()) {
@@ -178,7 +178,7 @@ impl ResponseCurveEditor {
 
     /// The data was changed by someone else (the Sensitivity window, Undo): the editor takes
     /// it in without an edit of its own. `new_object`: the data holds another curve object
-    /// (Python's `is not` test), so the dots are made anew.
+    /// (by identity), so the dots are made anew.
     pub fn adopt(&mut self, curve: Curve, deadzone: [f64; 4], new_object: bool) {
         self.curve = curve;
         self.deadzone = deadzone;
@@ -217,7 +217,7 @@ impl ResponseCurveEditor {
         }
     }
 
-    /// One signal of the model as Python delivers it: the program's `_action_edited` (every
+    /// One signal of the model as it is delivered: the program's `_action_edited` (every
     /// notify signal but the display-only ones), then `liveChanged` after the curve ones,
     /// then whoever listens (QML).
     fn emit(&mut self, name: &'static str) {
@@ -878,7 +878,7 @@ impl ResponseCurveEditor {
     }
 
     /// `keptCurves()`: copies of every type's kept curve, the current one included, in
-    /// Python's dict order.
+    /// insertion order.
     pub fn kept_curves(&self) -> Vec<(&'static str, Curve)> {
         let mut found: Vec<(Kind, Curve)> = self.kept.clone();
         set_kept(&mut found, self.curve.kind, self.curve.clone());
@@ -1009,7 +1009,7 @@ fn move_center(knot: &mut Knot, dx: f64, dy: f64) {
     knot.center.y = knot.center.y.add_f(dy);
 }
 
-/// `_move_control_handle`: a missing handle (a mirror end point) is Python's AttributeError.
+/// `_move_control_handle`: a missing handle (a mirror end point) is an AttributeError.
 fn move_handle(handle: &mut Option<P>, dx: f64, dy: f64) -> Result<(), SlotError> {
     let h = handle
         .as_mut()

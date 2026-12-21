@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Mapping Editor's load, save and edit rules (`hardware_profile.py`:
-//! `load`, `save`, `saveUi`, `_own_refs`, the edit's temporary folder, `imageUrl`,
+//! The Device Mapping Editor's load, save and edit rules (`load`,
+//! `save`, `saveUi`, `_own_refs`, the edit's temporary folder, `imageUrl`,
 //! `hasDeviceImage`, `imageAspect`, `pictureSize`, the recent colours and the last picture
 //! folder). A second `impl` block of [`HardwareRules`].
 
@@ -34,7 +34,7 @@ pub const PICTURE_FOLDER: (&str, &str, &str) = ("global", "internal", "device-ma
 /// `_PICTURE_SIZE_CACHE`.
 pub const PICTURE_SIZE_CACHE: usize = 256;
 
-/// `Path.as_uri()` of an absolute path ("" for a relative one, where Python raises).
+/// `Path.as_uri()` of an absolute path ("" for a relative one, where it raises).
 pub fn as_uri(path: &Path) -> String {
     let text = path.display().to_string().replace('\u{5c}', "/");
     let bytes = text.as_bytes();
@@ -322,7 +322,7 @@ impl HardwareRules<'_> {
     pub fn own_refs(&mut self, device_name: &str, payload: &mut Value) {
         let name = self.name(device_name);
         let base = self.store.device_dir(&name, &self.device_guid());
-        // The walk is a stack, last pushed first, as Python's: pictures are staged in that
+        // The walk is a stack, last pushed first, as before: pictures are staged in that
         // order (a second pasted.png gets its number by it).
         let mut stack: Vec<Vec<Seg>> = Vec::new();
         if payload.get("nodes").is_some() {

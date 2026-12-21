@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The device's background picture maker's decisions (`gremlin/ui/device_photo.py`,
-//! `DevicePhotoMaker`): which folders need their picture made again, one job at a time, a
+//! The device's background picture maker's decisions (`DevicePhotoMaker`): which folders
+//! need their picture made again, one job at a time, a
 //! failed job retried once, a job that took too long dropped, and the picture made from the
 //! same drawing on black and on white ([`matte`]).
 //!

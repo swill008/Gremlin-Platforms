@@ -7,7 +7,7 @@
 //! The pad number, button inversion and trigger range are table fields (`fields.rs`).
 //!
 //! The notices the editor follows (Xbox output modules added or removed, the pad count
-//! changed; Python's `init`) are the Qt model's own connections, not backend calls.
+//! changed) are the Qt model's own connections, not backend calls.
 
 use std::sync::Arc;
 

@@ -7,8 +7,8 @@
 //!
 //! A page (Logical Device, Device Bindings, Keyboard, OSC) is a [`Page`]: the layout store, the
 //! hooks the pages override, and the profile questions the rows ask ([`ProfileAccess`]). The
-//! engine is [`ControlLayout`]; its slots return `Result`: an `Err(PageError)` is where the old
-//! Python slot raised (the model logs `ERROR: <slot> raised: <what>: <detail>` and returns the
+//! engine is [`ControlLayout`]; its slots return `Result`: an `Err(PageError)` is where a
+//! slot raises (the model logs `ERROR: <slot> raised: <what>: <detail>` and returns the
 //! slot's default). Everything the engine tells the outside (the program's signals, row
 //! changes, notifications, log lines) goes through [`Page::event`], in the old order, so one
 //! stream shows the order of signals and backend calls together.
@@ -17,7 +17,7 @@
 //! (the two page traits), `state` (the engine's state and signals), `undo`, `rows_build`,
 //! `edit` (slots), `pane` and `page_error` (the error a slot gives).
 //!
-//! Behaviours kept from the old Python model on purpose (each is pinned by the golden test):
+//! Behaviours kept from the old model on purpose (each is pinned by the golden test):
 //! - `_clear_pane` emits `paneModelChanged` even when no pane model was open, so `endPane`
 //! always emits it.
 //! - `setFilter` strips the search with Python's `str.strip`; `_matches` lower-cases with

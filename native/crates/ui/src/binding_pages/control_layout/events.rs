@@ -58,7 +58,7 @@ pub struct DraftInfo {
     pub mode: String,
 }
 
-/// Everything the engine tells the outside, in Python's order.
+/// Everything the engine tells the outside, in the order it is told.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     RevisionChanged,
@@ -102,7 +102,7 @@ pub enum RowChange {
 }
 
 impl RowChange {
-    /// The row event Python's model sent for this change.
+    /// The row event the model sends for this change.
     pub fn event(&self) -> Event {
         match self {
             Self::Changed { first, rows, .. } => Event::DataChanged(*first, first + rows.len() - 1),

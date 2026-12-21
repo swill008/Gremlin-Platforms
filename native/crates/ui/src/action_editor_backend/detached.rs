@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! A detached Response Curve editor's record: the Sensitivity window's private copy of a
-//! curve and deadzone, which is in no profile (05 S155). Python made it with
-//! `ResponseCurveModel.detached(data, parent)`: the same editor over a stand-in binding that
+//! curve and deadzone, which is in no profile (05 S155). It is the same editor over a
+//! stand-in binding that
 //! holds no root action, so the shared calls that read the binding answer as the stand-in
 //! did and the curve's own calls (`rc_state`, `rc_write`, `rc_connect_feed`) work on the
 //! window's data. Here the data is held by the backend (`open_detached`), the window's
@@ -23,7 +23,7 @@ use crate::editor_error::EditorError;
 /// `ActionActivationMode`'s names.
 const ACTIVATION_NAMES: [&str; 5] = ["Both", "Press", "Release", "Deactivated", "Disallowed"];
 
-/// What the stand-in binding (`_DetachedBinding`) lacks, as Python's `AttributeError`s said.
+/// What the stand-in binding lacks, named in the error.
 pub(super) fn no_attribute(name: &str) -> EditorError {
     EditorError::NoSuchPart(format!("the detached binding has no {name}"))
 }

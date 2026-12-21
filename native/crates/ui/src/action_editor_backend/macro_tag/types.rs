@@ -5,10 +5,9 @@
 
 use super::*;
 
-/// What the macro's editor needs from outside the profile (Python read these from the
-/// Logical Device, the OSC device, the output modules, the keyboard tables, `Configuration`,
-/// the input listeners and `shared_state`). Input types and enums are named as Python's
-/// `to_string` gives them.
+/// What the macro's editor needs from outside the profile: the Logical Device, the OSC
+/// device, the output modules, the keyboard tables, `Configuration`, the input listeners
+/// and `shared_state`. Input types and enums are named as `to_string` gives them.
 pub trait MacroWorld: Send + Sync {
     /// `common.joystick_label(guid, input_type, input_id)`.
     fn joystick_label(&self, guid: &str, input_type: &str, input_id: i64) -> String;
@@ -111,10 +110,10 @@ pub struct MacroSettings {
     pub steps: usize,
 }
 
-/// A step's fields under the Python attribute names (`device_guid`, `input_type`, ...).
+/// A step's fields under their attribute names (`device_guid`, `input_type`, ...).
 pub type StepFields = Map<String, Value>;
 
-/// A new step the editor asks for.
+/// A new step the editor asks for: a created one, a pause, or one made of a recorded event.
 #[derive(Debug, Clone)]
 pub enum NewStep {
     /// `create()` of the kind `tag`, then the fields that differ from it assigned.
@@ -125,7 +124,7 @@ pub enum NewStep {
     Recorded { token: u64 },
 }
 
-/// One editor's state.
+/// One editor's state: its record settings, new steps not yet in the list and queued events.
 #[derive(Default)]
 pub(super) struct EditorState {
     /// The record settings when the editor was made.

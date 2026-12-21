@@ -280,8 +280,8 @@ impl RustEditorBackend {
         )))
     }
 
-    /// A new action of the shown name `name` for the editor's children (Python
-    /// `library.create`); the editor keeps it for the `data.insert_action` that follows.
+    /// A new action of the shown name `name` for the editor's children
+    /// (`library.create`); the editor keeps it for the `data.insert_action` that follows.
     pub fn library_create(
         &self,
         handle: Handle,

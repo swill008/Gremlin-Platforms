@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What Merge Axis and Dual Axis Deadzone's editors share, built once
-//! (`gremlin/ui/axis_pair_view.py` `calls(data_cls, axes)`), typed: the two axes as the
+//! What Merge Axis and Dual Axis Deadzone's editors share, built once and typed: the two
+//! axes as the
 //! action keeps them and the QML views of them ([`AxisPairCalls::state`], `view_write`,
 //! `view_address`, `axis_of`, `axis_write`), switching to another instance (`switch_facts`;
 //! the lines of the switch rule, `library.used_elsewhere`, `library.get_action`,
@@ -13,7 +13,7 @@
 //! fields.
 //!
 //! An axis is the action's `axisN-guid` and `axisN-axis` properties. An axis not chosen is
-//! stored as empty properties (Python kept `None`s and left the invalid action out of the
+//! stored as empty properties (not as null values; the invalid action is left out of the
 //! saved file); it reads back as `[null, null, null]`. An input number that is not a whole
 //! number below 2^60 (a UUID of a Logical Device input) crosses to the editor as a number
 //! this module hands out (`_token`): the editor only compares them.
@@ -42,8 +42,8 @@ use super::{display_name, CallCx, RustEditorBackend};
 
 const TOKEN_BASE: i64 = 1 << 60;
 
-/// The numbers handed out for input ids that are not small whole numbers (Python
-/// `_tokens`), shared by every axis pair editor.
+/// The numbers handed out for input ids that are not small whole numbers (`_tokens`),
+/// shared by every axis pair editor.
 #[derive(Default)]
 pub struct Tokens(Mutex<Vec<Value>>);
 

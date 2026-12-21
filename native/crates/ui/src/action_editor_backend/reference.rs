@@ -29,7 +29,7 @@ use crate::editor_error::EditorError;
 use super::rest_world::{action_of, SelectionLists};
 use super::{icon, CallCx, RustEditorBackend};
 
-/// What the flows keep between their lines.
+/// What the flows keep between their lines: the looked-up action, then the adopted one.
 #[derive(Default)]
 struct Flow {
     /// `library.get_action`'s answer: the action, or None for a missing one.

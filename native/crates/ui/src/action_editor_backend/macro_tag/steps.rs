@@ -116,7 +116,7 @@ impl MacroTag {
         Ok(step_element(tag, &f))
     }
 
-    /// `macro_write`: the macro's settings the editor changed (Python attribute names, in
+    /// `macro_write`: the macro's settings the editor changed (by attribute name, in
     /// the order sent), the new steps it made (kept until `insert` puts them in the list),
     /// and the rule's edit count (`_pad`: at least `expected` edits are noted).
     pub fn write(
@@ -256,8 +256,8 @@ impl MacroTag {
         Ok(made)
     }
 
-    /// `macro_insert`: the next new step `write` made goes into the list at `row` (Python
-    /// `list.insert`); its key and tag.
+    /// `macro_insert`: the next new step `write` made goes into the list at `row`
+    /// (a list insert); its key and tag.
     pub fn insert(&self, cx: &CallCx<'_>, row: i64) -> Result<(u64, String), EditorError> {
         let handle = cx.record.handle;
         let step = self.with_state(handle, |s| match s.pending.as_mut() {

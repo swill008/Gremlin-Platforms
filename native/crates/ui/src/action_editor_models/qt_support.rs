@@ -17,7 +17,7 @@ use crate::action_editor_host::{self as host, Handle, Sink};
 /// model's address, or 0 for a tag with no editor.
 pub fn new_editor(tag: &str, handle: u64, parent: usize) -> usize {
     // An action of a type this program doesn't have is one model, whatever its tag
-    // (Python `model_for` looks `UnknownActionData.tag` up).
+    // (`model_for` looks `UnknownActionData.tag` up).
     let tag = if crate::action_editor_backend::is_unknown(tag) {
         "unknown"
     } else {
@@ -70,7 +70,7 @@ pub fn delete_later(address: usize) {
 }
 
 /// Emits the signal `name` of the QObject at `address` from the event loop's next turn (what
-/// Python's `QMetaObject.invokeMethod(model, "cantSendTextChanged")` and a signal-to-signal
+/// a queued `cantSendTextChanged` invoke and a signal-to-signal
 /// connection did; `invoke` skips signals).
 pub fn emit_signal(address: usize, name: &str) {
     qobject::editor_later(address, 0, &QString::from(name));
@@ -84,7 +84,7 @@ pub fn invoke(address: usize, name: &str, args: &QList<QVariant>) -> Option<QVar
     found.then_some(result)
 }
 
-/// A JSON value as Python's value reached QML (an int fits 32 bits where it can).
+/// A JSON value as QML receives it (an int fits 32 bits where it can).
 pub(super) fn variant_of(value: &Value) -> QVariant {
     match value {
         Value::Null => QVariant::default(),

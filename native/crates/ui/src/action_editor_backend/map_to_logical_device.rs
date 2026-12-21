@@ -6,8 +6,8 @@
 //! (`identifier_fields`, `set_identifier`).
 //! The type, number, axis mode, scaling and inversion are table fields (`fields.rs`).
 //!
-//! The picker's rules (its choices, the "this control" mark, the can't-send text; Python
-//! `ControlPicker`) are [`picker_state`], answered to the Qt object
+//! The picker's rules (its choices, the "this control" mark, the can't-send text) are
+//! [`picker_state`], answered to the Qt object
 //! (`control_picker_model`) by [`MapToLogicalDeviceCalls::picker`]; the object itself (whose
 //! address QML gets) is the program's ([`Identifiers::control_picker`]).
 

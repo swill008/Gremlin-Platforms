@@ -19,7 +19,7 @@ pub enum Sv {
 }
 
 /// The step model's property `name` for the step `s` (as the step model of its kind gives
-/// it); None: its kind has no such property. An error is what the Python getter raised.
+/// it); None: its kind has no such property. An error is what the getter raised.
 pub fn step_value(s: &Step, name: &str, world: &dyn World) -> Option<Result<Sv, SlotError>> {
     let pressed = |s: &Step| Sv::B(s.input_type == It::Button && s.value.truthy());
     let axis = |s: &Step| {

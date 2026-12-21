@@ -56,7 +56,7 @@ pub const LAST_DEVICE: (&str, &str, &str) = ("global", "internal", "device-map-l
 
 type Res<T> = Result<T, OptionError>;
 
-/// The settings the options are kept in: the calls of Python's `Configuration` these rules
+/// The settings the options are kept in: the calls of `Configuration` these rules
 /// make. Errors carry the settings' own text.
 pub trait Settings {
     #[allow(clippy::too_many_arguments)]
@@ -183,7 +183,7 @@ fn text(s: &str) -> Value {
     Value::Text(s.to_owned())
 }
 
-/// `OPTIONS`, in Python's order.
+/// `OPTIONS`, in their order.
 pub fn options() -> Vec<OptionDef> {
     use PropertyType as T;
     vec![
@@ -406,7 +406,7 @@ fn register_last_device(cfg: &dyn Settings) -> Res<()> {
     ))
 }
 
-/// A setting's value as JSON (what Python code reading it sees).
+/// A setting's value as JSON (what code reading it sees).
 pub fn json_of(v: &Value) -> Json {
     match v {
         Value::Text(s) | Value::Path(s) => Json::String(s.clone()),
@@ -418,7 +418,7 @@ pub fn json_of(v: &Value) -> Json {
     }
 }
 
-/// A JSON value as a setting value of the registered type (Python passes the object on and
+/// A JSON value as a setting value of the registered type (the object is passed on and
 /// the settings check its type).
 fn value_for(kind: PropertyType, v: &Json) -> Value {
     match (kind, v) {

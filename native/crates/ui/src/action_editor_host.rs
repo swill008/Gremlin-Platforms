@@ -59,8 +59,8 @@ pub trait Sink {
     fn signal(&mut self, name: &'static str);
     fn item_signal(&mut self, name: &'static str, index: usize);
     /// The editor's data changed, so its feedback (the red icon) may have: the model's
-    /// `actionChanged` (05 S45; `action_model.py` connects every signal to
-    /// `feedbackChanged`). A sink with no such signal overrides it.
+    /// `actionChanged` (05 S45; every action-model signal also drives `feedbackChanged`). A
+    /// sink with no such signal overrides it.
     fn feedback_changed(&mut self) {
         self.signal("actionChanged");
     }
@@ -156,7 +156,7 @@ pub fn replay(handle: Handle, effects: Vec<Effect>, sink: &mut dyn Sink) {
     }
 }
 
-/// Plays an outcome and logs its error the way the Rust slots report a Python raise.
+/// Plays an outcome and logs its error the way the Rust slots report a raise.
 /// Returns the result's value (None after an error).
 pub fn finish<T>(
     handle: Handle,
@@ -201,7 +201,7 @@ pub fn log_raise(slot: &str, e: &SlotError) {
     log::error!("{slot} raised: {e}");
 }
 
-/// A `Log` effect at its Python level name on the "system" logger.
+/// A `Log` effect at its level name on the "system" logger.
 pub fn log_at(level: &str, text: &str) {
     match level {
         "ERROR" | "CRITICAL" => log::error!("{text}"),
@@ -222,7 +222,7 @@ pub fn trace_on(handle: Handle) -> bool {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BaseExtra {
     /// Reading the binding's root action raises (a detached editor's stand-in binding has
-    /// none): Python's `AttributeError` text.
+    /// none): the error text.
     pub root_error: Option<String>,
     /// The editor is detached (Response Curve in the Sensitivity window): its
     /// `_action_edited` emits `edited` instead of the program's `actionsChanged`.
