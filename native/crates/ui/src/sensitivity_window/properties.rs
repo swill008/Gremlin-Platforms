@@ -111,7 +111,7 @@ impl Rules {
 
     /// The curve's value function, as Run gives it: Axis Sensitivity (Basic) or the Response
     /// Curve's (Advanced).
-    pub fn curve_value(&self, slot: Slot, x: f64) -> Result<f64, PyError> {
+    pub fn curve_value(&self, slot: Slot, x: f64) -> Result<f64, MathsError> {
         if let Some(data) = self.active(slot) {
             return data.try_value(x);
         }
@@ -128,12 +128,12 @@ impl Rules {
         ))
     }
 
-    pub fn graph(&self, slot: Slot) -> Result<Vec<f64>, PyError> {
+    pub fn graph(&self, slot: Slot) -> Result<Vec<f64>, MathsError> {
         samples(&|x| self.curve_value(slot, x))
     }
 
     /// Output % at 25/50/75/100 % of the stick for `slot`.
-    pub fn stick_table_values(&self, slot: Slot) -> Result<Vec<i64>, PyError> {
+    pub fn stick_table_values(&self, slot: Slot) -> Result<Vec<i64>, MathsError> {
         stick_at(&|x| self.curve_value(slot, x), self.shape)
     }
 
@@ -167,7 +167,7 @@ impl Rules {
     }
 
     /// The live value through the curve in use (unsaved values), NaN without a live value.
-    pub fn output_now(&self) -> Result<f64, PyError> {
+    pub fn output_now(&self) -> Result<f64, MathsError> {
         if self.live.is_nan() {
             return Ok(f64::NAN);
         }
@@ -175,7 +175,7 @@ impl Rules {
     }
 
     /// The Output bar's tooltip; "" without a live value.
-    pub fn output_tip(&self) -> Result<String, PyError> {
+    pub fn output_tip(&self) -> Result<String, MathsError> {
         if self.live.is_nan() {
             return Ok(String::new());
         }
@@ -184,7 +184,7 @@ impl Rules {
             return Ok(String::new());
         }
         if (now * 100.0).is_infinite() {
-            return Err(PyError::Overflow);
+            return Err(MathsError::Infinite);
         }
         let mut tip = format!("Output {} %", (now * 100.0).round_ties_even() as i64);
         if !self.precision_live.is_empty() {

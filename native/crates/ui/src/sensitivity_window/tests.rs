@@ -20,18 +20,9 @@ fn num(v: &Value) -> f64 {
         .expect("float")
 }
 
-/// The property raised in Python: the same exception class and text.
-fn assert_error(got: PyError, want: &Value, at: &str) {
-    assert_eq!(
-        want["error"].as_str(),
-        Some(got.class()),
-        "{at}: Python's exception"
-    );
-    assert_eq!(
-        want["message"].as_str(),
-        Some(got.message()),
-        "{at}: its text"
-    );
+/// The property failed the same way: the same log text.
+fn assert_error(got: MathsError, want: &Value, at: &str) {
+    assert_eq!(want["error"].as_str(), Some(got.to_string().as_str()), "{at}: its text");
 }
 
 /// A number in an op: a JSON number, or the text "nan".
@@ -221,7 +212,7 @@ fn check_state(r: &Rules, want: &Value, at: &str) {
     }
     let table = &want["stickTable"];
     // The property builds Normal's row first, then Precision's: the first error wins.
-    let rows: Result<Vec<Vec<i64>>, PyError> =
+    let rows: Result<Vec<Vec<i64>>, MathsError> =
         Slot::ALL.iter().map(|s| r.stick_table_values(*s)).collect();
     match rows {
         Err(e) => assert_error(e, table, &format!("{at} stickTable")),
@@ -384,9 +375,9 @@ fn percent_rounds_half_away_from_zero() {
     assert_eq!(percent(-0.004), Ok(0));
     assert_eq!(percent(1.0), Ok(100));
     // int(nan) and int(inf) raise in Python.
-    assert_eq!(percent(f64::NAN), Err(PyError::Value));
-    assert_eq!(percent(f64::INFINITY), Err(PyError::Overflow));
-    assert_eq!(percent(f64::NEG_INFINITY), Err(PyError::Overflow));
+    assert_eq!(percent(f64::NAN), Err(MathsError::NotANumber));
+    assert_eq!(percent(f64::INFINITY), Err(MathsError::Infinite));
+    assert_eq!(percent(f64::NEG_INFINITY), Err(MathsError::Infinite));
 }
 
 #[test]
@@ -428,7 +419,7 @@ fn the_faint_other_curve_raises_where_python_does() {
     // Normal's editor shows the Precision curve: its evaluation raises in the slot.
     assert_eq!(
         h.rules.extra_curve(Slot::Normal),
-        Err(PyError::ZeroDivision)
+        Err(MathsError::SameX)
     );
     assert!(h.rules.extra_curve(Slot::Precision).unwrap().is_some());
     // The actions crate's own evaluation still gives NaN (Run's path).

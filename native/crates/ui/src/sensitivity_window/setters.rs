@@ -224,7 +224,7 @@ impl Rules {
 
     /// The faint other curve for each Advanced editor (`_feed_editors`): the other curve's
     /// 101 points when Precision mode is on.
-    pub fn extra_curve(&self, slot: Slot) -> Result<Option<ExtraCurve>, PyError> {
+    pub fn extra_curve(&self, slot: Slot) -> Result<Option<ExtraCurve>, MathsError> {
         if !self.precision_on {
             return Ok(None);
         }
