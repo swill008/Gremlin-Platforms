@@ -351,7 +351,7 @@ ColumnLayout {
                 : win._notBound && !win._bindingsMissing
                 ? qsTr("Every command here has something bound.")
                 : win._bindingsMissing ? qsTr("Bindings Not Found")
-                : qsTr("No commands found for this area. Check Elite's Bindings folder below.")
+                : qsTr("These keybinds have no commands in this area.")
         }
     }
     // S46: drag this bar to make the list taller or shorter; double-click sets it back.

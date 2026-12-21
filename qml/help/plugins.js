@@ -69,7 +69,7 @@ function topics() {
                     "For each command, what it is bound to in Elite, in two columns: <b>Keyboard</b> and <b>Controller</b>. Mouse buttons are in <b>Controller</b>.",
                     "A <b>—</b> means that kind could be bound and isn't. A blank cell means it can't be bound for that command.",
                     "A green <b>Mapped</b> tag means a Gremlin binding is linked to it, and a grey <b>Not offered</b> tag means it can't be mapped.",
-                    "<b>Folder found</b> (green) or <b>Folder not found</b> (amber) on the Bindings folder row. When the folder can't be read, the list says <b>Bindings Not Found</b> and the reason is in the box.",
+                    "<b>Folder found</b> (green) or <b>Folder not found</b> (amber) on the Bindings folder row. When the folder can't be read, the list says <b>Bindings Not Found</b> and the reason is in the box. An area the keybinds have no commands in says <b>These keybinds have no commands in this area.</b>",
                     "<b>Open All</b> and <b>Close All</b> for the groups.",
                     "A <b>?</b> beside a heading or a row explains it."
                 ])
