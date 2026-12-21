@@ -97,7 +97,9 @@ fn an_endpoint_path_that_is_a_folder_shows_a_plain_reason() {
     let text = unreadable(&dir);
     // "<plain reason> (<path>)": the path is named once, after the reason.
     let named = format!(" ({})", dir.display());
-    let reason = text.strip_suffix(&named).unwrap_or_else(|| panic!("{text}"));
+    let reason = text
+        .strip_suffix(&named)
+        .unwrap_or_else(|| panic!("{text}"));
     assert!(!reason.is_empty());
     for bad in ["Errno", "WinError", "os error", "Permission denied", "\\"] {
         assert!(!reason.contains(bad), "{text}");

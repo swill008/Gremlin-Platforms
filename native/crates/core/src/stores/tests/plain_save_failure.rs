@@ -42,8 +42,14 @@ fn a_failed_save_names_the_file_and_the_reason() {
         "a.xml wasn't saved: its folder isn't there. Your changes are still open."
     );
     for (class, text) in [
-        ("FileNotFoundError", "[WinError 3] The system cannot find the path specified"),
-        ("OSError", "The system cannot find the file specified. (os error 2)"),
+        (
+            "FileNotFoundError",
+            "[WinError 3] The system cannot find the path specified",
+        ),
+        (
+            "OSError",
+            "The system cannot find the file specified. (os error 2)",
+        ),
         ("FileNotFoundError", ""),
     ] {
         assert_eq!(
@@ -114,14 +120,21 @@ fn an_errno_with_no_one_windows_code_never_borrows_unrelated_words() {
         "[Errno 22] Invalid argument: 'C:/x/a.xml'",
     ] {
         let said = plain_save_failure_closed("C:/x/a.xml", "OSError", text);
-        assert_eq!(said, "a.xml wasn't saved: it couldn't be written.", "{text}");
+        assert_eq!(
+            said, "a.xml wasn't saved: it couldn't be written.",
+            "{text}"
+        );
         for code in [12, 32, 123] {
             assert!(!said.contains(&words(code)), "{said}");
         }
     }
     // The class still names the cause when the errno doesn't.
     assert_eq!(
-        plain_save_failure_closed("C:/x/a.xml", "PermissionError", "[Errno 22] Invalid argument"),
+        plain_save_failure_closed(
+            "C:/x/a.xml",
+            "PermissionError",
+            "[Errno 22] Invalid argument"
+        ),
         format!("a.xml wasn't saved: {}.", words(5))
     );
     assert_eq!(

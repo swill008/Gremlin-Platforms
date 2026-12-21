@@ -587,7 +587,9 @@ fn busy_is_decided_by_the_error_not_by_the_words() {
         assert!(!is_missing(code), "{code}");
     }
     // An error with no Windows code is not the disk's.
-    assert!(!disk_busy(&io::Error::from(io::ErrorKind::PermissionDenied)));
+    assert!(!disk_busy(&io::Error::from(
+        io::ErrorKind::PermissionDenied
+    )));
     assert!(!disk_busy(&io::Error::from(io::ErrorKind::InvalidData)));
     // A file that reads but is not JSON, or not UTF-8, is damaged, never busy, whatever the
     // words of its reason are.

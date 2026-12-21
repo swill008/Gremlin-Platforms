@@ -619,9 +619,8 @@ impl AppHistoryHost {
         let kind =
             InputType::from_name(&text_of(subject.get("inputType"))).map_err(|e| plain(&e))?;
         let id_text = text_of(subject.get("inputId"));
-        let number =
-            python_int(&id_text)
-                .ok_or_else(|| saved_value_is_not(&id_text, None, "a whole number"))?;
+        let number = python_int(&id_text)
+            .ok_or_else(|| saved_value_is_not(&id_text, None, "a whole number"))?;
         let mode = text_or(subject.get("mode"), "Default");
         let snapshot = side.filter(|s| !s.is_empty()).map(|s| InputSnapshot {
             input: text_or_empty(s.get("input")),
@@ -820,7 +819,9 @@ impl HistoryHost for AppHistoryHost {
                 .config
                 .data_type(section, group, name)
                 .map_err(|e| fail(plain(&e)))?;
-            let subject = self.words.entry_title(name, &format!("{section}/{group}/{name}"));
+            let subject = self
+                .words
+                .entry_title(name, &format!("{section}/{group}/{name}"));
             let setting = setting_of(kind, value, &subject).map_err(fail)?;
             values.push((
                 section.to_owned(),

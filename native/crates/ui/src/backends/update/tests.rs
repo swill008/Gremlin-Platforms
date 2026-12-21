@@ -278,7 +278,10 @@ fn a_json_false_zero_or_empty_setting_reads_as_false() {
 /// so a hand-edited feed address was a nonsense URL.
 #[test]
 fn a_json_text_or_number_setting_reads_as_its_text() {
-    for (raw, want) in [("\"https://example.test/feed\"", "https://example.test/feed"), ("42", "42")] {
+    for (raw, want) in [
+        ("\"https://example.test/feed\"", "https://example.test/feed"),
+        ("42", "42"),
+    ] {
         let entry = |name: &str| {
             format!(
                 "\"{name}\": {{\"data_type\": \"axis_value\", \"value\": {raw}, \"properties\": {{}}, \"expose\": false}}"

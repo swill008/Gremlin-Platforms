@@ -291,9 +291,18 @@ fn a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavio
 #[test]
 fn a_broken_or_unreadable_profile_is_not_a_program_error() {
     use gremlin_core::profile_model::ProfileLoadError;
-    assert_eq!(issue(ProfileLoadError::NotXml("x".into())).what(), "not XML");
-    assert_eq!(issue(ProfileLoadError::Disk("x".into())).what(), "profile data");
-    assert_eq!(issue(ProfileLoadError::Other("x".into())).what(), "internal");
+    assert_eq!(
+        issue(ProfileLoadError::NotXml("x".into())).what(),
+        "not XML"
+    );
+    assert_eq!(
+        issue(ProfileLoadError::Disk("x".into())).what(),
+        "profile data"
+    );
+    assert_eq!(
+        issue(ProfileLoadError::Other("x".into())).what(),
+        "internal"
+    );
 }
 
 /// PLG-RUNNING: the Run's start/stop hook tells the plugins' windows (`RunningChanged`), so a
