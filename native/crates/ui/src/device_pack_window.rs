@@ -32,7 +32,7 @@
 //! `exportPackAsync(name, destUrl, options)`, `importPack(url, targetName, selection)`,
 //! `previewPackImport(url, targetName, selection)`, `undoPackImport()` and
 //! `undoPackImport(force)`, `keepPackImport()`, `dropPackPreview()`, `canUndoPackImport()`
-//! (bool), `exportFolderUrl()`, `defaultExportUrl(name)`, `setDeviceGuid(guid)`,
+//! (bool), `exportFolderUrl()`, `defaultExportUrl(name, guid)`,
 //! `showFolder(url)` (QDesktopServices, model layer only). Property `packExporting` (bool,
 //! notify `packExportingChanged`); signals `packExportingChanged()` and
 //! `packExported(QString)`.
@@ -470,8 +470,6 @@ pub fn default_selection(described: &Value) -> Result<Doc, String> {
 /// The Device Pack window model's state and slots.
 pub struct DevicePackRules<B: PackBackend + ?Sized> {
     pub backend: std::sync::Arc<B>,
-    /// `_device_guid` (`setDeviceGuid`).
-    device_guid: String,
     events: Vec<Event>,
 }
 
@@ -479,7 +477,6 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     pub fn from_arc(backend: std::sync::Arc<B>) -> Self {
         DevicePackRules {
             backend,
-            device_guid: String::new(),
             events: Vec::new(),
         }
     }
@@ -512,26 +509,26 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         Ok(self.backend.has_profile()?)
     }
 
-    /// `setDeviceGuid`.
-    pub fn set_device_guid(&mut self, guid: &str) {
-        self.device_guid = guid.to_owned();
-    }
-
     /// `exportFolderUrl`.
     pub fn export_folder_url(&self) -> Result<String, SlotRaise> {
         let dir = self.backend.export_dir()?;
         Ok(paths::as_uri(&paths::win_path(&dir))?)
     }
 
-    /// `defaultExportUrl`.
-    pub fn default_export_url(&self, device_name: &str) -> Result<String, SlotRaise> {
+    /// `defaultExportUrl`: `<export folder>/<the name the program shows>.gmap`; the device's id
+    /// brings its alias or twin name (08 AU-64).
+    pub fn default_export_url(
+        &self,
+        device_name: &str,
+        device_guid: &str,
+    ) -> Result<String, SlotRaise> {
         let folded = paths::fold_spaces(device_name);
         let name = if folded.is_empty() {
             "Device".to_owned()
         } else {
             folded
         };
-        let shown = self.backend.shown_name_of(&name, &self.device_guid)?;
+        let shown = self.backend.shown_name_of(&name, device_guid)?;
         let stem = self.backend.folder_name_for(&shown)?;
         let dir = paths::win_path(&self.backend.export_dir()?);
         let path = paths::join(&dir, &format!("{stem}.gmap"));

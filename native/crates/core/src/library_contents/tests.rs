@@ -777,11 +777,9 @@ fn the_digests_of_a_stick_follow_its_bindings_and_its_module_file() {
     assert_ne!(stick_digests(&env, LEFT, BRACED, None).0, module);
 }
 
-/// 10 LIB-PICTURE-NAME (open bug): a picture replaced under the same name must change the
-/// stick's module digest, or "edited since saved" calls the changed picture unchanged. Today
-/// the digest is built from the module file only, so this fails; un-ignore it with the fix.
+/// 10 LIB-PICTURE-NAME (S82): a picture replaced under the same name changes the stick's
+/// module digest, so "edited since saved" sees the changed picture.
 #[test]
-#[ignore = "LIB-PICTURE-NAME open: pictures compared by name only"]
 fn a_picture_replaced_under_the_same_name_changes_the_module_digest() {
     let env = Env::new();
     let (before, _) = stick_digests(&env, LEFT, BRACED, None);

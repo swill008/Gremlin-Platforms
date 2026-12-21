@@ -302,6 +302,37 @@ pub struct BatchResult {
     pub failed: Vec<String>,
 }
 
+impl BatchResult {
+    /// A profile the change couldn't be made in: `why` names it.
+    pub fn failed_in(&mut self, path: &str, why: String) {
+        self.warnings.push(why);
+        self.failed.push(path.to_owned());
+    }
+
+    /// Ends a batch: refused when nothing changed and something failed. The refusal is the
+    /// only line the window shows, so it names each profile that failed and why (gripe 38).
+    pub fn finish(&mut self, label: &str, problems: &[String]) {
+        if self.failed.is_empty() || !self.changed.is_empty() {
+            return;
+        }
+        let said: Vec<String> = problems
+            .iter()
+            .map(|why| {
+                let why = why.trim_end();
+                if why.ends_with(['.', '!', '?']) {
+                    why.to_owned()
+                } else {
+                    format!("{why}.")
+                }
+            })
+            .collect();
+        self.ok = false;
+        self.error = format!("{label}: no profile could be changed. {}", said.join(" "))
+            .trim_end()
+            .to_owned();
+    }
+}
+
 /// The change one Batch applies to each profile: `(profile, is_open)`.
 pub type ChangeFn<'a> = dyn FnMut(&mut ProfileModel, bool) -> BatchAnswer + 'a;
 

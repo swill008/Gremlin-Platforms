@@ -5334,11 +5334,9 @@
    "name": "default export url",
    "slot": "defaultExportUrl",
    "args": [
-    "VKBsim  Gladiator EVO R"
+    "VKBsim  Gladiator EVO R",
+    "{AAA}"
    ],
-   "state": {
-    "device_guid": "{AAA}"
-   },
    "fake": {
     "shown_name_of": "Gladiator (2)",
     "folder_name_for": "Gladiator (2)"
@@ -5362,6 +5360,7 @@
    "name": "default export url empty",
    "slot": "defaultExportUrl",
    "args": [
+    "",
     ""
    ],
    "fake": {
@@ -5386,7 +5385,8 @@
    "name": "default export url accents",
    "slot": "defaultExportUrl",
    "args": [
-    "M\u00f6bius #1"
+    "M\u00f6bius #1",
+    ""
    ],
    "fake": {
     "folder_name_for": "M\u00f6bius #1",

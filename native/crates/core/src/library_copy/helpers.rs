@@ -417,16 +417,18 @@ pub(super) fn input_key(item: &Input, path: &str) -> InputId {
     )
 }
 
-/// `device_pack._input_word`.
+/// `device_pack._input_word`: an axis as its device names it ("X Axis"), a hat or a button by
+/// its number, anything else "Control N"; the words are the pack's own (`base_name`).
 pub fn input_word(item: &Input) -> String {
-    match InputType::from_name(&item.input_type) {
+    let kind = match InputType::from_name(&item.input_type) {
         Ok(InputType::JoystickAxis) => {
-            crate::references::control_word(&item.device_id, "axis", &item.input_id)
+            return crate::references::control_word(&item.device_id, "axis", &item.input_id);
         }
-        Ok(InputType::JoystickHat) => format!("Hat {}", item.input_id),
-        Ok(InputType::JoystickButton) => format!("Button {}", item.input_id),
-        _ => format!("Control {}", item.input_id),
-    }
+        Ok(InputType::JoystickHat) => "hat",
+        Ok(InputType::JoystickButton) => "button",
+        _ => "",
+    };
+    crate::device_pack::base_name(kind, &item.input_id, true)
 }
 
 /// 10 S17: why the autosave before a Make Active was kept. An autosave's own name already says

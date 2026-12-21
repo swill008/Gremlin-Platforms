@@ -387,3 +387,56 @@ fn a_copy_that_fails_leaves_nothing_behind() {
     assert_eq!(lock(&rig.packs.taken)[0].0.logical, parts(&["uid-7"]));
     assert!(lib.last_change().is_none());
 }
+
+/// Gripe 38 (10 S34): the result line is the only line the window shows when no profile could
+/// be changed, so it names the profile that couldn't be read and why. Old code: it said only
+/// "Copy to Stick B: no profile could be changed." and the name stayed in the warnings.
+#[test]
+fn a_copy_into_a_profile_that_cant_be_read_names_it_in_the_result_line() {
+    let dir = Dir::new();
+    let lib = library(&dir, &[]);
+    let (rig, key) = copy_rig(&lib);
+    let profile = write(&dir, "bad.xml", b"<profile");
+    let r = rig.copier().copy(
+        &key,
+        "Stick B",
+        B,
+        &parts(&["bindings"]),
+        &[profile],
+        &parts(&["Default"]),
+        &Choices::default(),
+    );
+    assert!(!r.ok);
+    assert!(
+        r.error
+            .contains("no profile could be changed. bad.xml couldn't be read"),
+        "{}",
+        r.error
+    );
+    assert!(r.error.ends_with("It was left as it was."), "{}", r.error);
+}
+
+/// 10 LIB-DUP-INPUT-WORD: the words a Copy message gives each kind of input stay exactly as
+/// they were now that it takes them from the pack's own (`base_name`). Passes on the old code
+/// too: it pins the text.
+#[test]
+fn copy_input_words_keep_their_text() {
+    let input = |kind: &str, id: &str| crate::profile_xml::Input {
+        device_id: A.to_owned(),
+        input_type: kind.to_owned(),
+        mode: "Default".to_owned(),
+        input_id: id.to_owned(),
+        osc_uid: None,
+        bindings: Vec::new(),
+        action_name: String::new(),
+    };
+    let word = |kind: &str, id: &str| crate::library_copy::helpers::input_word(&input(kind, id));
+    assert_eq!(
+        word("axis", "2"),
+        crate::references::control_word(A, "axis", "2")
+    );
+    assert_eq!(word("Hat", "1"), "Hat 1");
+    assert_eq!(word("button", "3"), "Button 3");
+    assert_eq!(word("key", "30"), "Control 30");
+    assert_eq!(word("mouse", "1"), "Control 1");
+}

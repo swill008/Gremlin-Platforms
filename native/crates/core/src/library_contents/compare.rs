@@ -409,7 +409,7 @@ impl Contents {
     fn picture_digest(&self, stored: &str) -> String {
         let name = path_name(stored);
         let found = self.pictures.iter().find(|(file, _)| *file == name);
-        found.map_or_else(|| stored.to_owned(), |(_, data)| digest(data))
+        picture_word(stored, found.map(|(_, data)| data.as_slice()))
     }
 
     fn layers(&self) -> Vec<Layer> {
@@ -438,7 +438,7 @@ impl Contents {
         let pictures: HashMap<&str, String> = self
             .pictures
             .iter()
-            .map(|(name, data)| (name.as_str(), digest(data)))
+            .map(|(name, data)| (name.as_str(), picture_word(name, Some(data))))
             .collect();
         let word = |text: &str| match (ids.get(text), pictures.get(text)) {
             (Some(name), _) => (*name).clone(),

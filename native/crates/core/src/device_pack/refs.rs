@@ -11,6 +11,8 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 use std::collections::HashMap;
 
+use crate::device_zip::{layer_refs, replace_strings};
+
 use super::*;
 
 /// UUID-shaped text in `text` (`_UUID_RE.findall`): (offset, text).
@@ -122,37 +124,6 @@ pub(super) fn capitalize(text: &str) -> String {
 
 // ---- picture references and document helpers (store.py) ---------------------------
 
-/// `store.normal_ref`: any stored picture reference as `pictures/<file name>`.
-pub(super) fn normal_ref(stored: &str) -> String {
-    let text = stored.trim();
-    if text.is_empty() {
-        return String::new();
-    }
-    let lower = text.to_lowercase();
-    let b = text.as_bytes();
-    let absolute = lower.starts_with("file:")
-        || text.starts_with("\\\\")
-        || text.starts_with("//")
-        || (b.len() >= 3
-            && b[0].is_ascii_alphabetic()
-            && b[1] == b':'
-            && matches!(b[2], b'/' | b'\\'));
-    if absolute {
-        return text.to_owned();
-    }
-    let name = path_name(&text.replace('\\', "/"));
-    if name.is_empty() {
-        String::new()
-    } else {
-        picture_ref(&name)
-    }
-}
-
-/// `store.picture_ref`: `pictures/<name>`.
-pub(super) fn picture_ref(name: &str) -> String {
-    format!("{PICTURES}/{}", path_name(&name.replace('\\', "/")))
-}
-
 /// `store.device_image_ref`.
 pub(super) fn device_image_ref(doc: &Doc) -> String {
     match doc.get(DEVICE_IMAGE_KEY) {
@@ -172,66 +143,16 @@ pub(super) fn is_picture(node: &Value) -> bool {
             || node.get("shape").and_then(Value::as_str) == Some("image"))
 }
 
-/// `store._layer_refs`: the pictures the map's layers name, as stored.
-pub(super) fn layer_refs(doc: &Doc) -> BTreeSet<String> {
-    fn walk(v: &Value, refs: &mut BTreeSet<String>) {
-        match v {
-            Value::Object(map) => {
-                let image = map.get("shape").and_then(Value::as_str) == Some("image")
-                    || map.get("kind").and_then(Value::as_str) == Some("image");
-                if image {
-                    if let Some(src) = map.get("src").filter(|s| truthy(s)) {
-                        refs.insert(py_str(src).trim().to_owned());
-                    }
-                }
-                for inner in map.values() {
-                    walk(inner, refs);
-                }
-            }
-            Value::Array(items) => {
-                for inner in items {
-                    walk(inner, refs);
-                }
-            }
-            _ => {}
-        }
-    }
-    let mut refs = BTreeSet::new();
-    if let Some(nodes) = doc.get("nodes") {
-        walk(nodes, &mut refs);
-    }
-    refs.remove("");
-    refs
-}
-
 /// `store.named_refs` without the device's background picture: that one is only ever in
 /// the pack's files, never a string of the document, so it can't change a document.
 pub(super) fn named_refs(doc: &Doc) -> BTreeSet<String> {
-    let mut refs = layer_refs(doc);
+    let mut refs = BTreeSet::new();
+    layer_refs(doc.get("nodes"), &mut refs);
     let image = device_image_ref(doc);
     if !image.is_empty() {
         refs.insert(image);
     }
     refs
-}
-
-/// `device_zip.replace_strings`.
-pub(super) fn replace_strings(value: &Value, mapping: &HashMap<String, String>) -> Value {
-    match value {
-        Value::Object(map) => Value::Object(
-            map.iter()
-                .map(|(k, v)| (k.clone(), replace_strings(v, mapping)))
-                .collect(),
-        ),
-        Value::Array(items) => {
-            Value::Array(items.iter().map(|v| replace_strings(v, mapping)).collect())
-        }
-        Value::String(s) => match mapping.get(s) {
-            Some(new) => Value::String(new.clone()),
-            None => value.clone(),
-        },
-        other => other.clone(),
-    }
 }
 
 /// `_gmap_ref`: a device folder's `pictures/x` as the import's `x`.

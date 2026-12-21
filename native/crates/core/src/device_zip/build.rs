@@ -3,6 +3,7 @@
 //! `build_gmap`: the zip entries, pictures and sounds.
 
 use super::*;
+use crate::stores::GMAP_VERSION;
 
 // ---- build_gmap ---------------------------------------------------------------------
 

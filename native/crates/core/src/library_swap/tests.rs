@@ -541,7 +541,8 @@ fn no_profile_changed_puts_the_module_files_back() {
     assert!(!r.ok);
     assert_eq!(
         r.error,
-        "Swap Left stick with Right stick: no profile could be changed. Nothing was swapped."
+        "Swap Left stick with Right stick: no profile could be changed. missing.xml: the file \
+         isn't there. It was left as it was. Nothing was swapped."
     );
     assert_eq!(
         (rig.store.read("Left stick"), rig.store.read("Right stick")),

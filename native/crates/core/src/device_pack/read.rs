@@ -8,6 +8,7 @@ use crate::profile_model::Controls;
 use crate::profile_xml::parse_element;
 use crate::stores::pack_safe_member;
 use crate::stores::DevicePack;
+use crate::stores::GMAP_VERSION;
 use crate::stores::PackMembers;
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -286,7 +287,12 @@ pub fn read_zip(bytes: &[u8]) -> Result<Loaded, String> {
     let mut pack_label = Doc::new();
     pack_label.insert("exportedName".into(), name.into());
     pack_label.insert("exportedGuid".into(), exported_guid.into());
-    pack_label.insert("format".into(), 1.into());
+    let version = label
+        .get("version")
+        .filter(|v| truthy(v))
+        .and_then(py_int)
+        .unwrap_or(1);
+    pack_label.insert("format".into(), version.into());
     pack_label.insert("program".into(), first_text(&[label.get("app")]).into());
     pack_label.insert("exportedOn".into(), exported_on.into());
     pack_label.insert(
@@ -378,7 +384,7 @@ pub fn too_new(doc: &Doc) -> String {
         .filter(|v| truthy(v))
         .and_then(py_int)
         .unwrap_or(1);
-    if made <= PACK_FORMAT {
+    if made <= GMAP_VERSION {
         return String::new();
     }
     let program = first_text(&[label.get("program")]).trim().to_owned();

@@ -23,6 +23,12 @@ pub(super) fn digest(data: &[u8]) -> String {
     hex::encode(Sha256::digest(data))
 }
 
+/// A picture as two configurations compare it: by its bytes; one that can't be read by its
+/// name (S79, S82).
+pub(super) fn picture_word(name: &str, bytes: Option<&[u8]>) -> String {
+    bytes.map_or_else(|| name.to_owned(), digest)
+}
+
 /// A number in one spelling ("1.0", "1" and "+1" are "1"); None for other text.
 fn number(text: &str) -> Option<String> {
     let text = text.trim();

@@ -668,7 +668,9 @@ const TOO_BIG: &str = "This file is too big to read.";
 const TOO_MANY: &str = "This file has too many parts to read.";
 const GMAP_JSON: &str = "gmap.json";
 const GMAP_FORMAT: &str = "gremlin-device";
-const GMAP_VERSION: i64 = 1;
+/// The device file's version: written in its `gmap.json`, and a file with a higher one is
+/// refused as made by a newer program (08 S60). The one number for the Device Pack.
+pub const GMAP_VERSION: i64 = 2;
 const MODULE_JSON: &str = "module.json";
 const PACK_PICTURES: &str = "pictures/";
 const PACK_WIRES: &str = "bindings/wires.json";
