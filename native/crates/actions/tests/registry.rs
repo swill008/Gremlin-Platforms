@@ -58,3 +58,38 @@ fn pending_tags_are_real_and_still_unbuilt() {
         );
     }
 }
+
+/// 05 S1: every action type the program offers (the plugin table behind Add Action, `root`
+/// included) has its run-time builder, and the factory holds no other type. An action offered
+/// with no builder would be a broken built-in; Rust builds them into the program, so a broken
+/// one fails the build instead of the start.
+#[test]
+fn every_offered_action_type_has_its_builder_and_no_other_is_registered() {
+    let mut offered: Vec<String> = gremlin_actions::plugin_table::PLUGINS
+        .iter()
+        .map(|(tag, _, _)| (*tag).to_owned())
+        .collect();
+    offered.sort();
+    assert_eq!(registered().tags(), offered);
+}
+
+/// 05 S2, S3: user action plugins are not supported. The action types and the names Add
+/// Action offers are exactly the program's own (the frozen list): nothing is added from
+/// anywhere else.
+#[test]
+fn the_action_types_are_the_built_in_ones_only() {
+    let built_in: BTreeSet<&str> = common::ACTION_TAGS.iter().map(|(tag, _)| *tag).collect();
+    let table: BTreeSet<&str> = gremlin_actions::plugin_table::PLUGINS
+        .iter()
+        .map(|(tag, _, _)| *tag)
+        .collect();
+    assert_eq!(table, built_in);
+    let built_in_names: BTreeSet<String> = common::ACTION_TAGS
+        .iter()
+        .map(|(_, name)| (*name).to_owned())
+        .collect();
+    let names: BTreeSet<String> = gremlin_actions::plugin_table::plugin_names()
+        .into_iter()
+        .collect();
+    assert_eq!(names, built_in_names);
+}

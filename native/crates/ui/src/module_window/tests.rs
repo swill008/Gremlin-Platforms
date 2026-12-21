@@ -1417,3 +1417,34 @@ fn the_tip_keeps_ten_lines_then_says_how_many_more() {
     assert_eq!(tip.lines().count(), 11);
     assert!(tip.ends_with("\u{2026} and 2 more"));
 }
+
+/// 03 S74 (input cards): the last line shows the claim's friendly name for the input, with the
+/// hardware name ("button 3") kept for the hover; with no friendly name it falls back to
+/// "Button 3". An input the card's direction says not to show leaves the line alone.
+#[test]
+fn an_input_cards_last_line_is_the_friendly_name_with_the_hardware_name_on_hover() {
+    let stick = "{11111111-2222-3333-4444-555555555555}";
+    let mut home = Home::new();
+    home.rows = vec![Card {
+        slug: "stick".into(),
+        guid: stick.into(),
+        direction: "source".into(),
+        ..Card::default()
+    }];
+    let shows = |direction: &str| direction != "dest";
+    let no_osc = |_: &str, _: &str, _: i64| String::new();
+    let line = |home: &Home| {
+        let map = home.card_map("stick");
+        (map["lastLine"].clone(), map["lastHardware"].clone())
+    };
+
+    home.apply_joy(stick, "button", Some(3), &shows, &|_, _, _| "Trigger".into(), &no_osc);
+    assert_eq!(line(&home), (json!("Trigger"), json!("button 3")));
+
+    home.apply_joy(stick, "axis", Some(2), &shows, &|_, _, _| String::new(), &no_osc);
+    assert_eq!(line(&home), (json!("Axis 2"), json!("axis 2")));
+
+    home.rows[0].direction = "dest".into();
+    home.apply_joy(stick, "button", Some(5), &shows, &|_, _, _| "Fire".into(), &no_osc);
+    assert_eq!(line(&home), (json!("Axis 2"), json!("axis 2")));
+}

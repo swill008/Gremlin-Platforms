@@ -68,6 +68,8 @@ pub(crate) struct Env {
     pub(crate) damage: std::cell::RefCell<Option<String>>,
     /// The sounds this PC can read: (stored path, bytes).
     pub(crate) sounds: std::cell::RefCell<Vec<(String, Vec<u8>)>>,
+    /// Left stick's `pictures/photo.png` after a test replaced it (None: the test file's).
+    pub(crate) photo: std::cell::RefCell<Option<Vec<u8>>>,
 }
 
 impl Env {
@@ -80,7 +82,14 @@ impl Env {
             outside: std::cell::RefCell::new(None),
             damage: std::cell::RefCell::new(None),
             sounds: std::cell::RefCell::new(Vec::new()),
+            photo: std::cell::RefCell::new(None),
         }
+    }
+
+    fn photo_bytes(&self) -> Vec<u8> {
+        self.photo.borrow().clone().unwrap_or_else(|| {
+            include_bytes!("testdata/inputs_left/pictures/photo.png").to_vec()
+        })
     }
 
     fn key(name: &str) -> &'static str {
@@ -175,9 +184,7 @@ impl GmapEnv for Env {
             return None;
         }
         Some(match rel {
-            "pictures/photo.png" => {
-                include_bytes!("testdata/inputs_left/pictures/photo.png").to_vec()
-            }
+            "pictures/photo.png" => self.photo_bytes(),
             "pictures/chip.png" => {
                 include_bytes!("testdata/inputs_left/pictures/chip.png").to_vec()
             }
@@ -207,10 +214,7 @@ impl GmapEnv for Env {
                     "pictures/unused.png".into(),
                     include_bytes!("testdata/inputs_left/pictures/unused.png").to_vec(),
                 ),
-                (
-                    "pictures/photo.png".into(),
-                    include_bytes!("testdata/inputs_left/pictures/photo.png").to_vec(),
-                ),
+                ("pictures/photo.png".into(), self.photo_bytes()),
                 (
                     "pictures/device-image.png".into(),
                     include_bytes!("testdata/inputs_left/pictures/device-image.png").to_vec(),
