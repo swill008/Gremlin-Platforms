@@ -3,9 +3,6 @@
 
 import QtQuick
 import Gremlin.Backend
-import Gremlin.Device
-import Gremlin.Style
-import Gremlin.UI
 
 Item {
     id: _root

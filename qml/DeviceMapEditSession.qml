@@ -6,11 +6,6 @@
 // Part of DialogDeviceMappingEditor.qml (_dmEdit); names it uses are the editor's.
 
 import QtQuick
-import Gremlin.Backend
-import Gremlin.Device
-import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 
 QtObject {
     function enterEdit() {
@@ -19,7 +14,7 @@ QtObject {
         // Unsaved edits a crash left (put off with Not now) are offered
         // again: a new session would write over their copy, and Cancel
         // would delete it with their pictures. Restore starts Edit with them.
-        if (offerRecovery())
+        if (_dmRecovery.offerRecovery())
             return
         _startEdit()
     }
@@ -58,7 +53,7 @@ QtObject {
         selectedId = ""
         Qt.callLater(function() {
             _dmPool.refreshReservoir()
-            applyGridToEditor()
+            _dmView.applyGridToEditor()
             hydrateOverlays((_ed() && _ed().nodes) ? _ed().nodes : workNodes)
         })
     }
@@ -203,7 +198,7 @@ QtObject {
             clearToBlank()
         if (leaveKind === "close" || leaveKind === "appquit") {
             _allowClose = true
-            close()
+            _editorWin.close()
         }
         if (leaveKind === "appquit")
             Qt.quit()

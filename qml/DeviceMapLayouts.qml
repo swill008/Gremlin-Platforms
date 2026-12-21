@@ -5,11 +5,6 @@
 // Part of DialogDeviceMappingEditor.qml (_dmLayouts); names it uses are the editor's.
 
 import QtQuick
-import Gremlin.Backend
-import Gremlin.Device
-import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 
 QtObject {
     function mirrorNow() {
@@ -142,5 +137,19 @@ QtObject {
             say("Layout copied. Save to keep it, or choose Undo to put the old one back."
                               + copyNotes(e.nodes, row))
         })
+    }
+
+    function saveTemplateAs(name, replace) {
+        var clean = String(name || "").trim()
+        if (!clean.length)
+            return
+        if (!replace && _hw.templateExists(clean)) {
+            _templateReplace.pendingName = clean
+            _templateReplace.confirm("Replace Template", "A template called " + clean + " exists. Replace it with this layout?", "Replace")
+            return
+        }
+        var ok = _hw.saveTemplate(clean, JSON.stringify(layoutNow() || []), targetName)
+        refreshTemplates()
+        say(ok ? "Saved as template " + clean + "." : (backend ? backend.lastWriteFailure() : "The template couldn't be written, so it wasn't saved. Your changes are still open here."), !ok)
     }
 }

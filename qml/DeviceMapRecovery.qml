@@ -6,11 +6,6 @@
 // Part of DialogDeviceMappingEditor.qml (_dmRecovery); names it uses are the editor's.
 
 import QtQuick
-import Gremlin.Backend
-import Gremlin.Device
-import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 
 QtObject {
     function recoveryPayload() {
@@ -103,5 +98,34 @@ QtObject {
                 e.seedHist()
             _dmPool.refreshReservoir()
         })
+    }
+
+    // After a device opens, or on Edit: offer unsaved edits a crash left
+    // behind. True when the offer is shown.
+    function offerRecovery() {
+        _hw.responseBegin("window.map_editor_offer_recovery")
+        try {
+            return _offerRecoverySteps()
+        } finally {
+            _hw.responseEnd("window.map_editor_offer_recovery")
+        }
+    }
+
+    // The recovery copy was discarded: the pictures its edit kept go and the
+    // saved map (both planes) reads again (07 S34).
+    function putSavedMapBack() {
+        if (editing || !targetName.length || !_hw.cancelEdit(targetName))
+            return
+        loadLive()
+    }
+
+    // Another device (or a blank page) is about to show: an offer still open
+    // is put off, never applied to the next device or deleted.
+    function dropRecoveryOffer() {
+        if (!_pendingRecovery && !_recoverGate.opened)
+            return
+        putOffRecovery()
+        if (_recoverGate.opened)
+            _recoverGate.close()
     }
 }

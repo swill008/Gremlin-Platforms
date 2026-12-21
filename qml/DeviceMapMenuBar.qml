@@ -11,11 +11,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
-import Gremlin.Backend
-import Gremlin.Device
-import Gremlin.Style
 import Gremlin.Menus
-import Gremlin.UI
 
 ThemedMenuBar {
     id: _menuBar
@@ -456,7 +452,7 @@ ThemedMenuBar {
         title: "Insert"
         compact: false
         enabled: editing
-        beforeShow: _editorWin.refreshCommandTexts
+        beforeShow: _dmCommands.refreshCommandTexts
     }
     ThemedMenu {
         id: _arrangeMenu
@@ -465,7 +461,7 @@ ThemedMenuBar {
         compact: false
         enabled: editing
         // Its texts follow the editor (the rotate step).
-        beforeShow: _editorWin.refreshCommandTexts
+        beforeShow: _dmCommands.refreshCommandTexts
     }
     // Leaders and callouts in a menu of their own (user 2026-10-11).
     ThemedMenu {
@@ -474,14 +470,14 @@ ThemedMenuBar {
         title: "Leader"
         compact: false
         enabled: editing
-        beforeShow: _editorWin.refreshCommandTexts
+        beforeShow: _dmCommands.refreshCommandTexts
     }
     ThemedMenu {
         id: _formatMenu
         objectName: "dmeMenuFormat"
         title: "Format"
         compact: false
-        beforeShow: _editorWin.refreshCommandTexts
+        beforeShow: _dmCommands.refreshCommandTexts
         // Chip Text and Labels Mode moved here from View (S135).
         ThemedMenuSeparator {}
         ThemedMenu {

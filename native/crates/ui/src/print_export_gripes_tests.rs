@@ -7,6 +7,9 @@
 //! 72 an export failure is shown in the Print & Export window while it is open.
 
 const EDITOR: &str = include_str!("../../../../qml/DialogDeviceMappingEditor.qml");
+// The editor's picture and export code, split out of the window (to-do 224).
+const PICTURES: &str = include_str!("../../../../qml/DeviceMapPictures.qml");
+const EXPORT: &str = include_str!("../../../../qml/DeviceMapExport.qml");
 const PRINT: &str = include_str!("../../../../qml/PrintExportWindow.qml");
 
 /// The text of `function <name>(` up to its closing brace at the same indent.
@@ -32,7 +35,7 @@ fn before(text: &str, first: &str, second: &str) -> bool {
 
 #[test]
 fn a_file_that_is_not_a_picture_is_refused_before_it_is_kept_and_the_window_says_so() {
-    let add = function_of(EDITOR, "addBackgroundPicture");
+    let add = function_of(PICTURES, "addBackgroundPicture");
     assert!(
         before(&add, "_hw.pictureRefusal(fileUrl)", "_hw.copyOverlay("),
         "{add}"
@@ -54,7 +57,7 @@ fn a_file_that_is_not_a_picture_is_refused_before_it_is_kept_and_the_window_says
 
 #[test]
 fn show_print_area_goes_back_to_how_it_was_when_print_and_export_closes() {
-    let open = function_of(EDITOR, "openPrintExport");
+    let open = function_of(EXPORT, "openPrintExport");
     // Remembered before the window turns it on, and only on the first open.
     assert!(
         before(
@@ -77,18 +80,20 @@ fn show_print_area_goes_back_to_how_it_was_when_print_and_export_closes() {
 
 #[test]
 fn an_export_failure_shows_in_the_print_and_export_window() {
-    let failed = function_of(EDITOR, "exportFailed");
+    let failed = function_of(EXPORT, "exportFailed");
     assert!(failed.contains("_printWin.visible"), "{failed}");
     assert!(failed.contains("_printWin.failure = text"), "{failed}");
     let src = EDITOR.replace("\r\n", "\n");
+    let export = EXPORT.replace("\r\n", "\n");
     // Both failures (the map could not be drawn, the file could not be written) go through it.
-    assert!(src.contains(
-        "_editorWin.exportFailed(\"The export failed because the map couldn't be drawn.\")"
-    ));
-    assert!(src.contains("_editorWin.exportFailed(error || _hw.exportError()"));
+    assert!(
+        export.contains("exportFailed(\"The export failed because the map couldn't be drawn.\")")
+    );
+    assert!(src.contains("_dmExport.exportFailed(error || _hw.exportError()"));
     // `tellFailure` is still the editor's box for other failures, only not for the export's.
     assert!(src.contains("tellFailure("));
     assert!(!src.contains("tellFailure(\"Export Failed\", error"));
+    assert!(!export.contains("tellFailure(\"Export Failed\", error"));
     // The window draws it, in the danger colour, and clears it when an export starts.
     let print = PRINT.replace("\r\n", "\n");
     let label = &print[print

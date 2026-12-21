@@ -889,7 +889,7 @@ function repeat(ed) {
 // the keys and the control API read this one table.
 //   edSource: the editor, or a function that answers it (it is not there
 //             before the window's editor exists).
-//   runWith(id): what a click runs (the window's own runCmd / runEdit, so the
+//   runWith(id): what a click runs (the editor's runCmd / runEdit, so the
 //             status line and Repeat see it); default run(ed, id).
 
 // The sentence for a command that can't be used now (13 S121): the menu's own

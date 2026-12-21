@@ -6,11 +6,7 @@
 // Part of DialogDeviceMappingEditor.qml (_dmActions); names it uses are the editor's.
 
 import QtQuick
-import Gremlin.Backend
-import Gremlin.Device
-import Gremlin.Style
 import Gremlin.Menus
-import Gremlin.UI
 
 QtObject {
     // A tick-like action: `on` sets it, no `on` flips it.
@@ -79,7 +75,7 @@ QtObject {
                 reason: function() { return _editorWin.targetName.length ? "There are no templates yet." : ND } }),
             a("template.manage", "Manage Templates…", function() { _templatesDlg.open() },
               { shortcut: "Ctrl+Shift+T", enabled: function() { return _editorWin.targetName.length > 0 }, reason: function() { return ND } }),
-            a("printExport.open", "Print & Export…", function() { _editorWin.openPrintExport() },
+            a("printExport.open", "Print & Export…", function() { _dmExport.openPrintExport() },
               { shortcut: "Ctrl+P", enabled: function() { return _editorWin.targetName.length > 0 }, reason: function() { return ND } }),
             a("window.close", "Close", function() { _editorWin.close() }, { shortcut: "Ctrl+W" }),
             a("edit.undo", "Undo", function() { var e = ed(); if (e) e.undo() },
@@ -116,8 +112,8 @@ QtObject {
             a("options.open", "Device Map Options…", function() { _dmCommands.openOptions() }, { shortcut: "Ctrl+," }),
             a("view.zoomIn", "Zoom In", function() { _dmCommands.zoomStep(1.25) }, { shortcut: "Ctrl+=" }),
             a("view.zoomOut", "Zoom Out", function() { _dmCommands.zoomStep(0.8) }, { shortcut: "Ctrl+-" }),
-            a("view.zoomPage", "Zoom to Fit Page", function() { _editorWin.zoomToPage() }, { shortcut: "Ctrl+1" }),
-            a("view.zoomSelection", "Zoom to Selection", function() { _editorWin.zoomToSelection() },
+            a("view.zoomPage", "Zoom to Fit Page", function() { _dmView.zoomToPage() }, { shortcut: "Ctrl+1" }),
+            a("view.zoomSelection", "Zoom to Selection", function() { _dmView.zoomToSelection() },
               { shortcut: "Ctrl+2", enabled: function() { var e = ed(); return !!(e && e.selectedIds && e.selectedIds.length) }, reason: function() { return "Select an item first." } }),
             a("view.fitImage", "Fit to Image Frame", function() { _dmSync.fitToPhotoFrame() },
               { shortcut: "Ctrl+3", enabled: function() { return _editorWin.editing && !_editorWin.fittedThisEdit },
@@ -139,14 +135,14 @@ QtObject {
               { args: onArg, shortcut: "Ctrl+;", checked: function() { return _editorWin.guidesOn } }),
             a("guides.clear", "Clear Guides", function() { var e = ed(); if (e) e.clearRulerGuides() },
               { enabled: function() { return _editorWin.guidesX.length + _editorWin.guidesY.length > 0 }, reason: function() { return "There are no guides." } }),
-            a("grid.show", "Show Grid", function(args) { _editorWin.setGridPref("gridOn", _onArg(args, _editorWin.gridOn)) },
+            a("grid.show", "Show Grid", function(args) { _dmView.setGridPref("gridOn", _onArg(args, _editorWin.gridOn)) },
               { args: onArg, shortcut: "Ctrl+'", checked: function() { return _editorWin.gridOn } }),
-            a("grid.size", "Grid Size", function(args) { _editorWin.setGridPref("gridSize", Number(args.size)) },
+            a("grid.size", "Grid Size", function(args) { _dmView.setGridPref("gridSize", Number(args.size)) },
               { args: [ { name: "size", type: "choice", required: true, about: "Grid size.",
                           choices: function() { return ["1", "2", "4", "8", "12", "16", "24", "32", "48", "64", "200", "400"] } } ] }),
-            a("snap.grid", "Snap to Grid", function(args) { _editorWin.setGridPref("snapOn", _onArg(args, _editorWin.snapOn)) },
+            a("snap.grid", "Snap to Grid", function(args) { _dmView.setGridPref("snapOn", _onArg(args, _editorWin.snapOn)) },
               { args: onArg, shortcut: "Ctrl+Shift+'", checked: function() { return _editorWin.snapOn } }),
-            a("snap.entities", "Snap to Entities", function(args) { _editorWin.setGridPref("snapEntOn", _onArg(args, _editorWin.snapEntOn)) },
+            a("snap.entities", "Snap to Entities", function(args) { _dmView.setGridPref("snapEntOn", _onArg(args, _editorWin.snapEntOn)) },
               { args: onArg, shortcut: "Ctrl+Shift+;", checked: function() { return _editorWin.snapEntOn } }),
             a("printArea.show", "Show Print Area", function(args) { _editorWin.setPrintAreaShown(_onArg(args, _editorWin.printAreaOn)) },
               { args: onArg, enabled: editing_, reason: needEdit, checked: function() { return _editorWin.printAreaOn } }),
@@ -309,7 +305,7 @@ QtObject {
               { args: [ { name: "name", type: "string", required: true, about: "The style's name." } ], enabled: selected_, reason: selectedWhy }),
             a("help.open", "Help", function() { _editorWin.openGuide() }, { shortcut: "F1" }),
             a("shortcuts.open", "Keyboard Shortcuts…", function() { _dmCommands.openShortcuts() }, { shortcut: "Ctrl+K" }),
-            a("favourite.toggle", "Favourite", function(args) { _editorWin.toggleFavourite(args.command) },
+            a("favourite.toggle", "Favourite", function(args) { _dmCommands.toggleFavourite(args.command) },
               { args: [ { name: "command", type: "string", required: true, about: "The command's id, without the window part." } ],
                 enabled: function() { return _editorWin.favouritesReady }, reason: function() { return "Favourites are not available." } }),
             a("status.undo", "Undo (status line)", function() {
@@ -335,7 +331,7 @@ QtObject {
             a("style.save", "Save Style", function(args) {
                   var name = (args && args.name !== undefined) ? String(args.name) : _styleName.text
                   _styleNameDlg.close()
-                  _editorWin.saveStyleAs(name)
+                  _dmView.saveStyleAs(name)
               },
               { args: [ { name: "name", type: "string", required: false, about: "The style's name; left out, what is typed." } ],
                 enabled: function() { return _styleNameDlg.visible }, reason: function() { return "The style name question is not open." } }),
@@ -344,7 +340,7 @@ QtObject {
             a("templateName.save", "Save Template", function(args) {
                   var name = (args && args.name !== undefined) ? String(args.name) : _templateName.text
                   _templateNameDlg.close()
-                  _editorWin.saveTemplateAs(name, false)
+                  _dmLayouts.saveTemplateAs(name, false)
               },
               { args: [ { name: "name", type: "string", required: false, about: "The template's name; left out, what is typed." } ],
                 enabled: function() { return _templateNameDlg.visible }, reason: function() { return "The template name question is not open." } }),

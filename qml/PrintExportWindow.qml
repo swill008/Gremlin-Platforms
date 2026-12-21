@@ -22,6 +22,9 @@ Window {
     // The Device Mapping Editor window (DialogDeviceMappingEditor): its settings and
     // exports.
     property var host: null
+    // The editor's print and export code (its DeviceMapExport part): the jobs and
+    // setting changes this window asks for.
+    property var exporter: null
 
     title: "Print & Export"
     // WindowSystemMenuHint: on Windows a Tool window draws its × only with
@@ -78,7 +81,7 @@ Window {
     // Bumped when anything the result depends on changes.
     property int rev: 0
     // The export's size in pixels.
-    readonly property var pixels: { rev; return host ? host.exportPixels() : { w: 0, h: 0 } }
+    readonly property var pixels: { rev; return exporter ? exporter.exportPixels() : { w: 0, h: 0 } }
 
     readonly property var papers: [
         { value: "letter", text: "Letter (8.5 × 11 in)" },
@@ -147,7 +150,7 @@ Window {
         if (!visible)
             return
         if (host)
-            host.dropPreview("area")
+            exporter.dropPreview("area")
         _sharpTimer.restart()
     }
 
@@ -157,7 +160,7 @@ Window {
         var key = lightKey
         // Twice the preview's size: a small area shown large stays clear.
         var side = Style.dp(1040) * _dpr()
-        host.renderPreview("page", side, side, function(result) {
+        exporter.renderPreview("page", side, side, function(result) {
             if (!result)
                 return
             _win.pageResult = result
@@ -170,7 +173,7 @@ Window {
             return
         var key = areaKey
         var side = Style.dp(520) * _dpr()
-        host.renderPreview("area", side, side, function(result) {
+        exporter.renderPreview("area", side, side, function(result) {
             if (!result)
                 return
             _win.shotResult = result
@@ -205,27 +208,27 @@ Window {
         var idleWhy = function() { return host ? "An export is being written." : "No device map is open to print." }
         var edArea = function() { var e = host ? host._ed() : null; return !!e }
         Commands.defineActions(_actions, [
-            a("orientation.portrait", "Portrait", function() { host.setPrint("landscape", false) },
+            a("orientation.portrait", "Portrait", function() { exporter.setPrint("landscape", false) },
               { enabled: function() { return !!host && onPaper }, reason: function() { return "Orientation needs a paper size (not Freeform)." },
                 checked: function() { return !setup.landscape } }),
-            a("orientation.landscape", "Landscape", function() { host.setPrint("landscape", true) },
+            a("orientation.landscape", "Landscape", function() { exporter.setPrint("landscape", true) },
               { enabled: function() { return !!host && onPaper }, reason: function() { return "Orientation needs a paper size (not Freeform)." },
                 checked: function() { return !!setup.landscape } }),
-            a("page.dark", "Dark", function() { host.setPrint("light", false) },
+            a("page.dark", "Dark", function() { exporter.setPrint("light", false) },
               { enabled: ready, reason: noHost, checked: function() { return !setup.light } }),
-            a("page.light", "Light", function() { host.setPrint("light", true) },
+            a("page.light", "Light", function() { exporter.setPrint("light", true) },
               { enabled: ready, reason: noHost, checked: function() { return !!setup.light } }),
             a("background.include", "Include background", function(args) {
-                  host.setPrint("includeBg", (args && args.on !== undefined) ? !!args.on : !includeBg)
+                  exporter.setPrint("includeBg", (args && args.on !== undefined) ? !!args.on : !includeBg)
               }, { args: onArg, enabled: ready, reason: noHost, checked: function() { return includeBg } }),
             a("freeform", "Freeform (As Drawn)", function(args) {
                   var on = (args && args.on !== undefined) ? !!args.on : onPaper
-                  host.setPrint("paper", on ? "fit" : lastPaper)
+                  exporter.setPrint("paper", on ? "fit" : lastPaper)
               }, { args: onArg, enabled: ready, reason: noHost, checked: function() { return !onPaper } }),
-            a("print", "Print…", function() { host.printNow() }, { enabled: ready, reason: noHost }),
-            a("export.pdf", "Export PDF…", function() { host.openExportFile("pdf") }, { enabled: idle, reason: idleWhy }),
-            a("export.png", "Export PNG…", function() { host.openExportFile("png") }, { enabled: idle, reason: idleWhy }),
-            a("export.jpg", "Export JPG…", function() { host.openExportFile("jpg") }, { enabled: idle, reason: idleWhy }),
+            a("print", "Print…", function() { exporter.printNow() }, { enabled: ready, reason: noHost }),
+            a("export.pdf", "Export PDF…", function() { exporter.openExportFile("pdf") }, { enabled: idle, reason: idleWhy }),
+            a("export.png", "Export PNG…", function() { exporter.openExportFile("png") }, { enabled: idle, reason: idleWhy }),
+            a("export.jpg", "Export JPG…", function() { exporter.openExportFile("jpg") }, { enabled: idle, reason: idleWhy }),
             a("close", "Close", function() { _win.close() }),
             a("area.move", "Move the print area", function(args) {
                   var e = host._ed()
@@ -472,7 +475,7 @@ Window {
                     // to shows, greyed out.
                     enabled: _win.onPaper
                     currentIndex: _win.indexOfValue(_win.papers, _win.onPaper ? _win.setup.paper : _win.lastPaper)
-                    onActivated: (i) => _win.host.setPrint("paper", _win.papers[i].value)
+                    onActivated: (i) => _win.exporter.setPrint("paper", _win.papers[i].value)
                 }
 
                 Label { text: "Orientation"; color: Style.fgMuted }
@@ -500,7 +503,7 @@ Window {
                     enabled: _win.onPaper
                     model: _win.margins.map(function(m) { return _win.metric ? m.mm : m.inch })
                     currentIndex: _win.indexOfValue(_win.margins, _win.setup.margin)
-                    onActivated: (i) => _win.host.setPrint("margin", _win.margins[i].value)
+                    onActivated: (i) => _win.exporter.setPrint("margin", _win.margins[i].value)
                 }
 
                 // The page colour (07 S82, S89): not the background plane.
@@ -566,7 +569,7 @@ Window {
                             value: Number(_win.setup.scale) || 100
                             textFromValue: (v) => v + "%"
                             valueFromText: (t) => parseInt(String(t).replace("%", "")) || 100
-                            onValueModified: _win.host.setPrint("scale", value)
+                            onValueModified: _win.exporter.setPrint("scale", value)
                         }
                         CheckBox {
                             actionId: "printExport.freeform"

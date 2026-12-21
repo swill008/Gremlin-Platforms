@@ -6,11 +6,6 @@
 // Part of DialogDeviceMappingEditor.qml (_dmScene); names it uses are the editor's.
 
 import QtQuick
-import Gremlin.Backend
-import Gremlin.Device
-import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 
 QtObject {
     // The editor makes a picture's look copy through this window's

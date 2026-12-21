@@ -11,11 +11,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
-import Gremlin.Backend
-import Gremlin.Device
 import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 
 Item {
     id: _mapHost
@@ -94,7 +90,6 @@ Item {
         }
     }
 
-
     Component {
         id: _cardComp
         DeviceMapCard {
@@ -118,7 +113,7 @@ Item {
                 function onSelectedChanged() { _dmSync.deferSelected() }
                 function onTickChanged() { _editorWin.resTick++ }
                 function onChipMenuRequested(x, y) { _editorWin.openChipMenu(x, y) }
-                function onFindNotPlaced(label, kind, hwId) { _editorWin.findInPool(label, kind, hwId) }
+                function onFindNotPlaced(label, kind, hwId) { _dmPool.findInPool(label, kind, hwId) }
                 function onEditPlaneChanged() { _dmPlanes.planeChanged() }
                 function onShowFgFaintChanged() { _dmPlanes.keepPlaneView("bm-fg-faint") }
                 function onBgViewHiddenChanged() { _dmPlanes.keepPlaneView("bm-bg-hidden") }
@@ -145,7 +140,7 @@ Item {
                     _editorWin.printArea = _card.editorItem.printArea
                     if (drawn)
                         _editorWin.setPrintAreaShown(true)
-                    _editorWin.persistUi()
+                    _dmView.persistUi()
                     _dmSync.noteEditStep()
                 }
                 function onSeededChanged() { _dmEdit.noteSeeded() }
@@ -156,8 +151,8 @@ Item {
                 ignoreUnknownSignals: true
                 function onShowInLayersRequested(id) { _dmCommands.showInLayers(id) }
                 function onPropertiesRequested() { _dmCommands.showProperties() }
-                function onFavouriteToggled(id) { _editorWin.toggleFavourite(id) }
-                function onFavouriteRemoved(id) { _editorWin.removeFavourite(id) }
+                function onFavouriteToggled(id) { _dmCommands.toggleFavourite(id) }
+                function onFavouriteRemoved(id) { _dmCommands.removeFavourite(id) }
             }
             Component.onCompleted: {
                 _cardLoader.item = _card
@@ -247,7 +242,7 @@ Item {
         onDropped: (drop) => {
             if (!drop.hasUrls)
                 return
-            if (_editorWin.dropPictures(drop.urls, drop.x, drop.y, _pictureDrop))
+            if (_dmPictures.dropPictures(drop.urls, drop.x, drop.y, _pictureDrop))
                 drop.accept(Qt.CopyAction)
         }
         Rectangle {

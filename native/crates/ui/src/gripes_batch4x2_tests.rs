@@ -9,13 +9,16 @@ use crate::qml_text_tests::src;
 /// was not saved." / "The template was not saved."
 #[test]
 fn style_and_template_failures_use_the_last_write_failure_sentence() {
-    let qml = src(include_str!(
-        "../../../../qml/DialogDeviceMappingEditor.qml"
-    ));
-    assert!(!qml.contains("\"The style was not saved.\""));
-    assert!(!qml.contains("\"The template was not saved.\""));
-    assert!(qml.contains("Saved style \" + clean + \".\" : (backend ? backend.lastWriteFailure()"));
-    assert!(qml
+    // The save code lives in the editor's parts (to-do 224): styles in the view-state part,
+    // templates in the layouts part.
+    let styles = src(include_str!("../../../../qml/DeviceMapViewState.qml"));
+    let templates = src(include_str!("../../../../qml/DeviceMapLayouts.qml"));
+    assert!(!styles.contains("\"The style was not saved.\""));
+    assert!(!templates.contains("\"The template was not saved.\""));
+    assert!(
+        styles.contains("Saved style \" + clean + \".\" : (backend ? backend.lastWriteFailure()")
+    );
+    assert!(templates
         .contains("Saved as template \" + clean + \".\" : (backend ? backend.lastWriteFailure()"));
 }
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! FIND-POOL (07 S58 S163, D-07-FIND-POOL-FILTER): Press to find for a control with no chip.
-//! The real `findInPool` is cut out of `qml/DialogDeviceMappingEditor.qml` (so an old or new
+//! The real `findInPool` is cut out of `qml/DeviceMapPool.qml` (so an old or new
 //! source is what runs) and run off-screen over stubs of what it touches. Option off (the
 //! default): the pool filter text is kept, the control's entry is flagged lit and scrolled to,
 //! and the note adds "(clear the filter to see it)" only when the filter hides the entry.
@@ -15,13 +15,13 @@ use gremlin_ui_shim::app_ffi::app_shim;
 use crate::profile_qml_model::qml_check;
 use crate::qml_text_tests::cut;
 
-/// `findInPool` as the window source has it.
+/// `findInPool` as the pool part's source has it.
 fn find_in_pool(src: &str) -> String {
     cut(src, "function findInPool(label, kind, hwId) {", "\n    }\n")
 }
 
 fn find_qml() -> String {
-    let editor = include_str!("../../../../qml/DialogDeviceMappingEditor.qml");
+    let pool = include_str!("../../../../qml/DeviceMapPool.qml");
     let tpl = r#"
 import QtQml
 
@@ -90,7 +90,7 @@ QtObject {
     }
 }
 "#;
-    tpl.replace("FIND", &find_in_pool(editor))
+    tpl.replace("FIND", &find_in_pool(pool))
 }
 
 const NAME: &str =
