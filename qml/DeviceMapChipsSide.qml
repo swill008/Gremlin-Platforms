@@ -231,7 +231,7 @@ Item {
                                             if (!_editorWin.poolDrag)
                                                 return
                                             var p = mapToItem(_mapHost, m.x, m.y)
-                                            dropPool(p.x, p.y)
+                                            _dmPool.dropPool(p.x, p.y)
                                         }
                                         onCanceled: _editorWin.poolDrag = false
                                     }

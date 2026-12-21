@@ -12,17 +12,19 @@ import re
 
 _QML = pathlib.Path(__file__).parents[2] / "qml" / "DialogDeviceMappingEditor.qml"
 _MENU_BAR = _QML.with_name("DeviceMapMenuBar.qml")
+# The window's own actions (deviceMap.grid.size among them).
+_ACTIONS = _QML.with_name("DeviceMapActionList.qml")
 
 
 def test_size_menu_starts_at_one() -> None:
-    qml = _QML.read_text(encoding="utf-8")
+    actions = _ACTIONS.read_text(encoding="utf-8")
     bar = _MENU_BAR.read_text(encoding="utf-8")
     menu = bar[bar.index('title: "Size"') :]
     model = re.search(r"model: \[([\d, ]+)\]", menu)
     assert model, "View > Grid > Size has no list of sizes"
     # The item runs the declared deviceMap.grid.size action, whose run sets the size.
     assert '_editorWin.act("grid.size", {size: String(modelData)})' in menu
-    assert 'setGridPref("gridSize", Number(args.size))' in qml
+    assert 'setGridPref("gridSize", Number(args.size))' in actions
     sizes = [int(v) for v in model.group(1).split(",")]
     assert sizes[:3] == [1, 2, 4]
 

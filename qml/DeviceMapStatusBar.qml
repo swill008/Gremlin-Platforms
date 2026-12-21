@@ -178,7 +178,7 @@ ToolBar {
             property string actionId: "deviceMap.edit.cut"
             // Edit > Cut (07 S135).
             sequence: "Ctrl+X"
-            enabled: keyOk(editing)
+            enabled: _dmCommands.keyOk(editing)
             onActivated: _editorWin.act("edit.cut")
         }
         Shortcut {
@@ -243,7 +243,7 @@ ToolBar {
             // going on (a selection, a drawing tool, a rename or
             // Set Print Area take Esc first, in the editor).
             sequence: "Esc"
-            enabled: _editorWin.keysHere && (_editorWin.bgMode && _editorWin.escLeavesBackground())
+            enabled: _editorWin.keysHere && (_editorWin.bgMode && _dmPlanes.escLeavesBackground())
             onActivated: _editorWin.act("background.done")
         }
         Shortcut {
@@ -272,130 +272,130 @@ ToolBar {
         Shortcut {
             property string actionId: "deviceMap.mapping.edit"
             sequence: "Ctrl+E"
-            enabled: keyOk(canEnterEdit)
+            enabled: _dmCommands.keyOk(canEnterEdit)
             onActivated: _editorWin.act("mapping.edit")
         }
         Shortcut {
             property string actionId: "deviceMap.history.open"
             sequence: "Ctrl+H"
-            enabled: keyOk(targetName.length > 0)
+            enabled: _dmCommands.keyOk(targetName.length > 0)
             onActivated: _editorWin.act("history.open")
         }
         Shortcut {
             property string actionId: "deviceMap.window.close"
             sequence: "Ctrl+W"
-            enabled: keyOk(true)
+            enabled: _dmCommands.keyOk(true)
             onActivated: _editorWin.act("window.close")
         }
         Shortcut {
             property string actionId: "deviceMap.mapping.cancel"
             sequence: "Ctrl+Shift+W"
-            enabled: keyOk(editing)
+            enabled: _dmCommands.keyOk(editing)
             onActivated: _editorWin.act("mapping.cancel")
         }
         Shortcut {
             property string actionId: "deviceMap.template.save"
             sequence: "Ctrl+Shift+S"
-            enabled: keyOk(targetName.length > 0)
+            enabled: _dmCommands.keyOk(targetName.length > 0)
             onActivated: _editorWin.act("template.save")
         }
         Shortcut {
             property string actionId: "deviceMap.template.manage"
             sequence: "Ctrl+Shift+T"
-            enabled: keyOk(targetName.length > 0)
+            enabled: _dmCommands.keyOk(targetName.length > 0)
             onActivated: _editorWin.act("template.manage")
         }
         Shortcut {
             property string actionId: "deviceMap.view.fitImage"
             sequence: "Ctrl+3"
-            enabled: keyOk(editing && !fittedThisEdit)
+            enabled: _dmCommands.keyOk(editing && !fittedThisEdit)
             onActivated: _editorWin.act("view.fitImage")
         }
         Shortcut {
             property string actionId: "deviceMap.edit.selectAll"
             sequence: "Ctrl+A"
-            enabled: keyOk(editing)
+            enabled: _dmCommands.keyOk(editing)
             onActivated: _editorWin.act("edit.selectAll")
         }
         Shortcut {
             property string actionId: "deviceMap.layout.mirror"
             sequence: "Ctrl+M"
-            enabled: keyOk(editing)
+            enabled: _dmCommands.keyOk(editing)
             onActivated: _editorWin.act("layout.mirror")
         }
         Shortcut {
             property string actionId: "deviceMap.options.open"
             sequence: "Ctrl+,"
-            enabled: keyOk(true)
+            enabled: _dmCommands.keyOk(true)
             onActivated: _editorWin.act("options.open")
         }
         Shortcut {
             property string actionId: "deviceMap.panel.chips"
             sequence: "F6"
-            enabled: keyOk(editing)
+            enabled: _dmCommands.keyOk(editing)
             onActivated: _editorWin.act("panel.chips")
         }
         Shortcut {
             property string actionId: "deviceMap.panel.layers"
             sequence: "F7"
-            enabled: keyOk(editing)
+            enabled: _dmCommands.keyOk(editing)
             onActivated: _editorWin.act("panel.layers")
         }
         Shortcut {
             property string actionId: "deviceMap.panel.properties"
             sequence: "F4"
-            enabled: keyOk(editing)
+            enabled: _dmCommands.keyOk(editing)
             onActivated: _editorWin.act("panel.properties")
         }
         Shortcut {
             property string actionId: "deviceMap.view.zoomIn"
             sequences: ["Ctrl+=", "Ctrl++"]
-            enabled: keyOk(true)
+            enabled: _dmCommands.keyOk(true)
             onActivated: _editorWin.act("view.zoomIn")
             onActivatedAmbiguously: _editorWin.act("view.zoomIn")
         }
         Shortcut {
             property string actionId: "deviceMap.view.zoomOut"
             sequence: "Ctrl+-"
-            enabled: keyOk(true)
+            enabled: _dmCommands.keyOk(true)
             onActivated: _editorWin.act("view.zoomOut")
         }
         Shortcut {
             property string actionId: "deviceMap.view.rulers"
             sequence: "Ctrl+R"
-            enabled: keyOk(true)
+            enabled: _dmCommands.keyOk(true)
             onActivated: _editorWin.act("view.rulers")
         }
         Shortcut {
             property string actionId: "deviceMap.view.guides"
             sequence: "Ctrl+;"
-            enabled: keyOk(true)
+            enabled: _dmCommands.keyOk(true)
             onActivated: _editorWin.act("view.guides")
         }
         Shortcut {
             property string actionId: "deviceMap.grid.show"
             sequence: "Ctrl+'"
-            enabled: keyOk(true)
+            enabled: _dmCommands.keyOk(true)
             onActivated: _editorWin.act("grid.show")
         }
         Shortcut {
             property string actionId: "deviceMap.snap.grid"
             sequences: ["Ctrl+Shift+'", "Ctrl+\""]
-            enabled: keyOk(true)
+            enabled: _dmCommands.keyOk(true)
             onActivated: _editorWin.act("snap.grid")
             onActivatedAmbiguously: _editorWin.act("snap.grid")
         }
         Shortcut {
             property string actionId: "deviceMap.snap.entities"
             sequences: ["Ctrl+Shift+;", "Ctrl+:"]
-            enabled: keyOk(true)
+            enabled: _dmCommands.keyOk(true)
             onActivated: _editorWin.act("snap.entities")
             onActivatedAmbiguously: _editorWin.act("snap.entities")
         }
         Shortcut {
             property string actionId: "deviceMap.background.addImage"
             sequence: "Ctrl+I"
-            enabled: keyOk(editing)
+            enabled: _dmCommands.keyOk(editing)
             onActivated: _editorWin.act("background.addImage")
         }
         Item { Layout.fillWidth: true; visible: !editing }

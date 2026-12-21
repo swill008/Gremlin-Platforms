@@ -106,7 +106,7 @@ Item {
             editing: _editorWin.editing
             editorNodes: _editorWin.editing ? _editorWin.workNodes : _editorWin.liveNodes
             photoOverride: _editorWin.photoOverride
-            onChipRowsChanged: _editorWin.deferReservoir()
+            onChipRowsChanged: _dmSync.deferReservoir()
             // Reset Shape gives a picture back its own proportions (07 S154).
             function giveAspectFn() {
                 if (editorItem)
@@ -115,27 +115,27 @@ Item {
             onEditorItemChanged: giveAspectFn()
             Connections {
                 target: _card.editorItem
-                function onSelectedChanged() { _editorWin.deferSelected() }
+                function onSelectedChanged() { _dmSync.deferSelected() }
                 function onTickChanged() { _editorWin.resTick++ }
                 function onChipMenuRequested(x, y) { _editorWin.openChipMenu(x, y) }
                 function onFindNotPlaced(label, kind, hwId) { _editorWin.findInPool(label, kind, hwId) }
-                function onEditPlaneChanged() { _editorWin.planeChanged() }
-                function onShowFgFaintChanged() { _editorWin.keepPlaneView("bm-fg-faint") }
-                function onBgViewHiddenChanged() { _editorWin.keepPlaneView("bm-bg-hidden") }
-                function onBgViewOpacityChanged() { _editorWin.keepPlaneView("bm-bg-opacity") }
+                function onEditPlaneChanged() { _dmPlanes.planeChanged() }
+                function onShowFgFaintChanged() { _dmPlanes.keepPlaneView("bm-fg-faint") }
+                function onBgViewHiddenChanged() { _dmPlanes.keepPlaneView("bm-bg-hidden") }
+                function onBgViewOpacityChanged() { _dmPlanes.keepPlaneView("bm-bg-opacity") }
                 function onSaveStyleRequested(kind, fieldsJson) { _editorWin.askStyleName(kind, fieldsJson) }
-                function onRulerGuidesEdited() { _editorWin.guidesFromEditor() }
+                function onRulerGuidesEdited() { _dmSync.guidesFromEditor() }
                 function onOverlayImportRequested() { _overlayDialog.open() }
                 function onChoosePictureRequested(nodeId) { _choosePictureDialog.pick(nodeId) }
-                function onPastePictureRequested() { _editorWin.pastePicture() }
+                function onPastePictureRequested() { _dmPictures.pastePicture() }
                 function onColorPickRequested(field, hex) { _editorWin.openColorField(field, hex, null) }
                 function onDrawToolChanged() { _editorWin.resTick++ }
                 function onHistoryChanged() {
                     _editorWin.statusActed(false)
-                    _editorWin.noteHistoryForFit()
-                    _editorWin.deferHistory()
+                    _dmSync.noteHistoryForFit()
+                    _dmSync.deferHistory()
                 }
-                function onNodesChanged() { _editorWin.deferHistory() }
+                function onNodesChanged() { _dmSync.deferHistory() }
                 function onMapPressed() {
                     _editorWin.statusActed(true)
                     _chipsSide.foldIfUnpinned()
@@ -146,16 +146,16 @@ Item {
                     if (drawn)
                         _editorWin.setPrintAreaShown(true)
                     _editorWin.persistUi()
-                    _editorWin.noteEditStep()
+                    _dmSync.noteEditStep()
                 }
-                function onSeededChanged() { _editorWin.noteSeeded() }
+                function onSeededChanged() { _dmEdit.noteSeeded() }
             }
             // The right-click menu's additions (07 S136).
             Connections {
                 target: _card.editorItem
                 ignoreUnknownSignals: true
-                function onShowInLayersRequested(id) { _editorWin.showInLayers(id) }
-                function onPropertiesRequested() { _editorWin.showProperties() }
+                function onShowInLayersRequested(id) { _dmCommands.showInLayers(id) }
+                function onPropertiesRequested() { _dmCommands.showProperties() }
                 function onFavouriteToggled(id) { _editorWin.toggleFavourite(id) }
                 function onFavouriteRemoved(id) { _editorWin.removeFavourite(id) }
             }
@@ -197,7 +197,7 @@ Item {
                 _hw.responseEnd("card.create")
                 _cardLoader.item = item
                 _editorWin.faceLive = true
-                _editorWin.deferFace()
+                _dmSync.deferFace()
                 _editorWin.carryCopy(item)
             }
         }
@@ -300,7 +300,7 @@ Item {
             poolX = m.x
             poolY = m.y
         }
-        onReleased: (m) => dropPool(m.x, m.y)
+        onReleased: (m) => _dmPool.dropPool(m.x, m.y)
         onCanceled: poolDrag = false
     }
 }

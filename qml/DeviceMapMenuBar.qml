@@ -148,7 +148,7 @@ ThemedMenuBar {
             hint: "Ctrl+X"
             enabled: { var e = _ed(); return editing && !!e && e.selectedId !== "" }
             onTriggered: _editorWin.act("edit.cut")
-            Component.onCompleted: _editorWin.addStar(this, "edit.cut")
+            Component.onCompleted: _dmCommands.addStar(this, "edit.cut")
         }
         ThemedMenuItem {
             actionId: "deviceMap.edit.copy"
@@ -156,7 +156,7 @@ ThemedMenuBar {
             hint: "Ctrl+C"
             enabled: { var e = _ed(); return !!e && e.selectedId !== "" }
             onTriggered: _editorWin.act("edit.copy")
-            Component.onCompleted: _editorWin.addStar(this, "edit.copy")
+            Component.onCompleted: _dmCommands.addStar(this, "edit.copy")
         }
         ThemedMenuItem {
             actionId: "deviceMap.edit.paste"
@@ -164,7 +164,7 @@ ThemedMenuBar {
             hint: "Ctrl+V"
             enabled: { var e = _ed(); return !!e && !!e.copiedNodes && e.copiedNodes.length > 0 }
             onTriggered: _editorWin.act("edit.paste")
-            Component.onCompleted: _editorWin.addStar(this, "edit.paste")
+            Component.onCompleted: _dmCommands.addStar(this, "edit.paste")
         }
         ThemedMenuItem {
             actionId: "deviceMap.edit.pasteImage"
@@ -179,7 +179,7 @@ ThemedMenuBar {
             hint: "Ctrl+D"
             enabled: { var e = _ed(); return !!e && e.selectedId !== "" }
             onTriggered: _editorWin.act("edit.duplicate")
-            Component.onCompleted: _editorWin.addStar(this, "edit.duplicate")
+            Component.onCompleted: _dmCommands.addStar(this, "edit.duplicate")
         }
         ThemedMenuItem {
             actionId: "deviceMap.edit.delete"
@@ -187,7 +187,7 @@ ThemedMenuBar {
             hint: "Delete"
             enabled: { var e = _ed(); return editing && !!e && e.selectedId !== "" }
             onTriggered: _editorWin.act("edit.delete")
-            Component.onCompleted: _editorWin.addStar(this, "edit.delete")
+            Component.onCompleted: _dmCommands.addStar(this, "edit.delete")
         }
         ThemedMenuSeparator {}
         ThemedMenuItem {
@@ -196,7 +196,7 @@ ThemedMenuBar {
             hint: "Ctrl+A"
             enabled: editing
             onTriggered: _editorWin.act("edit.selectAll")
-            Component.onCompleted: _editorWin.addStar(this, "edit.selectAll")
+            Component.onCompleted: _dmCommands.addStar(this, "edit.selectAll")
         }
         ThemedMenuSeparator {}
         ThemedMenu {

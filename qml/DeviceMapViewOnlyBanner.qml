@@ -53,7 +53,7 @@ Rectangle {
             Accessible.name: text
             Accessible.onPressAction: activate()
             function activate() {
-                _editorWin.openDeviceMenu()
+                _dmCommands.openDeviceMenu()
             }
             MouseArea {
                 property string actionId: "deviceMap.device.menu"
@@ -76,7 +76,7 @@ Rectangle {
             Accessible.name: text
             Accessible.onPressAction: activate()
             function activate() {
-                _editorWin.enterEdit()
+                _dmEdit.enterEdit()
             }
             MouseArea {
                 property string actionId: "deviceMap.mapping.edit"
