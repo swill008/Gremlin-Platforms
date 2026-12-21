@@ -25,6 +25,7 @@ use time::UtcOffset;
 
 use crate::clock::Clock;
 use crate::device_helper_protocol::{make_request, PIPE_PREFIX};
+use crate::json_value::truthy;
 use crate::sync::{lock, Event};
 use crate::threads::{self, ThreadHandle, TimerHandle};
 use crate::wire::{Frame, PipeError, PipeErrorCode};
@@ -991,17 +992,6 @@ fn results(answer: &Frame) -> HashMap<String, String> {
             })
             .collect(),
         _ => HashMap::new(),
-    }
-}
-
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Bool(b) => *b,
-        Value::Null => false,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
     }
 }
 

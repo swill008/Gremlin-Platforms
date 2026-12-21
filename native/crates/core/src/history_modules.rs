@@ -29,6 +29,7 @@ use serde_json::{json, Map, Value};
 
 use crate::device_zip::normal_ref;
 use crate::history::History;
+pub(crate) use crate::json_value::truthy_opt as truthy;
 use crate::module_file_io::py_path_text;
 use crate::modules::{ID_FILE, MODULE_FILE, RESERVED};
 use crate::py_repr::value_str;
@@ -204,17 +205,6 @@ pub fn changed_keys(
         .collect()
 }
 
-/// Python's `bool(value)`.
-pub(crate) fn truthy(value: Option<&Value>) -> bool {
-    match value {
-        None | Some(Value::Null) | Some(Value::Bool(false)) => false,
-        Some(Value::Number(n)) => n.as_f64() != Some(0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-        Some(Value::Bool(true)) => true,
-    }
-}
 
 /// `" ".join(text.split())`: Python's whitespace.
 fn squeezed(text: &str) -> String {

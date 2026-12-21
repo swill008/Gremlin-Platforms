@@ -29,6 +29,7 @@ use crate::clock::Clock;
 use crate::error::{ErrorText, GremlinError, Result};
 use crate::fingerprint::windows_lower;
 use crate::history::History;
+use crate::json_value::truthy;
 use crate::profile_xml::py_bool;
 use crate::py_repr::{float_repr, str_repr};
 use crate::pyfloat::{python_float, python_int as parse_py_int};
@@ -1439,17 +1440,6 @@ fn json_type_text(v: &Json) -> &'static str {
     Value::Json(v.clone()).python_type_text()
 }
 
-/// Python truthiness of a JSON value (`bool(entry["expose"])`).
-fn truthy(v: &Json) -> bool {
-    match v {
-        Json::Null => false,
-        Json::Bool(b) => *b,
-        Json::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Json::String(s) => !s.is_empty(),
-        Json::Array(a) => !a.is_empty(),
-        Json::Object(o) => !o.is_empty(),
-    }
-}
 
 /// One saved setting as held in memory (Python `_parse_entry`); an error means the setting
 /// can't be read and falls back to its default.

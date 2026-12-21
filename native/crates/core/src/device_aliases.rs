@@ -23,6 +23,7 @@ use serde_json::Value as Json;
 use crate::burst::{Burst, Turns};
 use crate::device_forget::py_equal;
 use crate::error::Result;
+use crate::json_value::truthy;
 use crate::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use crate::py_repr::value_str;
 use crate::pytext;
@@ -137,17 +138,6 @@ pub fn same_key(key: &str) -> String {
 
 fn text_of(value: &Json) -> String {
     value_str(value)
-}
-
-fn truthy(value: &Json) -> bool {
-    match value {
-        Json::Null | Json::Bool(false) => false,
-        Json::Number(n) => n.as_f64() != Some(0.0),
-        Json::String(s) => !s.is_empty(),
-        Json::Array(a) => !a.is_empty(),
-        Json::Object(o) => !o.is_empty(),
-        Json::Bool(true) => true,
-    }
 }
 
 type Names = Vec<(String, String)>;
