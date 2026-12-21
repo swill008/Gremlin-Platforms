@@ -39,7 +39,7 @@ function topics() {
                 ])
                 + _see([
                     "<b>On</b>, <b>Off</b> or <b>Needs update</b> beside each plugin, with its name, version and maker.",
-                    "The plugin you picked shows its details, one box for each part. They say what it can do, which files it reads and changes, and where it is.",
+                    "The plugin you picked shows its details, one box for each part. They say what it can do, which files it reads and changes, and where it is. <b>Files it can change</b> also names a folder you typed in, while <b>Allow writing to this folder</b> is ticked.",
                     "<b>Enable</b> or <b>Disable</b>, <b>Settings</b>, <b>Open Plugins Folder</b> and <b>Remove…</b>. Right-click a plugin for <b>Settings</b>, <b>Enable</b> or <b>Disable</b>, <b>Open Plugin's Folder</b> and <b>Remove…</b>."
                 ])
                 + _good([
@@ -76,6 +76,7 @@ function topics() {
                 + _good([
                     "<b>Elite's Bindings folder</b> is a setting of the plugin. It is the standard folder at first. <b>Folder found</b> sits on its row.",
                     "<b>Browse…</b> next to <b>Elite's Bindings folder</b> and <b>Game folder</b> opens the folder chooser. The folder you pick fills the box. Then choose <b>Use This Folder</b> or <b>Use This Game Folder</b>.",
+                    "Elite's files in a Bindings folder you typed in are changed only if you tick <b>Allow writing to this folder</b> under its row. The tick is off at first, and choosing another folder clears it. The standard folder needs no tick.",
                     "<b>Open Folder</b> at the end of the <b>Elite's Bindings folder</b> row and the <b>Game folder</b> row opens that folder in Explorer. It is grayed out when the folder doesn't exist.",
                     "<b>Game folder</b> is where Elite is installed. Gremlin finds it in your Steam libraries, Epic and the Frontier launcher. A folder you type wins, and an empty box shows the folder it found in grey.",
                     "Each tab reads its own keybinds file. Elite's <b>StartPreset</b> file says which one.",
