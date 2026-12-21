@@ -22,6 +22,7 @@ use std::path::{Component, Path, PathBuf};
 
 use serde_json::Value;
 
+use crate::device_class::{can_kind, Can};
 use crate::device_zip::{self, is_outside_ref, normal_ref, picture_ref};
 use crate::fingerprint;
 use crate::history_modules::truthy;
@@ -626,10 +627,7 @@ impl<'a> PictureWorld<'a> {
 
     /// The device is not an output or the Logical Device (`store._kind`).
     fn is_input(&self, name: &str, guid: &str) -> bool {
-        !matches!(
-            self.ctx.device_kind(guid, name),
-            "logical_device" | "vjoy" | "xbox"
-        )
+        can_kind(Can::DevicePhoto, self.ctx.device_kind(guid, name))
     }
 
     /// `store.makes_device_photo(doc, folder)`: input modules only (07 S157).

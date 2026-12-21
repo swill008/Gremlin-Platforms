@@ -5,8 +5,8 @@
 //! the Library's Copy, Restore and Swap, the Device Pack import and the `.gmap` build use:
 //! `PackStore`, `PackWorld`, `StickPort`, `SwapStore`, `GmapEnv` (with `WireEnv`) and
 //! `LibraryEnv`. Each method is the Rust twin of the Python function its doc comment names
-//! (`gremlin/modules/store.py`, `device_class.py`, `device_zip.py`, `device_library.py`,
-//! `library_copy.py`, `library_swap.py`).
+//! (`gremlin/modules/store.py`, `device_zip.py`, `device_library.py`, `library_copy.py`,
+//! `library_swap.py`); a device's class comes from `core::device_class` (03 S90b).
 //!
 //! Over: `core::module_folders` and `core::modules` (where a device's folder is),
 //! `core::store_host::StoreHost` (every write: History, `device.json`, the burst notice) and
@@ -32,13 +32,14 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::device_class::{can_kind, is_input_kind, Can, DeviceKind, INTERNAL_INPUTS};
 use gremlin_core::device_pack::{
     self, KnownDevice, LiveDevice, OscIdent, PackStore, PackWorld, Pictures, WHO,
 };
 use gremlin_core::device_zip::{
     self, GmapEnv, Members, ModuleSource, OscResolved, OscTargetInfo, OutputModule, WireEnv,
 };
-use gremlin_core::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL};
+use gremlin_core::event::UUID_VIRTUAL;
 use gremlin_core::fingerprint;
 use gremlin_core::health::DeviceRef;
 use gremlin_core::library::{os_strerror, InternalInput, LibraryEnv, OsStyle, SetUp};
@@ -50,7 +51,7 @@ use gremlin_core::module_folders;
 use gremlin_core::module_store::doc_bytes;
 use gremlin_core::modules::{
     self, folder_name_for, guid_key, is_output_name, stored_guid_key, DeviceContext, KnownControls,
-    MODULE_FILE, RESERVED, UUID_OSC,
+    MODULE_FILE, RESERVED,
 };
 use gremlin_core::owners::{Doc, ModuleStoreOwner};
 use gremlin_core::profile_model::{normalize_uuid, Controls};
@@ -168,23 +169,14 @@ fn guid_text(raw: &str) -> String {
     }
 }
 
-/// The kind a device has by its id key and names (`device_class.device_kind` with a module:
-/// the file's names also count in file-name form).
+/// The kind a device has by its id and name ([`DeviceContext::device_kind`]).
 fn kind_of(ctx: &DeviceContext, guid: &str, name: &str) -> &'static str {
     ctx.device_kind(guid, name)
 }
 
-fn is_output_kind(kind: &str) -> bool {
-    matches!(kind, "xbox" | "vjoy")
-}
-
-fn is_input_kind(kind: &str) -> bool {
-    matches!(kind, "keyboard" | "osc" | "logical_device")
-}
-
-/// `device_class.can("copy" | "swap" | "calibrate", ...)`: external devices only.
+/// `Can::Copy` (and swap): external devices only (03 S90b).
 fn can_copy(ctx: &DeviceContext, guid: &str, name: &str) -> bool {
-    kind_of(ctx, guid, name).is_empty()
+    can_kind(Can::Copy, kind_of(ctx, guid, name))
 }
 
 fn io_of(error: module_file_io::WriteError) -> io::Error {
@@ -669,10 +661,7 @@ impl LibraryStore {
     /// `store.makes_device_photo(doc, folder)`: input modules only (07 S157).
     fn makes_photo(&self, doc: &Value, folder: Option<&Path>) -> bool {
         let ctx = self.ctx();
-        let input = |name: &str, guid: &str| {
-            let kind = kind_of(&ctx, guid, name);
-            kind != "logical_device" && !is_output_kind(kind)
-        };
+        let input = |name: &str, guid: &str| can_kind(Can::DevicePhoto, kind_of(&ctx, guid, name));
         if let Value::Object(map) = doc {
             let text = |key: &str| match map.get(key) {
                 Some(v) if device_zip::truthy(Some(v)) => device_text(v),

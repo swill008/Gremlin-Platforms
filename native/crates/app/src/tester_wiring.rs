@@ -234,9 +234,8 @@ fn unplugged_sticks(
     profile: &gremlin_core::profile_xml::Profile,
     here: &[Option<u128>],
 ) -> Vec<String> {
-    use gremlin_core::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
-    use gremlin_core::modules::UUID_OSC;
-    let always = [UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_OSC].map(parse_uuid);
+    let always = gremlin_core::device_class::INTERNAL_INPUTS
+        .map(|k| parse_uuid(k.fixed_id().unwrap_or_default()));
     let mut found: Vec<String> = Vec::new();
     for input in &profile.inputs {
         let uuid = parse_uuid(&input.device_id);

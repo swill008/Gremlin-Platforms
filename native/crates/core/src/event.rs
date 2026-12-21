@@ -9,10 +9,8 @@ use crate::error::{ErrorText, GremlinError, Result};
 
 /// The device id of buttons made from an axis range or hat directions (`dill.UUID_Virtual`).
 pub const UUID_VIRTUAL: &str = "89d5e905-1e26-4c52-ad46-7bcc06df4c20";
-/// The keyboard's device id (`dill.UUID_Keyboard`).
-pub const UUID_KEYBOARD: &str = "6f1d2b61-d5a0-11cf-bfc7-444553540000";
-/// The Logical Device's device id (`dill.UUID_LogicalDevice`).
-pub const UUID_LOGICAL_DEVICE: &str = "f0af472f-8e17-493b-a1eb-7333ee8543f2";
+/// The Keyboard's and the Logical Device's device ids (owned by `device_class`, 03 S90b).
+pub use crate::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
 
 /// The kind of input (Python `InputType`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

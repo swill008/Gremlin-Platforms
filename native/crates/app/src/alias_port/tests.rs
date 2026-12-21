@@ -9,6 +9,7 @@ use std::sync::Mutex;
 use gremlin_core::burst::{Job, Turns};
 use gremlin_core::clock::VirtualClock;
 use gremlin_core::device_aliases::DeviceAliases;
+use gremlin_core::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_OSC, UUID_XBOX_TAB};
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use gremlin_core::sync::lock;
 

@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::clock::SystemClock;
+use gremlin_core::event::UUID_KEYBOARD;
 use gremlin_core::fingerprint::sha1_hex;
 use gremlin_core::library_copy::Choices;
 use gremlin_core::module_store::ModuleHistoryPort;

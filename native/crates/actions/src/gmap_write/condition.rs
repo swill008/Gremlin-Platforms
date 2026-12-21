@@ -19,7 +19,7 @@ use gremlin_core::profile_xml::{Element, Node};
 pub(super) const DONE: bool = true;
 
 /// `ids.OSC`.
-const OSC: &str = "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70";
+const OSC: &str = gremlin_core::device_class::UUID_OSC;
 
 const INPUT_TYPES: [&str; 7] = [
     "axis",

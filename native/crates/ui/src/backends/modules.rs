@@ -22,6 +22,7 @@ use std::time::Duration;
 use base64::Engine as _;
 use gremlin_core::clock::Clock;
 use gremlin_core::config::{PropertyType, Value as CfgValue};
+use gremlin_core::device_class;
 use gremlin_core::device_zip::{device_image_ref, device_photo_ref, normal_ref, picture_ref};
 use gremlin_core::error::GremlinError;
 use gremlin_core::library::{os_error_text_paths, os_strerror, OsStyle};
@@ -39,8 +40,8 @@ use crate::driver_input_window::{
     apply_claim, save_input_of, DeviceInfo, Key, OscItem, SaveParams,
 };
 use crate::module_window::{
-    apply_view, keyboard_guid, logical_guid, osc_guid, xbox_guid, CantSend, Card, Cards,
-    DisconnectedDevice, PhysicalDevice, Status, VJoyDevice, VJoyUse, Wire,
+    apply_view, CantSend, Card, Cards, DisconnectedDevice, PhysicalDevice, Status, VJoyDevice,
+    VJoyUse, Wire,
 };
 use crate::modules_backend::ModulesBackend;
 
@@ -1013,9 +1014,10 @@ impl Cards for RustModulesBackend {
     /// a device id and a module file, whose id no live stick or vJoy has, that is not the
     /// Keyboard, OSC, the Logical Device or an output.
     fn disconnected_devices(&self) -> Vec<DisconnectedDevice> {
-        let mut skip: Vec<String> = [keyboard_guid(), osc_guid(), xbox_guid(), logical_guid()]
+        let mut skip: Vec<String> = device_class::ALL_KINDS
             .iter()
-            .map(|g| modules::norm_id(g))
+            .filter_map(|k| k.fixed_id())
+            .map(modules::norm_id)
             .collect();
         skip.extend(
             self.world

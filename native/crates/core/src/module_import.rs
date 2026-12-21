@@ -16,6 +16,7 @@ use std::sync::Mutex;
 use serde_json::{Map, Value};
 
 use crate::dest_text::claim_ids;
+use crate::device_class::{can_kind, Can};
 use crate::module_file_io;
 use crate::module_pictures::{local_path, module_file_in};
 use crate::modules::{
@@ -70,7 +71,7 @@ pub trait ImportEnv {
     /// lists while it is plugged in, else the owner's complete stored list (03 S151). None: not
     /// plugged in and only the ticked controls are known, or nothing is.
     fn connected_limits(&self, guid: &str) -> Option<Limits>;
-    /// `device_class.device_kind(guid, name)`: "keyboard", "logical_device", ... or "".
+    /// `device_class::device_kind(guid, name)`: "keyboard", "logical_device", ... or "".
     fn device_kind(&self, guid: &str, name: &str) -> String;
     /// `store.archive_stamp()`.
     fn archive_stamp(&self) -> String;
@@ -734,8 +735,8 @@ impl ModuleImport {
         // Built-ins without hardware (Keyboard, Logical Device) have no plugged-in buttons,
         // axes and hats to check against: by class (03 S90b).
         let kind = env.device_kind(guid, name);
-        let keep_keys = kind == "keyboard";
-        let no_limits = kind == "keyboard" || kind == "logical_device";
+        let keep_keys = can_kind(Can::KeyClaim, &kind);
+        let no_limits = can_kind(Can::NoHardwareLimits, &kind);
         // A device that isn't plugged in isn't refused (03 S57, S150): its stored list checks the
         // file; with only the ticked controls known, the file keeps all of its controls.
         let limits = if no_limits {

@@ -59,7 +59,7 @@ pub trait AliasPort: Send + Sync {
     fn device_name(&self, uid: &str) -> Result<String>;
     /// `device_initialization.device_for_uuid(uid).is_virtual`; `None` for a `KeyError`.
     fn is_virtual(&self, uid: &str) -> Result<Option<bool>>;
-    /// `device_class.is_fixed_id(uid)`.
+    /// `device_class::is_fixed_id(uid)`.
     fn is_fixed_id(&self, uid: &str) -> Result<bool>;
     /// The ids of `device_initialization.joystick_devices()`, as `str(uid)`.
     fn joystick_uids(&self) -> Result<Vec<String>>;

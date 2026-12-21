@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use gremlin_core::activity_log::{self, ActivityLog};
+use gremlin_core::device_class::{can_kind, Can};
 use gremlin_core::device_zip;
 use gremlin_core::device_zip::truthy;
 use gremlin_core::history_modules::ModuleHistoryEnv;
@@ -228,8 +229,7 @@ fn makes_device_photo(ctx: &DeviceContext, doc: &Value) -> bool {
         device
     };
     let guid = text("boundGuidLocal");
-    let kind = ctx.device_kind(&guid, &name);
-    !matches!(kind, "logical_device" | "vjoy" | "xbox")
+    can_kind(Can::DevicePhoto, ctx.device_kind(&guid, &name))
 }
 
 #[cfg(test)]

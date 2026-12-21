@@ -143,7 +143,7 @@ pub trait EditEnv {
         }
     }
 
-    /// The name of a built-in input device (`device_class.INTERNAL_INPUTS`), by id.
+    /// The name of a built-in input device (`device_class::INTERNAL_INPUTS`), by id.
     fn internal_name(&self, _uid: &str) -> Option<String> {
         None
     }

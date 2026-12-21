@@ -60,20 +60,16 @@ impl LibraryEnv for LibraryStore {
         StickPort::is_built_in_guid(self, guid)
     }
 
-    /// `device_class.INTERNAL_INPUTS`, those `can("library_builtin")`.
+    /// `INTERNAL_INPUTS`: every internal input is a Library built-in (`Can::LibraryBuiltin`).
     fn internal_inputs(&self) -> Vec<InternalInput> {
-        [
-            (UUID_KEYBOARD, "Keyboard", "keyboard"),
-            (UUID_OSC, "OSC", "osc"),
-            (UUID_LOGICAL_DEVICE, "Logical Device", "logical_device"),
-        ]
-        .into_iter()
-        .map(|(guid, name, kind)| InternalInput {
-            guid: guid.to_owned(),
-            name: name.to_owned(),
-            kind: kind.to_owned(),
-        })
-        .collect()
+        INTERNAL_INPUTS
+            .into_iter()
+            .map(|kind| InternalInput {
+                guid: kind.fixed_id().unwrap_or_default().to_owned(),
+                name: kind.display_name().to_owned(),
+                kind: kind.slug().to_owned(),
+            })
+            .collect()
     }
 
     fn device_kind(&self, guid: &str, own_name: &str) -> String {
@@ -167,23 +163,15 @@ impl LibraryEnv for EnvOf {
     }
 }
 
-/// `registry.is_built_in_input(module)`: `device_class.can("library_builtin", module=m)`.
-/// The bound id decides; with none, the module's name or its file-name form.
+/// `registry.is_built_in_input(module)`: `Can::LibraryBuiltin` for a module file. The bound
+/// id decides; with none, the module's name or its file-name form.
 fn module_is_built_in(ctx: &DeviceContext, bound_guid: &str, names: &[&str]) -> bool {
     let key = guid_key(bound_guid);
     if !key.is_empty() {
-        return is_input_kind(kind_of(ctx, &key, ""));
+        return can_kind(Can::LibraryBuiltin, kind_of(ctx, &key, ""));
     }
-    for name in names.iter().filter(|n| !n.is_empty()) {
-        let plain = collapsed(name).to_lowercase();
-        if matches!(plain.as_str(), "keyboard" | "osc" | "logical device") {
-            return true;
-        }
-    }
-    names.iter().any(|n| {
-        matches!(
-            modules::plain_slug(n).as_str(),
-            "keyboard" | "osc" | "logical_device"
-        )
-    })
+    names.iter().any(|n| DeviceKind::input_by_name(n).is_some())
+        || names
+            .iter()
+            .any(|n| DeviceKind::input_by_slug(&modules::plain_slug(n)).is_some())
 }
