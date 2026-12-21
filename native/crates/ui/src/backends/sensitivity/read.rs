@@ -239,9 +239,9 @@ fn float_of(value: &Value) -> Result<f64, EditorError> {
             "nan" => Ok(f64::NAN),
             "inf" | "+inf" | "infinity" => Ok(f64::INFINITY),
             "-inf" | "-infinity" => Ok(f64::NEG_INFINITY),
-            other => other.parse().map_err(|_| {
-                EditorError::BadValue(format!("could not convert string to float: '{text}'"))
-            }),
+            other => other
+                .parse()
+                .map_err(|_| EditorError::BadValue(format!("'{text}' isn't a number"))),
         },
         other => Err(EditorError::WrongType(format!(
             "float() argument must be a string or a real number, not '{other}'"

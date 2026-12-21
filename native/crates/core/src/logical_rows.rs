@@ -62,6 +62,28 @@ impl Ident {
     }
 }
 
+/// How the start-up note names a control it skipped: "Axis 3" when its type and number can
+/// be read, else its place in the file ("5").
+pub(crate) fn skipped_name(index: usize, entry: &Value) -> String {
+    let kind = match entry.get("type").and_then(Value::as_str) {
+        Some(t) if t.eq_ignore_ascii_case("axis") => Some("Axis"),
+        Some(t) if t.eq_ignore_ascii_case("button") => Some("Button"),
+        Some(t) if t.eq_ignore_ascii_case("hat") => Some("Hat"),
+        _ => None,
+    };
+    let number = match entry.get("id") {
+        Some(Value::Number(n)) => n.as_f64(),
+        Some(Value::String(text)) => python_float(text),
+        _ => None,
+    };
+    match (kind, number) {
+        (Some(kind), Some(n)) if n.fract() == 0.0 && (1.0..=f64::from(u32::MAX)).contains(&n) => {
+            format!("{kind} {n}")
+        }
+        _ => (index + 1).to_string(),
+    }
+}
+
 /// `InputType.to_string(kind).capitalize()`.
 fn kind_title(kind: InputType) -> &'static str {
     match kind {
@@ -548,10 +570,7 @@ impl LogicalRows {
             }
         }
         if !is_control_kind(kind) {
-            return Err(RowsError::Key(format!(
-                "No such control: {}",
-                kind_title(kind)
-            )));
+            return Err(RowsError::Key("there is no such control".to_owned()));
         }
         let id = match input_id {
             Some(id) if !self.inputs.iter().any(|r| r.kind == kind && r.id == id) => id,
@@ -966,13 +985,9 @@ impl LogicalRows {
         for (index, entry) in controls.iter().enumerate() {
             if let Err(error) = self.load_entry(entry) {
                 skipped.push((index, entry.clone()));
-                let mut short = value_repr(entry);
-                if short.chars().count() > 80 {
-                    short = short.chars().take(77).collect::<String>() + "...";
-                }
                 warnings.push(format!(
-                    "Logical Device control {} skipped ({short}): {}. It is kept in the file as it is.",
-                    index + 1,
+                    "Logical Device control {} skipped: {}. It is kept in the file as it is.",
+                    skipped_name(index, entry),
                     error.shown()
                 ));
             }
