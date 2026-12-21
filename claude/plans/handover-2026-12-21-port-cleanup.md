@@ -102,3 +102,26 @@ keep-files-split (CLAUDE.md + test_file_sizes.py), keep-ten-agents-busy (CLAUDE.
 - **23 a (user, 08:31): the "could not start" box shows the message alone ("Run isn't available. Restart the program and try again."); kind and code go to the details and the log; correct the page 01 "program's own error words" decision text (it said nothing on screen changed).** Do it in the 18/20 wave.
 - Still blocked on merge-pyerr: 18 a + 20 a + 23 a texts, 19 a comments for core/ui/app, spec tidy ([decided 2026-12-21] lines on 02/04/08/05 → section 12; page 01 row for 16 a).
 - Records: review/REVIEW-3.md, review/SCOUT-OSERR2.md. REVIEW-OSERR findings went straight to OSERR-HELPER and OSERR-FIXUP.
+
+## 09:05 state (read first after a compaction)
+- act/stage2 HEAD 329140587: has the OS-error helper + callers A/D/E/fix-up, fix-oswin-diag, fix-apptests, doc branches (glossary, help2,
+  tmptracker, notes2, todo, s98), comments for actions/os_win/drivers/... (first wave), two lead compile fixes (64d5544e7).
+- **merge-big** (worktree E:\RustBuild\wt\merge-big, agent MERGE-BIG, target split-rust1): merging onto act/stage2 everything else —
+  merge-pyerr (error words; re-merge its tip c2a08fdba+), fix-review3, oserr-callers-b/c, diag-tokens (texts-a, texts-b1), texts-b2,
+  spec-tidy, fix-oserr-core (oserr-core), writeprob-one, truthy-rest, comments-merged, oldnames-small, oldnames-app, fix-oserr-act,
+  comments-2 (all later comment/old-name/test-comment passes). Then fmt + 3 clippy + all crate tests + guards. At 09:04 it was in clippy 2/3.
+- **batch-2** (d4134038e, from merge-big 8d18d983b): texts-props + texts-histset (26 a), doc-relnotes, map-new, doc-testnames(+2cc18426c),
+  held-ui (+polish), held-app (+polish). Merge into merge-big after it compiles, then held-core (polish running), fix-rf (running).
+- Running at 09:05: MERGE-PYERR (last tests), MERGE-BIG, REVIEW-TEXTS, REVIEW-MERGE (read-only), FIX-RF (REVIEW-FIXES findings: 3 tests,
+  recovered_code errno map, "its folder isn't there", busy = any OS error except NotFound 2/3, update.rs truthy check), POLISH-HELD-CORE,
+  DOC-TIMINGS.
+- Answers since 08:32: 23 a (box shows message alone), 24 a (zip placeholders <user name>/<Device Library folder>), 25 a (Help + S98: no
+  error dialog), 26 a (damaged action settings + History setting restore in plain words). All built on branches above.
+- Lead small decisions: "a series of values" (OSC list), "The Device Library couldn't make that change." (empty refusal), "The saved value
+  of 'x' is empty.", code-5 words without inner brackets, vanished module file = missing, transient OS read errors = busy ("try again"),
+  "isn't a valid id" for a bad saved id, save to a missing folder = "its folder isn't there".
+- Records: review/REVIEW-3, SCOUT-OSERR2, REVIEW-OSERR2, SCOUT-PYFORM, SCOUT-OLDNAMES. Picture compare expected differences:
+  E:\Claude\claude\s\697978981186\scratchpad\pictures\EXPECTED-DIFFS.md (V20, G80, G64 wording; DME/Module Setup/main window layout risk).
+- Next: merge-big compiles+tests → merge batch-2, held-core, fix-rf → compile + tests again → fast-forward act/stage2 → whole-day review
+  workflow (ultracode on) → end sequence (build from the merged tree, open every window, full run, CI mirror, picture compare, living docs,
+  installer, ask the user, push with the user).
