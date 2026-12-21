@@ -49,7 +49,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     The rest of FULLCHECK-FIX-BATCH was built and tried on the installed build on 2026-12-14 (952c62caf).
     Proof: claude/program-map/09-osc-sound-misc.md, gap OSC-LAST-SEEN-UPTIME-TEST-MODE.
 
-201. PARTLY (checked 2026-12-21) The helper `truthy` still has several copies in the Rust workspace (gap LIB-DUP-TRUTHY); `device_pack.rs` no longer repeats `device_zip.rs`'s helpers.
+201. DONE (2026-12-21, TRUTHY-REST) The JSON `truthy` copies are all on `json_value::truthy`; the Macro action's `InputValue` copy now uses `props::truthy`. What stays, each with a doc line saying why: `osc.rs` (OSC argument type), `update.rs` (config `Value`, a `Json` bool/number/text is true), `osc_server_model.rs` (`QVariant`), `macro/types.rs` (`Pv`), `screen_saver.rs` (a wrapper of `json_value::truthy`), `props.rs` (the `InputValue` owner) and `tempo.rs` (a centred hat is false, on purpose). Gap LIB-DUP-TRUTHY closed.
     Fixed: commits affb0af0f, 7509b4178 and 6d821f2d9 moved the Library, config, device alias, screen saver and History copies to `core/src/json_value.rs`, and `device_pack/refs.rs` uses `device_zip`'s `normal_ref`, `picture_ref` and `layer_refs`. Left: 9 other `truthy` definitions, in core/src/osc.rs, ui/src/backends/update.rs, ui/src/osc_server_model.rs, ui/src/action_editors/macro/types.rs, ui/src/backends/screen_saver.rs, and actions/src/macro_action.rs, props.rs and tempo.rs (props.rs and tempo.rs already differ on a hat); each takes a different value type, so folding them needs a rule per type first.
     Proof: `grep -rn "fn truthy" native/crates` lists 11 definitions (2 of them json_value.rs's own), 2026-12-21.
 

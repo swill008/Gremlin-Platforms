@@ -123,7 +123,8 @@ pub fn read_named(element: &Element, name: &str, kind: &str) -> Result<String> {
     text.ok_or_else(|| failed(&None, kind))
 }
 
-/// Truthiness of `value.current`: an enum member (a hat, centred too) is true.
+/// Truthiness of `value.current`: an enum member (a hat, centred too) is true. The one owner for
+/// an `InputValue`; Tempo's own (a centred hat is false) differs on purpose.
 pub(crate) fn truthy(value: InputValue) -> bool {
     match value {
         InputValue::Button(pressed) => pressed,
@@ -406,6 +407,20 @@ pub(crate) mod testkit {
 mod tests {
     use super::testkit::*;
     use gremlin_core::wiring::ActionFactory;
+
+    /// The Macro action's private copy (removed) gave the same answers as `props::truthy`;
+    /// Tempo's differs only on a centred hat.
+    #[test]
+    fn truthy_matches_the_removed_macro_copy() {
+        use gremlin_core::event::{HatDirection, InputValue};
+        assert!(super::truthy(InputValue::Button(true)));
+        assert!(!super::truthy(InputValue::Button(false)));
+        assert!(super::truthy(InputValue::Axis(-0.5)));
+        assert!(!super::truthy(InputValue::Axis(0.0)));
+        assert!(super::truthy(InputValue::Hat(HatDirection::Center)));
+        assert!(super::truthy(InputValue::Hat(HatDirection::North)));
+        assert!(!crate::tempo::truthy(InputValue::Hat(HatDirection::Center)));
+    }
 
     fn register_all(factory: &mut ActionFactory) {
         crate::tempo::register(factory);

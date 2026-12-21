@@ -423,7 +423,8 @@ fn parse_float(text: &str) -> Option<f64> {
     crate::pyfloat::python_float(text)
 }
 
-/// Python's `bool(value)`.
+/// Python's `bool(value)` of an OSC argument (an `rosc`-style value, not JSON; `json_value::truthy`
+/// owns the JSON rule).
 fn truthy(value: &Value) -> bool {
     match value {
         Value::Int(v) => *v != 0,

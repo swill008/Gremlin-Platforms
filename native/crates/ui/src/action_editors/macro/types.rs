@@ -247,7 +247,7 @@ impl Pv {
         }
     }
 
-    /// `bool(value)`.
+    /// `bool(value)` of a property value (`Pv`, not JSON; `json_value::truthy` owns the JSON rule).
     pub(super) fn truthy(&self) -> bool {
         match self {
             Pv::Bool(b) => *b,
