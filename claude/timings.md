@@ -3187,3 +3187,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | Push act/stage2 to origin rust-port (fast-forward aa889ccc1..8708f7789, 754 commits); CI run 50881698743 started | push | - | 1 min | 13:33 |
 | 2026-12-21 | CI run 50881698743 (rust-port): package ok; check failed (to-do 226 format, fixed ca265c845); rust failed (pictures_match_python, runner only) | CI | ~50 min | 49 min | 13:33–14:22 |
 | 2026-12-21 | CI-PICTURES: Qt test-thread panics now reach the test with text and place; picture asserts name their case; cause not found locally (Opus) | agent investigation | rough guess 30 min | 25 min | 14:26–14:51 |
+| 2026-12-21 | FIX-226 (Xbox card selected opens Xbox Setup) (Sonnet) | agent fix | 3-8 min | 2 min | 16:23–16:25 |
+| 2026-12-21 | PIC-TOLERANCE (picture test by pixels for processor-sensitive cases) (Sonnet) + lead hook removal | agent fix | rough guess 30 min | 12 + 5 min | 16:17–16:35 |
+| 2026-12-21 | SCOUT-XBOX-OFF (read-only design trace) (Opus) | scout | rough guess 25 min | ~25 min | ~16:03–16:28 |
+| 2026-12-21 | Xbox output switch batch: 6 agents XO-A..F (spec first), writing only | agents (parallel) | rough guess 25-35 min each | 2-8 min each | 16:46–16:53 |
+| 2026-12-21 | Lead: merges, 3 small fixes, fmt + clippy x3, crate tests, action ids, release build 2m48, window tests 85, window audit 8, pictures | lead merge + build + tests | - | ~22 min | 16:48–17:10 |
+| 2026-12-21 | Dev install: installer 28 s, backup, gremlin-ctl program exit, silent install 6 s, start via Explorer | dev build install | 2-3 min | 2 min | 17:08–17:10 |
