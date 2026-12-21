@@ -99,13 +99,13 @@ ApplicationWindow {
               checked: function() { return _ssm.saverOn },
               run: function(a) { _ssm.setSaverOn(!!a.on) } },
             { id: "screenSaver.saver.clearWait", text: "Use Windows' time (screen saver)",
-              run: function() { _ssm.clearSaverWait() } },
+              run: function() { _saverRow.dropTyped(); _ssm.clearSaverWait() } },
             { id: "screenSaver.off.enable", text: "Power off displays timer",
               args: [{ name: "on", type: "bool", required: true, about: "True to turn the display power-off timer on." }],
               checked: function() { return _ssm.offOn },
               run: function(a) { _ssm.setOffOn(!!a.on) } },
             { id: "screenSaver.off.clearWait", text: "Use Windows' time (power off displays)",
-              run: function() { _ssm.clearOffWait() } },
+              run: function() { _offRow.dropTyped(); _ssm.clearOffWait() } },
             { id: "screenSaver.holdFullscreen", text: "Hold off during full-screen programs",
               args: [{ name: "on", type: "bool", required: true, about: "True to hold off during full-screen programs." }],
               checked: function() { return _ssm.holdFullscreen },
@@ -196,6 +196,12 @@ ApplicationWindow {
         property string switchAction
         property string clearAction
         property var setWait: function(text) { return true }
+        // What a click on the clear button does first (it moves focus out of the box):
+        // the action runs it too, so typed text that was never entered is dropped.
+        function dropTyped() {
+            _box.focus = false
+            _box.text = ""
+        }
         Layout.fillWidth: true
         spacing: Style.dp(4)
         RowLayout {
@@ -238,10 +244,7 @@ ApplicationWindow {
                 visible: _box.text.length > 0
                 ToolTip.visible: hovered
                 ToolTip.text: "Use Windows' time"
-                onClicked: {
-                    _box.text = ""
-                    _win._act(_row.clearAction)
-                }
+                onClicked: _win._act(_row.clearAction)
             }
             Label {
                 objectName: _row.windowsName
@@ -569,6 +572,7 @@ ApplicationWindow {
                         // S4, S5: two timers, each with its own switch and wait.
                         SectionHeading { Layout.fillWidth: true; text: "Timers" }
                         TimerRow {
+                            id: _saverRow
                             title: "Screen saver"
                             on: _ssm.saverOn
                             waitText: _ssm.saverWaitText
@@ -585,6 +589,7 @@ ApplicationWindow {
                             setWait: function(text) { return _ssm.setSaverWaitText(text) }
                         }
                         TimerRow {
+                            id: _offRow
                             title: "Power off displays"
                             on: _ssm.offOn
                             waitText: _ssm.offWaitText
