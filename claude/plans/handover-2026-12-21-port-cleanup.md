@@ -177,3 +177,13 @@ HEAD was fast-forwarded onto origin rust-port (aa889ccc1..8708f7789); act/stage2
 not on the remote. CI run 50881698743. No release, no tag, Gremlin-Platforms untouched.
 Open for the user: to-do 226 (Output Module Setup with the Xbox card selected opens
 nothing); the gremlin MCP tool fails to load in this session ("No module named 'gremlin'").
+
+## 14:55 state
+
+CI run 50881698743 failed: check (to-do 226 lacked "checked", OPEN count 13 -> 14; fixed
+locally ca265c845) and rust "Tests (Qt UI crates)" pictures_ffi::tests::pictures_match_python
+(runner only; passes 3/3 here; same step failed 12-20 with the_qt_cases_match_python; CI on
+rust-port red since 12-20 18:16). CI-PICTURES (9bfa30967, merged locally): the Qt test
+thread's panic text now reaches the test; picture asserts name section and case. Cause still
+unknown; the next CI run will name it. NOT pushed: a second push needs the user's word
+(asked: push once the fix passes locally, or wait). Installed 2.0.7 is running since 13:31.

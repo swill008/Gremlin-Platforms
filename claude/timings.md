@@ -3185,3 +3185,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | Final random-order window run (seed 13): 445 passed, 0 failed | window suite | ~11 min | 11 min | 13:19–13:30 |
 | 2026-12-21 | Installer rebuilt (manifest 46 passed), data backup (787 files, 335 MB), silent install 7 s, start via Explorer, log check | installer and install | 3-6 min | 2 min | 13:30–13:32 |
 | 2026-12-21 | Push act/stage2 to origin rust-port (fast-forward aa889ccc1..8708f7789, 754 commits); CI run 50881698743 started | push | - | 1 min | 13:33 |
+| 2026-12-21 | CI run 50881698743 (rust-port): package ok; check failed (to-do 226 format, fixed ca265c845); rust failed (pictures_match_python, runner only) | CI | ~50 min | 49 min | 13:33–14:22 |
+| 2026-12-21 | CI-PICTURES: Qt test-thread panics now reach the test with text and place; picture asserts name their case; cause not found locally (Opus) | agent investigation | rough guess 30 min | 25 min | 14:26–14:51 |
