@@ -674,7 +674,7 @@ mod tests {
     use gremlin_core::profile_xml::parse_element;
     use std::collections::BTreeMap;
 
-    #[path = "../tests/common/mod.rs"]
+    #[path = "../../../tests/common/mod.rs"]
     mod common;
 
     fn action(tag: &str, body: &str) -> Element {
