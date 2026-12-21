@@ -37,7 +37,7 @@ use gremlin_core::pyfloat::python_float;
 use crate::action_editor_host::Handle;
 use crate::action_editors::curve::{Curve, Kind, Knot, P};
 use crate::action_editors::curve_json::{rc_num, rc_point, rc_point_json};
-use crate::action_editors::{Num, SlotError};
+use crate::action_editors::Num;
 use crate::editor_error::EditorError;
 
 use super::fields::set_property;
@@ -145,10 +145,6 @@ impl RustEditorBackend {
     }
 }
 
-fn slot(e: SlotError) -> EditorError {
-    EditorError::from(e)
-}
-
 fn unreadable(what: &str) -> EditorError {
     EditorError::ProfileData(what.into())
 }
@@ -216,11 +212,11 @@ fn read_data_with(action: &Element, mirror: bool) -> Result<(Curve, [f64; 4]), E
     let name = read_string(action, "curve-type")
         .ok_or_else(|| unreadable("Property 'curve-type' can't be read"))?;
     let kind = kind_of_stored(&name).ok_or_else(|| EditorError::NotFound(format!("'{name}'")))?;
-    let mut curve = Curve::new(kind, &coords).map_err(slot)?;
+    let mut curve = Curve::new(kind, &coords)?;
     let symmetric = read_bool_or(action, "symmetric", false)
         .ok_or_else(|| unreadable("Property 'symmetric' can't be read"))?;
     if mirror {
-        curve.set_symmetric(symmetric).map_err(slot)?;
+        curve.set_symmetric(symmetric)?;
     } else {
         curve.set_symmetric_flag(symmetric);
     }
@@ -349,11 +345,7 @@ pub(crate) fn fill(kind: Kind, state: &Value) -> Filled {
             .collect();
         let fits = state.get("fits").and_then(Value::as_bool).unwrap_or(true);
         let mut curve = Curve::from_parts(kind, symmetric, Vec::new(), knots);
-        let error = if fits {
-            curve.fit().err().map(slot)
-        } else {
-            None
-        };
+        let error = if fits { curve.fit().err() } else { None };
         Filled { curve, fits, error }
     } else {
         let points = match list("points") {
@@ -368,7 +360,7 @@ pub(crate) fn fill(kind: Kind, state: &Value) -> Filled {
         };
         let points: Vec<P> = points.iter().filter_map(rc_point).collect();
         let mut curve = Curve::from_parts(kind, symmetric, points, Vec::new());
-        let error = curve.fit().err().map(slot);
+        let error = curve.fit().err();
         Filled {
             curve,
             fits: true,
@@ -518,9 +510,7 @@ impl ResponseCurveCalls {
             let (current, mut deadzone) = read_data(action_of(m, id)?)?;
             if let Some(list) = state.get("deadzone").and_then(Value::as_array) {
                 if list.len() > 4 {
-                    return Err(EditorError::OutOfRange(
-                        "list assignment index out of range".into(),
-                    ));
+                    return Err(EditorError::OutOfRange("index out of range".into()));
                 }
                 for (slot, v) in deadzone.iter_mut().zip(list) {
                     *slot = rc_num(v).v;

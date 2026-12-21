@@ -909,7 +909,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: <InputType.Mouse: 5>",
+"error": "not found: input type Mouse",
 "ret": null,
 "state": {
 "op": "2",
@@ -3980,7 +3980,7 @@ false
 "effects": [
 "log:ERROR:ConditionAction: Multiple InputType types present in a single condition."
 ],
-"error": "GremlinError: 'ConditionAction: Multiple InputType types present in a single condition.'",
+"error": "refused: ConditionAction: Multiple InputType types present in a single condition.",
 "ret": null,
 "state": {
 "op": "2",
@@ -6390,7 +6390,7 @@ false
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "op": "2",
@@ -9478,7 +9478,7 @@ false
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -9491,7 +9491,7 @@ false
 },
 {
 "effects": [],
-"error": "IndexError: list assignment index out of range",
+"error": "out of range: index out of range",
 "ret": null,
 "state": {
 "op": "1",
@@ -9622,7 +9622,7 @@ false
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -9950,7 +9950,7 @@ false
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -10197,7 +10197,7 @@ false
 },
 {
 "effects": [],
-"error": "ValueError: 0 is not a valid ConditionType",
+"error": "bad value: 0 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "1",
@@ -10644,7 +10644,7 @@ false
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"-1 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"-1 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -10683,7 +10683,7 @@ false
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"-1 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"-1 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -10799,7 +10799,7 @@ false
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -11866,7 +11866,7 @@ true
 "effects": [
 "log:ERROR:ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition."
 ],
-"error": "GremlinError: 'ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.'",
+"error": "refused: ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -12092,7 +12092,7 @@ true
 },
 {
 "effects": [],
-"error": "IndexError: list assignment index out of range",
+"error": "out of range: index out of range",
 "ret": null,
 "state": {
 "op": "1",
@@ -13242,7 +13242,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: <InputType.Mouse: 5>",
+"error": "not found: input type Mouse",
 "ret": null,
 "state": {
 "op": "1",
@@ -13303,7 +13303,7 @@ true
 },
 {
 "effects": [],
-"error": "ValueError: 6 is not a valid ConditionType",
+"error": "bad value: 6 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "1",
@@ -15138,7 +15138,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: <InputType.Mouse: 5>",
+"error": "not found: input type Mouse",
 "ret": null,
 "state": {
 "op": "2",
@@ -15477,7 +15477,7 @@ false
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"0 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"0 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -15577,7 +15577,7 @@ false
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: 'x'\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: 'x'\"."
 ],
 "error": null,
 "ret": null,
@@ -15893,7 +15893,7 @@ false
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"10 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"10 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -16021,7 +16021,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: <InputType.Mouse: 5>",
+"error": "not found: input type Mouse",
 "ret": null,
 "state": {
 "op": "2",
@@ -17401,7 +17401,7 @@ false
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"-1 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"-1 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -17474,7 +17474,7 @@ false
 },
 {
 "effects": [],
-"error": "IndexError: list assignment index out of range",
+"error": "out of range: index out of range",
 "ret": null,
 "state": {
 "op": "2",
@@ -17832,7 +17832,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: <InputType.Mouse: 5>",
+"error": "not found: input type Mouse",
 "ret": null,
 "state": {
 "op": "2",
@@ -19106,7 +19106,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: ''\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: ''\"."
 ],
 "error": null,
 "ret": null,
@@ -20209,7 +20209,7 @@ true
 },
 {
 "effects": [],
-"error": "IndexError: list assignment index out of range",
+"error": "out of range: index out of range",
 "ret": null,
 "state": {
 "op": "2",
@@ -20721,7 +20721,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: ''\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: ''\"."
 ],
 "error": null,
 "ret": null,
@@ -22033,7 +22033,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: <InputType.Mouse: 5>",
+"error": "not found: input type Mouse",
 "ret": null,
 "state": {
 "op": "2",
@@ -22075,7 +22075,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"-1 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"-1 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -22940,7 +22940,7 @@ false
 "effects": [
 "log:ERROR:ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition."
 ],
-"error": "GremlinError: 'ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.'",
+"error": "refused: ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.",
 "ret": null,
 "state": {
 "op": "2",
@@ -24544,7 +24544,7 @@ false
 },
 {
 "effects": [],
-"error": "ValueError: 0 is not a valid ConditionType",
+"error": "bad value: 0 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "1",
@@ -25003,7 +25003,7 @@ false
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: ''\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: ''\"."
 ],
 "error": null,
 "ret": null,
@@ -25399,7 +25399,7 @@ false
 "effects": [
 "log:ERROR:ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition."
 ],
-"error": "GremlinError: 'ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.'",
+"error": "refused: ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -26273,7 +26273,7 @@ false
 "edit_noted",
 "log:ERROR:ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition."
 ],
-"error": "GremlinError: 'ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.'",
+"error": "refused: ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -26282,7 +26282,7 @@ false
 "type": "vjoy",
 "canSwitch": false,
 "isValid": true,
-"states": "!GremlinError: 'ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.'",
+"states": "!refused: ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.",
 "comparator": {
 "type": "pressed",
 "is_pressed": true,
@@ -26418,7 +26418,7 @@ false
 "type": "vjoy",
 "canSwitch": false,
 "isValid": true,
-"states": "!GremlinError: 'ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.'",
+"states": "!refused: ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.",
 "comparator": {
 "type": "pressed",
 "is_pressed": true,
@@ -26523,7 +26523,7 @@ false
 "type": "vjoy",
 "canSwitch": false,
 "isValid": true,
-"states": "!GremlinError: 'ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.'",
+"states": "!refused: ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.",
 "comparator": {
 "type": "pressed",
 "is_pressed": true,
@@ -26628,7 +26628,7 @@ false
 "type": "vjoy",
 "canSwitch": false,
 "isValid": true,
-"states": "!GremlinError: 'ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.'",
+"states": "!refused: ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.",
 "comparator": {
 "type": "pressed",
 "is_pressed": true,
@@ -26730,7 +26730,7 @@ false
 "type": "vjoy",
 "canSwitch": false,
 "isValid": true,
-"states": "!GremlinError: 'ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.'",
+"states": "!refused: ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.",
 "comparator": {
 "type": "pressed",
 "is_pressed": true,
@@ -26837,7 +26837,7 @@ false
 "type": "vjoy",
 "canSwitch": false,
 "isValid": true,
-"states": "!GremlinError: 'ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.'",
+"states": "!refused: ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.",
 "comparator": {
 "type": "pressed",
 "is_pressed": true,
@@ -26926,7 +26926,7 @@ false
 "type": "vjoy",
 "canSwitch": false,
 "isValid": true,
-"states": "!GremlinError: 'ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.'",
+"states": "!refused: ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.",
 "comparator": {
 "type": "pressed",
 "is_pressed": true,
@@ -27015,7 +27015,7 @@ false
 "type": "vjoy",
 "canSwitch": false,
 "isValid": true,
-"states": "!GremlinError: 'ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.'",
+"states": "!refused: ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.",
 "comparator": {
 "type": "pressed",
 "is_pressed": true,
@@ -27479,7 +27479,7 @@ true
 "effects": [
 "log:ERROR:ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition."
 ],
-"error": "GremlinError: 'ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.'",
+"error": "refused: ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.",
 "ret": null,
 "state": {
 "op": "2",
@@ -27578,7 +27578,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"0 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"0 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -27628,7 +27628,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: '2.0'\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: '2.0'\"."
 ],
 "error": null,
 "ret": null,
@@ -28026,7 +28026,7 @@ true
 },
 {
 "effects": [],
-"error": "ValueError: 0 is not a valid ConditionType",
+"error": "bad value: 0 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "2",
@@ -28101,7 +28101,7 @@ true
 "effects": [
 "log:ERROR:ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition."
 ],
-"error": "GremlinError: 'ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.'",
+"error": "refused: ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.",
 "ret": null,
 "state": {
 "op": "2",
@@ -28281,7 +28281,7 @@ true
 },
 {
 "effects": [],
-"error": "ValueError: 6 is not a valid ConditionType",
+"error": "bad value: 6 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "2",
@@ -28354,7 +28354,7 @@ true
 },
 {
 "effects": [],
-"error": "ValueError: 6 is not a valid ConditionType",
+"error": "bad value: 6 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "2",
@@ -28500,7 +28500,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"10 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"10 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -29047,7 +29047,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -29112,7 +29112,7 @@ true
 "effects": [
 "log:ERROR:ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition."
 ],
-"error": "GremlinError: 'ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.'",
+"error": "refused: ConditionAction: Invalid InputType InputType.JoystickAxis in KeyboardCondition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -29667,7 +29667,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -29730,7 +29730,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: '2.0'\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: '2.0'\"."
 ],
 "error": null,
 "ret": null,
@@ -30904,7 +30904,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"0 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"0 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -31030,7 +31030,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: <InputType.Mouse: 5>",
+"error": "not found: input type Mouse",
 "ret": null,
 "state": {
 "op": "1",
@@ -31083,7 +31083,7 @@ true
 },
 {
 "effects": [],
-"error": "IndexError: list assignment index out of range",
+"error": "out of range: index out of range",
 "ret": null,
 "state": {
 "op": "1",
@@ -31188,7 +31188,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: '2.0'\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: '2.0'\"."
 ],
 "error": null,
 "ret": null,
@@ -31417,7 +31417,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -31451,7 +31451,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"10 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"10 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -31487,7 +31487,7 @@ true
 },
 {
 "effects": [],
-"error": "ValueError: 6 is not a valid ConditionType",
+"error": "bad value: 6 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "1",
@@ -31521,7 +31521,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: <InputType.Mouse: 5>",
+"error": "not found: input type Mouse",
 "ret": null,
 "state": {
 "op": "1",
@@ -31555,7 +31555,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"3 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"3 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -31875,7 +31875,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"0 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"0 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -33421,7 +33421,7 @@ true
 },
 {
 "effects": [],
-"error": "ValueError: 0 is not a valid ConditionType",
+"error": "bad value: 0 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "1",
@@ -33622,7 +33622,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -33663,7 +33663,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: '2.0'\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: '2.0'\"."
 ],
 "error": null,
 "ret": null,
@@ -34820,7 +34820,7 @@ true
 },
 {
 "effects": [],
-"error": "IndexError: list assignment index out of range",
+"error": "out of range: index out of range",
 "ret": null,
 "state": {
 "op": "1",
@@ -35276,7 +35276,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: ''\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: ''\"."
 ],
 "error": null,
 "ret": null,
@@ -35321,7 +35321,7 @@ true
 },
 {
 "effects": [],
-"error": "ValueError: 6 is not a valid ConditionType",
+"error": "bad value: 6 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "1",
@@ -36169,7 +36169,7 @@ true
 "effects": [
 "log:ERROR:ConditionAction: Multiple InputType types present in a single condition."
 ],
-"error": "GremlinError: 'ConditionAction: Multiple InputType types present in a single condition.'",
+"error": "refused: ConditionAction: Multiple InputType types present in a single condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -36321,7 +36321,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -36351,7 +36351,7 @@ true
 },
 {
 "effects": [],
-"error": "ValueError: 0 is not a valid ConditionType",
+"error": "bad value: 0 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "1",
@@ -36711,7 +36711,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "2",
@@ -36784,7 +36784,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "2",
@@ -36806,7 +36806,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"10 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"10 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -36843,7 +36843,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"3 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"3 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -36858,7 +36858,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "2",
@@ -37249,7 +37249,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: ''\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: ''\"."
 ],
 "error": null,
 "ret": null,
@@ -37556,7 +37556,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"invalid literal for int() with base 10: ''\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"not a whole number: ''\"."
 ],
 "error": null,
 "ret": null,
@@ -38032,7 +38032,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -38823,7 +38823,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"-1 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"-1 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -38869,7 +38869,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -39089,7 +39089,7 @@ true
 },
 {
 "effects": [
-"log:ERROR:Condition: Invalid logical operator value obtained: \"3 is not a valid LogicalOperator\"."
+"log:ERROR:Condition: Invalid logical operator value obtained: \"3 is not a valid logical operator\"."
 ],
 "error": null,
 "ret": null,
@@ -39136,7 +39136,7 @@ true
 "effects": [
 "log:ERROR:Attempting to remove a non-existent condition."
 ],
-"error": "GremlinError: 'Attempting to remove a non-existent condition.'",
+"error": "refused: Attempting to remove a non-existent condition.",
 "ret": null,
 "state": {
 "op": "1",
@@ -39575,7 +39575,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: <InputType.Mouse: 5>",
+"error": "not found: input type Mouse",
 "ret": null,
 "state": {
 "op": "1",
@@ -39670,7 +39670,7 @@ true
 },
 {
 "effects": [],
-"error": "ValueError: 0 is not a valid ConditionType",
+"error": "bad value: 0 is not a valid condition type",
 "ret": null,
 "state": {
 "op": "1",
@@ -39864,7 +39864,7 @@ true
 "effects": [
 "log:ERROR:ConditionAction: Multiple InputType types present in a single condition."
 ],
-"error": "GremlinError: 'ConditionAction: Multiple InputType types present in a single condition.'",
+"error": "refused: ConditionAction: Multiple InputType types present in a single condition.",
 "ret": null,
 "state": {
 "op": "1",

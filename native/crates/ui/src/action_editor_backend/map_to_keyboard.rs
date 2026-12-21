@@ -179,7 +179,7 @@ pub(crate) fn golden(
     let codes = || -> Result<Vec<KeyCode>, EditorError> {
         args.first()
             .and_then(Value::as_array)
-            .ok_or_else(|| EditorError::WrongType("'NoneType' object is not iterable".into()))?
+            .ok_or_else(|| EditorError::WrongType("the recorded codes are missing".into()))?
             .iter()
             .map(code_of)
             .collect()

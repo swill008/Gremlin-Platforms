@@ -98,7 +98,7 @@ pub fn base_line(handle: Handle, name: &'static str, arg: &str) {
         }
         "binding.remove_action" => match arg.parse::<i64>() {
             Ok(index) => be.remove_action(handle, index),
-            Err(_) => Err(EditorError::BadValue("invalid literal for int()".into())),
+            Err(_) => Err(EditorError::BadValue("not a whole number".into())),
         },
         "binding.rootActionChanged" => {
             be.root_action_changed(handle);
@@ -198,7 +198,7 @@ pub fn finish_changed<T>(
 
 /// `<slot> raised: <error>` at ERROR (RUST-H8-SLOT-RAISE).
 pub fn log_raise(slot: &str, e: &SlotError) {
-    log::error!("{slot} raised: {}", EditorError::from(e.clone()));
+    log::error!("{slot} raised: {e}");
 }
 
 /// A `Log` effect at its Python level name on the "system" logger.
@@ -287,7 +287,7 @@ pub fn set_action_label(handle: Handle, value: &str, sink: &mut dyn Sink) {
         typed("actionLabel", |be| be.set_label(handle, value));
         // `self._data == self._binding_model.root_action` raises after the signal.
         if let Some(text) = &extra.root_error {
-            outcome.result = Err(SlotError::new("AttributeError", text.clone()));
+            outcome.result = Err(SlotError::NoSuchPart(text.clone()));
         }
     }
     finish_base(handle, "actionLabel", outcome, &extra, sink);

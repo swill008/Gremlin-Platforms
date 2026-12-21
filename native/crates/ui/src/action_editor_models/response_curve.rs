@@ -5,12 +5,11 @@
 
 // ---- Response Curve ------------------------------------------------------------------------
 
+use super::qobject as shims;
 /// One Response Curve editor's state, shared by its model, `Deadzone` and dot objects (all
 /// on the Qt thread). The rules are borrowed only while a rule runs: never across a Python
 /// call or a signal.
-
 use super::*;
-use super::qobject as shims;
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -298,7 +297,6 @@ pub mod qobject {
         fn set_point(self: Pin<&mut ControlPoint>, handle: u64, id: u64);
 
     }
-
 }
 
 struct RcShared {
@@ -829,7 +827,7 @@ pub fn rc_restore_kept(handle: Handle, kept: Vec<(String, Value)>) -> Result<(),
     };
     let mut curves = Vec::new();
     for (name, v) in kept {
-        let curve = rc_curve_of(&v).ok_or_else(|| SlotError::new("ValueError", "bad curve"))?;
+        let curve = rc_curve_of(&v).ok_or_else(|| SlotError::BadValue("bad curve".into()))?;
         curves.push((name, curve));
     }
     let Ok(mut rules) = shared.rules.try_borrow_mut() else {

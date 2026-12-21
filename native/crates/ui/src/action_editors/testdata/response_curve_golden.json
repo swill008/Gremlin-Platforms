@@ -687,7 +687,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.3",
 "linePoints": "7ca12eab2f64489735f29ebb33494806846c676efff331a425086ffe3820b697"
 }
@@ -722,7 +722,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.212",
 "linePoints": "d50bdffba1861231c06f4078eadf17ab6806c1eba0a215947e72391f09d10d53"
 }
@@ -751,7 +751,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.212",
 "linePoints": "d50bdffba1861231c06f4078eadf17ab6806c1eba0a215947e72391f09d10d53"
 }
@@ -786,7 +786,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.212",
 "linePoints": "d50bdffba1861231c06f4078eadf17ab6806c1eba0a215947e72391f09d10d53"
 }
@@ -820,7 +820,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.2119999999999996",
 "linePoints": "8b522c0a87f835af97304b0352f24f4b87e28ac1209fafb5ea2355ac443de85c"
 }
@@ -1164,7 +1164,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -1191,7 +1191,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -1222,7 +1222,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.007839250954",
 "linePoints": "61f8c4a6fd7b53d67e08e99a8ebc691b32ea5488fd2a84466bf55cdff3e844f2"
 }
@@ -1247,7 +1247,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.007839250954",
 "linePoints": "61f8c4a6fd7b53d67e08e99a8ebc691b32ea5488fd2a84466bf55cdff3e844f2"
 }
@@ -1272,7 +1272,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.007839250954",
 "linePoints": "61f8c4a6fd7b53d67e08e99a8ebc691b32ea5488fd2a84466bf55cdff3e844f2"
 }
@@ -1297,7 +1297,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.007839250954",
 "linePoints": "61f8c4a6fd7b53d67e08e99a8ebc691b32ea5488fd2a84466bf55cdff3e844f2"
 }
@@ -2811,7 +2811,7 @@ true
 "curveColor": "red",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5858724287891666",
 "linePoints": "9ae360c1c84b38d20436d6f20bba1376213d1f89cb5a8a387a91e61eca161a04"
 }
@@ -2843,7 +2843,7 @@ true
 "curveColor": "red",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5858724287891666",
 "linePoints": "9ae360c1c84b38d20436d6f20bba1376213d1f89cb5a8a387a91e61eca161a04"
 }
@@ -2874,7 +2874,7 @@ true
 "curveColor": "red",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5858724287891666",
 "linePoints": "9ae360c1c84b38d20436d6f20bba1376213d1f89cb5a8a387a91e61eca161a04"
 }
@@ -3560,7 +3560,7 @@ true
 },
 {
 "effects": [],
-"error": "AttributeError: 'Point2D' object has no attribute 'handle_right'",
+"error": "no such part: a point has no handle_right",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -3995,7 +3995,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -4654,7 +4654,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -4679,7 +4679,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -4704,7 +4704,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -4729,7 +4729,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -4756,7 +4756,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -4787,7 +4787,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "f30359f4a589fc0d9bf22dde2727d59a6a8a5499128da9197c79627fb4e97e41"
 }
@@ -4812,7 +4812,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "f30359f4a589fc0d9bf22dde2727d59a6a8a5499128da9197c79627fb4e97e41"
 }
@@ -4839,7 +4839,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "f30359f4a589fc0d9bf22dde2727d59a6a8a5499128da9197c79627fb4e97e41"
 }
@@ -5393,7 +5393,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "083419459239ad06864691719c000c6b793d98ae5f1b6fc8e286d8c1d8670896"
 }
@@ -5418,7 +5418,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "083419459239ad06864691719c000c6b793d98ae5f1b6fc8e286d8c1d8670896"
 }
@@ -5445,7 +5445,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "083419459239ad06864691719c000c6b793d98ae5f1b6fc8e286d8c1d8670896"
 }
@@ -5583,7 +5583,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -5745,7 +5745,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "9ae360c1c84b38d20436d6f20bba1376213d1f89cb5a8a387a91e61eca161a04"
 }
@@ -7057,7 +7057,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.24079876470588232",
 "linePoints": "5b838747e9473ae59ecf41ebc9f060bf9580d623bad059ab62b113c68821ec67"
 }
@@ -8546,7 +8546,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -9036,7 +9036,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -9173,7 +9173,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "16ef2c99c2cfaf493aee7a0f7e31009d82e532ffc7a350f8bf89fbf6562e4a7e"
 }
@@ -9200,7 +9200,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "16ef2c99c2cfaf493aee7a0f7e31009d82e532ffc7a350f8bf89fbf6562e4a7e"
 }
@@ -9233,7 +9233,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "72d39ad56771244af35c169debac92459d246af90257948f298d0b14d799a814"
 }
@@ -10540,7 +10540,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -10565,7 +10565,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -10633,7 +10633,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -10954,7 +10954,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "13aa67f37691bd8b6bf581a063c50bf28ad28f1b6bea45a4d22334852d7677e5"
 }
@@ -10979,7 +10979,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "13aa67f37691bd8b6bf581a063c50bf28ad28f1b6bea45a4d22334852d7677e5"
 }
@@ -11004,7 +11004,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "13aa67f37691bd8b6bf581a063c50bf28ad28f1b6bea45a4d22334852d7677e5"
 }
@@ -11039,7 +11039,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "50621d944a31caf03eef1323837932daf36e040602ff8dc448a1ec65e21252ce"
 }
@@ -11064,7 +11064,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "50621d944a31caf03eef1323837932daf36e040602ff8dc448a1ec65e21252ce"
 }
@@ -11089,7 +11089,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "50621d944a31caf03eef1323837932daf36e040602ff8dc448a1ec65e21252ce"
 }
@@ -11120,7 +11120,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "7b55fef522e3cf637f4abc0e3030cc51bc60b1ee0411fe6a400488a1b61cfcbb"
 }
@@ -11156,7 +11156,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "7b55fef522e3cf637f4abc0e3030cc51bc60b1ee0411fe6a400488a1b61cfcbb"
 }
@@ -11183,7 +11183,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "7b55fef522e3cf637f4abc0e3030cc51bc60b1ee0411fe6a400488a1b61cfcbb"
 }
@@ -11208,7 +11208,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "7b55fef522e3cf637f4abc0e3030cc51bc60b1ee0411fe6a400488a1b61cfcbb"
 }
@@ -11244,7 +11244,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "7b55fef522e3cf637f4abc0e3030cc51bc60b1ee0411fe6a400488a1b61cfcbb"
 }
@@ -11271,7 +11271,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "7b55fef522e3cf637f4abc0e3030cc51bc60b1ee0411fe6a400488a1b61cfcbb"
 }
@@ -11296,7 +11296,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "7b55fef522e3cf637f4abc0e3030cc51bc60b1ee0411fe6a400488a1b61cfcbb"
 }
@@ -11332,7 +11332,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "9dd8d732281bca27cf875f89aedbbd75bd0953d1c899de1063485297fb02c637"
 }
@@ -11359,7 +11359,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -11391,7 +11391,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -11418,7 +11418,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -11451,7 +11451,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "ad48ab15341324aa4f10636b97b9cc9623113fae2a93e98ad42bd4753fb458ca"
 }
@@ -11460,7 +11460,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -11478,14 +11478,14 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "ad48ab15341324aa4f10636b97b9cc9623113fae2a93e98ad42bd4753fb458ca"
 }
 },
 {
 "effects": [],
-"error": "AttributeError: 'NoneType' object has no attribute 'x'",
+"error": "no such part: this end point has no handle",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -11503,9 +11503,9 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
-"linePoints": "!IndexError: list index out of range"
+"linePoints": "!out of range: index out of range"
 }
 },
 {
@@ -11528,9 +11528,9 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
-"linePoints": "!IndexError: list index out of range"
+"linePoints": "!out of range: index out of range"
 }
 },
 {
@@ -11935,7 +11935,7 @@ false
 },
 {
 "effects": [],
-"error": "AttributeError: 'Point2D' object has no attribute 'handle_left'",
+"error": "no such part: a point has no handle_left",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -12196,7 +12196,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -12223,7 +12223,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -12248,7 +12248,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -12280,7 +12280,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -12312,7 +12312,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -12344,7 +12344,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "c4c03b0be005d6597560f5496318e7646d9398ef98549bc1bc9cd79224faf103"
 }
@@ -12378,7 +12378,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "fd1174f37869038db3e4e983a57e9c9f795d2b3178a448ddbc7947c1871c2b07"
 }
@@ -13610,7 +13610,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -13827,7 +13827,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -15793,7 +15793,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -15820,7 +15820,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -15851,7 +15851,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "9fa4f20514a13fcba3c51646c74fe90d1761113b248465b0f5a07e6ec90966a1"
 }
@@ -15881,7 +15881,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "9fa4f20514a13fcba3c51646c74fe90d1761113b248465b0f5a07e6ec90966a1"
 }
@@ -16749,7 +16749,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -16830,7 +16830,7 @@ true
 },
 {
 "effects": [],
-"error": "AttributeError: 'Point2D' object has no attribute 'handle_right'",
+"error": "no such part: a point has no handle_right",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -16900,7 +16900,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -16925,7 +16925,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -17116,7 +17116,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -17217,7 +17217,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -18398,7 +18398,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -18454,7 +18454,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -19558,7 +19558,7 @@ false
 },
 {
 "effects": [],
-"error": "AttributeError: 'Point2D' object has no attribute 'handle_right'",
+"error": "no such part: a point has no handle_right",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -20295,7 +20295,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -20856,7 +20856,7 @@ true
 },
 {
 "effects": [],
-"error": "AttributeError: 'Point2D' object has no attribute 'handle_right'",
+"error": "no such part: a point has no handle_right",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -20915,7 +20915,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -20961,7 +20961,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.2109083619296731",
 "linePoints": "f755111451b51353d542d522331221159166638081633b350ebff8a049c22535"
 }
@@ -21734,7 +21734,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -22990,7 +22990,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.0",
 "linePoints": "9ae360c1c84b38d20436d6f20bba1376213d1f89cb5a8a387a91e61eca161a04"
 }
@@ -23017,7 +23017,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.0",
 "linePoints": "9ae360c1c84b38d20436d6f20bba1376213d1f89cb5a8a387a91e61eca161a04"
 }
@@ -23049,7 +23049,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.0",
 "linePoints": "9ae360c1c84b38d20436d6f20bba1376213d1f89cb5a8a387a91e61eca161a04"
 }
@@ -23672,7 +23672,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -25187,7 +25187,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "93171103634b26833118aa25faeb299574fc48b1e06560e00593308d1a4ab919"
 }
@@ -25212,7 +25212,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "93171103634b26833118aa25faeb299574fc48b1e06560e00593308d1a4ab919"
 }
@@ -25249,7 +25249,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "93171103634b26833118aa25faeb299574fc48b1e06560e00593308d1a4ab919"
 }
@@ -25284,7 +25284,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "52a8fe1e61ad3780d883c7e968b9cca548d548c4dc8c66683988eb5ce0d92af8"
 }
@@ -25311,7 +25311,7 @@ true
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "52a8fe1e61ad3780d883c7e968b9cca548d548c4dc8c66683988eb5ce0d92af8"
 }
@@ -25338,7 +25338,7 @@ true
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "52a8fe1e61ad3780d883c7e968b9cca548d548c4dc8c66683988eb5ce0d92af8"
 }
@@ -25363,7 +25363,7 @@ true
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "52a8fe1e61ad3780d883c7e968b9cca548d548c4dc8c66683988eb5ce0d92af8"
 }
@@ -25392,7 +25392,7 @@ true
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "52a8fe1e61ad3780d883c7e968b9cca548d548c4dc8c66683988eb5ce0d92af8"
 }
@@ -25419,7 +25419,7 @@ true
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.6480274832425",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -25446,7 +25446,7 @@ true
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.6480274832425",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -25481,7 +25481,7 @@ true
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.6480274832425",
 "linePoints": "4344ac0fb037746d8f8939da7fe49cfcada8cf06fe955c20d0f9f22b2ef61eab"
 }
@@ -25549,7 +25549,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -27132,7 +27132,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.003125",
 "linePoints": "15ce887c14f5a57a8014bacfb5a99c81d8dab869817d2deeb1923528ef73483b"
 }
@@ -27168,7 +27168,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.003125",
 "linePoints": "15ce887c14f5a57a8014bacfb5a99c81d8dab869817d2deeb1923528ef73483b"
 }
@@ -27195,7 +27195,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -27222,7 +27222,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -27254,7 +27254,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5",
 "linePoints": "c4c03b0be005d6597560f5496318e7646d9398ef98549bc1bc9cd79224faf103"
 }
@@ -27286,7 +27286,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5",
 "linePoints": "c4c03b0be005d6597560f5496318e7646d9398ef98549bc1bc9cd79224faf103"
 }
@@ -27320,7 +27320,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.5",
 "linePoints": "e28e873a3e607b880d8f50ab3628f43844c7831178f54885818ed952c530cad0"
 }
@@ -27345,7 +27345,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.5",
 "linePoints": "e28e873a3e607b880d8f50ab3628f43844c7831178f54885818ed952c530cad0"
 }
@@ -27370,7 +27370,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.5",
 "linePoints": "e28e873a3e607b880d8f50ab3628f43844c7831178f54885818ed952c530cad0"
 }
@@ -27395,7 +27395,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.5",
 "linePoints": "e28e873a3e607b880d8f50ab3628f43844c7831178f54885818ed952c530cad0"
 }
@@ -27420,7 +27420,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.5",
 "linePoints": "e28e873a3e607b880d8f50ab3628f43844c7831178f54885818ed952c530cad0"
 }
@@ -27453,7 +27453,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.5",
 "linePoints": "e28e873a3e607b880d8f50ab3628f43844c7831178f54885818ed952c530cad0"
 }
@@ -27480,14 +27480,14 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5",
 "linePoints": "c4c03b0be005d6597560f5496318e7646d9398ef98549bc1bc9cd79224faf103"
 }
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -27505,7 +27505,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5",
 "linePoints": "c4c03b0be005d6597560f5496318e7646d9398ef98549bc1bc9cd79224faf103"
 }
@@ -27968,14 +27968,14 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "93171103634b26833118aa25faeb299574fc48b1e06560e00593308d1a4ab919"
 }
 },
 {
 "effects": [],
-"error": "AttributeError: 'Point2D' object has no attribute 'center'",
+"error": "no such part: a point has no center",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -27993,7 +27993,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "93171103634b26833118aa25faeb299574fc48b1e06560e00593308d1a4ab919"
 }
@@ -29627,7 +29627,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -29884,7 +29884,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -29918,7 +29918,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "ba8b77fde277f5c8e8c7562446bac94317b54b087f9137faebcdf0d247959bf6"
 }
@@ -29945,7 +29945,7 @@ false
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "ba8b77fde277f5c8e8c7562446bac94317b54b087f9137faebcdf0d247959bf6"
 }
@@ -29970,7 +29970,7 @@ false
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "ba8b77fde277f5c8e8c7562446bac94317b54b087f9137faebcdf0d247959bf6"
 }
@@ -30037,7 +30037,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -30303,7 +30303,7 @@ false
 "curveColor": "#ff0000",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "b47c5c859b97e13ed1b8b0b46edaaf880f0520d5b3a50a17671d49a489fd57a4"
 }
@@ -30455,7 +30455,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -31026,7 +31026,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31053,7 +31053,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31081,7 +31081,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31113,7 +31113,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31138,7 +31138,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31173,7 +31173,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "16ef2c99c2cfaf493aee7a0f7e31009d82e532ffc7a350f8bf89fbf6562e4a7e"
 }
@@ -31208,7 +31208,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31233,7 +31233,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31258,7 +31258,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31283,7 +31283,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31292,7 +31292,7 @@ false
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -31310,7 +31310,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31335,7 +31335,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31362,7 +31362,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31390,7 +31390,7 @@ false
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31399,7 +31399,7 @@ false
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -31426,7 +31426,7 @@ false
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -31507,7 +31507,7 @@ false
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -31561,7 +31561,7 @@ false
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -31669,7 +31669,7 @@ false
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -31687,7 +31687,7 @@ false
 "curveColor": "#ff0000",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31712,7 +31712,7 @@ false
 "curveColor": "#ff0000",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31737,7 +31737,7 @@ false
 "curveColor": "#ff0000",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -31830,7 +31830,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -32391,7 +32391,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -33299,7 +33299,7 @@ true
 },
 {
 "effects": [],
-"error": "AttributeError: 'Point2D' object has no attribute 'handle_right'",
+"error": "no such part: a point has no handle_right",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -34153,7 +34153,7 @@ true
 "curveColor": "red",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -34180,7 +34180,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -34205,7 +34205,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -34239,7 +34239,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -34266,7 +34266,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -34300,7 +34300,7 @@ true
 "curveColor": "#ff0000",
 "extraCurves": "[{\"points\":[[0,0],[1,1]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -35123,7 +35123,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -35221,7 +35221,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.9",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -35253,14 +35253,14 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.9",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -35278,7 +35278,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.9",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -35312,7 +35312,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.9",
 "linePoints": "16ef2c99c2cfaf493aee7a0f7e31009d82e532ffc7a350f8bf89fbf6562e4a7e"
 }
@@ -35337,7 +35337,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.9",
 "linePoints": "16ef2c99c2cfaf493aee7a0f7e31009d82e532ffc7a350f8bf89fbf6562e4a7e"
 }
@@ -35364,7 +35364,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.9",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -35655,7 +35655,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -35826,7 +35826,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -36043,7 +36043,7 @@ true
 },
 {
 "effects": [],
-"error": "AttributeError: 'Point2D' object has no attribute 'handle_left'",
+"error": "no such part: a point has no handle_left",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -36982,7 +36982,7 @@ true
 },
 {
 "effects": [],
-"error": "AttributeError: 'Point2D' object has no attribute 'handle_right'",
+"error": "no such part: a point has no handle_right",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -37334,7 +37334,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Spline",
@@ -38158,7 +38158,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -38185,7 +38185,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -38503,7 +38503,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -38535,7 +38535,7 @@ true
 "sig:controlPointChanged",
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -38714,7 +38714,7 @@ true
 "sig:selectedPointChanged",
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -38746,7 +38746,7 @@ true
 "sig:controlPointChanged",
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -38973,7 +38973,7 @@ true
 "sig:controlPointChanged",
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -39461,7 +39461,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Piecewise Linear",
@@ -39854,7 +39854,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "9d6efe07d1ea6f3791c1603b4ec4d117859f5cf83be80b84405cdad4c5910dc2"
 }
@@ -39879,7 +39879,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "9d6efe07d1ea6f3791c1603b4ec4d117859f5cf83be80b84405cdad4c5910dc2"
 }
@@ -39904,7 +39904,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "9d6efe07d1ea6f3791c1603b4ec4d117859f5cf83be80b84405cdad4c5910dc2"
 }
@@ -41589,7 +41589,7 @@ false
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -41620,7 +41620,7 @@ false
 "curveColor": "red",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-0.274",
 "linePoints": "398172bc9fdf2ed608f883093485bd498920d1cd40da869e7c8ef7d61a20a520"
 }
@@ -42400,7 +42400,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -42732,7 +42732,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "3fa1a629ea91a58ffd7542d8dc4be684d20f1a28d40043172fc022e75a5d92cf"
 }
@@ -42759,7 +42759,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "3fa1a629ea91a58ffd7542d8dc4be684d20f1a28d40043172fc022e75a5d92cf"
 }
@@ -42786,7 +42786,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "3fa1a629ea91a58ffd7542d8dc4be684d20f1a28d40043172fc022e75a5d92cf"
 }
@@ -42811,7 +42811,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "3fa1a629ea91a58ffd7542d8dc4be684d20f1a28d40043172fc022e75a5d92cf"
 }
@@ -42838,7 +42838,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "3fa1a629ea91a58ffd7542d8dc4be684d20f1a28d40043172fc022e75a5d92cf"
 }
@@ -42869,7 +42869,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "3fa1a629ea91a58ffd7542d8dc4be684d20f1a28d40043172fc022e75a5d92cf"
 }
@@ -42896,7 +42896,7 @@ true
 "curveColor": "",
 "extraCurves": "[{\"points\":[[0.0,0.0],[1.0,1.0]],\"color\":\"#fff\"}]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "nan",
 "linePoints": "3fa1a629ea91a58ffd7542d8dc4be684d20f1a28d40043172fc022e75a5d92cf"
 }
@@ -43857,7 +43857,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -43943,7 +43943,7 @@ true
 "sig:controlPointChanged",
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -43970,7 +43970,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -44131,7 +44131,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -44163,7 +44163,7 @@ true
 "sig:controlPointChanged",
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -44217,7 +44217,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -44328,7 +44328,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -44355,7 +44355,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -44505,7 +44505,7 @@ true
 "showUnchanged": false,
 "selectedPointCoord": "(nan,1.0)",
 "liveOutput": "-0.005",
-"linePoints": "!IndexError: list index out of range"
+"linePoints": "!out of range: index out of range"
 }
 },
 {
@@ -44539,7 +44539,7 @@ true
 "showUnchanged": false,
 "selectedPointCoord": "(nan,0.19999999999999996)",
 "liveOutput": "-0.005",
-"linePoints": "!IndexError: list index out of range"
+"linePoints": "!out of range: index out of range"
 }
 },
 {
@@ -45311,7 +45311,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -46107,7 +46107,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -46171,7 +46171,7 @@ true
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -46251,7 +46251,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5848111000943809",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -46285,7 +46285,7 @@ true
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": true,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.5848111000943809",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -48860,7 +48860,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.955",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -48885,7 +48885,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.955",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -48917,14 +48917,14 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.955",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -48942,32 +48942,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
-"liveOutput": "0.955",
-"linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"curveType": "Cubic Bezier Spline",
-"isSymmetric": false,
-"selectedPoint": 2,
-"curve": "[(-1.0,-1.0) LNone R(-0.9,-0.9)] [(1.0,1.0) L(0.9,0.9) RNone]",
-"deadzone": [
-"-0.9",
-"-0.1",
-"0.2",
-"-0.6"
-],
-"liveValue": "0.964",
-"liveInUse": true,
-"curveColor": "",
-"extraCurves": "[]",
-"showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.955",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -48992,7 +48967,32 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
+"liveOutput": "0.955",
+"linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"curveType": "Cubic Bezier Spline",
+"isSymmetric": false,
+"selectedPoint": 2,
+"curve": "[(-1.0,-1.0) LNone R(-0.9,-0.9)] [(1.0,1.0) L(0.9,0.9) RNone]",
+"deadzone": [
+"-0.9",
+"-0.1",
+"0.2",
+"-0.6"
+],
+"liveValue": "0.964",
+"liveInUse": true,
+"curveColor": "",
+"extraCurves": "[]",
+"showUnchanged": false,
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.955",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -49021,7 +49021,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "0.955",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -49048,7 +49048,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "e96e0f37af674eb8d5f2f849dcf3b907b2eabf79fc4814c5a44ce6b573cf76b1"
 }
@@ -49083,7 +49083,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "-1.0",
 "linePoints": "16ef2c99c2cfaf493aee7a0f7e31009d82e532ffc7a350f8bf89fbf6562e4a7e"
 }
@@ -49118,7 +49118,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "ded89b39fa6140971a315f3bbf6cca1afae4e40fd783e9db482741a71109c211"
 }
@@ -49143,7 +49143,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "ded89b39fa6140971a315f3bbf6cca1afae4e40fd783e9db482741a71109c211"
 }
@@ -49173,7 +49173,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "ded89b39fa6140971a315f3bbf6cca1afae4e40fd783e9db482741a71109c211"
 }
@@ -49205,7 +49205,7 @@ false
 "curveColor": "",
 "extraCurves": "[]",
 "showUnchanged": false,
-"selectedPointCoord": "!IndexError: list index out of range",
+"selectedPointCoord": "!out of range: index out of range",
 "liveOutput": "1.0",
 "linePoints": "f845f48d904b831a2e25341e102a6267d1d51ca0bbd8198dafae53e1f7cd3290"
 }
@@ -50379,7 +50379,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -51290,7 +51290,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'Bogus'",
+"error": "not found: 'Bogus'",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -52262,7 +52262,7 @@ false
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -52322,7 +52322,7 @@ false
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -52354,7 +52354,7 @@ false
 "sig:controlPointChanged",
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -52374,14 +52374,14 @@ false
 "showUnchanged": false,
 "selectedPointCoord": "(-1.0,-1.0)",
 "liveOutput": "nan",
-"linePoints": "!IndexError: list index out of range"
+"linePoints": "!out of range: index out of range"
 }
 },
 {
 "effects": [
 "log:ERROR:Cubic Bezier Spline: an end point is inside the curve"
 ],
-"error": "GremlinError: 'Cubic Bezier Spline: an end point is inside the curve'",
+"error": "refused: Cubic Bezier Spline: an end point is inside the curve",
 "ret": null,
 "state": {
 "curveType": "Cubic Bezier Spline",
@@ -52401,7 +52401,7 @@ false
 "showUnchanged": false,
 "selectedPointCoord": "(-1.0,1.0)",
 "liveOutput": "nan",
-"linePoints": "!IndexError: list index out of range"
+"linePoints": "!out of range: index out of range"
 }
 },
 {
@@ -52473,7 +52473,7 @@ false
 "showUnchanged": false,
 "selectedPointCoord": "(0.19999999999999996,-0.09999999999999998)",
 "liveOutput": "nan",
-"linePoints": "!IndexError: list index out of range"
+"linePoints": "!out of range: index out of range"
 }
 },
 {

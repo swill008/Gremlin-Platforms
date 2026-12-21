@@ -243,7 +243,7 @@ pub(super) fn py_value(
             .map(gremlin_core::pytext::lower)
             .ok_or_else(|| {
                 EditorError::NoSuchPart(format!(
-                    "'{}' object has no attribute '{what}'",
+                    "{what} can't be used on a value of kind {}",
                     type_name(value)
                 ))
             })
@@ -252,13 +252,12 @@ pub(super) fn py_value(
         "device_guid" => {
             let text = value.as_str().ok_or_else(|| {
                 EditorError::NoSuchPart(format!(
-                    "'{}' object has no attribute 'replace'",
+                    "a device id can't be made from a value of kind {}",
                     type_name(value)
                 ))
             })?;
-            json!(py_uuid(text).ok_or_else(|| EditorError::BadValue(
-                "badly formed hexadecimal UUID string".into()
-            ))?)
+            json!(py_uuid(text)
+                .ok_or_else(|| EditorError::BadValue("not a valid device id".into()))?)
         }
         "input_type" | "_input_type" => {
             let text = lower("lower")?;
@@ -295,7 +294,7 @@ pub(super) fn py_value(
             let scan = a
                 .and_then(|a| a.get(1))
                 .and_then(Value::as_i64)
-                .ok_or_else(|| EditorError::WrongType("int() argument must be a number".into()))?;
+                .ok_or_else(|| EditorError::WrongType("the scan code must be a number".into()))?;
             let ext = a.and_then(|a| a.get(2)).is_some_and(truthy);
             let scan = u32::try_from(scan)
                 .map_err(|_| EditorError::Keyboard("Invalid scan code".into()))?;
