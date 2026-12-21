@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The real [`KeyLayout`]: the layout-dependent keyboard calls on this PC's current keyboard
-//! layout (Python `gremlin/keyboard.py`: `_get_keyboard_layout(0)`, `_map_virtual_key_ex`,
+//! layout (`GetKeyboardLayout(0)`, `MapVirtualKeyExW`,
 //! `_to_unicode_ex`, `_vk_key_scan_ex`). Core owns the key tables and the lookups; this is
 //! only the Windows side.
 
@@ -30,7 +30,7 @@ const MAPVK_VSC_TO_VK_EX: u32 = 3;
 /// `MAPVK_VK_TO_VSC_EX`.
 const MAPVK_VK_TO_VSC_EX: u32 = 4;
 
-/// The keyboard layout of the calling thread, read on every call as Python does (the user
+/// The keyboard layout of the calling thread, read on every call (the user
 /// may switch layouts while the program runs).
 #[derive(Debug, Default, Clone, Copy)]
 pub struct WinKeyLayout;
@@ -67,7 +67,7 @@ impl KeyLayout for WinKeyLayout {
         let state = [0u8; 256];
         let mut buffer = [0u16; 8];
         let mut result = 0;
-        // Three times, to get past dead keys (Python `_virtual_input_to_unicode`).
+        // Three times, to get past dead keys.
         for _ in 0..3 {
             // SAFETY: `state` is a live 256-byte key state (the size ToUnicodeEx reads);
             // `buffer` is a live writable array of the 8 UTF-16 units passed as its length.
@@ -97,7 +97,7 @@ mod tests {
 
     // These only read the keyboard layout; no input is sent. The expected values hold on
     // any layout that has the letter A where the scan code set 1 puts it (0x1E), and were
-    // compared with `keyboard.key_from_code` run through Python on this PC.
+    // compared with `keyboard.key_from_code` run on this PC.
 
     #[test]
     fn scan_code_1e_is_the_a_key() {

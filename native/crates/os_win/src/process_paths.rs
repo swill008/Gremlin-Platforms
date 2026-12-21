@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Running process paths, and the checks that compare them with HidHide's program list
-//! (wrong copy of a game running, old Input Tester entry): Python `gremlin/process_paths.py`.
+//! (wrong copy of a game running, old Input Tester entry).
 //!
 //! Read only: processes are opened with query rights and nothing else.
 //!
@@ -11,7 +11,7 @@
 //!   [`WinProcesses`] is the real one (ToolHelp snapshot, then `OpenProcess` with
 //!   `PROCESS_QUERY_LIMITED_INFORMATION`).
 //! * The path keys are `ntpath.normcase(ntpath.normpath(path.strip()))` ([`key`]) and
-//!   `ntpath.basename(path.strip()).casefold()` ([`name`]), checked against Python over a
+//!   `ntpath.basename(path.strip()).casefold()` ([`name`]), checked against saved answers over a
 //!   fixed set of paths (saved answers, kept by hand).
 //!
 //! A start time the local clock can't show (before 1970 or after the year 3000) is unknown
@@ -31,7 +31,7 @@ use windows::Win32::System::Threading::{
 
 pub const TESTER_EXE: &str = "Gremlin Input Tester.exe";
 
-/// A local date and time without a zone (Python's naive `datetime`); the field order makes the
+/// A local date and time without a zone (a naive date and time); the field order makes the
 /// derived order the time order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LocalTime {
@@ -45,7 +45,7 @@ pub struct LocalTime {
 }
 
 impl LocalTime {
-    /// "HH:MM" (Python `strftime("%H:%M")`).
+    /// "HH:MM".
     pub fn hhmm(&self) -> String {
         format!("{:02}:{:02}", self.hour, self.minute)
     }
@@ -60,7 +60,7 @@ fn is_sep(c: char) -> bool {
     c == '\\' || c == '/'
 }
 
-/// `ntpath.splitroot`: (drive, root, rest) of `path` (Python 3.13).
+/// `ntpath.splitroot`: (drive, root, rest) of `path`.
 fn splitroot(path: &str) -> (String, String, String) {
     let chars: Vec<char> = path.chars().collect();
     let text = |from: usize, to: usize| -> String {
@@ -98,7 +98,7 @@ fn splitroot(path: &str) -> (String, String, String) {
     (String::new(), String::new(), path.to_owned())
 }
 
-/// `ntpath.splitdrive` (Python 3.13): the drive (or UNC share) and the rest, root included.
+/// `ntpath.splitdrive` : the drive (or UNC share) and the rest, root included.
 pub fn nt_splitdrive(path: &str) -> (String, String) {
     let (drive, root, rest) = splitroot(path);
     (drive, format!("{root}{rest}"))
@@ -113,7 +113,7 @@ pub fn nt_basename(path: &str) -> String {
     }
 }
 
-/// `ntpath.normpath` (Python 3.13).
+/// `ntpath.normpath`.
 pub fn nt_normpath(path: &str) -> String {
     let path = path.replace('/', "\\");
     let (drive, root, rest) = splitroot(&path);
@@ -162,7 +162,7 @@ pub trait ProcessSource {
 }
 
 /// The names a call asks for: `None` is everything; `Some(empty)` is nothing
-/// (Python returns `[]` before touching Windows).
+/// (an empty answer comes before touching Windows).
 fn wanted_names(names: Option<&[&str]>) -> Option<std::collections::HashSet<String>> {
     names.map(|list| {
         list.iter()
@@ -172,7 +172,7 @@ fn wanted_names(names: Option<&[&str]>) -> Option<std::collections::HashSet<Stri
     })
 }
 
-/// Python `running_programs(names)`: (full image path, local start time) of the running
+/// (full image path, local start time) of the running
 /// processes; ones that can't be opened are skipped, a start time that can't be read is
 /// `None`. `names` (exe file names): only processes with one of these names are opened.
 pub fn running_programs(source: &dyn ProcessSource, names: Option<&[&str]>) -> Vec<Program> {
@@ -186,7 +186,7 @@ pub fn running_programs(source: &dyn ProcessSource, names: Option<&[&str]>) -> V
     source.processes(wanted.as_ref())
 }
 
-/// Python `running_images()`: the full image paths only.
+/// The full image paths only.
 pub fn running_images(source: &dyn ProcessSource) -> Vec<String> {
     running_programs(source, None)
         .into_iter()
@@ -294,11 +294,11 @@ pub fn local_offset(unix_secs: i64) -> Option<i32> {
 }
 
 /// The newest Unix time Windows' `localtime` takes (3000-12-31 23:59:59 UTC), which is as
-/// far as Python's `astimezone` goes.
+/// far as `astimezone` goes.
 const MAX_LOCALTIME: i64 = 32_535_215_999;
 const EPOCH_FILETIME_SECS: i64 = 11_644_473_600;
 
-/// Python `_filetime(ticks)`: a FILETIME (100 ns since 1601, UTC) as a local time without
+/// A FILETIME (100 ns since 1601, UTC) as a local time without
 /// zone; `None` for a value of 0 or less (and for one `astimezone` cannot take).
 /// `offset(unix_secs)` is the zone's offset in seconds at that time.
 pub fn filetime_to_local(ticks: i64, offset: &dyn Fn(i64) -> Option<i32>) -> Option<LocalTime> {
@@ -311,7 +311,7 @@ pub fn filetime_to_local(ticks: i64, offset: &dyn Fn(i64) -> Option<i32>) -> Opt
     unix_to_local(unix, micro, offset)
 }
 
-/// Python `datetime.fromtimestamp(unix_secs + micro / 1e6)` for a whole-second Unix time and
+/// `datetime.fromtimestamp(unix_secs + micro / 1e6)` for a whole-second Unix time and
 /// its microseconds: the local time without zone; `None` outside what `localtime` takes
 /// (before 1970, after the year 3000).
 pub fn unix_to_local(
@@ -427,7 +427,7 @@ pub fn started_before(
     if keys.is_empty() {
         return Vec::new();
     }
-    // Insertion order of the first path seen per key, like a Python dict.
+    // Insertion order of the first path seen per key, like a map in order.
     let mut order: Vec<String> = Vec::new();
     let mut found: std::collections::HashMap<String, (String, LocalTime)> =
         std::collections::HashMap::new();

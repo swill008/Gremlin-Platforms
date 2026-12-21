@@ -113,7 +113,7 @@ impl JoystickSource for DillSource {
         events::install(queue);
         let functions = self.dill.functions();
         if !self.initialised.swap(true, Ordering::SeqCst) {
-            // SAFETY: dill's `init` takes nothing; called once per loaded DLL (Python DILL.init).
+            // SAFETY: dill's `init` takes nothing; called once per loaded DLL.
             unsafe { (functions.init)() };
         }
         // SAFETY: the callbacks are `extern "C"` functions with dill's declared signatures
@@ -130,7 +130,7 @@ impl JoystickSource for DillSource {
             return None;
         }
         // SAFETY: the function belongs to the loaded `self.dill`, takes a GUID by value and
-        // an index, and returns a plain value (Python `DILL.get_axis`).
+        // an index, and returns a plain value.
         Some(unsafe { (self.dill.functions().get_axis)(*guid, index) })
     }
 
@@ -140,13 +140,13 @@ impl JoystickSource for DillSource {
         };
         let functions = self.dill.functions();
         // SAFETY: the function belongs to the loaded `self.dill`, takes a GUID by value and
-        // returns a plain summary (Python `DILL.get_device_name`).
+        // returns a plain summary.
         let summary = unsafe { (functions.get_device_information_by_guid)(guid) };
         name_of(&summary)
     }
 
     fn stop(&self) {
-        // The callbacks stay set (Python sets no-op ones); with no queue they only count.
+        // The callbacks stay set; with no queue they only count.
         events::uninstall();
     }
 }

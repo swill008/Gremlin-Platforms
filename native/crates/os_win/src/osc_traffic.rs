@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC traffic for the OSC Monitor (Python `gremlin/osc_traffic.py`, D-09-OSC-MONITOR): the
+//! OSC traffic for the OSC Monitor (D-09-OSC-MONITOR): the
 //! last [`LIMIT`] messages in and out.
 //!
 //! [`OscTraffic::note`] is called from the dispatching thread (in), the listener (a blocked
@@ -8,8 +8,8 @@
 //! [`crate::osc_net::OscShared`], so the listener, the manager and the sender all note into
 //! the same place.
 //!
-//! Difference from Python: there is no Qt relay to the main thread; listeners are called on
-//! the noting thread (as Python does with no Qt application). A listener that panics is
+//! There is no Qt relay to the main thread; listeners are called on
+//! the noting thread. A listener that panics is
 //! logged (bounded) and the rest still hear the entry.
 
 use std::collections::VecDeque;
@@ -152,7 +152,7 @@ impl OscTraffic {
     }
 }
 
-/// What a panicking listener said, as the `err` of Python's `_failed`.
+/// What a panicking listener said, as the `err` of the failure line.
 fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
     payload
         .downcast_ref::<&str>()
@@ -162,7 +162,7 @@ fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
 }
 
 /// The log text and the trace text of `_failed(what, err)`: `OSC {what}: {kind}: {err}` and
-/// `{what}: {kind}: {err}`. A Rust panic has no Python class: it reads as `Exception`.
+/// `{what}: {kind}: {err}`. A Rust panic has no exception class: it reads as `Exception`.
 fn failed_texts(what: &str, err: &str) -> (String, String) {
     (
         format!("OSC {what}: Exception: {err}"),

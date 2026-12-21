@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The vJoy output edge: [`VJoyOutput`] and its vJoyInterface.dll implementation
-//! (Python `vjoy/vjoy.py`).
+//! The vJoy output edge: [`VJoyOutput`] and its vJoyInterface.dll implementation.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
@@ -22,7 +21,7 @@ pub const STATUS_BUSY: i32 = 2;
 pub const STATUS_MISSING: i32 = 3;
 /// `VJD_STAT_UNKN`.
 pub const STATUS_UNKNOWN: i32 = 4;
-/// The vJoy device ids there can be (Python `range(1, 17)`).
+/// The vJoy device ids there can be.
 pub const MAX_DEVICES: u32 = 16;
 /// Oldest vJoy the program runs with (2.1.8).
 pub const MIN_VERSION: i16 = 0x218;
@@ -66,7 +65,7 @@ pub trait VJoyOutput: Send + Sync {
     fn state(&self, vjoy_id: u32) -> Option<VJoyDeviceState>;
 }
 
-/// Python `_error_string`.
+/// The text of an error code.
 pub(crate) fn error_text(vjoy_id: u32, input: u32, value: impl std::fmt::Display) -> String {
     format!("vjoy: {vjoy_id} input: {input} value: {value}")
 }
@@ -101,7 +100,7 @@ impl DriverInfo for VJoy {
     }
 }
 
-/// The driver checks, once per process (Python `VJoy._driver_verified`; `DllVJoy` is made
+/// The driver checks, once per process (`DllVJoy` is made
 /// once, at program start). A failed check is made again at the next acquire, so a vJoy
 /// started later is found.
 #[derive(Debug, Default)]
@@ -151,16 +150,16 @@ impl DllVJoy {
         }
     }
 
-    /// A `VJoyError` Python logs twice: `vjoy.py` writes `logging.getLogger("system").error(msg)`
+    /// A `VJoyError` that is logged twice: `fail` writes the system log's `error(msg)`
     /// itself and then raises, and `GremlinError.__init__` logs the text again. This line is
-    /// Python's own explicit call; the constructor writes the second. Errors Python only raises
+    /// the explicit call; the constructor writes the second. Errors that are only raised
     /// use `GremlinError::vjoy` alone.
     fn fail(message: String) -> GremlinError {
         ::log::error!(target: "system", "{message}");
         GremlinError::vjoy(message)
     }
 
-    /// Python `vjoy.held_by_another_program`: the device's status is busy and its owner is
+    /// The device's status is busy and its owner is
     /// not this process.
     pub fn held_by_another_program(&self, vjoy_id: u32) -> bool {
         let f = self.vjoy.functions();
@@ -170,7 +169,7 @@ impl DllVJoy {
         busy && i64::from(unsafe { (f.get_owner_pid)(vjoy_id) }) != i64::from(std::process::id())
     }
 
-    /// Python `output.vjoy_ids`: the devices 1-16 whose status is neither missing nor
+    /// The devices 1-16 whose status is neither missing nor
     /// unknown (`vjoy.device_exists`).
     pub fn device_ids(&self) -> Vec<u32> {
         let f = self.vjoy.functions();
@@ -183,7 +182,7 @@ impl DllVJoy {
             .collect()
     }
 
-    /// Python `output.vjoy_layout`: (axes, buttons, hats) of the device.
+    /// The layout, (axes, buttons, hats), of the device.
     pub fn layout(&self, vjoy_id: u32) -> (u32, u32, u32) {
         let f = self.vjoy.functions();
         // SAFETY: plain arguments and return values.
@@ -204,14 +203,14 @@ impl DllVJoy {
         )
     }
 
-    /// Python `vjoy.hat_configuration_valid`: continuous hats at least as many as discrete.
+    /// Continuous hats at least as many as discrete.
     pub fn hats_continuous(&self, vjoy_id: u32) -> bool {
         let f = self.vjoy.functions();
         // SAFETY: plain arguments and return values.
         unsafe { (f.get_vjd_cont_pov_number)(vjoy_id) >= (f.get_vjd_disc_pov_number)(vjoy_id) }
     }
 
-    /// Reads the device's axes, buttons and hats (Python `_init_axes` / `_init_hats`).
+    /// Reads the device's axes, buttons and hats.
     fn describe(&self, vjoy_id: u32) -> Result<Acquired> {
         let f = self.vjoy.functions();
         let mut device = Acquired::default();
@@ -231,7 +230,7 @@ impl DllVJoy {
                 continue;
             }
             if min != 0 {
-                // Python `Axis.__init__` raises without its own log line.
+                // An axis that fails to build raises without its own log line.
                 return Err(GremlinError::vjoy(format!(
                     "vJoy axis minimum value is not 0  - {}",
                     error_text(vjoy_id, usage, min)
@@ -264,7 +263,7 @@ impl DllVJoy {
         Ok(device)
     }
 
-    /// Takes the device back if vJoy reset it (Python `ensure_ownership`).
+    /// Takes the device back if vJoy reset it.
     fn ensure_ownership(&self, vjoy_id: u32) -> Result<()> {
         let f = self.vjoy.functions();
         // SAFETY: plain arguments and return values.
@@ -304,7 +303,7 @@ impl DllVJoy {
         is_true(unsafe { (self.vjoy.functions().set_cont_pov)(raw, vjoy_id, hat) })
     }
 
-    /// Every control to rest, logging the ones that refuse (Python `VJoy.rest`).
+    /// Every control to rest, logging the ones that refuse.
     fn rest(&self, vjoy_id: u32, device: &mut Acquired) {
         for button in 1..=device.buttons {
             if !self.write_button(vjoy_id, button, false) {
@@ -475,7 +474,7 @@ mod tests {
 
     #[test]
     fn axis_raw_matches_python() {
-        // Python: int(half + half * value + 0.5) with half = 32767 / 2.
+        // int(half + half * value + 0.5) with half = 32767 / 2.
         assert_eq!(axis_raw(-1.0, 32767), 0);
         assert_eq!(axis_raw(0.0, 32767), 16384);
         assert_eq!(axis_raw(1.0, 32767), 32767);
@@ -484,8 +483,8 @@ mod tests {
         assert_eq!(axis_raw(2.0, 32767), 32767);
     }
 
-    /// D-14-ERRORS-LOG-WHEN-MADE: `fail` is Python's explicit `.error(msg)` line plus the line
-    /// `GremlinError.__init__` writes (two lines, as Python); an error Python only raises
+    /// D-14-ERRORS-LOG-WHEN-MADE: `fail` is the explicit `.error(msg)` line plus the line
+    /// `GremlinError.__init__` writes (two lines); an error that is only raised
     /// (`GremlinError::vjoy`) is one line. Pins the rule after the sweep (the axis-minimum
     /// error moved from `fail` to the plain constructor; `DllVJoy` needs the real DLL, so
     /// that path is not driven here).
@@ -544,8 +543,8 @@ mod tests {
         assert_eq!(driver.version_calls.get(), 1);
     }
 
-    /// A failed check is not remembered: the next acquire checks again (Python sets
-    /// `_driver_verified` only on success), and once it passes it is not made again.
+    /// A failed check is not remembered: the next acquire checks again (it is set
+    /// only on success), and once it passes it is not made again.
     #[test]
     fn failed_driver_check_is_made_again() {
         let mut check = DriverCheck::default();

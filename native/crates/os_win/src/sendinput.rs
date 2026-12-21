@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Keys and mouse through `SendInput` (Python `gremlin/sendinput.py`, the key sender of
-//! `gremlin/keyboard.py`). Pure functions build the INPUT records; one `unsafe` call sends
+//! Keys and mouse through `SendInput` (the key sender
+//! included). Pure functions build the INPUT records; one `unsafe` call sends
 //! them. Every record carries [`OWN_KEY_MARK`] in `dwExtraInfo` so the hooks (Screen Saver
 //! Mode's idle clock, the keyboard hook) can tell the program's input from the user's.
 //!
@@ -18,7 +18,7 @@ use std::time::Duration;
 use gremlin_core::output::{Key, KeySender, MouseButton, MouseSender};
 use gremlin_core::threads;
 
-/// `dwExtraInfo` on every record the program sends (Python `OWN_KEY_MARK`).
+/// `dwExtraInfo` on every record the program sends.
 pub const OWN_KEY_MARK: usize = 0x4752_4D4C;
 
 const INPUT_MOUSE: u32 = 0;
@@ -186,7 +186,7 @@ pub fn real_send() -> SendFn {
 
 // ---- Pure record builders ------------------------------------------------------------------
 
-/// The record for a key going down or up (Python `keyboard.send_key_down` / `send_key_up`).
+/// The record for a key going down or up.
 pub fn key_input(key: Key, down: bool) -> Input {
     let mut flags = if key.extended {
         KEYEVENTF_EXTENDEDKEY
@@ -216,8 +216,8 @@ fn mouse_input(flags: u32, dx: i32, dy: i32, data: u32) -> Input {
     })
 }
 
-/// The record for a button press or release; none for the wheel pseudo-buttons (Python
-/// `mouse_press` / `mouse_release` do nothing for them).
+/// The record for a button press or release; none for the wheel pseudo-buttons (a
+/// press or release does nothing for them).
 pub fn button_input(button: MouseButton, pressed: bool) -> Option<Input> {
     let (down, up, data) = match button {
         MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, 0),
@@ -230,7 +230,7 @@ pub fn button_input(button: MouseButton, pressed: bool) -> Option<Input> {
     Some(mouse_input(if pressed { down } else { up }, 0, 0, data))
 }
 
-/// The record for a wheel step; positive `motion` is down (Python `mouse_wheel`).
+/// The record for a wheel step; positive `motion` is down.
 pub fn wheel_input(motion: i32) -> Input {
     let data = motion.wrapping_neg().wrapping_mul(WHEEL_DELTA);
     mouse_input(MOUSEEVENTF_WHEEL, 0, 0, data as u32)
@@ -310,7 +310,7 @@ pub struct WinKeySender {
 impl WinKeySender {
     /// A key sender over `send` (tests pass a fake). Keys arrive with their virtual code
     /// already found: Map to Keyboard and Macro look every key up when the profile builds
-    /// (`BuildContext::keys`), as Python's `key_from_code` does at load.
+    /// (`BuildContext::keys`), at load.
     pub fn new(send: SendFn) -> Self {
         Self {
             shared: Arc::new(Shared {

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Mapping Editor's Qt picture work (stage J1 group H, gap H23-QT-PICTURES), a bridge
-//! to `src/{pictures,print,clipboard,window_grab}.cpp`, first ported from Python. Each
-//! function names the old Python it matches (`gremlin/ui/hardware_profile.py` unless said).
+//! to `src/{pictures,print,clipboard,window_grab}.cpp`. Each
+//! function matches one step of the Device Mapping Editor's picture work.
 //!
 //! Pictures cross as `cxx_qt_lib::QImage` (pixel format kept). The models in the `ui` crate
 //! (the Device Mapping Editor's host) call these functions.
 //!
-//! What stays with the caller: reading the Print & Export settings (`_setup`: JSON, Python
+//! What stays with the caller: reading the Print & Export settings (`_setup`: JSON,
 //! truthiness, the key `"paper"` resolved to a paper name or `""` for "fit", `"margin"` to
 //! inches: `none` 0, `quarter` 0.25, `half` 0.5, anything else 0.25), `to_local_path(url)`,
 //! the background thread of `start_area_export` (`threads.start` and `done`), and the
@@ -44,7 +44,7 @@ pub mod ffi {
         ) -> bool;
         /// `adjust_photo`.
         fn adjust_photo(image: &QImage, bright: f64, contrast: f64, grey: f64) -> QImage;
-        /// `device_photo.matte`; a null picture when the two differ in size (Python raises).
+        /// `device_photo.matte`; a null picture when the two differ in size (an error).
         fn matte(on_black: &QImage, on_white: &QImage) -> QImage;
         /// `device_photo._with_key`: the PNG, empty when unreadable or different in size.
         fn with_key(on_black: &str, on_white: &str, key: &str) -> Vec<u8>;
@@ -152,7 +152,7 @@ pub fn save_image(page: &QImage, path: &Path, kind: &str) -> bool {
 }
 
 /// `save_area`: PNG, JPG or a one-page PDF, `width` x `height` pixels. `fmt` is as the
-/// caller has it (Python `str(fmt or "png").lower()` is done here).
+/// caller has it (`str(fmt or "png").lower()` is done here).
 pub fn save_area(
     image: &QImage,
     width: i32,

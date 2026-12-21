@@ -66,7 +66,7 @@ impl Network {
     }
 }
 
-/// The warning for an entry that is no address or range (Python `%r` shows the text).
+/// The warning for an entry that is no address or range (the text is shown quoted).
 pub fn allow_entry_warning(entry: &str) -> String {
     format!(
         "OSC: allow-list entry {} is not an IP or range",
@@ -84,7 +84,7 @@ pub struct AllowList {
 
 impl AllowList {
     /// A bad entry is warned about (once per start) and ignored; a list that holds only bad
-    /// entries still refuses everybody, as Python does.
+    /// entries still refuses everybody.
     pub fn parse(entries: &[String]) -> Self {
         let mut nets = Vec::new();
         for entry in entries {

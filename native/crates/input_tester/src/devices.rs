@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What this process sees: DirectInput (dill), XInput pads 1-4 and the HID game devices
-//! (Python `gremlin/input_tester/devices.py`). Read only. The OS calls sit behind
+//! What this process sees: DirectInput (dill), XInput pads 1-4 and the HID game devices.
+//! Read only. The OS calls sit behind
 //! [`Hardware`]; [`SystemReader`] holds the rules (what a device is called, how a raw
 //! value becomes -1..1, which HID paths are kept) and runs over the real drivers or a
 //! fake in tests.
@@ -16,7 +16,7 @@ pub const VJOY_PID: u32 = 0xBEAD;
 /// Win32 "access denied": HidHide hides the device from this process.
 pub const ACCESS_DENIED: u32 = 5;
 
-/// Python `AXIS_NAMES`: the short names of axis numbers 1 to 8.
+/// The short names of axis numbers 1 to 8.
 pub fn axis_name(number: u32) -> String {
     match number {
         1 => "X".to_owned(),
@@ -123,7 +123,7 @@ pub fn normalise_guid(value: &str) -> String {
     }
 }
 
-/// dill's GUID text (Python `GUID.__str__`): `XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX`.
+/// dill's GUID text: `XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX`.
 pub fn guid_text(g: &Guid) -> String {
     let mut tail = String::new();
     for byte in &g.data4[2..] {
@@ -135,7 +135,7 @@ pub fn guid_text(g: &Guid) -> String {
     )
 }
 
-/// Python `_axis_value`.
+/// A raw axis value as -1..1.
 pub fn axis_value(raw: i32) -> f64 {
     if raw >= 0 {
         (f64::from(raw) / 32767.0).min(1.0)
@@ -144,7 +144,7 @@ pub fn axis_value(raw: i32) -> f64 {
     }
 }
 
-/// Python `_hat_degrees`: -1 when centred.
+/// A hat in degrees: -1 when centred.
 pub fn hat_degrees(raw: i32) -> i32 {
     if !(0..=36000).contains(&raw) {
         -1
@@ -177,7 +177,7 @@ fn dpad(bits: u16) -> i32 {
     }
 }
 
-/// Python `xinput_values`.
+/// The live values of a pad.
 pub fn xinput_values(g: &XInputGamepad) -> LiveValues {
     LiveValues {
         axes: vec![
@@ -241,7 +241,7 @@ pub struct OpenResult {
     pub left_out: String,
 }
 
-/// An insertion-ordered map `kind:instance` to [`OpenResult`] (a Python dict).
+/// An insertion-ordered map `kind:instance` to [`OpenResult`].
 #[derive(Clone, Debug, Default)]
 pub struct OpenLog {
     entries: Vec<(String, OpenResult)>,

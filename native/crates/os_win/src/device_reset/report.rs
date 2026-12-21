@@ -3,7 +3,7 @@
 //! Records the results of Reset Devices (D-02-RESET-DEVICES): one system.log line per device,
 //! a HIDHIDE trace line per device when the Trace tab's HidHide row is ticked, and a fresh
 //! expected.json for a running Input Tester. Never touches a device and never counts as a
-//! HidHide change. Python `gremlin/device_reset_log.py`.
+//! HidHide change.
 //!
 //! What the log needs from the program (the system log, the trace, the Input Tester link)
 //! comes through [`ReportEnv`], so tests record the lines.
@@ -15,7 +15,7 @@ use super::{ResetDevice, ResetResult, BACK_TIMEOUT};
 pub const OK: &str = "ok";
 pub const BACK: &str = "back ✓ (plugged back in)";
 
-/// A result as the log reads it: any object with the fields Python reads by `getattr`.
+/// A result as the log reads it: any object with the fields the log reads.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LoggedResult {
     pub usb_id: String,
@@ -51,7 +51,7 @@ pub trait ReportEnv {
     /// `trace.hidhide(text, warning=warning)`.
     fn trace_hidhide(&self, text: &str, warning: bool);
     /// `input_tester_link.running() or input_tester_link.expected_file().exists()`; an error is
-    /// what Python's exception was.
+    /// what the exception was.
     fn tester_wants_expected(&self) -> Result<bool, String>;
     /// `input_tester_link.write_expected()`.
     fn write_expected(&self) -> Result<(), String>;

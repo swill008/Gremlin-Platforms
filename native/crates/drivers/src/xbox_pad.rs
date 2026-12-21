@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! One Xbox control into a pad's report (Python `vigem/xbox.py` `XboxPad.apply`,
-//! `_stick_to_short`, `_trigger_to_byte`, `_HAT_BITS`, `_BUTTON_MASK`). The output module
+//! One Xbox control into a pad's report (the
+//! stick, trigger, hat and button rules). The output module
 //! hands the control and value; the report goes to ViGEm through
 //! [`XboxOutput::update`](crate::xbox_output::XboxOutput::update).
 
@@ -10,7 +10,7 @@ use gremlin_core::output::{XboxTarget, XboxValue};
 
 use crate::abi::XusbReport;
 
-// XUSB_BUTTON bits (vigem/vigem_commons.py).
+// XUSB_BUTTON bits.
 pub const DPAD_UP: u16 = 0x0001;
 pub const DPAD_DOWN: u16 = 0x0002;
 pub const DPAD_LEFT: u16 = 0x0004;
@@ -55,7 +55,7 @@ pub fn dpad_bits(direction: HatDirection) -> u16 {
     horizontal | vertical
 }
 
-/// Python `float(value)` / `bool(value)` of the value.
+/// The value as a float or a bool.
 fn number(value: XboxValue) -> f64 {
     match value {
         XboxValue::Axis(v) => v,
@@ -125,7 +125,7 @@ mod tests {
         assert_eq!(report.s_thumb_lx, 32767);
         assert_eq!(report.s_thumb_ry, -32767);
         assert_eq!(report.b_left_trigger, 255);
-        // round(127.5) is 128 in Python (half to even).
+        // round(127.5) is 128 (half to even).
         assert_eq!(report.b_right_trigger, 128);
         apply(
             &mut report,

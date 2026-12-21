@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The updater's HTTP client over WinHTTP (closes RUST-UPDATER-NET): port of the network half
-//! of `gremlin/ui/update_model.py` (`UpdateBackend.fetch` and `download`) with the behaviour
-//! of the `urllib.request.urlopen` it calls.
+//! The updater's HTTP client over WinHTTP (closes RUST-UPDATER-NET): the network half
+//! of the updater (fetch and download) with the behaviour
+//! of the `urllib.request.urlopen` it follows.
 //!
 //! WinHTTP is the approved transport (D-RUST-J-CRATES): Schannel and the Windows certificate
-//! store, like Python's `ssl` on Windows. What `urllib` decides itself is done here, not left
+//! store, as for any Windows program. What `urllib` decides itself is done here, not left
 //! to WinHTTP, so a request behaves the same: the proxy ([`proxy`]: `HTTP(S)_PROXY` variables,
 //! else the Internet Settings of the user, with `no_proxy` / the override list), the redirects
 //! (followed here by hand: 301, 302, 303, 307 and 308, at most 10 and 4 to the same address,
 //! http to https and back allowed, the error texts), the headers, and the words of a failure
-//! (`str(exc)` of the Python exception: `HTTP Error 404: Not Found`, `<urlopen error ...>`,
+//! (`str(exc)` of the error: `HTTP Error 404: Not Found`, `<urlopen error ...>`,
 //! `timed out`, ...). Only the words of a TLS or connection failure can differ where WinHTTP
-//! gives less detail than Python's sockets; see [`WireFailure`] and the J1-I notes on page 14.
+//! gives less detail than plain sockets; see [`WireFailure`] and the J1-I notes on page 14.
 //!
 //! Nothing here starts a thread or waits unbounded: every wait is a WinHTTP timeout of the
 //! given length.
@@ -52,7 +52,7 @@ const MAX_REPEATS: u32 = 4;
 const INF_MSG: &str = "The HTTP server returned a redirect error that would lead to an infinite \
                        loop.\nThe last 30x error message was:\n";
 
-/// A failed request, as the Python exception it stands for.
+/// A failed request, as the error text it stands for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NetError {
     /// `URLError(reason)`: `str` is `<urlopen error {reason}>`; `_why` gives the reason.
@@ -82,7 +82,7 @@ impl NetError {
     }
 }
 
-/// How a WinHTTP call failed, before it is put in Python's words.
+/// How a WinHTTP call failed, before it is put in the `urllib` words.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WireFailure {
     /// The WinHTTP (or Win32) error code.
@@ -510,7 +510,7 @@ pub struct Request {
 }
 
 impl Request {
-    /// What `urlopen` makes of the address: Err for the cases Python raises for.
+    /// What `urlopen` makes of the address: Err for the cases `urlopen` rejects.
     pub fn parse(full_url: &str) -> Result<Self, NetError> {
         let no_fragment = strip_fragment(full_url);
         // `_splittype`: `([^/:]+):(.*)`.
@@ -602,7 +602,7 @@ fn hostport(host: &str, default_port: u16) -> Result<(String, u16), NetError> {
     Ok((name.to_owned(), port))
 }
 
-/// Python's `int(text)` for decimal text: spaces around, a sign, digits with single underscores.
+/// Parses decimal text as `int(text)` does: spaces around, a sign, digits with single underscores.
 fn py_int(text: &str) -> Option<i64> {
     let t = text.trim();
     let (neg, digits) = match t.strip_prefix('-') {
@@ -757,7 +757,7 @@ pub enum ReadKind {
 }
 
 /// Context for the status callback: the secure-failure flags WinHTTP reports and whether the
-/// request has been sent (a wait after that is Python's `getresponse`, not its `connect`).
+/// request has been sent (a wait after that belongs to the response stage, not the connect stage).
 struct SecureContext {
     flags: AtomicU32,
     sent: AtomicBool,
@@ -958,7 +958,7 @@ fn send(
     let ms = i32::try_from((timeout + Duration::from_secs(8)).as_millis()).unwrap_or(i32::MAX);
     // SAFETY: the session handle is valid.
     let _ = unsafe { wh::WinHttpSetTimeouts(session.get(), ms, ms, ms, ms) };
-    // HTTP/1.1 only: Python's `http.client` speaks nothing newer.
+    // HTTP/1.1 only: `urllib` speaks nothing newer.
     set_dword(session.get(), wh::WINHTTP_OPTION_ENABLE_HTTP_PROTOCOL, 0);
     // SAFETY: the session is valid; the callback is `extern "system"` with the documented
     // signature and its context outlives the handles.
@@ -1193,7 +1193,7 @@ pub fn parse_raw_headers(raw: &str) -> (u16, String, Vec<(String, String)>) {
     (status, reason, headers)
 }
 
-/// The connect and send stage: Python's `URLError(reason)`.
+/// The connect and send stage: a `URLError(reason)`.
 fn map_send_failure(
     f: &WireFailure,
     request: &Request,
@@ -1222,12 +1222,12 @@ fn map_send_failure(
     }
 }
 
-/// The response stage (`getresponse`): not a URLError in Python.
+/// The response stage (`getresponse`): not a URLError.
 fn map_receive_failure(f: &WireFailure) -> NetError {
     match f.code {
         c if c == wh::ERROR_WINHTTP_TIMEOUT => NetError::Text("timed out".to_owned()),
         // 12152 (invalid server response) is also what WinHTTP says when the server closes
-        // without answering; a garbled answer gets the same words (Python quotes the line).
+        // without answering; a garbled answer gets the same words (the line is quoted).
         c if c == wh::ERROR_WINHTTP_CONNECTION_ERROR
             || c == wh::ERROR_WINHTTP_INVALID_SERVER_RESPONSE =>
         {
@@ -1242,7 +1242,7 @@ fn map_receive_failure(f: &WireFailure) -> NetError {
     }
 }
 
-/// Why a TCP connection failed, in Python's words: WinHTTP only says it could not connect, so
+/// Why a TCP connection failed, in the `urllib` words: WinHTTP only says it could not connect, so
 /// the same connect is tried with the standard library to read the Windows error.
 fn connect_reason(request: &Request, choice: &Choice, timeout: Duration) -> String {
     use std::net::{TcpStream, ToSocketAddrs};
@@ -1372,7 +1372,7 @@ fn read_internet_settings() -> RegistryProxy {
         if kind == REG_DWORD && data.len() >= 4 {
             u32::from_le_bytes([data[0], data[1], data[2], data[3]])
         } else {
-            // Python takes the value's truthiness.
+            // The value's truthiness decides.
             u32::from(data.iter().any(|b| *b != 0))
         }
     });

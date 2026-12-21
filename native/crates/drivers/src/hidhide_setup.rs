@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The saved HidHide setup: program list, device photos and links, list mode, hidden devices,
-//! cloak, managed flag, and writing them to the driver. Python `gremlin/hidhide_setup.py`.
+//! cloak, managed flag, and writing them to the driver.
 //!
 //! The driver is the [`HidHide`] trait of [`crate::hidhide`]; the program's settings are the
 //! [`Settings`] seam ([`Config`] implements it); the system log and the Input Tester link are
 //! the [`SetupEnv`] seam. [`Setup`] holds the three and the last write error
-//! ([`Setup::settings_error`], Python's module global).
+//! ([`Setup::settings_error`]).
 //!
-//! Differences from Python:
-//! * The Python module's functions are methods of [`Setup`].
+//! Notes:
+//! * The setup's functions are methods of [`Setup`].
 //! * A row of the saved program list whose `name` or `path` is not text is shown as
-//!   Python's `str()` of the JSON value only for the kinds `py_repr::value_str` knows; lists
-//!   and objects give Python's repr as well. (The program never writes such rows.)
+//!   the `str()` text of the JSON value only for the kinds `py_repr::value_str` knows; lists
+//!   and objects give the `repr` text as well. (The program never writes such rows.)
 //! * [`card_photo`] reads a `file:` URL through a `local_file` port (`QUrl(url).toLocalFile()`;
 //!   the Qt side of the program gives it), so Qt's own rules decide what a URL means.
-//! * Python's `tester_link()` (the Input Tester link module, or `None` when it cannot be
+//! * The tester link (the Input Tester link module, or `None` when it cannot be
 //!   imported) is [`SetupEnv::tester_link`].
 
 use std::path::{Path, PathBuf};
@@ -58,7 +58,7 @@ pub enum Level {
 }
 
 impl Level {
-    /// Python's level name.
+    /// The level name.
     pub fn name(self) -> &'static str {
         match self {
             Self::Debug => "DEBUG",
@@ -76,7 +76,7 @@ pub enum SettingValue {
     Bool(bool),
 }
 
-/// One option to register (Python `cfg.register(...)`).
+/// One option to register.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OptionSpec {
     pub section: &'static str,
@@ -90,7 +90,7 @@ pub struct OptionSpec {
 }
 
 impl OptionSpec {
-    /// Python's `PropertyType` name.
+    /// The `PropertyType` name.
     pub fn type_name(&self) -> &'static str {
         match self.default {
             SettingValue::Text(_) => "String",
@@ -170,7 +170,7 @@ pub trait SetupEnv {
     fn hh_log(&self, text: &str, level: Level);
     /// A system-log error line with the exception (`logging.exception`).
     fn log_exception(&self, text: &str);
-    /// Is there an Input Tester link (Python: `gremlin.input_tester_link` imports)?
+    /// Is there an Input Tester link?
     fn tester_link(&self) -> bool;
     /// `input_tester_link.hidhide_changed(what)`; `Err` is the exception.
     fn tester_hidhide_changed(&self, what: &str) -> Result<(), String>;
@@ -182,7 +182,7 @@ fn text(default: &str) -> SettingValue {
     SettingValue::Text(default.to_owned())
 }
 
-/// The options the HidHide setup registers, in Python's order.
+/// The options the HidHide setup registers, in the saved order.
 pub fn options() -> Vec<OptionSpec> {
     let opt = |name: &'static str, default: SettingValue, description: &'static str| OptionSpec {
         section: CFG_SECTION,
@@ -292,7 +292,7 @@ impl<'a> Setup<'a> {
         }
     }
 
-    /// A setup that shares `error` (Python's module global) with other `Setup`s over the same
+    /// A setup that shares `error` with other `Setup`s over the same
     /// settings, so a caller that makes one per call keeps the last write failure.
     pub fn sharing(
         settings: &'a dyn Settings,
@@ -316,7 +316,7 @@ impl<'a> Setup<'a> {
         self.env.hh_log(text, level);
     }
 
-    /// Registers the options; a failure is logged (Python logs it on every call that fails).
+    /// Registers the options; a failure is logged on every call that fails.
     pub fn ensure_options(&self) {
         for option in options() {
             if self.settings.register(&option).is_err() {
@@ -816,7 +816,7 @@ pub struct ResetRow {
     pub pid: i64,
 }
 
-/// Python `device_reset._rows_from_groups`: the raw rows (one per HID collection) from the
+/// The raw rows (one per HID collection) from the
 /// rows of the Hardware Hide device list, each collection with its USB parent; a collection
 /// without a USB parent is skipped.
 pub fn reset_rows(groups: &[HidDevice], sys: &dyn HidSystem) -> Vec<ResetRow> {
@@ -861,7 +861,7 @@ pub fn reset_rows(groups: &[HidDevice], sys: &dyn HidSystem) -> Vec<ResetRow> {
 // ---------------------------------------------------------------- photo URLs
 
 /// `PureWindowsPath(path).as_uri()` for an absolute path: `file:///C:/a%20b.png`, or
-/// `file://server/share/a.png`. "" for a path that is not absolute (Python raises).
+/// `file://server/share/a.png`. "" for a path that is not absolute (an error).
 pub fn as_uri(path: &str) -> String {
     let text = path.replace('\\', "/");
     let quote = |s: &str| {
@@ -885,7 +885,7 @@ pub fn as_uri(path: &str) -> String {
     }
 }
 
-/// `file_url(path)`: the file's `file:` URL; "" when it isn't a file. (Python: `resolve()`.)
+/// `file_url(path)`: the file's `file:` URL; "" when it isn't a file.
 pub fn file_url(path: &Path) -> String {
     if !path.is_file() {
         return String::new();

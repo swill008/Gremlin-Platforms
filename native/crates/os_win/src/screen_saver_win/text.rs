@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Text helpers: `expand_vars` (Python `os.path.expandvars`) and the wide-string and handle conversions.
+//! Text helpers: `expand_vars` and the wide-string and handle conversions.
 
 use std::ffi::c_void;
 use windows::Win32::Foundation::HANDLE;
 
-/// Python `os.path.expandvars` on Windows (`ntpath.expandvars`): `%NAME%`, `$NAME`,
+/// Expands variables as `ntpath.expandvars` does on Windows: `%NAME%`, `$NAME`,
 /// `${NAME}`, `%%` and `$$` for the sign itself, a single-quoted run left as it is; a
 /// name that is not set stays as typed.
 pub fn expand_vars(path: &str) -> String {

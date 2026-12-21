@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Arguments, the log file and the two modes' start-up (Python `main`).
+//! Arguments, the log file and the two modes' start-up.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;

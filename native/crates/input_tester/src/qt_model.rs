@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `InputTesterModel`, the context property `tester` of `qml/tester/InputTester.qml`
-//! (Python `gremlin/input_tester/model.py`). The same names, types and signals as the
-//! Python object, so the QML is unchanged; everything it does is in [`TesterCore`]
+//! `InputTesterModel`, the context property `tester` of `qml/tester/InputTester.qml`.
+//! The same names, types and signals as the
+//! previous model object, so the QML is unchanged; everything it does is in [`TesterCore`]
 //! ([`crate::state`]). Lists and maps are handed over as QVariantList / QVariantMap, built
 //! from the core's JSON values.
 //!

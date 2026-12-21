@@ -2,13 +2,13 @@
 
 //! The sound player of the Play Sound action (stage J1 group C; RUST-HOST-TRAITS).
 //!
-//! Python: `gremlin/audio_player.py` `AudioPlayer` (queue, playback thread, the three
+//! The player is `AudioPlayer` (queue, playback thread, the three
 //! playback modes) over `AudioSample` (one decoded file on one miniaudio device). Here
 //! [`SoundHost`] is `AudioPlayer` line for line, and the [`SoundBackend`] / [`Sample`]
 //! seams are `AudioSample`: [`RodioBackend`] decodes with rodio and plays on the default
 //! device; tests put a fake behind the seam, so nothing is decoded or played.
 //!
-//! Differences from Python (labelled, see page 14 gap RUST-SOUND-DIFFS): rodio decodes with
+//! Differences from the old miniaudio player (labelled, see page 14 gap RUST-SOUND-DIFFS): rodio decodes with
 //! Symphonia instead of miniaudio's decoders and resamples to the device's own rate; the
 //! volume is applied by the mixer as a float, not as an integer multiply on 16-bit samples;
 //! the text of a failed *device* open is rodio's.
@@ -25,7 +25,7 @@ use gremlin_core::output::{PlaybackMode, SoundPlayer, SoundRequest};
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads::{self, ThreadHandle};
 
-/// The playback thread's pacing wait (Python `_wake.wait(0.01)`).
+/// The playback thread's pacing wait.
 const PACE: Duration = Duration::from_millis(10);
 /// How long `block` waits before it checks that the player still runs (`block`'s 0.5).
 const BLOCK_POLL: Duration = Duration::from_millis(500);
@@ -34,7 +34,7 @@ const CLOSE_ALL_LIMIT: Duration = Duration::from_millis(500);
 /// How long `stop` waits for the playback thread (`join(timeout=2.0)`).
 const STOP_JOIN: Duration = Duration::from_secs(2);
 
-/// One sound on one device (Python `AudioSample`). Every method may be called from any
+/// One sound on one device. Every method may be called from any
 /// thread.
 pub trait Sample: Send + Sync {
     /// Starts the playback (`AudioSample.play`); `Err` is the text of the failure.
@@ -56,9 +56,9 @@ pub trait Sample: Send + Sync {
     }
 }
 
-/// Opens sounds (Python `AudioSample.__init__`: decode the file, open the device).
+/// Opens sounds (decode the file, open the device).
 pub trait SoundBackend: Send + Sync {
-    /// `Err` is the text Python's exception would show.
+    /// `Err` is the text of the error.
     fn open(&self, file: &str, volume: i32) -> Result<Arc<dyn Sample>, String>;
 }
 
@@ -78,7 +78,7 @@ struct Inner {
     /// The playback thread's pacing wait; real time, so a stop wakes it at once.
     wake: Arc<Event>,
     thread: Mutex<Option<ThreadHandle>>,
-    /// Files already warned about (Python `log_once` key `play-sound-unreadable`).
+    /// Files already warned about (`log_once` key `play-sound-unreadable`).
     warned: Mutex<HashSet<String>>,
     /// Where a warning goes: the "user" log.
     warn: Box<dyn Fn(&str) + Send + Sync>,
@@ -130,7 +130,7 @@ impl SoundHost {
     }
 
     /// A Run starts: the playback thread runs and sounds are taken (`AudioPlayer.start`).
-    /// Warnings about unreadable files may be given again (Python's `log_once.reset()` at a
+    /// Warnings about unreadable files may be given again (`log_once.reset()` at a
     /// profile start).
     pub fn start(&self) {
         let inner = &self.inner;
@@ -306,14 +306,14 @@ fn decode_error_text(code: i32) -> String {
 }
 
 /// rodio on the default output device: one device per sound, closed when it ends (like
-/// Python's one `PlaybackDevice` per `AudioSample`).
+/// one playback device per sample).
 pub struct RodioBackend;
 
 impl SoundBackend for RodioBackend {
     fn open(&self, file: &str, volume: i32) -> Result<Arc<dyn Sample>, String> {
         let handle = File::open(file).map_err(|error| {
             if error.kind() == std::io::ErrorKind::NotFound {
-                // Python: FileNotFoundError(path).
+                // FileNotFoundError(path).
                 file.to_owned()
             } else {
                 error.to_string()

@@ -19,7 +19,7 @@ pub(super) const MONITOR_OFF: isize = 2;
 pub(super) const WM_ARM_POLL: u32 = 0x8001;
 /// wParam 1 listen to game controllers, 0 stop (WM_APP + 2).
 pub(super) const WM_WATCH_CONTROLLERS: u32 = 0x8002;
-/// Arms the keep-off re-send timer from another thread (WM_APP + 3; Python arms it on
+/// Arms the keep-off re-send timer from another thread (WM_APP + 3; armed on
 /// the listener thread only).
 pub(super) const WM_ARM_RETRY: u32 = 0x8003;
 /// The keep-off re-send held back by the gap (S6).
@@ -28,7 +28,7 @@ pub(super) const RETRY_TIMER_ID: usize = 1;
 pub(super) const POLL_TIMER_ID: usize = 2;
 pub(super) const CLASS_NAME: &str = "GremlinPlatformsScreenSaverModeInput";
 pub(super) const THREAD_NAME: &str = "screen saver mode input";
-/// `_START_WAIT_S` and `_STOP_WAIT_S` of Python's `InputClock`.
+/// `_START_WAIT_S` and `_STOP_WAIT_S` of the input clock.
 pub const START_WAIT: Duration = Duration::from_secs(2);
 pub const STOP_WAIT: Duration = Duration::from_secs(2);
 pub(super) const ERROR_CLASS_ALREADY_EXISTS: u32 = 1410;
@@ -80,5 +80,5 @@ pub(super) const GENERIC_DESC: [&str; 7] = [
 ];
 
 /// The input listener's window while it runs: the one window the power-off request is
-/// posted to (Python `_power_window`). 0 = none.
+/// posted to. 0 = none.
 pub(super) static POWER_WINDOW: AtomicUsize = AtomicUsize::new(0);

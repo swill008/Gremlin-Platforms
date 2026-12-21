@@ -5,8 +5,8 @@
 //! Every `BOOL` in the vJoy header is [`Bool`] (4 bytes). In a test run (this crate's tests, a
 //! process that called [`mark_test_run`]: other crates' tests, test mode, the test harness's
 //! program) the loader refuses the real `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1`:
-//! loading it in a test can crash Windows. The program itself loads it, as Python's does
-//! (Python's guard lives in its test setup, not in the program).
+//! loading it in a test can crash Windows. The program itself loads it; the guard
+//! lives in the test setup, not in the program.
 
 use core::ffi::c_void;
 use std::path::Path;

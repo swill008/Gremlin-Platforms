@@ -42,7 +42,7 @@ pub trait DeviceRunner {
 }
 
 /// (code, text) as the driver jobs read a result: `(-1, why)` when the command could not
-/// run (Python `driver_jobs.real_runner`).
+/// run.
 pub fn code_and_text(result: CommandResult, timeout: Duration) -> (i64, String) {
     match result {
         Ok(done) => done,
@@ -68,7 +68,7 @@ impl Default for RealCommands {
     }
 }
 
-/// A command's output as Python reads it: `output.decode("oem", errors="replace")`, the
+/// A command's output decoded as `output.decode("oem", errors="replace")`, the
 /// console's OEM code page.
 pub(crate) fn output_text(bytes: &[u8]) -> String {
     gremlin_os_win::codepage::decode_oem(bytes)
@@ -90,7 +90,7 @@ fn scratch_file(tag: &str) -> std::io::Result<(File, PathBuf)> {
 
 /// True unless the real program enabled real mode (`gremlin_core::real_mode`, off in every
 /// test, test mode and library), and under any test (`cfg(test)`, cargo's
-/// `CARGO_MANIFEST_DIR`). Python `_under_test`.
+/// `CARGO_MANIFEST_DIR`).
 pub fn under_test() -> bool {
     cfg!(test) || gremlin_core::real_mode::refused()
 }

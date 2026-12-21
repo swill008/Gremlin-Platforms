@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Starts the Input Tester window (Python `input_tester.py`): the application object, the
+//! Starts the Input Tester window: the application object, the
 //! QML engine with `Gremlin.Style` registered, the model as the context property `tester`
 //! (and `backend` as null, which `Style.qml` reads), and `qml/tester/InputTester.qml`.
 

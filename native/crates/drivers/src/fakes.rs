@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Test-mode drivers (Python `gremlin/test_api.py`): a joystick source with one
+//! Test-mode drivers: a joystick source with one
 //! "Test Stick", vJoy devices and Xbox pads that remember what the program sent.
 //! No DLL, no thread.
 
@@ -29,7 +29,7 @@ pub const VJOY_AXIS_MAX: i32 = 32767;
 /// Hats on the stick and on each fake vJoy device.
 pub const HATS: u32 = 2;
 
-/// A fake device's GUID (Python `_guid`): the stick is seed 1, vJoy N is 0x100 + N.
+/// A fake device's GUID: the stick is seed 1, vJoy N is 0x100 + N.
 pub fn test_guid(seed: u32, is_virtual: bool) -> Guid {
     Guid {
         data1: 0x7E57_0000 + seed,
@@ -74,7 +74,7 @@ fn default_specs(vjoy_ids: &[u32]) -> Vec<VJoySpec> {
         .collect()
 }
 
-/// Python `_summary`.
+/// The device's summary.
 fn summary(
     name: &str,
     guid: Guid,
@@ -140,7 +140,7 @@ fn summary_with(
     }
 }
 
-/// dill's raw axis value for `value` in -1..1 (Python test mode `_raw_value`).
+/// dill's raw axis value for `value` in -1..1 (test mode).
 pub fn stick_axis_raw(value: f64) -> i32 {
     let value = value.clamp(-1.0, 1.0);
     let raw = if value >= 0.0 {
@@ -219,7 +219,7 @@ impl VJoySpec {
     }
 }
 
-/// dill with one "Test Stick" and, when asked, the fake vJoy devices (Python `FakeDill`).
+/// dill with one "Test Stick" and, when asked, the fake vJoy devices.
 /// Its `send_*` calls are what `test.send_input` sends.
 #[derive(Debug)]
 pub struct FakeJoystickSource {
@@ -435,7 +435,7 @@ impl FakeDevice {
     }
 }
 
-/// vJoy devices that remember what was set (Python `FakeVJoyDriver` behind `vjoy.VJoy`):
+/// vJoy devices that remember what was set (the fake driver behind the vJoy output):
 /// 8 axes, 64 buttons on the first device and 8 fewer on each next one, 2 hats.
 #[derive(Debug)]
 pub struct FakeVJoy {
@@ -511,7 +511,7 @@ impl FakeVJoy {
         lock(&self.devices).get(&vjoy_id)?.axes.get(&axis).copied()
     }
 
-    /// Every device's state, by id (Python `FakeVJoyDriver.read`).
+    /// Every device's state, by id.
     pub fn read(&self) -> BTreeMap<u32, VJoyDeviceState> {
         lock(&self.devices)
             .iter()
@@ -639,7 +639,7 @@ struct FakeBus {
     reports: BTreeMap<u32, XusbReport>,
 }
 
-/// The ViGEm bus is there, pads plug in, reports are kept (Python `FakeViGEm`).
+/// The ViGEm bus is there, pads plug in, reports are kept.
 #[derive(Debug)]
 pub struct FakeXbox {
     bus: Mutex<FakeBus>,
@@ -669,7 +669,7 @@ impl FakeXbox {
             .for_each(|report| *report = XusbReport::default());
     }
 
-    /// Slot to last report, for every plugged-in pad (Python `FakeViGEm.read`).
+    /// Slot to last report, for every plugged-in pad.
     pub fn read(&self) -> BTreeMap<u32, XusbReport> {
         lock(&self.bus).reports.clone()
     }
@@ -692,7 +692,7 @@ impl XboxOutput for FakeXbox {
         }
         bus.next_target += 1;
         let target = bus.next_target;
-        // The lowest free slot (Python takes len(slots) + 1, which repeats a slot after an
+        // The lowest free slot (not len(slots) + 1, which repeats a slot after an
         // unplug).
         let slot = (1..).find(|s| !bus.reports.contains_key(s)).unwrap_or(1);
         bus.pads.insert(pad_id, target);
@@ -830,7 +830,7 @@ mod tests {
         assert_eq!(stick_axis_raw(1.0), 32767);
         assert_eq!(stick_axis_raw(-1.0), -32768);
         assert_eq!(stick_axis_raw(0.0), 0);
-        // Python round() is half-to-even: 0.5 * 32767 = 16383.5 -> 16384.
+        // Rounding is half-to-even: 0.5 * 32767 = 16383.5 -> 16384.
         assert_eq!(stick_axis_raw(0.5), 16384);
         assert_eq!(stick_axis_raw(3.0), 32767);
     }
@@ -1020,7 +1020,7 @@ mod tests {
 
     #[test]
     fn xbox_slot_reuse_matches_python_fake_vigem() {
-        // Python `FakeViGEm.add`: the lowest slot not taken, so a gap left by an unplug
+        // The lowest slot not taken, so a gap left by an unplug
         // is filled first, then the next number.
         let xbox = FakeXbox::new();
         for pad in 1..=3 {

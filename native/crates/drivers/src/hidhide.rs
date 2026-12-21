@@ -3,11 +3,11 @@
 //! The HidHide control device: [`HidHide`] (cloak, mode, device list, app list), the real
 //! driver behind it ([`RealHidHide`], Windows only) and a fake ([`FakeHidHide`]).
 //!
-//! Rust twin of `gremlin/hidhide_driver.py`: same IOCTL codes, same multi-string buffers,
-//! same "answer a default and remember why" error style (`last_error`, `last_open_error`).
+//! The IOCTL codes and multi-string buffers are the driver's own; errors use the
+//! "answer a default and remember why" error style (`last_error`, `last_open_error`).
 //! The HID device list ([`list_hid_devices`], over the [`HidSystem`] edge) and the driver
 //! version ([`driver_version`], over [`VersionSource`]) are here too. The trace tap (one
-//! HIDHIDE line per call, `_tap` in Python) writes through `gremlin_core::trace`; the
+//! HIDHIDE line per call) writes through `gremlin_core::trace`; the
 //! watch's reads run inside [`quiet`] and take the program's own writes with
 //! [`ControlHidHide::take_program_marks`].
 
@@ -42,7 +42,7 @@ pub const ERROR_FILE_NOT_FOUND: i32 = 2;
 /// Windows error: another program holds the device (the HidHide client window is open).
 pub const ERROR_ACCESS_DENIED: i32 = 5;
 
-/// First read buffer for a list; doubled up to [`READ_TRIES`] times (as Python does).
+/// First read buffer for a list; doubled up to [`READ_TRIES`] times.
 const FIRST_LIST_SIZE: usize = 4096;
 const READ_TRIES: usize = 6;
 
@@ -53,7 +53,7 @@ pub fn encode_multi_sz(items: &[String]) -> Vec<u8> {
 }
 
 /// Bytes from HidHide to the non-empty items. A trailing odd byte and unpaired
-/// surrogates are dropped (Python decodes with `errors="ignore"`).
+/// surrogates are dropped (decoded with `errors="ignore"`).
 pub fn decode_multi_sz(raw: &[u8]) -> Vec<String> {
     let units = raw
         .as_chunks::<2>()
@@ -140,7 +140,7 @@ pub trait HidHide: Send + Sync {
     /// The installed driver's version ("" when unknown).
     fn driver_version(&self) -> String;
     /// Hides `ids` (device instance paths) until the driver restarts, on top of the saved
-    /// list. Python never calls this IOCTL; its input format (a multi-string, like the
+    /// list. The old program never called this IOCTL; its input format (a multi-string, like the
     /// saved list) is unverified against the driver.
     fn add_session_blacklist(&self, ids: &[String]) -> bool;
     /// Drops the session-only hidden devices.
@@ -176,7 +176,7 @@ pub trait Control: Send + Sync {
     }
 }
 
-/// [`HidHide`] over any [`Control`]: the IOCTL sequences of `gremlin/hidhide_driver.py`.
+/// [`HidHide`] over any [`Control`]: the IOCTL sequences.
 pub struct ControlHidHide<C: Control> {
     control: C,
     last_open_error: AtomicI32,
@@ -199,7 +199,7 @@ thread_local! {
 }
 
 /// While alive, calls on this thread write no trace lines and are not marked as the
-/// program's own changes (Python `quiet`).
+/// program's own changes.
 pub struct Quiet(());
 
 /// Starts a quiet section on this thread; it ends when the guard drops.
@@ -218,7 +218,7 @@ fn is_quiet() -> bool {
     QUIET.with(|d| d.get() > 0)
 }
 
-/// Why an open failed with Windows error `err`, in trace words (Python `open_result`).
+/// Why an open failed with Windows error `err`, in trace words.
 pub fn open_result_text(err: i32) -> String {
     match err {
         ERROR_ACCESS_DENIED => "in use by another program (HidHide window open)".to_owned(),
@@ -242,7 +242,7 @@ fn on_off(on: bool) -> &'static str {
     }
 }
 
-/// "Block list" or "Allow list" (Python `mode_name`).
+/// "Block list" or "Allow list".
 pub fn mode_name(inverse: bool) -> &'static str {
     if inverse {
         "Block list"
@@ -627,7 +627,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 // ---------------------------------------------------------------------------
-// The HID device list (Python: `list_hid_devices` and its helpers)
+// The HID device list (`list_hid_devices` and its helpers)
 
 /// `GUID_NULL` as text: the container id of a device that stands alone.
 pub const GUID_NULL: &str = "00000000-0000-0000-0000-000000000000";
@@ -965,7 +965,7 @@ pub trait VersionSource: Send + Sync {
     fn file_version(&self, path: &str) -> String;
 }
 
-/// `str(value or "")` of what Python's `winreg.QueryValueEx` returns for the installer's
+/// `str(value or "")` of what `winreg.QueryValueEx` returns for the installer's
 /// `Version` value: the text of a text value, the number of a DWORD or QWORD (0 and an
 /// empty value read as no version), a list's or bytes' `repr`. Not stripped (see
 /// [`driver_version`]).

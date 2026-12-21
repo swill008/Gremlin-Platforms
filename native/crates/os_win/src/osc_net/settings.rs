@@ -67,7 +67,7 @@ impl Default for OscServerSettings {
 
 type Json = serde_json::Value;
 
-/// Python's `str(value or "")`, trimmed: null, false, 0 and "" are empty.
+/// The text of the value, trimmed: null, false, 0 and "" are empty.
 fn py_text(value: Option<&Json>) -> String {
     match value {
         Some(Json::String(s)) => s.trim().to_owned(),

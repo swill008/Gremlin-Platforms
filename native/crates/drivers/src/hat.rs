@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Hat directions and their driver values (Python `HatDirection`, vJoy continuous POV).
+//! Hat directions and their driver values (vJoy continuous POV).
 
 /// One of the nine hat positions; `(x, y)` each -1, 0 or 1, north is `(0, 1)`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -46,7 +46,7 @@ impl HatDirection {
     }
 
     /// The direction for a continuous value; any other value reads as centred
-    /// (Python test mode `_hat_xy`).
+    /// (test mode).
     pub fn from_continuous(raw: i32) -> Self {
         TABLE
             .iter()

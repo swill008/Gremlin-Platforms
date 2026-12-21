@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The DLL search order (packaging plan section 5, `SetDefaultDllDirectories`): after this
-//! call a run-time `LoadLibrary` (Qt plugins, the Python extension modules, the driver
+//! call a run-time `LoadLibrary` (Qt plugins, the driver
 //! DLLs, anything delay-loaded) looks only in the program's own folder and `System32`.
 //! `PATH`, the current directory and other folders are not searched, so a second Qt or a
 //! stray `vJoyInterface.dll` on the user's `PATH` is never picked up. The PyInstaller

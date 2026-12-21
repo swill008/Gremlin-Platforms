@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Read-only HKLM reads (64-bit view, then 32-bit view) and file versions, for the
-//! Device Helper's driver checks (Python `gremlin.drivers.WindowsRegistry`).
+//! Device Helper's driver checks.
 
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::ERROR_SUCCESS;
@@ -69,11 +69,11 @@ fn value_in(key: &Key, name: &str) -> Option<String> {
         return None;
     }
     data.truncate(got as usize);
-    // Python's `str(winreg.QueryValueEx(...)[0])`, whatever the type.
+    // The text of the value, whatever the type.
     Some(gremlin_core::py_repr::winreg_text(kind.0, &data).0)
 }
 
-/// The value `name` under HKLM\`path`, the 64-bit view first; None when missing; the text is Python's `str` of what `winreg` returns.
+/// The value `name` under HKLM\`path`, the 64-bit view first; None when missing; the text is the value's `str`.
 pub fn value(path: &str, name: &str) -> Option<String> {
     VIEWS
         .iter()

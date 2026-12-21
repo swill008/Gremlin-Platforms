@@ -89,7 +89,7 @@ fn read_value(key: HKEY, name: &str) -> Option<RegData> {
     None
 }
 
-/// Python `int(value)` for the timeout value: a number or text with a number in it;
+/// The timeout value as `int(value)` reads it: a number or text with a number in it;
 /// anything else 0.
 pub(super) fn timeout_seconds(value: Option<RegData>) -> i64 {
     match value {

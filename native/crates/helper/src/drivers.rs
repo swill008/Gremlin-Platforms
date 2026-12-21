@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Driver facts, the job and result files and the lost-devices file (spec 12 S25a, S25b):
-//! the Rust twin of the parts of `gremlin/drivers.py` the helper uses. Registry reads go
+//! the parts the helper uses. Registry reads go
 //! through the `Registry` trait (real: `gremlin_os_win::registry`; tests: `MemoryRegistry`).
 
 use std::path::{Path, PathBuf};
@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 
 use crate::runner::{CommandError, CommandRunner};
 
-/// One driver's facts (Python `DriverInfo`).
+/// One driver's facts.
 #[derive(Clone, Debug)]
 pub struct DriverInfo {
     pub key: &'static str,
@@ -619,8 +619,8 @@ pub fn atomic_write_json(path: &Path, data: &Value) -> std::io::Result<()> {
     atomic_write_staged(path, data).map_err(|(e, _)| e)
 }
 
-/// Which step of `drivers._atomic_write_json` failed, so the error reads as Python's
-/// `OSError` does (the call and its paths decide the text).
+/// Which step of `drivers._atomic_write_json` failed, so the error reads as the
+/// `OSError` text (the call and its paths decide the text).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WriteStage {
     /// `path.parent.mkdir(parents=True, exist_ok=True)`: a Windows call on the folder.
@@ -634,7 +634,7 @@ pub enum WriteStage {
 }
 
 impl WriteStage {
-    /// `str(OSError)` as Python's `drivers._atomic_write_json` raises it for `e`.
+    /// `str(OSError)` as the atomic JSON write raises it for `e`.
     pub fn python_text(&self, e: &std::io::Error) -> String {
         use gremlin_core::os_errors::{os_error_text_paths, OsStyle};
         let shown = |p: &Path| p.to_string_lossy().into_owned();
@@ -649,7 +649,7 @@ impl WriteStage {
     }
 }
 
-/// An `OSError` as Python raises it: the class `OSError` becomes for the error's code
+/// An `OSError` as the log shows it: the class `OSError` becomes for the error's code
 /// (`FileNotFoundError`, `PermissionError`, ...) and `str(error)`, which is what
 /// `log.warning("... %s", error)` shows and what a traceback's last line says after the class.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -690,7 +690,7 @@ fn unlink_missing_ok(path: &Path) -> Result<(), PyOsError> {
     }
 }
 
-/// `drivers._atomic_write_json`, its error as Python raises it.
+/// The atomic JSON write; its error is given as the log shows it.
 fn atomic_write_py(path: &Path, data: &Value) -> Result<(), PyOsError> {
     atomic_write_staged(path, data).map_err(|(e, stage)| PyOsError::staged(&e, &stage))
 }
@@ -727,7 +727,7 @@ fn atomic_write_staged(path: &Path, data: &Value) -> Result<(), (std::io::Error,
     Ok(())
 }
 
-/// Writes the job file the helper reads (`drivers.write_jobs`); the error is Python's
+/// Writes the job file the helper reads; the error is the
 /// `OSError` text for the step that failed.
 pub fn write_jobs_python_text(path: &Path, jobs: &[Job]) -> Result<(), String> {
     atomic_write_staged(path, &jobs_value(jobs)).map_err(|(e, stage)| stage.python_text(&e))
@@ -924,13 +924,13 @@ pub fn compare_devices(before: &[VJoyDevice], after: &[VJoyDevice]) -> (Vec<VJoy
 
 // -- the Drivers window's pieces (H8) ----------------------------------------
 //
-// What Tools > Drivers decides, shared with the helper's facts above: the Rust twin of the
-// rest of `gremlin/drivers.py` that `gremlin/ui/drivers_model.py` used (versions and state,
+// What Tools > Drivers decides, shared with the helper's facts above: the
+// rest of the driver facts the Drivers window uses (versions and state,
 // the vJoy presets and checks, the box texts, the job file writer and the HidHide
 // `pending.json`). The window itself is `gremlin_ui::drivers_window`.
 
 /// The digit runs of a version text ("1.5.230" -> [1, 5, 230]); any script's decimal
-/// digits count, as in Python.
+/// digits count.
 pub fn version_tuple(text: &str) -> Vec<u64> {
     version_runs(text)
         .iter()
@@ -941,9 +941,9 @@ pub fn version_tuple(text: &str) -> Vec<u64> {
         .collect()
 }
 
-/// The digit runs of a version text (any script's decimal digits, as Python's regex digit
+/// The digit runs of a version text (any script's decimal digits, as a regex digit
 /// class takes them and `int()` reads them) with leading zeros dropped, so any length
-/// compares as the whole number (Python's `int` has no upper limit; a `u64` would clamp).
+/// compares as the whole number (an `int` has no upper limit; a `u64` would clamp).
 fn version_runs(text: &str) -> Vec<String> {
     let mut runs = Vec::new();
     let mut run = String::new();
@@ -978,7 +978,7 @@ pub fn compare_versions(a: &str, b: &str) -> i32 {
     }
 }
 
-/// One driver as the window lists it (Python `DriverStatus`).
+/// One driver as the window lists it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DriverStatus {
     pub key: String,
@@ -1353,7 +1353,7 @@ mod json_writer_tests {
         let dir = std::env::temp_dir().join(format!("gp-json-writers-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("pending.json");
-        // NaN, Infinity, a big int, a lone surrogate, non-ASCII and DEL, as Python wrote them.
+        // NaN, Infinity, a big int, a lone surrogate, non-ASCII and DEL, as the saved file has them.
         let data = parse(&source).unwrap();
         atomic_write_json(&path, &data).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
@@ -1366,7 +1366,7 @@ mod json_writer_tests {
 mod version_tests {
     use super::*;
 
-    /// Python `drivers.compare` with `int` parts: a part past u64 still orders.
+    /// Version compare with `int` parts: a part past u64 still orders.
     #[test]
     fn compare_versions_orders_numbers_of_any_length() {
         let big = "1.99999999999999999999";
@@ -1379,7 +1379,7 @@ mod version_tests {
         assert_eq!(compare_versions("1.5.230", "1.5.231"), -1);
     }
 
-    /// Python's digit class takes every script's decimal digits and `int()` reads them.
+    /// The digit class takes every script's decimal digits and `int()` reads them.
     #[test]
     fn compare_versions_reads_unicode_digits() {
         assert_eq!(compare_versions("1.5.\u{662}\u{663}\u{660}", "1.5.230"), 0);
@@ -1392,8 +1392,8 @@ mod version_tests {
         assert_eq!(version_tuple("1.\u{b2}.\u{2166}"), vec![1]);
     }
 
-    /// The Tools > Drivers row reads the installer's `Version` value, never the .sys file
-    /// (Python `drivers.installed_version`); the bundled comparison builds on it.
+    /// The Tools > Drivers row reads the installer's `Version` value, never the .sys file;
+    /// the bundled comparison builds on it.
     #[test]
     fn hidhide_row_uses_the_registry_value_and_compares_to_the_bundle() {
         let mut reg = MemoryRegistry::default();

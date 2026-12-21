@@ -4,7 +4,7 @@
 //! the engine choice of Voice Settings (09 S58, S59, S181-S193; contract
 //! `claude/plans/voice-settings-contract.md` section 3).
 //!
-//! Python: `gremlin/tts.py` `TTSManager`: a queue of requests and one engine, both kept on
+//! The manager is `TTSManager`: a queue of requests and one engine, both kept on
 //! the main thread (06 S105): the input thread hands each request over with `main_call` and
 //! never waits. [`SpeechHost`] keeps `TTSManager`'s queue line for line over three seams:
 //! [`MainThread`] (`threads.main_call`), [`SpeechEngine`] (one engine) and [`EngineSet`]
@@ -33,7 +33,7 @@ pub mod winrt;
 #[cfg(test)]
 mod tests;
 
-/// Runs a job on the main thread, later (Python `threads.main_call`, which the input
+/// Runs a job on the main thread, later (`threads.main_call`, which the input
 /// thread never waits for).
 pub trait MainThread: Send + Sync {
     fn post(&self, job: Box<dyn FnOnce() + Send>);
@@ -101,7 +101,7 @@ pub trait EngineSet: Send + Sync {
 /// not speak.
 pub type TestDone = Arc<dyn Fn(Result<(), String>) + Send + Sync>;
 
-/// The engine of an engine that could not be made (Python keeps the `QTextToSpeech` object
+/// The engine of an engine that could not be made (the `QTextToSpeech` object stays
 /// in its `Error` state): it never says anything.
 struct DeadEngine(EngineId);
 
@@ -654,7 +654,7 @@ impl Inner {
         }
         // No "back to default" in the engine: a new one starts with it (and applies the saved
         // voice, if installed).
-        // The old engine's stop() still reaches its signal handler (Python disconnects it
+        // The old engine's stop() still reaches its signal handler (it is disconnected
         // after the stop), which speaks the next queued request on it.
         let signalled = engine.stop();
         if signalled {

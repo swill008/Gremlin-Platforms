@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the Gremlin Input Tester reads from the system (Python `gremlin/input_tester/
-//! devices.py`, `steam.py`, `gremlin/device_paths.py`): live dill values, XInput pads 1-4,
+//! What the Gremlin Input Tester reads from the system: live dill values, XInput pads 1-4,
 //! the HID game-device scan, the process list and a DirectInput device's HID instance
 //! path. Read only: no device is opened for writing (HID interfaces are opened with no
-//! access rights, as Python does). The Qt-free tester logic reaches these through a trait;
+//! access rights). The Qt-free tester logic reaches these through a trait;
 //! this file is the OS side.
 
 use core::ffi::c_void;
@@ -92,7 +91,7 @@ struct RawXInputState {
 
 type XInputGetState = unsafe extern "system" fn(u32, *mut RawXInputState) -> u32;
 
-/// XInput loaded by name (`xinput1_4`, else `xinput9_1_0`), as Python does.
+/// XInput loaded by name (`xinput1_4`, else `xinput9_1_0`).
 pub struct XInputReader {
     loaded: Option<(Library, XInputGetState)>,
 }
@@ -250,7 +249,7 @@ mod win {
         String::from_utf16_lossy(&buf[..end])
     }
 
-    /// Python `_hid_vid_pid`: `vid_XXXX ... pid_XXXX` in the path, 0 when absent.
+    /// `vid_XXXX ... pid_XXXX` in the path, 0 when absent.
     fn vid_pid_of(path: &str) -> (u16, u16) {
         let lower = path.to_ascii_lowercase();
         let Some(v) = lower.find("vid_") else {
@@ -274,7 +273,7 @@ mod win {
         page == 0x05 || (page == 0x01 && (usage == 0x04 || usage == 0x05))
     }
 
-    /// Present HID interface paths (Python `_hid_paths`).
+    /// Present HID interface paths.
     fn hid_paths() -> Vec<String> {
         // SAFETY: HidD_GetHidGuid only reads the class GUID into a local.
         let hid_guid = unsafe { HidD_GetHidGuid() };
@@ -339,7 +338,7 @@ mod win {
         Left(HidLeftOut),
     }
 
-    /// Python `_hid_query`: opens with no access rights to read usage and names.
+    /// Opens with no access rights to read usage and names.
     fn query(path: &str) -> Queried {
         let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
         // SAFETY: opening a device path with no access rights; `wide` is NUL-terminated.
@@ -426,7 +425,7 @@ mod win {
         })
     }
 
-    /// Python `describe_open_error`.
+    /// The text for a failed open.
     fn describe_open_error(code: u32) -> String {
         if code == 5 {
             return "access denied (5)".to_owned();
@@ -476,7 +475,7 @@ mod win {
     }
 
     /// Bytes in the system ANSI code page (dill's device names) as text; stops at the
-    /// first NUL (Python `cp<GetACP()>` decoding, `errors="ignore"`).
+    /// first NUL (`cp<GetACP()>` decoding, `errors="ignore"`).
     pub fn ansi_to_string(bytes: &[u8]) -> String {
         let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
         let bytes = &bytes[..end];

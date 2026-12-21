@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The pieces of Python's `urllib.parse` that `urllib.request` uses to open a web address and
+//! The pieces of `urllib.parse` that `urllib.request` uses to open a web address and
 //! to follow a redirect (`urlsplit`, `urlparse`'s parameters, `urlunparse`, `urljoin`,
 //! `quote`), ported for the schemes http, https and ftp (the only ones a redirect may name).
 
@@ -209,7 +209,7 @@ pub fn quote_latin1(text: &str) -> String {
     out
 }
 
-/// Python's `_splitport`: `(.*):([0-9]*)` over the whole text. A port gives (host, Some(port));
+/// Splits the port: `(.*):([0-9]*)` over the whole text. A port gives (host, Some(port));
 /// a trailing colon with no port gives the host without it; anything else is returned as is.
 pub fn splitport(host: &str) -> (&str, Option<&str>) {
     if let Some(i) = host.rfind(':') {

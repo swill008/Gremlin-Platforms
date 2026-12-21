@@ -2,7 +2,7 @@
 
 //! A hard crash in native code (Qt, vJoy, ViGEm, the joystick driver) leaves a minidump
 //! `crash-<time>.dmp` in the logs folder and one line in `crash.log` that names it
-//! (decision D-RUST-J-CRASH, user 2026-12-12; replaces Python's `faulthandler`, which wrote
+//! (decision D-RUST-J-CRASH, user 2026-12-12; the old program's `faulthandler` wrote
 //! every thread's stack to `crash.log`, 01 S100). The dump holds every thread's stack and
 //! registers, which the debugger reads with the `.pdb` files CI keeps.
 //!

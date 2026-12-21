@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Low-level keyboard and mouse hooks (Python `gremlin/windows_event_hook.py`).
+//! Low-level keyboard and mouse hooks.
 //!
 //! Each hook runs on its own thread with a message loop (WM_QUIT ends it). The hook
 //! callbacks only convert the event and `try_send` it into a bounded queue: a full queue
@@ -30,14 +30,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WINDOWS_HOOK_ID,
 };
 
-/// `dwExtraInfo` on every key the program sends itself (Python `OWN_KEY_MARK`); one
+/// `dwExtraInfo` on every key the program sends itself; one
 /// owner, [`crate::sendinput`].
 pub use crate::sendinput::OWN_KEY_MARK;
 /// A key that reaches the hook this late (ms) may have cost us the hook.
 pub const SLOW_KEY_MS: u32 = 200;
 /// The hooks are put back this often (ms) in any case.
 pub const REHOOK_EVERY_MS: u32 = 10_000;
-/// How long `stop` waits for the hook thread (Python `_STOP_WAIT_S`).
+/// How long `stop` waits for the hook thread.
 pub const STOP_WAIT: Duration = Duration::from_secs(2);
 /// Default queue length for each hook.
 pub const QUEUE_CAPACITY: usize = 1024;
@@ -45,7 +45,7 @@ pub const QUEUE_CAPACITY: usize = 1024;
 const HC_ACTION: i32 = 0;
 const WM_QUIT: u32 = 0x0012;
 const WM_TIMER: u32 = 0x0113;
-/// Asks a hook's thread to put its hook back (WM_APP + 1, Python `WM_REHOOK`).
+/// Asks a hook's thread to put its hook back (WM_APP + 1).
 const WM_REHOOK: u32 = 0x8000 + 1;
 const WM_KEYDOWN: u32 = 0x0100;
 const WM_SYSKEYDOWN: u32 = 0x0104;
@@ -64,7 +64,7 @@ const LLKHF_INJECTED: u32 = 0x10;
 /// AltGr arrives as RAlt plus a RCtrl with this scan code; the RCtrl is ignored.
 const SCAN_ALTGR_CTRL: u32 = 541;
 
-/// One key event (Python `KeyEvent`).
+/// One key event.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KeyEvent {
     pub scan_code: u32,
@@ -75,8 +75,8 @@ pub struct KeyEvent {
     pub is_own: bool,
 }
 
-/// One mouse button or wheel event (Python `MouseEvent`); `button` is `None` for an
-/// extra button or wheel step Python does not name.
+/// One mouse button or wheel event; `button` is `None` for an
+/// extra button or wheel step with no name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MouseEvent {
     pub button: Option<MouseButton>,
@@ -100,7 +100,7 @@ pub fn key_event(n_code: i32, w_param: u32, msg: &KBDLLHOOKSTRUCT) -> Option<Key
     })
 }
 
-/// The input side of the keyboard hook's queue (Python `EventHandler._keyboard_handler`):
+/// The input side of the keyboard hook's queue:
 /// hands every queued key event to `handle`, oldest first, and returns how many it handed
 /// on. A key the program sent itself is skipped while `run_on` says a Run is on (one
 /// binding's key must not fire another, D-02-Q4); with no Run on it is handed on (the
@@ -429,7 +429,7 @@ impl<T: Send + 'static> Running<T> {
     }
 }
 
-/// The low-level keyboard hook (Python `KeyboardHook`).
+/// The low-level keyboard hook.
 #[derive(Default)]
 pub struct KeyboardHook {
     running: Option<Running<KeyEvent>>,
@@ -475,7 +475,7 @@ impl KeyboardHook {
     }
 }
 
-/// The low-level mouse hook (Python `MouseHook`). Listen and macro Record share it:
+/// The low-level mouse hook. Listen and macro Record share it:
 /// `acquire` and `release` count users and the last one out stops it.
 #[derive(Default)]
 pub struct MouseHook {

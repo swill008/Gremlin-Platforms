@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Driver setup work (spec 12 S25a, S25b): install, update, remove HidHide, set up and
-//! restore vJoy devices. The Rust twin of `gremlin/driver_jobs.py` and of jobs mode in
-//! `gremlin_device_helper.py`. Every command goes through a `CommandRunner`.
+//! restore vJoy devices. Also jobs mode in
+//! the helper's command line. Every command goes through a `CommandRunner`.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -517,7 +517,7 @@ pub fn vjoy_setup(
     for (index, device) in devices.iter().enumerate() {
         let mut command = vec![exe.clone(), device.id.to_string(), "-f".to_owned()];
         if !device.axes.is_empty() {
-            // UNVERIFIED (as in Python): how vJoyConfig takes zero axes.
+            // UNVERIFIED: how vJoyConfig takes zero axes.
             command.push("-a".to_owned());
             command.extend(device.axes.iter().cloned());
         }
@@ -621,7 +621,7 @@ pub fn vjoy_setup(
 }
 
 // vJoyConfig -t report format, from BrunnerInnovation/vJoy
-// apps/vJoyConf/vJoyConfig/vJoyConfig.cpp (as read for the Python code): `-t N` prints
+// apps/vJoyConf/vJoyConfig/vJoyConfig.cpp: `-t N` prints
 // one block per existing device, "Device:\t\t\t%d", "State:\t\t\t%s", "Buttons:\t\t%d",
 // "Descrete POVs:\t\t%d", "Continous POVs:\t\t%d", "Axes:\t\t\t" then "%s " per axis
 // (X Y Z Rx Ry Rz Sl0 Sl1 ...; a missing axis prints "-"). Nothing is printed for a
@@ -631,7 +631,7 @@ fn is_digits(text: &str) -> bool {
     !text.is_empty() && text.chars().all(|c| c.is_ascii_digit())
 }
 
-/// "Name: value" as the Python `_FIELD` pattern splits it: the name has letters and
+/// "Name: value" split at the first colon: the name has letters and
 /// spaces only.
 fn split_field(line: &str) -> Option<(String, &str)> {
     let colon = line.find(':')?;
@@ -718,7 +718,7 @@ pub fn parse_status(text: &str) -> Vec<(i64, String)> {
             .collect();
         (!word.is_empty()).then(|| (id, word.to_uppercase()))
     }
-    // A dict in Python: a repeated id keeps its first place and its last word.
+    // A map: a repeated id keeps its first place and its last word.
     let mut found: Vec<(i64, String)> = Vec::new();
     for (id, word) in text.lines().filter_map(one) {
         match found.iter_mut().find(|(known, _)| *known == id) {
@@ -739,7 +739,7 @@ pub fn parse_status_list(text: &str) -> Vec<i64> {
 }
 
 /// Ids another process holds (BUSY or OWNED; vJoyConfig is its own process, so both mean
-/// someone else), sorted; empty when vJoyConfig can't be read (Python `busy_vjoy_devices`).
+/// someone else), sorted; empty when vJoyConfig can't be read.
 pub fn busy_vjoy_devices(env: &JobEnv) -> Vec<i64> {
     let (_, output) = env.run(
         &[env.vjoyconfig_path(), "-t".to_owned()],

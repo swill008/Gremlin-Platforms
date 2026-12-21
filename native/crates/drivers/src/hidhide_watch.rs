@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The HidHide watch for control tracing (D-01-TRACE, contract item 7b-d): Python
-//! `gremlin/hidhide_watch.py`.
+//! The HidHide watch for control tracing (D-01-TRACE, contract item 7b-d).
+//!
 //!
 //! While tracing is on and the HidHide row is ticked, every [`INTERVAL`] (and soon after a
 //! device change) it reads HidHide's real state (cloak, mode, app list, device list),
@@ -24,18 +24,18 @@
 //!   `VirtualClock` in tests).
 //!
 //! The Input Tester link asks for the HidHide rows of one stick:
-//! [`HidHideWatch::stick_row_indices`] (Python `_stick_rows`).
+//! [`HidHideWatch::stick_row_indices`].
 //!
-//! Differences from Python:
-//! * Python's module globals are fields of [`HidHideWatch`]; its debug lines carry no
-//!   traceback (user, 2026-12-12: no Python traceback).
+//! Notes:
+//! * The watch's state is in fields of [`HidHideWatch`]; its debug lines carry no
+//!   traceback (user, 2026-12-12: no traceback).
 //! * A device change that arrives while a check is using the rows read before it cannot
-//!   break that check. Python then iterates `None` (`_rows = None` set by `device_changed`
+//!   break that check. The old program then iterated `None` (`_rows = None` set by `device_changed`
 //!   between the read and the use), the check fails with "HidHide watch failed" and its
 //!   warnings for that pass are lost. Here a check keeps its own copy of the rows, and rows
 //!   read before a device change are never stored again after it, so the next check reads
 //!   them anew (race test `a_device_change_during_a_check_is_not_lost`).
-//! * The "device change hook connected" flag is guarded by a lock (Python's global is not).
+//! * The "device change hook connected" flag is guarded by a lock.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Condvar, Mutex};
@@ -55,9 +55,9 @@ use crate::hidhide::{
 
 use gremlin_core::json_value::truthy;
 
-/// How often the watch looks (Python `INTERVAL`).
+/// How often the watch looks.
 pub const INTERVAL: Duration = Duration::from_secs(5);
-/// How long after a device change the sticks are checked (Python `DEVICE_CHANGE_DELAY`).
+/// How long after a device change the sticks are checked.
 pub const DEVICE_CHANGE_DELAY: Duration = Duration::from_millis(500);
 /// How the program names itself in the lines.
 pub const PROGRAM: &str = "Gremlin-Platforms";
@@ -200,7 +200,7 @@ pub struct Stale {
 }
 
 /// The program's own surroundings. Each `Err` is the exception's text; the watch answers it
-/// as Python does (a debug line, the rest of the check goes on or stops).
+/// (a debug line, the rest of the check goes on or stops).
 pub trait Around: Send + Sync {
     /// `process_paths.game_path_problems(games, running_images())`.
     fn game_path_problems(&self, games: &[String]) -> Result<Vec<String>, String>;
@@ -227,7 +227,7 @@ pub trait Around: Send + Sync {
 
 // --- the owner ---------------------------------------------------------------------------
 
-/// Start, stop and run state (Python's `_lock`).
+/// Start, stop and run state.
 #[derive(Default)]
 struct Run {
     running: bool,

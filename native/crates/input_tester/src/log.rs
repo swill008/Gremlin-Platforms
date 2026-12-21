@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `tester.log`: the tester's own log (Python `gremlin/input_tester/log.py`,
-//! D-02-INPUT-TESTER addendum 2026-10-10, item 2).
+//! `tester.log`: the tester's own log
+//! (D-02-INPUT-TESTER addendum 2026-10-10, item 2).
 //!
 //! Lines are `HH:MM:SS.mmm  <text>`, kept in a ring for the Logs tab. With a valid
 //! `--gremlin-dir` they also go to `<gremlin-dir>\tester\tester.log`: 1 MB, then it

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Refresh Programs and Ignore this program (Screen Saver Mode 12 S13, S14): Python
-//! `gremlin/power_requests.py`.
+//! Refresh Programs and Ignore this program (Screen Saver Mode 12 S13, S14).
 //!
 //! Windows shows which programs ask it to keep the display or the PC awake
 //! (`powercfg /requests`) and which are ignored (`powercfg /requestsoverride`) only to
@@ -16,7 +15,7 @@
 //!   for [`RUN_TIMEOUT_S`]. Unless the real program enabled `gremlin_core::real_mode` (never in
 //!   a test or test mode) it refuses with [`RunError::Blocked`] and never creates a process.
 //!
-//! Python differences: a [`RunError::Blocked`] (Python `RealRunnerBlocked`, a `RuntimeError`
+//! A [`RunError::Blocked`] (a `RuntimeError`
 //! that escapes `_run`) comes back as a failed result with its text, and logs an error; the
 //! temp folder is made inside the user's temp folder (it inherits that folder's access
 //! rights) instead of by `tempfile.mkdtemp`.
@@ -78,12 +77,12 @@ const IGNORE_TYPES: &str = "DISPLAY SYSTEM AWAYMODE";
 const LIST_REQUESTS: &str = "powercfg /requests";
 const LIST_OVERRIDES: &str = "powercfg /requestsoverride";
 
-/// A Screen Saver Mode trace line (Python `trace.screen_saver`); the program passes the
+/// A Screen Saver Mode trace line; the program passes the
 /// tracer's, tests a collector.
 pub type TraceFn<'a> = &'a dyn Fn(&str);
 
-/// Why a run failed (Python `Refused`, `TimeoutError`, `OSError` / `ValueError`, and
-/// `RealRunnerBlocked`).
+/// Why a run failed (refused, timed out, `OSError` / `ValueError`, and
+/// blocked in a test).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RunError {
     /// The administrator rights prompt was refused.
@@ -154,12 +153,12 @@ pub struct RequestsResult {
     pub programs: Vec<ProgramRequest>,
 }
 
-/// {(kind, lower-case name): override types} (Python `parse_override_types`).
+/// {(kind, lower-case name): override types}.
 pub type OverrideTypes = HashMap<(String, String), Vec<String>>;
 
-// Python text rules -----------------------------------------------------------
+// Text rules -----------------------------------------------------------
 
-/// `ntpath.basename` (Python 3.13: `splitroot`, then the part after the last separator).
+/// `ntpath.basename` (`splitroot`, then the part after the last separator).
 fn nt_basename(path: &str) -> String {
     let chars: Vec<char> = path.chars().collect();
     let sep = |c: char| c == '\\' || c == '/';
@@ -428,7 +427,7 @@ pub fn valid_name(name: &str) -> bool {
     ext.eq_ignore_ascii_case(".exe") && body.iter().all(|&c| name_char(c))
 }
 
-/// One character of the regex class `[A-Za-z0-9 _.\-+#@$~,'\[\]{}]` under Python's
+/// One character of the regex class `[A-Za-z0-9 _.\-+#@$~,'\[\]{}]` under
 /// IGNORECASE (which also lets U+0130, U+0131, U+017F and U+212A stand for `i`, `s`, `k`).
 fn name_char(c: char) -> bool {
     c.is_ascii_alphanumeric()
@@ -451,7 +450,7 @@ pub fn valid_caller_name(name: &str) -> bool {
 
 // Parsing -------------------------------------------------------------------------
 
-/// `[PROCESS|DRIVER|SERVICE]` + white space + the rest (Python `_ENTRY`); (tag, rest).
+/// `[PROCESS|DRIVER|SERVICE]` + white space + the rest; (tag, rest).
 fn entry_of(line: &str) -> Option<(&'static str, &str)> {
     let inside = line.strip_prefix('[')?;
     for tag in CALLER_KINDS {
@@ -656,12 +655,12 @@ impl Runner for ElevatedRunner {
     }
 }
 
-/// Python reads the files as text: `\r\n` and `\r` become `\n`.
+/// The files are read as text: `\r\n` and `\r` become `\n`.
 fn universal_newlines(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
-/// The folder's DACL, as Python 3.13's `tempfile.mkdtemp` makes it on Windows
+/// The folder's DACL, as `tempfile.mkdtemp` made it on Windows
 /// (`os.mkdir(path, 0o700)`, CVE-2024-4030): protected (no inherited entries), full access
 /// for SYSTEM, Administrators and OWNER RIGHTS only, inherited by what is made inside. The
 /// elevated `cmd.exe` is an Administrator, so it can write its output files there; no other
@@ -670,7 +669,7 @@ pub const WORK_FOLDER_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;F
 
 /// `tempfile.mkdtemp(prefix="gremlin_power_")`: a new folder in the temp folder, named with
 /// eight random characters from `a-z0-9_`, made with [`WORK_FOLDER_SDDL`]; an existing name
-/// is tried again (up to 10000 times, as Python does).
+/// is tried again (up to 10000 times).
 pub(crate) fn make_work_folder() -> Result<std::path::PathBuf, RunError> {
     const ALPHABET: &[u8; 37] = b"abcdefghijklmnopqrstuvwxyz0123456789_";
     let os = |e: String| RunError::Os(e);
@@ -697,7 +696,7 @@ pub(crate) fn make_work_folder() -> Result<std::path::PathBuf, RunError> {
     ))
 }
 
-/// Python's `str(OSError)` for the `os.mkdir` of `mkdtemp` (`[WinError 5] Access is denied:
+/// The `str(OSError)` text for the `os.mkdir` of `mkdtemp` (`[WinError 5] Access is denied:
 /// 'path'`); a failure with no Windows code keeps its own text.
 fn mkdir_error(code: u32, path: &str, e: &gremlin_core::wire::PipeError) -> RunError {
     if code == 0 {
@@ -730,14 +729,14 @@ fn run_in_folder(folder: &std::path::Path, commands: &[String]) -> Result<Output
     })
 }
 
-/// Python's `str(OSError)` for an `open()` that failed (`[Errno 2] No such file or
+/// The `str(OSError)` text for an `open()` that failed (`[Errno 2] No such file or
 /// directory: 'path'`).
 fn open_error(e: &std::io::Error, path: &str) -> RunError {
     RunError::Os(os_error_text(e, path, OsStyle::Errno))
 }
 
 /// A file the elevated cmd made would be Administrators' and unreadable here, so make them
-/// now and let cmd append (Python `open(path, "w", encoding="mbcs").close()`).
+/// now and let cmd append.
 fn make_empty_files(paths: &[String]) -> Result<(), RunError> {
     for path in paths {
         std::fs::File::create(path).map_err(|e| open_error(&e, path))?;
@@ -745,7 +744,7 @@ fn make_empty_files(paths: &[String]) -> Result<(), RunError> {
     Ok(())
 }
 
-/// Each output file as text: the OEM code page, with Python's universal newlines.
+/// Each output file as text: the OEM code page, with universal newlines.
 fn read_outputs(paths: &[String]) -> Result<Vec<String>, RunError> {
     let mut texts = Vec::new();
     for path in paths {
