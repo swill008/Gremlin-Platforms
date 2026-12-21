@@ -1,0 +1,102 @@
+//! [`DiskProfiles`]: the file-only [`ProfilePort`] (saved profiles, no open one).
+
+use super::*;
+
+/// A [`ProfilePort`] over saved files only (no open profile): what a headless run or a
+/// test uses. `Batch._apply_saved`: read, change, and save only when the text changed.
+#[derive(Default)]
+pub struct DiskProfiles {
+    pub ctx: LoadContext,
+}
+
+fn file_name_of(path: &str) -> String {
+    path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned()
+}
+
+impl DiskProfiles {
+    pub(super) fn load(&self, path: &str) -> Result<ProfileModel, String> {
+        let name = file_name_of(path);
+        let bytes = match fs::read(path) {
+            Ok(b) => b,
+            Err(_) => return Err(format!("{name}: the file isn't there.")),
+        };
+        let text = String::from_utf8_lossy(&bytes);
+        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+        ProfileModel::load(text, Some(PathBuf::from(path)), &self.ctx)
+            .map_err(|e| format!("{name} couldn't be read: {e}"))
+    }
+}
+
+impl ProfilePort for DiskProfiles {
+    fn read(&self, path: &str, f: &mut dyn FnMut(&ProfileModel)) -> Result<(), String> {
+        let model = self.load(path)?;
+        f(&model);
+        Ok(())
+    }
+
+    fn batch(&self, paths: &[String], label: &str, change: &mut ChangeFn<'_>) -> BatchResult {
+        let mut result = BatchResult {
+            ok: true,
+            ..BatchResult::default()
+        };
+        let mut seen: Vec<String> = Vec::new();
+        for path in paths {
+            let key = path.to_lowercase();
+            if seen.contains(&key) {
+                continue;
+            }
+            seen.push(key);
+            let name = file_name_of(path);
+            let problem = (|| -> Result<(), String> {
+                let mut model = self
+                    .load(path)
+                    .map_err(|e| format!("{e} It was left as it was."))?;
+                let answer = change(&mut model, false);
+                if answer.failed {
+                    let why = if answer.error.is_empty() {
+                        "it couldn't be changed".to_owned()
+                    } else {
+                        answer.error
+                    };
+                    return Err(format!("{name} wasn't changed: {why}"));
+                }
+                if Some(model.xml_text().as_str()) == model.saved_snapshot() {
+                    result.notes.extend(answer.notes);
+                    result.warnings.extend(answer.warnings);
+                    return Ok(());
+                }
+                model
+                    .save(
+                        std::path::Path::new(path),
+                        |_| None,
+                        |p, bytes| {
+                            fs::write(p, bytes).map_err(|source| crate::GremlinError::Io {
+                                context: p.display().to_string(),
+                                source,
+                            })
+                        },
+                    )
+                    .map_err(|e| {
+                        format!("{name} couldn't be saved ({e}); it was left as it was.")
+                    })?;
+                result.notes.extend(answer.notes);
+                result.warnings.extend(answer.warnings);
+                result.changed.push(path.clone());
+                Ok(())
+            })();
+            if let Err(problem) = problem {
+                result.warnings.push(problem);
+                result.failed.push(path.clone());
+            }
+        }
+        if !result.failed.is_empty() && result.changed.is_empty() {
+            result.ok = false;
+            result.error = format!("{label}: no profile could be changed.");
+        }
+        result
+    }
+
+    fn exists(&self, stored: &str) -> bool {
+        !stored.trim().is_empty() && stored != "." && std::path::Path::new(stored).is_file()
+    }
+}
