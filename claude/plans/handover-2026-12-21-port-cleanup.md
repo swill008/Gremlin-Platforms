@@ -10,7 +10,7 @@
 - Compile checks after EVERY merge (user approved, q16 a): all three CI clippy lines + fmt (memory compile-check-after-merge.md):
   `source /e/RustBuild/j3env.sh; export CARGO_TARGET_DIR=E:/RustBuild/split-rust1; cd native; cargo fmt --all; cargo clippy --workspace --all-targets --features gremlin_ui/qt_base --release -- -D warnings; cargo clippy -p gremlin_app -p gremlin_input_tester --features gremlin_app/qt,gremlin_input_tester/qt --all-targets --release -- -D warnings`
   then run the NEW tests of the merged branches (targeted cargo test filters). Map guards: test/unit/test_spec_test_tags.py, test_program_map_covers_files.py, test_docs_index_covers_files.py (poetry python).
-- A test run (bzawxg94x) was finishing: GF-UITEXT/GAP-DEVCLASS/GF-OSC new tests (core 34 ok, app osc 52 ok so far; os_win osc_net and ui still running).
+- 06:40: GF-UITEXT/GAP-DEVCLASS/GF-OSC are merged, compile clean in all 3 configs, their new tests PASS (core 34, app osc 52, os_win osc_net 27, ui 19). HEAD after records commit: 23f57708a.
 
 ## Branches DONE, waiting to merge into act/stage2 (merge, settle conflicts, compile check, run their new tests)
 - gf-editor (c86763b4a) — editor bugs 32.1/.4/.7/.13/.14, 33f/g; edits Rust test side_panel_state_qml_tests.rs (compile!).

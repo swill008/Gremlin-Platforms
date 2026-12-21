@@ -7,8 +7,8 @@ use std::net::Ipv4Addr;
 use super::net_rules::{is_in_use, table_pids};
 use super::*;
 use gremlin_core::osc::{Message, Timestamp};
-use gremlin_core::output::{OscArg, OscRequest, OscSender, OscType, OscValue};
 use gremlin_core::osc_files::{clean_senders, sender_entry};
+use gremlin_core::output::{OscArg, OscRequest, OscSender, OscType, OscValue};
 use gremlin_core::stores::ModuleFile;
 use serde_json::json;
 
