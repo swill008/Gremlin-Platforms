@@ -17,6 +17,37 @@ function _layout(mode) {
     return function() { return _moduleModel.splitMode === mode }
 }
 
+// The tool windows action.list may open (S119), by window key (S120); a name that is
+// not a key is matched against the commands' shown text. Main.qml hands
+// openWindowByName to Commands.setWindowOpener.
+var _windowCommands = {
+    viewer: "tools.vjoyViewer", calibration: "tools.calibration", hidhide: "tools.hidhide",
+    xboxSetup: "tools.xboxSetup", drivers: "tools.drivers", deviceInfo: "tools.deviceInfo",
+    library: "tools.deviceLibrary", devicePack: "tools.devicePack",
+    deviceMap: "tools.deviceMappingEditor", autoMapping: "tools.autoMappingTool",
+    modes: "tools.manageModes", search: "tools.search", health: "tools.health",
+    plugins: "plugins.window", screenSaver: "tools.screenSaverMode", history: "tools.history",
+    options: "tools.options", liveLog: "debug.liveLog", help: "help.guide",
+    update: "help.updates", whatsNew: "help.whatsNew", diagnostics: "help.diagnostics",
+    about: "help.about"
+}
+
+function openWindowByName(name) {
+    var want = String(name || "").trim()
+    var id = _windowCommands[want] || ""
+    if (!id.length) {
+        var fold = want.toLowerCase()
+        for (var k in _windowCommands) {
+            var text = String(Commands.textOf(_windowCommands[k]) || "")
+            if (text.replace(/[\u2026.]+$/, "").trim().toLowerCase() === fold) {
+                id = _windowCommands[k]
+                break
+            }
+        }
+    }
+    return id.length > 0 && Commands.trigger(id)
+}
+
 function commandList() {
     return [
         // File

@@ -93,14 +93,12 @@ fn action_pane_names_the_mode_it_was_opened_in() {
 fn device_name_opens_the_list_the_arrows_step_through() {
     let main = qml(include_str!("../../../../qml/Main.qml"));
     // One owner of the order and the names: the arrows and the list both read it.
-    let step = cut(&main, "function deviceStepList(direction) {", "\n    }\n");
+    // The order and the steps are the main window's device code (main_devices.js, to-do 224).
+    let devices = qml(include_str!("../../../../qml/main_devices.js"));
+    let step = cut(&devices, "function deviceStepList(direction) {", "\n}\n");
     assert!(step.contains("pileLeaders(direction)"));
     assert!(step.contains("shownName("));
-    let cycle = cut(
-        &main,
-        "function cycleModules(direction, step) {",
-        "\n    }\n",
-    );
+    let cycle = cut(&devices, "function cycleModules(direction, step) {", "\n}\n");
     assert!(cycle.contains("deviceStepList(direction)"));
     assert!(!cycle.contains("pileLeaders"));
     let data = cut(&main, "function openDeviceListData() {", "\n    }\n");
