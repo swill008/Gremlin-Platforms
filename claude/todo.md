@@ -9,9 +9,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 14 |
 | PARTLY | 3 |
 | HANDS-ON | 6 |
-| PLANNED | 13 |
+| PLANNED | 18 |
 | PARKED | 10 |
-| Total | 46 |
+| Total | 51 |
 
 ## Open concerns
 
@@ -164,6 +164,11 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Kept: the user's choice, 2026-12-20 ("convert the tests after this release").
 216. PLANNED (checked 2026-12-20) **ACTION-GAPS** Controls that still have no action, so a test must click them (found by the to-do 215 conversion agents): the Device Library row select; the Discard button of the "Save changes?" box (main window and Module Setup); the Device Pack export-mode and import-section ticks and its device drop-down; the Live Log's Log and Show boxes; Help's search "?" mark; the example-slow plugin's sleepButton. Also not pinned in action_ids.txt: library.page.accept and library.page.cancel. The window audit's rule (actionId or noAction) did not catch these, so check why. And: screenSaver.saver.clearWait run while the wait box still holds typed text (no Enter) leaves that text showing; a click clears it because it moves focus first (found by T2).
     Kept: found while converting the tests; to-do 214 asked for an action for every button ("clicks should not be needed").
+217. PLANNED (checked 2026-12-20) **ELITE-VJOY-ROW** The Elite device check (native/crates/plugin_elite/src/device_check.rs) gives a vJoy device the bare row name "vJoy"; make it unique at the source (e.g. "vJoy 2") so Show in Hardware needs no workaround. Tonight's fix maps it in plugins/elite-dangerous/ui/Main.qml instead.
+218. PLANNED (checked 2026-12-20) **ELITE-LOG-CLEAR** A live test: does Elite delete, empty or leave BindingLoadingErrors.log after a clean load? Break one Device= name, start Elite, note the log's time and text, fix it, start Elite again, look again. Needs the user to start Elite. Research: claude/audits/2026-12-19-plugins-gripes/research/missing-devices-R2.md.
+219. PLANNED (checked 2026-12-20) **PIN-HELPER-ACTION-IDS** Action ids declared by helper files (not by a window's own defineActions) are not in native/crates/app/tests/data/action_ids.txt (e.g. library.page.accept, library.page.cancel); pin them so the guard catches a rename.
+220. PLANNED (checked 2026-12-20) **INPUT-TESTER-ACTIONS** The Input Tester (a separate program) has no action list of its own; give it one like the main program's (13 S119-S123).
+221. PLANNED (checked 2026-12-20) **OLD-WORKTREES** Remove the many merged worktrees under E:\RustBuild\wt (and their test copies E:\RustBuild\act-deploy-*) once 2.0.7 and the next local build are merged.
 
 ## Parked (the user's choice)
 
