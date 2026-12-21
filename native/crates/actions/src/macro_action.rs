@@ -233,8 +233,8 @@ fn read_joystick(e: &Element) -> Result<Step> {
 fn read_key(e: &Element, keys: &KeyService) -> Result<Step> {
     let scan_code = read_u32(e, "scan-code")?;
     let extended = read_bool(e, "is-extended")?;
-    // The keyboard error's own text (a Python-wording line, already in the system log) isn't
-    // what the warning shows: a plain sentence is (user 2026-12-21, 26 a).
+    // UNLOGGED: the keyboard error's own text is already in the system log; the warning shows
+    // a plain sentence instead (user 2026-12-21, 26 a).
     let key = keys.key_from_code(scan_code, extended).map_err(|_| {
         GremlinError::Profile(ErrorText::unlogged(format!(
             "Windows has no key for scan code {scan_code} on this keyboard layout."
