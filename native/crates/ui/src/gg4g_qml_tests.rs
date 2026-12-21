@@ -20,9 +20,7 @@ use gremlin_ui_shim::app_ffi::app_shim;
 
 use crate::profile_qml_model::qml_check;
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
+use crate::qml_text_tests::src;
 
 /// The real handler, parented to an item that holds a button; `wants` is asked for each case:
 /// a disabled button with a point on it, off it, the same with an empty reason, and an enabled

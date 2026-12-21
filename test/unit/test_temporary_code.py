@@ -38,14 +38,11 @@ _TRACKER = _ROOT / "claude" / "plans" / "rust-port-temporary-code.md"
 _J3_GATE = _ROOT / "claude" / "plans" / "rust-port-j3-gate.flag"
 
 _SCAN = (
-    "gremlin",
     "native/crates",
     "qml",
     "test",
     "tools",
     "action_plugins",
-    "joystick_gremlin.py",
-    "input_tester.py",
 )
 _SUFFIXES = {".py", ".pyi", ".rs", ".cpp", ".h", ".qml", ".js", ".toml"}
 _SKIP_DIRS = {"target", "__pycache__", ".git", "node_modules", ".pytest_cache"}

@@ -4,9 +4,7 @@
 //! sources, as `gripes_batch2a_tests.rs` does (plain source reads, no Qt). Each test names the
 //! old source text it fails on.
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
+use crate::qml_text_tests::src;
 
 /// 99: deleting a Logical Device control says what really goes. Old source: "Its hardware
 /// links and its actions go with it."

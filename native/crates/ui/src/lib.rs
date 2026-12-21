@@ -346,6 +346,9 @@ mod print_export_gripes_tests; // GRIPES 32/34/72: picture refusal, print-area r
 #[cfg(feature = "qt_base")]
 pub mod program_types;
 #[cfg(test)]
+#[allow(dead_code)] // each test file uses some of the helpers; which ones depends on the features
+mod qml_text_tests; // the shared helpers of the tests that read QML source text
+#[cfg(test)]
 mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(all(test, feature = "qt_base"))]
 mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen

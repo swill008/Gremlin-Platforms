@@ -340,7 +340,7 @@ def _wake_on_a_keyboard(ui: Ui) -> None:
     "need a mode that listens (test mode's listener never does: the rows "
     "read 'Screen Saver Mode can't listen to the keyboard and mouse'); "
     "the hold row part "
-    "is test_a_hold_waits_and_the_hold_row_names_it. Python names no program "
+    "is test_a_hold_waits_and_the_hold_row_names_it. A display request names no program "
     "for a display request, so test.set_windows has no "
     "display_request_program (SSM-LIST 2026-12-12)",
     strict=True,
@@ -559,7 +559,7 @@ def test_window_devices_tab_columns_rows_choices_and_remove(ui: Ui) -> None:
 
 @pytest.mark.xfail(
     reason="the fake scan answers at once, so the 'Checking… (4 s)' text of "
-    "Python's 4 s scan is never seen (test.set_scans has no scan duration; "
+    "4 s scan is never seen (test.set_scans has no scan duration; "
     "the rows after the scan are right)",
     strict=False,
 )

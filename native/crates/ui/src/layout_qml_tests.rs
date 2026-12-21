@@ -14,31 +14,12 @@
 use gremlin_ui_shim::app_ffi::app_shim;
 
 use crate::profile_qml_model::qml_check;
+use crate::qml_text_tests::block as qml_block;
 
 /// The block that starts at the last `open` before `anchor`, to its matching closing brace
 /// (`Style.` becomes `stub.`).
 fn block(src: &str, anchor: &str, open: &str) -> String {
-    let src = src.replace("\r\n", "\n");
-    let at = src
-        .find(anchor)
-        .unwrap_or_else(|| panic!("{anchor} is in the QML source"));
-    let from = src[..at]
-        .rfind(open)
-        .unwrap_or_else(|| panic!("{open} starts before it"));
-    let mut depth = 0usize;
-    for (i, c) in src[from..].char_indices() {
-        match c {
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return src[from..from + i + 1].replace("Style.", "stub.");
-                }
-            }
-            _ => {}
-        }
-    }
-    panic!("{open} is not closed");
+    qml_block(src, anchor, open).replace("Style.", "stub.")
 }
 
 const STUB: &str = r#"

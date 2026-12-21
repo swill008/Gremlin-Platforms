@@ -200,9 +200,7 @@ const FILES: &[(&str, &str)] = &[
 /// decision, not a slip.
 const FLOW_ARROW_EXCEPTIONS: &[&str] = &["Button 1 → Button 2", "→ vJoy 1", "old → new"];
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
+use crate::qml_text_tests::src;
 
 /// Lower camel case with no spaces is a command id or a key, not a shown text.
 fn is_identifier(s: &str) -> bool {

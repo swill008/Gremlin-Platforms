@@ -25,8 +25,8 @@ that check.
 ## The program under test: `GREMLIN_BEHAVIOUR_PROGRAM`
 
 A command line, e.g.
-`GREMLIN_BEHAVIOUR_PROGRAM="C:/build/gremlin_platforms.exe"`. Empty: today's
-Python program (`python joystick_gremlin.py`). `--test-api` is added when
+`GREMLIN_BEHAVIOUR_PROGRAM="C:/build/gremlin_platforms.exe"`. Empty: the Rust
+program (`gremlin_app.exe`, found by `rust_program()` in `harness.py`). `--test-api` is added when
 the command doesn't have it, and `GREMLIN_TEST_API=1` is set as well.
 
 ## What a program must provide (the harness contract)

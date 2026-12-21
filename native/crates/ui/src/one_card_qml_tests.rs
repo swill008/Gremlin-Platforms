@@ -14,17 +14,7 @@
 use gremlin_ui_shim::app_ffi::app_shim;
 
 use crate::profile_qml_model::qml_check;
-
-/// The text of `src` from `start` up to `end`.
-fn cut<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
-    let from = src
-        .find(start)
-        .unwrap_or_else(|| panic!("{start} is in the QML source"));
-    let len = src[from..]
-        .find(end)
-        .unwrap_or_else(|| panic!("{start} ends"));
-    &src[from..from + len]
-}
+use crate::qml_text_tests::cut_before;
 
 fn card_qml() -> String {
     let editor =
@@ -83,11 +73,11 @@ QtObject {
 "#;
     tpl.replace(
         "KEY",
-        cut(&editor, "readonly property string cardKey:", "\n"),
+        cut_before(&editor, "readonly property string cardKey:", "\n"),
     )
     .replace(
         "GUID",
-        cut(
+        cut_before(
             &canvas,
             "property string dGuid:",
             "property string dName: _editorWin",
@@ -95,7 +85,7 @@ QtObject {
     )
     .replace(
         "SWAP",
-        cut(
+        cut_before(
             &editor[editor
                 .find("function _finishSwitchSteps")
                 .unwrap_or_default()..],

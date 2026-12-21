@@ -72,8 +72,8 @@ def _script_api_stdlib() -> set[str]:
         )
     )
     key = next(k for k in api if "incidental star-import names" in k)
-    # `trace` is gremlin's own module (gremlin/trace.py, now deleted), not the
-    # stdlib one the name collides with; the golden file still lists it.
+    # `trace` is not the stdlib module of that name (the script API's own
+    # `trace`); the golden file lists it.
     own = {"trace"}
     return {n for n in api[key] if n in sys.stdlib_module_names and n not in own}
 

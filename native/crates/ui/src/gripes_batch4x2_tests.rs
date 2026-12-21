@@ -3,9 +3,7 @@
 //! GG4-X2 (gap check of gripe batch 4): failed saves of styles and templates say which file and
 //! why (93); plain source reads, no Qt, as `gripes_batch4e_tests.rs` does.
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
+use crate::qml_text_tests::src;
 
 /// 93: a style or template that was not saved says which file and why. Old source: "The style
 /// was not saved." / "The template was not saved."

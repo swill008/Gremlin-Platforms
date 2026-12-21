@@ -1,8 +1,18 @@
 use super::*;
 use std::fs;
 
-/// Imports a pack as a new device and compares everything with Python's.
-fn run_new(name: &'static str, items: &[&str], taken: bool, json: &str, pack: &[u8], input: &[u8]) {
+/// Imports a pack as a new device and compares everything with the saved answers: the files,
+/// the folders and the profile after the import (`profile_after`) and after Restore Import
+/// (`profile_undone`).
+fn run_new(
+    name: &'static str,
+    items: &[&str],
+    taken: bool,
+    saved: (&str, &[u8], &[u8]),
+    profile_after: &[u8],
+    profile_undone: &[u8],
+) {
+    let (json, pack, input) = saved;
     let want: Value = serde_json::from_str(json).unwrap();
     let dir = Dir::new();
     if taken {
@@ -74,6 +84,11 @@ fn run_new(name: &'static str, items: &[&str], taken: bool, json: &str, pack: &[
         names
     };
     assert_eq!(folders(&dir.0), strings(&want["folders_after"]));
+    same_text(
+        &format!("{name} profile"),
+        &saved_bytes(&mut profile),
+        profile_after,
+    );
     assert_eq!(undo.can_undo(), want["can_undo"].as_bool().unwrap());
     // Restore Import removes the folder it made, the files and the wires.
     let undone = undo.undo_import(false, &store, &world, Some(("p", &mut profile)));
@@ -90,6 +105,11 @@ fn run_new(name: &'static str, items: &[&str], taken: bool, json: &str, pack: &[
         folders(&dir.0),
         strings(&want["folders_after_undo"]),
         "{name}: folders after the undo"
+    );
+    same_text(
+        &format!("{name} profile undone"),
+        &saved_bytes(&mut profile),
+        profile_undone,
     );
     // The import again, then once more: the device has a folder by its id now.
     let (again, _) = importer.import_as_new(&mut undo, "p", &path, "", &sel, Some(&mut profile));
@@ -108,9 +128,13 @@ fn a_pack_imported_as_a_new_device_and_undone() {
         "new1",
         &["in.checks", "in.names", "in.calibration", "wire:Default"],
         false,
-        include_str!("../testdata/new1.json"),
-        include_bytes!("../testdata/new1_pack.gmap"),
-        include_bytes!("../testdata/new1_in.xml"),
+        (
+            include_str!("../testdata/new1.json"),
+            include_bytes!("../testdata/new1_pack.gmap"),
+            include_bytes!("../testdata/new1_in.xml"),
+        ),
+        include_bytes!("../testdata/new1_profile.xml"),
+        include_bytes!("../testdata/new1_undone.xml"),
     );
 }
 
@@ -121,9 +145,13 @@ fn a_new_device_whose_name_is_taken_gets_a_number() {
         "new2",
         &["in.checks", "wire:Default"],
         true,
-        include_str!("../testdata/new2.json"),
-        include_bytes!("../testdata/new2_pack.gmap"),
-        include_bytes!("../testdata/new2_in.xml"),
+        (
+            include_str!("../testdata/new2.json"),
+            include_bytes!("../testdata/new2_pack.gmap"),
+            include_bytes!("../testdata/new2_in.xml"),
+        ),
+        include_bytes!("../testdata/new2_profile.xml"),
+        include_bytes!("../testdata/new2_undone.xml"),
     );
 }
 

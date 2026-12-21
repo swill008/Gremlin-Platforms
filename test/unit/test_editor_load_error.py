@@ -95,7 +95,7 @@ def found(tmp_path_factory: pytest.TempPathFactory) -> dict[str, str]:
         env={
             **os.environ,
             "QT_QPA_PLATFORM": "offscreen",
-            # As the program (gremlin/qt_log.py): Qt writes to the error stream.
+            # As the program (native/crates/app/src/shell/qt_log.rs): Qt writes to the error stream.
             "QT_FORCE_STDERR_LOGGING": "1",
             "QT_QUICK_CONTROLS_STYLE": "Basic",
             "GREMLIN_OFFLINE": "1",

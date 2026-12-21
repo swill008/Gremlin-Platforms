@@ -6,27 +6,14 @@
 //! that < and > step through. The QML sources are read as the program ships them (an old
 //! source fails each of these); nothing here opens a window.
 
-fn qml(src: &str) -> String {
-    src.replace("\r\n", "\n")
-}
-
-/// The text of `src` from the first `start` to the next `end` after it.
-fn cut<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
-    let from = src
-        .find(start)
-        .unwrap_or_else(|| panic!("{start} is in the QML source"));
-    let len = src[from..]
-        .find(end)
-        .unwrap_or_else(|| panic!("{start} ends"));
-    &src[from..from + len]
-}
+use crate::qml_text_tests::{cut_before, src};
 
 #[test]
 fn macro_record_row_wraps_when_it_does_not_fit() {
-    let src = qml(include_str!(
+    let src = src(include_str!(
         "../../../../action_plugins/macro/MacroAction.qml"
     ));
-    let row = cut(
+    let row = cut_before(
         &src,
         "// Action recording configuration settings.",
         "ActionDrop {",
@@ -54,18 +41,18 @@ fn macro_record_row_wraps_when_it_does_not_fit() {
 
 #[test]
 fn recording_an_input_has_a_cancel_button_and_the_new_words() {
-    let src = qml(include_str!("../../../../qml/InputListener.qml"));
+    let src = src(include_str!("../../../../qml/InputListener.qml"));
     assert!(src.contains("Press a key or button. Hold Esc to stop."));
     assert!(!src.contains("Waiting for user input"));
     let button = &src[src.find("objectName: \"inputListenerCancel\"").unwrap_or(0)..];
-    let cancel = cut(button, "text: \"Cancel\"", "onClicked: _popup.close()");
+    let cancel = cut_before(button, "text: \"Cancel\"", "onClicked: _popup.close()");
     assert!(button.contains("onClicked: _popup.close()"));
     assert!(!cancel.is_empty());
 }
 
 #[test]
 fn action_pane_names_the_mode_it_was_opened_in() {
-    let pane = qml(include_str!("../../../../qml/ActionPane.qml"));
+    let pane = src(include_str!("../../../../qml/ActionPane.qml"));
     assert!(pane.contains("text: \"in \" + _pane.paneMode + \" mode\""));
     // Kept when either open path runs, not read live (OK writes to the opening mode).
     assert_eq!(pane.matches("paneMode = mode").count(), 2);
@@ -83,39 +70,39 @@ fn action_pane_names_the_mode_it_was_opened_in() {
             include_str!("../../../../qml/LogicalPage.qml"),
         ),
     ] {
-        let page = qml(page);
-        let block = cut(&page, "ActionPane {", "}");
+        let page = src(page);
+        let block = cut_before(&page, "ActionPane {", "}");
         assert!(block.contains("mode: _root.mode"), "{name}: {block}");
     }
 }
 
 #[test]
 fn device_name_opens_the_list_the_arrows_step_through() {
-    let main = qml(include_str!("../../../../qml/Main.qml"));
+    let main = src(include_str!("../../../../qml/Main.qml"));
     // One owner of the order and the names: the arrows and the list both read it.
     // The order and the steps are the main window's device code (MainDevices.qml, to-do 224).
-    let devices = qml(include_str!("../../../../qml/MainDevices.qml"));
-    let step = cut(
+    let devices = src(include_str!("../../../../qml/MainDevices.qml"));
+    let step = cut_before(
         &devices,
         "function deviceStepList(direction) {",
         "\n    }\n",
     );
     assert!(step.contains("pileLeaders(direction)"));
     assert!(step.contains("shownName("));
-    let cycle = cut(
+    let cycle = cut_before(
         &devices,
         "function cycleModules(direction, step) {",
         "\n    }\n",
     );
     assert!(cycle.contains("deviceStepList(direction)"));
     assert!(!cycle.contains("pileLeaders"));
-    let data = cut(&main, "function openDeviceListData() {", "\n    }\n");
+    let data = cut_before(&main, "function openDeviceListData() {", "\n    }\n");
     assert!(data.contains("deviceStepList(\"source\")"));
-    let open = cut(&main, "function openDeviceList() {", "\n    }\n");
+    let open = cut_before(&main, "function openDeviceList() {", "\n    }\n");
     assert!(open.contains("openDeviceListData()"));
     assert!(open.contains("_pageHost.title.deviceMenu.popup("));
     // The title row is the main window's page title piece (to-do 224).
-    let title = qml(include_str!("../../../../qml/MainPageTitle.qml"));
+    let title = src(include_str!("../../../../qml/MainPageTitle.qml"));
     // A click on the name and on the small arrow beside it opens it.
     assert!(title.contains("onTapped: mainWindow.runOwnAction(\"main.device.list\")"));
     let commands = include_str!("../../../../qml/main_commands.js");

@@ -18,6 +18,7 @@
 use gremlin_ui_shim::app_ffi::app_shim;
 
 use crate::profile_qml_model::qml_check;
+use crate::qml_text_tests::{block, cut};
 
 const CHILD: &str = "GREMLIN_GG3A_CHILD";
 
@@ -38,44 +39,9 @@ fn hit_js() -> String {
     include_str!("../../../../qml/rig_hit.js").replace("\r\n", "\n")
 }
 
-/// From `start` to the first `end` after it, `end` included; panics when `start` is missing.
-fn cut(src: &str, start: &str, end: &str) -> String {
-    let from = src
-        .find(start)
-        .unwrap_or_else(|| panic!("{start} is in the source"));
-    let len = src[from..]
-        .find(end)
-        .unwrap_or_else(|| panic!("{start} ends"));
-    src[from..from + len + end.len()].to_owned()
-}
-
 /// An editor method (four spaces in) as a whole, comments before it left out.
 fn method(src: &str, name: &str) -> String {
     cut(src, &format!("    function {name}("), "\n    }\n")
-}
-
-/// The block that starts at `open` (the last one before `anchor`) to its closing brace.
-fn block(src: &str, anchor: &str, open: &str) -> String {
-    let at = src
-        .find(anchor)
-        .unwrap_or_else(|| panic!("{anchor} is in the source"));
-    let from = src[..at]
-        .rfind(open)
-        .unwrap_or_else(|| panic!("{open} starts before it"));
-    let mut depth = 0usize;
-    for (i, c) in src[from..].char_indices() {
-        match c {
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return src[from..from + i + 1].to_owned();
-                }
-            }
-            _ => {}
-        }
-    }
-    panic!("{open} is not closed");
 }
 
 /// Runs the test named `name` alone in a child copy of the test program (waits at most 2 min)

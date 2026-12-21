@@ -33,7 +33,7 @@ USER_SEED = pathlib.Path(__file__).resolve().parent / "user"
 # The program to test, as a command line. Empty: the Rust program
 # (gremlin_app.exe), found by `rust_program()`.
 PROGRAM_ENV = "GREMLIN_BEHAVIOUR_PROGRAM"
-# The fake stick test mode provides (gremlin/test_api.py; spec 13 S32).
+# The fake stick test mode provides (native/crates/app/src/test_mode; spec 13 S32).
 STICK = "Test Stick"
 STICK_ID = "7e570001-0001-7e57-7e57-000000000001"
 

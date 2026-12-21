@@ -3,9 +3,7 @@
 //! 03 S153: the question's words and when it may open, pinned in the QML source (the window's
 //! own look is checked from the build). Plain source reads, no Qt. New: there was no such file.
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
+use crate::qml_text_tests::src;
 
 #[test]
 fn the_question_has_the_approved_words() {

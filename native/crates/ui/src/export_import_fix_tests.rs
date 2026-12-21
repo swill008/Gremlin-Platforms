@@ -37,9 +37,7 @@ use crate::profile_qml_model::qml_check;
 
 const CHILD: &str = "GREMLIN_XIFIX_CHILD";
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
+use crate::qml_text_tests::src;
 
 /// Runs the test named `name` alone in a child copy of the test program (waits at most 2 min)
 /// and returns false; in the child it starts the off-screen application and returns true.

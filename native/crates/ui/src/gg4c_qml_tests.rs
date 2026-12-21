@@ -17,32 +17,12 @@ use gremlin_ui_shim::app_ffi::app_shim;
 
 use crate::profile_qml_model::qml_check;
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
+use crate::qml_text_tests::{block as qml_block, src};
 
 /// The block that starts at the last `open` before `anchor`, to its matching closing brace
 /// (`Style.` becomes `stub.`).
-#[allow(clippy::expect_used)] // a test helper: the real QML source must hold the anchor
 fn block(text: &str, anchor: &str, open: &str) -> String {
-    let at = text
-        .find(anchor)
-        .unwrap_or_else(|| panic!("{anchor} is in the QML source"));
-    let from = text[..at].rfind(open).expect("the block opens before it");
-    let mut depth = 0usize;
-    for (i, c) in text[from..].char_indices() {
-        match c {
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return text[from..from + i + 1].replace("Style.", "stub.");
-                }
-            }
-            _ => {}
-        }
-    }
-    panic!("{open} is not closed");
+    qml_block(text, anchor, open).replace("Style.", "stub.")
 }
 
 /// The status line's value and detail labels, in a 200 wide row beside a 50 wide label, with a

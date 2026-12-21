@@ -84,7 +84,7 @@ def _golden_vectors() -> dict:
         }
     unicode_obj = {"t": "é€", "n": [1, 2.5, None, False]}
     return {
-        "about": "gremlin-pipe 1 handshake vectors (gremlin/pipe_wire.py); "
+        "about": "gremlin-pipe 1 handshake vectors (native/crates/core/src/wire.rs); "
                  "HMAC-SHA256, frames are 4-byte big-endian length + UTF-8 JSON "
                  "with separators (',', ':') and no ASCII escaping",
         "wire_version": w.WIRE_VERSION,

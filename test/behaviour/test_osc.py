@@ -376,22 +376,6 @@ def test_osc_output_off_sends_nothing(
 
 
 @pytest.mark.skip(reason=(
-    "09 S7, S18, S142, S143: a bind failure needs the port to be in use. "
-    "test.osc_loopback binds an OS-picked port itself, so a test cannot make "
-    "it fail; the Rust unit tests cover the error text and the port holder."))
-def test_a_port_in_use_shows_the_bind_error() -> None:
-    raise AssertionError
-
-
-@pytest.mark.skip(reason=(
-    "09 S2, S3, S4, S5, S6, S8, S43: the server's own host, port and Enabled "
-    "setting are not reachable in test mode (the loopback call replaces the "
-    "real bind); the Rust unit tests cover them."))
-def test_server_settings_choose_what_is_bound() -> None:
-    raise AssertionError
-
-
-@pytest.mark.skip(reason=(
     "09 S172a start-up opening: in test mode the port opens only when "
     "test.osc_loopback asks (the stopped-program and close tests cover what "
     "an open port does with no Run)."))
@@ -411,15 +395,6 @@ def test_the_monitor_lists_messages_in_and_out() -> None:
     "09 S17-S21 (Listen, Bulk capture): dialogs; no window tool reaches them "
     "in the Rust program yet."))
 def test_listen_and_bulk_capture() -> None:
-    raise AssertionError
-
-
-@pytest.mark.skip(reason=(
-    "09 S160 (a sender not on Allowed senders is ignored): loopback OSC "
-    "pauses the saved allow list (13 S55, 09 S178) and every test sender is "
-    "127.0.0.1; rs:os_win::osc_net::tests::"
-    "listener_drops_blocked_senders_and_counts_them covers it."))
-def test_senders_not_on_the_allow_list_are_ignored() -> None:
     raise AssertionError
 
 
