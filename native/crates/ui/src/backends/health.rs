@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W1A: the Health window's Rust backend (01 S197), the [`HealthBackend`] over the Search
-//! index, `gremlin_core::health`, the binding edits and the notice hub. It replaces
+//! The Health window's Rust backend (01 S197), the [`HealthBackend`] over the Search
+//! index, `gremlin_core::health`, the binding edits and the notice hub. It holds
 //! the stateful half of the health check (the one cached
 //! copy of the results, its listeners and its reset on an index or device change):
 //!
@@ -38,7 +38,7 @@ use crate::search_window::{input_type_name, EditFailure, UndoOutcome, WindowRow}
 pub trait HealthFacts: Facts + Send + Sync {}
 impl<T: Facts + Send + Sync> HealthFacts for T {}
 
-/// Plugging in and out (`event_handler.EventListener().device_change_event`, group C).
+/// Plugging in and out (the program's device change event, group C).
 pub trait DeviceChanges: Send + Sync {
     /// Calls `callback` whenever a device is plugged in or out (any thread). `Err` is the
     /// reason it can't be followed (tests, early start): the window tries again next time.

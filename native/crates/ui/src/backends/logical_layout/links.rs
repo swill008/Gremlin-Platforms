@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The `Map to Logical Device` links in the open profile's bindings (the page's
-//! `links_for`, `_link_record`, `_add_link`, `_remove_link`,
-//! `detach_links`, `_action_by_id` and the writers' settings), over [`ProfileModel`].
+//! `links_for`, `link_record`, `add_link`, `remove_link`,
+//! `detach_links`, action by id and the writers' settings), over [`ProfileModel`].
 //!
 //! A link's control is the one its saved uid names now (a uid the Logical Device lacks keeps
 //! the saved type and number). A link's action XML is what
@@ -183,7 +183,7 @@ pub struct ProfileLinks {
     profile: Rc<dyn ProfileModels>,
     rows: Arc<LogicalDeviceRows>,
     osc: Rc<dyn OscRefs>,
-    /// The last `links_for` answer (`self._links`).
+    /// The last `links_for` answer.
     held: RefCell<Vec<Found>>,
 }
 
@@ -201,7 +201,7 @@ impl ProfileLinks {
         }
     }
 
-    /// The control a link's action writes, as `_from_xml` resolved it.
+    /// The control a link's action writes, as the XML reader resolved it.
     fn state(&self, action: &Element) -> Option<LinkState> {
         let saved_id: i64 = property_text(action, "logical-input-id")?
             .trim()
@@ -235,7 +235,7 @@ impl ProfileLinks {
         Some(state)
     }
 
-    /// `_links_for(kind, id)`: every input but the Logical Device's own, each binding, each
+    /// Every input but the Logical Device's own, each binding, each
     /// `Map to Logical Device` in its Root that writes this control.
     fn find(&self, model: &ProfileModel, kind: InputType, id: i64) -> Vec<Found> {
         let logical = normalize_uuid(gremlin_core::event::UUID_LOGICAL_DEVICE);
@@ -280,7 +280,7 @@ impl ProfileLinks {
         }
     }
 
-    /// `_link_record(item, action, op, binding)`, through `_record_out`.
+    /// Makes the link record for (item, action, op, binding) and passes it out.
     fn record(&self, model: &ProfileModel, found: &Found, op: &str) -> Value {
         let mut out = Map::new();
         let action = model.action(&found.action);
@@ -373,7 +373,7 @@ impl ProfileLinks {
     }
 
     /// Takes one link's action out of its Root; the Root's binding goes too when that was its
-    /// last action (`detach_links` / `_remove_link`).
+    /// last action (`detach_links` / `remove_link`).
     fn take_out(model: &mut ProfileModel, key: &ProfileKey, root: &str, index: usize) {
         let Ok(child) = model.remove_action(root, ROOT_LIST, index) else {
             return;
@@ -627,7 +627,7 @@ impl ProfileLinks {
         false
     }
 
-    /// `_action_by_id(id)`: the action, else `None` (a GremlinError logged for an id the
+    /// The action, else `None` (a GremlinError logged for an id the
     /// library lacks).
     fn action_id(model: &ProfileModel, id: &str) -> Option<String> {
         if id.is_empty() || !is_uuid(id) {

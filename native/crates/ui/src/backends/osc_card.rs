@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Home OSC card's line, Rust backend (J2-W2A; 09 D-09-OSC-CARD-LINE): [`CardBackend`]
+//! The Home OSC card's line, Rust backend (09 D-09-OSC-CARD-LINE): [`CardBackend`]
 //! over the OSC manager (`gremlin_os_win::osc_manager`).
 //! read `OscRuntime().listenInfo()` and a relay forwarded the runtime's `listenChanged` and
 //! `incoming` signals to the Rust card model.

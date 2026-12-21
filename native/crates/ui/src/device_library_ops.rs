@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Tools > Device Library (10): the model's changes, plans and steps. Covers
-//! the device library model (`_now`, `_start`, `_finish`, `_emit_done`, `_plan`,
-//! `_run_plan`, `_take_plan`, `_measure`, `_take_size`, `_take_step`, `_grouped`, `_removing`,
-//! `beginRemove`, `_end`) and `library_undo` (`Steps`). No Qt: the cxx-qt model
+//! the device library model (start, finish, done, plan,
+//! run plan, measure, size, steps, grouping, removing,
+//! `beginRemove`) and `library_undo` (`Steps`). No Qt: the cxx-qt model
 //! ([`crate::device_library_model`]) is a [`Host`]; the tests drive one with a virtual clock.
 //!
 //! Threads (section 6, program thread rules):

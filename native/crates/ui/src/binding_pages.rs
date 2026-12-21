@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The binding pages' row models (stage H, screen 24, part 2): rules only, no Qt, Python's
-//! models stay in place until the QML switch.
+//! The binding pages' row models (stage H, screen 24, part 2): rules only, no Qt. The
+//! earlier models stay in place until the QML switch.
 
 /// Forwards every [`control_layout::Page`] method a page does not decide for itself to the
 /// field `$field` (a page that wraps a backend). The page's own hooks are written beside the

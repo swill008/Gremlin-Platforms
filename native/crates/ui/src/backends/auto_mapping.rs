@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W1A: the Auto Mapping Tool lists' Rust backend (08 S90), the
+//! The Auto Mapping Tool lists' Rust backend (08 S90), the
 //! [`AutoMappingBackend`] over the module owner. It supplies
 //! `input_modules` and `output_modules` (the rows the two lists show):
 //!
@@ -27,7 +27,7 @@ use gremlin_core::pytext;
 
 use crate::auto_mapping_tool_window::{AutoMappingBackend, Kind, RawRow};
 
-/// The module owner's side (`gremlin.modules.registry`, `output`, `store`).
+/// The module owner's side.
 pub trait ModuleRegistry: Send + Sync {
     /// `registry.inputs()`: the input modules, in the registry's order. `Err` is the text of
     /// the exception the read raised (`Type: text`).
@@ -69,19 +69,19 @@ fn no_module(vjoy_id: u32, guid: &str) -> Module {
     }
 }
 
-/// One module as `_row` makes it, with the fields the lists and the collapse use.
+/// One module as `row` makes it, with the fields the lists and the collapse use.
 struct Row {
     name: String,
     slug: String,
     dir: PathBuf,
-    /// `_norm_guid(module.bound_guid)`.
+    /// The module's bound id, normalised.
     guid: String,
     vjoy_id: i64,
     /// The module as read (the mapper reads its claim and file).
     module: Module,
 }
 
-/// `_norm_guid`: `str(value or "").strip().strip("{}")`.
+/// `norm_guid`: `str(value or "").strip().strip("{}")`.
 fn norm_guid(value: &str) -> String {
     pytext::strip(value)
         .trim_matches(|c| c == '{' || c == '}')
@@ -93,7 +93,7 @@ fn guid_key(value: &str) -> String {
     pytext::lower(&norm_guid(value).replace('-', ""))
 }
 
-/// `_display_key`: case folded, white space collapsed (split on white space).
+/// `display_key`: case folded, white space collapsed (split on white space).
 fn display_key(name: &str) -> String {
     pytext::casefold(name)
         .split(pytext::is_space)
@@ -122,7 +122,7 @@ fn raw_of(row: &Row) -> RawRow {
     }
 }
 
-/// `_same_device`: the same shown name, or the same id.
+/// `same_device`: the same shown name, or the same id.
 fn same_device(left: &Row, right: &Row) -> bool {
     let name = display_key(&left.name);
     if !name.is_empty() && name == display_key(&right.name) {
@@ -142,7 +142,7 @@ impl RustAutoMappingBackend {
         Self { registry }
     }
 
-    /// `_choose_input`: the folder that is the device's own, else the first of the group.
+    /// The folder that is the device's own, else the first of the group.
     fn choose(&self, group: &[usize], rows: &[Row]) -> usize {
         for &index in group {
             let row = &rows[index];
@@ -153,7 +153,7 @@ impl RustAutoMappingBackend {
         group[0]
     }
 
-    /// `_collapse_inputs`: one row per device, sorted by name.
+    /// One row per device, sorted by name.
     fn collapse(&self, rows: Vec<Row>) -> Vec<Row> {
         let mut parent: Vec<usize> = (0..rows.len()).collect();
         fn find(parent: &mut [usize], mut index: usize) -> usize {

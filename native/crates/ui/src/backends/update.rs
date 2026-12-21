@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of the Update window (01 S115-S118, S121, S133): [`RustUpdateBackend`] is
-//! [`UpdateBackend`] over the J1 owners, as `gremlin.ui.update_model.UpdateBackend` was over
-//! `Configuration`, `urllib`, `QProcess` and `QDesktopServices`.
+//! [`UpdateBackend`] over the J1 owners (the configuration, the download, the setup
+//! process and the desktop's URL opener).
 //!
 //! The owners: the settings file (`gremlin_core::config::Config`), the data folders
 //! (`DataFolders::updates_dir`), the install kind (`gremlin_core::updater::install_kind`) and
@@ -18,7 +18,7 @@
 //!
 //! Notes (recorded): the "source" install kind does not exist in the Rust
 //! program (`gremlin_core::updater` leaves it out on purpose), and the proxy and TLS words of
-//! a failed request are those of `os_win::http` (page 14, J1-I).
+//! a failed request are those of `os_win::http` (page 14).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -36,7 +36,7 @@ use serde_json::Map;
 use crate::update::{Cancelled, Progress, UpdateBackend};
 
 /// The update being installed: set just before setup starts, read and cleared on the next
-/// start (`_PENDING`, `_PENDING_SETUP`).
+/// start of the program.
 const PENDING: (&str, &str, &str) = ("global", "internal", "update-pending-version");
 const PENDING_SETUP: (&str, &str, &str) = ("global", "internal", "update-pending-setup");
 

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Xbox page, Rust backend (J2-W6; 06): [`XboxBackend`] (the Output View's profile reads,
+//! The Xbox page, Rust backend (06): [`XboxBackend`] (the Output View's profile reads,
 //! the pads' live values, the ViGEmBus line, the two places the page opens) over the open
 //! profile and the output module's pads.
-//! (`_xbox_input_text`, `xbox_maps_for_item`, `output.xbox_*`, `vigem.xbox.XboxProxy.snapshot`).
+//! (the input text, `xbox_maps_for_item`, `output.xbox_*`, `vigem.xbox.XboxProxy.snapshot`).
 //!
 //! What this file holds is the rule: which inputs have a Map to Xbox and how they are named
 //! (`devices`), every Map to Xbox in the profile (`bound`), the pad's live values from its
 //! last report (`snapshot_of`) and the driver line's reads. What only the program knows is
-//! [`XboxPageWorld`]: the open profile (the profile owner, `ProfileHost` from J1-D2), the
+//! [`XboxPageWorld`]: the open profile (the profile owner, `ProfileHost`), the
 //! device and Logical Device names, the output module's pads and the OS calls. The page's
 //! notices (`bindingsChanged`, `deviceNamesChanged`, `logicalDeviceModified`,
 //! `xboxPadsChanged`) are [`subscribe`].
@@ -114,7 +114,7 @@ impl RustXboxBackend {
         Self { world }
     }
 
-    /// `_xbox_input_text`: "Button 1", or "Button 1 — Name" for a named Logical Device input.
+    /// "Button 1", or "Button 1 — Name" for a named Logical Device input.
     fn input_text(&self, guid: &str, item: &Input) -> String {
         let id = input_id_of(item);
         // `int(item.input_id)`: a key's id is a tuple and a text id may not be a number.

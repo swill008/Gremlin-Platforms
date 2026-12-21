@@ -268,7 +268,7 @@ impl qobject::Device {
     }
 
     fn device_change_event(self: Pin<&mut Self>) {
-        // `_device_list_changed`: the device asked for comes back.
+        // `device_list_changed`: the device asked for comes back.
         let wanted = self.rules().is_some_and(DeviceRules::wants_device);
         if wanted {
             self.reset_with(|rules| rules.device_list_changed(facts().device()));

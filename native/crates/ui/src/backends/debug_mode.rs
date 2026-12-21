@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Red debug mode (01 S125), Rust backend (J2-W5): [`RustDebugModeBackend`] is
+//! Red debug mode (01 S125), Rust backend: [`RustDebugModeBackend`] is
 //! [`DebugModeEnv`] over the tracer, the Live log feed port and the settings owner. It reads
 //! (`log_feed.active()`, `trace.enabled()`, the saved
 //! Diagnostic logs value). The frame shows while Diagnostic logs is ALL, the Live feed runs

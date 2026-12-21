@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Mapping Editor's module store and the device photo maker's store, Rust backends
-//! (J2-W9B; 07, 08): [`RustMapStore`] is [`MapStore`] and [`RustPhotoStore`] is [`PhotoStore`]
+//! (07, 08): [`RustMapStore`] is [`MapStore`] and [`RustPhotoStore`] is [`PhotoStore`]
 //! over the module files' owner ([`ModulePicturesOwner`], `core::module_pictures`, which
 //! `StoreHost` implements) and the store's environment ([`StoreEnv`]: the trace, the log, the
 //! refused-save dialog, the module-files notice).
-//! and `rust_install._PhotoBackend` over `gremlin.modules.store`.
+//! and the photo store over the module store.
 //!
 //! One writer per file stays: every picture and module-file write goes through the owner (one
 //! edit at a time under its lock, History told first); this file writes only `write_bytes`
 //! (`module_file.write_bytes`, the atomic writer the editor's exports use).
 //!
 //! A store error reaches the model as the OS error's text (the owner's
-//! `Io` context). The picture work of the maker that needs Qt (`_with_key`: the two renders
+//! `Io` context). The picture work of the maker that needs Qt (`with_key`: the two renders
 //! made one transparent picture) is the [`PhotoWork`] port; [`QtPhotoWork`] (feature
 //! `qt_base`) is `ui_shim::pictures_ffi::with_key`.
 
@@ -235,7 +235,7 @@ pub trait PhotoWork: Send + Sync {
     fn with_key(&self, on_black: &Path, on_white: &Path, key: &str) -> Option<Vec<u8>>;
 }
 
-/// [`PhotoWork`] over Qt's picture code (`ui_shim::pictures_ffi`, J1-H). The caller makes
+/// [`PhotoWork`] over Qt's picture code (`ui_shim::pictures_ffi`). The caller makes
 /// sure the application exists (the off-screen platform in tests).
 #[cfg(feature = "qt_base")]
 pub struct QtPhotoWork;

@@ -48,12 +48,12 @@ mod write;
 
 pub use button::Button;
 
-/// `_SENS_COLORS`: the curve colour of each slot.
+/// The curve colour of each slot.
 const COLORS: [(&str, &str); 2] = [("normal", "#3e65ff"), ("precision", "#ff7f0e")];
-/// `_SENS_PANE_OPEN`.
+/// The refusal shown while the pane is open.
 const PANE_OPEN: &str = "Close the action editor on this axis first.";
 
-/// One input of the page (`_page_item`): what `itemInfo` and `orderedItems` answer.
+/// One input of the page: what `itemInfo` and `orderedItems` answer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PageItem {
     pub kind: InputType,
@@ -62,7 +62,7 @@ pub struct PageItem {
 }
 
 impl PageItem {
-    /// `_page_item(info)` over the page's JSON (`kind`, `id`, `choiceLabel`).
+    /// Reads one page item from the page's JSON (`kind`, `id`, `choiceLabel`).
     pub fn from_json(info: &Value) -> Result<PageItem, EditorError> {
         let kind = info
             .get("kind")
@@ -282,7 +282,7 @@ impl SensitivityRust {
         self.record(handle, |rec| rec.page.clone())
     }
 
-    /// `_item(rec, key)`: the page's input of that key, None when the page lacks it (or
+    /// The page's input of that key, None when the page lacks it (or
     /// there is no page).
     pub(crate) fn item(&self, handle: u64, key: &str) -> Result<Option<PageItem>, EditorError> {
         let (page, held) = self.record(handle, |rec| (rec.page.clone(), rec.held.clone()));
@@ -304,7 +304,7 @@ impl SensitivityRust {
         PageItem::from_json(&info).map(Some)
     }
 
-    /// `_device_guid(rec)`.
+    /// The device id of the page's record.
     pub(crate) fn device_guid(&self, handle: u64) -> String {
         let (page, held) = self.record(handle, |rec| (rec.page.clone(), rec.held.clone()));
         if let Some(held) = held {
@@ -313,7 +313,7 @@ impl SensitivityRust {
         page.map(|p| p.device_uuid()).unwrap_or_default()
     }
 
-    /// `_mode(rec)`: the page's mode, "Default" with no page.
+    /// The page's mode, "Default" with no page.
     pub(crate) fn mode(&self, handle: u64) -> String {
         let (page, held) = self.record(handle, |rec| (rec.page.clone(), rec.held.clone()));
         let Some(page) = page else {
@@ -359,7 +359,7 @@ impl SensitivityRust {
         out
     }
 
-    /// The profile's input for a page key at the page's device and mode (`_real` without
+    /// The profile's input for a page key at the page's device and mode (real without
     /// creating).
     pub(crate) fn input_key(
         &self,
@@ -557,7 +557,7 @@ fn python_str(value: &Value) -> String {
         .map_or_else(|| value.to_string(), str::to_owned)
 }
 
-/// The curve classes' names as the window's JSON holds them (`_sens_adv`).
+/// The curve classes' names as the window's JSON holds them.
 pub(crate) fn kind_word(kind: Kind) -> &'static str {
     match kind {
         Kind::PiecewiseLinear => "PiecewiseLinear",

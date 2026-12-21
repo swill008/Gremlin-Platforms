@@ -31,11 +31,11 @@ pub enum Effect {
     Signal(&'static str),
     /// A signal of a numbered sub-object (`point[3].changed`).
     ItemSignal(&'static str, usize),
-    /// The program-wide `signal.actionsChanged` (an attached editor's `_action_edited`).
+    /// The program-wide `signal.actionsChanged` (an attached editor's `action_edited`).
     ActionsChanged,
-    /// `gremlin.edits.note_edit()`.
+    /// The edit note that a changed attribute makes.
     NoteEdit,
-    /// An `EditNoted` object had an attribute set to another value (`gremlin.edits`): moves the
+    /// An `EditNoted` object had an attribute set to another value: moves the
     /// edit count like [`Effect::NoteEdit`].
     EditNoted,
     /// One WINDOW trace line: control "Response Curve" etc., then the text. Only produced

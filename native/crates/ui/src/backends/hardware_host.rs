@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Mapping Editor's `HardwareProfile` host, Rust backend (MAIN-HOSTS; DME-HOST; 07):
-//! [`RustHardwareHost`] is [`HardwareHost`] over the module store ([`RustMapStore`], the J2-W9B
-//! backend, reused as it is), the module files' owner ([`ModulePicturesOwner`]), the template
+//! [`RustHardwareHost`] is [`HardwareHost`] over the module store ([`RustMapStore`], the Device Map
+//! store backend, reused as it is), the module files' owner ([`ModulePicturesOwner`]), the template
 //! files (`core::device_zip::template`), and two ports: [`HardwareWorld`] (what only the program
 //! knows: the clock, the folders, the open profile's labels, the photo maker, the clipboard
 //! hook, the test mode's print answer) and [`HardwarePictures`] (the pictures Qt makes; the app's
@@ -44,7 +44,7 @@ pub enum PrintMode {
 pub trait HardwareWorld: Send + Sync {
     /// `datetime.now().isoformat(timespec="seconds")` (local time).
     fn now(&self) -> String;
-    /// `_install_root()`: the program's folder, `os.path.normcase`d.
+    /// The program's folder, `os.path.normcase`d.
     fn install_root(&self) -> PathBuf;
     /// `Path.home()`.
     fn home(&self) -> PathBuf;
@@ -55,7 +55,7 @@ pub trait HardwareWorld: Send + Sync {
     /// The open profile's modes and, for `guid`, that device's inputs as plain JSON
     /// (`labels::profile_from_json`'s form); `null` for no profile.
     fn label_profile(&self, guid: &str) -> Value;
-    /// `_hook_profile_generation()`: the chips' profile generation follows the profile.
+    /// The chips' profile generation follows the profile.
     fn hook_profile_generation(&self);
     /// `clipboard.dataChanged` reaches `hardware_profile_model::clipboard_changed` (once).
     fn hook_clipboard(&self);
@@ -218,7 +218,7 @@ impl HardwareHost for RustHardwareHost {
     fn plane(&self) -> &dyn PlaneStore {
         self
     }
-    /// `_image_files(_as_urls(urls))`: the local picture files among the addresses.
+    /// The local picture files among the addresses.
     fn picture_files(&self, urls: &Value) -> Vec<PathBuf> {
         let Value::Array(items) = urls else {
             return Vec::new();

@@ -159,12 +159,12 @@ pub mod qobject {
 
         fn set_device_name(self: Pin<&mut ModulePairAxisModel>, name: &QString);
 
-        /// The `_reload` slot.
+        /// The reload slot.
         #[qinvokable]
         #[cxx_name = "_reload"]
         fn reload(self: Pin<&mut ModulePairAxisModel>);
 
-        /// The `_reload_soon` slot: one read for a burst of notices.
+        /// The `reload_soon` slot: one read for a burst of notices.
         #[qinvokable]
         #[cxx_name = "_reloadSoon"]
         fn reload_soon(self: Pin<&mut ModulePairAxisModel>);
@@ -203,12 +203,12 @@ pub mod qobject {
 
         fn set_device_name(self: Pin<&mut ModulePairButtonModel>, name: &QString);
 
-        /// The `_reload` slot.
+        /// The `reload` slot.
         #[qinvokable]
         #[cxx_name = "_reload"]
         fn reload(self: Pin<&mut ModulePairButtonModel>);
 
-        /// The `_reload_soon` slot: one read for a burst of notices.
+        /// The `reload_soon` slot: one read for a burst of notices.
         #[qinvokable]
         #[cxx_name = "_reloadSoon"]
         fn reload_soon(self: Pin<&mut ModulePairButtonModel>);
@@ -270,7 +270,7 @@ pub mod qobject {
         fn vjoy_hat_direction(self: &PairLiveThrottle, vjoy_guid: &QString, identifier: i32)
             -> f64;
 
-        /// The `_refresh_vjoy_ids` slot: the vJoy devices the wires send to, again.
+        /// The `refresh_vjoy_ids` slot: the vJoy devices the wires send to, again.
         #[qinvokable]
         #[cxx_name = "_refreshVjoyIds"]
         fn refresh_vjoy_ids(self: Pin<&mut PairLiveThrottle>);
@@ -280,17 +280,17 @@ pub mod qobject {
         #[cxx_name = "_seenAgain"]
         fn seen_again(self: Pin<&mut PairLiveThrottle>);
 
-        /// The `_poll_vjoy` slot: reads what the output module sends now.
+        /// The `poll_vjoy` slot: reads what the output module sends now.
         #[qinvokable]
         #[cxx_name = "_pollVjoy"]
         fn poll_vjoy(self: Pin<&mut PairLiveThrottle>);
 
-        /// The `_flush` slot: the axis repaint step ran.
+        /// The `flush` slot: the axis repaint step ran.
         #[qinvokable]
         #[cxx_name = "_flush"]
         fn flush_step(self: Pin<&mut PairLiveThrottle>);
 
-        /// The `_on_event` slot: one input module event (`identifier` is the number as
+        /// The `on_event` slot: one input module event (`identifier` is the number as
         /// text, "" when it has none; `pressed` -1 when unreadable; `hat` "pair", "pair_bad",
         /// "neutral" or "other").
         #[qinvokable]
@@ -419,12 +419,12 @@ pub mod qobject {
         #[qinvokable]
         fn reload(self: Pin<&mut ModuleClaimedInputModel>);
 
-        /// The `_refresh_one` slot.
+        /// The `refresh_one` slot.
         #[qinvokable]
         #[cxx_name = "_refreshOne"]
         fn refresh_one(self: Pin<&mut ModuleClaimedInputModel>, index: i32);
 
-        /// The `_device_list_changed` slot.
+        /// The `device_list_changed` slot.
         #[qinvokable]
         #[cxx_name = "_deviceListChanged"]
         fn device_list_changed(self: Pin<&mut ModuleClaimedInputModel>);
@@ -539,17 +539,17 @@ pub mod qobject {
         #[qinvokable]
         fn hat_y_at(self: &DeviceLiveState, index: i32) -> i32;
 
-        /// The `_device_list_changed` slot.
+        /// The `device_list_changed` slot.
         #[qinvokable]
         #[cxx_name = "_deviceListChanged"]
         fn device_list_changed(self: Pin<&mut DeviceLiveState>);
 
-        /// The `_poll_output` slot.
+        /// The `poll_output` slot.
         #[qinvokable]
         #[cxx_name = "_pollOutput"]
         fn poll_output(self: Pin<&mut DeviceLiveState>);
 
-        /// The `_flush_axes` slot.
+        /// The `flush_axes` slot.
         #[qinvokable]
         #[cxx_name = "_flushAxes"]
         fn flush_axes(self: Pin<&mut DeviceLiveState>);
@@ -564,7 +564,7 @@ pub mod qobject {
         #[cxx_name = "_seenAgain"]
         fn seen_again(self: Pin<&mut DeviceLiveState>);
 
-        /// The `_on_event` slot: one input module event.
+        /// The `on_event` slot: one input module event.
         #[qinvokable]
         #[cxx_name = "_onEvent"]
         fn on_event(

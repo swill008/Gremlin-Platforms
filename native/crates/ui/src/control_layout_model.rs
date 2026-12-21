@@ -210,13 +210,13 @@ pub mod qobject {
         /// The engine's state as JSON text, for the test helper.
         #[qinvokable]
         fn layout_state(self: &ControlLayoutModel) -> QString;
-        /// A notice from the program (`_rebuild`, `_on_external`, `_on_reloaded`,
-        /// `_on_profile`, `_on_cant_send`); skipped while a step runs.
+        /// A notice from the program (`rebuild`, `on_external`, `on_reloaded`,
+        /// `on_profile`, `on_cant_send`); skipped while a step runs.
         #[qinvokable]
         fn notice(self: Pin<&mut ControlLayoutModel>, name: &QString);
-        /// One of the program's change notices, as the signal hub sends them
-        /// to every page model (`_on_profile`, `_on_mode_renamed(old, new)`,
-        /// `_on_mode_deleted(mode)`, `_on_cant_send`); called for every live model, in creation
+        /// One of the program's change notices, as the notice hub sends them
+        /// to every page model (`on_profile`, `on_mode_renamed(old, new)`,
+        /// `on_mode_deleted(mode)`, `on_cant_send`); called for every live model, in creation
         /// order, by [`deliver_notice`].
         #[qinvokable]
         fn on_program_notice(
@@ -744,10 +744,10 @@ pub(crate) fn map_of(map: &Map<String, Value>) -> VariantMap {
 }
 
 /// One of the program's change notices for every live page model, in creation order, now (the
-/// signal hub's `profileChanged`, `modeRenamed`, `modeDeleted`, `cantSendChanged`): `name` is
+/// notice hub's `profileChanged`, `modeRenamed`, `modeDeleted`, `cantSendChanged`): `name` is
 /// the hook's name, `a` and `b` its arguments. From another thread it is queued to the
-/// main thread. A page's own notice (the Device Bindings page's `_on_config_changed`,
-/// `_on_devices_changed`, `_on_input_changed`, `_on_pending`) goes to that page's `_onNotice`.
+/// main thread. A page's own notice (the Device Bindings page's `on_config_changed`,
+/// `on_devices_changed`, `on_input_changed`, `on_pending`) goes to that page's `_onNotice`.
 pub fn deliver_notice(name: &str, a: &str, b: &str) {
     if !qobject::layout_notice(&QString::from(name), &QString::from(a), &QString::from(b)) {
         log::error!("ControlLayoutModel: a notice with no application");

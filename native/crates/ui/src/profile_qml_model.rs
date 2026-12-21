@@ -659,7 +659,7 @@ const FOLLOWED: [Topic; 4] = [
 ];
 
 /// The program's wiring: one hub subscription per followed topic, delivered to every live
-/// model on the main thread, in creation order. Queued (page 14, J1-D2 follow-up rule): the
+/// model on the main thread, in creation order. Queued (page 14, follow-up rule): the
 /// models read the open profile when a notice comes, so they run after the sender has let
 /// go of it (Python's slots ran at once; a model now catches up when the main thread is
 /// next free).

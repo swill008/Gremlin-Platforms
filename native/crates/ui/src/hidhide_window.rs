@@ -22,7 +22,7 @@ use gremlin_core::profile_xml::py_bool;
 
 use crate::options_window::Value;
 
-/// The page where HidHide is downloaded (`_DOWNLOAD`).
+/// The page where HidHide is downloaded.
 pub const DOWNLOAD: &str = "https://github.com/nefarius/HidHide/releases";
 /// Appended to the Last Status line when the result is older than the last HidHide change.
 pub const STALE_RESULT: &str = " (before the last HidHide change: run the Input Tester again)";
@@ -47,10 +47,10 @@ pub struct Game {
     pub path: String,
 }
 
-/// One device Gremlin knows (`_dill_matches()`), as the window needs it.
+/// One device Gremlin knows, as the window needs it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DillDevice {
-    /// `_module_label(dev)`: "vJoy N" for a virtual device, else its name.
+    /// "vJoy N" for a virtual device, else its name.
     pub label: String,
     pub is_virtual: bool,
     /// `int(dev.vjoy_id)`; `None` when no number could be read.
@@ -75,7 +75,7 @@ pub struct TesterRead {
 
 /// What the window needs from the program. Every method is one call with its guards.
 pub trait HidHideBackend: Send + Sync {
-    // The saved setup (gremlin.hidhide_setup)
+    // The saved setup
     fn clear_settings_error(&self);
     fn ensure_options(&self);
     fn settings_error(&self) -> String;
@@ -103,7 +103,7 @@ pub trait HidHideBackend: Send + Sync {
     /// `hidhide_setup.card_photo(stored)`.
     fn card_photo(&self, stored: &str) -> Option<String>;
     fn forget_unlisted_photos(&self, rows: &[Row]);
-    // The driver (gremlin.hidhide_driver)
+    // The driver
     fn driver_present(&self) -> bool;
     /// `last_open_error() == ERROR_ACCESS_DENIED`.
     fn access_denied(&self) -> bool;
@@ -116,11 +116,11 @@ pub trait HidHideBackend: Send + Sync {
     fn last_error(&self) -> String;
     /// `list_hid_devices(gaming_only)`; a raising walk is logged and reads as no rows.
     fn list_hid_devices(&self, gaming_only: bool) -> Vec<Row>;
-    /// `_vid_pid(instance)`.
+    /// The vendor and product ids of a device instance.
     fn vid_pid(&self, instance: &str) -> (Option<i64>, Option<i64>);
-    /// `_display_name("", "", row_name, device_name)`.
+    /// The name shown for a row and its device.
     fn display_name(&self, row_name: &str, device_name: &str) -> String;
-    /// `_hh_log(message, level)`.
+    /// Writes one line to the log at a level.
     fn hh_log(&self, message: &str, level: i32);
     /// The "set hidden" line, whose lists are printed with `repr`.
     fn log_set_hidden(&self, hidden: bool, instance_id: &str, group: &[String], kept: &[String]);
@@ -209,14 +209,14 @@ fn map_set(map: &mut Vec<(String, String)>, key: &str, value: &str) {
     }
 }
 
-/// `_module_label` for a name that is already read.
+/// The module label for a name that is already read.
 pub fn looks_vjoy(row: &Row) -> bool {
     let name = row_text(row, "name").to_lowercase();
     let instance = row_text(row, "instanceId").to_uppercase();
     name.contains("vjoy") || instance.contains("HIDCLASS")
 }
 
-/// `_collection_index(instance)`: the `&XXXX` hex tail, else `COLn` as n - 1.
+/// The `&XXXX` hex tail, else `COLn` as n - 1.
 pub fn collection_index(instance: &str) -> Option<i64> {
     let text = instance.to_uppercase();
     let bytes: Vec<char> = text.chars().collect();
@@ -242,7 +242,7 @@ pub fn collection_index(instance: &str) -> Option<i64> {
     None
 }
 
-/// `_sorted_devices`: by name like HidHide's device list; the instance id keeps equal names in
+/// `sorted_devices`: by name like HidHide's device list; the instance id keeps equal names in
 /// a fixed order.
 pub fn sorted_devices(mut rows: Vec<Row>) -> Vec<Row> {
     rows.sort_by_key(|row| {
@@ -254,7 +254,7 @@ pub fn sorted_devices(mut rows: Vec<Row>) -> Vec<Row> {
     rows
 }
 
-/// `_result_line`: the Last Status text and whether it is a Fail (02 S112).
+/// `result_line`: the Last Status text and whether it is a Fail (02 S112).
 pub fn result_line(read: &TesterRead) -> (String, bool) {
     let Some((verdict, summary)) = &read.result else {
         return ("never run".to_string(), false);
@@ -303,7 +303,7 @@ fn row_ids(row: &Row) -> Vec<String> {
         .collect()
 }
 
-/// `_enrich_devices`: names, module links and pictures; saves the links when they changed.
+/// `enrich_devices`: names, module links and pictures; saves the links when they changed.
 pub fn enrich_devices(be: &dyn HidHideBackend, mut rows: Vec<Row>) -> Vec<Row> {
     let photos = be.load_photos();
     let mut links = be.load_links();
@@ -473,7 +473,7 @@ impl Default for HidHideWindow {
 }
 
 impl HidHideWindow {
-    /// `HidHideModel.__init__`.
+    /// Opens the window: reads the setup and the devices.
     pub fn start(&mut self, be: &dyn HidHideBackend) {
         self.gaming_only = be.saved_gaming_only();
         // A new window starts clean; a failed setting write shows until then.
@@ -521,7 +521,7 @@ impl HidHideWindow {
     pub fn generation(&self) -> i32 {
         self.generation
     }
-    /// `self._last_error or hidhide_setup.settings_error()`.
+    /// The last error, else the saved setup's error.
     pub fn last_error(&self, be: &dyn HidHideBackend) -> String {
         if self.last_error.is_empty() {
             be.settings_error()
@@ -868,7 +868,7 @@ impl HidHideWindow {
         self.read_result(be);
     }
 
-    /// `_launch_tester`.
+    /// `launch_tester`.
     pub fn launch_tester(&mut self, be: &dyn HidHideBackend, fresh: bool) -> String {
         let message = if !be.tester_link_present() {
             TESTER_NOT_BUILT.to_string()

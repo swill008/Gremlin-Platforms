@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of the HidHide window (Tools > Device Setup > HidHide, 02 S60-S124):
-//! [`RustHidHideBackend`] is [`HidHideBackend`] over the J1-G owners, as
-//! `gremlin.ui.rust_install._HidHideBackend` was over `gremlin.hidhide_driver`,
-//! `gremlin.hidhide_setup`, `gremlin.process_paths`, `gremlin.device_reset` and the Input
+//! [`RustHidHideBackend`] is [`HidHideBackend`] over the owners of the HidHide
+//! driver, the saved setup, the process paths, the device reset and the Input
 //! Tester link.
 //!
 //! The owners: the driver client (`gremlin_drivers::hidhide::HidHide`), the saved setup
@@ -64,7 +63,7 @@ pub struct TesterFile {
     pub summary: String,
 }
 
-/// The Input Tester link (`gremlin.input_tester_link`). Every method is one call of the link;
+/// The Input Tester link. Every method is one call of the link;
 /// `Err` is the exception's text. The link being there at all is [`SetupEnv::tester_link`].
 pub trait TesterLink: Send + Sync {
     /// `tester_path()`: the tester exe, `None` when it is not there.
@@ -79,7 +78,7 @@ pub trait TesterLink: Send + Sync {
     fn watch(&self) -> Result<(), String>;
 }
 
-/// The controllers Gremlin knows (`joystick_devices()` as `_dill_matches` reads them).
+/// The controllers Gremlin knows (`joystick_devices()` as the dill match reads them).
 pub trait DillDevices: Send + Sync {
     fn devices(&self) -> Vec<DillDevice>;
 }

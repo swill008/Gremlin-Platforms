@@ -7,10 +7,10 @@
 //! the write on a worker, and the result delivered back on the model's thread as `saved(ok,
 //! message)`. [`debug_mode_active`] is when the red frame shows (Diagnostic logs is ALL, the
 //! Live log feed runs, or tracing is on), and [`normalize_level`] reads the saved level the
-//! way `gremlin.log_level.normalize_level` does.
+//! way the program's log level setting does.
 //!
 //! Behind [`DiagnosticsEnv`] (the program's owners implement it): what a diagnostics zip
-//! holds, the threads and the log lines around a failed collect or start. Not here: adding the frame to every program window (`_Installer`, a QQmlComponent
+//! holds, the threads and the log lines around a failed collect or start. Not here: adding the frame to every program window (the installer, a QQmlComponent
 //! made per QML engine and parented to each window's content item) needs the QML shims of
 //! stage H; see the contract in the H16 report.
 
@@ -21,8 +21,8 @@ use std::sync::Arc;
 /// A collected zip plan, kept until the worker writes it.
 pub type Plan = Box<dyn std::any::Any + Send>;
 
-/// What Save Diagnostics needs from the program (`gremlin.diagnostics`). Moved here from
-/// `diagnostics_model.rs` (J2-W5) so the Rust backend builds without Qt.
+/// What Save Diagnostics needs from the program. Moved here from
+/// `diagnostics_model.rs` so the Rust backend builds without Qt.
 pub trait DiagnosticsBackend: Send + Sync {
     /// `str(to_local_path(url))`.
     fn to_local_path(&self, url: &str) -> String;
@@ -179,7 +179,7 @@ fn title(text: &str) -> String {
     out
 }
 
-/// `gremlin.log_level.normalize_level`: "Off", "ALL", "Info", "Warning" or "Error"; anything
+/// The saved level normalised: "Off", "ALL", "Info", "Warning" or "Error"; anything
 /// else (and nothing) is "Warning". `None` reads as false.
 pub fn normalize_level(value: Option<&str>) -> String {
     let raw = pytext::strip(value.filter(|v| !v.is_empty()).unwrap_or("Warning"));

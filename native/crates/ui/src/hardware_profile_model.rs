@@ -13,7 +13,7 @@
 //! of the options model (the recent colours, the picture folder), the pairing backend (the
 //! chips) and the program's open profile (the labels). `signal.bindingsChanged`
 //! (`gremlin_ui.hardware_bindings_changed()`) restarts every live model's labels timer
-//! (`_LABELS_DELAY_MS`, single shot): `profileLabelsChanged` once the edits stop.
+//! (the labels delay, single shot): `profileLabelsChanged` once the edits stop.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -98,7 +98,7 @@ pub mod qobject {
             fmt: &QString,
             setup_json: &QString,
         ) -> bool;
-        /// `_export_done`: the export worker's result, on the main thread (queued).
+        /// `export_done`: the export worker's result, on the main thread (queued).
         #[qinvokable]
         #[cxx_name = "_export_done"]
         fn export_done(self: &HardwareProfile, ok: bool, error: &QString);
@@ -113,7 +113,7 @@ pub mod qobject {
             title: &QString,
             setup_json: &QString,
         ) -> bool;
-        /// `_clipboard_changed`: the clipboard changed.
+        /// `clipboard_changed`: the clipboard changed.
         #[qinvokable]
         #[cxx_name = "_clipboard_changed"]
         fn clipboard_tick(self: &HardwareProfile);
@@ -147,7 +147,7 @@ pub mod qobject {
         fn get_text(self: &HardwareProfile) -> QString;
         fn get_recent_colours(self: &HardwareProfile) -> QList_QVariant;
 
-        /// `_bindings_changed`: (re)starts the labels timer.
+        /// `bindings_changed`: (re)starts the labels timer.
         #[qinvokable]
         #[cxx_name = "_bindings_changed"]
         fn bindings_changed(self: &HardwareProfile);
@@ -337,21 +337,21 @@ use crate::device_map::photo_url::PlaneStore;
 use crate::device_map::{chips, edit, labels};
 use crate::qjson::{self, VariantMap};
 
-/// `_LABELS_DELAY_MS`.
+/// The labels delay, in milliseconds.
 const LABELS_DELAY: Duration = Duration::from_millis(100);
 
-/// What the model reads besides the store (`rust_install._ProfileHardwareBackend`).
+/// What the model reads besides the store (the profile hardware backend).
 pub trait HardwareHost: Send + Sync {
     fn store(&self) -> &dyn MapStore;
     /// `datetime.now().isoformat(timespec="seconds")`.
     fn now(&self) -> String;
-    /// `_install_root()`.
+    /// The program's folder.
     fn install_root(&self) -> PathBuf;
     /// `persist_log(message)`.
     fn persist_log(&self, message: &str);
     /// `to_local_path(url)`.
     fn to_local_path(&self, url: &str) -> PathBuf;
-    /// `_local_image(url)`: the picture file a URL names.
+    /// The picture file a URL names.
     fn local_image(&self, url: &str) -> Option<PathBuf>;
     /// `QStandardPaths` Pictures ("" when none).
     fn pictures_location(&self) -> String;
@@ -359,15 +359,15 @@ pub trait HardwareHost: Send + Sync {
     fn home(&self) -> PathBuf;
     /// The open profile for the labels (`labels::profile_from_json`'s form).
     fn label_profile(&self, guid: &str) -> Value;
-    /// `_hook_profile_generation()`: the chips' profile generation follows the profile.
+    /// The chips' profile generation follows the profile.
     fn hook_profile_generation(&self);
     /// The store's background-plane decisions and the photo maker's `want`.
     fn plane(&self) -> &dyn PlaneStore;
-    /// `_image_files(_as_urls(urls))`.
+    /// The picture files among the addresses.
     fn picture_files(&self, urls: &Value) -> Vec<PathBuf>;
     /// Qt's size of a program resource (`qrc:`).
     fn qrc_size(&self, source: &str) -> (i64, i64);
-    /// `_export_dir()`.
+    /// The folder exports go to.
     fn export_dir(&self) -> PathBuf;
     /// exportTemplate's file part: "" when written, else the template error.
     fn export_template(&self, name: &str, url: &str) -> String;
@@ -403,7 +403,7 @@ pub trait HardwareHost: Send + Sync {
 }
 
 thread_local! {
-    /// `_PICTURE_SIZES`: pictureSize's answers (the Qt thread's; no lock across a backend call).
+    /// `PICTURE_SIZES`: pictureSize's answers (the Qt thread's; no lock across a backend call).
     static PICTURE_SIZES: std::cell::RefCell<edit::PictureSizes> =
         std::cell::RefCell::new(edit::PictureSizes::default());
 }
@@ -432,7 +432,7 @@ static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::HardwareProfile>>> = Mutex::
 struct State {
     /// Which start of the labels timer a tick belongs to (`QTimer.start` restarts).
     labels_gen: u64,
-    /// `_exporting`, `_export_error`, `_clipboard_serial`.
+    /// exporting, `export_error`, clipboard serial.
     exporting: bool,
     export_error: String,
     clipboard_serial: i32,
@@ -443,7 +443,7 @@ struct State {
 /// back into this object while a slot runs (a signal it sent, a dialog shown) works
 /// as before.
 pub struct HardwareProfileRust {
-    /// `_device_name`, `_device_guid`, `_owner`, `_template_error`, `_path`, `_text`: read
+    /// `device_name`, `device_guid`, `owner`, `template_error`, `path`, `text`: read
     /// and written by the rules at the same points.
     fields: RefCell<Fields>,
     st: RefCell<State>,
@@ -487,7 +487,7 @@ impl cxx_qt::Initialize for qobject::HardwareProfile {
     }
 }
 
-/// The clipboard changed: every live model runs `_clipboard_changed`, at once, in the order
+/// The clipboard changed: every live model runs `clipboard_changed`, at once, in the order
 /// they were made.
 pub fn clipboard_changed() {
     qobject::hp_deliver(&QString::from("_clipboard_changed"));

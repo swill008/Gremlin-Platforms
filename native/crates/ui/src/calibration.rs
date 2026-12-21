@@ -68,7 +68,7 @@ pub trait CalibrationBackend: Send + Sync {
     fn saved_curve(&self, slug: &str, guid: &str, axis_id: u32) -> Curve;
     /// Writes axes' curves in one save of the module file (`calibration.write_axes`).
     fn write_axes(&self, slug: &str, axes: &[(u32, Curve)]) -> bool;
-    /// Uses a saved curve at once (`EventListener.reload_calibration`).
+    /// Uses a saved curve at once (the input listener's calibration reload).
     fn reload_calibration(&self, guid: &str, axis_id: u32);
     /// The module file's path, "" when none.
     fn module_file_path(&self, slug: &str) -> String;
@@ -371,7 +371,7 @@ impl AxisList {
 
     // ---- showing a stick ---------------------------------------------------------------
 
-    /// Starts showing the module picked by `slug` (`_set_module_slug`, before it resets the
+    /// Starts showing the module picked by `slug` (before it resets the
     /// model): `None` when nothing changes (no name, the same one, no such row, or its stick
     /// is not connected). The module asked for is remembered either way.
     pub fn lookup(&mut self, slug: &str) -> Option<Opened> {
@@ -395,7 +395,7 @@ impl AxisList {
     }
 
     /// The device list changed: the module asked for while its stick was unplugged is read
-    /// now it is back (`_device_list_changed`). The slug to look up, when there is one.
+    /// now it is back. The slug to look up, when there is one.
     pub fn wanted_after_device_change(&self) -> Option<String> {
         (!self.wanted_slug.is_empty() && self.wanted_slug != self.module_slug)
             .then(|| self.wanted_slug.clone())
@@ -443,7 +443,7 @@ impl AxisList {
     }
 
     /// True when the axis limits equal what is saved, so nothing is unsaved
-    /// (`_matches_saved`).
+    /// since it was read.
     fn matches_saved(&self, row: usize) -> bool {
         let Some(device) = &self.device else {
             return false;
@@ -652,7 +652,7 @@ impl AxisList {
         notices
     }
 
-    /// A live value of an axis of the stick shown (`_event_callback`; it filters out
+    /// A live value of an axis of the stick shown (the event callback; it filters out
     /// the events the program made itself). Nothing for another stick or axis.
     pub fn axis_event(&mut self, guid: &str, axis_id: u32, raw: i64) -> Vec<Notice> {
         let Some(device) = &self.device else {
@@ -781,7 +781,7 @@ impl AxisList {
         (true, notices)
     }
 
-    /// After an axis is written: mark it saved and use it at once (`_saved`).
+    /// After an axis is written: mark it saved and use it at once.
     fn saved(&mut self, row: usize, device: &DeviceInfo) -> Notice {
         let axis_id = self.rows[row].axis_id;
         self.rows[row].unsaved = false;
