@@ -8,6 +8,8 @@ use gremlin_core::profile_xml::Element;
 use gremlin_core::pyfloat::python_float;
 use gremlin_core::wiring::{property_text, ActionContext, ControlId};
 
+use crate::props::bad_value;
+
 /// An axis as the profile names it (`axis1-axis`: an Int or a UUID property).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AxisRef {
@@ -34,14 +36,17 @@ pub fn required(element: &Element, name: &str) -> Result<String> {
 /// A Float property (`float(text)`).
 pub fn float_property(element: &Element, name: &str) -> Result<f64> {
     let text = required(element, name)?;
-    python_float(&text).ok_or_else(|| failed(&text, "float"))
+    python_float(&text).ok_or_else(|| bad_value(name, Some(&text), "float"))
 }
 
 /// An Int property (`int(text)`) with a default when the property is missing.
 pub fn int_property(element: &Element, name: &str, default: i64) -> Result<i64> {
     match property_text(element, name) {
         None => Ok(default),
-        Some(text) => text.trim().parse().map_err(|_| failed(&text, "int")),
+        Some(text) => text
+            .trim()
+            .parse()
+            .map_err(|_| bad_value(name, Some(&text), "int")),
     }
 }
 
@@ -59,14 +64,7 @@ pub fn bool_property(element: &Element, name: &str, default: bool) -> Result<boo
     }
 }
 
-fn failed(text: &str, kind: &str) -> GremlinError {
-    GremlinError::profile(format!(
-        "Failed parsing property value '{text}' which should be of type '{}",
-        crate::props::type_repr(kind).unwrap_or(kind)
-    ))
-}
-
-fn parse_uuid(text: &str) -> Result<String> {
+fn parse_uuid(name: &str, text: &str) -> Result<String> {
     let guid = normalize_guid(text);
     let ok = guid.len() == 36
         && guid.char_indices().all(|(i, c)| match i {
@@ -76,17 +74,19 @@ fn parse_uuid(text: &str) -> Result<String> {
     if ok {
         Ok(guid)
     } else {
-        Err(failed(text, "uuid"))
+        Err(bad_value(name, Some(text), "uuid"))
     }
 }
 
 /// An axis read from `<prefix>-guid` and `<prefix>-axis` (Merge Axis, Dual Axis Deadzone).
 pub fn axis_ref(element: &Element, prefix: &str) -> Result<AxisRef> {
-    let device_guid = parse_uuid(&required(element, &format!("{prefix}-guid"))?)?;
-    let id = required(element, &format!("{prefix}-axis"))?;
+    let guid_name = format!("{prefix}-guid");
+    let device_guid = parse_uuid(&guid_name, &required(element, &guid_name)?)?;
+    let axis_name = format!("{prefix}-axis");
+    let id = required(element, &axis_name)?;
     let axis = match gremlin_core::pyfloat::python_int(&id).and_then(|n| u32::try_from(n).ok()) {
         Some(index) => AxisId::Index(index),
-        None => AxisId::Uuid(parse_uuid(&id)?),
+        None => AxisId::Uuid(parse_uuid(&axis_name, &id)?),
     };
     Ok(AxisRef { device_guid, axis })
 }

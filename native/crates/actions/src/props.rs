@@ -26,54 +26,88 @@ fn value_of(element: &Element, name: &str, types: &[&str]) -> Result<Option<Stri
         GremlinError::profile("Property element is missing the 'type' attribute.".to_owned())
     })?;
     // The type text is lower-cased; a type it doesn't know is an error.
-    let found = type_repr(&kind.to_lowercase())
+    let found = type_noun(&kind.to_lowercase())
         .ok_or_else(|| GremlinError::gremlin("Invalid PropertyType in lookup".to_owned()))?;
-    if !types.iter().any(|t| type_repr(t) == Some(found)) {
-        let expected: Vec<&str> = types.iter().filter_map(|t| type_repr(t)).collect();
-        return Err(GremlinError::profile(format!(
-            "Property type mismatch, got '{found}' expected one of: [{}]",
-            expected.join(", ")
-        )));
+    if !types.iter().any(|t| type_noun(t) == Some(found)) {
+        let expected: Vec<&str> = types.iter().filter_map(|t| type_noun(t)).collect();
+        return Err(wrong_type(name, found, &expected));
     }
     Ok(value.text().filter(|t| !t.is_empty()))
 }
 
-/// The property type's name as the error texts show it, for the `type` attribute text of a
-/// property; None: not a property type.
-pub(crate) fn type_repr(kind: &str) -> Option<&'static str> {
+/// A property type as a noun phrase for the texts shown to the user (None: not a property type).
+fn type_noun(kind: &str) -> Option<&'static str> {
     Some(match kind {
-        "string" => "PropertyType.String",
-        "int" => "PropertyType.Int",
-        "float" => "PropertyType.Float",
-        "bool" => "PropertyType.Bool",
-        "axis_value" => "PropertyType.AxisValue",
-        "int_range" => "PropertyType.IntRange",
-        "float_range" => "PropertyType.FloatRange",
-        "axis_range" => "PropertyType.AxisRange",
-        "input_type" => "PropertyType.InputType",
-        "keyboard_key" => "PropertyType.KeyboardKey",
-        "mouse_input" => "PropertyType.MouseInput",
-        "uuid" => "PropertyType.UUID",
-        "axis_mode" => "PropertyType.AxisMode",
-        "hat_direction" => "PropertyType.HatDirection",
-        "list" => "PropertyType.List",
-        "selection" => "PropertyType.Selection",
-        "activation-mode" => "PropertyType.ActionActivationMode",
-        "point2d" => "PropertyType.Point2D",
-        "plugin_variable_type" => "PropertyType.ScriptVariableType",
-        "path" => "PropertyType.Path",
-        "dict" => "PropertyType.Dict",
+        "string" => "text",
+        "int" => "a whole number",
+        "float" => "a decimal number",
+        "bool" => "a yes-or-no value",
+        "axis_value" => "an axis value",
+        "int_range" => "a whole-number range",
+        "float_range" => "a decimal range",
+        "axis_range" => "an axis range",
+        "input_type" => "an input type",
+        "keyboard_key" => "a keyboard key",
+        "mouse_input" => "a mouse input",
+        "uuid" => "an id",
+        "axis_mode" => "an axis mode",
+        "hat_direction" => "a hat direction",
+        "list" => "a list",
+        "selection" => "a selection",
+        "activation-mode" => "an activation mode",
+        "point2d" => "a point",
+        "plugin_variable_type" => "a variable type",
+        "path" => "a file path",
+        "dict" => "a set of named values",
         _ => return None,
     })
 }
 
-/// The text for a value that does not parse (the closing quote is missing there too).
-pub(crate) fn failed(text: &Option<String>, kind: &str) -> GremlinError {
+/// What a value should have been, after "isn't".
+fn should_be(kind: &str) -> &'static str {
+    match kind {
+        "bool" => "yes or no",
+        "input_type" => "a known input type",
+        "axis_mode" => "a known axis mode",
+        "upper_lower" => "'upper' or 'lower'",
+        "uuid" => "a valid id",
+        other => type_noun(other).unwrap_or("a valid value"),
+    }
+}
+
+/// The one owner of the words for a damaged saved setting (user 2026-12-21, 26 a): a value of the
+/// property `name` that doesn't read as `kind` (a property type's name, or `upper_lower`), or is
+/// empty (None or "").
+pub(crate) fn bad_value(name: &str, text: Option<&str>, kind: &str) -> GremlinError {
+    GremlinError::profile(match text.filter(|t| !t.is_empty()) {
+        None => format!("The saved value of '{name}' is empty."),
+        Some(t) => format!(
+            "The saved value '{t}' of '{name}' isn't {}.",
+            should_be(kind)
+        ),
+    })
+}
+
+/// A property saved as another type than the action reads (`expected`: noun phrases).
+fn wrong_type(name: &str, found: &str, expected: &[&str]) -> GremlinError {
     GremlinError::profile(format!(
-        "Failed parsing property value '{}' which should be of type '{}",
-        text.as_deref().unwrap_or("None"),
-        type_repr(kind).unwrap_or(kind)
+        "The saved value of '{name}' is {found}, but {} was expected.",
+        expected.join(" or ")
     ))
+}
+
+/// The sentence of a problem text without its closing full stop, for a text that goes on with
+/// another sentence.
+pub fn without_stop(text: &str) -> &str {
+    text.trim_end().trim_end_matches('.')
+}
+
+/// The warning for a Macro step that can't be read: `why` is the error's sentence.
+pub fn unreadable_step(kind: &str, why: &str) -> String {
+    format!(
+        "This {kind} step can't be read: {}. The program kept it as it was, and it does nothing.",
+        without_stop(why)
+    )
 }
 
 /// A String: an empty value is "".
@@ -86,7 +120,7 @@ pub fn read_int(element: &Element, name: &str) -> Result<i64> {
     let text = value_of(element, name, &["int"])?;
     text.as_deref()
         .and_then(|t| t.trim().parse().ok())
-        .ok_or_else(|| failed(&text, "int"))
+        .ok_or_else(|| bad_value(name, text.as_deref(), "int"))
 }
 
 /// A Float (`float(text)`).
@@ -94,7 +128,7 @@ pub fn read_float(element: &Element, name: &str) -> Result<f64> {
     let text = value_of(element, name, &["float"])?;
     text.as_deref()
         .and_then(python_float)
-        .ok_or_else(|| failed(&text, "float"))
+        .ok_or_else(|| bad_value(name, text.as_deref(), "float"))
 }
 
 /// A Bool (parsed, False when it fails): an empty value is False.
@@ -107,20 +141,20 @@ pub fn read_bool(element: &Element, name: &str) -> Result<bool> {
         return match t {
             "0" => Ok(false),
             "1" => Ok(true),
-            _ => Err(failed(&text, "bool")),
+            _ => Err(bad_value(name, text.as_deref(), "bool")),
         };
     }
     match t.to_lowercase().as_str() {
         "true" => Ok(true),
         "false" => Ok(false),
-        _ => Err(failed(&text, "bool")),
+        _ => Err(bad_value(name, text.as_deref(), "bool")),
     }
 }
 
 /// A property of one of the given types as text (`input_type`, `axis_mode`, ...).
 pub fn read_named(element: &Element, name: &str, kind: &str) -> Result<String> {
     let text = value_of(element, name, &[kind])?;
-    text.ok_or_else(|| failed(&None, kind))
+    text.ok_or_else(|| bad_value(name, None, kind))
 }
 
 /// Truthiness of `value.current`: an enum member (a hat, centred too) is true. The one owner for
@@ -523,28 +557,32 @@ mod type_text_tests {
         read_named(e, n, "input_type")
     }
 
-    // The error texts print the property type's name.
+    // A damaged saved setting is described in plain words (user 2026-12-21, 26 a).
     #[test]
-    fn property_errors_name_the_enum_members_as_python_does() {
+    fn property_errors_are_plain_sentences() {
         let p = |t: &str, v: &str| {
             format!("<a><property type=\"{t}\"><name>p</name><value>{v}</value></property></a>")
         };
         assert_eq!(
             err(&p("bool", "Maybe"), bool_as_text),
-            "Failed parsing property value 'Maybe' which should be of type 'PropertyType.Bool"
+            "The saved value 'Maybe' of 'p' isn't yes or no."
         );
         assert_eq!(
             err(&p("int", "x"), int_as_text),
-            "Failed parsing property value 'x' which should be of type 'PropertyType.Int"
+            "The saved value 'x' of 'p' isn't a whole number."
+        );
+        assert_eq!(
+            err(&p("int", ""), int_as_text),
+            "The saved value of 'p' is empty."
         );
         assert_eq!(
             err(&p("float", "1"), int_as_text),
-            "Property type mismatch, got 'PropertyType.Float' expected one of: [PropertyType.Int]"
+            "The saved value of 'p' is a decimal number, but a whole number was expected."
         );
         // The type text is lower-cased first; an unknown one is a GremlinError.
         assert_eq!(
             err(&p("INT", "x"), int_as_text),
-            "Failed parsing property value 'x' which should be of type 'PropertyType.Int"
+            "The saved value 'x' of 'p' isn't a whole number."
         );
         assert_eq!(
             err(&p("nonsense", "1"), named_as_text),
@@ -552,8 +590,84 @@ mod type_text_tests {
         );
         assert_eq!(
             err(&p("string", ""), named_as_text),
-            "Property type mismatch, got 'PropertyType.String' expected one of: [PropertyType.InputType]"
+            "The saved value of 'p' is text, but an input type was expected."
         );
+    }
+
+    /// The words for each kind, and several expected kinds joined with " or ".
+    #[test]
+    fn the_kind_words_cover_every_kind_the_actions_read() {
+        let words = |kind: &str| bad_value("n", Some("v"), kind).to_string();
+        for (kind, tail) in [
+            ("float", "a decimal number"),
+            ("input_type", "a known input type"),
+            ("axis_mode", "a known axis mode"),
+            ("hat_direction", "a hat direction"),
+            ("upper_lower", "'upper' or 'lower'"),
+            ("point2d", "a point"),
+        ] {
+            assert_eq!(
+                words(kind),
+                format!("The saved value 'v' of 'n' isn't {tail}.")
+            );
+        }
+        assert_eq!(
+            wrong_type("n", "text", &["an input type", "a whole number"]).to_string(),
+            "The saved value of 'n' is text, but an input type or a whole number was expected."
+        );
+        assert_eq!(
+            unreadable_step("vjoy", "The saved value of 'n' is empty.").as_str(),
+            "This vjoy step can't be read: The saved value of 'n' is empty. The program kept it as it was, and it does nothing."
+        );
+    }
+
+    /// No Python words reach the user, whatever the kind or the call site.
+    #[test]
+    fn shown_property_texts_have_no_python_words() {
+        let kinds = [
+            "string",
+            "int",
+            "float",
+            "bool",
+            "axis_value",
+            "int_range",
+            "float_range",
+            "axis_range",
+            "input_type",
+            "keyboard_key",
+            "mouse_input",
+            "uuid",
+            "axis_mode",
+            "hat_direction",
+            "list",
+            "selection",
+            "activation-mode",
+            "point2d",
+            "plugin_variable_type",
+            "path",
+            "dict",
+            "upper_lower",
+            "unknown-kind",
+        ];
+        for kind in kinds {
+            for text in [Some("abc"), None] {
+                let shown = bad_value("n", text, kind).to_string();
+                assert!(!shown.contains("PropertyType"), "{shown}");
+                assert!(!shown.contains("Failed parsing"), "{shown}");
+                let step = unreadable_step("key", &shown);
+                assert!(!step.contains("PropertyType") && !step.contains("Failed parsing"));
+                assert!(
+                    !step.contains(".."),
+                    "one full stop between sentences: {step}"
+                );
+            }
+        }
+        for found in kinds {
+            if let Some(noun) = type_noun(found) {
+                let shown = wrong_type("n", noun, &["an input type"]).to_string();
+                assert!(!shown.contains("PropertyType") && !shown.contains("Failed parsing"));
+            }
+        }
     }
 
     /// ERR-G3, D-14-ERRORS-LOG-WHEN-MADE: a missing property is a `ProfileError` that

@@ -10,6 +10,7 @@ use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, Bui
 
 use crate::axis_common::{bool_property, float_property, required};
 use crate::math::{try_response_value, Curve};
+use crate::props::bad_value;
 
 /// What a Response Curve's curve is. Python builds a Piecewise Linear or Cubic Spline of
 /// any number of points without complaint (`spline.py` :154, :238) and only raises when a
@@ -69,13 +70,9 @@ fn evaluate(
 }
 
 /// A `point` property value, `Point2D.from_string` (:`gremlin/types.py` 640).
-fn point(text: &str) -> Result<(f64, f64)> {
+fn point(name: &str, text: &str) -> Result<(f64, f64)> {
     let parts: Vec<&str> = text.split(',').collect();
-    let bad = || {
-        GremlinError::profile(format!(
-            "Failed parsing property value '{text}' which should be of type 'PropertyType.Point2D"
-        ))
-    };
+    let bad = || bad_value(name, Some(text), "point2d");
     if parts.len() != 2 {
         return Err(bad());
     }
@@ -107,7 +104,7 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
                 .child("value")
                 .and_then(Element::text)
                 .unwrap_or_default();
-            points.push(point(&text)?);
+            points.push(point("point", &text)?);
         }
     }
     let kind = required(element, "curve-type")?;

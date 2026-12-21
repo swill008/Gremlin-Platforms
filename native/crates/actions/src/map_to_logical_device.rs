@@ -21,7 +21,7 @@ use gremlin_core::wiring::{
 };
 
 use crate::math::clamp;
-use crate::props::{read_bool, read_float, read_int, read_named};
+use crate::props::{bad_value, read_bool, read_float, read_int, read_named};
 
 /// `RelativeAxisLoop`.
 const SCALING_MULTIPLIER: f64 = 1.0 / 1000.0;
@@ -336,9 +336,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
                 // An unknown axis mode is a GremlinError, logged when it is made, and the
                 // property read then fails with the ProfileError.
                 drop(GremlinError::gremlin("Invalid AxisMode in lookup"));
-                return Err(GremlinError::profile(
-                    "Failed parsing property value which should be of type 'axis_mode'".to_owned(),
-                ));
+                return Err(bad_value("axis-mode", None, "axis_mode"));
             }
         };
         axis_scaling = read_float(element, "axis-scaling")?;

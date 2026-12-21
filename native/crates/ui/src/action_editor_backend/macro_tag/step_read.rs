@@ -30,26 +30,26 @@ pub(super) fn step_at(action: &Element, place: usize) -> Option<&Element> {
     }
 }
 
-/// The `str` of an error of `util.read_property`: the message's `repr`.
-pub(super) fn py_text(e: gremlin_core::error::GremlinError) -> String {
-    gremlin_core::py_repr::str_repr(&e.to_string())
+/// The text of an error of `util.read_property`: its sentence (no Python quoting).
+pub(super) fn plain_text(e: gremlin_core::error::GremlinError) -> String {
+    e.to_string()
 }
 
 /// `util.read_property` (the shared reader, with its texts).
 pub(super) fn text_prop(e: &Element, name: &str, kind: &str) -> Result<String, String> {
-    gremlin_actions::props::read_named(e, name, kind).map_err(py_text)
+    gremlin_actions::props::read_named(e, name, kind).map_err(plain_text)
 }
 
 pub(super) fn int_prop(e: &Element, name: &str) -> Result<i64, String> {
-    gremlin_actions::props::read_int(e, name).map_err(py_text)
+    gremlin_actions::props::read_int(e, name).map_err(plain_text)
 }
 
 pub(super) fn float_prop(e: &Element, name: &str) -> Result<f64, String> {
-    gremlin_actions::props::read_float(e, name).map_err(py_text)
+    gremlin_actions::props::read_float(e, name).map_err(plain_text)
 }
 
 pub(super) fn bool_prop(e: &Element, name: &str) -> Result<bool, String> {
-    gremlin_actions::props::read_bool(e, name).map_err(py_text)
+    gremlin_actions::props::read_bool(e, name).map_err(plain_text)
 }
 
 pub(super) fn enum_prop(
@@ -62,7 +62,7 @@ pub(super) fn enum_prop(
     if table.contains(&text.as_str()) {
         Ok(text)
     } else {
-        Err(gremlin_core::py_repr::str_repr("Invalid type in lookup"))
+        Err("Invalid type in lookup".to_owned())
     }
 }
 
@@ -162,7 +162,7 @@ pub(super) fn read_known(
         "mouse-button" => {
             let button = text_prop(e, "button", "string")?;
             if !MOUSE_BUTTONS.contains(&button.as_str()) {
-                return Err(gremlin_core::py_repr::str_repr("Invalid type in lookup"));
+                return Err("Invalid type in lookup".to_owned());
             }
             f.insert("button".into(), json!(button));
             f.insert("is_pressed".into(), json!(bool_prop(e, "is-pressed")?));
@@ -193,9 +193,7 @@ pub(super) fn step_fields(e: &Element, world: &dyn MacroWorld) -> (String, StepF
     let problem = if KNOWN_STEPS.contains(&tag) {
         match read_known(e, tag, world) {
             Ok(f) => return (tag.to_owned(), f),
-            Err(err) => {
-                format!("This {tag} step can't be read ({err}). The program kept it as it was, and it does nothing.")
-            }
+            Err(err) => gremlin_actions::props::unreadable_step(tag, &err),
         }
     } else {
         format!("Unknown step type '{tag}'. The program kept it as it was, and it does nothing.")

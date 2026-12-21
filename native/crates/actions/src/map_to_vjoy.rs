@@ -21,7 +21,9 @@ use gremlin_core::wiring::{
 };
 
 use crate::math::clamp;
-use crate::props::{find, hat_pressed, read_bool, read_float, read_int, read_named, read_string};
+use crate::props::{
+    bad_value, find, hat_pressed, read_bool, read_float, read_int, read_named, read_string,
+};
 
 /// `RelativeAxisLoop.SCALING_MULTIPLIER`.
 const SCALING_MULTIPLIER: f64 = 1.0 / 1000.0;
@@ -46,9 +48,7 @@ impl AxisMode {
                 // An unknown axis mode is a GremlinError, logged when it is made, and the
                 // property read then fails with the ProfileError.
                 drop(GremlinError::gremlin("Invalid AxisMode in lookup"));
-                Err(GremlinError::profile(format!(
-                    "Failed parsing property value '{text}' which should be of type 'PropertyType.AxisMode"
-                )))
+                Err(bad_value("axis-mode", Some(text), "axis_mode"))
             }
         }
     }
@@ -400,9 +400,11 @@ fn hat_direction(element: &Element) -> Result<Option<HatDirection>> {
     };
     match HatDirection::from_name(&text) {
         Ok(direction) if direction != HatDirection::Center => Ok(Some(direction)),
-        _ => Err(GremlinError::profile(format!(
-            "Failed parsing property value '{text}' which should be a hat direction"
-        ))),
+        _ => Err(bad_value(
+            "vjoy-hat-direction",
+            Some(&text),
+            "hat_direction",
+        )),
     }
 }
 
@@ -412,9 +414,7 @@ fn axis_end(element: &Element) -> Result<Option<f64>> {
         None => Ok(None),
         Some("upper") => Ok(Some(1.0)),
         Some("lower") => Ok(Some(-1.0)),
-        Some(text) => Err(GremlinError::profile(format!(
-            "Failed parsing property value '{text}' which should be 'upper' or 'lower'"
-        ))),
+        Some(text) => Err(bad_value("axis-button-end", Some(text), "upper_lower")),
     }
 }
 
@@ -424,11 +424,8 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     let vjoy_id = read_int(element, "vjoy-device-id")?;
     let input_id = read_int(element, "vjoy-input-id")?;
     let type_text = read_named(element, "vjoy-input-type", "input_type")?;
-    let kind = InputType::from_name(&type_text).map_err(|_| {
-        GremlinError::profile(format!(
-            "Failed parsing property value '{type_text}' which should be of type 'PropertyType.InputType"
-        ))
-    })?;
+    let kind = InputType::from_name(&type_text)
+        .map_err(|_| bad_value("vjoy-input-type", Some(&type_text), "input_type"))?;
     let (mut axis_mode, mut scaling, mut inverted) = (AxisMode::Absolute, 1.0, false);
     let (mut direction, mut end) = (None, None);
     if kind == InputType::JoystickAxis {

@@ -433,7 +433,7 @@ fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
     assert!(bad["problem"]
         .as_str()
         .unwrap()
-        .starts_with("This key step can't be read (\"A property named 'scan-code' is missing.\")"));
+        .starts_with("This key step can't be read: A property named 'scan-code' is missing. The program"));
     // A write to a step kept as saved changes nothing in it.
     on(&backend, h, |cx, t| {
         t.step_write(cx, keys[n - 2].0, &no_fields(), 0)
