@@ -50,7 +50,7 @@ pub enum WaitTyped {
     Save(i64),
 }
 
-/// Set wait.
+/// Reads the typed wait in minutes: invalid, save a new value, or unchanged.
 pub fn set_wait(text: &str, saved_s: i64) -> WaitTyped {
     match parse_minutes(text) {
         None => WaitTyped::Invalid,

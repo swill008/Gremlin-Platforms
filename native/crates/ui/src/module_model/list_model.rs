@@ -158,7 +158,7 @@ impl qobject::ModuleListModel {
         }
     }
 
-    /// Reload now.
+    /// Reads the view settings and rebuilds the card list from scratch.
     fn reload_now(mut self: Pin<&mut Self>) {
         // A reload reads the view settings, so it is the point later changes are measured from.
         if let Some(be) = backend() {
@@ -167,12 +167,12 @@ impl qobject::ModuleListModel {
         self.rules(|h, be| h.reload(be.status(), be.cards()));
     }
 
-    /// Refresh inplace.
+    /// Refreshes the existing cards in place, without resetting the list.
     fn refresh_inplace(self: Pin<&mut Self>) {
         self.rules(|h, be| h.refresh_inplace(be.status(), be.cards()));
     }
 
-    /// Set card photo.
+    /// Sets the photo shown on the card with this slug.
     fn set_card_photo(mut self: Pin<&mut Self>, slug: &str) {
         let Some(be) = backend() else { return };
         let count = self.home.rows.len();
@@ -375,7 +375,7 @@ impl qobject::ModuleListModel {
         );
     }
 
-    /// Poll dest last.
+    /// Polls the last input of every destination card and updates the rows that changed.
     fn poll_dest_last(self: Pin<&mut Self>) {
         let Some(be) = backend() else { return };
         let rows: Vec<(String, String, String)> = self
@@ -818,7 +818,7 @@ impl qobject::ModuleListModel {
         true
     }
 
-    /// Image row.
+    /// The card with this slug when it takes an image, else none.
     fn image_row(&self, slug: &str) -> Option<Card> {
         self.home
             .rows

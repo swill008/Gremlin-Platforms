@@ -80,7 +80,7 @@ impl Kind {
     }
 }
 
-/// Kind.
+/// The control-API kind of an item (button, check, text, field and so on), if it has one.
 pub fn kind(item: &Item) -> Option<Kind> {
     if item.is(class::BUTTON) {
         return Some(if item.checkable {

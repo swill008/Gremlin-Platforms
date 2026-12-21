@@ -249,11 +249,11 @@ pub struct OscDeviceManagementModelRust {
     capture_only: bool,
     /// The Add window's settings used by Listen and Bulk capture.
     capture: Map<String, Value>,
-    /// Bulk capture listens.
+    /// Whether Bulk capture is listening.
     bulk_active: bool,
     /// The last Bulk capture's state (kept after it stops: `bulkSkipped` still reads it).
     bulk: Option<BulkCapture>,
-    /// Default.
+    /// How many devices the last Bulk capture skipped (`bulkSkipped`).
     skipped: i32,
 }
 

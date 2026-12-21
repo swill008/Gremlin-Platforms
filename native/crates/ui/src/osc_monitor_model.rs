@@ -294,7 +294,7 @@ impl qobject::OscMonitorModel {
         self.count_changed();
     }
 
-    /// Rebuild.
+    /// Resets the model and rebuilds the shown rows from the stored entries.
     fn rebuild(mut self: Pin<&mut Self>) {
         self.as_mut().begin_reset_model();
         self.as_mut().rust_mut().st.rebuild();
@@ -351,7 +351,7 @@ impl qobject::OscMonitorModel {
         self.active_changed();
     }
 
-    /// On note.
+    /// A new monitor entry arrived as JSON: adds it to the list.
     fn on_note(self: Pin<&mut Self>, entry: &QString) {
         if let Some(entry) = Entry::from_json(&entry.to_string()) {
             self.took(entry);

@@ -589,13 +589,13 @@ pub fn set_display_panel_open(store: &dyn Store, kind: &str, device_id: &str, op
 
 // ---- List pages' Appearance --------------------------------------------------------------
 
-/// All appearances.
+/// Reads the saved list appearances as a map.
 fn all_appearances(store: &dyn Store) -> Map<String, Value> {
     store.ensure();
     object_of(&store.get(KEY_LIST_APPEARANCE))
 }
 
-/// Store appearances.
+/// Saves the list appearances map as sorted JSON text.
 fn store_appearances(store: &dyn Store, saved: Map<String, Value>) {
     let text = dumps_sorted(&Value::Object(saved));
     store.ensure();

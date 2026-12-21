@@ -26,7 +26,7 @@ impl SearchWindow {
         changes
     }
 
-    /// In scope.
+    /// The rows to search, by the Look in setting (open profile, library or all profiles).
     fn in_scope(&self, rows: &[Arc<WindowRow>]) -> Vec<Arc<WindowRow>> {
         match self.look_in.as_str() {
             "this" => rows
@@ -54,7 +54,7 @@ impl SearchWindow {
         }
     }
 
-    /// Passes.
+    /// Whether a row has one of the kinds picked in the kind filters (any row if none are picked).
     fn passes(&self, row: &WindowRow) -> bool {
         let kinds: Vec<&String> = self
             .filters_on
@@ -140,7 +140,7 @@ impl SearchWindow {
         words
     }
 
-    /// Nothing found.
+    /// Builds the nothing-found text, the did-you-mean suggestion and the hints.
     fn nothing_found(&mut self, text: &str, rows: &[Arc<WindowRow>]) {
         self.did_you_mean = String::new();
         self.hints = Vec::new();

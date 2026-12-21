@@ -51,7 +51,7 @@ impl qobject::SensitivityWindowModel {
         self.quiet(|rules| rules.flush_live(value));
     }
 
-    /// Poll precision.
+    /// Runs the rules' precision poll.
     pub(super) fn poll_precision(self: Pin<&mut Self>) {
         self.quiet(|rules| rules.poll_precision());
     }

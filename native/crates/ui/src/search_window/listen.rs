@@ -108,7 +108,7 @@ impl SearchWindow {
         self.heard_it(be, &heard, &text)
     }
 
-    /// On osc.
+    /// An OSC address was heard: while listening, searches for it.
     pub fn on_osc(&mut self, be: &dyn SearchBackend, address: &str) -> (bool, Changes) {
         if self.listening && !address.is_empty() {
             return self.heard_it(

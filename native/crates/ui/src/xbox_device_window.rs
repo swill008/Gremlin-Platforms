@@ -393,7 +393,7 @@ impl Filter {
         }
     }
 
-    /// Matches.
+    /// Whether a target row passes the type filter, the sending-only filter and the search text.
     fn matches(&self, target: &str, sources: &[String]) -> bool {
         if !matches!(self.type_filter.as_str(), "" | "all") && type_of(target) != self.type_filter {
             return false;
@@ -574,7 +574,7 @@ impl ListLive {
         }
     }
 
-    /// Set live active.
+    /// Turns the Live view on or off; reports the property change and the polling to start or stop.
     pub fn set_live_active(&mut self, on: bool) -> Changes {
         if on == self.live_active {
             return Changes::default();
@@ -915,7 +915,7 @@ impl Default for PadLive {
 }
 
 impl PadLive {
-    /// On event.
+    /// A live input event: updates the shown values while the window is active.
     pub fn on_event(&mut self, ev: &LiveEvent) -> LiveEmit {
         let mut out = LiveEmit::default();
         if !self.active {
@@ -1017,7 +1017,7 @@ impl PadLive {
         out
     }
 
-    /// Set active.
+    /// Makes the window active or inactive; polling follows, and going inactive clears the values.
     pub fn set_active(&mut self, on: bool) -> LiveEmit {
         let mut out = LiveEmit::default();
         if on == self.active {

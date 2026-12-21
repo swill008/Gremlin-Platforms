@@ -50,7 +50,7 @@ impl ProgramRow {
     }
 }
 
-/// Program row.
+/// Builds the shown row for one program.
 pub fn program_row(p: &ProgramInfo) -> ProgramRow {
     let kind = if p.kind.is_empty() {
         KIND_PROCESS.to_owned()

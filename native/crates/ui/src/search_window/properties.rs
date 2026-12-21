@@ -15,7 +15,7 @@ use super::{
 };
 
 impl SearchWindow {
-    /// Load state.
+    /// Restores the window's properties from a saved state.
     pub fn load_state(&mut self, state: &Value) {
         let get = |name: &str| state.get(name);
         self.text = get("text")

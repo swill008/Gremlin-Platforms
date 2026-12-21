@@ -231,7 +231,7 @@ pub mod qobject {
         );
 
         // The private slots, kept for the tests that drive them.
-        /// On config.
+        /// The settings changed: reads them again (kept for the tests).
         #[qinvokable]
         #[cxx_name = "_onConfig"]
         fn on_config(self: Pin<&mut ScreenSaverModeModel>);
@@ -264,7 +264,7 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "_inUseTimerInterval"]
         fn in_use_timer_interval(self: &ScreenSaverModeModel) -> i32;
-        /// Reading inputs.
+        /// Whether the wake input devices are being read now (kept for the tests).
         #[qinvokable]
         #[cxx_name = "_readingInputs"]
         fn reading_inputs(self: &ScreenSaverModeModel) -> bool;

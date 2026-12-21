@@ -76,7 +76,7 @@ impl Home {
         });
     }
 
-    /// Move slug before.
+    /// Moves the card with `slug` (with its stack) in front of `before_slug`.
     pub fn move_slug_before(&mut self, st: &dyn Status, slug: &str, before_slug: &str) {
         let (groups, stacked) = self.leaders_and_members(st);
         let mut leaders: Vec<String> = Vec::new();

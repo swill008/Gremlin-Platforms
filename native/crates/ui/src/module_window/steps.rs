@@ -139,7 +139,7 @@ impl Home {
         self.fx(Effect::StepsChanged);
     }
 
-    /// Apply state.
+    /// Writes a saved Home layout (card keys, shown and hidden cards, divider) to the options.
     fn apply_state(&mut self, st: &dyn Status, state: &Map<String, Value>) {
         for key in HOME_LAYOUT_KEYS {
             if let Some(value) = state.get(key) {

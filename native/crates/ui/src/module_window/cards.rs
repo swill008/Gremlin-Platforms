@@ -388,7 +388,7 @@ impl Home {
         }
     }
 
-    /// Refresh cant send.
+    /// Applies the can't-send list to the rows and tells the views which rows changed.
     pub fn refresh_cant_send(&mut self, bindings: &[CantSend]) {
         let changed = apply_cant_send(&mut self.rows, bindings);
         for idx in &changed {

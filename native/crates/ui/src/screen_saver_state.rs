@@ -68,7 +68,7 @@ pub trait ScreenSaverBackend: Send + Sync {
     fn second_of_day(&self, t: f64) -> i64;
     /// The local date and time now.
     fn now_local(&self) -> LocalTime;
-    /// the monotonic clock.
+    /// The monotonic clock, in seconds.
     fn monotonic(&self) -> f64;
     /// `manager().start_test(5.0)` (logged on failure).
     fn start_test(&self);
@@ -361,7 +361,7 @@ impl ScreenSaverState {
         self.refresh_status(be);
     }
 
-    /// Changed.
+    /// Tells the backend the settings changed, signals the views and refreshes the status.
     fn changed(&mut self, be: &dyn ScreenSaverBackend) {
         be.changed();
         self.emit(Sig::Settings);
@@ -650,7 +650,7 @@ impl ScreenSaverState {
         self.jobs.push(Job::Devices(self.stop.clone()));
     }
 
-    /// Take devices.
+    /// Takes the result of the device check: shows its message or merges the found devices.
     pub fn take_devices(&mut self, be: &dyn ScreenSaverBackend, result: DevicesResult) {
         self.scanning_devices = false;
         match result {
@@ -738,7 +738,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// Arm in use.
+    /// Arms the in-use timer from the wake rules, or stops it when none is due.
     fn arm_in_use(&mut self, be: &dyn ScreenSaverBackend) {
         self.in_use_gen += 1;
         match self.wake.arm_ms(be.monotonic()) {
@@ -780,7 +780,7 @@ impl ScreenSaverState {
         self.in_use_gen
     }
 
-    /// Clear in use.
+    /// Stops the in-use timer and clears the in-use marks.
     fn clear_in_use(&mut self) {
         self.in_use_gen += 1;
         self.in_use_active = false;
@@ -862,7 +862,7 @@ impl ScreenSaverState {
         self.jobs.push(Job::InputDevices);
     }
 
-    /// Take input devices.
+    /// Takes the list of input devices read for the Wake PC list and merges it.
     pub fn take_input_devices(
         &mut self,
         be: &dyn ScreenSaverBackend,
@@ -909,7 +909,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// Changed list.
+    /// Saves the ignored names of one list and signals its rows.
     fn changed_list(&mut self, be: &dyn ScreenSaverBackend, which: &str) {
         be.set_ignored_names(which, &self.lists.ignored_names(which));
         self.emit(if which == SYSTEM {
@@ -936,7 +936,7 @@ impl ScreenSaverState {
         self.jobs.push(Job::Requests(which));
     }
 
-    /// Take requests.
+    /// Takes the result of a program or system request scan and shows its rows and message.
     pub fn take_requests(
         &mut self,
         be: &dyn ScreenSaverBackend,
@@ -993,7 +993,7 @@ impl ScreenSaverState {
         });
     }
 
-    /// Take ignore.
+    /// Takes the result of an ignore or unignore request and shows its message.
     pub fn take_ignore(
         &mut self,
         be: &dyn ScreenSaverBackend,

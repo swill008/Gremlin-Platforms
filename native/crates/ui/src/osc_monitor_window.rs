@@ -120,7 +120,7 @@ fn arg_of(v: &Value) -> Option<Arg> {
     })
 }
 
-/// Value text.
+/// The text shown for one OSC argument.
 pub fn value_text(arg: &Arg) -> String {
     match arg {
         Arg::Bool(true) => "true".to_owned(),
@@ -341,7 +341,7 @@ impl Monitor {
         self.shown.len()
     }
 
-    /// Role.
+    /// The cell text or value for a column or role name, none for an unknown name.
     pub fn role(entry: &Entry, name: &str) -> Option<Cell> {
         let text = |s: String| Some(Cell::Text(s));
         match name {
@@ -408,7 +408,7 @@ impl Monitor {
         true
     }
 
-    /// Whether it changed.
+    /// Pauses or resumes the monitor; returns whether the state changed.
     pub fn set_paused(&mut self, on: bool) -> bool {
         let changed = on != self.paused;
         self.paused = on;
@@ -698,7 +698,7 @@ impl CardStatus {
         self.flush(now)
     }
 
-    /// Back to listening.
+    /// Stops the message shown and goes back to the listening text; returns the change and effects.
     pub fn back_to_listening(&mut self) -> (bool, Vec<Effect>) {
         let mut out = Vec::new();
         self.stop_message(&mut out);

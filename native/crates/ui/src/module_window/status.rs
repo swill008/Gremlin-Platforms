@@ -155,12 +155,12 @@ pub(super) fn set_hidden(st: &dyn Status, slugs: &BTreeSet<String>) {
     st.write(CFG_HIDDEN, Value::String(pack_slug_set(slugs)));
 }
 
-/// Set kept stubs.
+/// Saves the set of kept stub cards.
 pub fn set_kept_stubs(st: &dyn Status, slugs: &BTreeSet<String>) {
     st.write(CFG_KEPT_STUBS, Value::String(pack_slug_set(slugs)));
 }
 
-/// Remember stub.
+/// Adds a slug to the kept stub cards (an empty slug is ignored).
 pub fn remember_stub(st: &dyn Status, slug: &str) {
     if slug.is_empty() {
         return;
@@ -173,7 +173,7 @@ pub fn remember_stub(st: &dyn Status, slug: &str) {
     set_kept_stubs(st, &kept);
 }
 
-/// Set order.
+/// Saves the card order as a comma-separated list of slugs.
 pub fn set_order(st: &dyn Status, slugs: &[String]) {
     st.write(CFG_ORDER, Value::String(slugs.join(",")));
 }

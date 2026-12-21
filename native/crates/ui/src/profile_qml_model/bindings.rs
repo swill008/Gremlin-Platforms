@@ -177,8 +177,8 @@ impl qobject::InputItemBindingModel {
         match b.set_behavior(p.as_ref(), &value.to_string()) {
             Ok(outs) => {
                 if !outs.is_empty() {
-                    // The tree changed: its editors are made again first (Python
-                    // the action models were made before the signals).
+                    // The tree changed: its editors are made again first (the action models
+                    // are made before the signals go out).
                     if let Some(backend) = crate::action_editor_backend::installed() {
                         backend.sync_tree(b.at());
                     }
