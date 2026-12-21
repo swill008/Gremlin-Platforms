@@ -39,6 +39,7 @@ Item {
                     text: "Hold time (sec)"
                 }
                 FloatSpinBox {
+                    objectName: "smartToggleDelay"
                     minValue: 0
                     maxValue: 10
                     value: _root.action.delay
@@ -51,6 +52,7 @@ Item {
             }
 
             ActionSelector {
+                objectName: "smartToggleActions"
                 actionNode: _root.action
                 callback: function(x) { _root.action.appendAction(x, "children"); }
             }

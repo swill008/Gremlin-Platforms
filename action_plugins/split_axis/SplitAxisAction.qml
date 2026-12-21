@@ -32,6 +32,7 @@ Item {
             }
 
             FloatSpinBox {
+                objectName: "splitAxisValue"
                 minValue: -1.0
                 maxValue: 1.0
                 stepSize: 0.05
@@ -50,6 +51,7 @@ Item {
         // The label wraps beside Add Action; in a narrow pane the picker
         // moves onto the line below.
         ActionSelector {
+            objectName: "splitAxisLowerActions"
             id: _lowerHeader
 
             Layout.fillWidth: true
@@ -88,6 +90,7 @@ Item {
         // The label wraps beside Add Action; in a narrow pane the picker
         // moves onto the line below.
         ActionSelector {
+            objectName: "splitAxisUpperActions"
             id: _upperHeader
 
             Layout.fillWidth: true

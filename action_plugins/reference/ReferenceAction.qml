@@ -39,6 +39,7 @@ Item {
         anchors.right: parent.right
 
         LabelValueComboBox {
+            objectName: "referenceSelection"
             id: _selection
 
             Layout.fillWidth: true

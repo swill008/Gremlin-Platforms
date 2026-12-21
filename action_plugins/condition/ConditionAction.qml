@@ -74,6 +74,7 @@ Item {
                 text: "When "
             }
             ComboBox {
+                objectName: "conditionLogicalOperator"
                 id: _logicalOperatorSelector
                 implicitContentWidthPolicy: ComboBox.WidestText
                 model: _root.action.logicalOperators
@@ -112,6 +113,7 @@ Item {
             }
 
             ComboBox {
+                objectName: "conditionNewKind"
                 id: _condition
 
                 implicitContentWidthPolicy: ComboBox.WidestText
@@ -134,6 +136,7 @@ Item {
         // The label wraps beside Add Action; in a narrow pane the picker
         // moves onto the line below.
         ActionSelector {
+            objectName: "conditionTrueActions"
             id: _trueHeader
 
             Layout.fillWidth: true
@@ -171,6 +174,7 @@ Item {
         // The label wraps beside Add Action; in a narrow pane the picker
         // moves onto the line below.
         ActionSelector {
+            objectName: "conditionFalseActions"
             id: _falseHeader
 
             Layout.fillWidth: true
@@ -217,6 +221,7 @@ Item {
 
                 conditionItem: RowLayout {
                     Comparator {
+                        namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator
                     }
 
@@ -261,6 +266,7 @@ Item {
                     }
 
                     Comparator {
+                        namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator
                         canSwitch: modelData.canSwitch
                     }
@@ -292,6 +298,7 @@ Item {
                     }
 
                     Comparator {
+                        namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator
                         canSwitch: modelData.canSwitch
                     }
@@ -310,6 +317,7 @@ Item {
 
                 conditionItem: RowLayout {
                     LogicalDeviceSelector {
+                        objectName: "condition" + index + "LogicalDevice"
                         // The ordering is important, swapping it will result in the
                         // wrong item being displayed.
                         validTypes: ["axis", "button", "hat"]
@@ -324,6 +332,7 @@ Item {
                     Label { text: "<b>True</b> when" }
 
                     Comparator {
+                        namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator
                     }
 
@@ -341,6 +350,7 @@ Item {
 
                 conditionItem: RowLayout {
                     VJoySelector {
+                        objectName: "condition" + index + "Vjoy"
                         validTypes: ["axis", "button", "hat"]
                         useCompact: true
 
@@ -362,6 +372,7 @@ Item {
                     Label { text: "<b>True</b> when" }
 
                     Comparator {
+                        namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator
                     }
 

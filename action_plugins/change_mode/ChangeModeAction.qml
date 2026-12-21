@@ -46,6 +46,7 @@ Item {
 
 
         ComboBox {
+            objectName: "changeModeType"
             id: _changeType
 
             Layout.alignment: Qt.AlignTop
@@ -70,6 +71,7 @@ Item {
             }
 
             TooltipComboBox {
+                objectName: "changeModeSwitchTarget"
                 id: _switch_combo
 
                 readonly property ModeListModel _modes:
@@ -147,6 +149,7 @@ Item {
                             ModelFactory.create("ModeListModel", _cycleRow, {})
 
                         TooltipComboBox {
+                            objectName: "changeModeCycleTarget_" + _cycleRow.index
                             Layout.preferredWidth: Style.dp(200)
 
                             model: _cycleRow._modes
@@ -190,6 +193,7 @@ Item {
             }
 
             TooltipComboBox {
+                objectName: "changeModeTemporaryTarget"
                 id: temporary_combo
 
                 readonly property ModeListModel _modes:

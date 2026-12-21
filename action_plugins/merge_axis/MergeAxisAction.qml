@@ -65,6 +65,7 @@ Item {
             anchors.fill: parent
 
             JGTextField {
+                objectName: "mergeAxisLabel"
                 id: _action_label
 
                 width: Style.dp(400)
@@ -114,6 +115,7 @@ Item {
                 Layout.columnSpan: _grid.wide ? 1 : 2
             }
             LabelValueComboBox {
+                objectName: "mergeAxisSelection"
                 id: _action_selection
 
                 Layout.row: _grid.wide ? 0 : 1
@@ -165,6 +167,7 @@ Item {
                 Layout.columnSpan: _grid.wide ? 1 : 3
             }
             LabelValueComboBox {
+                objectName: "mergeAxisOperation"
                 id: _operation_selection
 
                 Layout.row: _grid.wide ? 1 : 3
@@ -242,6 +245,7 @@ Item {
         // | Child action selection
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "mergeAxisActions"
             Layout.fillWidth: true
             label: "Actions"
             actionNode: _root.action

@@ -48,6 +48,7 @@ Item {
                     text: "Long-press threshold (sec)"
                 }
                 FloatSpinBox {
+                    objectName: "tempoThreshold"
                     minValue: 0
                     maxValue: 100
                     value: _root.action.threshold
@@ -88,6 +89,7 @@ Item {
         // | Short press actions
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "tempoShortActions"
             Layout.fillWidth: true
             label: "Short press"
             actionNode: _root.action
@@ -117,6 +119,7 @@ Item {
         // | Long press actions
         // +-------------------------------------------------------------------
         ActionSelector {
+            objectName: "tempoLongActions"
             Layout.fillWidth: true
             label: "Long press"
             actionNode: _root.action

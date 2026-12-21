@@ -50,6 +50,7 @@ Item {
                 }
 
                 FloatSpinBox {
+                    objectName: "chainTimeout"
                     minValue: 0
                     maxValue: 3600
                     value: _root.action.timeout
@@ -83,6 +84,7 @@ Item {
             Layout.fillWidth: true
 
             ActionSelector {
+                objectName: "chainSequence_" + index
                 Layout.fillWidth: true
                 label: "Sequence " + (index + 1)
                 actionNode: _root.action

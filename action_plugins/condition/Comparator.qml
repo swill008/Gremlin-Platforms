@@ -14,6 +14,8 @@ import Gremlin.Style
 
 Item {
     property var comparator : null
+    // Prefix of the value boxes' objectNames (13 S129); the caller makes it unique per condition.
+    property string namePrefix: "comparator"
     // Stick-button and key tests also offer Toggled on (05 S161).
     property bool canSwitch : false
 
@@ -66,6 +68,7 @@ Item {
                 Label { text: "between" }
 
                 Compact.FloatSpinBox {
+                    objectName: namePrefix + "Lower"
                     id: _lower
 
                     minValue: -1.0
@@ -82,6 +85,7 @@ Item {
                 Label { text: "and" }
 
                 Compact.FloatSpinBox {
+                    objectName: namePrefix + "Upper"
                     id: _upper
 
                     minValue: _lower.value

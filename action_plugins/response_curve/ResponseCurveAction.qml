@@ -550,6 +550,7 @@ Item {
             Layout.fillWidth: true
 
             ComboBox {
+                objectName: "responseCurveType"
                 Layout.preferredWidth: Style.dp(200)
 
                 model: ["Piecewise Linear", "Cubic Spline", "Cubic Bezier Spline"]
@@ -830,6 +831,7 @@ Item {
                 color: _root.enabled ? Style.fgMuted : Style.fgDisabled
             }
             NumericalRangeSlider {
+                objectName: "responseCurveLowerDeadzone"
                 id: _lowerDeadzone
                 valueBoxWidth: Style.dp(70)
 
@@ -850,6 +852,7 @@ Item {
                 color: _root.enabled ? Style.fgMuted : Style.fgDisabled
             }
             NumericalRangeSlider {
+                objectName: "responseCurveUpperDeadzone"
                 id: _upperDeadzone
                 valueBoxWidth: Style.dp(70)
 

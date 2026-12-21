@@ -125,6 +125,7 @@ Item {
         }
 
         JGTextField {
+            objectName: "runCommandArguments"
             id: _arguments
 
             Layout.row: _content.wide ? 1 : 3
