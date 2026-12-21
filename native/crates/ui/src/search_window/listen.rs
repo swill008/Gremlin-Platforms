@@ -86,7 +86,7 @@ impl SearchWindow {
         )
     }
 
-    /// `_heard_it`: stops listening, says what was heard and searches for it. The first
+    /// Stops listening, says what was heard and searches for it. The first
     /// value is whether to unhook OSC.
     fn heard_it(&mut self, be: &dyn SearchBackend, heard: &str, text: &str) -> (bool, Changes) {
         let (unhook, mut changes) = self.stop_listen();
@@ -96,7 +96,7 @@ impl SearchWindow {
         (unhook, changes)
     }
 
-    /// `_on_listened`: the listener ended with `inputs` (empty: Esc held, cancelled).
+    /// The listener ended with `inputs` (empty: Esc held, cancelled).
     pub fn on_listened(&mut self, be: &dyn SearchBackend, inputs: &[Heard]) -> (bool, Changes) {
         if !self.listening {
             return (false, Changes::default());
@@ -108,7 +108,7 @@ impl SearchWindow {
         self.heard_it(be, &heard, &text)
     }
 
-    /// `_on_osc`.
+    /// An OSC address was heard: while listening, searches for it.
     pub fn on_osc(&mut self, be: &dyn SearchBackend, address: &str) -> (bool, Changes) {
         if self.listening && !address.is_empty() {
             return self.heard_it(

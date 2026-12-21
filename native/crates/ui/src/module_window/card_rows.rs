@@ -81,7 +81,7 @@ impl Default for Card {
 }
 
 impl Card {
-    /// `_raw`: the device name as its module file and vJoy number know it.
+    /// The device name as its module file and vJoy number know it.
     pub fn raw(&self) -> &str {
         if self.raw_name.is_empty() {
             &self.name
@@ -187,7 +187,7 @@ pub fn apply_bound_targets(rows: &mut [Card], maps: &[Wire]) {
     }
 }
 
-/// A binding whose output cannot be sent (`gremlin.modules.output.cant_send_bindings`).
+/// A binding whose output cannot be sent (the output module's cant-send list).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CantSend {
     pub device_guid: String,
@@ -320,7 +320,7 @@ pub fn unclaimed_tip(lines: &[String]) -> String {
     out.join("\n")
 }
 
-/// `_card_status`: damaged, a vJoy another program holds (`in_use_elsewhere` is asked only
+/// Damaged, a vJoy another program holds (`in_use_elsewhere` is asked only
 /// for a vJoy card), or what the card is.
 pub fn card_status(row: &Card, in_use_elsewhere: &dyn Fn(i64) -> bool) -> String {
     if !row.damaged.is_empty() {
@@ -338,7 +338,7 @@ pub fn card_status(row: &Card, in_use_elsewhere: &dyn Fn(i64) -> bool) -> String
     if row.is_module { "Connected" } else { "Stub" }.to_string()
 }
 
-/// `_set_claimed_counts`: a card with a module file shows its claimed counts.
+/// A card with a module file shows its claimed counts.
 pub fn set_claimed_counts(row: &mut Card, buttons: usize, axes: usize, hats: usize) {
     row.buttons = buttons as i64;
     row.axes = axes as i64;

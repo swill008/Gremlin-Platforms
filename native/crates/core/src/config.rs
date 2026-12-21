@@ -2,10 +2,10 @@
 
 //! The settings: a registry of options with types and
 //! defaults, read and written as `configuration.json`, and the start-up purge of options nobody
-//! registered. The file keeps the old meaning: `section -> group -> name -> {data_type,
-//! expose, properties, value}`, scalar values as `str()` text (`"42"`, `"True"`,
-//! `"1e-05"`), lists and dicts as JSON. Layout is the same as the old file's (sorted keys, four-space
-//! indent, ASCII escapes) except that lines end with LF.
+//! registered. The file keeps the Python program's meaning: `section -> group -> name ->
+//! {data_type, expose, properties, value}`, scalar values as `str()` text (`"42"`, `"True"`,
+//! `"1e-05"`), lists and dicts as JSON. Layout is the same as the Python program's file (sorted
+//! keys, four-space indent, ASCII escapes) except that lines end with LF.
 //!
 //! What the layers above hand in: [`Config::use_hooks`] gives the activity trace,
 //! the names Options shows (History titles) and the [`History`] the changed settings are

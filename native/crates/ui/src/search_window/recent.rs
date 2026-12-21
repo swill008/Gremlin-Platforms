@@ -22,7 +22,7 @@ impl SearchWindow {
         changes
     }
 
-    /// `_add_recent`: (the recent timer stops).
+    /// (the recent timer stops).
     pub fn add_recent(&mut self, be: &dyn SearchBackend) -> Changes {
         let mut changes = Changes {
             recent_timer: Arm::Stop,
@@ -64,7 +64,7 @@ impl SearchWindow {
         }
     }
 
-    /// `_update_suggestions`: true when the list changed.
+    /// True when the list changed.
     pub(super) fn update_suggestions(&mut self, be: &dyn SearchBackend) -> bool {
         // Names for the text being typed; a recent search with tags is no name.
         let typed = search_tags::split(&self.text).text;

@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `MappedAxisModel`, `MappedButtonModel`, `MappedHatModel`: what each control of a device
-//! drives, for the Device Map card (`DeviceMapCard.qml`, `import Gremlin.Backend`). The rows
-//! are [`chips::mapped_rows`] over the open profile, read through [`Pairing`]. The QML-facing
-//! names are the roles `identifier`,
-//! `label`, `vjoyId`, `vjoyInput`, `vjoyLabel`, `vjoyGuid` (UserRole + 1 ... + 6), the
-//! properties `guid` and `stamp`, the signals `guidChanged` and `stampChanged`, the slots
-//! `_reload` and `destLabel`.
+//! `MappedAxisModel`, `MappedButtonModel`, `MappedHatModel`: what each control of a device drives,
+//! for the Device Map card (`DeviceMapCard.qml`, `import Gremlin.Backend`). The rows are
+//! [`chips::mapped_rows`] over the open profile, read through [`Pairing`]. The QML-facing names are
+//! the roles `identifier`, `label`, `vjoyId`, `vjoyInput`, `vjoyLabel`, `vjoyGuid` (UserRole + 1
+//! ... + 6), the properties `guid` and `stamp`, the signals `guidChanged` and `stampChanged`, the
+//! slots `_reload` and `destLabel`.
 //!
 //! The program's bindings-changed notice (forwarded by `gremlin_ui.mapped_bindings_changed()`)
-//! reaches every live model at once, in the order they were made (`device_map_live.cpp`). A model in the middle of its own reload gets
-//! it one event-loop turn later (its state can't be entered twice); from another thread it is
-//! queued, as a Qt queued connection did.
+//! reaches every live model at once, in the order they were made (`device_map_live.cpp`). A model
+//! in the middle of its own reload gets it one event-loop turn later (its state can't be entered
+//! twice); from another thread it is queued, as a Qt queued connection did.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -412,8 +411,8 @@ macro_rules! mapped_model {
                     // the call raised out of the slot after beginResetModel, before
                     // endResetModel: the same here (the rows and the stamp stay). Not
                     // reachable from a loaded profile: a Map to vJoy's input type is read
-                    // as an InputType (map_to_vjoy, PropertyType.InputType), so `_maps_of`'s
-                    // InputType(...) never raises.
+                    // as an InputType, so the maps lookup's InputType(...)
+                    // never raises.
                     return;
                 };
                 self.as_mut().rust_mut().get_mut().0.rows = rows;

@@ -35,7 +35,7 @@ type ProfileGroup = (
 );
 
 impl SearchWindow {
-    /// `_layout`: the flat list from the matches, the sort and the folds.
+    /// The flat list from the matches, the sort and the folds.
     pub(super) fn layout(&mut self) {
         fn order(source: &str) -> i32 {
             match source {

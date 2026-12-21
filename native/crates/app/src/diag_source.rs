@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What Save Diagnostics reads from the program (the devices, versions, profile, window state, recent events,
-//! `_state_text`): the logs folder, the settings file, the Input Tester's folder, the device
-//! list and the module files, the open profile, the trace's recent lines and snapshot. The
-//! window state is the window plumbing's store text; the version facts
-//! are D-J3-DIAG-VERSIONS (Qt and the embedded Python; no PySide6).
+//! What Save Diagnostics reads from the program (the devices, versions, profile, window state,
+//! recent events, `_state_text`): the logs folder, the settings file, the Input Tester's folder,
+//! the device list and the module files, the open profile, the trace's recent lines and snapshot.
+//! The window state is the window plumbing's store text; the version facts are D-J3-DIAG-VERSIONS
+//! (Qt and the embedded Python; no PySide6).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};

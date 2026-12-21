@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Home's status cards (03 S34-S90, 01 S143): the rules of `ModuleListModel` that
-//! need no Qt, no hardware and no module file. The saved
-//! card layout (hidden cards, order, stacks, sizes, split, compact view), its Undo / Redo
-//! steps, which card shows, the target text of each card, the can't-send line and tip, and
-//! the card status.
+//! Home's status cards (03 S34-S90, 01 S143): the rules of `ModuleListModel` that need no Qt, no
+//! hardware and no module file. The saved card layout (hidden cards, order, stacks, sizes, split,
+//! compact view), its Undo / Redo steps, which card shows, the target text of each card, the
+//! can't-send line and tip, and the card status.
 //!
-//! No Qt. What stays behind the backend: reading and
-//! writing the layout options ([`Status`]: `config.Configuration` under display/status and
-//! `window_placement`'s Home divider), the Logical Device picture and a device image kept
-//! for Undo, the module files (through the closure of [`renamed_cards`]), the profile's wires
-//! and can't-send bindings, hardware and vJoy checks, the card rows' own reload, the
-//! joystick polling, and the module file watch (`ModuleFileWatch.mapParts` stats the file, so
-//! it stays with the store reads; [`map_parts`] is its text rule).
+//! No Qt. What stays behind the backend: reading and writing the layout options ([`Status`]:
+//! `config.Configuration` under display/status and `window_placement`'s Home divider), the Logical
+//! Device picture and a device image kept for Undo, the module files (through the closure of
+//! [`renamed_cards`]), the profile's wires and can't-send bindings, hardware and vJoy checks, the
+//! card rows' own reload, the joystick polling, and the module file watch
+//! (`ModuleFileWatch.mapParts` stats the file, so it stays with the store reads; [`map_parts`] is
+//! its text rule).
 //!
-//! A slot may reload the list or announce a change in the middle of its work. Here a slot records [`Effect`]s in order in [`Home::take_effects`]; the model runs
-//! them in that order when the slot returns (the rows are replaced at a reload, so a slot
-//! never relies on rows replaced inside itself).
+//! A slot may reload the list or announce a change in the middle of its work. Here a slot records
+//! [`Effect`]s in order in [`Home::take_effects`]; the model runs them in that order when the slot
+//! returns (the rows are replaced at a reload, so a slot never relies on rows replaced inside
+//! itself).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -87,12 +87,12 @@ pub fn photo_name(suffix: &str) -> String {
     format!("photo{}", photo_ext(suffix))
 }
 
-/// An input card takes Add / Change / Remove Image (`_takes_image`).
+/// An input card takes Add / Change / Remove Image.
 pub fn takes_image(row: &Card) -> bool {
     row.direction == "source" && row.slug != "logical"
 }
 
-/// The Device Mapping Editor's keys of a module file's map (`_MAP_KEYS`).
+/// The Device Mapping Editor's keys of a module file's map.
 pub const MAP_KEYS: [&str; 1] = ["nodes"];
 
 /// `map_parts`: the map parts of the module file's document as one string, "" when the file is
@@ -114,7 +114,7 @@ pub fn map_parts(doc: Option<&Value>) -> String {
     pyjson::dumps(&Value::Object(parts), &Style::DEFAULT.sorted())
 }
 
-/// The stored defaults of a card's page Appearance (`_DEFAULT_VIEW`).
+/// The stored defaults of a card's page Appearance.
 pub fn default_view() -> Value {
     json!({
         "layout": "pads_meters_grid",
@@ -160,11 +160,11 @@ pub use steps::*;
 /// focus, the hidden names and the Undo / Redo steps).
 #[derive(Debug, Default)]
 pub struct Home {
-    /// The cards showing now (`_rows`); the model replaces them at each reload.
+    /// The cards showing now; the model replaces them at each reload.
     pub rows: Vec<Card>,
-    /// `_focus`.
+    /// The card that has the focus.
     pub focus: String,
-    /// `_hidden_names`: slug to the name a hidden card shows.
+    /// Slug to the name a hidden card shows.
     pub hidden_names: BTreeMap<String, String>,
     undo_steps: Vec<Step>,
     redo_steps: Vec<Step>,
@@ -172,7 +172,7 @@ pub struct Home {
     divider_before: Option<Map<String, Value>>,
     steps_profile: Option<u64>,
     effects: Vec<Effect>,
-    /// `_last`: each card's last input line, (friendly, hardware).
+    /// Each card's last input line, (friendly, hardware).
     last: BTreeMap<String, (String, String)>,
 }
 

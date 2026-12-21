@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The system tray's program side (LISTEN-TRAY; 01 S63, S73, S85, S87, S173-S176, S194): [`TrayHost`] is the tray's [`TrayBackend`] over the
-//! program: the settings (Minimize to tray, the one-time notice), the Window trace and the
-//! system log, Start with Windows, Screen Saver Mode and what only the window and the
-//! Backend know ([`TrayProgram`], given by the program's wiring).
+//! The system tray's program side (LISTEN-TRAY; 01 S63, S73, S85, S87, S173-S176, S194):
+//! [`TrayHost`] is the tray's [`TrayBackend`] over the program: the settings (Minimize to tray, the
+//! one-time notice), the Window trace and the system log, Start with Windows, Screen Saver Mode and
+//! what only the window and the Backend know ([`TrayProgram`], given by the program's wiring).
 //!
 //! Differences from the old program: a failed backend call is logged, not given to `sys.excepthook`
-//! (no traceback, user 2026-12-12); the error object of a failed Windows call is its
-//! text. A real tray icon is made by `gremlin_ui::system_tray::new_system_tray(.., native
-//! true, ..)` only in normal mode; test mode and tests make it without `native` (every tray
-//! call is recorded, nothing reaches Windows).
+//! (no traceback, user 2026-12-12); the error object of a failed Windows call is its text. A real
+//! tray icon is made by `gremlin_ui::system_tray::new_system_tray(.., native true, ..)` only in
+//! normal mode; test mode and tests make it without `native` (every tray call is recorded, nothing
+//! reaches Windows).
 
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -333,9 +333,10 @@ pub(crate) struct WindowCalls {
     pub memory: Arc<dyn TrayMemory>,
 }
 
-/// The Qt side of the memory while the window is hidden to the tray (01 S87, S199; entering and leaving the tray, and letting the hidden window release its graphics). Windows and
-/// engines cross as `QObject*` addresses; Qt thread only. The program's is
-/// `tray_wiring::QtTrayMemory`; tests give a fake.
+/// The Qt side of the memory while the window is hidden to the tray (01 S87, S199; entering and
+/// leaving the tray, and letting the hidden window release its graphics). Windows and engines cross
+/// as `QObject*` addresses; Qt thread only. The program's is `tray_wiring::QtTrayMemory`; tests
+/// give a fake.
 pub(crate) trait TrayMemory: Send + Sync {
     /// The window went to the tray: it unloads its pages (`enterTray`), then
     /// `TRAY_SETTLE_MS` later Qt drops its graphics, the engine's unused QML memory (the

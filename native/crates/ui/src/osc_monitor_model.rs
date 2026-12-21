@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `OscMonitorModel`: the OSC Monitor's list (09 S138, D-09-OSC-MONITOR), made by QML
-//! (`OscMonitorModel {}`, `import Gremlin.Backend`) in `OscMonitorPanel.qml`. The rules are in [`crate::osc_monitor_window`].
-//! While `active` it holds OSC's port open (the runtime's `hold_open`) and takes each message
-//! the traffic log notes: the traffic listener calls `gremlin_ui.osc_monitor_note` on the main
-//! thread and every active model takes it at the end of that step (queued to its thread).
+//! (`OscMonitorModel {}`, `import Gremlin.Backend`) in `OscMonitorPanel.qml`. The rules are in
+//! [`crate::osc_monitor_window`]. While `active` it holds OSC's port open (the runtime's
+//! `hold_open`) and takes each message the traffic log notes: the traffic listener calls
+//! `gremlin_ui.osc_monitor_note` on the main thread and every active model takes it at the end of
+//! that step (queued to its thread).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -293,7 +294,7 @@ impl qobject::OscMonitorModel {
         self.count_changed();
     }
 
-    /// `_rebuild`.
+    /// Resets the model and rebuilds the shown rows from the stored entries.
     fn rebuild(mut self: Pin<&mut Self>) {
         self.as_mut().begin_reset_model();
         self.as_mut().rust_mut().st.rebuild();
@@ -325,7 +326,7 @@ impl qobject::OscMonitorModel {
         }
     }
 
-    /// `_set_active`: on, the messages kept so far show and the port is held open.
+    /// On, the messages kept so far show and the port is held open.
     fn set_active(mut self: Pin<&mut Self>, on: bool) {
         let _call = InBackendCall::enter();
         let backend = win::monitor_backend();
@@ -350,7 +351,7 @@ impl qobject::OscMonitorModel {
         self.active_changed();
     }
 
-    /// `_on_note`.
+    /// A new monitor entry arrived as JSON: adds it to the list.
     fn on_note(self: Pin<&mut Self>, entry: &QString) {
         if let Some(entry) = Entry::from_json(&entry.to_string()) {
             self.took(entry);
@@ -380,7 +381,7 @@ impl qobject::OscMonitorModel {
         QString::from(why.unwrap_or_default().as_str())
     }
 
-    /// `_on_note`: a message arrived (only while active).
+    /// A message arrived (only while active).
     fn took(mut self: Pin<&mut Self>, entry: Entry) {
         if !self.st.active() {
             return;

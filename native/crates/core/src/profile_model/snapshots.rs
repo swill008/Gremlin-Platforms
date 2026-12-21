@@ -35,9 +35,9 @@ impl ProfileModel {
         })
     }
 
-    /// Replaces an input's actions with a snapshot (None: no actions). A snapshot that can't be read changes nothing.
-    /// An action still in the library keeps its place and takes the kept settings, so a
-    /// shared action is restored for every input using it (decision A2).
+    /// Replaces an input's actions with a snapshot (None: no actions). A snapshot that can't be
+    /// read changes nothing. An action still in the library keeps its place and takes the kept
+    /// settings, so a shared action is restored for every input using it (decision A2).
     pub fn put_input(
         &mut self,
         key: &InputKey,

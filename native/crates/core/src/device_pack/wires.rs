@@ -685,9 +685,8 @@ pub(super) fn ids_value(set: &BTreeSet<i64>) -> Value {
     Value::Array(set.iter().map(|n| Value::from(*n)).collect())
 }
 
-/// `_copy_names_onto_nodes`.
-/// A `hwId` that is not a number fails the import, with
-/// the exception's message).
+/// `_copy_names_onto_nodes`: copies the device names onto the nodes. A `hwId` that is not a
+/// number fails the import, with the exception's message.
 pub(super) fn copy_names_onto_nodes(nodes: &mut [Value], names: &Doc) -> Result<(), String> {
     for node in nodes.iter_mut() {
         if !node.is_object() {

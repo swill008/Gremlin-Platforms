@@ -100,7 +100,7 @@ pub struct Key {
     pub virtual_code: u32,
 }
 
-/// A mouse button (the numbers are the old ones).
+/// A mouse button (the numbers the Python program used).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MouseButton {
     Left = 1,
@@ -471,7 +471,7 @@ impl SpeechQueueMode {
     }
 }
 
-/// Words to say.
+/// One request to speak: the text and the rate, volume and pitch of the voice.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpeechRequest {
     pub text: String,

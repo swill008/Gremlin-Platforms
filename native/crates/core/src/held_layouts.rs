@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page's held layout changes (PG-H; `_pending`, `add_pending_listener`, `set_pending_layout`, `set_pending_name`,
-//! `pending_layout`, `layout_for`, `friendly_name_for`, `has_pending`, `discard_pending`,
-//! `normalize_layout`, `read_layout`): a device's groups, order and friendly names stay in
-//! memory, unsaved, until File > Save Profile writes them (05 S122, 05 S133).
+//! The Device Bindings page's held layout changes (PG-H; `_pending`, `add_pending_listener`,
+//! `set_pending_layout`, `set_pending_name`, `pending_layout`, `layout_for`, `friendly_name_for`,
+//! `has_pending`, `discard_pending`, `normalize_layout`, `read_layout`): a device's groups, order
+//! and friendly names stay in memory, unsaved, until File > Save Profile writes them (05 S122, 05
+//! S133).
 //!
-//! The module files are read through [`LayoutFiles`] (a device's module document by name and
-//! id) and written through the module store's owner ([`ModuleStoreOwner`]): File > Save Profile
-//! writes each device's layout and names in one write ([`HeldLayouts::save_pending`]), and a
-//! write by anything else drops the change it replaced ([`HeldLayouts::held_parts_of`] and
+//! The module files are read through [`LayoutFiles`] (a device's module document by name and id)
+//! and written through the module store's owner ([`ModuleStoreOwner`]): File > Save Profile writes
+//! each device's layout and names in one write ([`HeldLayouts::save_pending`]), and a write by
+//! anything else drops the change it replaced ([`HeldLayouts::held_parts_of`] and
 //! [`HeldLayouts::drop_replaced`] are the module store's hooks). The listeners hear "changed",
 //! "saved", "discarded" and "replaced".
 

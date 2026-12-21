@@ -11,7 +11,7 @@
 //!
 //! What the program's owners supply, behind [`TraceEnv`]: the trace owner (`gremlin_core::trace`), the
 //! connected devices and where each control goes in the open profile
-//! (`gremlin.trace_targets`), and the opening of the trace file in the shell.
+//! (the trace targets), and the opening of the trace file in the shell.
 
 use gremlin_core::pytext;
 use gremlin_core::search_tags;
@@ -90,7 +90,7 @@ impl Ticks {
     }
 }
 
-/// What the Trace tab needs from the program (`gremlin.trace`, `gremlin.trace_targets`).
+/// What the Trace tab needs from the program (the trace and its targets).
 pub trait TraceEnv: Send + Sync {
     fn enabled(&self) -> bool;
     fn set_enabled(&self, on: bool);

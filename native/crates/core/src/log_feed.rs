@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The live log feed and the loggers' levels. The feed: while it
-//! runs, every line the program logs on System, Scripts and Events is caught in memory at full
-//! detail) and `apply_log_level` (the Diagnostic logs level, which the
-//! feed's `reassert` interlocks with).
+//! The live log feed and the loggers' levels. The feed: while it runs, every line the program
+//! logs on System, Scripts and Events is caught in memory at full detail. The levels:
+//! `apply_log_level` (the Diagnostic logs level, which the feed's `reassert` interlocks with).
 //!
 //! The old program had three named loggers (`system`, `user`, `event`), each with a level, a `disabled`
 //! flag, a file handler with its own level, and, while the feed runs, one more handler that
@@ -12,7 +11,7 @@
 //! and the feed; [`FeedLog`] is the process logger that applies them: a record of one of the
 //! three targets must pass its logger's gate; the feed catches it (when running) and the inner
 //! writer (system.log and friends) gets it when it also passes the file level. Records of any
-//! other target go straight to the inner writer, as before.
+//! other target go straight to the inner writer.
 //!
 //! The global `log` maximum level follows the gates (the lowest level any open gate lets
 //! through; Debug while the feed runs), set through the owner's level sink so a test does not

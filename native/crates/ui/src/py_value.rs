@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The old program's number rules, as the OSC pages hold them in JSON values: an `int` of any size (the core's
-//! wide int, `"\0py-int:<digits>"` once it is past 64 bits, see `gremlin_core::pyjson`), a float
-//! that is `inf` or `nan` (`"\0py-float:Infinity"`), and the texts `str()` makes of them. No Qt.
+//! The old program's number rules, as the OSC pages hold them in JSON values: an `int` of any size
+//! (the core's wide int, `"\0py-int:<digits>"` once it is past 64 bits, see
+//! `gremlin_core::pyjson`), a float that is `inf` or `nan` (`"\0py-float:Infinity"`), and the texts
+//! `str()` makes of them. No Qt.
 
 use gremlin_core::py_repr::float_repr;
 use gremlin_core::pyjson::{held_literal, json_float, non_finite_of};
@@ -58,9 +59,9 @@ impl std::fmt::Display for PyInt {
     }
 }
 
-/// The old program's `int(text)` rule for a string: surrounding white space, a sign, decimal digits of any
-/// script with single underscores between them, no more than 4300 digits. `None` where that rule
-/// raises `ValueError`.
+/// The old program's `int(text)` rule for a string: surrounding white space, a sign, decimal digits
+/// of any script with single underscores between them, no more than 4300 digits. `None` where that
+/// rule raises `ValueError`.
 pub fn py_int(text: &str) -> Option<PyInt> {
     let parsed = gremlin_core::pyfloat::PyInt::parse(text)?;
     if parsed.text().trim_start_matches('-').len() > MAX_DIGITS {

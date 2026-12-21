@@ -27,7 +27,7 @@ pub struct Snapshot<'a> {
     pub ignored_system: &'a [String],
 }
 
-/// `_hold_now_line` (01 S185).
+/// The hold-now line (01 S185).
 pub fn hold_now_line(hold: &str, program: &str) -> String {
     if hold.is_empty() {
         return "Hold now: none".into();

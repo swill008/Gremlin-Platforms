@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! PACK-SENS piece E: the Sensitivity window's Qt side (05 S155-S160). What Python's
-//! `_SensitivityBackend` did with Qt objects (`c_created`, `c_set_layout`, `c_connect_feed`, `c_cached_live`, `c_timer`, the editors' Qt objects and the
+//! PACK-SENS piece E: the Sensitivity window's Qt side (05 S155-S160). What the old program's
+//! Sensitivity backend did with Qt objects (`c_created`, `c_set_layout`, `c_connect_feed`,
+//! `c_cached_live`, `c_timer`, the editors' Qt objects and the
 //! page's slots) is [`SensitivityQt`], over two ports:
 //! - [`QtOps`]: the Qt calls (this file's [`RealQt`] over `sensitivity_live.cpp`; a fake in
 //!   tests);

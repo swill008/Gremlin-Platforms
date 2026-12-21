@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Window tracing rules (01 S175-S178, D-01-WINDOW-TRACE): the texts of the main window's lines, the Save Window State
-//! block, the one-line-a-second gate for active changes and whether a page line is a tray
-//! event. No Qt: the window's state comes in as a [`WindowRead`]; the taps are C++
+//! Window tracing rules (01 S175-S178, D-01-WINDOW-TRACE): the texts of the main window's lines,
+//! the Save Window State block, the one-line-a-second gate for active changes and whether a page
+//! line is a tray event. No Qt: the window's state comes in as a [`WindowRead`]; the taps are C++
 //! (`src/window_plumbing.cpp`), the object is `WindowTrace`.
 
 /// Moves settle this long before their one line.
@@ -29,7 +29,7 @@ pub fn py_round(x: f64) -> i64 {
     r as i64
 }
 
-/// `QWindow::Visibility` as the lines name it (`_VISIBILITY`); None for another value.
+/// `QWindow::Visibility` as the lines name it; None for another value.
 pub fn visibility_text(value: i32) -> Option<&'static str> {
     Some(match value {
         0 => "hidden",
@@ -42,7 +42,7 @@ pub fn visibility_text(value: i32) -> Option<&'static str> {
     })
 }
 
-/// `Qt::WindowState` flags as the lines name them (`_state_name`).
+/// `Qt::WindowState` flags as the lines name them.
 pub fn state_name(flags: i32) -> &'static str {
     if flags & 0x4 != 0 {
         "full screen"
@@ -63,12 +63,12 @@ pub fn screen_text(screen: Option<(&str, f64)>) -> String {
     }
 }
 
-/// "DISPLAY1 2560x1440 at 0,0" (`_screen_place`).
+/// "DISPLAY1 2560x1440 at 0,0".
 pub fn screen_place(name: &str, w: i32, h: i32, x: i32, y: i32) -> String {
     format!("{name} {w}x{h} at {x},{y}")
 }
 
-/// `_yes`: "unknown", "yes" or "no".
+/// "unknown", "yes" or "no".
 pub fn yes(value: Option<bool>) -> &'static str {
     match value {
         None => "unknown",
@@ -113,7 +113,7 @@ impl WindowRead {
     }
 }
 
-/// The values `_remember_all` stores (in its order), `at` excluded.
+/// The values remembering all stores (in its order), `at` excluded.
 pub fn remembered(win: &WindowRead) -> Vec<(&'static str, RememberValue)> {
     vec![
         ("visible", RememberValue::Bool(Some(win.visible))),
@@ -152,7 +152,7 @@ pub fn page_is_tray_event(
         || window.is_some_and(|w| w.trayed != noted_page_trayed)
 }
 
-/// The one-line-a-second gate of the active lines (`_active_changed`, `_active_line`).
+/// The one-line-a-second gate of the active lines.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ActiveGate {
     pub line_at: f64,

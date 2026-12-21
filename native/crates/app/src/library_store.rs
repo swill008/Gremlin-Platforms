@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J1 RUST-LIBRARY-PROFILE-OPS: the module-store side of the Device Library, over the
-//! module folders and the module store's one writer. [`LibraryStore`] implements the ports
-//! the Library's Copy, Restore and Swap, the Device Pack import and the `.gmap` build use:
-//! `PackStore`, `PackWorld`, `StickPort`, `SwapStore`, `GmapEnv` (with `WireEnv`) and
-//! `LibraryEnv`. Each method does one job of the module store, the device zip, the device library, the library copy or the library swap; a device's class comes from `core::device_class` (03 S90b).
+//! J1 RUST-LIBRARY-PROFILE-OPS: the module-store side of the Device Library, over the module
+//! folders and the module store's one writer. [`LibraryStore`] implements the ports the Library's
+//! Copy, Restore and Swap, the Device Pack import and the `.gmap` build use: `PackStore`,
+//! `PackWorld`, `StickPort`, `SwapStore`, `GmapEnv` (with `WireEnv`) and `LibraryEnv`. Each method
+//! does one job of the module store, the device zip, the device library, the library copy or the
+//! library swap; a device's class comes from `core::device_class` (03 S90b).
 //!
 //! Over: `core::module_folders` and `core::modules` (where a device's folder is),
 //! `core::store_host::StoreHost` (every write: History, `device.json`, the burst notice) and
-//! [`Outside`], the things the module store reads from the rest of the program: the device
-//! list, the open profile's devices, the aliases, the drivers' state, the Logical Device and
-//! OSC. The program supplies those through one seam; the
-//! module-store rules are all here.
+//! [`Outside`], the things the module store reads from the rest of the program: the device list,
+//! the open profile's devices, the aliases, the drivers' state, the Logical Device and OSC. The
+//! program supplies those through one seam; the module-store rules are all here.
 
 mod env;
 mod gmap;

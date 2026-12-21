@@ -55,7 +55,8 @@ impl Module {
             .map(|axes| {
                 axes.iter()
                     .filter_map(|(axis, curve)| {
-                        // The curve is looked up as the axis number in plain digits: "01" or " 1" never match.
+                        // The curve is looked up as the axis number in plain digits: "01" or " 1"
+                        // never match.
                         let id: u32 = axis.parse().ok()?;
                         (id.to_string() == *axis).then_some(())?;
                         Some((id, Curve::from_value(curve)?))

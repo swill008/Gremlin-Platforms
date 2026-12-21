@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Options window's small setting rows, made by QML (`import Gremlin.Backend`):
-//! `UiScaleModel`, `WindowsScaleModel`, `HighlightSpeedModel` and `LogLevelModel`. under these QML names; the rules are in [`crate::option_models`]. Every setter
-//! re-reads all live models (a log level set in Options shows in the Live Log Reader at
-//! once), and `options_changed()` does the same for
-//! changes made elsewhere (History's Restore, Debug mode).
+//! The Options window's small setting rows, made by QML (`import Gremlin.Backend`): `UiScaleModel`,
+//! `WindowsScaleModel`, `HighlightSpeedModel` and `LogLevelModel`; the rules
+//! are in [`crate::option_models`]. Every setter re-reads all live models (a log level set in
+//! Options shows in the Live Log Reader at once), and `options_changed()` does the same for changes
+//! made elsewhere (History's Restore, Debug mode).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

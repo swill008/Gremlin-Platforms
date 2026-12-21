@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What Map to Logical Device's control picker reads from the program (its choices and the can't-send text): the Logical Device's
-//! controls, the control the action sits on, and whether its own control is gone.
+//! What Map to Logical Device's control picker reads from the program (its choices and the
+//! can't-send text): the Logical Device's controls, the control the action sits on, and whether its
+//! own control is gone.
 
 use std::sync::Arc;
 

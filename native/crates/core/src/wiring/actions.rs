@@ -16,9 +16,10 @@ use crate::sync::lock;
 
 /// A run-time action.
 pub trait Action: Send {
-    /// Runs the action for one event. `value.current` may be changed for the actions after
-    /// this one (the same `Value` is passed on). True when the action acted; a parent
-    /// still runs every child either way (upstream e30732f8). Outputs, Run timers, requests and Logical Device sends go through `ctx`.
+    /// Runs the action for one event. `value.current` may be changed for the actions after this one
+    /// (the same `Value` is passed on). True when the action acted; a parent still runs every child
+    /// either way (upstream e30732f8). Outputs, Run timers, requests and Logical Device sends go
+    /// through `ctx`.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool;
 
     /// True while this action or a child still needs the event that ends the activation, so

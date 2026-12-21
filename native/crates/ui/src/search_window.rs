@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Search window's rules (D-01-SEARCH-INDEX layer 3, 01 S157-S170, S195): the typed text and toggles, Look in, the quick filters and
-//! their counts, results grouped profile -> device as one flat list (header rows and result
-//! rows), sort, folds, the detail pane's facts, Copy as text, Recent, suggestions, the
-//! nothing-found hints, Listen's state and the fixing calls (Remove binding, Change target,
-//! Undo).
+//! The Search window's rules (D-01-SEARCH-INDEX layer 3, 01 S157-S170, S195): the typed text and
+//! toggles, Look in, the quick filters and their counts, results grouped profile -> device as one
+//! flat list (header rows and result rows), sort, folds, the detail pane's facts, Copy as text,
+//! Recent, suggestions, the nothing-found hints, Listen's state and the fixing calls (Remove
+//! binding, Change target, Undo).
 //!
 //! No Qt. Matching, scoring, spans, "Did you mean" and suggestions are
-//! `gremlin_core::search_query`'s; the rows are `gremlin_core::search_index`'s (the window
-//! reads them as [`WindowRow`], which is built from a core `SearchRow` or from the JSON of
-//! a `SearchRow`). What stays with the program
-//! comes through [`SearchBackend`]: the rows and the index status, the remembered state, the
-//! clipboard, device facts (plugged in, device name, the open profile's mode chain), the
-//! binding edits with their Undo records (`gremlin.binding_edit`) and Listen's listeners.
-//! A change to the model is returned as [`Changes`]: which signals to emit, whether the list
-//! reset, and how to arm the two timers (the model owns the timers, as Qt timers).
+//! `gremlin_core::search_query`'s; the rows are `gremlin_core::search_index`'s (the window reads
+//! them as [`WindowRow`], which is built from a core `SearchRow` or from the JSON of a
+//! `SearchRow`). What stays with the program comes through [`SearchBackend`]: the rows and the
+//! index status, the remembered state, the clipboard, device facts (plugged in, device name, the
+//! open profile's mode chain), the binding edits with their Undo records (the binding edit)
+//! and Listen's listeners. A change to the model is returned as [`Changes`]: which signals to emit,
+//! whether the list reset, and how to arm the two timers (the model owns the timers, as Qt timers).
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -266,7 +265,7 @@ impl Default for SearchWindow {
 }
 
 impl SearchWindow {
-    /// `__init__` up to the index: loads the remembered state (the caller then follows the
+    /// The start, up to the index: loads the remembered state (the caller then follows the
     /// index and calls [`SearchWindow::run`]).
     pub fn new(be: &dyn SearchBackend) -> SearchWindow {
         let mut window = SearchWindow::default();

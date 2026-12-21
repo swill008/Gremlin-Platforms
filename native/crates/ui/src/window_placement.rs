@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `WindowPlacement` (01 S145 and the list pages' Appearance): where windows reopen, the pane and panel settings and the
-//! list pages' Appearance, all kept in the program's settings (`global/internal`).
+//! `WindowPlacement` (01 S145 and the list pages' Appearance): where windows reopen, the pane and
+//! panel settings and the list pages' Appearance, all kept in the program's settings
+//! (`global/internal`).
 //!
 //! No Qt. The settings, the screens and the window are reached through [`Store`], [`Host`] and
-//! [`Window`]; the calls are made in a fixed order (`tests.rs` checks
-//! them, call by call, against saved answers over fakes).
+//! [`Window`]; the calls are made in a fixed order (`tests.rs` checks them, call by call, against
+//! saved answers over fakes).
 
 use std::sync::{Arc, Mutex};
 
@@ -219,7 +220,7 @@ fn object_value(map: Map<String, Value>) -> Value {
     Value::Object(map)
 }
 
-/// `_json_object`: the text as an object, or `None`.
+/// The text as an object, or `None`.
 fn json_object(text: &str) -> Option<Map<String, Value>> {
     match pyjson::parse(text) {
         Ok(Value::Object(map)) => Some(map),
@@ -343,7 +344,7 @@ fn centered_frame(size: (i64, i64), screen: &Screen, m: Margins) -> Rect {
     fit_client(rect, screen, m)
 }
 
-/// `_set_maximized`: windowed or maximized without showing a hidden window.
+/// Windowed or maximized without showing a hidden window.
 fn set_maximized(window: &dyn Window, maximized: bool) {
     if window.is_visible() {
         window.set_visibility(maximized);
@@ -588,13 +589,13 @@ pub fn set_display_panel_open(store: &dyn Store, kind: &str, device_id: &str, op
 
 // ---- List pages' Appearance --------------------------------------------------------------
 
-/// `_all_list_appearances`.
+/// Reads the saved list appearances as a map.
 fn all_appearances(store: &dyn Store) -> Map<String, Value> {
     store.ensure();
     object_of(&store.get(KEY_LIST_APPEARANCE))
 }
 
-/// `_store_list_appearances`.
+/// Saves the list appearances map as sorted JSON text.
 fn store_appearances(store: &dyn Store, saved: Map<String, Value>) {
     let text = dumps_sorted(&Value::Object(saved));
     store.ensure();

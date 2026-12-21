@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's runtime (J1 group C): the device list and its hot-plug, the input path, the
-//! output drivers, Screen Saver Mode and the control API, started and stopped in the old program's order (plan sections 2a and 2b). Normal mode builds it
-//! over the real drivers, test mode over fakes (D-RUST-J-TESTMODE: one program).
+//! The program's runtime (J1 group C): the device list and its hot-plug, the input path, the output
+//! drivers, Screen Saver Mode and the control API, started and stopped in the old program's order
+//! (plan sections 2a and 2b). Normal mode builds it over the real drivers, test mode over fakes
+//! (D-RUST-J-TESTMODE: one program).
 //!
 //! Order (golden: `test/golden_files/runtime_order_expected.json`, from `main()` over fakes):
-//! - [`Runtime::build_test_mode`] (the fakes) or [`Runtime::build_with`] (the real drivers):
-//!   the device scan (start-up steps 37-38; a failed scan is kept for the shell's
-//!   `MainFailure.qml`, step 68), then the event listener with its hot-plug (step 55);
-//! - the steps after the window: the vJoy notice (step 77), then OSC discovery, OSC's
-//!   always-listen port, Screen Saver Mode and the control API (steps 83-87), each failure
-//!   logged as `Could not start ...` and the next one still started. The Qt shell
-//!   starts them one by one ([`Runtime::start_step`]); the headless test mode without Qt
-//!   (CI's parity corpus) all at once ([`Runtime::after_window`]);
-//! - [`Runtime::shutdown`]: `shutdown_cleanup`'s steps S3-S13 ([`Step::SHUTDOWN`]), each only
-//!   when it was built, each bounded, each failure logged as `Shutdown: <step>` and the next
-//!   one still run. The shell then stops the threads, flushes and releases Qt (S14-S24).
+//! - [`Runtime::build_test_mode`] (the fakes) or [`Runtime::build_with`] (the real drivers): the
+//!   device scan (start-up steps 37-38; a failed scan is kept for the shell's `MainFailure.qml`,
+//!   step 68), then the event listener with its hot-plug (step 55);
+//! - the steps after the window: the vJoy notice (step 77), then OSC discovery, OSC's always-listen
+//!   port, Screen Saver Mode and the control API (steps 83-87), each failure logged as `Could not
+//!   start ...` and the next one still started. The Qt shell starts them one by one
+//!   ([`Runtime::start_step`]); the headless test mode without Qt (CI's parity corpus) all at once
+//!   ([`Runtime::after_window`]);
+//! - [`Runtime::shutdown`]: `shutdown_cleanup`'s steps S3-S13 ([`Step::SHUTDOWN`]), each only when
+//!   it was built, each bounded, each failure logged as `Shutdown: <step>` and the next one still
+//!   run. The shell then stops the threads, flushes and releases Qt (S14-S24).
 //!
 //! No lock of the runtime is held while a part runs.
 

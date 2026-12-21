@@ -138,7 +138,7 @@ impl qobject::DriverInputModel {
         }
     }
 
-    /// `_device_list_changed`.
+    /// Merges a device that was plugged in while the setup is open.
     fn device_list_changed(mut self: Pin<&mut Self>) {
         let action = self.as_mut().rules(|m, be| {
             let name = m.device_name.clone();
@@ -155,7 +155,7 @@ impl qobject::DriverInputModel {
         }
     }
 
-    /// `_on_joy`.
+    /// A joystick event: marks the pressed input on this setup's device.
     fn on_joy(mut self: Pin<&mut Self>, spec: &Value) {
         if self.input.rows.is_empty() {
             return;
@@ -176,7 +176,7 @@ impl qobject::DriverInputModel {
         }
     }
 
-    /// `_on_key`.
+    /// A keyboard event: marks the pressed key on a keyboard setup.
     fn on_key(self: Pin<&mut Self>, spec: &Value) {
         if !self.input.is_keyboard() {
             return;

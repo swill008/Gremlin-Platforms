@@ -1,24 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's single instances of the owners the binding pages, Scripts, the Viewer,
-//! Feedback, the Device Library and the Device Mapping Editor wait on, made once by [`build`]
-//! over what the runtime already holds (the module store, OSC's file owner, the notice hub, the
-//! engine):
+//! The program's single instances of the owners the binding pages, Scripts, the Viewer, Feedback,
+//! the Device Library and the Device Mapping Editor wait on, made once by [`build`] over what the
+//! runtime already holds (the module store, OSC's file owner, the notice hub, the engine):
 //!
 //! - the Logical Device's rows (`core::logical_device::LogicalDeviceRows`, with its file),
-//! - OSC's rows (`core::osc_device::OscDevice`, with its file), over the one OSC file owner the runtime made (`OscFiles`), which now
-//!   also holds the rows for `save_if_dirty`,
-//! - the one program key table and key layout (the key-code tables and
-//!   the Windows layout): `os_win`'s `WinKeyLayout` in every mode (D-J3-TEST-KEY-LAYOUT; reading
-//!   the layout asks no key press), through `program_key_layout::key_layout`, which the engine and History read too.
+//! - OSC's rows (`core::osc_device::OscDevice`, with its file), over the one OSC file owner the
+//!   runtime made (`OscFiles`), which now also holds the rows for `save_if_dirty`,
+//! - the one program key table and key layout (the key-code tables and the Windows layout):
+//!   `os_win`'s `WinKeyLayout` in every mode (D-J3-TEST-KEY-LAYOUT; reading the layout asks no key
+//!   press), through `program_key_layout::key_layout`, which the engine and History read too.
 //!
-//! The Logical Device and OSC read their file again when the module store replaced it as a
-//! whole (`store._reload_internal`: Restore, Import, Undo, History Restore); the Logical
-//! Device first, then OSC. Both are filled from their files here, as the Backend
-//! fills them when the profile opens (the profile's open reads them again).
+//! The Logical Device and OSC read their file again when the module store replaced it as a whole
+//! (`store._reload_internal`: Restore, Import, Undo, History Restore); the Logical Device first,
+//! then OSC. Both are filled from their files here, as the Backend fills them when the profile
+//! opens (the profile's open reads them again).
 //!
-//! The device-change and run-time owners (the engine's own `wiring::LogicalDevice` the Run
-//! reads, OSC's run-time rows `osc_host`) are not these: they stay the engine's.
+//! The device-change and run-time owners (the engine's own `wiring::LogicalDevice` the Run reads,
+//! OSC's run-time rows `osc_host`) are not these: they stay the engine's.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};

@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The system tray (01 S63, S73, S85, S87, S173-S176, S194): the SystemTray object, which runs the tray's flow step by step, its entry points, and the bridge to the Win32 and Qt parts
-//! (`src/system_tray.cpp`). The rules are [`crate::window_plumbing::tray`]. What stays
-//! behind the backend (Configuration, the Backend, start-up entry, Screen Saver Mode, the window trace
-//! and system log, window placement, tray memory) is reached through the backend object
-//! [`TrayBackend`] (the program's `tray_host`). Main (Qt) thread only.
+//! The system tray (01 S63, S73, S85, S87, S173-S176, S194): the SystemTray object, which runs the
+//! tray's flow step by step, its entry points, and the bridge to the Win32 and Qt parts
+//! (`src/system_tray.cpp`). The rules are [`crate::window_plumbing::tray`]. What stays behind the
+//! backend (Configuration, the Backend, start-up entry, Screen Saver Mode, the window trace and
+//! system log, window placement, tray memory) is reached through the backend object [`TrayBackend`]
+//! (the program's `tray_host`). Main (Qt) thread only.
 //!
-//! Errors go to [`TrayBackend::report`] with where they happened: an uncaught one in a Qt
-//! callback (a visibility change, a queued step), in the tray window's procedure, or in the
-//! native filter (a debug line). A main window deleted under the tray is
-//! [`window_gone_text`].
+//! Errors go to [`TrayBackend::report`] with where they happened: an uncaught one in a Qt callback
+//! (a visibility change, a queued step), in the tray window's procedure, or in the native filter (a
+//! debug line). A main window deleted under the tray is [`window_gone_text`].
 
 // cxx-qt's generated bridge code holds `unsafe` blocks and `extern` blocks; this file has no
 // hand-written unsafe.

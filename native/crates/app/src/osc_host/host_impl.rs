@@ -102,7 +102,7 @@ impl OscHost for AppOscHost {
     fn post_inputs(&self, job: Box<dyn FnOnce() + Send>) {
         let input = lock(&self.input).clone();
         match input {
-            // Dropped when the input thread has ended (quit), as before.
+            // Dropped when the input thread has ended (quit).
             Some(input) => {
                 let _ = input.call(job);
             }

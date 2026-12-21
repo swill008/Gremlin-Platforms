@@ -40,7 +40,7 @@ impl WakeRow {
     }
 }
 
-/// `_kinds_of`: keyboard and mouse, in that order, those the raw list holds.
+/// Keyboard and mouse, in that order, those the raw list holds.
 pub fn kinds_of(raw: &Value) -> Vec<String> {
     let Value::Array(items) = raw else {
         return Vec::new();
@@ -52,7 +52,7 @@ pub fn kinds_of(raw: &Value) -> Vec<String> {
         .collect()
 }
 
-/// `_wake_row`: a saved Wake PC row, cleaned; `None` when it isn't one.
+/// A saved Wake PC row, cleaned; `None` when it isn't one.
 pub fn wake_row(row: &Value) -> Option<WakeRow> {
     let row = row.as_object()?;
     let id = py_strip(&text_of(row, "id")).to_owned();
@@ -179,7 +179,7 @@ pub fn merge_wake_rows(saved: &[WakeRow], found: Option<&[InputDevice]>) -> Vec<
     rows
 }
 
-/// `_wake_view`: a Wake PC row as the tab shows it.
+/// A Wake PC row as the tab shows it.
 pub fn wake_view(row: &WakeRow, in_use: bool) -> Value {
     json!({
         "id": row.id,
@@ -197,9 +197,9 @@ pub fn wake_view(row: &WakeRow, in_use: bool) -> Value {
 pub struct WakeStep {
     /// Trace line (the Screen Saver Mode trace), if any.
     pub trace: Option<String>,
-    /// The rows changed in a way that must be saved (`_save_wake`).
+    /// The rows changed in a way that must be saved.
     pub save: bool,
-    /// Read the keyboards and mice again (`_read_input_devices`).
+    /// Read the keyboards and mice again.
     pub read_devices: bool,
 }
 
@@ -212,7 +212,7 @@ pub struct WakeState {
     pub in_use: Vec<(String, f64)>,
 }
 
-/// What `_on_activity` asks of the window.
+/// What an activity asks of the window.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ActivityStep {
     /// `wakeRowsChanged` is emitted.
@@ -256,7 +256,7 @@ impl WakeState {
         })
     }
 
-    /// `_on_activity` (S33): any input from a device while the tab is open lights its row
+    /// Activity (S33): any input from a device while the tab is open lights its row
     /// for [`IN_USE_S`] after the last one. Never ticks. `timer_active`: the one timer runs.
     pub fn on_activity(&mut self, physical_id: &str, now: f64, timer_active: bool) -> ActivityStep {
         if !self.open {
@@ -283,28 +283,28 @@ impl WakeState {
         }
     }
 
-    /// `_arm_in_use`: the timer's interval in milliseconds for the first highlight to end,
+    /// The timer's interval in milliseconds for the first highlight to end,
     /// `None` = stop the timer.
     pub fn arm_ms(&self, now: f64) -> Option<i64> {
         let first = self.in_use.iter().map(|(_, u)| *u).reduce(f64::min)?;
         Some((((first - now) * 1000.0) as i64 + 1).max(50))
     }
 
-    /// `_expire_in_use`: drops the ended highlights; true when any ended.
+    /// Drops the ended highlights; true when any ended.
     pub fn expire(&mut self, now: f64) -> bool {
         let before = self.in_use.len();
         self.in_use.retain(|(_, until)| *until > now);
         self.in_use.len() != before
     }
 
-    /// `_clear_in_use`: true when there was a highlight to clear (the timer stops either way).
+    /// True when there was a highlight to clear (the timer stops either way).
     pub fn clear_in_use(&mut self) -> bool {
         let had = !self.in_use.is_empty();
         self.in_use.clear();
         had
     }
 
-    /// `_on_press` (S30): a key or button pressed on a device while the tab is open ticks it.
+    /// A press (S30): a key or button pressed on a device while the tab is open ticks it.
     /// A device unticked by hand stays unticked. `kind` is "keyboard" or "mouse".
     pub fn on_press(
         &mut self,
@@ -361,7 +361,7 @@ impl WakeState {
         (step, activity)
     }
 
-    /// `_remerge`: the rows merged from the saved list and what Windows reported; true when
+    /// The rows merged from the saved list and what Windows reported; true when
     /// the rows changed.
     pub fn remerge(&mut self, saved: &[WakeRow], input: Option<&[InputDevice]>) -> bool {
         let rows = merge_wake_rows(saved, input);
@@ -373,7 +373,7 @@ impl WakeState {
     }
 }
 
-/// `_take_input_devices`'s trace line.
+/// The trace line of taking the input devices.
 pub fn wake_found_trace(count: usize) -> String {
     format!("Wake PC: {count} keyboards and mice found")
 }

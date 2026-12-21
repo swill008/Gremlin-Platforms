@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `XboxSetupModel`: the Xbox Setup window's pad count (06, D-XBOX-PADS), made by QML
-//! (`XboxSetupModel {}` in `DialogXboxSetup.qml`, `import Gremlin.Backend`). The rules are in [`crate::xbox_setup`]. When the pad count
-//! changes (the signal hub's `xboxPadsChanged`, forwarded by `gremlin_ui.
-//! xbox_pads_changed()`), every live model re-reads it and emits `padCountChanged`.
+//! (`XboxSetupModel {}` in `DialogXboxSetup.qml`, `import Gremlin.Backend`). The rules are in
+//! [`crate::xbox_setup`]. When the pad count changes (the signal hub's `xboxPadsChanged`, forwarded
+//! by `gremlin_ui.xbox_pads_changed()`), every live model re-reads it and emits `padCountChanged`.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

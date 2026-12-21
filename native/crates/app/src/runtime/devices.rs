@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The device list owner: the device list,
-//! twin names, the vJoy checks and their notice, forgetting unplugged devices)
-//! and the hot-plug handling of the event listener (start-up steps 37-39).
+//! The device list owner: the device list, twin names, the vJoy checks and their notice,
+//! forgetting unplugged devices, and the hot-plug handling of the event listener (start-up steps
+//! 37-39).
 //!
 //! Golden: `test/golden_files/device_init_expected.json` (saved answers,
 //! kept by hand); `runtime/tests.rs` replays it.

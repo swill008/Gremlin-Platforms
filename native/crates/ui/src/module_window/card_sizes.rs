@@ -68,7 +68,7 @@ impl Home {
         });
     }
 
-    /// `_clear_card_settings`: the card's size and stack go (Reset Card Layout, Delete
+    /// The card's size and stack go (Reset Card Layout, Delete
     /// Device: only the first is a Home step).
     pub fn clear_card_settings_inner(&mut self, st: &dyn Status, slug: &str) {
         let mut all = sizes(st);

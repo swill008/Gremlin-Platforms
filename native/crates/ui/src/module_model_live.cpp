@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Direct delivery to the module models (src/module_model.rs): a Python signal handler calls
+// Direct delivery to the module models (src/module_model.rs): a notice handler of the program calls
 // the model slot at once, as connection did.
 #include "gremlin_ui_modules.h"
 #include "gremlin_ui_seen.h"

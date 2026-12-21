@@ -13,7 +13,7 @@
 //! [`NoticeHub`]. No lock is held across a hook, a store call or a notice.
 //!
 //! The cleaners (`clean_server`, `clean_targets`, `clean_feedback`, `clean_senders`) keep
-//! The old program's rules for every value the file may hold: `str()` of anything, `int()` and
+//! the old program's rules for every value the file may hold: `str()` of anything, `int()` and
 //! `float()` of text, truthiness, key order, which key stays where. A value the old program would
 //! fail on (`int(float("inf"))`) is an [`OscError::Overflow`].
 
@@ -93,7 +93,7 @@ pub type OscResult<T> = Result<T, OscError>;
 
 const INF_TEXT: &str = "cannot convert float infinity to integer";
 
-// -- Values as the old program made them ---------------------------------------------------------------------
+// -- Values as the Python program made them --------------------------------------------------
 
 /// `str(value)` of a parsed value: a held NaN, infinity or big integer reads as the
 /// number the old program made of it.

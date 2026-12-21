@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The `Tools` object of the Auto Mapping Tool dialog (08 S96-S98): `createMappings` and `lastOverwriteUsedInputs`.
+//! The `Tools` object of the Auto Mapping Tool dialog (08 S96-S98): `createMappings` and
+//! `lastOverwriteUsedInputs`.
 //!
-//! No Qt. What the tool does to the open profile (the mapper, the notices, the settings) stays
-//! with its owners; this file is the order of the calls and the choices between them,
-//! checked against saved answers of the old class in `tests.rs`.
+//! No Qt. What the tool does to the open profile (the mapper, the notices, the settings) stays with
+//! its owners; this file is the order of the calls and the choices between them, checked against
+//! saved answers of the old class in `tests.rs`.
 
 use std::sync::{Arc, Mutex};
 
 /// What `Tools` needs from the program (the Tools backend).
 pub trait ToolsBackend: Send + Sync {
-    /// `shared_state.current_profile is not None`.
+    /// A profile is open.
     fn profile_open(&self) -> bool;
     /// `AutoMappingTool(profile).generate_module_mappings(...)`: the feedback text, or the
     /// `Type: text` of the exception it raised.

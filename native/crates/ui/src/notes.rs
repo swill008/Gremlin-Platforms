@@ -123,9 +123,9 @@ static NAMED: LazyLock<Vec<(&'static str, String)>> = LazyLock::new(|| {
         .collect()
 });
 
-/// The old program's `html.unescape` rule (3.13): numeric references (with its invalid-charref table, the
-/// surrogate and out-of-range replacement and the dropped invalid code points) and the full
-/// HTML5 named table, including the legacy names without `;` and the longest-prefix rule.
+/// The old program's `html.unescape` rule (3.13): numeric references (with its invalid-charref
+/// table, the surrogate and out-of-range replacement and the dropped invalid code points) and the
+/// full HTML5 named table, including the legacy names without `;` and the longest-prefix rule.
 fn unescape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -190,7 +190,7 @@ fn reference(text: &str, out: &mut String) -> usize {
     1 + end
 }
 
-/// The old program's `_replace_charref` rule for a number (already clamped to at most 0x110000).
+/// The old program's character-reference rule for a number (already clamped to at most 0x110000).
 fn numeric(value: u32) -> String {
     if let Ok(at) = INVALID_CHARREFS.binary_search_by_key(&value, |(num, _)| *num) {
         return INVALID_CHARREFS[at].1.to_owned();

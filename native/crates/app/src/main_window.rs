@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS (feature `qt`): the main window's `backend` and `uiState` over the app's
-//! owners. [`build`] makes the open profile's owner ([`ProfileHost`], with its profile recovery), implements the ports `gremlin_ui::backends::main_backend`
-//! asks for, and installs the two objects (`main_backend::install`); the shell sets them as the
-//! engine's context properties before `Main.qml` loads.
+//! MAIN-HOSTS (feature `qt`): the main window's `backend` and `uiState` over the app's owners.
+//! [`build`] makes the open profile's owner ([`ProfileHost`], with its profile recovery),
+//! implements the ports `gremlin_ui::backends::main_backend` asks for, and installs the two objects
+//! (`main_backend::install`); the shell sets them as the engine's context properties before
+//! `Main.qml` loads.
 //!
 //! The Run, the modes and input highlighting are `main_run::MainRun` over the engine; Health's
-//! count and the can't-send list are `main_health`'s; the device facts are `main_facts`'.
-//! The Auto Mapping Tool's mapper is `gremlin_core::auto_mapping` over the open profile, put in
-//! the Tools dialog's slot by `mapper_wiring` (MAPPER); nothing in this file answers a `TODO`.
+//! count and the can't-send list are `main_health`'s; the device facts are `main_facts`'. The Auto
+//! Mapping Tool's mapper is `gremlin_core::auto_mapping` over the open profile, put in the Tools
+//! dialog's slot by `mapper_wiring` (MAPPER); nothing in this file answers a `TODO`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -460,7 +461,8 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
     };
     let installed = main_backend::install(ports, 0);
     backend_at.set(installed.backend);
-    // The device-change event and the device models' connections: each device change reaches the window (02 S32, S33).
+    // The device-change event and the device models' connections: each device change reaches the
+    // window (02 S32, S33).
     let backend = installed.backend;
     wire_device_change(
         engine.as_ref(),

@@ -12,7 +12,7 @@
 //!   written, when the file's size in bytes plus the line's length in characters (with its
 //!   newline) reaches `max_bytes`, the file is closed and renamed to `<name>.1` (an older
 //!   `.1` goes to `.2` and so on up to `backups`; the oldest is removed), then opened fresh.
-//!   With no backups nothing is renamed and the file keeps growing, as before. A
+//!   With no backups nothing is renamed and the file keeps growing. A
 //!   `max_bytes` of 0 never rotates.
 //!
 //! The old text mode wrote every `\n` as `\r\n` on Windows; so does this (`cfg!(windows)`).

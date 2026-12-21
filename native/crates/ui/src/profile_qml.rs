@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules of the QML module `Gremlin.Profile`, with no Qt: the mode lists and Manage Modes, the profile
-//! settings and vJoy lists, the label/value lists, the virtual button and hat direction
-//! models, and an input's bindings. The Qt objects (`profile_qml_model.rs`, feature
-//! `qt_base`) are thin shells that call these rules and replay their [`Out`]s.
+//! The rules of the QML module `Gremlin.Profile`, with no Qt: the mode lists and Manage Modes, the
+//! profile settings and vJoy lists, the label/value lists, the virtual button and hat direction
+//! models, and an input's bindings. The Qt objects (`profile_qml_model.rs`, feature `qt_base`) are
+//! thin shells that call these rules and replay their [`Out`]s.
 //!
-//! The open profile is the J1-D2 owner's ([`ProfileModel`] inside the app's `ProfileHost`);
-//! what lives outside it (the notice hub, the run lock, the running mode stack, the main
-//! window's mode, the vJoy output module's devices, Options' macro delay) comes through one
-//! port, [`ProfilePort`], which the app installs ([`install`]). It reaches the open
-//! profile, the notice hub, the mode manager, the Backend, the vJoy axes and `Configuration`
-//! only through that port.
+//! The open profile is the J1-D2 owner's ([`ProfileModel`] inside the app's `ProfileHost`); what
+//! lives outside it (the notice hub, the run lock, the running mode stack, the main window's mode,
+//! the vJoy output module's devices, Options' macro delay) comes through one port, [`ProfilePort`],
+//! which the app installs ([`install`]). It reaches the open profile, the notice hub, the mode
+//! manager, the Backend, the vJoy axes and `Configuration` only through that port.
 //!
-//! Rule: no call into the port is made while [`ProfilePort::with_profile`] runs (the app's
-//! profile lock is held then, and a notice handler may read the profile again); every rule
-//! reads or edits inside the closure and sends afterwards.
+//! Rule: no call into the port is made while [`ProfilePort::with_profile`] runs (the app's profile
+//! lock is held then, and a notice handler may read the profile again); every rule reads or edits
+//! inside the closure and sends afterwards.
 
 use std::sync::{Arc, Mutex};
 
@@ -59,7 +58,7 @@ pub const TYPE_NAMES: [&str; 12] = [
 /// What the models need from the rest of the program.
 pub trait ProfilePort: Send + Sync {
     /// Runs `f` over the open profile; false when none is open (Python
-    /// `shared_state.current_profile is None`: tests and tools only).
+    /// no open profile: tests and tools only).
     fn with_profile(&self, f: &mut dyn FnMut(&mut ProfileModel)) -> bool;
     /// Sends a notice through the hub, as a Rust owner.
     fn send(&self, notice: Notice);
@@ -69,9 +68,9 @@ pub trait ProfilePort: Send + Sync {
     fn options_macro_delay(&self) -> f64;
     /// Every vJoy device with its axis ids, by vJoy id (`output.vjoy_axes()`, sorted).
     fn vjoy_axes(&self) -> Vec<(i64, Vec<i64>)>;
-    /// `ModeManager().rename_mode(old, new)`: the running mode stack follows a rename.
+    /// Renames a mode (old, new): the running mode stack follows a rename.
     fn rename_running_mode(&self, old: &str, new: &str);
-    /// `ModeManager().drop_mode(name)`: the running mode stack lets go of a deleted mode.
+    /// Drops a mode (name): the running mode stack lets go of a deleted mode.
     fn drop_running_mode(&self, name: &str);
     /// `_follow_editor(old, new)`: the main window's mode follows a renamed or deleted mode
     /// (when it shows `old` and `new` is not empty; nothing without a main window).

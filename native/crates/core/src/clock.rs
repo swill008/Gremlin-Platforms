@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The time the program runs on, and the test mode's fake clock. The only module that reads real time or sleeps on it.
+//! The time the program runs on, and the test mode's fake clock. The only module that reads real
+//! time or sleeps on it.
 //!
 //! The program uses [`SystemClock`]; tests use a [`VirtualClock`], which only
-//! [`VirtualClock::step`] moves. Test mode's program clock is a [`ShiftedClock`]: real time
-//! whose wall-clock reading `test.clock.set` can move (13 S58).
+//! [`VirtualClock::step`] moves. Test mode's program clock is a [`ShiftedClock`]: real time whose
+//! wall-clock reading `test.clock.set` can move (13 S58).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};

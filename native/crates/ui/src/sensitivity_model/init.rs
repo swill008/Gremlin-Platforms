@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `SensitivityWindowModel`: the model's start (`__init__`).
+//! `SensitivityWindowModel`: the model's start (its start).
 
 use super::*;
 
@@ -9,7 +9,7 @@ impl cxx_qt::Initialize for qobject::SensitivityWindowModel {
         let handle = NEXT.fetch_add(1, Ordering::Relaxed);
         let address = &*self as *const qobject::SensitivityWindowModel as usize;
         self.as_mut().rust_mut().handle = handle;
-        // `__init__`: Run state, the feed relays.
+        // Start: Run state, the feed relays.
         let Some(made) = be(
             handle,
             "SensitivityWindowModel",
@@ -44,7 +44,7 @@ impl cxx_qt::Initialize for qobject::SensitivityWindowModel {
                 vec![json!(ident), json!(works.name())],
             )
         }));
-        // The base snapshot `__init__` takes (kept curves read where the editors are).
+        // The base snapshot the start takes (kept curves read where the editors are).
         state.rules.clear_history();
         state.rules.events.clear();
     }
