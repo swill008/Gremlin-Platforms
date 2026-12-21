@@ -8,6 +8,7 @@ use gremlin_core::output::Key;
 use gremlin_core::wiring::ControlId;
 use gremlin_drivers::fakes::{stick_guid, vjoy_guid};
 
+mod input_thread;
 mod osc_and_options;
 mod runtime_and_pump;
 mod seed_and_hooks;

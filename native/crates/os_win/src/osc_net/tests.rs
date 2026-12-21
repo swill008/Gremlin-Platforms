@@ -127,6 +127,90 @@ fn stop_returns_within_its_bound_and_frees_the_thread() {
     assert!(!l.is_alive());
 }
 
+/// What the `incoming` listener heard: each message's first value and the thread it ran on.
+type Heard = Arc<Mutex<Vec<(Value, std::thread::ThreadId, Option<String>)>>>;
+
+/// Waits (real time, bounded) until `heard` has `count` messages.
+fn heard_at_least(heard: &Heard, more: &Event, count: usize) -> bool {
+    for _ in 0..300 {
+        more.clear();
+        if lock(heard).len() >= count {
+            return true;
+        }
+        more.wait_timeout(Duration::from_millis(10));
+    }
+    lock(heard).len() >= count
+}
+
+/// G-OSC10 (F3, AU-67): one listener thread for every packet. 200 packets are heard in the
+/// order sent, every one on the same thread, the one named through the program's thread list
+/// ("OSC listener"), none on a thread of its own. A stop ends that thread within its bound and
+/// frees the port at once: a new listener binds the same port and hears there. Fails on a
+/// thread per packet (several thread ids), on a thread not made through `threads::start` (no
+/// program name), on packets handled out of order, and on a stop that leaves the thread or
+/// the port behind (the stop's wait fails, or the port cannot be bound again).
+#[test]
+fn one_listener_thread_hears_every_packet_in_order_and_a_stop_frees_it_and_the_port() {
+    const PACKETS: i32 = 200;
+    /// Packets sent before waiting for the listener to catch up (loopback drops nothing).
+    const BATCH: i32 = 20;
+    const STOP_BOUND: Duration = Duration::from_secs(1);
+    let shared = OscShared::new();
+    let heard: Heard = Arc::default();
+    let more = Arc::new(Event::new());
+    let (sink, wake) = (Arc::clone(&heard), Arc::clone(&more));
+    shared
+        .signals()
+        .on_incoming(Arc::new(move |_address, args, _peer| {
+            let first = args.first().cloned().unwrap_or(Value::Nil);
+            let me = std::thread::current();
+            lock(&sink).push((first, me.id(), me.name().map(str::to_owned)));
+            wake.set();
+        }));
+    let l = OscListener::start("127.0.0.1", 0, shared).expect("bind loopback");
+    let to = l.local_addr();
+    let sender = client();
+    for n in 0..PACKETS {
+        sender
+            .send_to(&message("/flood", vec![Value::Int(n)]), to)
+            .expect("send");
+        if (n + 1) % BATCH == 0 {
+            let sent = usize::try_from(n + 1).unwrap_or_default();
+            assert!(heard_at_least(&heard, &more, sent), "heard {sent}");
+        }
+    }
+    let got = lock(&heard).clone();
+    assert_eq!(
+        got.iter().map(|(v, _, _)| v.clone()).collect::<Vec<_>>(),
+        (0..PACKETS).map(Value::Int).collect::<Vec<_>>(),
+        "in the order sent"
+    );
+    let first_thread = got[0].1;
+    assert!(
+        got.iter().all(|(_, id, _)| *id == first_thread),
+        "one thread for every packet"
+    );
+    assert_eq!(
+        got[0].2.as_deref(),
+        Some(format!("{}OSC listener", threads::PREFIX).as_str()),
+        "the thread is the program's"
+    );
+
+    let port = to.port();
+    let started = SystemClock.monotonic();
+    assert!(l.stop(STOP_BOUND), "the thread ended within its bound");
+    assert!(SystemClock.monotonic() - started < STOP_BOUND);
+    assert!(!l.is_alive());
+    let again =
+        OscListener::start("127.0.0.1", port, OscShared::new()).expect("the port is free at once");
+    sender
+        .send_to(&message("/back", vec![Value::Int(1)]), again.local_addr())
+        .expect("send");
+    let back = again.recv_timeout(WAIT).expect("heard on the same port");
+    assert_eq!(back.address, "/back");
+    assert!(again.stop(STOP_BOUND));
+}
+
 #[test]
 fn fixed_target_conversions_and_refusals() {
     let sink = client();

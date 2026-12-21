@@ -99,17 +99,23 @@ fn rig() -> Rig {
     Rig { clock, fake, dog }
 }
 
+/// The watchdog thread is waiting on the clock (a step before that would miss it). Bounded
+/// at 10 s of real time: a dump of every thread's stack can outlast the step's own wait.
+fn waiting(clock: &VirtualClock) {
+    let ready = Event::new();
+    for _ in 0..2000 {
+        if clock.sleeping() == 1 {
+            return;
+        }
+        ready.wait_timeout(Duration::from_millis(5));
+    }
+    panic!("the watchdog thread never waited on the clock");
+}
+
 impl Rig {
     /// The thread has reached its wait on the clock (a step before that would miss it).
     fn started(&self) {
-        let ready = Event::new();
-        for _ in 0..400 {
-            if self.clock.sleeping() == 1 {
-                return;
-            }
-            ready.wait_timeout(Duration::from_millis(5));
-        }
-        panic!("the watchdog thread never waited on the clock");
+        waiting(&self.clock);
     }
 
     /// `seconds` one second at a time, beating the main loop each second when `alive`.
@@ -257,6 +263,239 @@ fn nothing_is_written_for_an_input_thread_that_is_not_running() {
     r.run(20, true);
     assert_eq!(r.fake.lines(), Vec::<String>::new());
     r.dog.apply_wanted(false);
+}
+
+/// 01 S113: with the option off there is no watchdog thread, so a silent input thread writes
+/// nothing. Fails if the input thread is watched whatever the option says.
+#[test]
+fn a_silent_input_thread_writes_nothing_while_the_option_is_off() {
+    let r = rig();
+    let input = FakeInput::new(&r.clock);
+    r.dog.watch_input(input);
+    r.dog.apply_wanted(false);
+    r.run(20, true);
+    assert_eq!(r.fake.lines(), Vec::<String>::new());
+    assert!(!r.dog.running());
+    assert_eq!(r.clock.sleeping(), 0, "nothing waits on the clock");
+}
+
+/// The program's reporter over the test's tracer and window store; only the system.log
+/// warnings are kept here instead of written.
+struct Kept {
+    program: ProgramReporter,
+    warnings: Mutex<Vec<String>>,
+}
+
+impl Kept {
+    fn warnings(&self) -> Vec<String> {
+        lock(&self.warnings).clone()
+    }
+}
+
+impl Reporter for Kept {
+    fn warn(&self, text: &str) {
+        lock(&self.warnings).push(text.to_owned());
+    }
+    fn note(&self, area: &str, text: &str) {
+        self.program.note(area, text);
+    }
+    fn event(&self, text: &str) {
+        self.program.event(text);
+    }
+    fn thread_stacks(&self) -> String {
+        self.program.thread_stacks()
+    }
+    fn main_thread_blocks(&self) -> Vec<String> {
+        self.program.main_thread_blocks()
+    }
+    fn recent_block(&self) -> String {
+        self.program.recent_block()
+    }
+}
+
+/// The real input thread on the test clock, held in a call (as a stuck binding holds it).
+struct HeldInput {
+    clock: VirtualClock,
+    input: InputThread<u32>,
+}
+
+impl HeldInput {
+    /// Everything queued has run and the loop has beaten after it, at the clock's time now
+    /// (a call's result is set a moment before the loop's own beat, so twice).
+    fn beat_now(&self) {
+        for _ in 0..2 {
+            assert!(self.input.wait_idle(WAIT), "the input thread answers");
+        }
+    }
+
+    /// Holds the input thread in a call until the returned gate is set (bounded); it beats no
+    /// more until then.
+    fn hold(&self) -> Arc<Event> {
+        self.beat_now();
+        let (gate, stuck) = (Arc::new(Event::new()), Arc::new(Event::new()));
+        let (g, s) = (Arc::clone(&gate), Arc::clone(&stuck));
+        self.input
+            .call(move || {
+                s.set();
+                g.wait_timeout(HOLD_LIMIT);
+            })
+            .unwrap();
+        assert!(stuck.wait_timeout(WAIT), "the input thread took the hold");
+        gate
+    }
+
+    /// `seconds` one second at a time, the window thread beating; each step ends with the
+    /// watchdog back on its wait (a dump may take longer than the step waits for it).
+    fn run(&self, dog: &Watchdog, seconds: u32, input_alive: bool) {
+        for _ in 0..seconds {
+            if input_alive {
+                self.beat_now();
+            }
+            dog.beat();
+            self.clock.step(Duration::from_secs(1));
+            waiting(&self.clock);
+        }
+    }
+}
+
+const WAIT: Duration = Duration::from_secs(10);
+/// The longest a hold keeps the input thread (never reached: each test lets go).
+const HOLD_LIMIT: Duration = Duration::from_secs(60);
+
+/// 01 S113, the input thread's part, on the program's input thread and the program's reporter
+/// (over the test's tracer and window store): a real input thread held in a call for 7 s gives
+/// one "Input thread not responding for 5 s." dump with every thread's stack (the input
+/// thread's among them), then the recent events (the stall's own Window event in them) and the
+/// last known window state; once it is let go, one "Input thread responding again after 7 s".
+/// Both enter the Window events (area "Input thread"); trace.log has them only while Timing is
+/// on. A second stall gives a second dump. A stopped input thread writes nothing. Fails if the
+/// real input thread's heartbeat goes on while it is stuck (no dump), if a stall is reported
+/// more than once, or if the dump lacks the stacks, the recent events or the window state.
+#[test]
+fn the_real_input_thread_held_in_a_call_gives_one_dump_per_stall_with_the_stacks_and_the_recent_events(
+) {
+    let clock = VirtualClock::starting_now();
+    let tracer = trace::Tracer::new(Arc::new(clock.clone()), None);
+    let windows: &'static window_state::WindowState = Box::leak(Box::new(
+        window_state::WindowState::new(tracer.clone(), Arc::new(|| "12:34:56".to_owned())),
+    ));
+    windows.remember(vec![("page", RememberValue::Text("Devices".to_owned()))]);
+    let kept = Arc::new(Kept {
+        program: ProgramReporter::over(Arc::new(clock.clone()), tracer.clone(), windows),
+        warnings: Mutex::default(),
+    });
+    let dog = Watchdog::new(Arc::new(clock.clone()), kept.clone());
+    let held = HeldInput {
+        clock: clock.clone(),
+        input: InputThread::new(Arc::new(clock.clone())),
+    };
+    held.input.start().unwrap();
+    dog.watch_input(Arc::new(held.input.clone()));
+    dog.apply_wanted(true);
+    waiting(&clock);
+    tracer.set_enabled(true);
+    let trace_events = |tracer: &trace::Tracer| -> Vec<String> {
+        tracer
+            .lines()
+            .into_iter()
+            .map(|line| line.detail)
+            .filter(|detail| detail.starts_with("Input thread"))
+            .collect()
+    };
+    let window_events = |tracer: &trace::Tracer| -> Vec<String> {
+        tracer
+            .recent_lines()
+            .into_iter()
+            .filter_map(|line| {
+                line.split_once("  Input thread  ")
+                    .map(|(_, t)| t.to_owned())
+            })
+            .collect()
+    };
+
+    held.run(&dog, 8, true);
+    assert_eq!(kept.warnings(), Vec::<String>::new(), "a live input thread");
+
+    // The first stall, Timing off.
+    let gate = held.hold();
+    held.run(&dog, 7, false);
+    let warnings = kept.warnings();
+    assert_eq!(warnings.len(), 1, "once per stall: {warnings:?}");
+    let dump = &warnings[0];
+    assert!(
+        dump.starts_with("Input thread not responding for 5 s. Where every thread is:\nThreads: "),
+        "{dump}"
+    );
+    assert!(
+        dump.contains(" (Gremlin-Platforms: input thread):\n"),
+        "the stuck input thread's stack is in it: {dump}"
+    );
+    let recent = dump
+        .find("\nRecent events:\n")
+        .expect("the recent events follow");
+    assert!(
+        dump[recent..].contains("  Input thread  stall began: no heartbeat for 5 s\n"),
+        "{dump}"
+    );
+    assert!(
+        dump.ends_with("\nLast known window state:\n  page: Devices"),
+        "{dump}"
+    );
+    gate.set();
+    held.run(&dog, 1, true);
+    assert_eq!(
+        kept.warnings()[1..],
+        ["Input thread responding again after 7 s".to_owned()]
+    );
+    assert_eq!(
+        window_events(&tracer),
+        [
+            "stall began: no heartbeat for 5 s".to_owned(),
+            "stall ended after 7 s".to_owned()
+        ]
+    );
+    assert_eq!(trace_events(&tracer), Vec::<String>::new(), "Timing is off");
+
+    // A second stall, Timing on.
+    tracer.set_timing(true);
+    held.run(&dog, 2, true);
+    let gate = held.hold();
+    held.run(&dog, 6, false);
+    let warnings = kept.warnings();
+    assert_eq!(
+        warnings.len(),
+        3,
+        "the second stall's own dump: {warnings:?}"
+    );
+    assert!(
+        warnings[2].starts_with("Input thread not responding for 5 s. Where every thread is:\n"),
+        "{}",
+        warnings[2]
+    );
+    gate.set();
+    held.run(&dog, 1, true);
+    assert_eq!(
+        kept.warnings()[3..],
+        ["Input thread responding again after 6 s".to_owned()]
+    );
+    assert_eq!(
+        trace_events(&tracer),
+        [
+            "Input thread not responding for 5 s.".to_owned(),
+            "Input thread responding again after 6 s".to_owned()
+        ],
+        "trace.log while Timing is on"
+    );
+
+    // A stopped input thread is not watched.
+    assert!(held.input.stop(WAIT).unwrap());
+    held.run(&dog, 20, false);
+    assert_eq!(
+        kept.warnings().len(),
+        4,
+        "nothing for a stopped input thread"
+    );
+    dog.apply_wanted(false);
 }
 
 #[test]
