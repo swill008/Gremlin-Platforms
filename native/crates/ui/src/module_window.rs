@@ -82,6 +82,7 @@ pub fn photo_ext(suffix: &str) -> String {
 }
 
 /// The file a picture is saved as: `photo<ext>`.
+#[cfg(test)]
 pub fn photo_name(suffix: &str) -> String {
     format!("photo{}", photo_ext(suffix))
 }
@@ -656,6 +657,7 @@ pub struct CantSend {
 }
 
 /// `cant_send_line`: the card's red line, "" when every binding can be sent.
+#[cfg(test)]
 pub fn cant_send_line(count: i64) -> String {
     if count <= 0 {
         return String::new();

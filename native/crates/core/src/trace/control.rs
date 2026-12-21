@@ -107,6 +107,7 @@ impl Tracer {
 
     /// A hook run just before Tracing goes off, while it is still on (a last line can be
     /// written, e.g. the closing TIMING summary).
+    #[cfg(test)]
     pub fn on_closing(&self, callback: impl Fn() + Send + Sync + 'static) {
         self.state().closing_hooks.push(Arc::new(callback));
     }

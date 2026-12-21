@@ -76,6 +76,7 @@ impl Key {
     }
 
     /// Sets the lookup name; once only (Python raises `KeyboardError`).
+    #[cfg(test)]
     pub fn set_lookup_name(&mut self, name: &str) -> Result<()> {
         if self.lookup_name.is_some() {
             return Err(GremlinError::keyboard(

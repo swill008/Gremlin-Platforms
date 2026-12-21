@@ -417,6 +417,7 @@ pub fn normal_doc_with(doc: &Value, makes_photo: &dyn Fn(&Value) -> bool) -> (Va
 }
 
 /// `device_zip.braced_guid`.
+#[cfg(test)]
 pub fn braced_guid(text: &str) -> String {
     let h: String = text
         .trim()
@@ -436,6 +437,7 @@ pub fn braced_guid(text: &str) -> String {
 }
 
 /// `device_zip.guid_like`: text is a device id (not a `name:` key).
+#[cfg(test)]
 pub fn guid_like(text: &str) -> bool {
     let plain: String = text
         .trim()

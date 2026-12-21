@@ -137,6 +137,7 @@ impl ScreenSaverMode {
 
     /// While the mode is off and a listener is set, the program drains device events every
     /// [`PRESS_DRAIN_S`] with [`ScreenSaverMode::drain`] (the tick drains while on).
+    #[cfg(test)]
     pub fn wants_drain(&self) -> bool {
         self.with(|i| !i.running && (i.press_listener.is_some() || i.activity_listener.is_some()))
     }

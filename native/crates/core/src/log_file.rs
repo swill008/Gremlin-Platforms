@@ -91,6 +91,7 @@ impl LogFile {
     /// Changes the rotation size of a `Rotate` file from the next line on (Python code set
     /// `RotatingFileHandler.maxBytes` while the handler was in use: trace.log's Max size).
     /// Other modes are left as they are.
+    #[cfg(test)]
     pub fn set_max_bytes(&self, max_bytes: u64) {
         let mut state = lock(&self.state);
         if let FileMode::Rotate { backups, .. } = state.mode {

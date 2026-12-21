@@ -64,6 +64,7 @@ impl<B: OscBackend> OscPage<B> {
         self.stamp
     }
     /// How many inputs have a live index (`len(_live_uids)`).
+    #[cfg(test)]
     pub fn live_count(&self) -> usize {
         self.live_uids.len()
     }

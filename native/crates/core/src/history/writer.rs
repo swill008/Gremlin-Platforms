@@ -249,44 +249,6 @@ impl History {
 
     // ---- the writer, for the tests ------------------------------------------
 
-    /// The entry `record` would queue (`_make`), not queued.
-    pub fn make_entry(
-        &self,
-        area: &str,
-        title: &str,
-        subject: Value,
-        before: Value,
-        after: Value,
-        kind: &str,
-    ) -> Entry {
-        self.make(area, title, subject, before, after, kind)
-    }
-
-    /// True when the open group is `token` and this thread opened it (`end_group`'s
-    /// `mine`: the settings changed in it are saved first).
-    pub fn group_is_mine(&self, token: &str) -> bool {
-        lock(&self.group).as_ref().is_some_and(|g| {
-            !token.is_empty() && g.token == token && g.thread == std::thread::current().id()
-        })
-    }
-
-    /// `_lines(area)`: one area file's entries, oldest first, from the read cache.
-    pub fn area_lines(&self, area: &str) -> Vec<Entry> {
-        self.lines(area)
-    }
-
-    /// `_settle()`: what is queued gets written before reading.
-    pub fn settle_now(&self) {
-        self.settle();
-    }
-
-    /// True while the writer thread runs (Python's `_writer is not None`).
-    pub fn writer_running(&self) -> bool {
-        lock(&self.writer)
-            .as_ref()
-            .is_some_and(ThreadHandle::is_alive)
-    }
-
     /// Ends the writer now (it writes what is queued first), waiting up to `timeout`;
     /// the next entry starts a new one. False when it did not end in time.
     pub fn stop_writer(&self, timeout: Duration) -> bool {
@@ -299,16 +261,5 @@ impl History {
             self.not_empty.notify_all();
         }
         writer.wait(timeout)
-    }
-
-    /// At quit (`_closing`): entries recorded from now on are written at once. False
-    /// queues them again (Python's flag, which its tests set back).
-    pub fn set_closing(&self, closing: bool) {
-        self.closing.store(closing, Ordering::SeqCst);
-    }
-
-    /// Bytes of area files the read cache has parsed (it parses only what was appended).
-    pub fn parsed_bytes(&self) -> u64 {
-        self.parsed.load(Ordering::Relaxed)
     }
 }

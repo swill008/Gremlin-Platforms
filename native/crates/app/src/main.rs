@@ -48,10 +48,6 @@ mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the p
 mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners
 #[cfg(feature = "qt")]
 mod hardware_world; // J3: what the Device Mapping Editor's hardware host asks of the program
-#[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built by the runtime at the switch (J3)")
-)]
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 #[cfg_attr(
     not(feature = "qt"),
@@ -82,8 +78,8 @@ mod layout_pages; // J3 WIRE-PAGES: the four binding pages' program side
 )]
 mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
 #[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "used by the Qt program (feature qt)")
 )]
 mod library_host; // J1-D2: the Device Library's owner
 mod library_owners; // LIB-VIEW: the Device Library window's owners
@@ -153,8 +149,8 @@ mod plugin_host; // 15 S1-S10: the program plugins (found, run on their own thre
 )]
 mod process_watch; // FG-WATCH: the foreground-program watcher's wiring (gremlin/process_monitor.py)
 #[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "used by the Qt program (feature qt)")
 )]
 mod profile_host; // J1-D2: the open profile's owner
 #[cfg_attr(
@@ -196,8 +192,8 @@ mod shell; // J1-A: the second-copy check, start, quit order and qt.log
 mod ssm;
 mod store_env; // J1-E finish: what the module store's owner asks of the app
 #[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built by the runtime (group C) at the switch")
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "used by the Qt program (feature qt)")
 )]
 mod test_mode;
 #[cfg(feature = "qt")]

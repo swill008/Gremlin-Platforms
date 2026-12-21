@@ -6,10 +6,13 @@
 //! its shown name, its state now, and the Condition's test it becomes when the axis is
 //! written (05 S157, S160, S161).
 
+#[cfg(test)]
 use gremlin_core::action_write::{bool_prop, property_node, push_all};
 use gremlin_core::event::InputType;
 use gremlin_core::profile_model::normalize_uuid;
-use gremlin_core::profile_xml::{Element, Node};
+use gremlin_core::profile_xml::Element;
+#[cfg(test)]
+use gremlin_core::profile_xml::Node;
 use serde_json::{json, Value};
 
 use super::{py_error, SensitivityRust, SensitivityWorld};
@@ -129,6 +132,7 @@ impl Button {
     /// `_SensButton.condition(mode)` as written into a Condition action: the `<condition>`
     /// element testing this button for Pressed, with `works` ("switched" or anything else
     /// for pressed) as its test. Piece C puts it into the Condition it writes.
+    #[cfg(test)]
     pub fn condition_element(&self, works: &str) -> Element {
         let (kind, input) = match self {
             Button::Stick { device, input_id } => (

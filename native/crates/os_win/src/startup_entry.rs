@@ -109,6 +109,7 @@ pub fn state(store: &dyn Store, approved: &dyn ApprovedStore) -> io::Result<Stat
 }
 
 /// True when the entry is there and Windows lets it run.
+#[cfg(test)]
 pub fn is_enabled(store: &dyn Store, approved: &dyn ApprovedStore) -> io::Result<bool> {
     Ok(state(store, approved)? == State::On)
 }

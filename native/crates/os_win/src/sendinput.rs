@@ -15,11 +15,8 @@ use std::mem::size_of;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Duration;
 
-use gremlin_core::keys::KeyLayout;
 use gremlin_core::output::{Key, KeySender, MouseButton, MouseSender};
 use gremlin_core::threads;
-
-use crate::key_layout::WinKeyLayout;
 
 /// `dwExtraInfo` on every record the program sends (Python `OWN_KEY_MARK`).
 pub const OWN_KEY_MARK: usize = 0x4752_4D4C;
@@ -185,19 +182,6 @@ pub type SendFn = Arc<dyn Fn(&[Input]) -> u32 + Send + Sync>;
 /// The real send function.
 pub fn real_send() -> SendFn {
     Arc::new(send_input)
-}
-
-/// The virtual-key code of a scan code on this PC's keyboard layout (Python
-/// `keyboard._scan_code_to_virtual_code`: `MapVirtualKeyExW(.., MAPVK_VSC_TO_VK_EX = 3)`,
-/// with `0xE0 << 8 | scan_code` for an extended key). The layout call lives in
-/// [`WinKeyLayout`]; the key tables in `gremlin_core::keys`.
-pub fn virtual_code_for(scan_code: u32, extended: bool) -> u32 {
-    let value = if extended {
-        0xE0 << 8 | scan_code
-    } else {
-        scan_code
-    };
-    WinKeyLayout.scan_to_virtual(value)
 }
 
 // ---- Pure record builders ------------------------------------------------------------------

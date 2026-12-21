@@ -131,15 +131,6 @@ pub fn with_open<T>(port: &dyn ProfilePort, f: impl FnOnce(&mut ProfileModel) ->
     out
 }
 
-/// Sends the notices among `outs` (the Qt object replays the rest itself, in order).
-pub fn send_notices(port: &dyn ProfilePort, outs: &[Out]) {
-    for out in outs {
-        if let Out::Notice(n) = out {
-            port.send(n.clone());
-        }
-    }
-}
-
 /// `_edit_refused()`: logs "Edit refused: the profile is running" while the profile runs.
 pub fn edit_refused(port: &dyn ProfilePort) -> bool {
     if !port.editing_locked() {

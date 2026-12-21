@@ -43,22 +43,6 @@ pub const ROLES: [&str; 9] = [
     "uses-action",
 ];
 
-/// The group titles (`ROLE_TITLES`).
-pub fn role_title(role: &str) -> &'static str {
-    match role {
-        "sends-output" => "Sends to this output",
-        "reads-input" => "Reads this input",
-        "checks-output" => "Checks this output",
-        "checks-input" => "Checks this input",
-        "switches-mode" => "Switches to this mode",
-        "loads-profile" => "Loads this profile",
-        "runs-in-mode" => "Runs in this mode",
-        "inherited" => "Inherited by this mode",
-        "uses-action" => "Uses this action type",
-        _ => "",
-    }
-}
-
 /// What the walk asks of the program: everything [`Facts`] has, plus the name of the
 /// output module that drives a vJoy (`output.vjoy_module_name`, "" when none).
 pub trait UsageFacts: Facts {

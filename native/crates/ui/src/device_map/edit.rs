@@ -631,6 +631,7 @@ pub fn note_colour(cfg: &dyn super::options::Settings, hex_colour: &str) -> bool
 
 /// The setting the program registers at start for the recent colours. Not exposed: it is the
 /// program's memory, not a setting (gripe 52), as the settings table has it.
+#[cfg(test)]
 pub fn register_recent_colours(cfg: &dyn super::options::Settings) {
     let _ = cfg.register(
         RECENT_KEY.0,

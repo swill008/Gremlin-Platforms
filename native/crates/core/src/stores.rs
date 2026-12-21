@@ -54,15 +54,12 @@ fn pretty(map: &Map<String, Value>) -> String {
     text
 }
 
-/// `json.dump(data, fh, indent=2)`: driver files, no final line end (`drivers._atomic_write_json`).
-fn driver_text(map: &Map<String, Value>) -> String {
-    crate::device_zip::dumps_indent2(&Value::Object(map.clone()))
-}
-
 // ---- same_json (port of test/golden_files/compare.py) ----------------------
 
+#[cfg(test)]
 const MAX_DIFFS: usize = 50;
 
+#[cfg(test)]
 fn num_eq(a: &serde_json::Number, b: &serde_json::Number) -> bool {
     if let (Some(x), Some(y)) = (a.as_i64(), b.as_i64()) {
         return x == y;
@@ -76,6 +73,7 @@ fn num_eq(a: &serde_json::Number, b: &serde_json::Number) -> bool {
     }
 }
 
+#[cfg(test)]
 fn json_diffs(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
     if out.len() >= MAX_DIFFS {
         return;
@@ -122,6 +120,7 @@ fn json_diffs(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
 /// Differences in meaning between two parsed JSON values (empty when the
 /// same): object key order is ignored, array order and strings are exact,
 /// numbers compare by value (`1` equals `1.0`), booleans are not numbers.
+#[cfg(test)]
 pub fn same_json(a: &Value, b: &Value) -> Vec<String> {
     let mut out = Vec::new();
     json_diffs(a, b, "$", &mut out);
@@ -177,11 +176,13 @@ impl Setting {
     }
 
     /// The value of an `int` setting.
+    #[cfg(test)]
     pub fn as_int(&self) -> Option<i64> {
         self.value.trim().parse().ok()
     }
 
     /// The value of a `float` setting (Python's `float()` forms, `inf` too).
+    #[cfg(test)]
     pub fn as_float(&self) -> Option<f64> {
         self.value.trim().parse().ok()
     }
@@ -208,6 +209,7 @@ pub fn python_float_text(f: f64) -> String {
 }
 
 /// Python's `str(bool)`.
+#[cfg(test)]
 pub fn python_bool_text(b: bool) -> &'static str {
     if b {
         "True"
@@ -474,6 +476,7 @@ impl LibraryFile {
     }
 
     /// The keys of the devices, in order.
+    #[cfg(test)]
     pub fn device_keys(&self) -> Vec<&str> {
         self.devices()
             .iter()
@@ -493,6 +496,7 @@ impl LibraryFile {
 
 /// `index.json` of the library folder: pack member file name to the setup's
 /// file path in the library.
+#[cfg(test)]
 pub fn library_index_read(text: &str) -> Result<Vec<(String, String)>> {
     let map = parse_object(text, "index.json")?;
     Ok(map
@@ -502,6 +506,7 @@ pub fn library_index_read(text: &str) -> Result<Vec<(String, String)>> {
 }
 
 /// Writes the index (2-space indent, final newline).
+#[cfg(test)]
 pub fn library_index_write(entries: &[(String, String)]) -> String {
     let map: Map<String, Value> = entries
         .iter()
@@ -595,313 +600,6 @@ impl Endpoint {
         map.insert("pid".into(), self.pid.into());
         crate::pyjson::dumps(&Value::Object(map), &crate::pyjson::Style::DEFAULT)
     }
-}
-
-// ---- Driver files ------------------------------------------------------------------
-
-/// The version number of the driver job, result and lost files.
-pub const DRIVER_FILE_VERSION: i64 = 1;
-const JOB_OPS: [&str; 5] = ["install", "update", "remove", "vjoy_setup", "vjoy_restore"];
-const RESULT_STATES: [&str; 4] = ["waiting", "running", "done", "failed"];
-
-/// A vJoy device layout in a driver file.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DriverDevice {
-    pub id: i64,
-    pub axes: Vec<String>,
-    pub buttons: i64,
-    pub hats: i64,
-}
-
-fn whole(value: Option<&Value>, what: &str) -> Result<i64> {
-    match value {
-        Some(Value::Number(n)) => n.as_i64().ok_or_else(|| bad(what, "not a whole number")),
-        _ => Err(bad(what, "is not a whole number")),
-    }
-}
-
-impl DriverDevice {
-    fn from_value(value: &Value, where_: &str) -> Result<DriverDevice> {
-        let map = value
-            .as_object()
-            .ok_or_else(|| bad(where_, "bad device entry"))?;
-        let axes = match map.get("axes") {
-            None => Vec::new(),
-            Some(Value::Array(items)) => items
-                .iter()
-                .map(|i| {
-                    i.as_str()
-                        .map(str::to_string)
-                        .ok_or_else(|| bad(where_, "axes is not a list of axis names"))
-                })
-                .collect::<Result<Vec<_>>>()?,
-            Some(_) => return Err(bad(where_, "axes is not a list of axis names")),
-        };
-        Ok(DriverDevice {
-            id: whole(map.get("id"), "device id")?,
-            axes,
-            buttons: match map.get("buttons") {
-                None => 128,
-                other => whole(other, "buttons")?,
-            },
-            hats: match map.get("hats") {
-                None => 4,
-                other => whole(other, "hats")?,
-            },
-        })
-    }
-
-    fn to_value(&self) -> Value {
-        let mut map = Map::new();
-        map.insert("id".into(), self.id.into());
-        map.insert("axes".into(), self.axes.clone().into());
-        map.insert("buttons".into(), self.buttons.into());
-        map.insert("hats".into(), self.hats.into());
-        Value::Object(map)
-    }
-}
-
-fn devices_from(value: Option<&Value>, where_: &str) -> Result<Vec<DriverDevice>> {
-    match value {
-        None => Ok(Vec::new()),
-        Some(Value::Array(items)) => items
-            .iter()
-            .map(|d| DriverDevice::from_value(d, where_))
-            .collect(),
-        Some(_) => Err(bad(where_, "devices is not a list")),
-    }
-}
-
-/// A file a job installs from (`kind` is `download` or `bundled`).
-#[derive(Debug, Clone, PartialEq)]
-pub struct JobFile {
-    pub path: String,
-    pub kind: String,
-}
-
-/// One job in `jobs.json`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Job {
-    pub op: String,
-    pub driver: String,
-    pub files: Vec<JobFile>,
-    pub devices: Vec<DriverDevice>,
-}
-
-fn driver_doc(text: &str, what: &str) -> Result<Map<String, Value>> {
-    let map = parse_object(text, what)?;
-    if map.get("version").and_then(Value::as_i64) != Some(DRIVER_FILE_VERSION) {
-        return Err(bad(what, "no version 1"));
-    }
-    Ok(map)
-}
-
-/// Reads a job file; an error for a bad file (Python raises `ValueError`).
-pub fn jobs_read(text: &str) -> Result<Vec<Job>> {
-    let doc = driver_doc(text, "job file")?;
-    let raw_jobs = doc
-        .get("jobs")
-        .and_then(Value::as_array)
-        .ok_or_else(|| bad("job file", "no job list"))?;
-    let mut jobs = Vec::new();
-    for (i, raw) in raw_jobs.iter().enumerate() {
-        let n = i + 1;
-        let map = raw
-            .as_object()
-            .ok_or_else(|| bad("job file", &format!("job {n} is not an object")))?;
-        let op = map.get("op").and_then(Value::as_str).unwrap_or("");
-        if !JOB_OPS.contains(&op) {
-            return Err(bad("job file", &format!("job {n}: unknown op {op:?}")));
-        }
-        let driver = map
-            .get("driver")
-            .and_then(Value::as_str)
-            .ok_or_else(|| bad("job file", &format!("job {n}: unknown driver")))?;
-        let files = match map.get("files") {
-            None => Vec::new(),
-            Some(Value::Array(items)) => items
-                .iter()
-                .map(|f| {
-                    let path = f.get("path").and_then(Value::as_str);
-                    let kind = f.get("kind").and_then(Value::as_str);
-                    match (path, kind) {
-                        (Some(p), Some(k)) => Ok(JobFile {
-                            path: p.to_string(),
-                            kind: k.to_string(),
-                        }),
-                        _ => Err(bad("job file", &format!("job {n}: bad file entry"))),
-                    }
-                })
-                .collect::<Result<Vec<_>>>()?,
-            Some(_) => return Err(bad("job file", &format!("job {n}: files is not a list"))),
-        };
-        jobs.push(Job {
-            op: op.to_string(),
-            driver: driver.to_string(),
-            files,
-            devices: devices_from(map.get("devices"), "job")?,
-        });
-    }
-    Ok(jobs)
-}
-
-/// Writes a job file.
-pub fn jobs_write(jobs: &[Job]) -> String {
-    let list: Vec<Value> = jobs
-        .iter()
-        .map(|job| {
-            let mut map = Map::new();
-            map.insert("op".into(), job.op.clone().into());
-            map.insert("driver".into(), job.driver.clone().into());
-            let files: Vec<Value> = job
-                .files
-                .iter()
-                .map(|f| {
-                    let mut m = Map::new();
-                    m.insert("path".into(), f.path.clone().into());
-                    m.insert("kind".into(), f.kind.clone().into());
-                    Value::Object(m)
-                })
-                .collect();
-            map.insert("files".into(), files.into());
-            let devices: Vec<Value> = job.devices.iter().map(DriverDevice::to_value).collect();
-            map.insert("devices".into(), devices.into());
-            Value::Object(map)
-        })
-        .collect();
-    let mut doc = Map::new();
-    doc.insert("version".into(), DRIVER_FILE_VERSION.into());
-    doc.insert("jobs".into(), list.into());
-    driver_text(&doc)
-}
-
-/// The outcome of one job in `jobs-results.json`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct JobResult {
-    pub state: String,
-    pub message: String,
-    pub restart: bool,
-    pub used: String,
-    pub lost: Vec<DriverDevice>,
-    pub added: Vec<i64>,
-}
-
-/// Reads a results file: the results and the finished flag; `([], false)`
-/// when it is bad or partial, as `drivers.read_results` does.
-pub fn results_read(text: &str) -> (Vec<JobResult>, bool) {
-    fn read(text: &str) -> Result<(Vec<JobResult>, bool)> {
-        let doc = driver_doc(text, "results file")?;
-        let items = doc
-            .get("jobs")
-            .and_then(Value::as_array)
-            .ok_or_else(|| bad("results file", "no jobs"))?;
-        let mut results = Vec::new();
-        for item in items {
-            let state = item
-                .get("state")
-                .and_then(Value::as_str)
-                .ok_or_else(|| bad("results file", "no state"))?;
-            if !RESULT_STATES.contains(&state) {
-                return Err(bad("results file", "unknown state"));
-            }
-            let text_of = |key: &str| {
-                item.get(key)
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_string()
-            };
-            let added = match item.get("added") {
-                None => Vec::new(),
-                Some(Value::Array(ids)) => ids
-                    .iter()
-                    .map(|i| whole(Some(i), "added id"))
-                    .collect::<Result<Vec<_>>>()?,
-                Some(_) => return Err(bad("results file", "added is not a list")),
-            };
-            results.push(JobResult {
-                state: state.to_string(),
-                message: text_of("message"),
-                restart: item
-                    .get("restart")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false),
-                used: text_of("used"),
-                lost: match item.get("lost") {
-                    None => Vec::new(),
-                    Some(Value::Array(items)) => items
-                        .iter()
-                        .map(|d| DriverDevice::from_value(d, "result"))
-                        .collect::<Result<Vec<_>>>()?,
-                    Some(_) => return Err(bad("results file", "lost is not a list")),
-                },
-                added,
-            });
-        }
-        let finished = doc
-            .get("finished")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        Ok((results, finished))
-    }
-    read(text).unwrap_or((Vec::new(), false))
-}
-
-/// Writes a results file.
-pub fn results_write(results: &[JobResult], finished: bool) -> String {
-    let list: Vec<Value> = results
-        .iter()
-        .map(|r| {
-            let mut map = Map::new();
-            map.insert("state".into(), r.state.clone().into());
-            map.insert("message".into(), r.message.clone().into());
-            map.insert("restart".into(), r.restart.into());
-            map.insert("used".into(), r.used.clone().into());
-            let lost: Vec<Value> = r.lost.iter().map(DriverDevice::to_value).collect();
-            map.insert("lost".into(), lost.into());
-            map.insert("added".into(), r.added.clone().into());
-            Value::Object(map)
-        })
-        .collect();
-    let mut doc = Map::new();
-    doc.insert("version".into(), DRIVER_FILE_VERSION.into());
-    doc.insert("finished".into(), finished.into());
-    doc.insert("jobs".into(), list.into());
-    driver_text(&doc)
-}
-
-/// Reads `vjoy_lost.json`: the devices a vJoy update lost, sorted by id;
-/// empty for a bad file (as `drivers.read_lost`).
-pub fn lost_read(text: &str) -> Vec<DriverDevice> {
-    let read = || -> Result<Vec<DriverDevice>> {
-        let doc = driver_doc(text, "lost file")?;
-        devices_from(doc.get("devices"), "lost")
-    };
-    let mut devices = read().unwrap_or_default();
-    devices.sort_by_key(|d| d.id);
-    devices
-}
-
-/// Writes `vjoy_lost.json` (devices sorted by id).
-pub fn lost_write(devices: &[DriverDevice]) -> String {
-    let mut sorted: Vec<&DriverDevice> = devices.iter().collect();
-    sorted.sort_by_key(|d| d.id);
-    let list: Vec<Value> = sorted.into_iter().map(DriverDevice::to_value).collect();
-    let mut doc = Map::new();
-    doc.insert("version".into(), DRIVER_FILE_VERSION.into());
-    doc.insert("devices".into(), list.into());
-    driver_text(&doc)
-}
-
-/// Reads `drivers/pending.json`: a non-empty object, else `None`.
-pub fn pending_read(text: &str) -> Option<Map<String, Value>> {
-    parse_object(text, "pending.json")
-        .ok()
-        .filter(|m| !m.is_empty())
-}
-
-/// Writes `drivers/pending.json`.
-pub fn pending_write(data: &Map<String, Value>) -> String {
-    driver_text(data)
 }
 
 // ---- Device journal (devices.json) ---------------------------------------------------

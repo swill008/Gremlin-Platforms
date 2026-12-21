@@ -152,6 +152,7 @@ impl AllowList {
 
     /// For a host as text: a "%scope" suffix is cut; text that is no address is refused when a
     /// list is set.
+    #[cfg(test)]
     pub fn allows_host(&self, host: &str) -> bool {
         if !self.configured {
             return true;

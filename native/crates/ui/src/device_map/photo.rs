@@ -126,6 +126,7 @@ impl<'a> PhotoMaker<'a> {
     }
 
     /// The job's picture path when a job with this token is running.
+    #[cfg(test)]
     pub fn job_out_if(&self, token: &str) -> Option<PathBuf> {
         self.job
             .as_ref()

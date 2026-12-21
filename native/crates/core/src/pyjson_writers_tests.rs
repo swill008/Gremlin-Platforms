@@ -112,15 +112,6 @@ fn history_line_and_recovery_copy_write_python_bytes() {
 }
 
 #[test]
-fn driver_pending_file_has_no_final_line_end() {
-    let e = expected();
-    assert_eq!(
-        crate::stores::pending_write(&e.source_doc()),
-        e.case("indent2")
-    );
-}
-
-#[test]
 fn pipe_frame_body_is_compact_utf8() {
     let e = expected();
     assert_eq!(

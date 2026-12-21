@@ -99,6 +99,7 @@ impl HidError {
     }
 
     /// `OSError(message)`.
+    #[cfg(test)]
     pub fn os_message(message: &str) -> Self {
         Self {
             class: "OSError".to_owned(),

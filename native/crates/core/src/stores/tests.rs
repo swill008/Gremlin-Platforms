@@ -373,61 +373,6 @@ fn endpoint_round_trips() {
     assert!(Endpoint::read("{}").is_err());
 }
 
-// -- driver files --
-
-#[test]
-fn driver_jobs_round_trip() {
-    let sample = sample!("drivers/jobs.json");
-    let jobs = jobs_read(sample).unwrap();
-    assert_eq!(jobs.len(), 2);
-    assert_eq!(jobs[0].op, "vjoy_setup");
-    assert_eq!(jobs[0].devices[0].id, 1);
-    assert_eq!(jobs[0].files[0].kind, "bundled");
-    assert_eq!(jobs[1].driver, "hidhide");
-    assert_same(&value(sample), &value(&jobs_write(&jobs)));
-    assert!(jobs_read(r#"{"version": 2, "jobs": []}"#).is_err());
-    assert!(jobs_read(r#"{"version": 1, "jobs": [{"op": "x", "driver": "vjoy"}]}"#).is_err());
-    assert!(jobs_read(
-        r#"{"version": 1, "jobs": [{"op": "install", "driver": "v", "devices": [{"id": true}]}]}"#
-    )
-    .is_err());
-}
-
-#[test]
-fn driver_results_round_trip() {
-    let sample = sample!("drivers/jobs-results.json");
-    let (results, finished) = results_read(sample);
-    assert!(finished);
-    assert_eq!(
-        results.iter().map(|r| r.state.as_str()).collect::<Vec<_>>(),
-        ["done", "failed"]
-    );
-    assert!(results[0].restart);
-    assert_eq!(results[0].added, vec![1]);
-    assert_eq!(results[1].message, "Größe");
-    assert_same(&value(sample), &value(&results_write(&results, finished)));
-    assert_eq!(
-        results_read(r#"{"version": 1, "jobs": [{"state": "bogus"}]}"#),
-        (vec![], false)
-    );
-    assert_eq!(results_read("nonsense"), (vec![], false));
-}
-
-#[test]
-fn driver_lost_and_pending_round_trip() {
-    let sample = sample!("drivers/vjoy_lost.json");
-    let lost = lost_read(sample);
-    assert_eq!(lost.iter().map(|d| d.id).collect::<Vec<_>>(), vec![1]);
-    assert_eq!(lost[0].axes, ["x", "y", "z"]);
-    assert_same(&value(sample), &value(&lost_write(&lost)));
-    assert!(lost_read("{}").is_empty());
-    let sample = sample!("drivers/pending.json");
-    let pending = pending_read(sample).unwrap();
-    assert_eq!(pending["step"], json!(2));
-    assert_same(&value(sample), &value(&pending_write(&pending)));
-    assert!(pending_read("{}").is_none());
-}
-
 // -- device journal --
 
 #[test]

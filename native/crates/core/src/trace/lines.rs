@@ -426,6 +426,7 @@ impl Tracer {
     /// ever added is 1; a Clear View does not renumber). Returns `(lines, next, first)`: `next`
     /// is the number to pass as `after` to read on, `first` the oldest number still in the ring
     /// (0 when it is empty); `first > after + 1` means lines were lost to the ring or a clear.
+    #[cfg(test)]
     pub fn lines_since(&self, after: u64, limit: usize) -> (Vec<(u64, Line)>, u64, u64) {
         self.lines_since_where(after, limit, &|_| true)
     }

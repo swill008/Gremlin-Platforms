@@ -263,6 +263,7 @@ fn hop_parts(data: &Data) -> Vec<String> {
 
 /// The text of a summary line (without the CPU part) from per-hop samples; exposed for the
 /// golden test against Python.
+#[cfg(test)]
 pub fn summary_text(
     date: &str,
     events: u64,

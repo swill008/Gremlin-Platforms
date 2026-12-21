@@ -57,13 +57,6 @@ impl VjoyOrder {
             .map_or(elite_index.saturating_add(1), |d| d.vjoy)
     }
 
-    /// Whether the user confirmed this device.
-    pub fn is_confirmed(&self, elite_index: u32) -> bool {
-        self.devices
-            .iter()
-            .any(|d| d.elite_index == elite_index && d.confirmed)
-    }
-
     /// `{"devices": [{"eliteIndex", "vjoy", "confirmed"}]}` with every index in `seen` present
     /// (a default row for an index nobody confirmed) and at least index 0.
     pub fn with_seen(&self, seen: &[u32]) -> VjoyOrder {

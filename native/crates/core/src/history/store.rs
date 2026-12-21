@@ -162,6 +162,7 @@ impl History {
 
     /// What the writer's first start does: `Some((oldest, limit))` cleans up with them,
     /// `None` not at all (the session's clean-up is done, or not wanted).
+    #[cfg(test)]
     pub fn set_session_cleanup(&self, cleanup: Option<(f64, Limit)>) {
         *lock(&self.cleanup) = match cleanup {
             Some((oldest, limit)) => Cleanup::Given(oldest, limit),

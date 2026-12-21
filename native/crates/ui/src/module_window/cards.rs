@@ -40,14 +40,6 @@ pub const CARD_ROLES: [&str; 26] = [
     "hasPhoto",
 ];
 
-/// The role id (`UserRole + 1 + index`) of a card role name.
-pub fn card_role_id(name: &str) -> Option<i32> {
-    CARD_ROLES
-        .iter()
-        .position(|r| *r == name)
-        .map(|i| USER_ROLE + 1 + i as i32)
-}
-
 /// Qt's `UserRole`.
 pub const USER_ROLE: i32 = 0x0100;
 

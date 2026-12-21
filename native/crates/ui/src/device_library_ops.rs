@@ -86,17 +86,6 @@ impl Failure {
         Failure::raised("Exception", text)
     }
 
-    /// A raise that logs itself through `logger(message)`.
-    pub fn with_logger(
-        kind: impl Into<String>,
-        message: impl Into<String>,
-        logger: Logger,
-    ) -> Failure {
-        let mut failure = Failure::raised(kind, message);
-        failure.logger = Some(logger);
-        failure
-    }
-
     /// The last line of the traceback PySide prints for it: `ValueError: ...`, or the type
     /// alone when `str(e)` is empty.
     pub fn printed(&self) -> String {
@@ -630,6 +619,7 @@ impl Steps {
     }
 
     /// Who hears that History's Clear emptied the steps (the model's `stepsChanged`).
+    #[cfg(test)]
     pub fn set_on_cleared(&self, listener: Box<dyn Fn() + Send + Sync>) {
         *self.on_cleared.lock().unwrap_or_else(|e| e.into_inner()) = Some(listener);
     }

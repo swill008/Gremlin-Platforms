@@ -247,6 +247,7 @@ pub fn date_line(day: &str) -> String {
 }
 
 /// True for a date line (a line's detail, or a trace.log line).
+#[cfg(test)]
 pub fn is_date_line(text: &str) -> bool {
     let b = text.trim().as_bytes();
     b.len() == 18

@@ -572,11 +572,13 @@ impl<P: Page> Driver<P> {
     }
 
     /// The engine's rows (what the shown rows must read once a step is sent).
+    #[cfg(test)]
     pub fn engine_rows(&self) -> Vec<Row> {
         self.read(|e| e.rows().to_vec()).unwrap_or_default()
     }
 
     /// The shown rows (the model's own copy).
+    #[cfg(test)]
     pub fn shown_rows(&self) -> Vec<Row> {
         self.shown.borrow().clone()
     }

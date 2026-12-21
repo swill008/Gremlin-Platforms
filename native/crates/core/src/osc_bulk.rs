@@ -19,7 +19,9 @@ use serde_json::{Map, Value};
 use crate::clock::Clock;
 use crate::osc::{self, py_str};
 use crate::osc_device::OscDevice;
-use crate::osc_device_model::{fmt_g, normalize_settings, AddOutcome};
+#[cfg(test)]
+use crate::osc_device_model::normalize_settings;
+use crate::osc_device_model::{fmt_g, AddOutcome};
 use crate::osc_rows::RowError;
 use crate::pytext;
 use crate::trace::{OscArea, OscOpts};
@@ -110,6 +112,7 @@ impl BulkCapture {
 
     /// What the model's `setCaptureSettings` is given at the start (the window's map as
     /// `normalize_settings` reads it); `None` when the caller gave no map.
+    #[cfg(test)]
     pub fn capture_settings(&self) -> Option<Map<String, Value>> {
         self.settings.as_ref().map(normalize_settings)
     }

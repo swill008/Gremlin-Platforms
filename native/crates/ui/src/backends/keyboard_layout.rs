@@ -85,6 +85,7 @@ impl<P: ProfileAccess> RustKeyboardBackend<P> {
         &self.profile
     }
 
+    #[cfg(test)]
     pub fn profile_mut(&mut self) -> &mut P {
         &mut self.profile
     }

@@ -229,6 +229,7 @@ impl LogicalDeviceRows {
         self.read(|rows| rows.nudge(what, delta))
     }
 
+    #[cfg(test)]
     pub fn to_neutral(&self, what: Ref<'_>) -> RowsResult<()> {
         self.read(|rows| rows.to_neutral(what))
     }

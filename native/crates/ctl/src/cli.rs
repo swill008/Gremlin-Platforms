@@ -17,7 +17,7 @@ use std::path::{Component, Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::client::{self, Client, ClientError, DEFAULT_CALL_TIMEOUT_S};
-use crate::format::{g, json_pretty, py_repr, result_text};
+use crate::format::{json_pretty, py_repr, result_text};
 use crate::help::{SUB_HELP, TOP_HELP};
 
 pub const EXIT_OK: i32 = 0;
@@ -1100,11 +1100,6 @@ fn run(
         return Ok(EXIT_CALL_ERROR);
     }
     Ok(EXIT_OK)
-}
-
-/// `%(default)g` of the timeout, as the help shows it.
-pub fn default_timeout_text() -> String {
-    g(DEFAULT_CALL_TIMEOUT_S)
 }
 
 #[cfg(test)]

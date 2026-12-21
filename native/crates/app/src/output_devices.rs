@@ -2,7 +2,7 @@
 
 //! MH-OUTDEV (J3): the vJoy selector's port (`gremlin_ui::output_devices_model`): the output
 //! modules, what the vJoy driver lists, and the OSC rows' names, read from the engine. In test
-//! mode the driver is the fake one; the real drivers come with TMP-82.
+//! mode the driver is the fake one; the real drivers are the ones the program has open.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

@@ -836,6 +836,7 @@ impl ControlApi {
     }
 
     /// One request's UTF-8 JSON to its answer's, size checked as the pipe checks a frame.
+    #[cfg(test)]
     pub fn handle_bytes(&self, data: &[u8]) -> Vec<u8> {
         let reply = if data.len() > MAX_REQUEST_BYTES {
             ::log::warn!(target: "system", "API: a request over 1 MB was refused");

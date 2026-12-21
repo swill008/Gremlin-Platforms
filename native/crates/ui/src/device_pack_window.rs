@@ -977,6 +977,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
 
 impl<B: PackBackend> DevicePackRules<B> {
     /// `_pack_in_background`: the text the worker announces (see [`worker_text`]).
+    #[cfg(test)]
     pub fn worker_result(
         &self,
         written: Result<Value, String>,
