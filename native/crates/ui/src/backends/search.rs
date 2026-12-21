@@ -198,27 +198,19 @@ impl SearchBackend for RustSearchBackend {
         self.edits.device_name(guid)
     }
 
-    /// The modes `mode` inherits from, nearest first (the hidden root is not a mode).
+    /// The modes `mode` inherits from, nearest first (the hidden root is not a mode): the
+    /// core mode chain without `mode` itself (01; 07 G12).
     fn parent_modes(&self, mode: &str) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         self.host.with_profile(&mut |model, _| {
             let Some(model) = model else { return };
-            let modes = &model.document().modes;
-            let Some(start) = modes.iter().find(|m| m.name == mode) else {
-                return;
-            };
-            let mut next = start.parent.clone();
-            while let Some(name) = next {
-                // A parent loop ends the walk (a loaded profile has none).
-                if found.contains(&name) {
-                    break;
-                }
-                next = modes
-                    .iter()
-                    .find(|m| m.name == name)
-                    .and_then(|m| m.parent.clone());
-                found.push(name);
-            }
+            found = model
+                .document()
+                .mode_chain(mode)
+                .into_iter()
+                .skip(1)
+                .map(str::to_owned)
+                .collect();
         });
         found
     }
