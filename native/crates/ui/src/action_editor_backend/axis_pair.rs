@@ -72,7 +72,7 @@ impl Tokens {
                 usize::try_from(n - TOKEN_BASE)
                     .ok()
                     .and_then(|i| tokens.get(i).cloned())
-                    .ok_or_else(|| EditorError::OutOfRange("list index out of range".into()))
+                    .ok_or_else(|| EditorError::OutOfRange("index out of range".into()))
             }
             Some(n) => Ok(json!(n)),
             None => Ok(Value::Null),
@@ -400,8 +400,8 @@ impl AxisPairCalls {
 
     /// `ap_switch_facts`: what switching to the instance `text` needs to know.
     pub fn switch_facts(&self, cx: &CallCx<'_>, text: &str) -> Result<SwitchFacts, EditorError> {
-        let wanted = py_uuid(text)
-            .ok_or_else(|| EditorError::BadValue("badly formed hexadecimal UUID string".into()))?;
+        let wanted =
+            py_uuid(text).ok_or_else(|| EditorError::BadValue("not a valid device id".into()))?;
         let r = &cx.record;
         cx.with_action(|m, id| {
             if py_uuid(id).as_deref() == Some(wanted.as_str()) {
@@ -425,9 +425,8 @@ impl AxisPairCalls {
         match name {
             "library.used_elsewhere" => Ok(()),
             "library.get_action" => {
-                let key = py_uuid(arg).ok_or_else(|| {
-                    EditorError::BadValue("badly formed hexadecimal UUID string".into())
-                })?;
+                let key = py_uuid(arg)
+                    .ok_or_else(|| EditorError::BadValue("not a valid device id".into()))?;
                 let found = cx.with_action(|m, _| Ok(m.action(&key).is_some()))?;
                 if !found {
                     return Err(EditorError::Refused(format!(
@@ -502,7 +501,7 @@ pub(crate) fn golden(
     let idx = || {
         args.first()
             .and_then(Value::as_i64)
-            .ok_or_else(|| EditorError::WrongType("argument 0 must be int".into()))
+            .ok_or_else(|| EditorError::WrongType("the id must be a whole number".into()))
     };
     let second = || axis(args.get(1).unwrap_or(&Value::Null));
     let answer = |f: &dyn Fn(&CallCx<'_>, &AxisPairCalls) -> Result<Value, EditorError>| {

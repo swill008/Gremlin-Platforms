@@ -3839,7 +3839,7 @@
      "args": [
       0
      ],
-     "error": "out of range: pop from empty list",
+     "error": "out of range: the list is empty",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -10090,7 +10090,7 @@
       },
       1
      ],
-     "error": "bad value: badly formed hexadecimal UUID string",
+     "error": "bad value: not a valid device id",
      "log": [],
      "edits": 0,
      "tree": [
@@ -17689,7 +17689,7 @@
       99,
       0
      ],
-     "error": "out of range: pop index out of range",
+     "error": "out of range: index out of range",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -17950,7 +17950,7 @@
      "args": [
       99
      ],
-     "error": "out of range: list assignment index out of range",
+     "error": "out of range: index out of range",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -21730,7 +21730,7 @@
      "args": [
       0
      ],
-     "error": "out of range: pop from empty list",
+     "error": "out of range: the list is empty",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -22123,7 +22123,7 @@
      "args": [
       "bogus"
      ],
-     "error": "no such part: 'EventListener' object has no attribute 'bogus_event'",
+     "error": "no such part: the event listener has no 'bogus_event'",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -22961,7 +22961,7 @@
      "args": [
       "nothing"
      ],
-     "error": "bad value: not enough values to unpack (expected 2, got 1)",
+     "error": "bad value: expected 2 values, got 1",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -23071,7 +23071,7 @@
      "args": [
       "Macro"
      ],
-     "error": "bad value: not enough values to unpack (expected 2, got 1)",
+     "error": "bad value: expected 2 values, got 1",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",

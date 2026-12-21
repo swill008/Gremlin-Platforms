@@ -9,7 +9,7 @@ use gremlin_actions::math;
 use serde_json::Value;
 
 use super::curve::{default_curve, py_index, Curve, Kind, Knot, P};
-use super::{fixed, py_max, py_min, py_repr_str, Effect, Num, Outcome, SlotError};
+use super::{fixed, py_max, py_min, Effect, Num, Outcome, SlotError};
 
 /// Shift + drag scaling: the smallest factor (1 %) and the smallest |y| at the press that
 /// can be scaled from.
@@ -200,12 +200,8 @@ impl ResponseCurveEditor {
     fn run<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T, SlotError>) -> Done<T> {
         self.out.clear();
         let result = f(self);
-        if let Err(SlotError {
-            logged: Some(message),
-            ..
-        }) = &result
-        {
-            self.out.push(Effect::Log("ERROR", message.clone()));
+        if let Some(message) = result.as_ref().err().and_then(SlotError::logged) {
+            self.out.push(Effect::Log("ERROR", message.to_owned()));
         }
         Outcome {
             effects: std::mem::take(&mut self.out),
@@ -513,12 +509,7 @@ impl ResponseCurveEditor {
         let i = idx as usize;
         let is_bezier = self.curve.kind == Kind::CubicBezierSpline;
         // A point curve's points have no `.center` / `.handle_left` / `.handle_right`.
-        let no_attr = |name: &str| {
-            SlotError::new(
-                "AttributeError",
-                format!("'Point2D' object has no attribute '{name}'"),
-            )
-        };
+        let no_attr = |name: &str| SlotError::NoSuchPart(format!("a point has no {name}"));
         let mirror = n - i - 1;
         if handle == "center" {
             let Some((x, y)) = self.allowed_move(x, y, idx) else {
@@ -839,7 +830,7 @@ impl ResponseCurveEditor {
     pub fn set_curve_type(&mut self, name: &str) -> Done {
         self.run(|s| {
             let Some(kind) = Kind::from_name(name) else {
-                return Err(SlotError::new("KeyError", py_repr_str(name)));
+                return Err(SlotError::NotFound(format!("'{name}'")));
             };
             if kind != s.curve.kind {
                 let old = s.curve.kind.name();
@@ -898,8 +889,8 @@ impl ResponseCurveEditor {
     pub fn restore_kept(&mut self, kept: Vec<(String, Curve)>) -> Result<(), SlotError> {
         let mut found = Vec::new();
         for (name, curve) in kept {
-            let kind = Kind::from_name(&name)
-                .ok_or_else(|| SlotError::new("KeyError", py_repr_str(&name)))?;
+            let kind =
+                Kind::from_name(&name).ok_or_else(|| SlotError::NotFound(format!("'{name}'")))?;
             set_kept(&mut found, kind, curve);
         }
         self.kept = found;
@@ -1020,9 +1011,9 @@ fn move_center(knot: &mut Knot, dx: f64, dy: f64) {
 
 /// `_move_control_handle`: a missing handle (a mirror end point) is Python's AttributeError.
 fn move_handle(handle: &mut Option<P>, dx: f64, dy: f64) -> Result<(), SlotError> {
-    let h = handle.as_mut().ok_or_else(|| {
-        SlotError::new("AttributeError", "'NoneType' object has no attribute 'x'")
-    })?;
+    let h = handle
+        .as_mut()
+        .ok_or_else(|| SlotError::NoSuchPart("this end point has no handle".into()))?;
     h.x = h.x.add_f(dx);
     h.y = h.y.add_f(dy);
     Ok(())

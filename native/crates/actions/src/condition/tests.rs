@@ -717,7 +717,7 @@ fn a_range_test_on_a_hat_is_raised_as_python_does() {
     assert_eq!(
         check.evaluate(&value, &reads),
         Err(Failure::Raised(
-            "'<=' not supported between instances of 'float' and 'HatDirection'".to_owned()
+            "a range can't be tested against a hat direction".to_owned()
         ))
     );
     // `states[0]` of no states is an IndexError (comparator.py:62, 155).
@@ -735,7 +735,7 @@ fn a_range_test_on_a_hat_is_raised_as_python_does() {
         };
         assert_eq!(
             none.evaluate(&value, &reads),
-            Err(Failure::Raised("list index out of range".to_owned()))
+            Err(Failure::Raised("index out of range".to_owned()))
         );
     }
     // A wrong input type is a `GremlinError`: caught by the Condition.
@@ -801,7 +801,7 @@ fn a_raised_test_ends_the_binding_and_runs_neither_list() {
             .expect_err("the condition raises");
     assert_eq!(
         gremlin_core::log::panic_text(caught.as_ref()),
-        "list index out of range"
+        "index out of range"
     );
 }
 

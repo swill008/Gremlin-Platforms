@@ -79,12 +79,12 @@ fn state(e: &ResponseCurveEditor) -> Value {
     out.insert("showUnchanged".into(), e.show_unchanged().into());
     let coord = match e.selected_point_coord() {
         Ok(c) => format!("({},{})", float_repr(c.0), float_repr(c.1)),
-        Err(err) => format!("!{}: {}", err.class, err.text),
+        Err(err) => format!("!{err}"),
     };
     out.insert("selectedPointCoord".into(), coord.into());
     let live = match e.live_output() {
         Ok(v) => float_repr(v),
-        Err(err) => format!("!{}: {}", err.class, err.text),
+        Err(err) => format!("!{err}"),
     };
     out.insert("liveOutput".into(), live.into());
     let line = match e.line_points() {
@@ -96,7 +96,7 @@ fn state(e: &ResponseCurveEditor) -> Value {
             let digest = Sha256::digest(text.join(";").as_bytes());
             digest.iter().map(|b| format!("{b:02x}")).collect()
         }
-        Err(err) => format!("!{}: {}", err.class, err.text),
+        Err(err) => format!("!{err}"),
     };
     out.insert("linePoints".into(), line.into());
     Value::Object(out)
@@ -221,7 +221,7 @@ fn matches_the_python_model_step_by_step() {
                 .collect();
             let ctx = format!("{label} step {n} {s:?}");
             assert_eq!(effects, want_effects, "effects: {ctx}");
-            let error = error.map(|e| format!("{}: {}", e.class, e.text));
+            let error = error.map(|e| e.to_string());
             assert_eq!(error.as_deref(), want["error"].as_str(), "error: {ctx}");
             assert_eq!(ret, want["ret"], "return: {ctx}");
             assert_eq!(state(&editor), want["state"], "state: {ctx}");

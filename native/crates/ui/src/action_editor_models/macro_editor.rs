@@ -1309,7 +1309,7 @@ impl qobject::MacroStep {
         let Some((t, id)) = fields.and_then(|(t, id)| Some((It::from_text(&t).ok()?, id))) else {
             host::log_raise(
                 "logicalInputIdentifier",
-                &SlotError::new("AttributeError", "not an InputIdentifier"),
+                &SlotError::NoSuchPart("not an InputIdentifier".into()),
             );
             return;
         };

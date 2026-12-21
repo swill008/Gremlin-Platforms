@@ -80,24 +80,13 @@ fn py_uuid(text: &str) -> Result<String, SlotError> {
     let hex = text.replace("urn:", "").replace("uuid:", "");
     let hex = hex.trim_matches(|c| c == '{' || c == '}').replace('-', "");
     if hex.chars().count() != 32 {
-        return Err(SlotError::new(
-            "ValueError",
-            "badly formed hexadecimal UUID string",
-        ));
+        return Err(SlotError::BadValue("not a valid device id".into()));
     }
-    let (negative, n) = pyfloat::python_int_magnitude(&hex, 16).ok_or_else(|| {
-        SlotError::new(
-            "ValueError",
-            format!(
-                "invalid literal for int() with base 16: {}",
-                super::py_repr_str(&hex)
-            ),
-        )
-    })?;
+    let (negative, n) = pyfloat::python_int_magnitude(&hex, 16)
+        .ok_or_else(|| SlotError::BadValue("not a valid device id".into()))?;
     if negative && n != 0 {
-        return Err(SlotError::new(
-            "ValueError",
-            "int is out of range (need a 128-bit value)",
+        return Err(SlotError::BadValue(
+            "device id out of range (needs a 128-bit value)".into(),
         ));
     }
     let h = format!("{n:032x}");

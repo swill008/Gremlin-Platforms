@@ -78,8 +78,7 @@ impl RustEditorBackend {
 
 /// `uuid.UUID(text)`.
 fn key_of(text: &str) -> Result<String, EditorError> {
-    py_uuid(text)
-        .ok_or_else(|| EditorError::BadValue("badly formed hexadecimal UUID string".into()))
+    py_uuid(text).ok_or_else(|| EditorError::BadValue("not a valid device id".into()))
 }
 
 /// `_act`: an action as the rules read it.
@@ -262,7 +261,7 @@ impl ReferenceCalls {
             .ok_or_else(|| EditorError::NotFound("'ref'".into()))?;
         let Some(made) = made else {
             return Err(EditorError::NoSuchPart(
-                "'NoneType' object has no attribute 'insert_action'".into(),
+                "there is no action to insert".into(),
             ));
         };
         let tree = cx.backend.tree(&cx.record.at);

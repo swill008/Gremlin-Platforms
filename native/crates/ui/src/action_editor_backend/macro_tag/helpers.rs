@@ -15,7 +15,7 @@ pub(super) fn num(f: f64) -> Value {
 
 pub(super) fn type_name(v: &Value) -> &'static str {
     match v {
-        Value::Null => "NoneType",
+        Value::Null => "nothing",
         Value::Bool(_) => "bool",
         Value::Number(n) if n.is_f64() => "float",
         Value::Number(_) => "int",

@@ -268,10 +268,7 @@ fn check_state(e: &MacroEditor, world: &Fake, want: &Value, ctx: &str) {
 }
 
 fn error_text(o: &Outcome) -> Option<String> {
-    o.result
-        .as_ref()
-        .err()
-        .map(|x| format!("{}: {}", x.class, x.text))
+    o.result.as_ref().err().map(|x| x.to_string())
 }
 
 #[test]

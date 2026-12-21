@@ -3,7 +3,7 @@
 //! H24 part a: the rules of the action editors' models (05, `action_plugins/*/model.py` and
 //! `gremlin/ui/action_model.py`). No Qt: a model (part b) calls these and turns the
 //! [`Effect`]s into Qt signals, program notices and trace lines in the order given, and a
-//! [`SlotError`] into what the Python slot would have raised (RUST-H8-SLOT-RAISE: the
+//! [`SlotError`] into the log line the slot's raise gave (RUST-H8-SLOT-RAISE: the
 //! effects before the error were already emitted; state changed before it stays changed).
 //!
 //! One module per model, named after the action's tag. Golden tests drive the real Python
@@ -22,6 +22,7 @@ pub mod reference;
 pub mod response_curve;
 pub mod send_osc;
 pub mod simple;
+pub mod slot_error;
 
 /// What one slot call did, in the order Python did it.
 #[derive(Clone, Debug, PartialEq)]
@@ -69,53 +70,6 @@ impl Effect {
             Effect::Backend(name, arg) => format!("backend:{name}:{arg}"),
             Effect::Log(level, text) => format!("log:{level}:{text}"),
         }
-    }
-}
-
-/// The Python exception a slot would have raised.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SlotError {
-    /// Python's class name: `IndexError`, `GremlinError`, `KeyError`, `AssertionError`,
-    /// `AttributeError`, `ZeroDivisionError`.
-    pub class: &'static str,
-    /// `str(exception)`.
-    pub text: String,
-    /// A `GremlinError` logs its message at ERROR when it is made: the raw message.
-    pub logged: Option<String>,
-}
-
-impl SlotError {
-    pub fn new(class: &'static str, text: impl Into<String>) -> Self {
-        SlotError {
-            class,
-            text: text.into(),
-            logged: None,
-        }
-    }
-
-    /// `GremlinError(value)`: `str()` is `repr(value)`; making it logs `value` at ERROR on
-    /// the "system" logger. The slot is pure, so the outcome carries that line as an
-    /// [`Effect::Log`] (the recorded Python effect lists compare it) and the replay writes it
-    /// once; nothing here makes a logging `GremlinError` (ERR-G5: no second copy exists).
-    pub fn gremlin(value: impl Into<String>) -> Self {
-        let value = value.into();
-        SlotError {
-            class: "GremlinError",
-            text: py_repr_str(&value),
-            logged: Some(value),
-        }
-    }
-
-    pub fn index() -> Self {
-        Self::new("IndexError", "list index out of range")
-    }
-
-    pub fn index_text(text: &str) -> Self {
-        Self::new("IndexError", text)
-    }
-
-    pub fn zero_division() -> Self {
-        Self::new("ZeroDivisionError", "float division by zero")
     }
 }
 
@@ -206,6 +160,7 @@ impl Num {
 }
 
 pub use gremlin_actions::math::{py_max, py_min};
+pub use slot_error::SlotError;
 
 /// `repr(str)` (core `py_repr` owns it).
 pub use gremlin_core::py_repr::str_repr as py_repr_str;

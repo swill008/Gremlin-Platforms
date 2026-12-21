@@ -43,7 +43,7 @@ impl Action for ResponseCurve {
                 return true;
             }
             // Python raises: the call ends and the value stays as it was.
-            Shape::TooShort => panic!("list index out of range"),
+            Shape::TooShort => panic!("index out of range"),
         };
         match evaluate(&self.deadzone, curve, current) {
             Ok(shaped) => {
@@ -151,13 +151,13 @@ fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape>
             })
         }
         // `_process_points` reads `points[0]` and `points[1]`: an IndexError at load.
-        "CubicBezierSpline" if points.len() < 2 => Err(fail("list index out of range")),
+        "CubicBezierSpline" if points.len() < 2 => Err(fail("index out of range")),
         "CubicBezierSpline" => Curve::from_profile(kind, points, symmetric)
             .map(Shape::Curve)
             .map_err(|text| {
                 // `_enforce_symmetry` of a middle knot without a handle (spline.py:437).
                 if text == "Cubic Bezier Spline: the middle point has no handles" {
-                    fail("'NoneType' object has no attribute 'x'")
+                    fail("the middle point has no handles")
                 } else {
                     GremlinError::profile(text)
                 }
@@ -393,10 +393,7 @@ mod tests {
         let error = crate::axis_common::harness::try_wiring(register, &["r"], &library)
             .err()
             .expect("the build fails");
-        assert!(
-            error.to_string().contains("list index out of range"),
-            "{error}"
-        );
+        assert!(error.to_string().contains("index out of range"), "{error}");
         // With a good curve the malformed value is still the failure.
         let body = body.replace("CubicBezierSpline", "PiecewiseLinear");
         let library = [
@@ -421,12 +418,8 @@ mod tests {
     fn what_fails_at_load_fails_with_pythons_text() {
         for (kind, points, text) in [
             ("Foo", &[(-1.0, -1.0), (1.0, 1.0)][..], "'Foo'"),
-            (
-                "CubicBezierSpline",
-                &[(0.0, 0.0)][..],
-                "list index out of range",
-            ),
-            ("CubicBezierSpline", &[][..], "list index out of range"),
+            ("CubicBezierSpline", &[(0.0, 0.0)][..], "index out of range"),
+            ("CubicBezierSpline", &[][..], "index out of range"),
         ] {
             let library = [
                 root("r", &["c", "o"]),

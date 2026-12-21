@@ -110,29 +110,14 @@ impl It {
         }
     }
 
-    fn value(self) -> i64 {
-        match self {
-            It::Key => 1,
-            It::Axis => 2,
-            It::Button => 3,
-            It::Hat => 4,
-            It::Mouse => 5,
-            It::VirtualButton => 6,
-            It::Invalid => 7,
-        }
-    }
-
     /// `str(InputType.X)`.
     fn py_str(self) -> String {
         format!("InputType.{}", self.member())
     }
 
-    /// `str(KeyError(InputType.X))`.
+    /// The error for an input type that has no comparator or condition.
     fn key_error(self) -> SlotError {
-        SlotError::new(
-            "KeyError",
-            format!("<InputType.{}: {}>", self.member(), self.value()),
-        )
+        SlotError::NotFound(format!("input type {}", self.member()))
     }
 }
 
@@ -365,14 +350,10 @@ pub trait Env {
 }
 
 /// Python's `int(text, base)` for a string (base 10 or 16; core `pyfloat` reads it). The
-/// error is Python's `ValueError` text. Results are limited to 128 bits.
+/// error says what was not a number. Results are limited to 128 bits.
 pub fn py_int_base(text: &str, base: u32) -> Result<i128, String> {
-    pyfloat::python_int_radix(text, base).ok_or_else(|| {
-        format!(
-            "invalid literal for int() with base {base}: {}",
-            py_repr_str(text)
-        )
-    })
+    pyfloat::python_int_radix(text, base)
+        .ok_or_else(|| format!("not a whole number: {}", py_repr_str(text)))
 }
 
 /// `int(text)`.
@@ -473,7 +454,7 @@ impl ConditionEditor {
         self.run(|s| {
             let parsed = py_int(value).and_then(|n| match n {
                 1 | 2 => Ok(n),
-                n => Err(format!("{n} is not a valid LogicalOperator")),
+                n => Err(format!("{n} is not a valid logical operator")),
             });
             match parsed {
                 Ok(n) => {
@@ -496,10 +477,7 @@ impl ConditionEditor {
     pub fn add_condition(&mut self, condition: i64, env: &dyn Env) -> Outcome {
         self.run(|s| {
             let kind = Kind::from_value(condition).ok_or_else(|| {
-                SlotError::new(
-                    "ValueError",
-                    format!("{condition} is not a valid ConditionType"),
-                )
+                SlotError::BadValue(format!("{condition} is not a valid condition type"))
             })?;
             if kind == Kind::LogicalDevice && env.logical_controls().is_empty() {
                 s.out.push(Effect::Program(
@@ -588,7 +566,7 @@ impl ConditionEditor {
             }
             let at = if index < 0 { index + len } else { index };
             if at < 0 {
-                return Err(SlotError::index_text("list assignment index out of range"));
+                return Err(SlotError::index_text("index out of range"));
             }
             s.conds.remove(at as usize);
             s.out.push(Effect::NoteEdit);
@@ -1088,7 +1066,7 @@ impl ConditionEditor {
                 "states".into(),
                 match names {
                     Ok(n) => json!(n),
-                    Err(e) => json!(format!("!{}: {}", e.class, e.text)),
+                    Err(e) => json!(format!("!{e}")),
                 },
             );
             d.insert(
@@ -1117,7 +1095,7 @@ impl ConditionEditor {
                     "logical".into(),
                     match self.logical_input(i, env) {
                         Ok((g, it, id)) => json!([it.name(), id, g]),
-                        Err(e) => json!(format!("!{}: {}", e.class, e.text)),
+                        Err(e) => json!(format!("!{e}")),
                     },
                 );
             }

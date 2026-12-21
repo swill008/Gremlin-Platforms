@@ -656,7 +656,7 @@ pub fn write(
     for (name, value) in values {
         let Some(field) = table.iter().find(|f| f.field == name) else {
             error = Some(EditorError::NoSuchPart(format!(
-                "object has no attribute '{name}'"
+                "the action has no field '{name}'"
             )));
             break;
         };
