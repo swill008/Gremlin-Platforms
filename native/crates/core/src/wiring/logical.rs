@@ -284,13 +284,9 @@ impl LogicalDevice {
             match load_row(row, &controls, &mut labels, &mut names) {
                 Ok(control) => controls.push(control),
                 Err(error) => {
-                    let mut short = crate::py_repr::value_repr(row);
-                    if short.chars().count() > 80 {
-                        short = short.chars().take(77).collect::<String>() + "...";
-                    }
                     let warning = format!(
-                        "Logical Device control {} skipped ({short}): {}. It is kept in the file as it is.",
-                        index + 1,
+                        "Logical Device control {} skipped: {}. It is kept in the file as it is.",
+                        crate::logical_rows::skipped_name(index, row),
                         error.shown()
                     );
                     log::warn!(target: "system", "{warning}");

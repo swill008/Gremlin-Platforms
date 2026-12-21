@@ -685,3 +685,5 @@ release." [user decision: 06 S39 addition]
 [user decision: D-01-VJOY-UPDATE-KEEPS, 2026-11-22] A vJoy update keeps the devices: see page 01 section 12 for the decision and 06 S185 for Tools › Drivers' two boxes and the lost-device rows (**Repair**).
 
 [decided 2026-11-23, user: "approved as recommended", D-06-MODE-RELEASE] S38 widened to every press-and-release action and S38a-S38d added: the event handler keeps per-input pending bindings (input thread only, no locks or waits); functors answer waits_for_end(); ButtonReleaseActions' cross-mode entries and IgnoreMode registrations removed (no double releases); upstream 748479a7 not taken. Live test before and after on the user's PC. Plan: claude/plans/b3-mode-change-release.md.
+
+[decided 2026-12-21, user, 18 a #4 "as recommended"] S95's start-up note names the skipped control by its type and number when both can be read, else by its place in the file, and gives only the reason: "Logical Device control Axis 3 skipped: <reason>. It is kept in the file as it is." (the row's text is no longer shown); a control type that doesn't exist reads "there is no such control". Spec: 06 S95 (18 a #4)

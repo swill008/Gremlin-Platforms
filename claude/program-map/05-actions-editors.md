@@ -1036,3 +1036,5 @@ definition of correct for this subsystem.
 - W-LAYOUT (2026-12-13, S121): `rs:ui::layout_qml_tests::narrow_rows_stay_inside_the_window` measures `ControlFindBar.qml`'s locked note (objectName `<prefix>LockedNote`, text unchanged) in a 500 and a 1500 wide row: it ends inside the row, keeps at least 40, and shows its full text with room. The note elides and fills up to its full width; no statement changed.
 
 - 2026-12-21: the Sensitivity window's maths error is `MathsError` (`SameX`, `NotANumber`, `Infinite`; Display `maths: <detail>`, log only, nothing on screen), not the Python-style `PyError`; the log line reads `<name> raised: maths: <detail>`; saved answers `sensitivity_window/testdata/golden.json` keep one `error` text (user, question 13 a).
+
+- 2026-12-21 (user, 18 a, "as recommended"): the Sensitivity window's backend writes a curve number it can't read as `bad value: 'x' isn't a number` (was Python's "could not convert string to float: 'x'"); log only, nothing on screen. Spec: 05 (18 a)

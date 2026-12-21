@@ -106,6 +106,23 @@ impl Class {
         }
     }
 
+    /// What a value of this class is, in the words a reader knows ("a whole number").
+    pub fn words(self) -> &'static str {
+        match self {
+            Class::Bool => "a Yes or No value",
+            Class::Float => "a decimal number",
+            Class::Int => "a whole number",
+            Class::Keyboard => "a key",
+            Class::LogicalDevice => "a Logical Device control",
+            Class::OscInput => "an OSC input",
+            Class::Mode => "a mode",
+            Class::Selection => "a choice",
+            Class::String => "text",
+            Class::PhysicalInput => "a device input",
+            Class::VirtualInput => "a vJoy output",
+        }
+    }
+
     /// The Python class name.
     pub fn class_name(self) -> &'static str {
         match self {
@@ -319,7 +336,7 @@ fn first_type(valid_types: &[InputType]) -> Result<InputType, String> {
     valid_types
         .first()
         .copied()
-        .ok_or_else(|| "This variable has no input type it can use.".to_owned())
+        .ok_or_else(|| "This variable can't hold a button, axis or hat.".to_owned())
 }
 
 /// `clamp_value(value, min, max)` with Python's `max` and `min` picking (the first of equals).
@@ -858,30 +875,30 @@ impl Var {
         match &mut self.data {
             Data::Bool(value) => {
                 *value = Value::Bool(matches!(
-                    read(entry, "value", &[Prop::Bool])?,
+                    read(&name, entry, "value", &[Prop::Bool])?,
                     Parsed::Bool(true)
                 ));
             }
             Data::Float { value, .. } => {
-                *value = match read(entry, "value", &[Prop::Float, Prop::Int])? {
+                *value = match read(&name, entry, "value", &[Prop::Float, Prop::Int])? {
                     Parsed::Float(f) => Value::Float(f),
                     Parsed::Int(i) => Value::Int(i),
                     _ => return Ok(()),
                 };
             }
             Data::Int { value, .. } => {
-                if let Parsed::Int(i) = read(entry, "value", &[Prop::Int])? {
+                if let Parsed::Int(i) = read(&name, entry, "value", &[Prop::Int])? {
                     *value = Value::Int(i);
                 }
             }
             Data::Keyboard(key) => {
-                let scan = read_int(entry, "scan-code")?;
+                let scan = read_int(&name, entry, "scan-code")?;
                 let extended = matches!(
-                    read(entry, "is-extended", &[Prop::Bool])?,
+                    read(&name, entry, "is-extended", &[Prop::Bool])?,
                     Parsed::Bool(true)
                 );
                 let code = u32::try_from(scan)
-                    .map_err(|_| "OverflowError: can't convert negative int to unsigned")?;
+                    .map_err(|_| "The saved key number is negative.")?;
                 *key = Some(
                     ctx.keys
                         .key_from_code(code, extended)
@@ -889,8 +906,8 @@ impl Var {
                 );
             }
             Data::LogicalDevice { ident, uid, .. } => {
-                let kind = read_type(entry, "input-type")?;
-                let id = read_int(entry, "input-id")?;
+                let kind = read_type(&name, entry, "input-type")?;
+                let id = read_int(&name, entry, "input-id")?;
                 let saved = entry.attribute("uid").filter(|u| !u.is_empty());
                 let (found, found_uid) = ctx.logical.resolve_reference(saved, kind, id);
                 *ident = found.unwrap_or_else(|| Ident::new(kind, id));
@@ -903,12 +920,12 @@ impl Var {
                     .map(str::to_owned);
             }
             Data::Mode(mode) => {
-                if let Parsed::Text(t) = read(entry, "value", &[Prop::String])? {
+                if let Parsed::Text(t) = read(&name, entry, "value", &[Prop::String])? {
                     *mode = t;
                 }
             }
             Data::Selection { options, index } => {
-                let saved = read_int(entry, "index")?;
+                let saved = read_int(&name, entry, "index")?;
                 match usize::try_from(saved).ok().filter(|i| *i < options.len()) {
                     Some(i) => *index = i,
                     None => log::warn!(
@@ -918,7 +935,7 @@ impl Var {
                 }
             }
             Data::Text(value) => {
-                if let Parsed::Text(t) = read(entry, "value", &[Prop::String])? {
+                if let Parsed::Text(t) = read(&name, entry, "value", &[Prop::String])? {
                     *value = Value::Text(t);
                 }
             }
@@ -928,13 +945,13 @@ impl Var {
                 input_id,
                 ..
             } => {
-                let new_guid = match read(entry, "device-guid", &[Prop::Uuid])? {
+                let new_guid = match read(&name, entry, "device-guid", &[Prop::Uuid])? {
                     Parsed::Uuid(g) => g,
                     _ => String::new(),
                 };
                 *guid = Some(new_guid);
-                *input_type = read_type(entry, "input-type")?;
-                *input_id = read_int(entry, "input-id")?;
+                *input_type = read_type(&name, entry, "input-type")?;
+                *input_id = read_int(&name, entry, "input-id")?;
             }
             Data::VirtualInput {
                 vjoy_id,
@@ -942,9 +959,9 @@ impl Var {
                 input_id,
                 ..
             } => {
-                *vjoy_id = read_int(entry, "vjoy-id")?;
-                *input_type = read_type(entry, "input-type")?;
-                *input_id = read_int(entry, "input-id")?;
+                *vjoy_id = read_int(&name, entry, "vjoy-id")?;
+                *input_type = read_type(&name, entry, "input-type")?;
+                *input_id = read_int(&name, entry, "input-id")?;
             }
         }
         Ok(())
@@ -964,14 +981,27 @@ enum Prop {
 }
 
 impl Prop {
-    fn member(self) -> &'static str {
+    /// What a value of this type is, in the words a reader knows ("a whole number").
+    fn words(self) -> &'static str {
         match self {
-            Prop::String => "PropertyType.String",
-            Prop::Int => "PropertyType.Int",
-            Prop::Float => "PropertyType.Float",
-            Prop::Bool => "PropertyType.Bool",
-            Prop::InputType => "PropertyType.InputType",
-            Prop::Uuid => "PropertyType.UUID",
+            Prop::String => "text",
+            Prop::Int => "a whole number",
+            Prop::Float => "a decimal number",
+            Prop::Bool => "a Yes or No value",
+            Prop::InputType => "a button, axis or hat",
+            Prop::Uuid => "an ID",
+        }
+    }
+
+    /// What a value that can't be read as this type isn't (`isn't a whole number`).
+    fn not_words(self) -> &'static str {
+        match self {
+            Prop::String => "text",
+            Prop::Int => "a whole number",
+            Prop::Float => "a number",
+            Prop::Bool => "Yes or No",
+            Prop::InputType => "a button, axis or hat",
+            Prop::Uuid => "an ID",
         }
     }
 
@@ -998,15 +1028,15 @@ enum Parsed {
     Uuid(String),
 }
 
-fn read_int(node: &Element, name: &str) -> Result<i64, String> {
-    match read(node, name, &[Prop::Int])? {
+fn read_int(who: &str, node: &Element, name: &str) -> Result<i64, String> {
+    match read(who, node, name, &[Prop::Int])? {
         Parsed::Int(i) => Ok(i),
         _ => Ok(0),
     }
 }
 
-fn read_type(node: &Element, name: &str) -> Result<InputType, String> {
-    match read(node, name, &[Prop::InputType])? {
+fn read_type(who: &str, node: &Element, name: &str) -> Result<InputType, String> {
+    match read(who, node, name, &[Prop::InputType])? {
         Parsed::Type(t) => Ok(t),
         _ => Ok(InputType::Invalid),
     }
@@ -1056,7 +1086,7 @@ fn python_uuid(text: &str) -> Option<String> {
 
 /// `util.read_property(node, name, types)`: the value of the named property, or the text
 /// Python's `ProfileError` gave.
-fn read(node: &Element, name: &str, types: &[Prop]) -> Result<Parsed, String> {
+fn read(who: &str, node: &Element, name: &str, types: &[Prop]) -> Result<Parsed, String> {
     let property = node
         .elements()
         .filter(|e| e.tag == "property")
@@ -1070,11 +1100,11 @@ fn read(node: &Element, name: &str, types: &[Prop]) -> Result<Parsed, String> {
         .ok_or("Property element is missing the 'type' attribute.")?;
     let p_type = Prop::of_attribute(kind).ok_or("Invalid PropertyType in lookup")?;
     if !types.contains(&p_type) {
-        let wanted: Vec<&str> = types.iter().map(|t| t.member()).collect();
+        let wanted: Vec<&str> = types.iter().map(|t| t.words()).collect();
         return Err(format!(
-            "Property type mismatch, got '{}' expected one of: [{}]",
-            p_type.member(),
-            wanted.join(", ")
+            "The saved value of '{who}' is {}, but {} was expected.",
+            p_type.words(),
+            wanted.join(" or ")
         ));
     }
     let text = value.text().filter(|t| !t.is_empty());
@@ -1089,11 +1119,11 @@ fn read(node: &Element, name: &str, types: &[Prop]) -> Result<Parsed, String> {
             .map(Parsed::Type),
         Prop::Uuid => text.as_deref().and_then(python_uuid).map(Parsed::Uuid),
     };
-    parsed.ok_or_else(|| {
-        format!(
-            "Failed parsing property value '{}' which should be of type '{}",
-            text.as_deref().unwrap_or("None"),
-            p_type.member()
-        )
+    parsed.ok_or_else(|| match text.as_deref() {
+        Some(text) => format!(
+            "The saved value '{text}' of '{who}' isn't {}.",
+            p_type.not_words()
+        ),
+        None => format!("The saved value of '{who}' is empty."),
     })
 }

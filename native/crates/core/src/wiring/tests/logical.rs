@@ -136,8 +136,8 @@ fn load_refuses_duplicate_labels_and_uids_and_renumbers_used_numbers() {
     assert_eq!(
         warnings,
         vec![
-            "Logical Device control 2 skipped ({'type': 'button', 'id': 3, 'label': 'Fire'}): 'An input named Fire already exists'. It is kept in the file as it is.",
-            "Logical Device control 3 skipped ({'type': 'button', 'id': 3, 'uid': 'a'}): a control with the same uid is already there. It is kept in the file as it is.",
+            "Logical Device control Button 3 skipped: 'An input named Fire already exists'. It is kept in the file as it is.",
+            "Logical Device control Button 3 skipped: a control with the same uid is already there. It is kept in the file as it is.",
         ]
     );
 }
@@ -167,32 +167,22 @@ fn load_skips_unreadable_rows_with_pythons_reasons() {
     let expected = [
         (
             "3",
-            "{'type': 'axis', 'id': 2.5}",
             "the control number isn't a whole number from 1",
         ),
         (
             "4",
-            "{'type': 'axis', 'id': 0}",
             "the control number isn't a whole number from 1",
         ),
-        ("5", "{'type': 'axis', 'id': True}", "no control number"),
-        ("6", "{'type': 'key', 'id': 1}", "unknown control type"),
-        (
-            "7",
-            "{'type': 'bogus', 'id': 1}",
-            "'Invalid type in lookup'",
-        ),
-        ("8", "{'type': 'hat'}", "no control number"),
-        ("9", "5", "not a control"),
-        (
-            "10",
-            "{'type': 'hat', 'id': 1, 'label': 7}",
-            "label isn't text",
-        ),
+        ("5", "no control number"),
+        ("6", "unknown control type"),
+        ("7", "'Invalid type in lookup'"),
+        ("8", "no control number"),
+        ("9", "not a control"),
+        ("Hat 1", "label isn't text"),
     ];
     let want: Vec<String> = expected
         .iter()
-        .map(|(n, row, why)| format!("Logical Device control {n} skipped ({row}): {why}.{tail}"))
+        .map(|(n, why)| format!("Logical Device control {n} skipped: {why}.{tail}"))
         .collect();
     assert_eq!(warnings, want);
 }
@@ -213,16 +203,23 @@ fn load_names_a_control_after_the_lowest_free_copy_and_number() {
 }
 
 #[test]
-fn load_cuts_a_long_row_in_the_warning_to_eighty_characters() {
-    let long = "x".repeat(100);
-    let (_, warnings) = load_rows(serde_json::json!([{"type": "hat", "id": 0, "label": long}]));
-    let shown = warnings[0]
-        .strip_prefix("Logical Device control 1 skipped (")
-        .and_then(|r| r.split_once("): "))
-        .map(|(row, _)| row.to_owned())
-        .expect("warning shape");
-    assert_eq!(shown.chars().count(), 80);
-    assert!(shown.ends_with("..."));
+fn load_names_a_skipped_control_by_its_type_and_number_or_else_its_place() {
+    let (_, warnings) = load_rows(serde_json::json!([
+        {"type": "hat", "id": 0, "label": "x"},
+        {"type": "Axis", "id": "3", "label": 7},
+        {"type": "bogus", "id": 3},
+        {"type": "axis", "id": true}
+    ]));
+    let tail = " It is kept in the file as it is.";
+    assert_eq!(
+        warnings,
+        vec![
+            format!("Logical Device control 1 skipped: the control number isn't a whole number from 1.{tail}"),
+            format!("Logical Device control Axis 3 skipped: label isn't text.{tail}"),
+            format!("Logical Device control 3 skipped: 'Invalid type in lookup'.{tail}"),
+            format!("Logical Device control 4 skipped: no control number.{tail}"),
+        ]
+    );
 }
 
 #[test]

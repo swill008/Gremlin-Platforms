@@ -143,7 +143,7 @@ const START_TIMEOUT: &str = "Its start didn't finish in time";
 
 /// `describe_load_error` for a thread that could not start.
 fn thread_failure() -> String {
-    "RuntimeError: can't start new thread".to_owned()
+    "The script couldn't start because Windows refused a new thread. Close other programs and try again.".to_owned()
 }
 
 impl ScriptList {
@@ -850,9 +850,9 @@ fn build(
             }
             Some(class) if class != var.class() => {
                 return Err(format!(
-                    "Type mismatch, profile contains '{}' while script expects '<gremlin.user_script.{} object>'",
-                    tag.unwrap_or_default(),
-                    var.class().class_name()
+                    "The profile saved '{name}' as {}, but the script now wants {}.",
+                    class.words(),
+                    var.class().words()
                 ));
             }
             Some(_) => {}
