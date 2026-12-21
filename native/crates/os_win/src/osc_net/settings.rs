@@ -3,9 +3,8 @@
 //! The settings read from OSC's module file: the server block, the output targets and the
 //! routes the sender holds.
 
+use gremlin_core::osc_files;
 use gremlin_core::stores::ModuleFile;
-
-use super::net_rules::clean_senders;
 
 /// The server part of OSC's module file, every key filled and cleaned as
 /// `osc_device_file.clean_server` does.
@@ -128,11 +127,6 @@ impl OscServerSettings {
         let Some(server) = module.server() else {
             return defaults;
         };
-        let senders: Vec<String> = server
-            .get("allow_senders")
-            .and_then(Json::as_array)
-            .map(|list| list.iter().map(|v| py_text(Some(v))).collect())
-            .unwrap_or_default();
         Self {
             enabled: flag(server.get("enabled"), defaults.enabled),
             host: py_text(server.get("host")),
@@ -148,7 +142,13 @@ impl OscServerSettings {
             pad_args: flag(server.get("pad_args"), defaults.pad_args),
             output_enabled: flag(server.get("output_enabled"), defaults.output_enabled),
             reply_to_sender: flag(server.get("reply_to_sender"), defaults.reply_to_sender),
-            allow_senders: clean_senders(&senders),
+            allow_senders: osc_files::clean_senders(server.get("allow_senders"))
+                .into_iter()
+                .filter_map(|entry| match entry {
+                    Json::String(text) => Some(text),
+                    _ => None,
+                })
+                .collect(),
             feedback_enabled: flag(server.get("feedback_enabled"), defaults.feedback_enabled),
             resend_run: flag(server.get("resend_run"), defaults.resend_run),
             resend_mode: flag(server.get("resend_mode"), defaults.resend_mode),
@@ -200,24 +200,32 @@ impl OscRoutes {
     }
 }
 
+/// The file's target rows, cleaned by the one owner of the rules (`osc_files::clean_targets`).
 fn clean_targets(rows: &[Json]) -> Vec<OscTarget> {
-    let mut out: Vec<OscTarget> = Vec::new();
-    for row in rows {
-        let Some(row) = row.as_object() else {
-            continue;
-        };
-        let mut id = py_text(row.get("id"));
-        if id.is_empty() || id == "reply" || out.iter().any(|t| t.id == id) {
-            id = new_target_id();
-        }
-        out.push(OscTarget {
-            id,
-            name: py_text(row.get("name")),
-            host: py_text(row.get("host")),
-            port: port(row.get("port"), DEFAULT_TARGET_PORT),
-        });
-    }
-    out
+    let raw = Json::Array(rows.to_vec());
+    let cleaned = osc_files::clean_targets(Some(&raw), &mut || Ok(new_target_id()));
+    cleaned
+        .unwrap_or_default()
+        .iter()
+        .map(|row| {
+            let text = |key: &str| {
+                row.get(key)
+                    .and_then(Json::as_str)
+                    .unwrap_or_default()
+                    .to_owned()
+            };
+            OscTarget {
+                id: text("id"),
+                name: text("name"),
+                host: text("host"),
+                port: row
+                    .get("port")
+                    .and_then(Json::as_u64)
+                    .and_then(|p| u16::try_from(p).ok())
+                    .unwrap_or(DEFAULT_TARGET_PORT),
+            }
+        })
+        .collect()
 }
 
 /// A fixed target from OSC's file.

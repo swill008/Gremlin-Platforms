@@ -43,6 +43,7 @@ use std::time::Duration;
 use gremlin_core::clock::Clock;
 use gremlin_core::event::{InputType, InputValue};
 use gremlin_core::input_thread::InputThread;
+use gremlin_core::osc_files;
 use gremlin_core::output::{OscArg, OscRequest, OscSender, OscType, OscValue, VJoyReader};
 use gremlin_core::py_repr::{float_repr, str_repr};
 use gremlin_core::run_scope::HostTimer;
@@ -53,22 +54,8 @@ use serde_json::Value as Json;
 
 use crate::osc_host::AppOscHost;
 
-use gremlin_core::json_value::truthy;
-
 /// How often the sources are read while feedback runs (`POLL_MS`).
 pub const POLL: Duration = Duration::from_millis(10);
-/// A row's target when none is set (`osc_device_file.REPLY`).
-const REPLY: &str = "reply";
-const SOURCE_KINDS: [&str; 7] = [
-    "mode",
-    "vjoy_button",
-    "vjoy_axis",
-    "logical",
-    "osc_input",
-    "action_state",
-    "paused",
-];
-const VALUE_TYPES: [&str; 5] = ["auto", "int", "float", "bool", "text"];
 
 // ---- Rows ------------------------------------------------------------------------------
 
@@ -104,141 +91,73 @@ pub struct FeedbackRow {
     pub on_value: Option<Fixed>,
 }
 
-/// Python's `str(value)` of a JSON value.
-fn py_str(value: &Json) -> String {
-    match value {
-        Json::Null => "None".to_owned(),
-        Json::Bool(true) => "True".to_owned(),
-        Json::Bool(false) => "False".to_owned(),
-        Json::Number(n) => match (n.as_i64(), n.as_f64()) {
-            (Some(i), _) => i.to_string(),
-            (None, Some(f)) => float_repr(f),
-            _ => n.to_string(),
-        },
-        Json::String(s) => s.clone(),
-        other => other.to_string(),
-    }
-}
-
-/// `str(value or default).strip()`.
-fn text_or(value: Option<&Json>, default: &str) -> String {
-    match value.filter(|v| truthy(v)) {
-        Some(v) => py_str(v).trim().to_owned(),
-        None => default.to_owned(),
-    }
-}
-
-/// `_flag`.
-fn flag(value: Option<&Json>, default: bool) -> bool {
-    match value {
-        Some(Json::Bool(b)) => *b,
-        Some(Json::String(s)) => match s.trim().to_lowercase().as_str() {
-            "true" | "1" | "yes" | "on" => true,
-            "false" | "0" | "no" | "off" | "" => false,
-            _ => default,
-        },
-        Some(Json::Number(n)) => n.as_f64() != Some(0.0),
-        _ => default,
-    }
-}
-
-/// `_float`: `float(str(value).replace(",", "").strip())`, else the default.
-fn float_or(value: Option<&Json>, default: f64) -> f64 {
-    let Some(value) = value else {
-        return default;
-    };
-    if let Json::Number(n) = value {
-        return n.as_f64().unwrap_or(default);
-    }
-    let text = py_str(value).replace(',', "");
-    let text = text.trim();
-    // Python's float() takes "inf" and "nan" too; Rust's parse does the same.
-    gremlin_core::pyfloat::python_float(text).unwrap_or(default)
-}
-
-/// `_source`'s `part`: None for null or "", an int as it is, anything else as text.
-fn part(value: Option<&Json>) -> Option<String> {
-    match value? {
-        Json::Null => None,
-        Json::String(s) if s.is_empty() => None,
-        other => Some(py_str(other)),
-    }
-}
-
-fn source_of(raw: Option<&Json>) -> Source {
-    let empty = serde_json::Map::new();
-    let given = raw.and_then(Json::as_object).unwrap_or(&empty);
-    // `str(given.get("kind") or "")`, no strip: anything not a kind is "mode".
-    let kind = given
-        .get("kind")
-        .filter(|v| truthy(v))
-        .map(py_str)
-        .filter(|k| SOURCE_KINDS.contains(&k.as_str()))
-        .unwrap_or_else(|| "mode".to_owned());
-    let action = text_or(given.get("action"), "");
-    Source {
-        kind,
-        device: part(given.get("device")),
-        input: part(given.get("input")),
-        action: (!action.is_empty()).then_some(action),
-    }
-}
-
-/// `_off_on`: None (Min/Max are sent), a number, or text.
-fn off_on(value: Option<&Json>) -> Option<Fixed> {
-    match value? {
-        Json::Null | Json::Bool(_) => None,
-        Json::Number(n) => n.as_f64().map(Fixed::Number),
-        other => {
-            let text = py_str(other).trim().to_owned();
-            (!text.is_empty()).then_some(Fixed::Text(text))
-        }
-    }
-}
-
 impl FeedbackRow {
-    /// The module file's `feedback` list (`read_feedback` -> `clean_feedback`): entries that
-    /// aren't objects are skipped; a missing or repeated id gets a new one.
+    /// The module file's `feedback` list, cleaned by the one owner of the rules
+    /// (`osc_files::clean_feedback`: entries that aren't objects are skipped, a missing or
+    /// repeated id gets a new one) and read as typed rows.
     pub fn load(doc: Option<&Json>) -> Vec<Self> {
-        let Some(list) = doc.and_then(|d| d.get("feedback")).and_then(Json::as_array) else {
+        let Some(list) = doc.and_then(|d| d.get("feedback")) else {
             return Vec::new();
         };
-        let mut out = Vec::new();
-        let mut seen = std::collections::HashSet::new();
-        for (index, entry) in list.iter().enumerate() {
-            let Some(row) = entry.as_object() else {
-                continue;
-            };
-            let mut id = text_or(row.get("id"), "");
-            if id.is_empty() || seen.contains(&id) {
-                // `new_id()`: only this run's bookkeeping needs it.
-                id = format!("\u{0}new {index}");
-            }
-            seen.insert(id.clone());
-            let target = text_or(row.get("target"), REPLY);
-            let kind = text_or(row.get("type"), "auto").to_lowercase();
-            out.push(Self {
-                id,
-                enabled: flag(row.get("enabled"), true),
-                source: source_of(row.get("source")),
-                target: if target.is_empty() {
-                    REPLY.to_owned()
-                } else {
-                    target
-                },
-                address: text_or(row.get("address"), ""),
-                min: float_or(row.get("min"), 0.0),
-                max: float_or(row.get("max"), 1.0),
-                kind: if VALUE_TYPES.contains(&kind.as_str()) {
-                    kind
-                } else {
-                    "auto".to_owned()
-                },
-                off_value: off_on(row.get("off_value")),
-                on_value: off_on(row.get("on_value")),
-            });
+        let mut made = 0_usize;
+        // `new_id()`: only this run's bookkeeping needs it.
+        let mut new_id = || -> osc_files::OscResult<String> {
+            made += 1;
+            Ok(format!("\u{0}new {made}"))
+        };
+        osc_files::clean_feedback(Some(list), &mut new_id)
+            .unwrap_or_default()
+            .iter()
+            .map(Self::from_doc)
+            .collect()
+    }
+
+    /// One cleaned row of the file (every key is there and valid).
+    fn from_doc(row: &serde_json::Map<String, Json>) -> Self {
+        let text = |key: &str| {
+            row.get(key)
+                .and_then(Json::as_str)
+                .unwrap_or_default()
+                .to_owned()
+        };
+        // A number, or the text of a held NaN or infinity.
+        let number = |value: Option<&Json>| match value {
+            Some(Json::Number(n)) => n.as_f64(),
+            Some(Json::String(s)) => gremlin_core::pyfloat::python_float(s),
+            _ => None,
+        };
+        let fixed = |key: &str| match row.get(key) {
+            Some(Json::Number(n)) => n.as_f64().map(Fixed::Number),
+            Some(Json::String(s)) => Some(Fixed::Text(s.clone())),
+            _ => None,
+        };
+        let source = row.get("source").and_then(Json::as_object);
+        let part = |key: &str| match source.and_then(|s| s.get(key)) {
+            Some(Json::String(s)) => Some(s.clone()),
+            Some(Json::Number(n)) => Some(n.to_string()),
+            _ => None,
+        };
+        Self {
+            id: text("id"),
+            enabled: row.get("enabled").and_then(Json::as_bool).unwrap_or(true),
+            source: Source {
+                kind: source
+                    .and_then(|s| s.get("kind"))
+                    .and_then(Json::as_str)
+                    .unwrap_or("mode")
+                    .to_owned(),
+                device: part("device"),
+                input: part("input"),
+                action: part("action"),
+            },
+            target: text("target"),
+            address: text("address"),
+            min: number(row.get("min")).unwrap_or(0.0),
+            max: number(row.get("max")).unwrap_or(1.0),
+            kind: text("type"),
+            off_value: fixed("off_value"),
+            on_value: fixed("on_value"),
         }
-        out
     }
 }
 
@@ -1173,11 +1092,14 @@ mod tests;
 
 #[cfg(test)]
 mod py_text_tests {
+    use serde_json::json;
+
     use super::*;
 
     #[test]
     fn numbers_are_read_as_python() {
-        assert_eq!(float_or(Some(&Json::String("1_0.5".into())), 0.0), 10.5);
+        let row = FeedbackRow::load(Some(&json!({"feedback": [{"min": "1_0.5"}]})));
+        assert_eq!(row[0].min, 10.5);
         let source = Source {
             kind: "vjoy".into(),
             device: Some("\u{ff11}".into()),
