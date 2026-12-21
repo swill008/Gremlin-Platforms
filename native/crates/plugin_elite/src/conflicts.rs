@@ -729,6 +729,9 @@ pub fn pairs_of(all: &[(CommandInfo, Command)], order: &VjoyOrder, mappings: &Ma
         };
         pairs.push(json!({
             "control": control,
+            // Each side's control sign: a rebind gives a new pair key (Keep Both is remembered by it, S34).
+            "signA": entries[lo].sign,
+            "signB": entries[hi].sign,
             "a": side(&all[ca].0),
             "b": side(&all[cb].0),
             "kind": verdict.kind,

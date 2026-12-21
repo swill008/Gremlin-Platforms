@@ -6,10 +6,14 @@
 // Keep Both at the top right, then the two commands one per line (name, its area in grey, a
 // Go to link and its own Change <name> button).
 //
-//   ConflictsView { pairs: [{control, context, a: {command, name, area, areaName}, b: {...}}]
-//                   onGoTo: (commandId) => ...; onChange: (commandId) => ... }
+//   ConflictsView { pairs: [{control, context, signA, signB, a: {command, name, area, areaName}, b: {...}}]
+//                   accepted: ["commandA|commandB|control|signA|signB", ...]
+//                   mode: "open" (the Conflicts tab) or "accepted" (the Accepted tab)
+//                   onGoTo: (commandId) => ...; onChange: (commandId) => ...
+//                   onKeep: (key) => ...; onUndo: (key) => ... }
 //
-// Keep Both just hides the pair here for this session (it is a choice, not a change to Elite).
+// Keep Both asks the window to remember the pair (a choice, not a change to Elite); the pair
+// then shows on the Accepted tab with a blue Undo. A rebind changes its key, so it is open again.
 
 import QtQuick
 import QtQuick.Controls
@@ -23,34 +27,60 @@ Item {
     objectName: "eliteConflicts"
 
     property var pairs: []
-    // Pairs the user chose to keep, as "commandA|commandB|control".
-    property var _kept: ({})
+    // The keys of the pairs the user chose to keep.
+    property var accepted: []
+    property string mode: "open"
+    readonly property bool _acceptedMode: mode === "accepted"
     signal goTo(string commandId)
     signal change(string commandId)
+    signal keep(string key)
+    signal undo(string key)
 
-    function _key(p) {
-        return p.a.command + "|" + p.b.command + "|" + p.control
+    // A pair's key: both commands, the control and each side's control sign, so a rebind is a new pair.
+    function pairKey(p) {
+        return p.a.command + "|" + p.b.command + "|" + p.control + "|" + (p.signA || "") + "|" + (p.signB || "")
     }
+    function _isKept(p) {
+        return (accepted || []).indexOf(pairKey(p)) >= 0
+    }
+    function _shownName(p) {
+        return p.a.name + " / " + p.b.name
+    }
+    function _find(list, row) {
+        for (var i = 0; i < list.length; i++)
+            if (pairKey(list[i]) === row || _shownName(list[i]) === row)
+                return list[i]
+        return null
+    }
+
+    readonly property var _open: (pairs || []).filter(p => !_isKept(p))
+    readonly property var _kept: (pairs || []).filter(p => _isKept(p))
+    readonly property int openCount: _open.length
+    readonly property int acceptedCount: _kept.length
 
     // The pair named by its two commands' names ("A / B") or by its key, and keep it.
     function keepBoth(row) {
-        for (var i = 0; i < (pairs || []).length; i++) {
-            var p = pairs[i]
-            if (_key(p) === row || p.a.name + " / " + p.b.name === row) {
-                var k = Object.assign({}, _kept)
-                k[_key(p)] = true
-                _kept = k
-                return true
-            }
-        }
-        return false
+        var p = _find(_open, row)
+        if (!p)
+            return false
+        keep(pairKey(p))
+        return true
     }
-
+    function undoKeep(row) {
+        var p = _find(_kept, row)
+        if (!p)
+            return false
+        undo(pairKey(p))
+        return true
+    }
     function pairNames() {
-        return (pairs || []).filter(p => !_kept[_key(p)]).map(p => p.a.name + " / " + p.b.name)
+        return _open.map(_shownName)
+    }
+    function acceptedNames() {
+        return _kept.map(_shownName)
     }
 
-    readonly property var _rows: (pairs || []).filter(p => !_kept[_key(p)])
+    readonly property var _rows: _acceptedMode ? _kept : _open
 
     function _area(side) {
         return side.areaName || side.area || ""
@@ -64,7 +94,11 @@ Item {
         return x === y || !y ? x : (!x ? y : qsTr("%1 and %2").arg(x).arg(y))
     }
 
-    readonly property string _summary: _rows.length === 0
+    readonly property string _summary: _acceptedMode
+        ? (_rows.length === 0 ? qsTr("No pairs kept.")
+           : _rows.length === 1 ? qsTr("1 pair you chose to keep. Undo sends it back to Conflicts.")
+           : qsTr("%1 pairs you chose to keep. Undo sends it back to Conflicts.").arg(_rows.length))
+        : _rows.length === 0
         ? qsTr("No key does two things at the same moment.")
         : _rows.length === 1
             ? qsTr("1 key does two things at the same moment. Pressing one does both.")
@@ -90,7 +124,10 @@ Item {
             Label {
                 objectName: "eliteConflictsNote"
                 Layout.fillWidth: true
-                text: qsTr("Keys shared between different situations (W for UI Panel Up and Move Forward) are normal in Elite and are not listed.")
+                text: _root._acceptedMode
+                    ? (_root._rows.length > 0 ? qsTr("A pair comes back to Conflicts by itself if either of its binds changes.") : "")
+                    : qsTr("Keys shared between different situations (W for UI Panel Up and Move Forward) are normal in Elite and are not listed.")
+                visible: text !== ""
                 textFormat: Text.PlainText
                 wrapMode: Text.WordWrap
                 color: Style.fgMuted
@@ -157,9 +194,31 @@ Item {
                         }
                         Button {
                             objectName: "eliteConflictKeep_" + _item.index
+                            visible: !_root._acceptedMode
                             actionId: "plugin.eliteDangerous.conflict.keepBoth"
                             text: qsTr("Keep Both")
-                            onClicked: _root.keepBoth(_root._key(_item.modelData))
+                            onClicked: _root.keepBoth(_root.pairKey(_item.modelData))
+                        }
+                        Label {
+                            objectName: "eliteConflictAccepted_" + _item.index
+                            visible: _root._acceptedMode
+                            text: qsTr("Accepted: you keep both")
+                            textFormat: Text.PlainText
+                            color: Style.okText
+                        }
+                        Button {
+                            objectName: "eliteConflictUndo_" + _item.index
+                            visible: _root._acceptedMode
+                            actionId: "plugin.eliteDangerous.conflict.undoKeep"
+                            flat: true
+                            text: qsTr("Undo")
+                            contentItem: Label {
+                                text: parent.text
+                                color: Style.link
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                            onClicked: _root.undoKeep(_root.pairKey(_item.modelData))
                         }
                     }
 
@@ -212,6 +271,7 @@ Item {
                                 onClicked: _root.goTo(_cmd.modelData.side.command)
                             }
                             Button {
+                                visible: !_root._acceptedMode
                                 objectName: "eliteConflictChange" + _cmd.modelData.tag + "_" + _item.index
                                 actionId: "plugin.eliteDangerous.conflict.change"
                                 text: qsTr("Change %1").arg(_cmd.modelData.side.name)
