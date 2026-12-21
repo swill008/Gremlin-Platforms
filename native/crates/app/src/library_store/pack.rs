@@ -42,6 +42,10 @@ impl PackStore for LibraryStore {
         module_file_io::damage_reason(path)
     }
 
+    fn damage_state(&self, path: &Path) -> module_file_io::DamageState {
+        module_file_io::damage_state(path)
+    }
+
     fn replace(&self, path: &Path, data: &[u8], who: &str, force: bool) -> io::Result<()> {
         self.replace_file(path, data, who, force)
     }

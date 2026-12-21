@@ -138,6 +138,7 @@ impl GmapEnv for Store {
                 bytes,
                 doc,
                 damaged: String::new(),
+                busy: false,
             }
         })
     }

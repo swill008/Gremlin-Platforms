@@ -122,9 +122,17 @@ fn key_repr(key: &Key) -> String {
     )
 }
 
+/// What a caller (Options, the control API, plugins) is told for a setting that does not
+/// exist: plain words, the key as `a/b/c` (questions 13 a / 22 a; the log gets this text too).
+fn missing_text(key: &Key) -> String {
+    format!("There is no setting \"{}\".", key_text(key))
+}
+
 fn key_text(key: &Key) -> String {
     format!("{}/{}/{}", key.0, key.1, key.2)
 }
 
+#[cfg(test)]
+mod plain_error_tests;
 #[cfg(test)]
 mod tests;

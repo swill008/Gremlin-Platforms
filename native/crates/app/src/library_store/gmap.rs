@@ -87,10 +87,12 @@ impl GmapEnv for LibraryStore {
         if !path.is_file() {
             return None;
         }
+        let state = module_file_io::damage_state(&path);
         Some(ModuleSource {
             bytes: fs::read(&path).unwrap_or_default(),
             doc: Value::Object(self.read(&path)),
-            damaged: module_file_io::damage_reason(&path),
+            damaged: state.reason,
+            busy: state.busy,
         })
     }
 

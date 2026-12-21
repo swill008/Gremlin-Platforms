@@ -171,12 +171,14 @@ impl GmapEnv for Env {
                     bytes,
                     doc,
                     damaged: self.damage.borrow().clone().unwrap_or_default(),
+                    busy: false,
                 })
             }
             BROKEN => Some(ModuleSource {
                 bytes: include_bytes!("testdata/inputs_broken_module.bin").to_vec(),
                 doc: json!({}),
                 damaged: Env::damaged_reason(),
+                busy: false,
             }),
             _ => None,
         }

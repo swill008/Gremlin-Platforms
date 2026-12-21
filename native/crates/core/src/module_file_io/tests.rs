@@ -564,3 +564,56 @@ fn a_damaged_module_file_logs_one_error_line_with_pythons_text() {
     );
     assert_eq!(error.value(), lines[0].trim_start_matches("ERROR: "));
 }
+
+/// Whether a module file is "busy" (locked for a moment, not damaged: G14) comes from the
+/// I/O error, never from the words of the reason (questions 13 a / 22 a: those words may be
+/// made plain). Fails on the old code, which matched the text "it can't be read ([Errno".
+#[test]
+fn busy_is_decided_by_the_error_not_by_the_words() {
+    assert!(disk_busy(&io::Error::from_raw_os_error(32)));
+    assert!(disk_busy(&io::Error::from_raw_os_error(33)));
+    assert!(disk_busy(&io::Error::from(io::ErrorKind::PermissionDenied)));
+    assert!(!disk_busy(&io::Error::from(io::ErrorKind::NotFound)));
+    assert!(!disk_busy(&io::Error::from(io::ErrorKind::InvalidData)));
+    // A file that reads but is not JSON, or not UTF-8, is damaged, never busy, whatever the
+    // words of its reason are.
+    let temp = Temp::new("busy-by-error");
+    let bad = temp.0.join("bad.json");
+    fs::write(&bad, b"not json").unwrap();
+    let state = damage_state(&bad);
+    assert!(!state.reason.is_empty() && !state.busy, "{state:?}");
+    fs::write(&bad, [0xffu8, 0xfe]).unwrap();
+    let state = damage_state(&bad);
+    assert!(state.reason.starts_with("it can't be read") && !state.busy, "{state:?}");
+}
+
+/// A file another program holds open without sharing is busy, not damaged (Windows: sharing
+/// violation, code 32). The same file read later is fine again.
+#[cfg(windows)]
+#[test]
+fn a_held_open_module_file_is_busy_and_then_readable() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let temp = Temp::new("held-open");
+    let path = temp.0.join("module.json");
+    fs::write(&path, b"{}").unwrap();
+    let held = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&path)
+        .unwrap();
+    let state = damage_state(&path);
+    assert!(!state.reason.is_empty() && state.busy, "{state:?}");
+    drop(held);
+    assert_eq!(damage_state(&path), DamageState::default());
+}
+
+/// A file that vanishes between the `is_file` check and the read (a Library Move or Delete)
+/// reads as missing: not damaged, not busy, so no Start Fresh is offered. Fails on the old
+/// code, which said "it can't be read ([Errno 2] ...)".
+#[test]
+fn a_file_that_vanished_before_the_read_is_missing_not_damaged() {
+    let temp = Temp::new("vanished");
+    let gone = temp.0.join("gone.json");
+    assert_eq!(read_text(&gone).unwrap_err(), DamageState::default());
+    assert_eq!(damage_state(&gone), DamageState::default());
+}

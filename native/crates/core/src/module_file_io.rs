@@ -86,16 +86,44 @@ pub(crate) fn universal_newlines(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
-/// The file's text as Python reads it, or the words for why it can't.
-fn read_text(path: &Path) -> Result<String, String> {
+/// Why a module file can't be read, and whether that is the disk's doing right now (the file
+/// is locked or not allowed for the moment) rather than what the file holds. `busy` comes from
+/// the I/O error itself (see [`disk_busy`]), never from the words in `reason`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DamageState {
+    /// "" when the file reads (or is missing); else the words for the log.
+    pub reason: String,
+    /// The read failed because another program holds the file or access is denied.
+    pub busy: bool,
+}
+
+/// A read that failed with a sharing or lock violation (Windows codes 32 and 33) or with
+/// PermissionError: the file is only busy for a moment, not damaged (G14).
+pub fn disk_busy(error: &io::Error) -> bool {
+    matches!(error.raw_os_error(), Some(32 | 33)) || error.kind() == io::ErrorKind::PermissionDenied
+}
+
+/// The file's text as Python reads it, or the words for why it can't (and whether it is busy).
+/// A file that vanished since the `is_file` check (a Library Move or Delete) reads as missing:
+/// the default state, not damaged and not busy.
+fn read_text(path: &Path) -> Result<String, DamageState> {
     let bytes = fs::read(path).map_err(|e| {
-        format!(
-            "it can't be read ({})",
-            os_error_text(&e, &path_arg(path), OsStyle::Errno)
-        )
+        if e.kind() == io::ErrorKind::NotFound {
+            return DamageState::default();
+        }
+        DamageState {
+            reason: format!(
+                "it can't be read ({})",
+                os_error_text(&e, &path_arg(path), OsStyle::Errno)
+            ),
+            busy: disk_busy(&e),
+        }
     })?;
     if let Some(text) = utf8_error_text(&bytes) {
-        return Err(format!("it can't be read ({text})"));
+        return Err(DamageState {
+            reason: format!("it can't be read ({text})"),
+            busy: false,
+        });
     }
     // The bytes were just checked.
     Ok(universal_newlines(&String::from_utf8_lossy(&bytes)))
@@ -108,9 +136,14 @@ fn path_arg(path: &Path) -> String {
 
 /// Why the module file can't be read, or "" (missing or fine) (`damage_reason`).
 pub fn damage_reason(path: &Path) -> String {
-    let reason = damage_and_doc(path).1;
-    log_damage(path, &reason);
-    reason
+    damage_state(path).reason
+}
+
+/// [`damage_reason`] with whether the read failed because the file is busy.
+pub fn damage_state(path: &Path) -> DamageState {
+    let state = damage_and_doc(path).1;
+    log_damage(path, &state.reason);
+    state
 }
 
 /// The messages say only that the file is damaged (D-GG6-WORDS); the technical reason goes to
@@ -132,18 +165,22 @@ fn log_damage(path: &Path, reason: &str) {
 }
 
 /// (the parsed file, why it can't be read).
-fn damage_and_doc(path: &Path) -> (Option<Map<String, Value>>, String) {
+fn damage_and_doc(path: &Path) -> (Option<Map<String, Value>>, DamageState) {
+    let damaged = |reason: String| DamageState {
+        reason,
+        busy: false,
+    };
     if !path.is_file() {
-        return (None, String::new());
+        return (None, DamageState::default());
     }
     let text = match read_text(path) {
         Ok(text) => text,
-        Err(reason) => return (None, reason),
+        Err(state) => return (None, state),
     };
     match parse(&text) {
-        Ok(Value::Object(doc)) => (Some(doc), String::new()),
-        Ok(_) => (None, "it is not a module file".to_owned()),
-        Err(why) => (None, format!("it is not valid JSON ({why})")),
+        Ok(Value::Object(doc)) => (Some(doc), DamageState::default()),
+        Ok(_) => (None, damaged("it is not a module file".to_owned())),
+        Err(why) => (None, damaged(format!("it is not valid JSON ({why})"))),
     }
 }
 
@@ -159,7 +196,9 @@ fn load_for_update_steps(path: &Path) -> Result<Map<String, Value>, ModuleFileDa
     }
     match damage_and_doc(path) {
         (Some(doc), _) => Ok(doc),
-        (None, reason) => Err(ModuleFileDamaged::new(path, &reason)),
+        // Vanished since the check above: no file yet.
+        (None, state) if state.reason.is_empty() => Ok(Map::new()),
+        (None, state) => Err(ModuleFileDamaged::new(path, &state.reason)),
     }
 }
 

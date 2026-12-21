@@ -186,12 +186,12 @@ impl PackExport<'_> {
         if !path.is_file() {
             return NO_FILE.to_owned();
         }
-        let reason = self.store.damage_of(path);
-        if reason.is_empty() {
+        let state = self.store.damage_state(path);
+        if state.reason.is_empty() {
             return String::new();
         }
         // A file another program has open for a moment is not a damaged file (G14).
-        if device_zip::module_busy_now(&reason) {
+        if state.busy {
             return format!(
                 "The module file {} can't be read right now: another program may have it \
                  open. Try again in a moment.",
@@ -228,9 +228,9 @@ impl PackExport<'_> {
             if has_file {
                 let guid = text_or_empty(row.get("guid"));
                 let path = self.store.module_file(&name, &guid);
-                let reason = self.store.damage_of(&path);
-                busy = device_zip::module_busy_now(&reason);
-                damaged = !reason.is_empty() && !busy;
+                let state = self.store.damage_state(&path);
+                busy = state.busy && !state.reason.is_empty();
+                damaged = !state.reason.is_empty() && !busy;
             }
             row.insert("damaged".into(), Value::Bool(damaged));
             row.insert("canExport".into(), Value::Bool(has_file && !damaged));

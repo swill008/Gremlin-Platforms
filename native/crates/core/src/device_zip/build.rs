@@ -199,8 +199,8 @@ fn unread_text(files: &[String]) -> String {
 
 /// Why a module file Export reads can't be exported: "" when it can. A file that is only open
 /// in another program is not called damaged (G14).
-fn module_unreadable_text(env: &dyn GmapEnv, name: &str, guid: &str, damaged: &str) -> String {
-    if module_busy_now(damaged) {
+fn module_unreadable_text(env: &dyn GmapEnv, name: &str, guid: &str, busy: bool) -> String {
+    if busy {
         format!(
             "The module file of {} can't be read right now: another program may have it \
              open. Try again in a moment.",
@@ -213,13 +213,6 @@ fn module_unreadable_text(env: &dyn GmapEnv, name: &str, guid: &str, damaged: &s
             env.folder_name(name, guid)
         )
     }
-}
-
-/// The reason a module file can't be read (`store.damage_of`) comes from the disk, not from
-/// what the file holds: it is locked or not allowed right now.
-pub fn module_busy_now(reason: &str) -> bool {
-    reason.starts_with("it can't be read ([Errno")
-        || reason.starts_with("it can't be read ([WinError")
 }
 
 /// `device_zip.build_gmap` as the entries of the zip, in Python's order (pictures sorted).
@@ -256,8 +249,9 @@ pub fn gmap_members_report(
         .as_ref()
         .map(|m| m.damaged.clone())
         .unwrap_or_default();
+    let busy = module.as_ref().is_some_and(|m| m.busy);
     if !damaged.is_empty() && !opts.keep_damaged {
-        return Err(module_unreadable_text(env, &name, guid, &damaged));
+        return Err(module_unreadable_text(env, &name, guid, busy));
     }
     let mut label = Map::new();
     label.insert("format".into(), json!(GMAP_FORMAT));

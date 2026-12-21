@@ -20,7 +20,13 @@ pub struct Unwritable {
 }
 
 impl Unwritable {
-    /// `str(UnicodeEncodeError)` as Python words it.
+    /// The words the user sees for this refusal.
+    pub fn plain(&self) -> String {
+        UNWRITABLE_PLAIN.to_owned()
+    }
+
+    /// `str(UnicodeEncodeError)` as Python words it: for the log only, never shown to the
+    /// user or a caller (questions 13 a / 22 a); the shown words are [`Unwritable::plain`].
     pub fn text(&self) -> String {
         if self.end - self.start == 1 {
             format!(
@@ -37,6 +43,10 @@ impl Unwritable {
         }
     }
 }
+
+/// What Clear History shows when an entry can't be saved (the detail is in the log).
+pub const UNWRITABLE_PLAIN: &str =
+    "History couldn't be cleared: one entry holds a character that can't be saved.";
 
 /// A character no History text holds: where a held lone surrogate stands while its
 /// position in the line is found.

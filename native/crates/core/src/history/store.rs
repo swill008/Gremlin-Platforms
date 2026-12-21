@@ -234,7 +234,7 @@ impl History {
             Ok(result) => result,
             Err(e) => {
                 log::error!("History: Clear History failed: {}", e.text());
-                (false, e.text(), 0, 0)
+                (false, e.plain(), 0, 0)
             }
         }
     }

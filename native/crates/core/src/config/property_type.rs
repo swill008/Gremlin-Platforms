@@ -70,6 +70,34 @@ impl PropertyType {
             .map(|(t, _)| *t)
     }
 
+    /// What kind of value the setting needs, in the plain words an error shows
+    /// (questions 13 a / 22 a).
+    pub(super) fn kind_phrase(self) -> &'static str {
+        match self {
+            Self::String => "text",
+            Self::Int => "a whole number",
+            Self::Float => "a number",
+            Self::Bool => "a yes/no value",
+            Self::AxisValue => "an axis value",
+            Self::IntRange => "a range of whole numbers",
+            Self::FloatRange => "a range of numbers",
+            Self::AxisRange => "an axis range",
+            Self::InputType => "an input type",
+            Self::KeyboardKey => "a key",
+            Self::MouseInput => "a mouse input",
+            Self::Uuid => "an identifier",
+            Self::AxisMode => "an axis mode",
+            Self::HatDirection => "a direction",
+            Self::List => "a list of values",
+            Self::Selection => "one of its choices",
+            Self::ActivationMode => "an activation mode",
+            Self::Point2D => "a point",
+            Self::ScriptVariableType => "a plugin variable type",
+            Self::Path => "a file or folder path",
+            Self::Dict => "a table of values",
+        }
+    }
+
     /// The Python member name, as `str(PropertyType.X)` shows after `PropertyType.`.
     pub(super) fn python_member(self) -> &'static str {
         match self {

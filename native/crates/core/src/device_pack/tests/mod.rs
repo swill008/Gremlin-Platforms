@@ -51,6 +51,9 @@ pub(super) struct FakeStore {
     root: PathBuf,
     /// What `damage_of` says of a file that is not JSON.
     pub(super) damage_text: String,
+    /// Whether that damage is the disk's (the file is locked), as the real store reads it from
+    /// the I/O error.
+    pub(super) damage_busy: bool,
     live: Vec<LiveDevice>,
     known: Vec<KnownDevice>,
     /// The whole control lists of sticks that aren't plugged in (the owner's `complete` ones).
@@ -80,6 +83,7 @@ impl FakeStore {
         FakeStore {
             root: root.to_path_buf(),
             damage_text: "not valid JSON".into(),
+            damage_busy: false,
             live: vec![
                 live(RIGHT, 4, &[1, 2], 1, false, 0),
                 live(THIRD, 8, &[1, 2, 3], 1, false, 0),
@@ -148,6 +152,13 @@ impl PackStore for FakeStore {
         match fs::read_to_string(path) {
             Ok(text) if serde_json::from_str::<Value>(&text).is_err() => self.damage_text.clone(),
             _ => String::new(),
+        }
+    }
+    fn damage_state(&self, path: &Path) -> crate::module_file_io::DamageState {
+        let reason = self.damage_of(path);
+        crate::module_file_io::DamageState {
+            busy: self.damage_busy && !reason.is_empty(),
+            reason,
         }
     }
     fn replace(&self, path: &Path, data: &[u8], who: &str, force: bool) -> io::Result<()> {
