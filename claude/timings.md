@@ -2989,3 +2989,10 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-20 | Action list: fixes (ACTFIX, ACTFIX2, PYFIX, EXITFIX, QMLPROP, SMOKEFIX, HWPRINT) and test rounds, incl. a PC freeze (~2 h 40 min lost) | agent fix + test runs | no data | ~5 h with the freeze | 12:59-17:45 |
 | 2026-12-20 | Final check: window 317 + behaviour 214 + Python 1,978 + CI Rust steps, in parallel under a memory watch | full run | 10-12 min | 10 min | 17:45-17:52 |
 | 2026-12-20 | Package, installer 20 s, silent install, start via Explorer | install | 3-6 min | 3 min (after a non-Qt rebuild trap) | 17:52-17:55 |
+| 2026-12-20 | Elite crash after install: crash dump analysis (CRASHDUMP), reproduction (REPRO 5/5) | agents in parallel | no data | ~10 min | 17:59-18:09 |
+| 2026-12-20 | Elite fixes in parallel: ELITEROWS (names + heading crash, 2 rounds), NOTFOUND, ELITETEST, CRASHSCAN, WINSMOKE | agent fix / test-only agents | 10-20 min each | 2-17 min each (ELITEROWS 22 min with the second round) | 18:03-18:25 |
+| 2026-12-20 | Merge 5 branches + warm build (Rust plugin only) | batch build | 3-8 min | 1 min | 18:14-18:15 |
+| 2026-12-20 | Fixes found by the new tests: DRVFIX, DEVINFOFIX, GUARDTEST, HWTEST, RECORDS2 (Sonnet) | agent fix / test-only / docs | 10-15 min | 1-5 min each | 18:16-18:21 |
+| 2026-12-20 | Lead: stale-test fixes (Health pin, Elite device_check, Supercruise), Missing devices array fix | lead fix | no data | ~10 min | 18:15-18:25 |
+| 2026-12-20 | Open-every-window + Elite window tests on the final build (66) | targeted test run | 1-2 min | 23 s | 18:24-18:25 |
+| 2026-12-20 | Test conversion to-do 215: 9 agents (Sonnet), each its own files, before/after runs | agents in parallel | no data; guess 30-60 min | 3 min each for the first 5 (18:30-18:33) | 18:30- |
