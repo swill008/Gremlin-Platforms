@@ -1888,8 +1888,8 @@ ApplicationWindow {
                                 height: Style.dp(44)
                                 color: Style.bgCard
                                 activeFocusOnTab: true
-                                Keys.onSpacePressed: _root.toggleGroup(section)
-                                Keys.onReturnPressed: _root.toggleGroup(section)
+                                Keys.onSpacePressed: Qt.callLater(_root.toggleGroup, section)
+                                Keys.onReturnPressed: Qt.callLater(_root.toggleGroup, section)
                                 Rectangle {
                                     anchors.bottom: parent.bottom
                                     width: parent.width
@@ -1946,7 +1946,7 @@ ApplicationWindow {
                                             _groupMenu.heading = true
                                             _groupMenu.openAt(_head, mouse.x, mouse.y)
                                         } else {
-                                            _root.act("group.toggle", { row: _head.section })
+                                            Qt.callLater(function (g) { _root.act("group.toggle", { row: g }) }, _head.section)
                                         }
                                     }
                                 }
