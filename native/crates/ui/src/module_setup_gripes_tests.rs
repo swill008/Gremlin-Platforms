@@ -7,7 +7,8 @@
 //! (the damaged-file reason).
 
 const SETUP: &str = include_str!("../../../../qml/DialogConfigureModule.qml");
-const EDITOR: &str = include_str!("../../../../qml/DialogDeviceMappingEditor.qml");
+// The editor's loading steps moved out of the window with its opening code (to-do 224).
+const EDITOR: &str = include_str!("../../../../qml/DeviceMapOpening.qml");
 
 fn setup() -> String {
     SETUP.replace("\r\n", "\n")

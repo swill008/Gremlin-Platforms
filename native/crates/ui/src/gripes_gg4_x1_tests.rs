@@ -50,7 +50,7 @@ fn the_osc_pane_names_its_mode() {
 /// offered on source pages only.
 #[test]
 fn the_device_list_holds_the_logical_device_and_is_offered_there() {
-    let main = src(include_str!("../../../../qml/Main.qml"));
+    let main = crate::qml_text_tests::main_window_qml();
     // The list is built by openDeviceListData (openDeviceList and the action both use it).
     let open = cut_before(&main, "function openDeviceListData() {", "\n    }\n");
     assert!(open.contains("label: \"Logical Device\""), "{open}");
@@ -93,8 +93,6 @@ fn the_damaged_line_goes_after_a_good_save_and_is_not_repeated() {
     let setup = src(include_str!("../../../../qml/DialogConfigureModule.qml"));
     let commit = cut_before(&setup, "function commitModule() {", "\n    }\n");
     assert!(commit.contains("showDamage()"), "{commit}");
-    let editor = src(include_str!(
-        "../../../../qml/DialogDeviceMappingEditor.qml"
-    ));
+    let editor = crate::qml_text_tests::editor_qml();
     assert!(editor.contains("damageLine !== _damageSaid"));
 }

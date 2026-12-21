@@ -23,12 +23,17 @@ use crate::qml_text_tests::{block, cut};
 const CHILD: &str = "GREMLIN_GG3A_CHILD";
 
 fn editor() -> String {
-    include_str!("../../../../qml/DialogDeviceMappingEditor.qml").replace("\r\n", "\n")
+    crate::qml_text_tests::editor_qml()
 }
 
 /// The editor's menu bar and status line, split out of the window (to-do 224).
 fn menu_bar() -> String {
     include_str!("../../../../qml/DeviceMapMenuBar.qml").replace("\r\n", "\n")
+}
+
+/// The editor's status-line messages, split out of the window by subject.
+fn messages() -> String {
+    include_str!("../../../../qml/DeviceMapMessages.qml").replace("\r\n", "\n")
 }
 
 /// The editor's plane code, split out of the window (to-do 224).
@@ -174,7 +179,7 @@ fn a_chip_over_its_own_hotspot_takes_the_press() {
 fn row_qml() -> String {
     let ed = editor();
     let comp = &ed[ed
-        .find("id: _cmdItemComp")
+        .find("cmdItemComp: Component")
         .unwrap_or_else(|| panic!("the row component"))..];
     let enabled = cut(comp, "enabled:", "\n");
     let tpl = r##"
@@ -326,9 +331,15 @@ fn properties_scrolls_to_the_picture_sliders() {
 
 fn status_qml() -> String {
     let ed = editor();
+    // The state is the window's properties; the functions are in the messages part (the window
+    // keeps one-line forwarders to it).
     let state = cut(
         &ed,
         "    property string statusText: \"\"",
+        "    property int _statusHistAt: -1\n",
+    ) + &cut(
+        &messages(),
+        "    function showStatus(",
         "    function say(text, failed) {\n        showStatus(text, failed === true)\n    }\n",
     );
     let moved = method(&planes(), "notePlaneMoved");
