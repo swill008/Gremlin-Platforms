@@ -174,11 +174,13 @@ Total: rough guess 10-16 agent-hours, plus one lead batch build per 3-5 groups.
 | G1 table extras | done (typed: `hat_actions_dropped_by`, `hat_set_button_count`, `mouse_button_names`, `play_sound::keep_sound`; `RustEditorBackend::on_editor`; golden replay through `tests::golden_call`) |
 | G2 Map to Xbox | done (`MapToXboxCalls::target/target_kind/target_choices/set_target/pad_choices/cant_send_text/pad_label`, typed slot `RustEditorBackend::xbox()`; model helpers `py_val`, `py_variant`, `py_setter_then` deleted). One visible difference, on an editor being freed only: a string property read after its binding is gone (or after a logged error) shows "" where the string-named path showed "nan" (the null answer went through the table's float reading) |
 | G3 Map to Logical Device | done (`MapToLogicalDeviceCalls::identifier/control_picker/picker/identifier_fields/set_identifier`, accessor `logical_device()`; the control picker reads `picker`; `py_object` gone; `editor_call`/`editor_try` moved to `action_editor_backend.rs`; the picker's off-screen QML test now runs over the real backend). Same "" for "nan" note as G2 does not apply (address reads answer 0 as before) |
-| G4+G5+G7 | ED-GROUPB (branch cu-ed-groupb) |
-| G6, G8 | ED-REFCURVE (branch cu-ed-refcurve) |
-| G9 | ED-CONDITION (branch cu-ed-condition) |
-| G10 | ED-MACRO (branch cu-ed-macro) |
-| G11-G13 | EDITORCALLS, after the group branches are merged |
+| G4 Map to Keyboard, G5 Send OSC, G7 axis pairs | done (ED-GROUPB, cu-ed-groupb 02284bb1c, 392acb484, 589605256; merged). Edge: a non-integer recorded scan code after an unknown key logs TypeError where it logged KeyboardError |
+| G6 Reference, G8 Response Curve | done (ED-REFCURVE, cu-ed-refcurve 7aeaa4d63, 91206bfdb; merged). Edges no normal use reaches: an infinite deadzone value stays infinite (was NaN); the base rule's `binding.remove_action` on a Reference editor removes the given index (Reference has no children, so QML never sends it); the typed curve and Reference methods don't check the record's tag |
+| G9 Condition | done (ED-CONDITION, cu-ed-condition 58891bca2; merged). `ConditionEnv` typed; two golden error steps checked as "Python recorded an error; edits and XML unchanged"; its own finish folded into `host::finish` through `Sink::program` (G11) |
+| G10 Macro | done (ED-MACRO, cu-ed-macro 57e71b418; merged). Step fields stay a JSON field map (the golden pins the validation texts) |
+| G11 Base calls | done (`base_calls.rs`: base state and properties, label, activation, shared-with, compatible actions, library_create, can_move, get_actions, simple_state/simple_write, notices; host and models typed; `Sink::program`) |
+| G12 Rule lines | done as typed dispatch: the base rules' lines are typed backend calls run by `host::base_line`, the axis pairs' by `AxisPairCalls::rule_line`, Reference's and Macro's by their sinks. The rules still name their lines (`Effect::Backend(&'static str, String)`); an enum for them is a possible follow-up (every rule file and its golden format; no timing data, rough guess 45-90 min) |
+| G13 Delete | done for the string-named layer: `EditorBackend`, the global string backend, `host::call`/`try_call`, `base_call`, `notice_call`, `detached_call`, `TagCalls::call`. NOT done: `PyError` (class + text) stays the error type: it is shared with the Sensitivity window's own string-named layer (`SensitivityBackend::call`, outside this plan) and the app's Condition world, and dropping the class changes the `<what> raised: <Class>: <text>` log lines and every golden error comparison. Waiting for the user's call; no timing data, rough guess 1-1.5 h |
 
 ## 9. Shared shape for parallel group agents (2026-12-21, lead's request)
 
