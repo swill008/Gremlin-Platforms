@@ -64,6 +64,50 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../../../qml/DeviceMapStatusBar.qml"),
     ),
     (
+        "DeviceMapActionList.qml",
+        include_str!("../../../../qml/DeviceMapActionList.qml"),
+    ),
+    (
+        "DeviceMapRecovery.qml",
+        include_str!("../../../../qml/DeviceMapRecovery.qml"),
+    ),
+    (
+        "DeviceMapEditSession.qml",
+        include_str!("../../../../qml/DeviceMapEditSession.qml"),
+    ),
+    (
+        "DeviceMapSceneRead.qml",
+        include_str!("../../../../qml/DeviceMapSceneRead.qml"),
+    ),
+    (
+        "DeviceMapPool.qml",
+        include_str!("../../../../qml/DeviceMapPool.qml"),
+    ),
+    (
+        "DeviceMapLayouts.qml",
+        include_str!("../../../../qml/DeviceMapLayouts.qml"),
+    ),
+    (
+        "DeviceMapViewState.qml",
+        include_str!("../../../../qml/DeviceMapViewState.qml"),
+    ),
+    (
+        "DeviceMapPlanes.qml",
+        include_str!("../../../../qml/DeviceMapPlanes.qml"),
+    ),
+    (
+        "DeviceMapCommandMenus.qml",
+        include_str!("../../../../qml/DeviceMapCommandMenus.qml"),
+    ),
+    (
+        "DeviceMapPictures.qml",
+        include_str!("../../../../qml/DeviceMapPictures.qml"),
+    ),
+    (
+        "DeviceMapCardSync.qml",
+        include_str!("../../../../qml/DeviceMapCardSync.qml"),
+    ),
+    (
         "DeviceMapColorPopup.qml",
         include_str!("../../../../qml/DeviceMapColorPopup.qml"),
     ),

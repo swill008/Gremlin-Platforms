@@ -38,11 +38,24 @@ ApplicationWindow {
         defaultHeight: Style.dp(980)
     }
 
+    // The editor's code, by job (each file says what it holds).
+    DeviceMapActionList { id: _dmActions }
+    DeviceMapRecovery { id: _dmRecovery }
+    DeviceMapEditSession { id: _dmEdit }
+    DeviceMapSceneRead { id: _dmScene }
+    DeviceMapPool { id: _dmPool }
+    DeviceMapLayouts { id: _dmLayouts }
+    DeviceMapViewState { id: _dmView }
+    DeviceMapPlanes { id: _dmPlanes }
+    DeviceMapCommandMenus { id: _dmCommands }
+    DeviceMapPictures { id: _dmPictures }
+    DeviceMapCardSync { id: _dmSync }
+
     onClosing: (e) => {
         if (_allowClose || !editing)
             return
         if (!isDirty()) {
-            endEditUnsaved()
+            _dmEdit.endEditUnsaved()
             return
         }
         e.accepted = false
@@ -138,9 +151,9 @@ ApplicationWindow {
         poolDrag = false
         Qt.callLater(fitSides)
         if (editing)
-            Qt.callLater(refreshReservoir)
+            Qt.callLater(_dmPool.refreshReservoir)
         else
-            setEditPlane("foreground")
+            _dmPlanes.setEditPlane("foreground")
     }
     property var liveNodes
     property var workNodes
@@ -156,7 +169,7 @@ ApplicationWindow {
     property var resItems
     property int resTick: 0
     property string poolFilter: ""
-    onPoolFilterChanged: refreshReservoir()
+    onPoolFilterChanged: _dmPool.refreshReservoir()
     property bool poolDrag: false
     property string poolKind: "btn"
     property int poolHw: 0
@@ -177,7 +190,7 @@ ApplicationWindow {
     readonly property DeviceMapOptions _opts: DeviceMapOptions {}
     Connections {
         target: _opts
-        function onChanged() { _editorWin.applyOptionsToEditor() }
+        function onChanged() { _dmView.applyOptionsToEditor() }
     }
     // Space held: the map pans with a left-drag in Edit (07 S14).
     readonly property DeviceMapSpaceKey _spaceKey: DeviceMapSpaceKey {}
@@ -261,7 +274,7 @@ ApplicationWindow {
             return
         var e = _ed()
         if (e)
-            giveLookMaker(e)
+            _dmScene.giveLookMaker(e)
         var i
         for (i = 0; i < list.length; i++) {
             var n = list[i]
@@ -274,120 +287,8 @@ ApplicationWindow {
         }
     }
 
-    // The editor makes a picture's look copy through this window's
-    // HardwareProfile (adjustedPhotoUrl, 07 S43).
-    function giveLookMaker(e) {
-        if (e && typeof e.lookUrlFor !== "function")
-            e.lookUrlFor = function(url, look) { return _hw.adjustedPhotoUrl(url, look) }
-    }
-
-    // The bottom background picture of a node list (07 S127): its address,
-    // or "" when the background has no picture.
-    function bottomPictureUrl(list) {
-        for (var i = 0; i < (list || []).length; i++) {
-            var n = list[i]
-            if (n && n.plane === "background" && n.shape === "image" && n.src)
-                return n.srcUrl || _hw.imageUrl(n.src)
-        }
-        return ""
-    }
-
     function notePhoto(list) {
-        photoOverride = bottomPictureUrl(list)
-    }
-
-    function sceneShiftList(list) {
-        if (!list)
-            return
-        function pos(v) { return Math.max(0, Math.min(1, 0.25 + (v || 0) * 0.5)) }
-        function sz(v) { return (v || 0) * 0.5 }
-        // While editing, a node's older spine list (n.spines) and its leader's
-        // are often the same array, and ends can be shared too: shift each
-        // point once, or spines land far off toward the middle (as rig_mirror
-        // does with its done list).
-        var done = []
-        function once(obj) {
-            if (!obj || done.indexOf(obj) >= 0)
-                return false
-            done.push(obj)
-            return true
-        }
-        function mapEnd(e) {
-            if (e && e.type === "free" && once(e)) {
-                e.fx = pos(e.fx)
-                e.fy = pos(e.fy)
-            }
-        }
-        function mapSpines(arr) {
-            if (!arr)
-                return
-            var s
-            for (s = 0; s < arr.length; s++) {
-                if (!once(arr[s]))
-                    continue
-                arr[s].fx = pos(arr[s].fx)
-                arr[s].fy = pos(arr[s].fy)
-            }
-        }
-        var i
-        var k
-        for (i = 0; i < list.length; i++) {
-            var n = list[i]
-            if (!n)
-                continue
-            if (n.chipFx !== undefined) n.chipFx = pos(n.chipFx)
-            if (n.chipFy !== undefined) n.chipFy = pos(n.chipFy)
-            if (n.fx !== undefined) n.fx = pos(n.fx)
-            if (n.fy !== undefined) n.fy = pos(n.fy)
-            if (n.fw !== undefined) n.fw = sz(n.fw)
-            if (n.fh !== undefined) n.fh = sz(n.fh)
-            // The hotspot and a callout's free pointer move with the rest.
-            if (n.hotFx !== undefined) n.hotFx = pos(n.hotFx)
-            if (n.hotFy !== undefined) n.hotFy = pos(n.hotFy)
-            if (n.tail && n.tail.fx !== undefined && once(n.tail)) {
-                n.tail.fx = pos(n.tail.fx)
-                n.tail.fy = pos(n.tail.fy)
-            }
-            // Table cells moved off on their own (independent) too.
-            var rows = n.rows || []
-            for (k = 0; k < rows.length; k++) {
-                var cells = (rows[k] && rows[k].cells) || []
-                for (var c = 0; c < cells.length; c++) {
-                    var cell = cells[c]
-                    if (!cell || !once(cell))
-                        continue
-                    if (cell.efx !== undefined) cell.efx = pos(cell.efx)
-                    if (cell.efy !== undefined) cell.efy = pos(cell.efy)
-                    if (cell.efw !== undefined) cell.efw = sz(cell.efw)
-                    if (cell.efh !== undefined) cell.efh = sz(cell.efh)
-                }
-            }
-            var extras = n.extras || []
-            for (k = 0; k < extras.length; k++) {
-                if (!extras[k])
-                    continue
-                if (extras[k].efx !== undefined) extras[k].efx = pos(extras[k].efx)
-                if (extras[k].efy !== undefined) extras[k].efy = pos(extras[k].efy)
-                if (extras[k].efw !== undefined) extras[k].efw = sz(extras[k].efw)
-                if (extras[k].efh !== undefined) extras[k].efh = sz(extras[k].efh)
-            }
-            var mem = n.members || []
-            for (k = 0; k < mem.length; k++) {
-                if (mem[k].ox !== undefined) mem[k].ox = sz(mem[k].ox)
-                if (mem[k].oy !== undefined) mem[k].oy = sz(mem[k].oy)
-                if (mem[k].offX !== undefined) mem[k].offX = sz(mem[k].offX)
-                if (mem[k].offY !== undefined) mem[k].offY = sz(mem[k].offY)
-            }
-            mapSpines(n.spines)
-            mapEnd(n.from)
-            mapEnd(n.to)
-            var leads = n.leaders || []
-            for (k = 0; k < leads.length; k++) {
-                mapSpines(leads[k].spines)
-                mapEnd(leads[k].from)
-                mapEnd(leads[k].to)
-            }
-        }
+        photoOverride = _dmScene.bottomPictureUrl(list)
     }
 
 
@@ -498,133 +399,6 @@ ApplicationWindow {
     // start editing here, with the same refusals (D-FIXLIST-B1).
     readonly property bool canEnterEdit: !editing && targetName.length > 0
 
-    function enterEdit() {
-        if (!canEnterEdit)
-            return
-        // Unsaved edits a crash left (put off with Not now) are offered
-        // again: a new session would write over their copy, and Cancel
-        // would delete it with their pictures. Restore starts Edit with them.
-        if (offerRecovery())
-            return
-        _startEdit()
-    }
-
-    function _startEdit() {
-        if (editing)
-            return
-        if (!sidesRestored)
-            restoreSides()
-        // (Pictures left by a session that never finished were put back by
-        // loadLive.)
-        try {
-            loadLive()
-        } catch (e) {
-            console.warn("Device Mapping Editor loadLive failed", e)
-        }
-        var src = []
-        try {
-            src = JSON.parse(JSON.stringify(liveNodes || []))
-        } catch (e2) {
-            console.warn("Device Mapping Editor clone nodes failed", e2)
-            src = []
-        }
-        workNodes = src
-        hydrateOverlays(workNodes)
-        // The print area, print setup and guides as this edit starts:
-        // Cancel puts them back (07 Q1).
-        noteEditUiBase()
-        editing = true
-        // The map as the editor tidies it on loading is where this edit
-        // starts (taken when the editor is done: noteSeeded).
-        editBase = null
-        _baseWanted = true
-        fittedThisEdit = false
-        fitHistAt = -1
-        selectedId = ""
-        Qt.callLater(function() {
-            refreshReservoir()
-            applyGridToEditor()
-            hydrateOverlays((_ed() && _ed().nodes) ? _ed().nodes : workNodes)
-        })
-    }
-
-    // keepMine: write over a change made elsewhere since this edit started
-    // (the user chose Keep mine).
-    function saveEdit(report, keepMine) {
-        if (report === undefined)
-            report = true
-        // Changed elsewhere since this edit started: ask before writing over
-        // it (07 Q6); nothing is written until the user chooses.
-        if (!keepMine && targetName.length && filePartsNow() !== _fileParts) {
-            saveOk = false
-            _conflictReport = report
-            _conflictAsking = true
-            _saveGate.choose("Module File Changed",
-                "Another window saved the module file while you were editing.\n\n"
-                + "Keep Mine writes your edits over that change. Take Theirs drops your edits "
-                + "and shows the file as it is now.",
-                "Keep Mine", "Take Theirs")
-            return false
-        }
-        var ed = _cardLoader.item ? _cardLoader.item.editorItem : null
-        // A drag left open ends as its one Undo step before the map is
-        // written, so it can't hold Undo in the next edit (07 S55a).
-        if (ed && ed.stopGesture)
-            ed.stopGesture()
-        // A name or text still being typed (Ctrl+S) is saved with the rest.
-        if (ed && ed.renameId)
-            ed.commitRename()
-        var nodes = []
-        if (ed && ed.nodes)
-            nodes = ed.nodes
-        else if (workNodes)
-            nodes = workNodes
-        // Both planes are in the nodes (07 S111): no photo of its own.
-        var doc = {
-            kind: "control.hardware",
-            device: targetName,
-            space: "world",
-            ui: uiBag(),
-            nodes: nodes
-        }
-        var payload = JSON.stringify(doc)
-        if (!_hw.save(targetName, payload)) {
-            saveOk = false
-            if (report) {
-                say((backend ? backend.lastWriteFailure() : "The file couldn't be written, so nothing was saved. Your changes are still open here."), true)
-                if (backend)
-                    backend.noteSave("The module file wasn't saved.")
-            }
-            return false
-        }
-        var check = parseDoc(_hw.load(targetName))
-        if (!check || !check.nodes) {
-            saveOk = false
-            if (report) {
-                say("Saved to the module file, but the program couldn't read it back to check it.", true)
-                if (backend)
-                    backend.noteSave("Saved the module file to " + _hw.path + ", but it couldn't be read back.")
-            }
-            return false
-        }
-        liveNodes = JSON.parse(JSON.stringify(nodes))
-        _fileParts = filePartsNow()
-        // Saved: later changes are compared with what was just saved.
-        editBase = JSON.stringify(nodes)
-        _baseWanted = false
-        noteEditUiBase()
-        clearRecovery()
-        hydrateOverlays(liveNodes)
-        notePhoto(liveNodes)
-        saveOk = true
-        if (report) {
-            say("Saved to the module file.")
-            if (backend)
-                backend.noteSave("Saved the module file to " + _hw.path)
-        }
-        return true
-    }
-
     function editorNodesNow() {
         var ed = _cardLoader.item ? _cardLoader.item.editorItem : null
         if (ed && ed.nodes && ed.nodes.length)
@@ -638,14 +412,6 @@ ApplicationWindow {
     // editor is done).
     property var editBase: null
     property bool _baseWanted: false
-
-    function noteSeeded() {
-        var e = _ed()
-        if (!editing || !_baseWanted || !e || !e.seeded)
-            return
-        _baseWanted = false
-        editBase = JSON.stringify(e.nodes || [])
-    }
 
     function isDirty() {
         if (!editing)
@@ -670,75 +436,15 @@ ApplicationWindow {
     property string _lastRecovery: ""
     property var _pendingRecovery: null
 
-    function recoveryPayload() {
-        return JSON.stringify({
-            nodes: editorNodesNow()
-        })
-    }
-
-    // Writes a recovery copy when there are unsaved changes; with none left
-    // (everything undone), removes it.
-    function recoveryNow() {
-        if (!editing || !targetName.length)
-            return
-        if (!isDirty()) {
-            if (_lastRecovery.length) {
-                _hw.clearRecovery(targetName)
-                _lastRecovery = ""
-            }
-            return
-        }
-        var payload = recoveryPayload()
-        if (payload === _lastRecovery)
-            return
-        if (_hw.saveRecovery(targetName, payload))
-            _lastRecovery = payload
-    }
-
-    function clearRecovery() {
-        _lastRecovery = ""
-        if (targetName.length)
-            _hw.clearRecovery(targetName)
-    }
-
     // After a device opens, or on Edit: offer unsaved edits a crash left
     // behind. True when the offer is shown.
     function offerRecovery() {
         _hw.responseBegin("window.map_editor_offer_recovery")
         try {
-            return _offerRecoverySteps()
+            return _dmRecovery._offerRecoverySteps()
         } finally {
             _hw.responseEnd("window.map_editor_offer_recovery")
         }
-    }
-
-    function _offerRecoverySteps() {
-        if (editing || !targetName.length)
-            return false
-        var text = _hw.loadRecovery(targetName)
-        if (!text.length)
-            return false
-        var doc = null
-        try { doc = JSON.parse(text) } catch (e) { doc = null }
-        if (!doc || !doc.nodes)
-            return false
-        var same = false
-        try {
-            same = JSON.stringify(doc.nodes) === JSON.stringify(liveNodes)
-        } catch (e2) {}
-        if (same) {
-            _hw.clearRecovery(targetName)
-            return false
-        }
-        _pendingRecovery = doc
-        var when = String(doc.savedAt || "").replace("T", " at ")
-        _recoverGate.choose("Unsaved Edits Found",
-                            "The Device Mapping Editor has edits to " + targetName + (when.length ? " from " + when : "")
-                            + " that you never saved, probably because the program closed unexpectedly.\n\n"
-                            + "Restore opens them for editing, and you save to keep them. Discard deletes them.",
-                            "Restore", "Discard")
-        _recoverGate.cancelText = "Not now"
-        return true
     }
 
     // The recovery copy was discarded: the pictures its edit kept go and the
@@ -749,46 +455,14 @@ ApplicationWindow {
         loadLive()
     }
 
-    // Not now: the copy and its pictures stay as they are, offered again the
-    // next time this device's map opens.
-    function putOffRecovery() {
-        _pendingRecovery = null
-    }
-
     // Another device (or a blank page) is about to show: an offer still open
     // is put off, never applied to the next device or deleted.
     function dropRecoveryOffer() {
         if (!_pendingRecovery && !_recoverGate.opened)
             return
-        putOffRecovery()
+        _dmRecovery.putOffRecovery()
         if (_recoverGate.opened)
             _recoverGate.close()
-    }
-
-    function restoreRecovery() {
-        var doc = _pendingRecovery
-        _pendingRecovery = null
-        // (Only ever this device's copy: another device showing puts the
-        // offer off, dropRecoveryOffer. The copy is found by module file, so
-        // a stick renamed since keeps its copy under the old name.)
-        if (!doc || editing)
-            return
-        _startEdit()
-        // This session carries on with the copy: Save or Cancel removes it.
-        _lastRecovery = JSON.stringify(doc)
-        // The restored work is unsaved: compared with the saved map.
-        _baseWanted = false
-        // Both planes come back (their pictures kept in the edit's
-        // temporary folder, 07 S36).
-        var nodes = JSON.parse(JSON.stringify(doc.nodes || []))
-        hydrateOverlays(nodes)
-        workNodes = nodes
-        Qt.callLater(function() {
-            var e = _ed()
-            if (e && e.seedHist)
-                e.seedHist()
-            refreshReservoir()
-        })
     }
 
     Timer {
@@ -796,34 +470,14 @@ ApplicationWindow {
         interval: Math.max(10, Number(_opts.values["recovery-seconds"]) || 60) * 1000
         repeat: true
         running: _editorWin.editing && _opts.values["recovery-copies"] !== false
-        onTriggered: _editorWin.recoveryNow()
-    }
-
-    // Every way out of an edit without saving (Cancel, Discard, closing the
-    // window or quitting with nothing unsaved): a drag left open stops
-    // (07 S55a), the edit's own recovery copy goes, also when every change
-    // was undone before the timer removed it (S32, S34), and so do the
-    // pictures it added. Outside Edit, a copy left by a crash (put off with
-    // Not now) keeps both; Edit offers that copy before it starts, so a
-    // session's copy is one it wrote or restored.
-    function endEditUnsaved() {
-        if (!editing)
-            return
-        var e = _ed()
-        if (e && e.stopGesture)
-            e.stopGesture()
-        if (_lastRecovery.length)
-            clearRecovery()
-        // Pictures this edit added go with its temporary folder; the
-        // device's folder was never touched (07 S26, S107).
-        dropUnusedPictures()
+        onTriggered: _dmRecovery.recoveryNow()
     }
 
     function discardEdit() {
         if (editing) {
-            endEditUnsaved()
+            _dmEdit.endEditUnsaved()
             // So do the print area, print setup and guides (07 Q1).
-            restoreEditUi()
+            _dmView.restoreEditUi()
         }
         _editUi = null
         editBase = null
@@ -841,28 +495,13 @@ ApplicationWindow {
         })
     }
 
-    // Take theirs: this edit goes (its added pictures with it) and the file
-    // shows as it is now, with whatever background the other window saved.
-    function takeTheirs() {
-        discardEdit()
-        loadLive(true)
-    }
-
-    function cancelEdit() {
-        if (isDirty()) {
-            askLeave("cancel")
-            return
-        }
-        discardEdit()
-    }
-
     function requestLeaveForAppQuit() {
         show()
         raise()
         requestActivate()
         if (_allowClose || !editing || !isDirty()) {
             if (!_allowClose)
-                endEditUnsaved()
+                _dmEdit.endEditUnsaved()
             _allowClose = true
             close()
             Qt.quit()
@@ -871,68 +510,9 @@ ApplicationWindow {
         askLeave("appquit")
     }
 
-    function confirmLeaveSave() {
-        _leaveAfterSave = true
-        saveEdit()
-        // The file changed elsewhere: Keep mine saves and then leaves.
-        if (_conflictAsking)
-            return
-        _leaveAfterSave = false
-        if (!saveOk)
-            return
-        finishLeave()
-    }
-
-    // An edit ended (saved, cancelled or the window closed): its temporary
-    // folder goes, with every picture it added and Save did not keep
-    // (07 S107). Save already put the kept ones in the device's folder.
-    function dropUnusedPictures() {
-        if (!targetName.length)
-            return
-        releaseEditPictures()
-        _hw.cancelEdit(targetName)
-    }
-
-    // Before an edit's temporary folder goes, the editor lets go of the
-    // pictures only that edit shows: one still loading (just pasted or
-    // dropped) would otherwise go on reading a file that is gone and warn
-    // "Cannot open" (D-TESTLIST-1 item 3). Clearing a picture's address
-    // stops its load at once; the saved map's own pictures are kept, so
-    // they don't load again.
-    function releaseEditPictures() {
-        var e = _ed()
-        var list = (e && e.nodes) || []
-        var keep = {}
-        var i
-        var live = liveNodes || []
-        for (i = 0; i < live.length; i++) {
-            var l = live[i]
-            if (l && l.srcUrl)
-                keep[l.srcUrl] = true
-            if (l && l.lookUrl)
-                keep[l.lookUrl] = true
-        }
-        var changed = false
-        for (i = 0; i < list.length; i++) {
-            var n = list[i]
-            if (!n || n.shape !== "image")
-                continue
-            if (n.srcUrl && !keep[n.srcUrl]) {
-                n.srcUrl = ""
-                changed = true
-            }
-            if (n.lookUrl && !keep[n.lookUrl]) {
-                n.lookUrl = ""
-                changed = true
-            }
-        }
-        if (changed && e.repaint)
-            e.repaint()
-    }
-
     function finishLeave() {
         if (leaveKind === "close") {
-            dropUnusedPictures()
+            _dmPictures.dropUnusedPictures()
             editing = false
             _allowClose = true
             close()
@@ -944,25 +524,11 @@ ApplicationWindow {
             // Saved: leave Edit (the saved map is what shows).
             discardEdit()
         } else if (leaveKind === "appquit") {
-            dropUnusedPictures()
+            _dmPictures.dropUnusedPictures()
             _allowClose = true
             close()
             Qt.quit()
         }
-    }
-
-    function confirmLeaveDiscard() {
-        discardEdit()
-        if (leaveKind === "switch")
-            finishSwitch(pendingDevice)
-        if (leaveKind === "blank")
-            clearToBlank()
-        if (leaveKind === "close" || leaveKind === "appquit") {
-            _allowClose = true
-            close()
-        }
-        if (leaveKind === "appquit")
-            Qt.quit()
     }
 
     function currentNode() {
@@ -1139,7 +705,7 @@ ApplicationWindow {
             else
                 _editorWin.runCmd(id)
         }))
-        Commands.defineActions(_actions, _windowActions())
+        Commands.defineActions(_actions, _dmActions._windowActions())
     }
 
     function _unregisterActions() {
@@ -1151,398 +717,6 @@ ApplicationWindow {
     }
 
     Component.onDestruction: _unregisterActions()
-
-    // A tick-like action: `on` sets it, no `on` flips it.
-    function _onArg(args, now) {
-        return (args && args.on !== undefined) ? !!args.on : !now
-    }
-
-    // A style value typed in an action argument: true, false and numbers are read as such.
-    function _styleValue(v) {
-        if (v === "true" || v === true)
-            return true
-        if (v === "false" || v === false)
-            return false
-        if (typeof v === "string" && v.length && !isNaN(Number(v)))
-            return Number(v)
-        return v
-    }
-
-    function _windowActions() {
-        var NE = _needEdit
-        var ND = _needDevice
-        var onArg = [ { name: "on", type: "bool", required: false, about: "On or off; left out, it flips." } ]
-        function ed() { return _editorWin._ed() }
-        function a(id, text, run, o) {
-            var s = { id: "deviceMap." + id, text: text, run: run }
-            for (var k in (o || {}))
-                s[k] = o[k]
-            return s
-        }
-        var editing_ = function() { return _editorWin.editing }
-        var layerRow = [ { name: "row", type: "string", required: true,
-                           about: "The layer's shown name, or its key (id:part) when several rows share a name." } ]
-        var layersOpen = function() { return _layersSide.open && _editorWin.editing }
-        var layersWhy = function() { return _editorWin.editing ? "Layers is not open." : NE }
-        var needEdit = function() { return NE }
-        var selected_ = function() { var e = ed(); return _editorWin.editing && !!e && !!e.selectedId }
-        var selectedWhy = function() { return _editorWin.editing ? "Select an item first." : NE }
-        var out = [
-            a("mapping.edit", "Edit Mapping", function() { _editorWin.enterEdit() },
-              { shortcut: "Ctrl+E", enabled: function() { return _editorWin.canEnterEdit },
-                reason: function() { return _editorWin.editing ? "The map is already being edited." : ND } }),
-            a("mapping.save", "Save", function() { _editorWin.saveEdit() },
-              { shortcut: "Ctrl+S", enabled: editing_, reason: needEdit }),
-            a("mapping.cancel", "Cancel", function() { _editorWin.cancelEdit() },
-              { shortcut: "Ctrl+Shift+W", enabled: editing_, reason: needEdit }),
-            a("history.open", "History", function() { _editorWin.openHistory() },
-              { shortcut: "Ctrl+H", enabled: function() { return _editorWin.targetName.length > 0 }, reason: function() { return ND } }),
-            a("device.open", "Device",
-              function(args) {
-                  var r = Commands.matchRow(_devices.listRows() || [], args.row,
-                                            function(d) { return String(d.label || d.name) },
-                                            function(d) { return String(d.guid || "") })
-                  return _editorWin.openForDevice(r.name, r.guid)
-              },
-              { args: [ { name: "row", type: "string", required: true, about: "The device's shown name, or its GUID when two share a name.",
-                          choices: function() { return (_devices.listRows() || []).map(function(r) { return String(r.label || r.name) }) } } ] }),
-            a("device.menu", "Choose a Device", function() { return _editorWin.openDeviceMenu() }),
-            a("template.save", "Save Layout as Template…", function() { if ((_editorWin.layoutNow() || []).length > 0) _templateNameDlg.open() },
-              { shortcut: "Ctrl+Shift+S", enabled: function() { return _editorWin.targetName.length > 0 && (_editorWin.layoutNow() || []).length > 0 },
-                reason: function() { return _editorWin.targetName.length ? "The layout is empty." : ND } }),
-            a("template.apply", "Apply Template",
-              function(args) { _editorWin.openCopyLayout({ name: args.row, template: true }) },
-              { args: [ { name: "row", type: "string", required: true, about: "The template's name.",
-                          choices: function() { return (_editorWin.templateList || []).map(function(t) { return t.name }) } } ],
-                enabled: function() { return _editorWin.targetName.length > 0 && _editorWin.templateList.length > 0 },
-                reason: function() { return _editorWin.targetName.length ? "There are no templates yet." : ND } }),
-            a("template.manage", "Manage Templates…", function() { _templatesDlg.open() },
-              { shortcut: "Ctrl+Shift+T", enabled: function() { return _editorWin.targetName.length > 0 }, reason: function() { return ND } }),
-            a("printExport.open", "Print & Export…", function() { _editorWin.openPrintExport() },
-              { shortcut: "Ctrl+P", enabled: function() { return _editorWin.targetName.length > 0 }, reason: function() { return ND } }),
-            a("window.close", "Close", function() { _editorWin.close() }, { shortcut: "Ctrl+W" }),
-            a("edit.undo", "Undo", function() { var e = ed(); if (e) e.undo() },
-              { shortcut: "Ctrl+Z", enabled: function() { var e = ed(); return _editorWin.editing && !!e && !!e.canUndo }, reason: function() { return _editorWin.editing ? "Nothing to undo." : NE } }),
-            a("edit.redo", "Redo", function() { var e = ed(); if (e) e.redo() },
-              { shortcut: "Ctrl+Y", enabled: function() { var e = ed(); return _editorWin.editing && !!e && !!e.canRedo }, reason: function() { return _editorWin.editing ? "Nothing to redo." : NE } }),
-            a("edit.pasteImage", "Paste Image", function() { _editorWin.pastePicture() },
-              { shortcut: "Ctrl+Shift+V", enabled: function() { return _editorWin.editing && _hw.clipboardHasImage },
-                reason: function() { return _editorWin.editing ? "There is no image on the clipboard." : NE } }),
-            a("background.edit", "Edit Background", function() { _editorWin.setEditPlane("background") },
-              { enabled: function() { return _editorWin.editing && !_editorWin.bgMode }, reason: function() { return _editorWin.editing ? "The background is already being edited." : NE } }),
-            a("background.toggle", "Edit Background or Foreground", function() { _editorWin.toggleEditPlane() },
-              { shortcut: "Ctrl+B", enabled: editing_, reason: needEdit }),
-            a("background.done", "Done Editing the Background", function() { _editorWin.setEditPlane("foreground") },
-              { enabled: function() { return _editorWin.bgMode }, reason: function() { return "The background is not being edited." } }),
-            a("background.addImage", "Add Background Image…", function() { _bgPictureDialog.open() },
-              { shortcut: "Ctrl+I", enabled: editing_, reason: needEdit }),
-            a("background.clear", "Clear Background", function() { _editorWin.clearBackground() },
-              { enabled: editing_, reason: needEdit }),
-            a("plane.move", "Move to the Other Plane", function() { if (!_editorWin.typingNow()) _editorWin.moveSelectionToOtherPlane() },
-              { shortcut: "Ctrl+Shift+B", enabled: editing_, reason: needEdit }),
-            a("layout.copyFrom", "Copy Device Map from Device",
-              function(args) {
-                  return _editorWin.openCopyLayout(Commands.matchRow(_editorWin.savedLayouts || [], args.row,
-                                                                     function(r) { return String(r.name) }))
-              },
-              { args: [ { name: "row", type: "string", required: true, about: "The device whose layout to copy.",
-                          choices: function() { return (_editorWin.savedLayouts || []).map(function(r) { return r.name }) } } ],
-                enabled: function() { return _editorWin.targetName.length > 0 && _editorWin.savedLayouts.length > 0 },
-                reason: function() { return _editorWin.targetName.length ? "No other device has a saved layout." : ND } }),
-            a("layout.mirror", "Mirror Layout", function() { _editorWin.mirrorNow() }, { shortcut: "Ctrl+M", enabled: editing_, reason: needEdit }),
-            a("layout.reset", "Reset Layout", function() { _editorWin.askResetLayout() },
-              { enabled: editing_, reason: needEdit, destructive: true, undoable: true }),
-            a("options.open", "Device Map Options…", function() { _editorWin.openOptions() }, { shortcut: "Ctrl+," }),
-            a("view.zoomIn", "Zoom In", function() { _editorWin.zoomStep(1.25) }, { shortcut: "Ctrl+=" }),
-            a("view.zoomOut", "Zoom Out", function() { _editorWin.zoomStep(0.8) }, { shortcut: "Ctrl+-" }),
-            a("view.zoomPage", "Zoom to Fit Page", function() { _editorWin.zoomToPage() }, { shortcut: "Ctrl+1" }),
-            a("view.zoomSelection", "Zoom to Selection", function() { _editorWin.zoomToSelection() },
-              { shortcut: "Ctrl+2", enabled: function() { var e = ed(); return !!(e && e.selectedIds && e.selectedIds.length) }, reason: function() { return "Select an item first." } }),
-            a("view.fitImage", "Fit to Image Frame", function() { _editorWin.fitToPhotoFrame() },
-              { shortcut: "Ctrl+3", enabled: function() { return _editorWin.editing && !_editorWin.fittedThisEdit },
-                reason: function() { return _editorWin.editing ? "The map is already fitted to the frame." : NE } }),
-            a("view.reset", "Reset View", function() { _editorWin.resetViewNow() }, { shortcut: "Ctrl+0" }),
-            a("panel.chips", "Chips", function(args) { if (_onArg(args, _chipsSide.open) !== _chipsSide.open) _chipsSide.toggle() },
-              { args: onArg, shortcut: "F6", enabled: editing_, reason: needEdit, checked: function() { return _chipsSide.open } }),
-            a("panel.layers", "Layers", function(args) { if (_onArg(args, _layersSide.open) !== _layersSide.open) _layersSide.toggle() },
-              { args: onArg, shortcut: "F7", enabled: editing_, reason: needEdit, checked: function() { return _layersSide.open } }),
-            a("panel.properties", "Properties", function(args) {
-                  var now = _editorWin.propsOn && _layersSide.open
-                  if (_onArg(args, now) !== now) _editorWin.toggleProps()
-              },
-              { args: onArg, shortcut: "F4", enabled: editing_, reason: needEdit, checked: function() { return _editorWin.propsOn && _layersSide.open } }),
-            a("layers.search", "Search layers…", function() { _editorWin.searchLayers() }, { shortcut: "Ctrl+F", enabled: editing_, reason: needEdit }),
-            a("view.rulers", "Rulers", function(args) { _opts.set("rulers", _onArg(args, _opts.values["rulers"] === true)) },
-              { args: onArg, shortcut: "Ctrl+R", checked: function() { return _opts.values["rulers"] === true } }),
-            a("view.guides", "Show Guides", function(args) { _editorWin.setGuidesShown(_onArg(args, _editorWin.guidesOn)) },
-              { args: onArg, shortcut: "Ctrl+;", checked: function() { return _editorWin.guidesOn } }),
-            a("guides.clear", "Clear Guides", function() { var e = ed(); if (e) e.clearRulerGuides() },
-              { enabled: function() { return _editorWin.guidesX.length + _editorWin.guidesY.length > 0 }, reason: function() { return "There are no guides." } }),
-            a("grid.show", "Show Grid", function(args) { _editorWin.setGridPref("gridOn", _onArg(args, _editorWin.gridOn)) },
-              { args: onArg, shortcut: "Ctrl+'", checked: function() { return _editorWin.gridOn } }),
-            a("grid.size", "Grid Size", function(args) { _editorWin.setGridPref("gridSize", Number(args.size)) },
-              { args: [ { name: "size", type: "choice", required: true, about: "Grid size.",
-                          choices: function() { return ["1", "2", "4", "8", "12", "16", "24", "32", "48", "64", "200", "400"] } } ] }),
-            a("snap.grid", "Snap to Grid", function(args) { _editorWin.setGridPref("snapOn", _onArg(args, _editorWin.snapOn)) },
-              { args: onArg, shortcut: "Ctrl+Shift+'", checked: function() { return _editorWin.snapOn } }),
-            a("snap.entities", "Snap to Entities", function(args) { _editorWin.setGridPref("snapEntOn", _onArg(args, _editorWin.snapEntOn)) },
-              { args: onArg, shortcut: "Ctrl+Shift+;", checked: function() { return _editorWin.snapEntOn } }),
-            a("printArea.show", "Show Print Area", function(args) { _editorWin.setPrintAreaShown(_onArg(args, _editorWin.printAreaOn)) },
-              { args: onArg, enabled: editing_, reason: needEdit, checked: function() { return _editorWin.printAreaOn } }),
-            a("printArea.set", "Set Print Area", function() { _editorWin.armPrintArea() },
-              { enabled: editing_, reason: needEdit }),
-            a("printArea.clear", "Clear Print Area", function() { var e = ed(); if (e) e.clearPrintArea() },
-              { enabled: function() { return _editorWin.editing && !!_editorWin.printArea }, reason: function() { return _editorWin.editing ? "There is no print area." : NE } }),
-            a("printArea.color", "Print Area Color…", function() { _editorWin.openPrintAreaColor() }),
-            a("panels.reset", "Reset Panels", function() { _editorWin.resetPanels() }),
-            a("chipText.set", "Chip Text", function(args) { _opts.set("chip-text", args.mode) },
-              { args: [ { name: "mode", type: "choice", required: true, about: "What a chip shows.",
-                          choices: function() { return ["Name", "Action", "Name and action"] } } ] }),
-            a("labelsMode.set", "Labels Mode", function(args) { _editorWin.labelMode = (args.mode === "Follow the Program") ? "" : args.mode },
-              { args: [ { name: "mode", type: "choice", required: true, about: "The mode whose labels show.",
-                          choices: function() { return ["Follow the Program"].concat(_editorWin.profileModes || []) } } ] }),
-            a("layers.close", "Close Layers", function() { _layersSide.fold() }, { enabled: function() { return _layersSide.open }, reason: function() { return "Layers is not open." } }),
-            a("layers.showAll", "Show All", function() { var e = ed(); if (e) e.showAll() }, { enabled: editing_, reason: needEdit }),
-            a("layers.unlockAll", "Unlock All", function() { var e = ed(); if (e) e.unlockAll() }, { enabled: editing_, reason: needEdit }),
-            a("layers.filter", "Show a kind of layer", function(args) { _layersPanel.toggleKind(args.kind) },
-              { args: [ { name: "kind", type: "string", required: true, about: "The kind's key: all, chip, shape, line, picture, text or table." } ],
-                enabled: function() { return _layersSide.open }, reason: function() { return "Layers is not open." } }),
-            a("layers.select", "Select a layer", function(args) {
-                  var f = _layersPanel.rowNamed(args.row)
-                  if (f.error)
-                      return f
-                  _layersPanel.select(f.row, 0)
-              }, { args: layerRow, enabled: layersOpen, reason: layersWhy }),
-            a("layers.open", "Open or close a layer's parts", function(args) {
-                  var f = _layersPanel.rowNamed(args.row)
-                  if (f.error)
-                      return f
-                  _layersPanel.toggleOpen(f.row.id)
-              }, { args: layerRow, enabled: layersOpen, reason: layersWhy }),
-            a("layers.delete", "Delete a layer", function(args) {
-                  var f = _layersPanel.rowNamed(args.row)
-                  if (f.error)
-                      return f
-                  _layersPanel.deleteRow(f.row)
-              }, { args: layerRow, enabled: layersOpen, reason: layersWhy }),
-            a("layers.flag", "Hide or lock a layer", function(args) {
-                  var f = _layersPanel.rowNamed(args.row)
-                  if (f.error)
-                      return f
-                  _layersPanel.flag(f.row, args.flag)
-              }, { args: layerRow.concat([ { name: "flag", type: "choice", required: true, about: "What to switch.",
-                                             choices: function() { return ["hidden", "locked"] } } ]),
-                   enabled: layersOpen, reason: layersWhy }),
-            a("layers.move", "Move a layer", function(args) { return _layersPanel.moveRowBefore(args.row, args.before === undefined ? "" : args.before) },
-              { args: layerRow.concat([ { name: "before", type: "string", required: false, about: "The row it goes above; left out, to the bottom of its plane." } ]),
-                enabled: layersOpen, reason: layersWhy }),
-            a("property.linkSize", "Keep proportions", function(args) { var e = ed(); if (e) e.linkSize = _onArg(args, !!e.linkSize) },
-              { args: onArg, enabled: function() { return !!ed() && _editorWin.editing }, reason: needEdit,
-                checked: function() { var e = ed(); return !!e && !!e.linkSize } }),
-            a("guide.add", "Add a ruler guide", function(args) {
-                  var e = ed()
-                  if (e.beginGesture)
-                      e.beginGesture()
-                  e.addRulerGuide(args.axis, Math.max(0, Math.min(1, Number(args.position))))
-                  if (e.endGesture)
-                      e.endGesture()
-              },
-              { args: [ { name: "axis", type: "choice", required: true, about: "x for a vertical guide, y for a horizontal one.", choices: function() { return ["x", "y"] } },
-                        { name: "position", type: "number", required: true, about: "0 to 1 across the page." } ],
-                enabled: function() { return _editorWin.editing && !!ed() }, reason: needEdit }),
-            // The right-click menu's rows (rig_menu.js) that no command above covers: each acts on the
-            // selection, the same function the row runs.
-            a("item.set", "Set a style of the selection", function(args) { ed().applyField(args.key, _styleValue(args.value)) },
-              { args: [ { name: "key", type: "string", required: true, about: "The style field, e.g. fontSize, chipShape, hotSize, align, fill, pad." },
-                        { name: "value", type: "string", required: true, about: "The new value; true, false and numbers are read as such." } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("item.setDraw", "Set a drawing's style", function(args) { ed().applyDrawField(args.key, _styleValue(args.value)) },
-              { args: [ { name: "key", type: "choice", required: true, about: "Which field.", choices: function() { return ["dash", "stroke", "headStart", "headEnd"] } },
-                        { name: "value", type: "string", required: true, about: "The new value, e.g. dash, 3, solid." } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("item.resetCell", "Reset This Cell", function() { ed().resetMemberStyle() }, { enabled: selected_, reason: selectedWhy }),
-            a("item.angle", "Set the angle", function(args) { ed().setRotation(Number(args.degrees)) },
-              { args: [ { name: "degrees", type: "number", required: true, about: "0 to 360." } ], enabled: selected_, reason: selectedWhy }),
-            a("item.handles", "Choose the handles", function(args) { ed().setTransformMode(args.mode) },
-              { args: [ { name: "mode", type: "choice", required: true, about: "Which handles show.", choices: function() { return ["resize", "shape", "tips", "skew", "bend"] } } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("edit.pasteHere", "Paste Here", function(args) { ed().pasteAt(Number(args.x), Number(args.y)) },
-              { args: [ { name: "x", type: "number", required: true, about: "Left to right, 0 to 1 of the page." },
-                        { name: "y", type: "number", required: true, about: "Top to bottom, 0 to 1 of the page." } ],
-                enabled: editing_, reason: needEdit }),
-            a("edit.repeat", "Repeat", function() { var e = ed(); if (e && e.cmdCanRepeat()) e.cmdRepeat() },
-              { enabled: function() { var e = ed(); return _editorWin.editing && !!e && !!e.cmdCanRepeat() }, reason: function() { return _editorWin.editing ? "Nothing to repeat." : NE } }),
-            a("layers.show", "Show in Layers", function() { var e = ed(); e.showInLayersRequested(e.selectedId) }, { enabled: selected_, reason: selectedWhy }),
-            a("leader.weight", "Leader weight", function(args) { ed().applyField("leaderWidth", Number(args.weight)) },
-              { args: [ { name: "weight", type: "number", required: true, about: "0.8 to 4.0." } ], enabled: selected_, reason: selectedWhy }),
-            a("leader.convertSpine", "Convert Spine", function() { ed().convertSelectedSpine() }, { enabled: selected_, reason: selectedWhy }),
-            a("leader.curveSegment", "Curve or straighten this segment", function(args) {
-                  var e = ed()
-                  e.setSegCurve(e.currentLeader(e.nodeAt(e.selectedId)), Math.max(0, e.selectedSeg), _onArg(args, false))
-              },
-              { args: [ { name: "on", type: "bool", required: false, about: "True curves it, false straightens it." } ], enabled: selected_, reason: selectedWhy }),
-            a("leader.curveAll", "Curve or straighten all segments", function(args) { ed().setAllSegCurve(_onArg(args, false)) },
-              { args: [ { name: "on", type: "bool", required: false, about: "True curves them, false straightens them." } ], enabled: selected_, reason: selectedWhy }),
-            a("leader.deleteSpine", "Delete Spine", function() { ed().deleteSelection() }, { enabled: selected_, reason: selectedWhy, destructive: true, undoable: true }),
-            a("group.format", "Group format", function(args) { ed().applyFiveWayFormat(args.format) },
-              { args: [ { name: "format", type: "choice", required: true, about: "The hat's format.", choices: function() { return ["plus", "mini", "radial"] } } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("group.clearFormat", "Clear Format", function() { ed().clearGroupFormat() }, { enabled: selected_, reason: selectedWhy }),
-            a("group.align", "Align members", function(args) { ed().setAlignH(args.align) },
-              { args: [ { name: "align", type: "choice", required: true, about: "How members line up.", choices: function() { return ["left", "center", "right", "free"] } } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("around.add", "Shape around the selection", function(args) { ed().addDrawAround(args.shape) },
-              { args: [ { name: "shape", type: "choice", required: true, about: "The shape.", choices: function() { return ["rect", "roundrect", "ellipse", "triangle", "diamond"] } } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("line.swapHeads", "Swap Heads", function() { ed().swapLineHeads() }, { enabled: selected_, reason: selectedWhy }),
-            a("path.closed", "Close or open the path", function() { ed().togglePathClosed() }, { enabled: selected_, reason: selectedWhy }),
-            a("path.smooth", "Smooth the path", function() { ed().togglePathSmooth() }, { enabled: selected_, reason: selectedWhy }),
-            a("picture.choose", "Choose Image…", function() { var e = ed(); e.choosePictureRequested(e.selectedId) }, { enabled: selected_, reason: selectedWhy }),
-            a("text.boxSize", "Text box size", function(args) { ed().applyTextBoxSize(Number(args.width), Number(args.height)) },
-              { args: [ { name: "width", type: "number", required: true, about: "Width in pixels." },
-                        { name: "height", type: "number", required: true, about: "Height in pixels." } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("text.theme", "Text box theme", function(args) { ed().applyTextTheme(args.theme) },
-              { args: [ { name: "theme", type: "choice", required: true, about: "The theme.", choices: function() { return ["gremlin", "hollow", "sheet"] } } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("text.paintFormat", "Paint Format", function() {
-                  var e = ed()
-                  if (!e.textFormatClip)
-                      return
-                  e.applyTextFormat()
-                  e.textPaintOn = true
-                  e.bump()
-              }, { enabled: function() { var e = ed(); return _editorWin.editing && !!e && !!e.textFormatClip }, reason: function() { return _editorWin.editing ? "Copy a format first." : NE } }),
-            a("text.copy", "Copy Text", function() { ed().copyTextPlain() }, { enabled: selected_, reason: selectedWhy }),
-            a("table.placeCell", "Place the cell", function(args) { ed().placeTableCell(args.place) },
-              { args: [ { name: "place", type: "choice", required: true, about: "Where the cell goes.", choices: function() { return ["left", "center", "right", "top", "middle", "bottom"] } } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("table.theme", "Table theme", function(args) { ed().setTableTheme(args.theme) },
-              { args: [ { name: "theme", type: "choice", required: true, about: "The theme.", choices: function() { return ["gremlin", "hollow", "sheet"] } } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("table.fontSize", "Table font size", function(args) { ed().setTableFont(Number(args.size)) },
-              { args: [ { name: "size", type: "number", required: true, about: "8, 10, 12, 14 or 16." } ], enabled: selected_, reason: selectedWhy }),
-            a("draw.tool", "Choose a drawing tool", function(args) { ed().setDrawTool(args.tool) },
-              { args: [ { name: "tool", type: "string", required: true, about: "rect, roundrect, ellipse, triangle, diamond, arrow, arrow2, line, arrowline, path, pen, text, callout or table." } ],
-                enabled: editing_, reason: needEdit }),
-            a("selection.align", "Align the selection", function(args) { ed().alignSelection(args.edge) },
-              { args: [ { name: "edge", type: "choice", required: true, about: "Which edge or centre.", choices: function() { return ["left", "center", "right", "top", "middle", "bottom"] } } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("selection.distribute", "Space the selection out", function(args) { ed().distributeSelection(args.axis) },
-              { args: [ { name: "axis", type: "choice", required: true, about: "h across, v down.", choices: function() { return ["h", "v"] } } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("selection.turnBy", "Turn the selection by", function(args) { ed().turnSelectionBy(Number(args.degrees)) },
-              { args: [ { name: "degrees", type: "number", required: true, about: "Degrees; negative turns the other way." } ],
-                enabled: selected_, reason: selectedWhy }),
-            a("style.apply", "Apply a saved style", function(args) {
-                  var e = ed()
-                  var list = e.stylesFor(e.styleKindOf(e.nodeAt(e.selectedId))) || []
-                  for (var i = 0; i < list.length; i++) {
-                      if (list[i].name === args.name) {
-                          e.applySavedStyle(list[i])
-                          return
-                      }
-                  }
-                  return Commands.fail("not_found", "No saved style called '" + args.name + "'.")
-              },
-              { args: [ { name: "name", type: "string", required: true, about: "The style's name." } ], enabled: selected_, reason: selectedWhy }),
-            a("help.open", "Help", function() { _editorWin.openGuide() }, { shortcut: "F1" }),
-            a("shortcuts.open", "Keyboard Shortcuts…", function() { _editorWin.openShortcuts() }, { shortcut: "Ctrl+K" }),
-            a("favourite.toggle", "Favourite", function(args) { _editorWin.toggleFavourite(args.command) },
-              { args: [ { name: "command", type: "string", required: true, about: "The command's id, without the window part." } ],
-                enabled: function() { return _editorWin.favouritesReady }, reason: function() { return "Favourites are not available." } }),
-            a("status.undo", "Undo (status line)", function() {
-                  var run = _editorWin._statusUndo
-                  _editorWin._statusUndo = null
-                  if (run)
-                      run()
-              }, { enabled: function() { return !!_editorWin._statusUndo }, reason: function() { return "There is nothing to undo in the status line." } }),
-            a("copyLayout.cancel", "Cancel", function() { _copyDlg.close() },
-              { enabled: function() { return _copyDlg.visible }, reason: function() { return "The copy question is not open." } }),
-            a("copyLayout.apply", "Copy Device Map", function(args) {
-                  var row = _editorWin._copyFrom
-                  var mirror = (args && args.mirror !== undefined) ? !!args.mirror : _copyMirror.checked
-                  var bg = (args && args.background !== undefined) ? !!args.background : _copyBg.checked
-                  _copyDlg.close()
-                  _editorWin.copyLayoutFrom(row, mirror, bg)
-              },
-              { args: [ { name: "mirror", type: "bool", required: false, about: "Mirror left to right (the question's tick)." },
-                        { name: "background", type: "bool", required: false, about: "Copy the background too (the question's tick)." } ],
-                enabled: function() { return _copyDlg.visible }, reason: function() { return "The copy question is not open." } }),
-            a("style.cancel", "Cancel", function() { _styleNameDlg.close() },
-              { enabled: function() { return _styleNameDlg.visible }, reason: function() { return "The style name question is not open." } }),
-            a("style.save", "Save Style", function(args) {
-                  var name = (args && args.name !== undefined) ? String(args.name) : _styleName.text
-                  _styleNameDlg.close()
-                  _editorWin.saveStyleAs(name)
-              },
-              { args: [ { name: "name", type: "string", required: false, about: "The style's name; left out, what is typed." } ],
-                enabled: function() { return _styleNameDlg.visible }, reason: function() { return "The style name question is not open." } }),
-            a("templateName.cancel", "Cancel", function() { _templateNameDlg.close() },
-              { enabled: function() { return _templateNameDlg.visible }, reason: function() { return "The template name question is not open." } }),
-            a("templateName.save", "Save Template", function(args) {
-                  var name = (args && args.name !== undefined) ? String(args.name) : _templateName.text
-                  _templateNameDlg.close()
-                  _editorWin.saveTemplateAs(name, false)
-              },
-              { args: [ { name: "name", type: "string", required: false, about: "The template's name; left out, what is typed." } ],
-                enabled: function() { return _templateNameDlg.visible }, reason: function() { return "The template name question is not open." } }),
-            a("templates.rename", "Rename Template", function(args) { _templatesDlg.renaming = args.row },
-              { args: [ { name: "row", type: "string", required: true, about: "The template's name." } ],
-                enabled: function() { return _templatesDlg.visible }, reason: function() { return "The Templates window is not open." } }),
-            a("templates.export", "Export Template…", function(args) {
-                  _templateExportFile.templateName = args.row
-                  _templateExportFile.open()
-              },
-              { args: [ { name: "row", type: "string", required: true, about: "The template's name." } ],
-                enabled: function() { return _templatesDlg.visible }, reason: function() { return "The Templates window is not open." } }),
-            a("templates.delete", "Delete Template", function(args) { _editorWin.askDeleteTemplate(args.row) },
-              { args: [ { name: "row", type: "string", required: true, about: "The template's name." } ],
-                destructive: true, undoable: false,
-                enabled: function() { return _templatesDlg.visible }, reason: function() { return "The Templates window is not open." } }),
-            a("templates.import", "Import…", function() { _templateImportFile.open() },
-              { enabled: function() { return _templatesDlg.visible }, reason: function() { return "The Templates window is not open." } }),
-            a("templates.close", "Close", function() { _templatesDlg.close() },
-              { enabled: function() { return _templatesDlg.visible }, reason: function() { return "The Templates window is not open." } }),
-            a("pool.reset", "Reset", function() { _editorWin.clearPoolFilter() }),
-            a("chip.add", "Add a chip from the pool",
-              function(args) {
-                  var e = ed()
-                  var it = Commands.matchRow(_editorWin.resItems || [], args.row, function(c) {
-                      return String(c.friendly || e.hardwareLabel(c.kind, c.hwId))
-                  })
-                  e.addChiplet(it.kind, it.hwId, e.fxToX(Number(args.x)), e.fyToY(Number(args.y)), _opts.values["chip-only"] === true)
-                  _editorWin.refreshReservoir()
-              },
-              { args: [ { name: "row", type: "string", required: true, about: "The pool chip's shown name." },
-                        { name: "x", type: "number", required: true, about: "Left to right, 0 to 1 of the page." },
-                        { name: "y", type: "number", required: true, about: "Top to bottom, 0 to 1 of the page." } ],
-                enabled: function() { return !!ed() && _editorWin.editing }, reason: function() { return NE } }),
-            a("panels.split", "Move the Layers and Properties divider", function(args) {
-                  var kept = Math.max(0.2, Math.min(0.8, Number(args.share)))
-                  _editorWin.propsSplit = kept
-                  _opts.setPropsSplit(kept)
-              },
-              { args: [ { name: "share", type: "number", required: true, about: "The Layers share of the height, 0.2 to 0.8." } ],
-                enabled: function() { return _editorWin.propsShown }, reason: function() { return "The Properties panel is not shown." } }),
-            a("color.pick", "Pick a color", function(args) { _colorPop.takeHex(String(args.hex)) },
-              { args: [ { name: "hex", type: "string", required: true, about: "A color such as #22C55E." } ],
-                enabled: function() { return _colorPop.visible }, reason: function() { return "The color picker is not open." } }),
-            a("color.set", "Set the picker's hue, saturation and value", function(args) {
-                  _colorPop.setHsv(args)
-              },
-              { args: [ { name: "hue", type: "number", required: false, about: "0 to 1." },
-                        { name: "saturation", type: "number", required: false, about: "0 to 1." },
-                        { name: "value", type: "number", required: false, about: "0 to 1." } ],
-                enabled: function() { return _colorPop.visible }, reason: function() { return "The color picker is not open." } }),
-            a("color.pin", "Pin the color picker", function(args) { _colorPop.pinned = _onArg(args, _colorPop.pinned) },
-              { args: onArg, checked: function() { return _colorPop.pinned },
-                enabled: function() { return _colorPop.visible }, reason: function() { return "The color picker is not open." } }),
-            a("color.pickFromMap", "Pick from Map", function() { _editorWin.startEyedropper(_colorPop.field) },
-              { enabled: function() { return _colorPop.visible }, reason: function() { return "The color picker is not open." } })
-        ]
-        return out
-    }
 
     // The handlers the menu items had inline, now named so the menu and the
     // action share them.
@@ -1583,7 +757,7 @@ ApplicationWindow {
 
     function _openSteps() {
         // Insert, Arrange and Format from the command list (07 S134).
-        buildCommandMenus()
+        _dmCommands.buildCommandMenus()
         // The kept side panels, divider and print area frame (07 S99).
         readPanelStore()
         Qt.callLater(restoreSides)
@@ -1615,13 +789,13 @@ ApplicationWindow {
 
     DismissibleDialog {
         id: _recoverGate
-        onConfirmed: _editorWin.restoreRecovery()
+        onConfirmed: _dmRecovery.restoreRecovery()
         onDiscarded: {
             _editorWin._pendingRecovery = null
-            _editorWin.clearRecovery()
+            _dmRecovery.clearRecovery()
             _editorWin.putSavedMapBack()
         }
-        onCancelled: _editorWin.putOffRecovery()
+        onCancelled: _dmRecovery.putOffRecovery()
     }
 
     // What just happened, at the right of the status bar (gripe 71):
@@ -1676,26 +850,26 @@ ApplicationWindow {
     // / Take theirs / Cancel.
     DismissibleDialog {
         id: _saveGate
-        onSaveChosen: _editorWin.confirmLeaveSave()
+        onSaveChosen: _dmEdit.confirmLeaveSave()
         onConfirmed: {
             if (!_editorWin._conflictAsking)
                 return
             var leave = _editorWin._leaveAfterSave
             _editorWin._conflictAsking = false
             _editorWin._leaveAfterSave = false
-            _editorWin.saveEdit(_editorWin._conflictReport, true)
+            _dmEdit.saveEdit(_editorWin._conflictReport, true)
             if (leave && _editorWin.saveOk)
                 _editorWin.finishLeave()
         }
         onDiscardChosen: {
             if (!_editorWin._conflictAsking) {
-                _editorWin.confirmLeaveDiscard()
+                _dmEdit.confirmLeaveDiscard()
                 return
             }
             var leave = _editorWin._leaveAfterSave
             _editorWin._conflictAsking = false
             _editorWin._leaveAfterSave = false
-            _editorWin.takeTheirs()
+            _dmEdit.takeTheirs()
             if (leave)
                 _editorWin.finishLeave()
         }
@@ -1729,7 +903,7 @@ ApplicationWindow {
             text: "This clears everything from the map: chips, leaders, hotspots, drawings, text boxes, images and tables. Your actions don't change. Choose File › Cancel to leave without keeping the reset, or Save to keep the empty map.",
             note: "Ctrl+Z brings the layout back.",
             action: "Reset Layout",
-            onAccept: function() { _editorWin.resetLayout() }
+            onAccept: function() { _dmView.resetLayout() }
         })
     }
 
@@ -1766,67 +940,6 @@ ApplicationWindow {
             e.copiedNodesChanged.connect(keep)
             e.clipSerialChanged.connect(keep)
         })
-    }
-
-    function poolHaystack(row) {
-        if (!row)
-            return ""
-        var hw = row.hwId
-        var kind = row.kind || "btn"
-        var alias = ""
-        if (kind === "axis")
-            alias = "axis " + hw + " a" + hw
-        else if (kind === "hat")
-            alias = "hat " + hw + " h" + hw
-        else
-            alias = "button " + hw + " btn " + hw + " b" + hw
-        return [
-            row.friendly || "",
-            row.hwName || "",
-            row.fullName || "",
-            row.dest && row.dest !== "—" ? row.dest : "",
-            kind,
-            String(hw),
-            alias
-        ].join(" ").toLowerCase()
-    }
-
-    function poolMatches(row, q) {
-        if (!q.length)
-            return true
-        var hay = poolHaystack(row)
-        if (hay.indexOf(q) >= 0)
-            return true
-        var toks = q.split(/\s+/)
-        for (var i = 0; i < toks.length; i++) {
-            if (!toks[i].length)
-                continue
-            if (hay.indexOf(toks[i]) < 0)
-                return false
-        }
-        return true
-    }
-
-    function refreshReservoir() {
-        if (!faceLive)
-            return
-        var e = _ed()
-        var all = (e && e.catalog) ? e.catalog() : []
-        var q = (poolFilter || "").trim().toLowerCase()
-        var u = []
-        for (var i = 0; i < all.length; i++) {
-            var row = all[i]
-            if (row.placed)
-                continue
-            if (!poolMatches(row, q))
-                continue
-            u.push(row)
-        }
-        resItems = u
-    }
-
-    function clearPoolFilter() {
-        poolFilter = ""
     }
 
     // Press to find, a pressed control with no chip (07 S163). Option "Filter
@@ -1872,68 +985,6 @@ ApplicationWindow {
         id: _poolFlashTimer
         interval: 2000
         onTriggered: _editorWin.poolFlashKey = ""
-    }
-
-    function dropPool(vx, vy) {
-        var kind = poolKind
-        var hw = poolHw
-        poolDrag = false
-        var ed = _ed()
-        if (!ed || !kind || !(hw > 0))
-            return
-        if (_poolFloat && _poolFloat.visible) {
-            var lp = _poolFloat.mapFromItem(_mapHost, vx, vy)
-            if (lp.x >= 0 && lp.y >= 0 && lp.x <= _poolFloat.width && lp.y <= _poolFloat.height)
-                return
-        }
-        var local = ed.mapFromItem(_mapHost, vx, vy)
-        if (local.x < 0 || local.y < 0 || local.x > ed.width || local.y > ed.height)
-            return
-        ed.addChiplet(kind, hw, local.x, local.y, _opts.values["chip-only"] === true)
-        refreshReservoir()
-    }
-
-    function resetLayout() {
-        var e = _ed()
-        if (e)
-            e.pushHist()
-        workNodes = []
-        if (e)
-            e.clearLayout()
-        selectedId = ""
-        Qt.callLater(refreshReservoir)
-    }
-
-    // View > Reset View and Ctrl+0.
-    function resetViewNow() {
-        var f = _cardLoader.item
-        if (f && f.resetView)
-            f.resetView()
-        captureView()
-        persistUi()
-    }
-
-    function deleteOrBreak() {
-        var e = _ed()
-        if (!e)
-            return
-        // A spine, a table cell, or every selected item; a group breaks up.
-        // Through rig_commands.js when it applies (07 S137: Repeat sees it).
-        if (editing && RigCommands.enabled(e, "edit.delete"))
-            RigCommands.run(e, "edit.delete")
-        else
-            e.deleteSelected()
-        applySelected()
-        refreshReservoir()
-    }
-
-    function captureView() {
-        var f = _cardLoader.item
-        if (!f)
-            return
-        viewPctSave = f.viewPct || 1
-        viewPanX = f.panX || 0
-        viewPanY = f.panY || 0
     }
 
     // --- side panels: Chips and Layers (07 S99, S128-S131) -----------------
@@ -2032,23 +1083,6 @@ ApplicationWindow {
         return editing && !!ed && ((ed.selectedIds || []).length > 0 || ed.selectedId !== "")
     }
     readonly property bool propsShown: propsOn && propsHasSelection
-    function toggleProps() {
-        if (!_layersSide.open) {
-            // Properties lives in the right panel: bring it out with it.
-            propsOn = true
-            _layersSide.unfold()
-            return
-        }
-        propsOn = !propsOn
-    }
-
-    // Edit > Cut (07 S135): Copy then Delete; Copy is no undo step, so the
-    // Delete is the one step.
-    // Through rig_commands.js (07 S137: Repeat sees it; one Undo step).
-    function cutNow() {
-        runEdit("edit.cut")
-    }
-
     // Edit > Cut / Copy / Paste / Duplicate / Delete / Select All and their
     // keys (07 S136 S137): through rig_commands.js, as the right-click rows,
     // so Repeat sees menus and keys. The Chips pool and the selection follow
@@ -2059,7 +1093,7 @@ ApplicationWindow {
         if (!editing || !e)
             return
         if (id === "edit.delete") {
-            deleteOrBreak()
+            _dmCommands.deleteOrBreak()
             return
         }
         if (RigCommands.enabled(e, id)) {
@@ -2089,33 +1123,11 @@ ApplicationWindow {
         if (typeof _opts.removeFavourite === "function" && id)
             _opts.removeFavourite(id)
     }
-    // The store's list and count to the editor (its right-click menu).
-    function applyFavouritesToEditor() {
-        var e = _ed()
-        if (!e || !favouritesReady)
-            return
-        var ids = []
-        var list = _opts.favourites || []
-        for (var i = 0; i < list.length; i++)
-            ids.push(String(list[i]))
-        if (e.favourites !== undefined)
-            e.favourites = ids
-        if (e.favouritesShown !== undefined && _opts.favouritesShown !== undefined)
-            e.favouritesShown = Number(_opts.favouritesShown)
-    }
     Connections {
         target: _opts
         ignoreUnknownSignals: true
-        function onFavouritesChanged() { _editorWin.applyFavouritesToEditor() }
-        function onFavouritesShownChanged() { _editorWin.applyFavouritesToEditor() }
-    }
-    // A star at the end of a menu-bar row (07 S136), shown on hover.
-    function addStar(row, id) {
-        if (!row || !id)
-            return
-        // Room for the star after the key (kept as a binding, as the scale can change).
-        row.rightPadding = Qt.binding(function() { return Style.dp(30) })
-        _starComp.createObject(row, { cmdId: id, row: row })
+        function onFavouritesChanged() { _dmCommands.applyFavouritesToEditor() }
+        function onFavouritesShownChanged() { _dmCommands.applyFavouritesToEditor() }
     }
     Component {
         id: _starComp
@@ -2150,23 +1162,6 @@ ApplicationWindow {
                 onClicked: _editorWin.act("favourite.toggle", {command: _star.cmdId})
             }
         }
-    }
-
-    // Right-click > Show in Layers (07 S136): Layers unfolds (unpinned, it
-    // slides over) and its row is scrolled to and lit.
-    function showInLayers(id) {
-        if (!id)
-            return
-        _layersSide.unfold()
-        _layersPanel.revealNode(id)
-        // Again once a just-opened panel is laid out.
-        Qt.callLater(function() { _layersPanel.revealNode(id) })
-    }
-    // Right-click > Properties... (07 S136): as View > Properties (F4) when
-    // it is off: Layers unfolds with Properties shown.
-    function showProperties() {
-        propsOn = true
-        _layersSide.unfold()
     }
 
     // The window's width, a panel's pin or width changed: with too little
@@ -2216,17 +1211,6 @@ ApplicationWindow {
     // The Background row's eye (07 S120): a program setting.
     readonly property bool bgHidden: _opts.values["bm-bg-hidden"] === true
 
-    // Enters or leaves Background mode (the menus, Ctrl+B, Done, Esc). Layers' Background row sets the editor's editPlane itself; the
-    // window follows that too (planeChanged).
-    function setEditPlane(plane) {
-        var e = _ed()
-        if (!e)
-            return
-        var next = (plane === "background" && editing) ? "background" : "foreground"
-        if (e.editPlane !== next)
-            e.editPlane = next
-    }
-
     // The menus Help's Show me › points at, by objectName: their title in
     // the menu bar is pulsed. Insert, Arrange and Leader work only while
     // editing.
@@ -2236,34 +1220,6 @@ ApplicationWindow {
         dmeMenuLeader: _leaderMenu, dmeMenuFormat: _formatMenu, dmeMenuHelp: _helpMenu
     })
     readonly property var _helpEditOnlyMenus: ["dmeMenuInsert", "dmeMenuArrange", "dmeMenuLeader"]
-
-    // A menu's title in the menu bar.
-    function menuBarItem(name) {
-        var menu = _helpMenus[name]
-        for (var i = 0; menu && i < _menuBar.count; ++i)
-            if (_menuBar.menuAt(i) === menu)
-                return _menuBar.itemAt(i)
-        return null
-    }
-
-    // The view-only banner's "File › Device" link (D-TESTLIST-1 item 4):
-    // the File menu opens from the menu bar with its Device list out.
-    function openDeviceMenu() {
-        var bar = menuBarItem("dmeMenuFile")
-        if (!bar)
-            return false
-        if (!_fileMenu.opened)
-            bar.triggered()
-        for (var i = 0; i < _fileMenu.count; i++) {
-            var it = _fileMenu.itemAt(i)
-            if (it && it.subMenu === _deviceMenu) {
-                if (!_deviceMenu.opened)
-                    it.triggered()
-                return true
-            }
-        }
-        return false
-    }
 
     // Help's Show me › into this window (07 S126, D-07-PLANES-FOLLOWUP
     // Q1a): brings the window forward (on the first device when none is
@@ -2298,10 +1254,10 @@ ApplicationWindow {
         }
         var item = null
         if (menu) {
-            item = menuBarItem(name)
+            item = _dmCommands.menuBarItem(name)
         } else if (name === "chipsSide") {
             // Chips folds by itself in Background mode (07 S130).
-            setEditPlane("foreground")
+            _dmPlanes.setEditPlane("foreground")
             _chipsSide.unfold()
             item = _chipsSide
         } else if (name === "layersSide") {
@@ -2312,10 +1268,10 @@ ApplicationWindow {
             _layersSide.unfold()
             item = _propsPanel
         } else if (name === "dmeBgBanner") {
-            setEditPlane("background")
+            _dmPlanes.setEditPlane("background")
             item = _bgBanner
         } else if (name === "dmeBgRow") {
-            setEditPlane("foreground")
+            _dmPlanes.setEditPlane("foreground")
             _layersSide.unfold()
             item = _layersPanel.bgRowPart("dmeBgRow")
         }
@@ -2324,100 +1280,6 @@ ApplicationWindow {
         if (typeof pulse === "function")
             pulse(item)
         return ""
-    }
-
-    function escLeavesBackground() {
-        resTick
-        var e = _ed()
-        if (!e)
-            return false
-        return !(e.drawTool && e.drawTool.length) && !e.printAreaArm && !e.renameId
-               && !e.selectedId && !(e.selectedIds && e.selectedIds.length)
-    }
-
-    // Ctrl+Shift+B (07 S121): the selection to the other plane; the
-    // editor says "Moved to …" with Undo (planeMoved).
-    function moveSelectionToOtherPlane() {
-        var e = _ed()
-        if (!editing || !e)
-            return
-        var ids = (e.selectedIds && e.selectedIds.length) ? e.selectedIds.slice()
-                  : (e.selectedId ? [e.selectedId] : [])
-        if (!ids.length)
-            return
-        var first = e.nodeAt(ids[0])
-        var inBg = first ? first.plane === "background" : bgMode
-        // Through rig_commands.js when it applies (07 S137: Repeat sees it).
-        var cmd = inBg ? "moveToForeground" : "moveToBackground"
-        if (RigCommands.enabled(e, cmd))
-            RigCommands.run(e, cmd)
-        else
-            e.moveToPlane(ids, inBg ? "foreground" : "background")
-    }
-
-    // A text field or a name being typed has the keys.
-    function typingNow() {
-        var e = _ed()
-        if (e && e.renameId)
-            return true
-        var f = _editorWin.activeFocusItem
-        return !!f && f.cursorPosition !== undefined && f.readOnly !== true
-    }
-
-    function toggleEditPlane() {
-        setEditPlane(bgMode ? "foreground" : "background")
-    }
-
-    // The editor's plane changed, from here or from Layers.
-    function planeChanged() {
-        var e = _ed()
-        if (!e)
-            return
-        if (e.editPlane !== "background") {
-            bgHintNow = false
-            return
-        }
-        if (!editing) {
-            e.editPlane = "foreground"
-            return
-        }
-        // Once for the whole program, never per device (07 S114).
-        if (_opts.values["bm-bg-hint-seen"] !== true) {
-            bgHintNow = true
-            _opts.set("bm-bg-hint-seen", true)
-        }
-    }
-
-    // The plane view settings (07 S115, S120): program settings, the same
-    // for every map, never in the map file.
-    function applyPlaneViewToEditor() {
-        var e = _ed()
-        if (!e)
-            return
-        var o = _opts.values
-        e.showFgFaint = o["bm-fg-faint"] !== false
-        e.bgViewHidden = o["bm-bg-hidden"] === true
-        // A slider value not kept yet wins over the stored one.
-        if (_planeViewTimer.running)
-            return
-        var op = Number(o["bm-bg-opacity"])
-        e.bgViewOpacity = (op === op && op >= 0 && op <= 1) ? op : 1
-    }
-
-    // The editor's view settings changed (the Background row's eye and
-    // Opacity slider, the banner's tick): kept as program settings. The
-    // slider is kept once it rests.
-    function keepPlaneView(key) {
-        var e = _ed()
-        if (!e)
-            return
-        if (key === "bm-bg-opacity") {
-            _planeViewTimer.restart()
-            return
-        }
-        var v = key === "bm-fg-faint" ? e.showFgFaint : e.bgViewHidden
-        if (_opts.values[key] !== v)
-            _opts.set(key, v)
     }
 
     Timer {
@@ -2469,47 +1331,9 @@ ApplicationWindow {
         return id
     }
 
-    // Background > Clear Background (07 S41): every background layer goes
-    // as one Undo step, without asking; Save removes unused picture files.
-    function clearBackground() {
-        var e = _ed()
-        if (!editing || !e)
-            return
-        e.clearPlane("background")
-        say("Background cleared. Undo puts it back.")
-    }
-
     // Eyedropper: the next click anywhere in the window takes the colour
     // under it for the picker's field; Esc gives up.
     property string eyedropField: ""
-
-    function startEyedropper(field) {
-        eyedropField = field
-        _colorPop.close()
-        _eyedrop.forceActiveFocus()
-    }
-
-    function takeEyedrop(wx, wy) {
-        var field = eyedropField
-        eyedropField = ""
-        var hex = _hw.colorAt(_editorWin, wx, wy)
-        if (!hex.length)
-            return
-        var e = _ed()
-        if (e)
-            e.applyField(field, hex)
-        _hw.noteColour(hex)
-        _colorPop.openField(field, hex, null)
-    }
-
-    // The clipboard's picture as a new picture layer (Edit > Paste picture,
-    // Ctrl+Shift+V, or the canvas menu).
-    function pastePicture() {
-        var e = _ed()
-        if (!editing || !e)
-            return
-        addPictures(_hw.pasteClipboardPictures(targetName), undefined)
-    }
 
     // New picture layers, each sized to its picture; a drop point centres
     // them there (several step down and right). One undo step for all.
@@ -2569,24 +1393,6 @@ ApplicationWindow {
         f.panY = viewPanY
         if (f.clampPan)
             f.clampPan()
-    }
-
-    function uiBag() {
-        captureView()
-        return {
-            gridOn: gridOn,
-            snapOn: snapOn,
-            snapEntOn: snapEntOn,
-            gridSize: gridSize,
-            viewPct: viewPctSave,
-            panX: viewPanX,
-            panY: viewPanY,
-            guidesX: guidesX,
-            guidesY: guidesY,
-            guidesOn: guidesOn,
-            printArea: printArea,
-            print: printSetup
-        }
     }
 
     function applyUi(ui) {
@@ -2694,56 +1500,6 @@ ApplicationWindow {
     property var guidesY: []
     property bool guidesOn: true
 
-    function guidesFromEditor() {
-        var e = _ed()
-        if (!e)
-            return
-        guidesX = e.rulerGuidesX.slice()
-        guidesY = e.rulerGuidesY.slice()
-        persistUi()
-        noteEditStep()
-    }
-
-    // A print area or guide change in Edit is an undo step (07 Q3); Undo
-    // itself adds none (the editor is restoring then).
-    function noteEditStep() {
-        var e = _ed()
-        if (editing && e && e.pushHist)
-            e.pushHist()
-    }
-
-    // Editor settings from Options (Edit → Device Map Options…).
-    function applyOptionsToEditor() {
-        var e = _cardLoader.item ? _cardLoader.item.editorItem : null
-        if (!e)
-            return
-        var o = _opts.values
-        if (o["undo-steps"] > 0)
-            e.histCap = o["undo-steps"]
-        var ink = String(o["print-area-color"] || "")
-        e.printAreaColor = /^#[0-9A-Fa-f]{6}$/.test(ink) ? ink : String(Style.dangerBright)
-        if (o["rotate-snap"] > 0)
-            e.rotateSnap = o["rotate-snap"]
-        e.savedStyles = _opts.styles
-        e.poolHit = function(wx, wy) {
-            if (!_poolFloat.visible)
-                return false
-            var p = _poolFloat.mapFromItem(null, wx, wy)
-            return p.x >= 0 && p.y >= 0 && p.x <= _poolFloat.width && p.y <= _poolFloat.height
-        }
-        var f = e.face
-        if (f && o["zoom-speed"] > 0)
-            f.zoomSpeed = o["zoom-speed"]
-        if (f)
-            f.rulersOn = o["rulers"] === true
-        e.findOn = o["press-to-find"] !== false
-        e.findAxes = o["find-axes"] === true
-        applyPlaneViewToEditor()
-        applyFavouritesToEditor()
-        giveLookMaker(e)
-        refreshActionLabels()
-    }
-
     // --- action labels (Device Map Options → Labels) ------------------------
 
     // The mode whose actions the chips show; "" follows the program: the
@@ -2759,7 +1515,7 @@ ApplicationWindow {
             return backend.currentMode
         return (typeof uiState !== "undefined" && uiState) ? uiState.currentMode : ""
     }
-    onLabelModeNowChanged: refreshActionLabels()
+    onLabelModeNowChanged: _dmView.refreshActionLabels()
 
     Connections {
         target: _hw
@@ -2767,7 +1523,7 @@ ApplicationWindow {
             _editorWin.profileModes = _hw.profileModes()
             if (_editorWin.labelMode.length && _editorWin.profileModes.indexOf(_editorWin.labelMode) < 0)
                 _editorWin.labelMode = ""
-            _editorWin.refreshActionLabels()
+            _dmView.refreshActionLabels()
         }
     }
 
@@ -2785,36 +1541,20 @@ ApplicationWindow {
         }
     }
 
-    function labelsFor(mode) {
-        var o = _opts.values
-        return _hw.actionLabels(targetGuid, mode, o["description-first"] !== false, o["several-actions"] === "All")
-    }
-
-    function refreshActionLabels() {
-        var e = _ed()
-        if (!e)
-            return
-        var o = _opts.values
-        e.chipTextMode = String(o["chip-text"] || "Name")
-        e.unboundText = String(o["unbound"] || "Name")
-        e.actionLabels = (e.chipTextMode === "Name" || !targetGuid.length) ? ({}) : labelsFor(labelModeNow)
-        e.bump()
-    }
-
     function zoomToPage() {
         var e = _ed()
         var f = e ? e.face : null
         if (!f || !f.zoomToPage)
             return
         f.zoomToPage()
-        captureView()
+        _dmView.captureView()
         persistUi()
     }
 
     function zoomToSelection() {
         var e = _ed()
         if (e && e.zoomToSelection()) {
-            captureView()
+            _dmView.captureView()
             persistUi()
         }
     }
@@ -2834,65 +1574,17 @@ ApplicationWindow {
         e.guidesOn = guidesOn
         e.printArea = printArea
         e.printAspect = printAspect()
-        applyOptionsToEditor()
+        _dmView.applyOptionsToEditor()
         if (e.repaint)
             e.repaint()
         applyViewToFace()
-        applyPlaneViewToEditor()
-    }
-
-    function deferSelected() {
-        Qt.callLater(applySelected)
-    }
-
-    function deferReservoir() {
-        Qt.callLater(refreshReservoir)
-    }
-
-    function deferFace() {
-        Qt.callLater(function() {
-            applyGridToEditor()
-            refreshReservoir()
-        })
-    }
-
-    function deferHistory() {
-        Qt.callLater(function() {
-            applySelected()
-            refreshReservoir()
-            if (editing)
-                notePhoto(editorNodesNow())
-        })
+        _dmPlanes.applyPlaneViewToEditor()
     }
 
 
     // The undo position right after Fit to Photo Frame: undoing back past it
     // makes Fit available again.
     property int fitHistAt: -1
-
-    function fitToPhotoFrame() {
-        if (fittedThisEdit)
-            return
-        var e = _ed()
-        sceneShiftList(editing ? workNodes : liveNodes)
-        fittedThisEdit = true
-        // An undo step for the moved nodes (bump repaints too).
-        if (editing && e && e.bump) {
-            e.bump()
-            fitHistAt = e.histAt
-            say("Fitted to the image frame. Undo puts it back.")
-        } else if (e && e.repaint) {
-            e.repaint()
-        }
-    }
-
-    function noteHistoryForFit() {
-        var e = _ed()
-        if (fittedThisEdit && fitHistAt >= 0 && e && e.histAt < fitHistAt) {
-            fittedThisEdit = false
-            fitHistAt = -1
-        }
-    }
 
     // The parts of the ui block that belong to an edit (07 Q1): written by
     // Save, taken back by Cancel. The rest (view, zoom, grid, guides shown)
@@ -2901,37 +1593,9 @@ ApplicationWindow {
     // The edit parts as the edit started (or was last saved).
     property var _editUi: null
 
-    function editUiNow() {
-        return {
-            printArea: printArea,
-            print: printSetup,
-            guidesX: guidesX.slice(),
-            guidesY: guidesY.slice()
-        }
-    }
-
-    function noteEditUiBase() {
-        _editUi = JSON.parse(JSON.stringify(editUiNow()))
-    }
-
-    // Cancel: the print area, print setup and guides go back to how the
-    // edit found them.
-    function restoreEditUi() {
-        if (!_editUi)
-            return
-        var b = _editUi
-        _editUi = null
-        printArea = b.printArea ? { fx: +b.printArea.fx, fy: +b.printArea.fy,
-                                    fw: +b.printArea.fw, fh: +b.printArea.fh } : null
-        printSetup = b.print
-        guidesX = (b.guidesX || []).slice()
-        guidesY = (b.guidesY || []).slice()
-        applyGridToEditor()
-    }
-
     function editUiChanged() {
         return editing && _editUi !== null
-            && JSON.stringify(editUiNow()) !== JSON.stringify(_editUi)
+            && JSON.stringify(_dmView.editUiNow()) !== JSON.stringify(_editUi)
     }
 
     function persistUi() {
@@ -2946,7 +1610,7 @@ ApplicationWindow {
         // with the old map). They wait here; Save writes them (07 S29, S96).
         if (!doc)
             return
-        var ui = uiBag()
+        var ui = _dmView.uiBag()
         if (editing) {
             // In Edit the print area, print setup and guides wait for Save.
             var kept = doc.ui || {}
@@ -2970,26 +1634,12 @@ ApplicationWindow {
         persistUi()
     }
 
-    // Ctrl+F and View > Search layers… (07 S102): to the Layers search box,
-    // opening Layers first. Later, so a just-opened pane is shown.
-    function searchLayers() {
-        if (!editing)
-            return
-        _layersSide.unfold()
-        Qt.callLater(function() { _layersPanel.focusSearch() })
-    }
-
     function openChipMenu(x, y) {
         applySelected()
     }
 
     // A key works only while nothing is being typed (07 S133).
 
-    // Only while this window has the focus (not while Keyboard Shortcuts
-    // or Options does) and nothing is being typed.
-    function keyOk(on) {
-        return !!on && keysHere && !typingNow()
-    }
     // False while Keyboard Shortcuts or Options holds the keyboard. Qt
     // reports one `active` for this window and its transient children, so
     // the child's own focus decides (checked off-screen, 2026-10-11).
@@ -3027,16 +1677,6 @@ ApplicationWindow {
             _shortcutsWin.close()
     }
 
-    // Help > Keyboard Shortcuts… and Ctrl+K (07 S100): its own window.
-    function openShortcuts() {
-        _shortcutsWin.openFor(_editorWin)
-    }
-
-    // Edit > Device Map Options… and Ctrl+, (07 S98): its own window.
-    function openOptions() {
-        _optionsWin.openFor(_editorWin)
-    }
-
     // Insert, Arrange and Format (07 S134): the commands from
     // rig_commands.js, the same code the right-click menus run. cmdRev
     // goes up as a menu opens, so ticks read the selection again.
@@ -3053,98 +1693,8 @@ ApplicationWindow {
         }
     }
 
-    // The keys as Shortcut sequences: Return is both Enter keys; a key that
-    // needs Shift for its sign also comes as the shifted sign.
-    function keySequences(key) {
-        var k = String(key)
-        if (k === "Return" || k === "Enter")
-            return ["Return", "Enter"]
-        if (k === "Ctrl+Shift+]")
-            return [k, "Ctrl+}"]
-        if (k === "Ctrl+Shift+[")
-            return [k, "Ctrl+{"]
-        return [k]
-    }
-
-    // A command key from the list may run now: its command can be used,
-    // nothing is being typed, and Return is not finishing a path.
-    function cmdKeyOk(id, key) {
-        if (!keyOk(cmdOk(id)))
-            return false
-        if (key === "Return" || key === "Enter") {
-            var e = _ed()
-            if (e && e.drawTool && e.drawTool.length)
-                return false
-        }
-        return true
-    }
-
     // Menu rows made from rig_commands.js: { id, item }.
     property var _cmdRows: []
-
-    // Fills Insert, Arrange and Format from RigCommands.list() once (07
-    // S134): a submenu per `sub` at its first item, in list order, ahead
-    // of the menu's own rows; and a Shortcut for each key, except hintOnly
-    // ones (the window has their Shortcut already).
-    function buildCommandMenus() {
-        if (_cmdRows.length)
-            return
-        var menus = { "Insert": _insertMenu, "Arrange": _arrangeMenu, "Leader": _leaderMenu, "Format": _formatMenu }
-        var at = { "Insert": 0, "Arrange": 0, "Leader": 0, "Format": 0 }
-        var subs = {}
-        var rows = []
-        // Each menu that holds command rows gets one hover watcher, which
-        // shows a greyed row's reason (07 S121). It sits beside the menu's
-        // list, not in it: a Menu takes every item put in its list as a row,
-        // and a row that fills the list it is laid out in never settles (the
-        // window froze on opening Insert > Shape, F-SHAPE).
-        var watched = []
-        function watch(m) {
-            if (watched.indexOf(m) < 0) {
-                watched.push(m)
-                _cmdWhyComp.createObject(m.contentItem.parent, { list: m.contentItem })
-            }
-        }
-        var entries = RigCommands.list(_ed()) || []
-        for (var i = 0; i < entries.length; i++) {
-            var c = entries[i]
-            var menu = menus[c.menu]
-            if (!menu)
-                continue
-            // A "-" row is a separator between a menu's groups.
-            if (c.id === "-") {
-                if (c.sub && c.sub.length) {
-                    var inSub = subs[c.menu + "/" + c.sub]
-                    if (inSub)
-                        inSub.addItem(_cmdSepComp.createObject(inSub.contentItem))
-                } else {
-                    menu.insertItem(at[c.menu]++, _cmdSepComp.createObject(menu.contentItem))
-                }
-                continue
-            }
-            var host = menu
-            if (c.sub && c.sub.length) {
-                var subKey = c.menu + "/" + c.sub
-                if (!subs[subKey]) {
-                    subs[subKey] = _cmdMenuComp.createObject(menu, { title: c.sub })
-                    menu.insertMenu(at[c.menu]++, subs[subKey])
-                }
-                host = subs[subKey]
-            }
-            // Made inside the menu's list (a visual item), so Qt doesn't warn
-            // "not placed in the graphics scene" before insertItem places it.
-            var item = _cmdItemComp.createObject(host.contentItem, { cmdId: c.id, text: c.text, hint: c.key || "" })
-            watch(host)
-            if (host === menu)
-                menu.insertItem(at[c.menu]++, item)
-            else
-                host.addItem(item)
-            rows.push({ id: c.id, item: item })
-            if (c.key && c.key.length && !c.hintOnly)
-                _cmdKeyComp.createObject(_editorWin, { cmdId: c.id, cmdKey: c.key, sequences: keySequences(c.key) })
-        }
-        _cmdRows = rows
-    }
 
     // The rows' texts again (the rotate step follows Device Map Options).
     function refreshCommandTexts() {
@@ -3182,7 +1732,7 @@ ApplicationWindow {
             checkable: !!RigCommands.CHECKABLE[cmdId]
             checked: { _editorWin.cmdRev; var e = _editorWin._ed(); return checkable && RigCommands.checked(e, cmdId) }
             onTriggered: _editorWin.runCmd(cmdId)
-            Component.onCompleted: _editorWin.addStar(this, cmdId)
+            Component.onCompleted: _dmCommands.addStar(this, cmdId)
         }
     }
     // A disabled row gets no hover of its own, so an item over the menu's list watches
@@ -3225,7 +1775,7 @@ ApplicationWindow {
             property string cmdId: ""
             property string actionId: "deviceMap." + cmdId
             property string cmdKey: ""
-            enabled: _editorWin.cmdKeyOk(cmdId, cmdKey)
+            enabled: _dmCommands.cmdKeyOk(cmdId, cmdKey)
             onActivated: _editorWin.runCmd(cmdId)
             onActivatedAmbiguously: _editorWin.runCmd(cmdId)
         }
@@ -3269,65 +1819,6 @@ ApplicationWindow {
             { group: "Mouse", text: "Zoom", keys: "Wheel" },
             { group: "Mouse", text: "Edit Background", keys: "Double-click the Background row" }
         ]
-    }
-
-    // View > Zoom In / Zoom Out (07 S133): a step about the view's middle.
-    function zoomStep(factor) {
-        var e = _ed()
-        var f = e ? e.face : null
-        if (!f || !f.zoomAt)
-            return
-        f.zoomAt(NaN, NaN, factor)
-        captureView()
-        persistUi()
-    }
-
-    // Edit > Select All (07 S133): every item on the edited plane that a
-    // band drag could take (not hidden, not locked).
-    function selectAllNow() {
-        var e = _ed()
-        if (!editing || !e)
-            return
-        if (typeof e.selectAll === "function") {
-            e.selectAll()
-            return
-        }
-        var ids = []
-        var list = e.nodes || []
-        for (var i = 0; i < list.length; i++) {
-            var n = list[i]
-            if (!n || e.isHidden(n) || e.isLocked(n) || !e.inEditPlane(n))
-                continue
-            if (ids.indexOf(n.id) < 0)
-                ids.push(n.id)
-            if (n.packId && ids.indexOf(n.packId) < 0)
-                ids.push(n.packId)
-        }
-        e.setSelection(ids)
-    }
-
-    // File > History: this map's saved versions (Tools > History).
-    function openHistory() {
-        if (!targetName.length)
-            return
-        // By this device's id, every area (twin sticks apart; a save that
-        // also changed claims shows too), as Module Setup does (08 Q15);
-        // entries from before device folders by its name (08 S43).
-        Helpers.createComponent("DialogHistory.qml", {
-            filter: JSON.stringify({
-                deviceId: _fileWatch.deviceIdFor(targetName, targetGuid),
-                deviceName: targetName
-            }),
-            filterLabel: targetName
-        })
-    }
-
-    function setGuidesShown(on) {
-        guidesOn = on
-        var e = _ed()
-        if (e)
-            e.guidesOn = on
-        persistUi()
     }
 
     // Choosers open in the last folder used for their kind (01 S143).
@@ -3529,138 +2020,6 @@ ApplicationWindow {
 
     property var savedLayouts: []
     property var _copyFrom: null
-
-    function mirrorNow() {
-        var e = _ed()
-        if (!e || !editing)
-            return
-        e.mirrorLayout(_opts.values["mirror-pictures"] === true)
-        say("Mirrored left to right. Undo puts it back.")
-    }
-
-    function openCopyLayout(row) {
-        _copyFrom = row
-        _copyDlg.open()
-    }
-
-    // withBg: Copy the background too (07 S76); without it this device's
-    // background stays.
-    function copyLayoutFrom(row, mirror, withBg) {
-        if (!row)
-            return
-        // The pictures it uses wait in this device's edit and are copied
-        // into its folder on Save (07 S109).
-        var text = row.template ? _hw.templateNodes(row.name, targetName)
-                                : _hw.layoutNodes(row.slug, targetName)
-        if (!text.length)
-            return
-        var nodes = []
-        try { nodes = JSON.parse(text) } catch (e) { return }
-        if (!editing) {
-            // Edit starts from the current map first, so its undo history
-            // holds it before the copy replaces it.
-            enterEdit()
-            // Unsaved edits from a crash were offered first.
-            if (!editing)
-                return
-            // The copy is a change: compared with the saved map.
-            _baseWanted = false
-            Qt.callLater(function() { _replaceLayout(nodes, mirror, row, withBg === true) })
-            return
-        }
-        _replaceLayout(nodes, mirror, row, withBg === true)
-    }
-
-    // How many chips (group members too) are for controls this device
-    // does not have (07 Q8); 0 when its controls aren't known.
-    function lackingChips(list) {
-        var e = _ed()
-        if (!e || !targetGuid.length)
-            return 0
-        var have = _hw.deviceControls(targetGuid)
-        if (!have || !have.known)
-            return 0
-        var count = 0
-        function check(kind, hw) {
-            var number = Number(hw)
-            if (!(number > 0))
-                return
-            var ids = have[e.leafKind(kind)] || []
-            for (var k = 0; k < ids.length; k++) {
-                if (Number(ids[k]) === number)
-                    return
-            }
-            count++
-        }
-        for (var i = 0; i < (list || []).length; i++) {
-            var n = list[i]
-            if (!n || e.isDraw(n))
-                continue
-            var mem = n.members || []
-            if (mem.length) {
-                for (var m = 0; m < mem.length; m++)
-                    check(e.memberKind(n, mem[m]), mem[m].hwId)
-            } else if (n.hwId !== undefined) {
-                check(n.kind, n.hwId)
-            }
-        }
-        return count
-    }
-
-    // What Copy Device Map and Apply Template say after the copy: chips for
-    // controls this device lacks (07 Q8).
-    function copyNotes(list, row) {
-        var text = ""
-        var lacking = lackingChips(list)
-        if (lacking === 1)
-            text += " 1 chip is for a control this device doesn't have."
-        else if (lacking > 1)
-            text += " " + lacking + " chips are for controls this device doesn't have."
-        return text
-    }
-
-    function _isBg(n) {
-        return !!n && n.plane === "background"
-    }
-
-    function _replaceLayout(nodes, mirror, row, withBg) {
-        var before = _ed()
-        if (before && before.flushPendingStep)
-            before.flushPendingStep()
-        // The undo position before the copy: the copy (and its mirroring)
-        // is one step after it (S78).
-        var startAt = before ? before.histAt : -1
-        // This device's background stays unless it is copied too (07 S76).
-        var own = []
-        if (!withBg) {
-            var cur = (before && before.nodes) ? before.nodes : (workNodes || [])
-            own = JSON.parse(JSON.stringify(cur.filter(_isBg)))
-            hydrateOverlays(own)
-            nodes = nodes.filter(function(n) { return !_isBg(n) })
-        }
-        hydrateOverlays(nodes)
-        // Mirroring turns the copy only: the kept background joins after it.
-        var later = mirror && own.length > 0
-        workNodes = later ? nodes : own.concat(nodes)
-        Qt.callLater(function() {
-            var e = _ed()
-            if (!e)
-                return
-            if (mirror)
-                e.mirrorLayout(_opts.values["mirror-pictures"] === true)
-            else
-                e.bump()
-            if (later) {
-                workNodes = own.concat((e.nodes || []).filter(function(n) { return !_isBg(n) }))
-                e.bump()
-            }
-            if (e === before && e.squashHistSince)
-                e.squashHistSince(startAt)
-            refreshReservoir()
-            say("Layout copied. Save to keep it, or choose Undo to put the old one back."
-                              + copyNotes(e.nodes, row))
-        })
-    }
 
     DeviceMapCopyDialog { id: _copyDlg }
 
@@ -3924,7 +2283,7 @@ ApplicationWindow {
                 return
             }
             var p = mapToItem(null, m.x, m.y)
-            _editorWin.takeEyedrop(p.x, p.y)
+            _dmPictures.takeEyedrop(p.x, p.y)
         }
         Keys.onEscapePressed: _editorWin.eyedropField = ""
     }
