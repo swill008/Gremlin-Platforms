@@ -8,8 +8,9 @@
 // a Python call, writes the changes back before anything is replayed, then replays the
 // rule's effects in Python's order (see `action_editor_host`).
 
+use crate::action_editor_backend::map_to_keyboard::{code_of, KeyCode};
 use crate::action_editors::axis_pair::{AxisId, AxisPairEditor};
-use crate::action_editors::map_to_keyboard::{MapToKeyboardEditor, ResolvedKey};
+use crate::action_editors::map_to_keyboard::MapToKeyboardEditor;
 use crate::action_editors::send_osc::{SendOscEditor, Target, ValueRow, REPLY};
 
 // ---- Map to Keyboard ----------------------------------------------------------------------
@@ -25,31 +26,13 @@ impl Behavior for MapToKeyboardModelRust {}
 
 action_base!(MapToKeyboardModel);
 
-/// The key names the action holds now (read live from its data).
-fn kb_names(handle: Handle, what: &str) -> Vec<String> {
-    host::call(handle, what, "kb_keys", Vec::new())
-        .as_array()
-        .map(|list| {
-            list.iter()
-                .map(|n| n.as_str().unwrap_or_default().to_owned())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// A recorded input's `[scan code, extended]` (`event.identifier`).
-fn kb_code(event: &Value) -> Value {
-    let ident = event.get("identifier").cloned().unwrap_or(Value::Null);
-    json!([
-        ident.get(0).cloned().unwrap_or(Value::Null),
-        ident.get(1).cloned().unwrap_or(Value::Null)
-    ])
-}
-
 impl qobject::MapToKeyboardModel {
     fn key_combination_get(&self) -> QString {
-        let names = kb_names(self.handle(), "keyCombination");
-        QString::from(MapToKeyboardEditor::new(names).key_combination().as_str())
+        let names = editor_call(self.handle(), "keyCombination", |cx| {
+            cx.backend.keyboard()?.keys(cx)
+        });
+        let editor = MapToKeyboardEditor::new(names.unwrap_or_default());
+        QString::from(editor.key_combination().as_str())
     }
 
     fn update_inputs(self: Pin<&mut Self>, data: &QList<QVariant>) {
@@ -69,60 +52,41 @@ impl qobject::MapToKeyboardModel {
             );
             return;
         }
-        let codes: Vec<Value> = events.iter().map(kb_code).collect();
-        // The keys the key table makes of the codes (a raise there happens before any change).
-        let found = match host::try_call(handle, "kb_resolve", vec![Value::Array(codes.clone())]) {
-            Ok(found) => found,
+        // The recorded codes (`event.identifier`) and the keys the key table makes of them
+        // (a raise there happens before any change).
+        let found = editor_try(handle, |cx| {
+            let codes = events
+                .iter()
+                .map(|e| code_of(e.get("identifier").unwrap_or(&Value::Null)))
+                .collect::<Result<Vec<KeyCode>, PyError>>()?;
+            let (current, resolved) = cx.backend.keyboard()?.resolve(cx, &codes)?;
+            Ok((codes, current, resolved))
+        });
+        // An editor whose binding is gone reads no keys.
+        let (codes, current, resolved) = match found {
+            Ok(found) => found.unwrap_or_default(),
             Err(e) => {
                 log::error!("updateInputs raised: {e}");
                 return;
             }
         };
-        let current: Vec<String> = found
-            .get("keys")
-            .and_then(Value::as_array)
-            .map(|l| {
-                l.iter()
-                    .map(|n| n.as_str().unwrap_or_default().to_owned())
-                    .collect()
-            })
-            .unwrap_or_default();
-        let resolved: Vec<ResolvedKey> = found
-            .get("resolved")
-            .and_then(Value::as_array)
-            .map(|l| {
-                l.iter()
-                    .map(|k| ResolvedKey {
-                        name: k
-                            .get(0)
-                            .and_then(Value::as_str)
-                            .unwrap_or_default()
-                            .to_owned(),
-                        modifier: k.get(1).and_then(Value::as_bool).unwrap_or(false),
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
         let mut editor = MapToKeyboardEditor::new(current);
         let outcome = editor.update_inputs(&resolved);
         // `data.keys = ...` goes in before the signals (an assignment counts the edit when
         // the keys differ, as Python's own did).
-        let ordered: Vec<Value> = editor
+        let ordered: Vec<KeyCode> = editor
             .keys()
             .iter()
             .filter_map(|name| {
                 resolved
                     .iter()
                     .position(|k| &k.name == name)
-                    .map(|i| codes[i].clone())
+                    .map(|i| codes[i])
             })
             .collect();
-        host::call(
-            handle,
-            "updateInputs",
-            "kb_write",
-            vec![Value::Array(ordered)],
-        );
+        editor_call(handle, "updateInputs", |cx| {
+            cx.backend.keyboard()?.write(cx, &ordered)
+        });
         host::finish(handle, "updateInputs", outcome, &mut self.sink());
     }
 }
