@@ -493,6 +493,7 @@ plugin.eliteDangerous.import.keybinds
 plugin.eliteDangerous.make.active
 plugin.eliteDangerous.missing.close
 plugin.eliteDangerous.missing.details
+plugin.eliteDangerous.missing.showInHardware
 plugin.eliteDangerous.move.apply
 plugin.eliteDangerous.move.cancel
 plugin.eliteDangerous.order.check
