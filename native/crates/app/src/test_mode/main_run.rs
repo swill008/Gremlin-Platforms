@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The engine's side of the main window's Run (MAINWIN-STUDY 2.4; Python `RunControl` in
-//! `gremlin/code_runner.py` and `_to_input` / `_switch_mode` in `gremlin/ui/backend.py`).
+//! The engine's side of the main window's Run (MAINWIN-STUDY 2.4).
 //!
 //! The window asks; it never waits. Run, Stop, the toolbar's mode pick and a profile change
 //! go to the input thread as commands (`input_thread.call`, no wait; before the input thread
@@ -56,11 +55,10 @@ pub(crate) trait RunEvents: Send + Sync {
 /// The program's Health count (`health.broken_count()`); any thread.
 pub(crate) type HealthCount = Arc<dyn Fn() -> usize + Send + Sync>;
 
-/// The message of a failed start (Python `CodeRunner.start`'s
-/// `signal.display_error`, `gremlin/code_runner.py`).
+/// The message of a failed start (shown through `display_error`).
 pub(crate) const START_FAILED: &str = "The profile couldn't start.";
 
-/// A Run that failed to start shows its error as Python did: `showError(message, details)`
+/// A Run that failed to start shows its error: `showError(message, details)`
 /// through the notice hub (the one owner of `display_error`; the main window's error box
 /// listens to it), message "The profile couldn't start." and the error as the details
 /// (`RunEvents::on_run_started`'s `error`, `CodeRunner.last_error`). Call it from

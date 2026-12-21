@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The open profile's owner against the Python it replaces: `testdata/expected.json` holds
+//! The open profile's owner against the old program's saved answers: `testdata/expected.json` holds
 //! saved answers, kept by hand (first recorded from commit 4cb9187a's
-//! `gremlin.profile` and `gremlin.profile_recovery`, with the Backend's restore rule, over
+//! the old program's profile and recovery code, with the Backend's restore rule, over
 //! fakes); each scenario is replayed here step by step and every answer, event,
 //! file and recovery copy compared. Then the races: a save during a load, an outside edit
 //! while saving, a recovery tick during a save.
@@ -1091,7 +1091,7 @@ mod hooks {
     impl UsageFacts for Facts1 {}
 
     /// The binding fixes and Search read the program through the owner's env: an action's
-    /// targets as Python's `str(part)` tuples, an input's label, the actionsChanged notice.
+    /// targets as `str(part)` tuples, an input's label, the actionsChanged notice.
     #[test]
     fn the_edit_env_reads_the_program_through_the_owner() {
         struct WithFacts(Arc<TestEnv>);
@@ -1220,7 +1220,7 @@ mod hooks {
     }
 }
 
-/// The rule for hub subscribers during a Library change (page 14 J1-D2): a subscriber that
+/// The rule for hub subscribers during a Library change (page 14): a subscriber that
 /// reads the open profile subscribes with `Delivery::Queued`; it runs after the change has
 /// let go of the profile and reads the finished state. A notice sent from inside the change
 /// (as a Device Pack import may) reaches it the same way, never while the profile is held.
@@ -1332,7 +1332,7 @@ fn a_new_map_to_logical_device_has_the_logical_device_make_its_control() {
 }
 
 /// Question 22 a: a file error in the Save's "not written" line is the plain reason with the
-/// file's name once, never Python-style or doubled text. Fails on the old code: the line
+/// file's name once, never doubled text. Fails on the old code: the line
 /// carried "<context>: <context>: [WinError ...]".
 #[test]
 fn a_not_written_file_is_said_in_plain_words() {

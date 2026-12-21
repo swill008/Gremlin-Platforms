@@ -232,7 +232,7 @@ fn a_refused_command_line_prints_usage_and_exits_with_code_2() {
 }
 
 /// What the earlier program's help text printed for these arguments (captured with
-/// COLUMNS=80 for the program name `joystick_gremlin.py`).
+/// COLUMNS=80 for the program name the program's script name).
 const CAPTURED_HELP: &str = "usage: joystick_gremlin.py [-h] [--profile PROFILE] [--enable]
                            [--start-minimized] [--test-api]
 
@@ -632,7 +632,7 @@ fn the_programs_start_calls_each_step() {
     assert!(at("start_steps::restore_trace(") < at("start_steps::apply_hidhide_on_start("));
     assert!(at("start_steps::process_cmd_args(") < at("invoke_json(updater, \"startup\""));
     assert!(at("invoke_json(updater, \"startup\"") < at("start_steps::announce_start_notices("));
-    // The command line is read before Qt starts (argparse ran first in `__init__`), a failed
+    // The command line is read before Qt starts (argparse runs first at the start), a failed
     // call ends the start, and the vJoy notice comes right after the start notices and before
     // the window trace, the debug frame and the tray (the vJoy notice, then the
     // window trace, the debug frame and the tray).

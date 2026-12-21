@@ -243,7 +243,7 @@ impl Engine {
         let logical = read_logical_device(user_folder);
         let feedback = osc_feedback(&me_cell, &modules_folder, &input, &host, &osc, &output);
         let mut factory = ActionFactory::new();
-        // Python's test mode fakes only keybd_event: key lookups (`key_from_code`) still
+        // Test mode fakes only keybd_event: key lookups (`key_from_code`) still
         // ask this PC's keyboard layout, so the keys of a profile resolve the same way.
         factory.set_key_layout(crate::program_key_layout::key_layout());
         gremlin_actions::register_all(&mut factory);
@@ -251,7 +251,7 @@ impl Engine {
         factory.set_osc_runtime(osc.clone());
         let clock_for_monitor = Arc::clone(&clock);
         let me_cell_monitor = Arc::clone(&me_cell);
-        // Screen Saver Mode: its device journal is in the data folder (Python `util.data_folder`);
+        // Screen Saver Mode: its device journal is in the data folder;
         // its feeds are the output module's facts and the driver's device list.
         let feeds = crate::ssm::Feeds::of(
             &output,
@@ -266,7 +266,7 @@ impl Engine {
             Arc::clone(&main) as Arc<dyn MainThread>,
             live.map(|l| l.hooks),
             Path::new(&match &folders {
-                // The folder fixed at start, as Python's `util.data_folder()` (D50).
+                // The folder fixed at start, as `util.data_folder()` (D50).
                 Some(folders) => folders.data_folder(),
                 None => gremlin_core::data_folder::DataFolders::new(
                     user_folder.parent().unwrap_or(user_folder),
@@ -366,14 +366,14 @@ impl Engine {
             snapshots: snapshots::Snapshots::new(user_folder.to_path_buf()),
             me: me.clone(),
         });
-        // The program's own keys come back as keyboard input (Python test mode's
+        // The program's own keys come back as keyboard input (test mode's
         // `keybd_event` calls the keyboard callbacks): the fake send function's hook queue is
         // drained on the input thread.
         let _ = me_cell.set(Arc::downgrade(&engine));
         engine.osc.set_sink(engine.osc_sink());
         engine.osc.set_input_thread(engine.input.clone());
         // A message's and an auto-release's events reach the wiring at once on the input
-        // thread, as Python's emit there does (RUST-OSCMGR-THREADS).
+        // thread(RUST-OSCMGR-THREADS).
         let now = engine.input.clone();
         let heard = Arc::downgrade(&engine);
         engine.osc.set_sink_now(Arc::new(move |event| {

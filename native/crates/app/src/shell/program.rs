@@ -400,7 +400,7 @@ impl Program for AppProgram {
     }
 
     fn build_app(&mut self) -> Result<App, StartupError> {
-        // The command line is read first, as `JoystickGremlinApp.__init__` reads it: one argparse
+        // The command line is read first, as the app's start reads it: one argparse
         // refuses ends the process here (usage on stderr, exit code 2), before Qt or a window.
         let Some(start_args) = start_steps::read_command_line(
             &self.argv,
@@ -449,7 +449,7 @@ impl Program for AppProgram {
                 }
             }));
         }));
-        // The notice hub (J1-B): Qt's main thread delivers the queued notices.
+        // The notice hub: Qt's main thread delivers the queued notices.
         let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::new(QtMainThread)));
         self.notices = Some(Arc::clone(&notices));
         let runtime = self.build_runtime(&config, &notices)?;
@@ -494,7 +494,7 @@ impl Program for AppProgram {
         app.qt.set_engine(engine);
         let mut errors = String::new();
         if let Some(error) = runtime.device_error() {
-            // Step 68: the device scan failed; MainFailure.qml says why.
+            // the device scan failed; MainFailure.qml says why.
             app_shim::engine_set_context_text(engine, "errorString", error);
             app_shim::engine_load(
                 engine,
@@ -521,7 +521,7 @@ impl Program for AppProgram {
                     self.runtime = Some(runtime);
                     return Err(error);
                 }
-                // Step 77: the vJoy notice (`announce_vjoy_problems`).
+                // the vJoy notice (`announce_vjoy_problems`).
                 runtime.announce_vjoy();
             }
             // The window trace's taps on the main window (MH-WIN).
