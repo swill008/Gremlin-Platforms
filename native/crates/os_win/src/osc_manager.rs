@@ -26,7 +26,7 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use gremlin_core::clock;
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::osc::{self, Value};
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads::{self, ThreadHandle};
@@ -48,7 +48,7 @@ const STOP_WAIT: Duration = Duration::from_secs(2);
 /// to Feedback's sync address, never an input's. The receive path shows it in the Monitor and
 /// the trace, and it reaches no input, Listen or Learn.
 pub const TEST_ADDRESS: &str = "/gremlin/osc-test-mode";
-/// How long Send test message waits for its own message (09 S180), on the program clock.
+/// How long Send test message waits for its own message (09 S180), in real time.
 pub const TEST_WAIT: Duration = Duration::from_secs(2);
 
 /// OSC test mode's status line (09 S179, D-OSC-TEST-MODE-WORDING), shown while it is on.
@@ -519,8 +519,9 @@ impl OscManager {
     }
 
     /// Send test message (09 S180): one real OSC message over UDP to 127.0.0.1 and the port of
-    /// OSC test mode, then a wait of up to [`TEST_WAIT`] on the program clock for the same
-    /// message to come out of the receive path. Blocks: call it off the Qt thread.
+    /// OSC test mode, then a wait of up to [`TEST_WAIT`] in real time (a real network packet is
+    /// on its way, so not the program clock, which a test may have swapped for a stepped one)
+    /// for the same message to come out of the receive path. Blocks: call it off the Qt thread.
     pub fn send_test_message(&self) -> TestOutcome {
         let Some(port) = self.loopback_port() else {
             return TestOutcome::Off;
@@ -531,7 +532,7 @@ impl OscManager {
         }) else {
             return TestOutcome::SendFailed;
         };
-        let clock = clock::program();
+        let clock = SystemClock;
         *lock(&self.inner.test_seen) = None;
         self.inner.test_event.clear();
         let started = clock.monotonic();
@@ -553,7 +554,7 @@ impl OscManager {
     /// The test message came out of the receive path.
     fn test_received(&self, received: &Received) {
         trace_received(&self.inner.tracer, received);
-        *lock(&self.inner.test_seen) = Some(clock::program().monotonic());
+        *lock(&self.inner.test_seen) = Some(SystemClock.monotonic());
         self.inner.test_event.set();
     }
 
@@ -1032,16 +1033,17 @@ impl OscManager {
     /// Monitor) runs here ([`window_part`](Self::window_part), `_on_main` when routed).
     /// Otherwise the whole message is handled here (`_on_main`, `_handle`).
     fn handle(&self, received: &Received) -> Option<Vec<OscRow>> {
-        // `self.incoming.emit(address, args, peer)`: every packet, before the route.
-        self.inner
-            .host
-            .incoming(&received.address, &received.args, received.peer);
         // Send test message's own message (09 S180): shown in the Monitor and the trace, and
-        // it reaches no input, Listen or Learn.
+        // it reaches no input, Listen or Learn. Checked before the host is told, so the test
+        // does not depend on the host.
         if received.address == TEST_ADDRESS {
             self.test_received(received);
             return Some(Vec::new());
         }
+        // `self.incoming.emit(address, args, peer)`: every packet, before the route.
+        self.inner
+            .host
+            .incoming(&received.address, &received.args, received.peer);
         let (running, routed) = {
             let s = lock(&self.inner.state);
             (s.running, s.running && s.input_here)
