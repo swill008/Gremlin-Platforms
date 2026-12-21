@@ -266,27 +266,25 @@ fn check_window_read(read: &Value) -> Vec<String> {
 const ACTION_GAPS: &[(&str, &str, &str, usize)] = &[
     ("Auto Mapping Tool", "field", "", 1),
     ("Calibration", "field", "", 21),
-    ("Device Library", "field", "searchField", 1),
     ("Drivers", "field", "", 3),
     ("Export / Import Device", "field", "", 1),
-    ("Export / Import Device", "field", "packAuthor", 1),
-    ("Export / Import Device", "field", "packNote", 1),
-    ("Help", "field", "searchField", 1),
     ("History", "field", "", 1),
-    ("History", "field", "searchField", 1),
     ("Input Module Setup", "field", "", 24),
     ("Manage Modes", "field", "", 1),
     ("Options", "field", "", 3),
-    ("Options", "field", "searchField", 1),
-    ("Screen Saver Mode", "field", "ssmControllerHold", 1),
-    ("Screen Saver Mode", "field", "ssmControllerMovement", 1),
-    ("Screen Saver Mode", "field", "ssmDevicesWait", 1),
-    ("Screen Saver Mode", "field", "ssmOffWaitBox", 1),
-    ("Screen Saver Mode", "field", "ssmSaverWaitBox", 1),
-    ("Search", "field", "searchField", 1),
     ("Untitled", "field", "", 4),
-    ("Untitled", "field", "searchField", 2),
 ];
+
+/// TEMP (TMP-997): removed at to-do 216 landing. Field names a window may still repeat:
+/// `(window title, objectName, how many rows)`.
+const DUP_NAMES: &[(&str, &str, usize)] = &[("Untitled", "searchField", 2)];
+
+fn allowed_dup_names(window: &str, name: &str) -> usize {
+    DUP_NAMES
+        .iter()
+        .find(|g| g.0 == window && g.1 == name)
+        .map_or(1, |g| g.2)
+}
 
 /// How many rows of this window, kind and objectName `ACTION_GAPS` allows.
 fn allowed_gaps(window: &str, kind: &str, name: &str) -> usize {
@@ -323,15 +321,42 @@ fn check_action_rows(read: &Value, list: &Value, window: &str) -> Vec<String> {
         }
     }
     let mut gaps: std::collections::BTreeMap<(String, String), Vec<String>> = Default::default();
+    let mut field_names: std::collections::BTreeMap<String, usize> = Default::default();
     let rows = read["items"].as_array().map_or(&[][..], Vec::as_slice);
     for row in rows {
         let hidden = row.get("visible").and_then(Value::as_bool) == Some(false)
             || row.get("opacity").and_then(Value::as_f64) == Some(0.0);
-        if hidden || !operable(row["kind"].as_str()) {
+        if hidden {
+            continue;
+        }
+        // A named drop-down, number box or slider is an `item` row with a `value` (an unnamed
+        // one is no row; the source guard finds that): its name counts for uniqueness too.
+        if row["kind"].as_str() == Some("item") && row.get("value").is_some() {
+            let name = row["name"].as_str().unwrap_or("");
+            if !name.is_empty() {
+                *field_names.entry(name.to_owned()).or_default() += 1;
+            }
+            continue;
+        }
+        if !operable(row["kind"].as_str()) {
             continue;
         }
         let action = row["action"].as_str().unwrap_or("");
         let exempt = row.get("exempt").and_then(Value::as_bool) == Some(true);
+        // A value box is covered by its name (13 S129); two in one window may not share it.
+        if row["kind"].as_str() == Some("field") {
+            let name = row["name"].as_str().unwrap_or("");
+            if !name.is_empty() {
+                *field_names.entry(name.to_owned()).or_default() += 1;
+                if !action.is_empty() && !ids.contains(&action) {
+                    out.push(format!(
+                        "{}: its action '{action}' is not in the window's action.list",
+                        row_label(row)
+                    ));
+                }
+                continue;
+            }
+        }
         if !action.is_empty() {
             if !ids.contains(&action) {
                 out.push(format!(
@@ -343,6 +368,15 @@ fn check_action_rows(read: &Value, list: &Value, window: &str) -> Vec<String> {
             let kind = row["kind"].as_str().unwrap_or("").to_owned();
             let name = row["name"].as_str().unwrap_or("").to_owned();
             gaps.entry((kind, name)).or_default().push(row_label(row));
+        }
+    }
+    for (name, n) in field_names {
+        let allowed = allowed_dup_names(window, &name);
+        if n > 1 && n > allowed {
+            out.push(format!(
+                "{n} field rows in '{window}' are named '{name}': a value box's objectName must be \
+                 unique in its window (13 S129) [dup: (\"{window}\", \"{name}\", {n})]"
+            ));
         }
     }
     for ((kind, name), labels) in gaps {
@@ -1293,6 +1327,24 @@ fn a_field_row_needs_an_action_too() {
     let problems = check_action_rows(&bad, &list, "W");
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(problems[0].contains("\"W\", \"field\", \"\", 1"), "{problems:?}");
+    // 13 S129: a named field is covered with no action; a name shared in one window fails
+    let named = json!({"items": [{"kind": "field", "name": "a", "text": "5"}]});
+    assert!(check_action_rows(&named, &list, "W").is_empty());
+    let dup = json!({"items": [
+        {"kind": "field", "name": "a", "text": "5"},
+        {"kind": "field", "name": "a", "text": "6"},
+    ]});
+    let problems = check_action_rows(&dup, &list, "W");
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(problems[0].contains("unique in its window"), "{problems:?}");
+    // a named drop-down or slider shares the rule with the text boxes
+    let mixed = json!({"items": [
+        {"kind": "field", "name": "a", "text": "5"},
+        {"kind": "item", "name": "a", "value": "x"},
+        {"kind": "item", "name": "b", "value": 3},
+        {"kind": "item", "name": "card"},
+    ]});
+    assert_eq!(check_action_rows(&mixed, &list, "W").len(), 1);
 }
 
 #[test]
