@@ -219,16 +219,6 @@ function _defineRow(item, owner, path, at) {
     })
 }
 
-// How many commands an owner has (tests: a closed window leaves none).
-function countOwner(owner) {
-    var n = 0
-    for (var i = 0; i < _order.length; i++) {
-        if (_byId[_order[i]].owner === owner)
-            n++
-    }
-    return n
-}
-
 // ---- the one action list (13 S118-S127) ---------------------------------------------
 //
 // Every window, page, action editor and plugin window declares the actions of its
@@ -772,10 +762,4 @@ function windowKeys() {
     return _windows.map(function(w) {
         return { key: w.key, title: w.win ? String(w.win.title) : "", token: w.token }
     })
-}
-
-// How many actions an owner has (tests: a closed page leaves none).
-function countActions(owner) {
-    var list = _actions[_tokenOfOwner(owner)] || []
-    return list.filter(function(a) { return a.owner === owner }).length
 }

@@ -230,7 +230,7 @@ Item {
     ListModel { id: hatModel }
     property var axisPick
 
-    // Short names come from the one axis table (gremlin/axis_names.py).
+    // Short names come from the one axis table (core dest_text.rs axis_short).
     function axisShort(hw, name) {
         if (name)
             return name
@@ -579,10 +579,6 @@ Item {
         var targetArg = { name: "target", type: "choice", required: true,
                           about: "Which colour.", choices: function() { return colorTargets } }
         var sections = ["Screen", "Layout", "Pads", "Meters", "Buttons", "Colors"]
-        function sectionOpen(t) {
-            return { Screen: openScreen, Layout: openLayout, Pads: openPads,
-                     Meters: openMeters, Buttons: openButtons, Colors: openColors }[t]
-        }
         main.declarePageActions("outputView", [
             { id: "outputView.claim", text: "Claim", page: "outputView",
               enabled: function() { return !!_claimed && _claimed.notClaimedCount > 0 },

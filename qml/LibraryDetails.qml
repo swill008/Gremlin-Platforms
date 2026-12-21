@@ -393,7 +393,6 @@ ColumnLayout {
                 contents: _pane.contents
                 narrow: _pane.narrow
                 large: _pane.large
-                onSizeClicked: _pane.wantsLarge = !_pane.wantsLarge
             }
         }
         LibraryCompare {

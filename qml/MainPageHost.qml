@@ -33,8 +33,6 @@ ColumnLayout {
 
     anchors.fill: parent
 
-    property bool onStatus: !uiState || uiState.currentRoom === "status"
-
     Connections {
         target: mainWindow._moduleModel
         function onClaimsChanged() { mainWindow.refreshDestBound() }

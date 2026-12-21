@@ -7,7 +7,7 @@ import Gremlin.Device
 import Gremlin.UI
 
 // The device's background picture (07 S157): devicePhotoMaker
-// (gremlin/ui/device_photo.py) asks for one device at a time; this hidden
+// (device_photo_model.rs) asks for one device at a time; this hidden
 // renderer draws its whole visible background, cut to its own extent, on
 // black and on white, and saves both as PNGs (outPath and
 // "<outPath less .png>.white.png"). The maker makes the transparent picture
@@ -23,8 +23,6 @@ Item {
 
     // The maker, or null where the program has none (a test's own window).
     readonly property var maker: typeof devicePhotoMaker !== "undefined" ? devicePhotoMaker : null
-    // The renderer, for tests.
-    readonly property alias renderer: _render
 
     // Look copies (07 S43) and picture sizes (07 S83), as in the editor.
     // The Rust HardwareProfile (Gremlin.Backend); it lives as long as this host.

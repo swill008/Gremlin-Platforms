@@ -22,10 +22,6 @@ Item {
 
     property ChangeModeModel action
 
-    // Made through ModelFactory (PYSIDE-1407): freed with this item.
-    readonly property ModeHierarchyModel _modeHierarchyModel:
-        ModelFactory.create("ModeHierarchyModel", _root, {})
-
     Component.onCompleted: ActionKinds.attach(_root, "changeMode", [
         ActionKinds.press("editor.changeMode.add.mode", "Add Mode",
             function(n, a) { n.action.addTargetMode() }),

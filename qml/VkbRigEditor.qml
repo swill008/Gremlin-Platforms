@@ -419,7 +419,6 @@ Item {
     function fromEnd(n) { return RigLeaders.fromEnd(n) }
     function toEnd(n) { return RigLeaders.toEnd(n) }
     function endPt(end) { return RigLeaders.endPt(end) }
-    function _legacyLeader(n) { return RigLeaders._legacyLeader(n) }
     function leaderList(n) { return RigLeaders.leaderList(n) }
     function ensureLeaders(n) { return RigLeaders.ensureLeaders(n) }
     function currentLeader(n) { return RigLeaders.currentLeader(n) }
@@ -817,12 +816,7 @@ Item {
     function menuKind() { return RigMenu.menuKind() }
     function menuTitle(kind) { return RigMenu.menuTitle(kind) }
     function menuModel() { return RigMenu.menuModel() }
-    function menuLines() { return _menu.opened ? _menu.describe() : [] }
     function closeMenu() { _menu.close() }
-    // The delegate drawing node i (for tests that need its frame).
-    function _chipsItem(i) { return _chips.itemAt(i) }
-    function menuRowRect(text) { return _menu.rowRect(_menu.rowIndexOf(text)) }
-    function menuBox() { var p = _menu.contentItem.mapToItem(null, 0, 0); return { x: p.x, y: p.y, w: _menu.width, h: _menu.height, open: _menu.opened } }
 
     function paintDraw(ctx, n, w, h) { return RigDraw.paintDraw(ctx, n, w, h) }
     function isLine(n) { return RigDraw.isLine(n) }
@@ -934,11 +928,6 @@ Item {
 
     // Slider changes (a picture's look, the color picker) come many per drag:
     // one undo step once they stop.
-    // The pause that ends such a run; tests set it to end runs when they
-    // choose, whatever the machine's speed.
-    property alias stepPauseMs: _runHist.interval
-    readonly property bool stepWaiting: _runHist.running
-
     function noteLiveEdit() { return RigHistory.noteLiveEdit() }
 
     function flushPendingStep() { return RigHistory.flushPendingStep() }

@@ -72,10 +72,7 @@ ApplicationWindow {
     Component.onDestruction: Commands.closeWindow(_actions)
     onClosing: Commands.closeWindow(_actions)
 
-    // The open lowering question (01 S140), for tests.
-    property var _question: null
     readonly property XboxSetupModel setup: _setup
-    readonly property alias chosenCount: _count.value
 
     // OK: applies the count; lowering past bound pads asks first.
     function accept() {
@@ -86,7 +83,7 @@ ApplicationWindow {
             _win.close()
             return
         }
-        _question = Confirm.ask(_body, {
+        Confirm.ask(_body, {
             title: "Use " + n + (n === 1 ? " Xbox pad?" : " Xbox pads?"),
             text: (left.length === 1 ? "This binding sends to a pad that will be off:"
                                      : "These bindings send to pads that will be off:")
@@ -95,11 +92,9 @@ ApplicationWindow {
                   + "or raise the number of pads.",
             action: "Yes",
             onAccept: function() {
-                _win._question = null
                 _setup.apply(n)
                 _win.close()
-            },
-            onCancel: function() { _win._question = null }
+            }
         })
     }
 

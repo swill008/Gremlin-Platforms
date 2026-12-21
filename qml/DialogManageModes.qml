@@ -140,7 +140,7 @@ ApplicationWindow {
 
     title: "Manage Modes"
 
-    // Made through ModelFactory (PYSIDE-1407): freed with the window.
+    // Made through ModelFactory with the window as its parent: freed with it.
     readonly property ModeHierarchyModel modeHierarchy:
         ModelFactory.create("ModeHierarchyModel", _root, {})
     readonly property ModeListModel modeList:
@@ -169,25 +169,20 @@ ApplicationWindow {
         }
     }
 
-    // The open delete question (01 S140), for tests.
-    property var _question: null
-
     // 04 S45: names the mode and how many bindings go with it; Undo
     // (04 S46a) can bring it back.
     function confirmDelete(mode) {
         var n = modeHierarchy.bindingCount(mode)
         var what = n === 0 ? "It has no bindings."
             : (n === 1 ? "1 binding goes" : n + " bindings go") + " with it."
-        _question = Confirm.ask(_content, {
+        Confirm.ask(_content, {
             title: "Delete mode " + mode + "?",
             text: what + " Modes under it move up one level.",
             undoable: true,
             action: "Delete Mode",
             onAccept: function() {
-                _root._question = null
                 modeHierarchy.deleteMode(mode)
-            },
-            onCancel: function() { _root._question = null }
+            }
         })
     }
 

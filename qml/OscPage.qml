@@ -30,7 +30,6 @@ Item {
     readonly property string paneKey: _pane.paneKey
     readonly property string paneTitle: _pane.paneTitle
     readonly property OscLayoutModel layout: _layout
-    readonly property alias monitorPanel: _monitor
     readonly property OscDeviceManagementModel deviceModel: _devices
     // The page's Appearance part (PageAppearance.qml, to-do 91).
     property alias displayOpen: _appear.displayOpen
@@ -43,7 +42,7 @@ Item {
     property alias _picked: _tree.picked
 
     // The one edit lock (06 S13, S82): nothing is edited while the profile runs.
-    // Made by ModelFactory (PYSIDE-1407); each lives as long as this page.
+    // Owned by this page; each lives as long as the page.
     readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 

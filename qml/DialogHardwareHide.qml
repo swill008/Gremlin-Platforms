@@ -193,13 +193,10 @@ ApplicationWindow {
         _resetDevices.openWith(_hh.resetContext())
     }
 
-    // The open Remove question (01 S140), for tests.
-    property var _question: null
-
     // 01 S140: asks before a program leaves HidHide's program list.
     function confirmRemoveGame(row) {
         var name = row.name || row.path
-        _question = Confirm.ask(_bodyScroll, {
+        Confirm.ask(_bodyScroll, {
             title: "Remove " + name + " from the program list?",
             text: _hh.inverseOn
                 ? name + " is no longer blocked from the hidden controllers."
@@ -207,10 +204,8 @@ ApplicationWindow {
             note: "Add Program can put it back.",
             action: "Remove Program",
             onAccept: function() {
-                _win._question = null
                 _hh.removeGame(row.path)
-            },
-            onCancel: function() { _win._question = null }
+            }
         })
     }
 

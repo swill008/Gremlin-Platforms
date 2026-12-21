@@ -26,8 +26,7 @@ Item {
         return String(value || "").replace(/[{}]/g, "").length >= 32
     }
 
-    // Made by ModelFactory (PySide6 never frees QML-made Python objects,
-    // PYSIDE-1407); freed with this item. The guid is set by hand below,
+    // Owned by this item and freed with it. The guid is set by hand below,
     // once this Connections exists, so the first deviceChanged is seen.
     readonly property DeviceAxisSeries _axis_series: DeviceAxisSeries {}
     Connections {

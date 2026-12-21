@@ -464,7 +464,7 @@ ApplicationWindow {
     Component.onDestruction: Commands.closeWindow(_actions)
 
     function rowLabel(row) {
-        // The "label" role (module_model.py DriverInputModel.roles).
+        // The "label" role (ui module_model.rs DriverInputModel roles).
         return String(_driver.data(_driver.index(row, 0), Qt.UserRole + 3) || "")
     }
 

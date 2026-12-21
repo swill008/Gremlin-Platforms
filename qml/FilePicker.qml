@@ -6,7 +6,7 @@
 //
 //   FilePicker {
 //       id: _pick
-//       kind: "device"        // see gremlin/ui/folder_memory.py KINDS
+//       kind: "device"        // see ui folder_memory.rs KINDS
 //       mode: "open"               // "open" | "save" | "folder"
 //       title: "Open Device Pack"
 //       nameFilters: ["Device packs (*.zip)"]

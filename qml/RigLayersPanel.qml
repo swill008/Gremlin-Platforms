@@ -26,8 +26,6 @@ Rectangle {
     property var ed: null
     // The window that declares the actions (DialogDeviceMappingEditor.act).
     property var host: null
-    // A row's menu is open (for tests).
-    readonly property bool rowMenuOpen: _rowMenu.opened
     // Older tests' single kind ("all", "chips", "drawings", "pictures",
     // "text"); used only while no kind toggle is on and the search is empty.
     property string filter: "all"
@@ -228,16 +226,6 @@ Rectangle {
         id: _revealTimer
         interval: 1500
         onTriggered: _panel.revealedId = ""
-    }
-    // For tests: the lit row's index and whether it lies inside the view.
-    function revealedRow() {
-        if (revealedId === "")
-            return { index: -1, inView: false }
-        var i = revealRowIndex(revealedId)
-        var it = i >= 0 ? _repeater.itemAt(i) : null
-        var inView = !!it && it.y >= _flick.contentY - 0.5
-            && it.y + it.height <= _flick.contentY + _flick.height + 0.5
-        return { index: i, inView: inView }
     }
 
     // Ctrl+F: to the search box, its text selected.
@@ -798,27 +786,6 @@ Rectangle {
         }
     }
 
-    // Text lines of the rows, for tests.
-    function describe() {
-        var out = []
-        for (var i = 0; i < rows.length; i++) {
-            var r = rows[i]
-            var t = "  ".repeat(r.depth) + (r.canOpen ? (r.open ? "v " : "> ") : "") + r.name
-            if (isBgRow(r) ? !!(ed && ed.bgViewHidden) : r.hidden) t += " [hidden]"
-            if (r.locked) t += " [locked]"
-            if (r.hiddenFrom) t += " (hidden by chip)"
-            if (r.lockedFrom) t += " (locked by chip)"
-            if (r.selected) t += " *"
-            out.push(t)
-        }
-        return out
-    }
-
-    // For tests: lays out the panel now.
-    function forceLayout() {
-        _rowsColumn.forceLayout()
-    }
-
     function _find(item, name) {
         if (!item)
             return null
@@ -833,18 +800,7 @@ Rectangle {
         return null
     }
 
-    // For tests: a kind toggle, the box's ×, a row's eye or lock.
-    function kindButton(key) {
-        for (var i = 0; i < _kindRepeater.count; i++)
-            if (_kindRepeater.itemAt(i).key === key)
-                return _kindRepeater.itemAt(i)
-        return null
-    }
-    function clearButton() { return _find(_search, "searchClear") }
-    // For tests: the row menu's lines and a line's rectangle.
-    function rowMenuLines() { return _rowMenu.describe() }
-    function rowMenuRect(text) { return _rowMenu.rowRect(_rowMenu.rowIndexOf(text)) }
-    // For tests: a part of the Background row (dmeBgRow, dmeBgRowEye,
+    // A part of the Background row (dmeBgRow, dmeBgRowEye,
     // dmeBgRowLock, dmeBgRowOpacity), or null when there is none.
     function bgRowPart(name) {
         _rowsColumn.forceLayout()
@@ -854,63 +810,5 @@ Rectangle {
                 return it.objectName === name ? it : _find(it, name)
         }
         return null
-    }
-    function flagButton(i, which) {
-        _rowsColumn.forceLayout()
-        return _find(_repeater.itemAt(i), "flag_" + which)
-    }
-    function litKinds() {
-        var out = []
-        for (var i = 0; i < kindToggles.length; i++)
-            if (kindOn(kindToggles[i].key))
-                out.push(kindToggles[i].key)
-        return out
-    }
-    function searchFieldText() { return _search.text }
-    function searchHasFocus() { return _search.field.activeFocus }
-    function searchSelected() { return _search.field.selectedText }
-    function rowLook(i) {
-        _rowsColumn.forceLayout()
-        var it = _repeater.itemAt(i)
-        var name = _find(it, "rowName")
-        return { heading: it.heading, opacity: it.opacity, color: String(name.color),
-                 bold: name.font.bold }
-    }
-    // For tests: the header, box, toggles and count line parts that do not
-    // fit inside the panel (or are squeezed below their text's width).
-    function clippedParts() {
-        var out = []
-        var left = Style.dp(6) - 0.5
-        var right = width - Style.dp(6) + 0.5
-        function check(name, it, needW) {
-            if (!it || !it.visible)
-                return
-            var p = it.mapToItem(_panel, 0, 0)
-            if (p.x < left || p.x + it.width > right || it.width + 0.5 < needW)
-                out.push(name + " x=" + Math.round(p.x) + " w=" + Math.round(it.width)
-                         + " need=" + Math.round(needW) + " panel=" + Math.round(width))
-        }
-        check("title", _title, _title.implicitWidth)
-        for (var h = 0; h < _hdrRepeater.count; h++)
-            check("header " + h, _hdrRepeater.itemAt(h), _hdrRepeater.itemAt(h).implicitWidth)
-        check("close", _closeLabel, _closeLabel.implicitWidth)
-        check("search", _search, Style.dp(60))
-        check("show", _showLabel, _showLabel.implicitWidth)
-        for (var k = 0; k < _kindRepeater.count; k++)
-            check("kind " + _kindRepeater.itemAt(k).key, _kindRepeater.itemAt(k),
-                  _kindRepeater.itemAt(k).implicitWidth)
-        check("count", _countLine, _countLine.implicitWidth)
-        return out
-    }
-
-    // A row's rectangle in window coordinates (laid out first, as rows may
-    // just have changed).
-    function rowRect(i) {
-        _rowsColumn.forceLayout()
-        var it = _repeater.itemAt(i)
-        if (!it)
-            return null
-        var p = it.mapToItem(null, 0, 0)
-        return { x: p.x, y: p.y, w: it.width, h: it.height }
     }
 }

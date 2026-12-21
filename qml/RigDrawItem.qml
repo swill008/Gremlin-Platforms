@@ -464,15 +464,6 @@ Item {
         return Qt.size(Math.max(1, Math.round(nat.width * k)), Math.max(1, Math.round(nat.height * k)))
     }
 
-    // The picture's state, for tests: its own size, the size it is drawn
-    // from and whether that is a screen copy.
-    function pictureInfo() {
-        return { natW: _overlayImage.natural.width, natH: _overlayImage.natural.height,
-                 loadW: _overlayImage.implicitWidth, loadH: _overlayImage.implicitHeight,
-                 capped: _overlayImage.big && !fullResolution, status: _overlayImage.status,
-                 source: String(_overlayImage.source) }
-    }
-
     // A picture the map names whose file is missing (07 S108): in Edit, a
     // grey box naming the file (right-click: Choose Picture…); outside
     // Edit, and in print and export, its area stays empty.
