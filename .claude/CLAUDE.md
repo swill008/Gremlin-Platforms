@@ -80,7 +80,8 @@ Every piece of work, not only big batches:
    Status updates ("what is left", progress) are a checklist (user,
    2026-12-20: "use check lists like this in the future for status
    updates"): one group per piece of work, `- [x]` done, `- [ ]` open, in
-   the order they happen; prose only for a cause or a choice.
+   the order they happen; each group heading carries its percentage bar,
+   e.g. `**Release 2.0.7 ▓▓▓▓▓▓▓▓▓░ 90%**`; prose only for a cause or a choice.
 2. **No artifacts (user, 2026-11-21: "we can drop the artifact tool and
    those products", 20b).** Never publish, update or keep any artifact: no
    tracker, progress pages, reports, studies, mockups or result pages. The
