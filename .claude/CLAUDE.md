@@ -71,6 +71,27 @@ fails on a TMP comment with no tracker entry, and at the J3 gate on any open
 item. Frozen test references are listed as "stays as a test reference until the
 user says so". Pass this section on to any agent you start.
 
+## Files stay small and split by subject (required, user 2026-12-21)
+
+"are we still keeping the files split and not making huge files? that is what
+we were trying to prevent for maintaianablity" ... "we should be able to split
+them by what they contain" ... "we need to save this to our workflow so it
+dosent happpen again".
+
+- No program file (`.rs`, `.qml`, `.js`, `.cpp`) over 1,500 lines; test files
+  over 2,000 are split too. A change never makes a file cross the limit.
+- Split by subject: one subject per file (e.g. rename, pack import, merge
+  helpers), tests split along the same subjects in `<name>/tests.rs` or
+  `<name>/tests/<subject>.rs`; never cut by line count alone. Splits are pure
+  moves: same public paths (re-export where needed), no logic change.
+- A new owner or feature goes in its own small module, not appended to a big
+  file.
+- Every agent brief that writes code carries this rule and asks for each
+  changed file's line count before and after; the lead checks line counts
+  after every batch of merges.
+- `test/unit/test_file_sizes.py` fails when a program file goes over the
+  limit. Pass this section on to any agent you start.
+
 ## Working standard (required, user 2026-10-07)
 
 Every piece of work, not only big batches:

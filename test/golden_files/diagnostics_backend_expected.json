@@ -88,7 +88,7 @@
      "entries": [
       {
        "name": "README.txt",
-       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
        "method": 8
       },
       {
@@ -113,12 +113,12 @@
       },
       {
        "name": "logs/system.log",
-       "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+       "text": "line 1 <user folder>\\a\nline 2 äö\n",
        "method": 8
       },
       {
        "name": "tester/tester.log",
-       "text": "tester C:\\Users\\<user>\\t",
+       "text": "tester <user folder>\\t",
        "method": 8
       },
       {
@@ -133,12 +133,12 @@
       },
       {
        "name": "state.txt",
-       "text": "state line C:\\Users\\(user)\\x",
+       "text": "state line <user folder>\\x",
        "method": 8
       },
       {
        "name": "profile/My (user).xml",
-       "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+       "text": "<profile path='<user folder>\\p.xml'/>",
        "method": 8
       }
      ],
@@ -205,7 +205,7 @@
      "entries": [
       {
        "name": "README.txt",
-       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
        "method": 8
       },
       {
@@ -230,12 +230,12 @@
       },
       {
        "name": "logs/system.log",
-       "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+       "text": "line 1 <user folder>\\a\nline 2 äö\n",
        "method": 8
       },
       {
        "name": "tester/tester.log",
-       "text": "tester C:\\Users\\<user>\\t",
+       "text": "tester <user folder>\\t",
        "method": 8
       },
       {
@@ -250,7 +250,7 @@
       },
       {
        "name": "state.txt",
-       "text": "state line C:\\Users\\(user)\\x",
+       "text": "state line <user folder>\\x",
        "method": 8
       }
      ],
@@ -317,7 +317,7 @@
      "entries": [
       {
        "name": "README.txt",
-       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/Untitled.xml\n",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/Untitled.xml\n",
        "method": 8
       },
       {
@@ -342,12 +342,12 @@
       },
       {
        "name": "logs/system.log",
-       "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+       "text": "line 1 <user folder>\\a\nline 2 äö\n",
        "method": 8
       },
       {
        "name": "tester/tester.log",
-       "text": "tester C:\\Users\\<user>\\t",
+       "text": "tester <user folder>\\t",
        "method": 8
       },
       {
@@ -362,7 +362,7 @@
       },
       {
        "name": "state.txt",
-       "text": "state line C:\\Users\\(user)\\x",
+       "text": "state line <user folder>\\x",
        "method": 8
       },
       {
@@ -430,7 +430,7 @@
      "entries": [
       {
        "name": "README.txt",
-       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
        "method": 8
       },
       {
@@ -455,12 +455,12 @@
       },
       {
        "name": "logs/system.log",
-       "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+       "text": "line 1 <user folder>\\a\nline 2 äö\n",
        "method": 8
       },
       {
        "name": "tester/tester.log",
-       "text": "tester C:\\Users\\<user>\\t",
+       "text": "tester <user folder>\\t",
        "method": 8
       },
       {
@@ -475,7 +475,7 @@
       },
       {
        "name": "state.txt",
-       "text": "state line C:\\Users\\(user)\\x",
+       "text": "state line <user folder>\\x",
        "method": 8
       }
      ],
@@ -547,7 +547,7 @@
      "entries": [
       {
        "name": "README.txt",
-       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/Real.xml\n",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/Real.xml\n",
        "method": 8
       },
       {
@@ -572,12 +572,12 @@
       },
       {
        "name": "logs/system.log",
-       "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+       "text": "line 1 <user folder>\\a\nline 2 äö\n",
        "method": 8
       },
       {
        "name": "tester/tester.log",
-       "text": "tester C:\\Users\\<user>\\t",
+       "text": "tester <user folder>\\t",
        "method": 8
       },
       {
@@ -592,7 +592,7 @@
       },
       {
        "name": "state.txt",
-       "text": "state line C:\\Users\\(user)\\x",
+       "text": "state line <user folder>\\x",
        "method": 8
       },
       {
