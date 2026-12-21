@@ -171,6 +171,28 @@ struct RunWindow {
     asked: Mutex<Vec<String>>,
     /// What the toolbar's mode and the Run's copy of the profile are.
     snapshot: Mutex<Option<String>>,
+    /// The Backend's Starting: a queued Run whose answer hasn't come (the answers given
+    /// before it was queued).
+    queued_run: Mutex<Option<crate::main_run::Mark>>,
+}
+
+impl RunWindow {
+    /// Starting until the queued Run's answer came.
+    fn starting(&self) -> bool {
+        let mut queued = lock(&self.queued_run);
+        if let Some(mark) = *queued {
+            if self
+                .world
+                .waits
+                .wait_started(mark, Duration::ZERO)
+                .is_none()
+            {
+                return true;
+            }
+            *queued = None;
+        }
+        false
+    }
 }
 
 impl Window for RunWindow {
@@ -179,23 +201,26 @@ impl Window for RunWindow {
         use gremlin_ui::main_window::backend::InputCommand;
         lock(&self.asked).push(format!("{name} {args}"));
         Ok(match name {
-            "state" => json!({"starting": false}),
+            "state" => json!({"starting": self.starting()}),
             "activate_gremlin" if args[0] == json!(true) => {
                 let snapshot = lock(&self.snapshot)
                     .clone()
                     .unwrap_or_else(|| self.world.host.host.snapshot_text().unwrap());
-                self.world
-                    .run
-                    .input_call(&InputCommand::Start {
-                        snapshot,
-                        mode: "Default".to_owned(),
-                    })
-                    .unwrap();
+                let mark = self.world.waits.mark();
+                let queued = self.world.run.input_call(&InputCommand::Start {
+                    snapshot,
+                    mode: "Default".to_owned(),
+                });
+                // Refused: the Backend logs it and no answer will come (not Starting).
+                *lock(&self.queued_run) = queued.is_ok().then_some(mark);
                 Value::Null
             }
             "activate_gremlin" => {
-                self.world.run.input_call(&InputCommand::Stop).unwrap();
-                Value::Null
+                // Refused: the Backend logs it and answers so (no answer will come).
+                match self.world.run.input_call(&InputCommand::Stop) {
+                    Ok(()) => Value::Null,
+                    Err(_) => json!({"refused": true}),
+                }
             }
             other => panic!("unexpected call {other}"),
         })
@@ -226,6 +251,7 @@ fn run_parts(tag: &str) -> (Arc<Parts>, Arc<RunWindow>) {
         world,
         asked: Mutex::new(Vec::new()),
         snapshot: Mutex::new(None),
+        queued_run: Mutex::new(None),
     });
     let parts = Arc::new(Parts {
         engine,
@@ -260,6 +286,54 @@ fn run_start_and_stop_go_through_the_windows_activate_gremlin_and_wait_for_its_a
             .filter(|a| a.starts_with("activate_gremlin"))
             .collect::<Vec<_>>(),
         ["activate_gremlin [true]", "activate_gremlin [false]"]
+    );
+}
+
+/// A Run the input thread refused ends the call at once, as a failed start, instead of
+/// waiting the whole limit for an answer that never comes. Fails on the old code: `run_send`
+/// didn't look again after asking, so the call waited past the test's 30 s.
+#[test]
+fn a_refused_run_ends_the_call_at_once() {
+    let (p, _window) = run_parts("ctl-run-refused");
+    let engine = Arc::clone(&p.engine);
+    let open = engine.fill_input_queue();
+    let q = Arc::clone(&p);
+    let error = on_listener_thread(&engine, move || run_set(&q, true)).unwrap_err();
+    assert_eq!(error.code, Code::Failed);
+    assert!(
+        error.text.starts_with("The profile couldn't start"),
+        "{}",
+        error.text
+    );
+    drop(open);
+    assert!(engine.wait_input(Duration::from_secs(10)));
+    assert!(!engine.run_active());
+}
+
+/// A Stop the input thread refused ends the call at once with its own answer; the Run goes
+/// on (06 section 12, question 15 a). Fails on the old code: `run_send` didn't read the
+/// refusal, so the call waited past the test's 30 s for a Stop answer that never came.
+#[test]
+fn a_refused_stop_ends_the_call_at_once() {
+    let (p, _window) = run_parts("ctl-stop-refused");
+    let engine = Arc::clone(&p.engine);
+    let q = Arc::clone(&p);
+    assert_eq!(
+        on_listener_thread(&engine, move || run_set(&q, true)).unwrap(),
+        json!({"run": "running"})
+    );
+    let open = engine.fill_input_queue();
+    let q = Arc::clone(&p);
+    let error = on_listener_thread(&engine, move || run_set(&q, false)).unwrap_err();
+    assert_eq!(error.code, Code::Failed);
+    assert_eq!(error.text, STOP_REFUSED);
+    drop(open);
+    assert!(engine.wait_input(Duration::from_secs(10)));
+    assert!(engine.run_active(), "the Run goes on");
+    let q = Arc::clone(&p);
+    assert_eq!(
+        on_listener_thread(&engine, move || run_set(&q, false)).unwrap(),
+        json!({"run": "stopped"})
     );
 }
 

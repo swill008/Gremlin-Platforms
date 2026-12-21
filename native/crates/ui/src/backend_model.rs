@@ -811,7 +811,15 @@ fn dispatch(
     let text = |i: usize| args.get(i).and_then(Value::as_str).unwrap_or("").to_owned();
     let flag = |i: usize| args.get(i).and_then(Value::as_bool).unwrap_or(false);
     match name {
-        "activate_gremlin" => rules.activate_gremlin(host, flag(0)).map(|()| Value::Null),
+        // `{"refused": true}` when the input thread refused it (the control API's Stop ends
+        // at once, 06 section 12, question 15 a); nothing otherwise, as Python's slot.
+        "activate_gremlin" => rules.activate_gremlin(host, flag(0)).map(|()| {
+            if rules.last_run_command_refused() {
+                json!({"refused": true})
+            } else {
+                Value::Null
+            }
+        }),
         "on_run_started" => {
             Ok(Value::Bool(rules.on_run_started(host, flag(0), &text(1))))
         }

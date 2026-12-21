@@ -11,12 +11,14 @@ use gremlin_core::sync::lock;
 
 use super::super::Engine;
 
-/// The start's error when the job ended before it said (a panic on the input thread).
-const START_ENDED: &str = "The start ended with an internal error (see the log).";
+/// The start's error when the job ended before it finished (a panic on the input thread).
+pub(super) const START_ENDED: &str = "The start ended with an internal error (see the log).";
 
 enum Owed {
-    /// `on_run_started(ok, error)`: `ok` is whether the Run is going when the job ends.
-    Started(String),
+    /// `on_run_started(ok, error)`: until the start finished, a failure with [`START_ENDED`]
+    /// (a start that panics after the Run was marked running did not start well); after it,
+    /// `ok` is whether the Run is going and the error is the start's.
+    Started(Option<String>),
     /// `on_run_stopped()`.
     Stopped,
 }
@@ -28,11 +30,11 @@ pub(super) struct Answer<'a> {
 }
 
 impl<'a> Answer<'a> {
-    /// A Run's answer; until [`Answer::set_error`], a failed one says [`START_ENDED`].
+    /// A Run's answer; until [`Answer::finished`], a failure that says [`START_ENDED`].
     pub(super) fn started(engine: &'a Engine) -> Self {
         Self {
             engine,
-            owed: Owed::Started(START_ENDED.to_owned()),
+            owed: Owed::Started(None),
         }
     }
 
@@ -44,10 +46,11 @@ impl<'a> Answer<'a> {
         }
     }
 
-    /// The error the start reports when the Run is not going (ignored when it is).
-    pub(super) fn set_error(&mut self, error: String) {
+    /// The start ran to its end; `error` is what it reports when the Run is not going
+    /// (ignored when it is).
+    pub(super) fn finished(&mut self, error: String) {
         if let Owed::Started(slot) = &mut self.owed {
-            *slot = error;
+            *slot = Some(error);
         }
     }
 }
@@ -56,12 +59,13 @@ impl Drop for Answer<'_> {
     fn drop(&mut self) {
         match &mut self.owed {
             Owed::Stopped => self.engine.tell(|events| events.on_run_stopped()),
-            Owed::Started(error) => {
-                let ok = lock(&self.engine.state).running;
-                let error = if ok {
-                    String::new()
-                } else {
-                    std::mem::take(error)
+            Owed::Started(finished) => {
+                let (ok, error) = match finished.take() {
+                    None => (false, START_ENDED.to_owned()),
+                    Some(error) => {
+                        let ok = lock(&self.engine.state).running;
+                        (ok, if ok { String::new() } else { error })
+                    }
                 };
                 self.engine
                     .tell(move |events| events.on_run_started(ok, &error));

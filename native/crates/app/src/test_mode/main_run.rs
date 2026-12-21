@@ -263,7 +263,7 @@ impl Engine {
                 }
             }
         };
-        answer.set_error(error);
+        answer.finished(error);
     }
 
     fn switch_mode_here(&self, name: &str) {
@@ -347,6 +347,25 @@ impl Engine {
         }
         state.path = shown;
         state.profile = Some(profile);
+    }
+}
+
+#[cfg(test)]
+impl Engine {
+    /// Tests: holds the input thread and fills its queue, so the next command is refused.
+    /// Sending on the returned gate (or dropping it) lets the thread go on.
+    pub(crate) fn fill_input_queue(&self) -> std::sync::mpsc::Sender<()> {
+        let (open, gate) = std::sync::mpsc::channel::<()>();
+        let held = self.input.call(move || {
+            let _ = gate.recv_timeout(Duration::from_secs(10));
+        });
+        assert!(held.is_ok(), "the input thread is not running");
+        for _ in 0..=gremlin_core::input_thread::QUEUE_LIMIT {
+            if self.input.call(|| {}).is_err() {
+                return open;
+            }
+        }
+        panic!("the input thread's queue never filled");
     }
 }
 

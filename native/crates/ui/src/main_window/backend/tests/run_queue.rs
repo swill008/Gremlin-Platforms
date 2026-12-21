@@ -68,3 +68,40 @@ fn a_stale_failed_start_shows_no_box() {
     assert_eq!(activity_emits(&host), 1, "{:?}", host.log);
     assert!(!rules.starting() && !rules.wanted_active());
 }
+
+/// A refused Run gives the input highlighting back (Run took it first) and tells the window.
+/// Fails on the old code: the hold taken for the Run was never released.
+#[test]
+fn a_refused_run_releases_the_highlight_hold() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    host.env["thread_running"] = json!(true);
+    host.env["runner_running"] = json!(false);
+    host.env["queue_full"] = json!(true);
+    rules.activate_gremlin(&mut host, true).unwrap();
+    let hold = host.log.iter().position(|l| l == "hold:run").expect("held");
+    let release = host.log.iter().rposition(|l| l == "release:run");
+    assert!(release.is_some_and(|r| r > hold), "{:?}", host.log);
+    assert_eq!(activity_emits(&host), 1, "{:?}", host.log);
+}
+
+/// A refused Stop leaves the Run going and says so: no error, the status stays Running, and
+/// the next toggle asks for a Stop again. Fails on the old code: an error came back and
+/// the status said Stopped while the Run went on.
+#[test]
+fn a_refused_stop_keeps_the_status_running() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    host.env["thread_running"] = json!(true);
+    host.env["runner_running"] = json!(true);
+    rules.set_wanted_active(true);
+    host.env["queue_full"] = json!(true);
+    rules.activate_gremlin(&mut host, false).unwrap();
+    assert!(rules.wanted_active(), "the Run goes on");
+    assert!(!rules.starting());
+    assert!(host.log.iter().any(|l| l == "hold:run"), "{:?}", host.log);
+    host.env["queue_full"] = json!(false);
+    host.log.clear();
+    rules.toggle_active_state(&mut host).unwrap();
+    assert!(host.log.iter().any(|l| l == "call:stop:"), "{:?}", host.log);
+}

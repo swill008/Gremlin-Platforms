@@ -4,10 +4,11 @@
 //! never and says so (06 S102, THR-QUICK-STOP): the window counts one answer per queued
 //! command, so a missing or extra one would leave its Run indicator behind the real state.
 
-use std::sync::mpsc;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 
-use gremlin_core::input_thread::QUEUE_LIMIT;
+use gremlin_core::sync::lock;
 
+use super::super::answer::{Answer, START_ENDED};
 use super::*;
 
 /// The window's events, but saving the last mode panics (a Stop that ended a Run calls it
@@ -57,21 +58,7 @@ fn a_stop_that_panics_still_answers() {
 #[test]
 fn a_refused_run_or_stop_is_an_error_and_never_answers() {
     let w = World::new("queue-full", PROFILE);
-    let (open, gate) = mpsc::channel::<()>();
-    w.engine
-        .input
-        .call(move || {
-            let _ = gate.recv_timeout(WAIT);
-        })
-        .unwrap();
-    let mut refused = false;
-    for _ in 0..=QUEUE_LIMIT {
-        if w.engine.input.call(|| {}).is_err() {
-            refused = true;
-            break;
-        }
-    }
-    assert!(refused, "the queue never filled");
+    let open = w.engine.fill_input_queue();
     assert!(w
         .engine
         .run_snapshot(PROFILE.to_owned(), None, "Default".to_owned())
@@ -80,4 +67,20 @@ fn a_refused_run_or_stop_is_an_error_and_never_answers() {
     open.send(()).unwrap();
     assert!(w.heard().is_empty(), "no answer for a refused command");
     assert!(!w.engine.run_active());
+}
+
+/// A start that panics after the Run was marked running answers a failure, not a Run that
+/// started. Fails on the old code: the answer read the running flag and said it started.
+#[test]
+fn a_start_that_panics_after_marking_the_run_running_answers_failed() {
+    let w = World::new("start-panics", PROFILE);
+    let engine = Arc::clone(&w.engine);
+    let ended = catch_unwind(AssertUnwindSafe(|| {
+        let _answer = Answer::started(&engine);
+        lock(&engine.state).running = true;
+        panic!("test: the start failed after the Run was marked running");
+    }));
+    assert!(ended.is_err());
+    lock(&w.engine.state).running = false;
+    assert_eq!(w.heard(), [format!("started false {START_ENDED}")]);
 }

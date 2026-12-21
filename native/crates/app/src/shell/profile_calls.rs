@@ -25,6 +25,8 @@ use crate::test_mode::Engine;
 const LONG: Duration = Duration::from_secs(120);
 /// How long `profile.load` waits for the Run's engine to follow the window's new profile.
 const FOLLOW_WAIT: Duration = Duration::from_secs(10);
+/// `run.stop`'s answer when the input thread refused the Stop (its queue full).
+const STOP_REFUSED: &str = "The Stop was refused: the input thread is busy.";
 
 /// The main window's `Backend` rules by name (a failed one is the call's `failed`).
 pub(crate) trait Window: Send + Sync {
@@ -230,7 +232,20 @@ fn run_send(p: &Parts, run: bool) -> Result<(bool, &'static str), CallError> {
     }
     if !(run && state == "starting") {
         // A Run already on its way isn't asked for again: its answer follows.
-        p.call("activate_gremlin", &json!([run]))?;
+        let answer = p.call("activate_gremlin", &json!([run]))?;
+        if !run && answer["refused"] == json!(true) {
+            // The Stop never reached the input thread: no answer will come (06 section 12,
+            // question 15 a). The Run goes on.
+            return Err(CallError::failed(STOP_REFUSED.to_owned()));
+        }
+        if run {
+            // A Run the input thread refused (its queue full) isn't Starting: no answer will
+            // come, so the call ends now with what runs (06 THR-QUICK-STOP).
+            let now = run_state(p)?;
+            if now != "starting" {
+                return Ok((true, now));
+            }
+        }
     }
     if !p.engine.input_is_running() {
         return Ok((true, run_state(p)?));
