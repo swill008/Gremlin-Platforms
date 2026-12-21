@@ -2,7 +2,7 @@
 
 //! Help > Save Diagnostics (01 S132): one zip with the program's logs, its settings, the
 //! device list and the program and Windows versions, and the open profile only when asked for.
-//! The user's name in folder paths becomes `<user>` in everything written, file names
+//! The user's name in folder paths becomes `<user name>` in everything written, file names
 //! included; the user's folder, the data folder and the Library folder become `<user folder>`,
 //! `<data folder>` and `<Device Library folder>` (user 2026-12-21, question 33 j).
 //!
@@ -229,7 +229,7 @@ fn replace_name(
     out
 }
 
-/// text with the user's name in folder paths replaced by `<user>`: the name as a whole folder
+/// text with the user's name in folder paths replaced by `<user name>`: the name as a whole folder
 /// in a path, after a slash or backslash, up to the next one, a quote, a space, `:;,)]>` or the
 /// end of the line.
 pub fn scrub(text: &str, names: &[String]) -> String {
