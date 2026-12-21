@@ -393,7 +393,7 @@ impl qobject::HistoryModel {
         self.reapply();
     }
 
-    /// `_apply`: the list again from what was read last.
+    /// `apply`: the list again from what was read last.
     fn reapply(self: Pin<&mut Self>) {
         let Some(be) = win::backend() else { return };
         let pending = self.st.prepare(be.as_ref());

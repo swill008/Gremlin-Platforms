@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC's Module Setup Feedback section, Rust backend (J2-W3A; 09 D-09-OSC-FEEDBACK, S149):
+//! OSC's Module Setup Feedback section, Rust backend (09 D-09-OSC-FEEDBACK, S149):
 //! [`FeedbackBackend`] over OSC's file owner, the address checker, and three ports for the
 //! owners the app supplies (the Logical Device's controls in memory, the
 //! vJoy driver's devices, the profile's stateful actions). It builds the feedback rows,
@@ -26,7 +26,7 @@ pub trait LogicalControls: Send + Sync {
     fn controls(&self) -> Vec<Doc>;
 }
 
-/// `gremlin.modules.output.vjoy_ids()`: the vJoy devices set up in the driver; an Err is
+/// The vJoy devices set up in the driver; an Err is
 /// the driver not answering.
 pub trait VjoyIds: Send + Sync {
     fn ids(&self) -> Result<Vec<i64>, String>;

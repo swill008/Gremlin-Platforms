@@ -121,7 +121,7 @@ pub fn forget_page_edit(address: usize) {
     });
 }
 
-/// The `pending_edit` of the backend for the page model at `address` (`_hardware_backend_of`
+/// The `pending_edit` of the backend for the page model at `address` (hardware backend of
 /// of the layout the window holds). False: no such page model.
 pub fn set_page_pending_edit(address: usize, edit: Option<PendingEdit>) -> bool {
     PAGE_EDITS.with(|pages| match pages.borrow().get(&address) {
@@ -143,7 +143,7 @@ pub struct RustHardwareBackend<P: ProfileAccess + FollowsDevice> {
     hub: Arc<dyn NoticeHub>,
     queue: EventQueue,
     inputs: AnnouncedInputs,
-    /// `self._device` and its mapping: what the last `device_info` found.
+    /// The device and its mapping: what the last `device_info` found.
     device: RefCell<Option<DeviceFacts>>,
     pending_edit: RefCell<Option<PendingEdit>>,
 }
@@ -423,11 +423,11 @@ pub fn install<P: ProfileAccess + FollowsDevice>(
 
 /// What the page's model hears (the Qt side: `hardware_layout_model`'s `_onNotice`).
 pub trait HardwareSink: Send + Sync {
-    /// `_on_pending(what, guid)`: the module store held, discarded or replaced a change.
+    /// The module store held, discarded or replaced a change.
     fn pending(&self, what: &str, guid: &str);
-    /// `_on_input_changed`: `signal.inputItemChanged` (the model's own is ignored by it).
+    /// `signal.inputItemChanged` (the model's own is ignored by it).
     fn input_changed(&self, index: i64);
-    /// `_on_config_changed`: `signal.configChanged` (the page reloads).
+    /// `signal.configChanged` (the page reloads).
     fn config_changed(&self);
 }
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Calibration window, Rust backend (J2-W2A; 03): [`CalibrationBackend`] over the module
+//! The Calibration window, Rust backend (03): [`CalibrationBackend`] over the module
 //! files' owner ([`ModuleStoreOwner`]: the write with its History entry), the settings owner
 //! ([`ConfigOwner`]: the older program data's curves) and [`CalibrationWorld`], what only the
 //! program knows (the module files' folder, the connected sticks and their axes, applying a
@@ -41,7 +41,7 @@ pub trait CalibrationWorld: Send + Sync {
     /// The axes of a connected stick, in the device's order (`hardware.device_info`'s
     /// `axis_map[i].axis_index`); `None` when the stick is not connected.
     fn axes(&self, guid: &str) -> Option<Vec<u32>>;
-    /// Uses a saved curve at once (`EventListener.reload_calibration`).
+    /// Uses a saved curve at once (the input listener's calibration reload).
     fn reload_calibration(&self, guid: &str, axis_id: u32);
 }
 
@@ -74,7 +74,7 @@ impl RustCalibrationBackend {
         }
     }
 
-    /// `_source_modules`: the input modules of connected sticks, one row per stick.
+    /// The input modules of connected sticks, one row per stick.
     fn sources(&self) -> Vec<Source> {
         let dir = self.world.modules_dir();
         let modules = read_modules(&dir);
@@ -149,7 +149,7 @@ impl RustCalibrationBackend {
             .find(|s| lower(&s.row.key) == want)
     }
 
-    /// `_from_config`: the older program data's curve, else the default.
+    /// The older program data's curve, else the default.
     fn older_data_curve(&self, guid: &str, axis_id: u32) -> Curve {
         let Some(canonical) = canonical_guid(guid) else {
             return Curve::default();
@@ -232,7 +232,7 @@ impl CalibrationBackend for RustCalibrationBackend {
         let Some(source) = self.source_for(slug) else {
             return self.older_data_curve(guid, axis_id);
         };
-        // `_stored_axis` calls `.get` on the file's calibration entry: one that is not a
+        // Reading the stored axis calls `.get` on the file's calibration entry: one that is not a
         // table (and not empty) raises, and the adapter reads that as the default curve.
         let doc = self
             .modules
@@ -319,7 +319,7 @@ impl CalibrationBackend for RustCalibrationBackend {
     }
 
     fn log(&self, _message: &str) {
-        // `hardware_profile.persist_log` prints only while its switch `_persist_log` is
+        // `hardware_profile.persist_log` prints only while its switch `persist_log` is
         // on, and nothing in the program turns it on.
     }
 }
@@ -333,7 +333,7 @@ pub trait CalibrationSink: Send + Sync {
     fn devices_changed(&self);
 }
 
-/// A joystick event as `_calibration_axis_event` read it.
+/// A joystick event as the calibration reads it.
 #[derive(Clone, Debug)]
 pub struct JoystickEvent<'a> {
     pub device_guid: &'a str,
@@ -356,7 +356,7 @@ impl CalibrationFeed {
         Self { sink }
     }
 
-    /// `_calibration_axis_event`: hardware axes only (program-made events, such as refresh
+    /// Hardware axes only (program-made events, such as refresh
     /// axes, are no movement of the stick, GL-244).
     pub fn joystick_event(&self, event: &JoystickEvent<'_>) {
         if event.synthetic || !event.is_axis {

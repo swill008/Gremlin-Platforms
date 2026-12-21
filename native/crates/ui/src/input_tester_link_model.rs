@@ -3,7 +3,7 @@
 //! MAIN-HOSTS: `InputTesterLink`, the QML object
 //! behind Tools > Input Tester... (`main_commands.js`), registered in `Gremlin.UI` by
 //! `program_types` and made by `ModelFactory` only: `launch()` -> "" or the message to
-//! show, `built`, `resultChanged`. The link itself (`gremlin.input_tester_link`) is the
+//! show, `built`, `resultChanged`. The link itself is the
 //! installed [`crate::program_types::TesterLink`].
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Trace tab (01 S146-S150), Rust backend (J2-W5): [`RustTraceBackend`] is [`TraceEnv`]
+//! The Trace tab (01 S146-S150), Rust backend: [`RustTraceBackend`] is [`TraceEnv`]
 //! over the tracer (`core::trace::Tracer`: ticks, switches, the view, the file, Max size and
 //! Axis lines). Devices cross as `str(uuid)`.
 //!
@@ -9,7 +9,7 @@
 //! profile, J1 groups C and D).
 //!
 //! Notes: none. A saved text that is not a number reads as refused,
-//! as `_number` did (`python_float`).
+//! as the old reader did (`python_float`).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -22,7 +22,7 @@ use gremlin_os_win::process_paths;
 
 use crate::trace_window::{Device, Line, Ticks, TraceEnv, FILE_NAME};
 
-/// The connected joystick devices and where their controls go (`gremlin.trace_targets`).
+/// The connected joystick devices and where their controls go.
 pub trait TraceTargets: Send + Sync {
     /// Per connected joystick device (not the keyboard), sorted by name.
     fn connected_devices(&self) -> Vec<Device>;
@@ -67,7 +67,7 @@ impl RustTraceBackend {
     }
 }
 
-/// `_key(device)`: the uuid text, or none when it is not one (such a device reads as
+/// The uuid text, or none when it is not one (such a device reads as
 /// nothing ticked and ignored writes to it).
 fn key(device: &str) -> Option<DeviceKey> {
     core_trace::parse_uuid(device)

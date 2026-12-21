@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC Add window's Listening text, Rust backend (J2-W2A; 09 S96): [`InfoBackend`] over
+//! The OSC Add window's Listening text, Rust backend (09 S96): [`InfoBackend`] over
 //! OSC's file owner. It reads the server and the targets
 //! from the OSC device file.
 

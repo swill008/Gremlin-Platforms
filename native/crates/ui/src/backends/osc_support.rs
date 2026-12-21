@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Fakes for the OSC backends' tests (J2-W2A): OSC's file over a document in memory and an
+//! Fakes for the OSC backends' tests: OSC's file over a document in memory and an
 //! OSC manager over a host with nothing in it.
 
 use std::path::PathBuf;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC page's backend on Rust (J2-W7, PG-O): the [`OscBackend`] the page's rules ([`OscPage`]) ask, over OSC's rows
+//! The OSC page's backend on Rust: the [`OscBackend`] the page's rules ([`OscPage`]) ask, over OSC's rows
 //! and their file ([`OscDevice`], `core::osc_device`), OSC's module file ([`OscFilesOwner`]), the
 //! Feedback section's backend (`osc_feedback.rs`: the new row, the address check, the vJoy ids
 //! and the pickers' choices are asked of it, not built twice), OSC's live state ([`OscRuntime`]),
@@ -79,7 +79,7 @@ pub struct LiveState {
     pub synthetic: bool,
 }
 
-/// OSC's live state and Send Test (`gremlin.osc.OscRuntime`; the app's `AppOscHost`).
+/// OSC's live state and Send Test (the app's `AppOscHost`).
 pub trait OscRuntime: Send + Sync {
     /// `live(uid)`.
     fn live(&self, uid: &str) -> Option<LiveState>;

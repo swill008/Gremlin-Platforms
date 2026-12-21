@@ -34,7 +34,7 @@ pub mod qobject {
         #[cxx_name = "gremlin_ui_identifier_register"]
         fn identifier_register(identifier: &InputIdentifier);
         /// A failed property read: throws `message` as a JavaScript error into the QML
-        /// binding that is reading it and warns as PySide did (`input_identifier.cpp`).
+        /// binding that is reading it and warns (`input_identifier.cpp`).
         #[cxx_name = "gremlin_ui_identifier_raise"]
         fn identifier_raise(identifier: &InputIdentifier, property: &QString, message: &QString);
         /// Writes the `fields` property of the identifier at `address`.
@@ -227,7 +227,7 @@ pub fn set_rules_at(address: usize, rules: &Rules) {
 }
 
 /// The identifier objects the Scripts page's Logical Device model hands to QML
-/// (`rust_install._ScriptsBackend.identifier_object` / `identifier_fields`): a new
+/// (the Scripts backend's identifier object and fields): a new
 /// `InputIdentifier` of the Logical Device's control, owned by the QObject at `parent`, and
 /// the type and number of one. Main thread only.
 pub struct QtIdentifiers;

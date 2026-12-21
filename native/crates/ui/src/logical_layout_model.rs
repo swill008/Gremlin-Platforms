@@ -96,8 +96,8 @@ pub mod qobject {
         /// The 33 ms axis timer ran out.
         #[qinvokable]
         fn axis_timer_fired(self: Pin<&mut LogicalLayoutModel>);
-        /// A notice from the program, by name (`_on_logical_external`, `_on_logical_reloaded`,
-        /// `_on_logical_input` with the event as JSON text); sent by the C++ hub.
+        /// A notice from the program, by name (on logical external, on logical reloaded,
+        /// on logical input with the event as JSON text); sent by the C++ hub.
         #[qinvokable]
         #[cxx_name = "_onNotice"]
         fn on_notice(
@@ -359,7 +359,7 @@ impl qobject::LogicalLayoutModel {
     }
 }
 
-/// An input event as the program sends it (`_on_logical_input`): `{"type": kind name, "id": int,
+/// An input event as the program sends it: `{"type": kind name, "id": int,
 /// "value": repr of the float or null, "pressed": bool, "hat_centered": bool,
 /// "synthetic": bool}` (only for this device's events).
 fn parse_event(text: &str) -> Option<InputEvent> {

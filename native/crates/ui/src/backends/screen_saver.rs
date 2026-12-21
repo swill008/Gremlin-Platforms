@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tools > Screen Saver Mode window (12 S1-S43), Rust backend (J2-W5):
+//! Tools > Screen Saver Mode window (12 S1-S43), Rust backend:
 //! [`RustScreenSaverBackend`] is [`ScreenSaverBackend`] over the settings owner, the Screen
 //! Saver Mode core (`core::screen_saver::ScreenSaverMode`), the device disabler and its
-//! helper, the tracer and the device scans., which
-//! called `gremlin.ui.screen_saver_mode_model` (the settings, the saved Devices and Wake PC
-//! lists, applying the settings to the manager, the helper's start state, the state
-//! snapshot), `gremlin.screen_saver_mode`, `hid_report_scan` and `power_requests`.
+//! helper, the tracer and the device scans, plus the model's side (the settings, the saved
+//! Devices and Wake PC lists, applying the settings to the manager, the helper's start state, the state
+//! snapshot), `hid_report_scan` and `power_requests`.
 //!
 //! The window's rules (what a saved row is, the snapshot text, the helper's messages and
 //! log texts, the clamps) are `screen_saver_window.rs` / `screen_saver_state.rs`; this file
@@ -415,7 +414,7 @@ impl Inner {
         }
     }
 
-    /// `_value(name)`.
+    /// One setting by name.
     fn value(&self, name: &str) -> Result<Value, String> {
         self.ensure_options();
         self.config
@@ -457,7 +456,7 @@ impl Inner {
         })
     }
 
-    /// `_send_controller_ignored`: controllers on the Devices tab never hold.
+    /// `send_controller_ignored`: controllers on the Devices tab never hold.
     fn send_controller_ignored(&self) -> Result<(), String> {
         let ids: Vec<String> = self
             .saved_devices()?
@@ -620,7 +619,7 @@ impl ScreenSaverBackend for RustScreenSaverBackend {
     }
 
     fn changed(&self) {
-        // `_settings_changed()`: apply, then the helper when it is now wanted.
+        // Apply, then the helper when it is now wanted.
         self.inner.apply_saved();
         self.inner.ensure_helper();
         self.snapshot_changed();

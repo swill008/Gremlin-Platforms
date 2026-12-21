@@ -56,7 +56,7 @@ pub(super) fn encode_files(files: &BTreeMap<String, Vec<u8>>) -> Value {
     )
 }
 
-/// `_unb64`.
+/// Decodes the base 64 text of each file.
 pub(super) fn decode_files(files: Option<&Value>) -> BTreeMap<String, Vec<u8>> {
     let engine = base64::engine::general_purpose::STANDARD;
     files

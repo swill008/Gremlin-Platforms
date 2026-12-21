@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device page's backend on Rust (J2-W7): the [`LogicalBackend`] the page's rules ([`LogicalPage`]) ask, over
+//! The Logical Device page's backend on Rust: the [`LogicalBackend`] the page's rules ([`LogicalPage`]) ask, over
 //! the Logical Device rows' owner ([`LogicalDeviceRows`]), the open profile ([`ProfileAccess`],
 //! PG-P's `backends/layout_profile.rs` in the program), the `Map to Logical Device` links in the
 //! profile's bindings ([`LogicalLinks`]) and what only the program knows ([`LogicalPageEnv`]).
 //!
-//! The page names a control by its identifier text (`"axis-3"`, `_ident`); the Undo memento
+//! The page names a control by its identifier text (`"axis-3"`, `ident`); the Undo memento
 //! carries types as `InputType` values (2, 3, 4), as `store_memento` did. A store call that
 //! raised comes back as its [`PageError`] (what happened, then the detail).
 //!
@@ -40,8 +40,8 @@ pub const KEYBOARD_GUID: &str = gremlin_core::event::UUID_KEYBOARD;
 /// `ids.OSC` (`ui.module_model.OSC_GUID`).
 pub const OSC_GUID: &str = gremlin_core::device_class::UUID_OSC;
 
-/// The `Map to Logical Device` actions inside the profile's bindings (`_links_for`,
-/// `_link_record`, `_add_link`, `_remove_link`, `detach_links`, `_action_by_id` and the
+/// The `Map to Logical Device` actions inside the profile's bindings (`links_for`,
+/// `link_record`, `add_link`, `remove_link`, `detach_links`, action by id and the
 /// writers' settings). The program's is over the open profile.
 pub trait LogicalLinks {
     /// `links_for(kind, id)`: the writers of a logical input, profile order; each keeps its
@@ -49,13 +49,13 @@ pub trait LogicalLinks {
     fn links_for(&self, kind: InputType, id: i64) -> Vec<LinkSource>;
     /// `link_record(handle, op)`.
     fn link_record(&self, handle: usize, op: &str) -> Value;
-    /// `_add_link(record) is not None`.
+    /// Adds the link; true when it was made.
     fn add_link(&mut self, record: &Value) -> bool;
-    /// `_remove_link(record)`.
+    /// Removes the link; true when it was found.
     fn remove_link(&mut self, record: &Value) -> bool;
     /// `detach_links(kind, id)`: the `"remove"` records of what it took out.
     fn detach_links(&mut self, kind: InputType, id: i64) -> Vec<Value>;
-    /// `_action_by_id(id) is not None`.
+    /// True when an action with that id exists.
     fn action_exists(&self, id: &str) -> bool;
     /// `action.axis_mode = AxisMode.to_enum(mode)`; `GremlinError` for an unknown mode.
     fn set_axis_mode(&mut self, id: &str, mode: &str) -> Res<()>;
@@ -113,7 +113,7 @@ fn raise(error: &RowsError) -> PageError {
     }
 }
 
-/// `_ident(text)`: `"axis-3"` as the control's type and number.
+/// `"axis-3"` as the control's type and number.
 fn ident(text: &str) -> Res<Ident> {
     let (kind, number) = text.rsplit_once('-').unwrap_or(("", text));
     // `InputType.to_enum` lower-cases but doesn't trim.
@@ -134,7 +134,7 @@ fn ident(text: &str) -> Res<Ident> {
     Ok(Ident::new(kind, id))
 }
 
-/// `_item_tuple(item)` as the engine's [`Item`].
+/// The row as the engine's [`Item`].
 fn item_of(row: &LogicalRow) -> Item {
     Item {
         kind: row.kind,
@@ -422,7 +422,7 @@ pub struct LogicalPageParts {
 /// the page): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`),
 /// `queue` the model's event queue. `logical_layout_model.rs` builds its page as
 /// `LogicalPage::new(install(..))` and feeds it the hub's `logicalDeviceModified` /
-/// `logicalDeviceReloaded` and the input events, as `_LogicalRelay` did.
+/// `logicalDeviceReloaded` and the input events, forwarded to the page's rules.
 pub fn install<P: ProfileAccess>(
     parts: &LogicalPageParts,
     profile: P,

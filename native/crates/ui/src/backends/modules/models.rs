@@ -174,7 +174,7 @@ impl ModulesBackend for RustModulesBackend {
         self.world.last_from_hid(direction)
     }
 
-    /// `_poll_dest_last`'s reads: outputs only change while a profile runs.
+    /// The destination poll's reads: outputs only change while a profile runs.
     fn dest_poll(
         &self,
         model: u64,
@@ -373,7 +373,7 @@ impl ModulesBackend for RustModulesBackend {
         self.world.typing_in_a_text_box()
     }
 
-    /// `_same_device`: the id to keep (a re-plugged stick's new one).
+    /// `same_device`: the id to keep (a re-plugged stick's new one).
     fn same_device(&self, event_guid: &str, guid: &str, name: &str) -> Option<String> {
         if modules::guid_key(event_guid) == modules::guid_key(guid) {
             return Some(guid.to_owned());

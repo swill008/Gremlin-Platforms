@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W1A: the Xbox Setup window's Rust backend (06, D-XBOX-PADS), the [`PadBackend`] over
+//! The Xbox Setup window's Rust backend (06, D-XBOX-PADS), the [`PadBackend`] over
 //! the output module's Xbox pads. It covers three
 //! calls (`output.xbox_pad_count`, `output.set_xbox_pad_count`,
 //! `output.xbox_bindings_on_pads`), line by line:
@@ -35,7 +35,7 @@ use crate::xbox_setup::{PadBackend, MAX_PADS};
 /// Who the module changes are made as (`output.set_xbox_pad_count`'s default `who`).
 pub const WHO: &str = "Xbox Setup";
 
-/// The open profile's uses (`usages.iter_usages(shared_state.current_profile)`), group D.
+/// The open profile's uses (every use in the current profile), group D.
 pub trait PadUsages: Send + Sync {
     /// Every use in the open profile, in the walk's order; none without a profile.
     fn usages(&self) -> Vec<Ref>;

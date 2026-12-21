@@ -417,8 +417,8 @@ impl qobject::Backend {
         }
     }
 
-    /// Reads one property the link owns; a failure is what PySide did for a property getter
-    /// that raised (reported, a warning, a JavaScript error in QML).
+    /// Reads one property the link owns; a failure is reported like any property
+    /// getter that raised (a warning, a JavaScript error in QML).
     fn read<T: Default>(
         &self,
         property: &str,

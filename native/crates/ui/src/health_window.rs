@@ -9,7 +9,7 @@
 //! No Qt. The check names and labels are `gremlin_core::health`'s; the rows are the search
 //! index's, read as [`WindowRow`] (Search's); the findings and counts come from the program
 //! (the program's owners) through [`HealthBackend`], with
-//! the binding edits and their Undo records (`gremlin.binding_edit`), the clipboard, the
+//! the binding edits and their Undo records, the clipboard, the
 //! index and the open profile's re-reading. A call returns [`Changes`]: the signals the
 //! window emits, in the order it emits them (the model emits them the same way),
 //! and what to do with its one timer.
@@ -106,7 +106,7 @@ fn label_of(check: &str) -> String {
     }
 }
 
-/// One problem on one row (`gremlin.health.Finding`).
+/// One problem on one row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HealthFinding {
     pub check: String,
@@ -146,7 +146,7 @@ pub fn row_line(row: &WindowRow, reasons: &[String]) -> String {
     line
 }
 
-/// A picked line's identity across relayouts (`_row_id`).
+/// A picked line's identity across relayouts.
 fn row_id(row: &WindowRow) -> String {
     json!([
         row.source,
@@ -165,8 +165,8 @@ fn row_id(row: &WindowRow) -> String {
 
 // ---------------------------------------------------------------- backend
 
-/// What the Health window needs from the program (the index, `gremlin.health`,
-/// `shared_state`, `binding_edit` and the clipboard).
+/// What the Health window needs from the program (the index, the health checks,
+/// the shared state, the binding edit and the clipboard).
 pub trait HealthBackend: Send + Sync {
     /// `search_index().rows()` (nothing when there is no index yet).
     fn rows(&self) -> Vec<Arc<WindowRow>>;
@@ -202,7 +202,7 @@ pub trait HealthBackend: Send + Sync {
     fn can_undo(&self) -> bool;
     /// Takes back the last change, all its lines.
     fn undo(&self) -> UndoOutcome;
-    /// Index the open profile again (`_rebuild_open`).
+    /// Index the open profile again.
     fn rebuild_open(&self);
     /// A window opens: follows device changes, the index (read again, the open profile and
     /// the other sources) and Health's results.
@@ -413,7 +413,7 @@ impl Default for HealthWindow {
 }
 
 impl HealthWindow {
-    /// `__init__`: follow the program, then show the results.
+    /// Follow the program, then show the results.
     pub fn start(&mut self, be: &dyn HealthBackend) -> Changes {
         be.follow();
         self.run(be)
@@ -513,7 +513,7 @@ impl HealthWindow {
             .collect()
     }
 
-    /// `_run`: read the rows, count, keep the lines with a ticked problem and lay them out.
+    /// `run`: read the rows, count, keep the lines with a ticked problem and lay them out.
     pub fn run(&mut self, be: &dyn HealthBackend) -> Changes {
         let rows = self.in_scope(be.rows());
         self.counts = be.counts(&rows).unwrap_or_default();
@@ -948,7 +948,7 @@ impl HealthWindow {
         })
     }
 
-    /// `_edited`: does the edits as one change; keeps what was done for Undo even when one is
+    /// `edited`: does the edits as one change; keeps what was done for Undo even when one is
     /// refused (the box says why).
     fn edited(
         &mut self,
@@ -979,7 +979,7 @@ impl HealthWindow {
         (ok, changes)
     }
 
-    /// `_refresh_now`: index the open profile again and show the results.
+    /// `refresh_now`: index the open profile again and show the results.
     fn refresh_now(&mut self, be: &dyn HealthBackend) -> Changes {
         be.rebuild_open();
         let mut changes = self.run(be);
@@ -1034,7 +1034,7 @@ impl HealthWindow {
     }
 }
 
-/// `_refused`'s box: the reason when the edit had one, else the general text. (The log
+/// `refused`'s box: the reason when the edit had one, else the general text. (The log
 /// line, a warning with the traceback, is the backend's.)
 fn refused_box(why: EditFailure) -> Refused {
     let text = match why {

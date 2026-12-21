@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Live Log Reader (Config, Debug and Input Monitor tabs), Rust backend (J2-W5):
+//! The Live Log Reader (Config, Debug and Input Monitor tabs), Rust backend:
 //! [`RustLogBackend`] is [`LogEnv`] and [`RustMonitorBackend`] is [`MonitorEnv`]. They use
 //! the utility helpers, the live debug options, the log feed, the activity log, the input monitor
 //! and the logging handlers.
@@ -35,7 +35,7 @@ use crate::diagnostics_window::normalize_level;
 use crate::live_log_window::error::LiveLogError;
 use crate::live_log_window::{FeedEntry, LogEnv, MonitorEnv, Stamp};
 
-/// The Live session's source of caught lines (`gremlin.log_feed`).
+/// The Live session's source of caught lines.
 pub trait LogFeed: Send + Sync {
     /// `log_feed.active()`: the feed is catching lines.
     fn active(&self) -> bool;
@@ -51,7 +51,7 @@ pub trait LogFeed: Send + Sync {
     fn add_listener(&self, callback: Box<dyn Fn() + Send + Sync>);
 }
 
-/// `gremlin.input_monitor`: the capture of every input the profile handled.
+/// The Input Monitor: the capture of every input the profile handled.
 pub trait InputMonitorFeed: Send + Sync {
     fn enabled(&self) -> bool;
     fn set_enabled(&self, on: bool);
@@ -156,7 +156,7 @@ impl LogHandlers for OpenLogFiles {
 pub struct LogPorts {
     pub feed: Arc<dyn LogFeed>,
     pub handlers: Arc<dyn LogHandlers>,
-    /// `EventListener.instance is not None and listener.gremlin_active`.
+    /// True while the input listener exists and the program is active.
     pub profile_running: Arc<dyn Fn() -> bool + Send + Sync>,
     /// `QUrl(url).toLocalFile()`.
     pub local_file: Arc<dyn Fn(&str) -> String + Send + Sync>,

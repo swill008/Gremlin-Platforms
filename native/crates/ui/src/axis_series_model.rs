@@ -4,7 +4,7 @@
 //! chart; made by QML (`DeviceAxisSeries {}`, `import Gremlin.Backend`). The rules are [`crate::main_window::device::AxisSeriesRules`].
 //! Joystick events (axis, hardware) and device change events reach every live model
 //! through `gremlin_ui.registry_axis_event` and `registry_deliver(2, 1)`; the clock and the
-//! warning log are the program's (`gremlin.clock`, the "system" logger). `updateSeries(series, i)`
+//! warning log are the program's (the clock, the "system" logger). `updateSeries(series, i)`
 //! takes the chart's `QLineSeries` and calls its `replace`.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
@@ -54,7 +54,7 @@ pub mod qobject {
         fn set_window_size(self: Pin<&mut DeviceAxisSeries>, value: i32);
         fn get_axis_count(self: &DeviceAxisSeries) -> i32;
 
-        /// `_device_list_changed`: the device asked for comes back.
+        /// `device_list_changed`: the device asked for comes back.
         #[qinvokable]
         fn refresh_series(self: Pin<&mut DeviceAxisSeries>);
 
