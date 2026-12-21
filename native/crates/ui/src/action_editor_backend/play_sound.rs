@@ -1,25 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Play Sound's own backend call (03 S152, 05 S183): `keep_sound` copies the chosen sound into
-//! the `sounds` folder of the device whose input the editor sits on (through
-//! [`EditorWorld::keep_sound`]) and answers the path text the action then holds. The editor
-//! model writes that path through its own setter, so it is one Undo step as a typed path was.
+//! Play Sound's own backend call (03 S152, 05 S183): [`keep_sound`] copies the chosen sound
+//! into the `sounds` folder of the device whose input the editor sits on (through
+//! [`EditorWorld::keep_sound`](super::EditorWorld::keep_sound)) and answers the path text the
+//! action then holds. The editor model writes that path through its own setter, so it is one
+//! Undo step as a typed path was.
 
 use std::path::Path;
-
-use serde_json::{json, Value};
 
 use gremlin_core::action_write::py_uuid;
 use gremlin_core::file_refs::Kept;
 use gremlin_core::profile_model::library_ops::ItemRef;
 
-use crate::action_editor_host::PyError;
 use crate::profile_qml::with_open;
 
-use super::{arg_str, CallCx, TagCalls};
-
-/// Play Sound's calls.
-pub struct PlaySoundCalls;
+use super::CallCx;
 
 /// The id of the device the editor's input belongs to: a stick, the Keyboard, OSC or the
 /// Logical Device, lower case with dashes. None: the input is gone.
@@ -31,21 +26,14 @@ fn device_of(cx: &CallCx<'_>) -> Option<String> {
     .flatten()
 }
 
-impl TagCalls for PlaySoundCalls {
-    fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
-        if name != "keep_sound" {
-            return None;
-        }
-        Some(arg_str(args, 0).map(|source| {
-            let Some(device) = device_of(cx) else {
-                return json!({"error": "This sound's input is gone, so nothing was changed."});
-            };
-            match cx.world().keep_sound(&device, Path::new(source)) {
-                Ok(file) => json!({"path": Kept { device, file }.path()}),
-                Err(error) => json!({"error": error}),
-            }
-        }))
-    }
+/// Keeps the sound file `source` for the editor's device: the path text the action then
+/// holds, or the words that say why nothing was changed.
+pub fn keep_sound(cx: &CallCx<'_>, source: &str) -> Result<String, String> {
+    let Some(device) = device_of(cx) else {
+        return Err("This sound's input is gone, so nothing was changed.".to_owned());
+    };
+    let file = cx.world().keep_sound(&device, Path::new(source))?;
+    Ok(Kept { device, file }.path())
 }
 
 #[cfg(test)]
@@ -123,12 +111,15 @@ mod tests {
         ] {
             let (port, backend, handle) = open(device);
             let answer = backend
-                .call(handle, "keep_sound", vec![json!("C:\\Sounds\\beep.wav")])
+                .on_editor(handle, |cx| {
+                    Ok(super::keep_sound(cx, "C:\\Sounds\\beep.wav"))
+                })
+                .unwrap()
                 .unwrap();
             assert_eq!(
-                answer["path"],
-                json!(format!("<device {device}>\\sounds\\beep.wav")),
-                "{answer}"
+                answer,
+                Ok(format!("<device {device}>\\sounds\\beep.wav")),
+                "{answer:?}"
             );
             let notes = port.take();
             let want = format!("keep_sound:{device}|C:\\Sounds\\beep.wav");

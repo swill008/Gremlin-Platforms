@@ -392,7 +392,7 @@ fn slot_err(e: crate::profile_qml::SlotError) -> PyError {
 
 impl RustEditorBackend {
     pub fn new(port: Arc<dyn ProfilePort>, world: Arc<dyn EditorWorld>) -> Self {
-        let backend = Self {
+        Self {
             port,
             world,
             records: Mutex::new(HashMap::new()),
@@ -401,12 +401,28 @@ impl RustEditorBackend {
             hidden: Mutex::new(HashMap::new()),
             detached: Mutex::new(HashMap::new()),
             next: AtomicU64::new(1),
+        }
+    }
+
+    /// One typed call of the editor `handle`: `f` over its record. No record is an error
+    /// (the editor was closed); a record whose binding is gone answers None, without an
+    /// error ([`outlived_binding`](Self::outlived_binding)).
+    pub fn on_editor<T>(
+        &self,
+        handle: Handle,
+        f: impl FnOnce(&CallCx<'_>) -> Result<T, PyError>,
+    ) -> Result<Option<T>, PyError> {
+        let Some(record) = self.record(handle) else {
+            return Err(key_error(&handle.to_string()));
         };
-        // The table-driven editors' own calls.
-        backend.register_tag("hat-buttons", Arc::new(HatButtonsCalls));
-        backend.register_tag("map-to-mouse", Arc::new(MapToMouseCalls));
-        backend.register_tag("play-sound", Arc::new(play_sound::PlaySoundCalls));
-        backend
+        if self.outlived_binding(&record) {
+            return Ok(None);
+        }
+        f(&CallCx {
+            backend: self,
+            record,
+        })
+        .map(Some)
     }
 
     /// The properties kept aside for an action (see `fields`).
@@ -1009,67 +1025,44 @@ impl EditorBackend for RustEditorBackend {
     }
 }
 
-/// Hat Buttons' own calls (`action_plugins/hat_buttons/model.py`).
-struct HatButtonsCalls;
-
-impl TagCalls for HatButtonsCalls {
-    fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
-        match name {
-            "actionsDroppedBy" => Some(arg_i64(args, 0).and_then(|count| {
-                cx.with_action(|m, id| {
-                    let a = m.action(id).ok_or_else(|| key_error(id))?;
-                    Ok(json!(fields::hat_dropped_by(m, a, count)))
-                })
-            })),
-            "setButtonCount" => Some(arg_i64(args, 0).and_then(|count| {
-                cx.with_action(|m, id| {
-                    let a = m.action(id).ok_or_else(|| key_error(id))?;
-                    let now = gremlin_core::action_write::read_int(a, "button-count")
-                        .and_then(|i| i.as_i64());
-                    if now == Some(count) {
-                        return Ok(json!(false));
-                    }
-                    let mut new = a.clone();
-                    fields::set_hat_count(&mut new, count)?;
-                    m.edit_action(id, |a| *a = new);
-                    Ok(json!(true))
-                })
-            })),
-            _ => None,
-        }
-    }
+/// Hat Buttons' `actionsDroppedBy(count)` (`action_plugins/hat_buttons/model.py`): how many
+/// of its actions a change to `count` buttons would drop.
+pub fn hat_actions_dropped_by(cx: &CallCx<'_>, count: i64) -> Result<i64, PyError> {
+    cx.with_action(|m, id| {
+        let a = m.action(id).ok_or_else(|| key_error(id))?;
+        Ok(fields::hat_dropped_by(m, a, count))
+    })
 }
 
-/// Map to Mouse's own calls (`action_plugins/map_to_mouse/model.py`).
-struct MapToMouseCalls;
-
-impl TagCalls for MapToMouseCalls {
-    fn call(&self, _cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
-        if name != "buttonNames" {
-            return None;
+/// Hat Buttons' `buttonCount = count`: whether the data changed.
+pub fn hat_set_button_count(cx: &CallCx<'_>, count: i64) -> Result<bool, PyError> {
+    cx.with_action(|m, id| {
+        let a = m.action(id).ok_or_else(|| key_error(id))?;
+        let now = gremlin_core::action_write::read_int(a, "button-count").and_then(|i| i.as_i64());
+        if now == Some(count) {
+            return Ok(false);
         }
-        // `MouseButton(event["identifier"][0]).name` for each recorded event.
-        let events = args
-            .first()
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        let mut names = Vec::new();
-        for event in events {
+        let mut new = a.clone();
+        fields::set_hat_count(&mut new, count)?;
+        m.edit_action(id, |a| *a = new);
+        Ok(true)
+    })
+}
+
+/// Map to Mouse's recorded events as button names (`action_plugins/map_to_mouse/model.py`:
+/// `MouseButton(event["identifier"][0]).name` for each).
+pub fn mouse_button_names(events: &[Value]) -> Result<Vec<String>, PyError> {
+    events
+        .iter()
+        .map(|event| {
             let value = event["identifier"][0].as_i64().unwrap_or_default();
-            match fields::MOUSE_BUTTON_VALUES
+            fields::MOUSE_BUTTON_VALUES
                 .iter()
                 .find(|(v, _)| *v == value)
-            {
-                Some((_, n)) => names.push(json!(n)),
-                None => {
-                    return Some(Err(py_error(
-                        "ValueError",
-                        format!("{value} is not a valid MouseButton"),
-                    )))
-                }
-            }
-        }
-        Some(Ok(Value::Array(names)))
-    }
+                .map(|(_, n)| (*n).to_owned())
+                .ok_or_else(|| {
+                    py_error("ValueError", format!("{value} is not a valid MouseButton"))
+                })
+        })
+        .collect()
 }

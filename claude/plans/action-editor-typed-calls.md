@@ -171,4 +171,5 @@ Total: rough guess 10-16 agent-hours, plus one lead batch build per 3-5 groups.
 
 | Group | Status |
 |---|---|
-| G1-G13 | not started (plan written 2026-12-21) |
+| G1 table extras | done (typed: `hat_actions_dropped_by`, `hat_set_button_count`, `mouse_button_names`, `play_sound::keep_sound`; `RustEditorBackend::on_editor`; golden replay through `tests::golden_call`) |
+| G2-G13 | not started |

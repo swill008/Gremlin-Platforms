@@ -250,20 +250,47 @@ fn py_val(handle: Handle, name: &str, args: Vec<Value>) -> Option<Val> {
     val_of(&host::call(handle, name, name, args))
 }
 
-/// A setter the editor's Python data side runs (`register_tag` function `name`, given the
-/// value; it answers whether the data changed): when it did, the program's notice, then the
-/// property's notify signal, as Python's setter emitted it.
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
-fn py_setter(handle: Handle, address: usize, name: &str, value: Value, signal: &'static str) {
-    if host::call(handle, name, name, vec![value]).as_bool() == Some(true) {
-        let outcome: Outcome = Outcome {
-            effects: vec![Effect::ActionsChanged, Effect::Signal(signal)],
-            result: Ok(()),
-        };
-        host::finish(handle, name, outcome, &mut QtSink { address });
+/// A typed call of the editor `handle` on the installed backend
+/// ([`on_editor`](crate::action_editor_backend::RustEditorBackend::on_editor)): None when the
+/// editor's binding is gone.
+fn editor_try<T>(
+    handle: Handle,
+    f: impl FnOnce(&CallCx<'_>) -> Result<T, PyError>,
+) -> Result<Option<T>, PyError> {
+    match crate::action_editor_backend::installed() {
+        Some(backend) => backend.on_editor(handle, f),
+        None => Err(PyError {
+            class: "RuntimeError".to_owned(),
+            text: "no action editor backend".to_owned(),
+        }),
     }
 }
+
+/// [`editor_try`] with a failure logged as `<what> raised: <error>`; None after it.
+fn editor_call<T>(
+    handle: Handle,
+    what: &str,
+    f: impl FnOnce(&CallCx<'_>) -> Result<T, PyError>,
+) -> Option<T> {
+    match editor_try(handle, f) {
+        Ok(answer) => answer,
+        Err(e) => {
+            log::error!("{what} raised: {e}");
+            None
+        }
+    }
+}
+
+/// A setter changed the data: the program's notice, then the property's notify signal, as
+/// Python's setter emitted them.
+fn setter_changed(handle: Handle, address: usize, what: &str, signal: &'static str) {
+    let outcome: Outcome = Outcome {
+        effects: vec![Effect::ActionsChanged, Effect::Signal(signal)],
+        result: Ok(()),
+    };
+    host::finish(handle, what, outcome, &mut QtSink { address });
+}
+
 /// A value the editor's Python data side gives (`register_tag` function `name`) as QML
 /// reads it (lists and maps included).
 // Used by the table-driven editors (kept by hand).

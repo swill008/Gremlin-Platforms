@@ -189,6 +189,53 @@ fn props(model: &ProfileModel, id: &str) -> Value {
     Value::Object(out)
 }
 
+/// One recorded call of a golden file over the typed backend: each name Python's backend
+/// answered is the typed method that does its job now, its answer in the recorded JSON shape
+/// (`claude/plans/action-editor-typed-calls.md`); a name not moved yet is the string-named
+/// call.
+pub(crate) fn golden_call(
+    backend: &RustEditorBackend,
+    handle: Handle,
+    name: &str,
+    args: Vec<Value>,
+) -> Result<Value, PyError> {
+    match name {
+        "actionsDroppedBy" => on(backend, handle, |cx| {
+            hat_actions_dropped_by(cx, arg_i64(&args, 0)?).map(Value::from)
+        }),
+        "setButtonCount" => on(backend, handle, |cx| {
+            hat_set_button_count(cx, arg_i64(&args, 0)?).map(Value::from)
+        }),
+        "buttonNames" => on(backend, handle, |_| {
+            let events = args
+                .first()
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            mouse_button_names(&events).map(|names| json!(names))
+        }),
+        "keep_sound" => on(backend, handle, |cx| {
+            Ok(match play_sound::keep_sound(cx, arg_str(&args, 0)?) {
+                Ok(path) => json!({ "path": path }),
+                Err(error) => json!({ "error": error }),
+            })
+        }),
+        _ => backend.call(handle, name, args),
+    }
+}
+
+/// A typed call of the editor `handle` as a golden step: an editor whose binding is gone
+/// answers null, as the string-named call did.
+fn on(
+    backend: &RustEditorBackend,
+    handle: Handle,
+    f: impl FnOnce(&CallCx<'_>) -> Result<Value, PyError>,
+) -> Result<Value, PyError> {
+    backend
+        .on_editor(handle, f)
+        .map(|answer| answer.unwrap_or(Value::Null))
+}
+
 /// Replays a family's golden file; the number of calls compared.
 pub(crate) fn replay(golden: &str, setup: impl Fn(&RustEditorBackend)) -> usize {
     replay_with(golden, setup, |_, _| {})
@@ -251,7 +298,7 @@ pub(crate) fn replay_with(
             let args = step["args"].as_array().unwrap().clone();
             before(handle, step);
             let edits_before = with_open(&*port, |m| m.edit_count()).unwrap();
-            let got = backend.call(handle, name, args);
+            let got = golden_call(&backend, handle, name, args);
             if let Some(want) = step.get("edits").and_then(Value::as_u64) {
                 let now = with_open(&*port, |m| m.edit_count()).unwrap();
                 assert_eq!(now - edits_before, want, "{what}: edits");
