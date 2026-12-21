@@ -153,6 +153,9 @@ pub trait PluginsPort: Send + Sync {
     /// S24: facts about the profile's other modes, other profiles and Library configurations
     /// for one stick (`vidPid` is `VVVVPPPP`, 8 hex digits).
     fn control_facts(&self, vid_pid: &str) -> String;
+    /// S47: what feeds each vJoy output of the open profile: `{ok, building, outputs: [{vjoy,
+    /// kind, id, feeds: [{device, deviceName, vid, pid, plugged, kind, id, label, mode}]}]}`.
+    fn vjoy_feeds(&self) -> String;
     /// S27: writes a plan `{files: [{path, bytes_b64, expectHash}], label}` into the plugin's
     /// declared folders, with a backup; `answer` gets `{ok, backup, error?}` when done. The
     /// file work never runs on the caller's (window) thread (M8).

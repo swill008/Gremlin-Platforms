@@ -24,6 +24,7 @@
 pub mod control_facts;
 #[cfg(test)]
 mod tests;
+pub mod vjoy_feeds;
 
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
