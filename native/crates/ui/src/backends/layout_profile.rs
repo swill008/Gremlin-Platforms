@@ -152,12 +152,24 @@ fn no_input(key: Option<&InputKey>) -> PageError {
 }
 
 /// What a program error of the core owners stands for: an out-of-date action editor copy,
-/// bad profile data, or a refused step (every other error).
+/// bad profile data, a failed step of the program's own code (keyboard, mouse, vJoy, plug-in
+/// errors: logged, never shown) or a refused step (every other error).
 fn raise(error: &GremlinError) -> PageError {
     let make = if is_draft_outdated(error) {
         PageError::Outdated
     } else if matches!(error, GremlinError::Profile(_)) {
         PageError::ProfileData
+    } else if matches!(
+        error,
+        GremlinError::Keyboard(_)
+            | GremlinError::Mouse(_)
+            | GremlinError::MissingImplementation(_)
+            | GremlinError::VJoy(_)
+            | GremlinError::VJoyBusy(_)
+            | GremlinError::VJoyConcurrency(_)
+            | GremlinError::Plugin(_)
+    ) {
+        PageError::Failed
     } else {
         PageError::Refused
     };

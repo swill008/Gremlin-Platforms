@@ -511,6 +511,7 @@ impl BackendLink for RustBackendLink {
                     self.report(&MainError::from_answer(
                         error["what"].as_str().unwrap_or_default(),
                         error["message"].as_str().unwrap_or_default(),
+                        error["code"].as_str(),
                     ));
                     return false;
                 }
@@ -737,6 +738,7 @@ impl BackendHost for RustHost<'_> {
             self.link.report(&MainError::from_answer(
                 error["what"].as_str().unwrap_or_default(),
                 error["message"].as_str().unwrap_or_default(),
+                error["code"].as_str(),
             ));
         }
     }

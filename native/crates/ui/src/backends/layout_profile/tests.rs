@@ -398,3 +398,26 @@ fn without_the_program_s_facts_an_input_reads_as_having_no_actions() {
     assert!(layout.leaves(Some(&key)).is_empty());
     assert_eq!(layout.scan(Some(&key)), InputScan::default());
 }
+
+/// A keyboard, mouse, vJoy or plug-in error is a failed step (logged, never shown: Rename
+/// Group's notification is for a refused name only); the plain program error stays refused.
+#[test]
+fn own_code_errors_are_failed_steps_not_refusals() {
+    use gremlin_core::error::ErrorText;
+    let text = || ErrorText::unlogged("x"); // UNLOGGED: a test value
+    for error in [
+        GremlinError::Keyboard(text()),
+        GremlinError::Mouse(text()),
+        GremlinError::MissingImplementation(text()),
+        GremlinError::VJoy(text()),
+        GremlinError::VJoyBusy("x".into()),
+        GremlinError::VJoyConcurrency(text()),
+        GremlinError::Plugin(text()),
+    ] {
+        assert!(matches!(raise(&error), PageError::Failed(_)), "{error:?}");
+    }
+    assert!(matches!(
+        raise(&GremlinError::Gremlin(text())),
+        PageError::Refused(_)
+    ));
+}
