@@ -194,6 +194,46 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 223. PLANNED (checked 2026-12-20) **SET-RANGE-SLIDER** window.set can't set a two-handle range slider (NumericalRangeSlider; native/crates/ui/src/window_plumbing set_kind knows only QQuickSlider); its two number boxes work through window.type. Also window.set on a decimal box takes whole steps (25 = 0.25); consider taking the decimal value. Found by V216-REST.
     Kept: found by V216-REST while naming value boxes (to-do 216, user's choice "make every value box reachable, as recommended", 2026-12-20).
 
+## Spec statements with no test (user 2026-12-21, question 2 a)
+
+Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TAGS-A/B). Tagged `[test: none]`; no new tests now.
+
+- 01 S15: a main window that fails to load reports its QML errors - write a test if it ever breaks
+- 01 S31: no Qt app means an immediate write - write a test if it ever breaks
+- 01 S76: Cancel at any step calls off quit, restart and install - write a test if it ever breaks
+- 01 S107: a file over 512 KB shows the last 512 KB - write a test if it ever breaks
+- 01 S172: Search only reads - write a test if it ever breaks
+- 02 S7: hot-plug failure shown in the error dialog - write a test if it ever breaks
+- 02 S20: vJoy device with discrete hats, unlisted or set up alike is left out - write a test if it ever breaks
+- 02 S23: vJoy released only at start or on a vJoy change - write a test if it ever breaks
+- 02 S30: Module Setup saves while the stick is unplugged - write a test if it ever breaks
+- 02 S87: no reload when its own program regains focus - write a test if it ever breaks
+- 02 S89: profile file missing: say so once, then follow the S90 choice - write a test if it ever breaks
+- 02 S92: a hook stopped right after start doesn't hang - write a test if it ever breaks
+- 03 S27: a pressed unlisted key is added ticked as one Undo step - write a test if it ever breaks
+- 03 S45: a physical stick saved is always an input; repairs old "dest" files - write a test if it ever breaks
+- 03 S75a: Driven by follows every change - write a test if it ever breaks
+- 03 S89: Calibration and Auto Mapping open on the card's file - write a test if it ever breaks
+- 03 S117: Output View Appearance saved in the file - write a test if it ever breaks
+- 04 S6: a new profile is "Untitled" with one mode "Default" - write a test if it ever breaks
+- 04 S8: only real edits count as unsaved - write a test if it ever breaks
+- 04 S22: when the last profile won't open: Forget It or Keep - write a test if it ever breaks
+- 04 S31: action order kept, library actions first - write a test if it ever breaks
+- 04 S36: the profile file for auto-load is missing: say so once and stop the run unless Keep running is on - write a test if it ever breaks
+- 04 S39: the last mode can't be deleted - write a test if it ever breaks
+- 05 S25: removing every action then OK clears the input - write a test if it ever breaks
+- 05 S31: Delete hidden and refused for the open input - write a test if it ever breaks
+- 05 S36: Undo waits while a pane is open - write a test if it ever breaks
+- 05 S37: opening another device clears steps - write a test if it ever breaks
+- 05 S39: "That change couldn't be put back." - write a test if it ever breaks
+- 05 S58: the "+" makes a new instance - write a test if it ever breaks
+- 06 S18: a failed Run's connections disconnected at Stop - write a test if it ever breaks
+- 06 S44: vJoy devices not released when only a stick plugs or unplugs - write a test if it ever breaks
+- 06 S80: Assign Hardware lists and the Map to Logical Device add or remove - write a test if it ever breaks
+- 09 S48: profile versions 14-16 read, old OSC section ignored - write a test if it ever breaks
+- 09 S86: help topic per action, valid menu paths, nothing removed - write a test if it ever breaks
+- 09 OSC-LEGACY: old OSC converters stay removed - write a test if it ever breaks
+
 ## Parked (the user's choice)
 
 198. PARKED (checked 2026-12-16) **LABELS-TIMER-RACE** When an action is changed while the program is busy, the Device Mapping Editor's labels can refresh one extra time; the final labels are correct.
