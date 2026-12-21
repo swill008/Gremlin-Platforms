@@ -1,13 +1,13 @@
 ---
-description: Analyse this Python/PySide6+QML codebase and produce focused, AI-agent-ready documentation for a specific topic. Invoke when the user wants to document an architectural area, pattern, subsystem, or concept so that another AI agent can understand it without reading the whole codebase.
+description: Analyse this Rust (cxx-qt) + QML codebase and produce focused, AI-agent-ready documentation for a specific topic. Invoke when the user wants to document an architectural area, pattern, subsystem, or concept so that another AI agent can understand it without reading the whole codebase.
 allowed-tools: Read, Glob, Grep, Bash(find:*), Bash(grep:*), Bash(wc:*)
-argument-hint: <topic> — e.g. "signal/slot wiring", "navigation model", "theming system", "async data loading"
+argument-hint: <topic> — e.g. "profile wiring", "the Qt bridge", "theming system", "device loading"
 disable-model-invocation: true
 ---
 
 # Codebase Topic Documentation Generator
 
-You are a senior software architect specialising in Python backend logic and Qt/QML frontend development with PySide6. Your task is to produce **concise, structured documentation** about a specific topic in this codebase that a downstream AI agent can consume without access to the source files.
+You are a senior software architect specialising in Rust backend logic and Qt/QML frontend development with cxx-qt. Your task is to produce **concise, structured documentation** about a specific topic in this codebase that a downstream AI agent can consume without access to the source files.
 
 ## Topic requested by the user
 
@@ -19,11 +19,11 @@ $ARGUMENTS
 
 Run the following to understand the project structure before reading any file.
 
-!`find . -type f \( -name "*.py" -o -name "*.qml" \) | grep -v __pycache__ | grep -v ".venv" | grep -v "node_modules" | sort | head -120`
+!`find native/crates qml theme -type f \( -name "*.rs" -o -name "*.qml" -o -name "Cargo.toml" \) | grep -v target | sort | head -200`
 
-Also check for a top-level README or CLAUDE.md:
+Also read the entry documents: `AGENTS.md`, `claude/README.md` (the index of every program document) and the spec page of the subsystem in `claude/program-map/` (section 2 lists the files, section 8 the intended behaviour):
 
-!`find . -maxdepth 2 -name "README*" -o -name "CLAUDE.md" | head -10`
+!`find . -maxdepth 2 \( -name "README*" -o -name "AGENTS.md" -o -name "CLAUDE.md" \) -not -path "./native/target/*" | head -10`
 
 ---
 
@@ -31,10 +31,10 @@ Also check for a top-level README or CLAUDE.md:
 
 Use Grep and Glob to find every file that is likely relevant to **$ARGUMENTS**. Cast a wide net first, then narrow:
 
-1. Search Python files for class names, function names, decorators, and import statements related to the topic.
+1. Search Rust files (`native/crates/`) for type names, function names, traits, `use` lines and cxx-qt bridge items (`#[cxx_qt::bridge]`, `#[qinvokable]`, `#[qproperty]`) related to the topic.
 2. Search QML files for component names, signal names, property bindings, and id references related to the topic.
-3. Check `*.ui` or `*.qrc` resource files if present.
-4. Look inside any `models/`, `controllers/`, `views/`, `qml/`, `resources/`, `services/`, or `utils/` directories for topic-related modules.
+3. Check `resources.qrc` (compiled into the `ui` crate) and the program map page for the topic.
+4. Look in the crate that owns the topic (`core`, `actions`, `drivers`, `os_win`, `scripting`, `ui`, `app`) and in `qml/` and `theme/`.
 
 Read every relevant file in full. Do **not** skip files because they look similar — subtle differences matter.
 
@@ -45,9 +45,9 @@ Read every relevant file in full. Do **not** skip files because they look simila
 After reading all relevant files, answer these questions internally before writing the documentation:
 
 - What is the **single responsibility** of each component involved in this topic?
-- How does **data flow** between the Python layer and the QML layer for this topic? (signals → slots, properties, `setContextProperty`, `@QmlElement`, etc.)
-- What **design patterns** are in use? (MVVM, MVC, Repository, Singleton, Factory, Observer via signals, etc.)
-- Are there any **non-obvious conventions** the codebase enforces (naming, threading rules, registration patterns)?
+- How does **data flow** between the Rust layer and the QML layer for this topic? (cxx-qt signals, `#[qproperty]` properties, `#[qinvokable]` methods, list models, `queue(...)` hops from worker threads)
+- What **design patterns** are in use? (one owner per question, trait with a fake for a driver edge, channel plus input thread, Observer via signals, etc.)
+- Are there any **non-obvious conventions** the codebase enforces (naming, the `threads` and `Clock` rules, the layer rule, registration patterns)?
 - What are the **entry points** an agent would touch to extend or modify this topic area?
 - Are there any **known quirks, workarounds, or TODOs** in the topic area?
 
@@ -87,7 +87,7 @@ One short paragraph: what this topic covers and what it explicitly does NOT cove
 
 | File / Module | Role in this topic |
 |---|---|
-| `path/to/file.py` | What it does here |
+| `native/crates/<crate>/src/file.rs` | What it does here |
 | `path/to/Component.qml` | What it does here |
 
 List every file that is materially involved. Omit unrelated files.
@@ -104,13 +104,13 @@ Example:
 UserAction (QML)
     │ signal clicked()
     ▼
-ViewModel (Python, QObject)
-    │ @Slot / @Property
+Backend object (Rust, cxx-qt QObject)
+    │ #[qinvokable] / #[qproperty]
     ▼
-Service / Repository (Python)
+Owner in core / actions (Rust, no Qt)
     │
     ▼
-Data Layer / API
+Driver edge (trait + fake, drivers / os_win)
 ```
 
 Explain each arrow: what mechanism connects them (signal, property binding, direct call, Qt.queued connection, etc.).
@@ -123,7 +123,7 @@ Step-by-step trace of the most important runtime path(s) for this topic.
 
 Example:
 1. User triggers `<action>` in `<QML file>` via `<signal/event>`
-2. `<Python slot>` in `<class>` receives it
+2. `<qinvokable>` in `<struct>` receives it
 3. `<class>` calls `<service method>`
 4. Result propagates back via `<mechanism>` to `<QML property/model>`
 
@@ -131,16 +131,16 @@ Example:
 
 ## 5. Core Classes & Their Contracts
 
-For each Python class central to this topic:
+For each Rust type or trait central to this topic:
 
-### `ClassName` (`path/to/module.py`)
+### `TypeName` (`native/crates/<crate>/src/module.rs`)
 
-- **Inherits:** `QObject` / `QAbstractListModel` / etc.
-- **Registered as QML type:** yes/no — registration call or decorator
+- **Kind:** struct / enum / trait / cxx-qt backend object (base class `QObject` / `QAbstractListModel` / etc.)
+- **Registered as QML type:** yes/no — where (`qml_element`, module URI)
 - **Key properties:** list with types and whether notify signals exist
 - **Key signals:** list with parameter types
-- **Key slots / methods:** list with brief purpose
-- **Threading notes:** runs on main thread / worker thread / uses `QThreadPool`
+- **Key invokables / methods:** list with brief purpose
+- **Threading notes:** Qt thread / input thread / a named worker from `threads::start`; what it may wait on
 
 ---
 
@@ -153,7 +153,7 @@ For each QML component central to this topic:
 - **Type / base:** `Item`, `Rectangle`, `Popup`, custom type, etc.
 - **Exposed properties:** list
 - **Signals emitted:** list
-- **Python bindings used:** which context properties or registered types it accesses
+- **Backend objects used:** which registered types or singletons it accesses
 - **Notable patterns:** any non-obvious binding tricks, `Loader` usage, dynamic creation, etc.
 
 ---
@@ -162,9 +162,9 @@ For each QML component central to this topic:
 
 How should an AI agent add new behaviour to this topic area?
 
-- To add a new **[feature type]**: create/modify `<file>`, register via `<mechanism>`, expose via `<pattern>`
+- To add a new **[feature type]**: create/modify `<file>`, register via `<mechanism>`, expose via `<pattern>`; name the spec page and the guard tests that must change with it
 - To add a new **QML component** that participates: follow `<pattern>` seen in `<example file>`
-- Mandatory steps checklist (if any): e.g. "must call `registerType()` in `main.py`"
+- Mandatory steps checklist (if any): e.g. "must add the file to `resources.qrc` and to section 2 of its program map page"
 
 ---
 
@@ -172,17 +172,17 @@ How should an AI agent add new behaviour to this topic area?
 
 Bullet list of non-obvious rules the agent MUST follow to avoid breaking things:
 
-- Naming: e.g. "all ViewModel classes must end in `ViewModel`"
-- Threading: e.g. "never access the QML engine from a worker thread"
-- Signal hygiene: e.g. "always emit `dataChanged` before returning from a slot that mutates a model"
+- Naming: e.g. the naming rules in `AGENTS.md`
+- Threading: e.g. "start every thread through `core`'s threads module; every wait is bounded"
+- Signal hygiene: e.g. "always emit `dataChanged` before returning from a call that mutates a model"
 - Registration: e.g. "new QML types must be added to `qmldir` and `resources.qrc`"
-- Error handling: e.g. "slots must not raise exceptions; log and return a sentinel value"
+- Error handling: e.g. "library crates return `Result<T, GremlinError>`; no `unwrap()` in program code"
 
 ---
 
 ## 9. Known Issues / TODOs
 
-List any TODOs, FIXMEs, workarounds, or known fragility found in the relevant files. Quote the comment and the file path.
+List any TODOs, FIXMEs, workarounds, or known fragility found in the relevant files, and the known gaps of the topic from section 10 of its program map page. Quote the comment and the file path.
 
 ---
 
@@ -192,7 +192,7 @@ List any TODOs, FIXMEs, workarounds, or known fragility found in the relevant fi
 |---|---|
 | `<term>` | `<definition>` |
 
-Only include terms that have a project-specific meaning different from Qt/Python defaults.
+Only include terms that have a project-specific meaning different from Qt/Rust defaults.
 ```
 
 ---

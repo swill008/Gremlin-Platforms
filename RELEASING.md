@@ -2,7 +2,7 @@
 
 Releases are made by hand, one step at a time. The release goes public in step 8, when you run the release workflow with **Publish** ticked, so check everything before that.
 
-1. **Bump the version.** Change it in `version.json` and in `pyproject.toml` so they match.
+1. **Bump the version.** Change it in `version.json`, the one place the program, the installer, the release workflow and `tools/release_body.py` read it.
 2. **Write the notes.** Turn the draft in `release-notes/` (`DRAFT-next.md`) into `release-notes/<version>.md` (for example `release-notes/2.0.1.md`). The first line has to be `## What's new in <version>`, followed by a short summary paragraph and the `### ✨ New Features`, `### 🔧 Improvements`, `### 🔄 Changed` and `### 🐛 Fixes` sections that the release needs. Write every line as a full, friendly sentence with the bold name first. Keep the heading marks of those sections at `###`, because the What's New window and the Update window end a version's notes at the next `#` or `##` heading.
 3. **Check the program map.** Do the full map check from `.claude/CLAUDE.md` (counts, known gaps, anything stale) and list the open "One-time code" entries in `claude/todo.md` for the person releasing.
 4. **Build and package.** Run `python tools/package_native.py --out dist/gremlin_platforms --pdb-dir dist/pdb`. It builds the four programs with cargo, deploys Qt, adds the Python, data and drivers, writes `program-files.txt` and checks the whole folder.

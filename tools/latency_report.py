@@ -6,15 +6,12 @@
 
     python tools/latency_report.py [trace.log] [--system system.log]
     python tools/latency_report.py --compare before.log after.log
-    python tools/latency_report.py trace.log --legacy
 
 Per session (a Tracing on, or the clock going back): one table per hop from
 the TIMING summary lines (median / p95 / p99 weighted by the events in each
 interval, max = largest), the TIMING stall list, and the watchdog stalls
 ("Not responding" / "Responding again") from system.log and from trace.log
-EVENT lines, marking which of them overlap. --legacy pairs RAW -> WIRING and
-WIRING -> OUTPUT lines of the same control (ms resolution) for logs made
-before Timing existed. Stdlib only; never writes anything.
+EVENT lines, marking which of them overlap. Stdlib only; never writes anything.
 """
 
 from __future__ import annotations
@@ -340,7 +337,7 @@ def report(ses_list: list[Session], watch: list[Watch]) -> str:
             out.append(f"    {_wtext(w)}  [{w.source}]")
         out.append("")
     if not out:
-        return "No TIMING lines found (older log? try --legacy).\n"
+        return "No TIMING lines found.\n"
     return "\n".join(out)
 
 
@@ -368,48 +365,6 @@ def compare(before: list[Session], after: list[Session]) -> str:
     return "\n".join(out) + "\n"
 
 
-def legacy(lines: list[str]) -> str:
-    """Pair RAW -> WIRING and WIRING -> OUTPUT of one control (ms resolution)."""
-    pend_raw: dict[str, float] = {}
-    pend_wir: dict[str, float] = {}
-    deltas: dict[tuple[str, str], list[float]] = defaultdict(list)
-    for raw in lines:
-        m = _TRACE.match(raw.rstrip("\r\n"))
-        if not m:
-            continue
-        t = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
-        t += int(m.group(4)) / 1000.0
-        ctl, point = m.group(5).strip(), m.group(6)
-        kind = next((k for k in ("Axis", "Button", "Hat") if k in ctl), "Other")
-        if point == "RAW":
-            pend_raw[ctl] = t
-        elif point == "WIRING":
-            r = pend_raw.pop(ctl, None)
-            if r is not None and 0 <= t - r <= 1.0:
-                deltas[("RAW to WIRING", kind)].append((t - r) * 1000)
-            pend_wir[ctl] = t
-        elif point == "OUTPUT":
-            w = pend_wir.pop(ctl, None)
-            if w is not None and 0 <= t - w <= 1.0:
-                deltas[("WIRING to OUTPUT", kind)].append((t - w) * 1000)
-    out = [
-        f"{'pair':<18}{'kind':<8}{'pairs':>8}{'median':>8}{'p95':>8}"
-        f"{'p99':>8}{'max':>8}  (ms)"
-    ]
-    if not deltas:
-        return "No RAW / WIRING / OUTPUT pairs found.\n"
-    for (pair, kind), v in sorted(deltas.items()):
-        out.append(
-            f"{pair:<18}{kind:<8}{len(v):>8,}{_fmt(percentile(v, 50)):>8}"
-            f"{_fmt(percentile(v, 95)):>8}{_fmt(percentile(v, 99)):>8}{_fmt(max(v)):>8}"
-        )
-    out.append(
-        "(only pairs under 1 s apart; axis RAW lines are rate-limited, "
-        "so axis pairs are rough)"
-    )
-    return "\n".join(out) + "\n"
-
-
 def _read(path: Path) -> list[str]:
     """The file's lines, with its rotated .1 sibling first when there is one."""
     lines: list[str] = []
@@ -431,9 +386,6 @@ def main(argv: list[str] | None = None) -> int:
         "trace", nargs="?", help="trace.log (default: the Gremlin Platforms folder)"
     )
     ap.add_argument("--system", help="system.log (default: next to trace.log)")
-    ap.add_argument(
-        "--legacy", action="store_true", help="pair RAW/WIRING/OUTPUT lines"
-    )
     ap.add_argument("--compare", nargs=2, metavar=("BEFORE", "AFTER"))
     args = ap.parse_args(argv)
     if args.compare:
@@ -449,10 +401,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"not found: {path}\n")
         return 2
     lines = _read(path)
-    if args.legacy:
-        sys.stdout.write(legacy(lines))
-    else:
-        sys.stdout.write(report(parse_trace(lines), _system_for(path, args.system)))
+    sys.stdout.write(report(parse_trace(lines), _system_for(path, args.system)))
     return 0
 
 

@@ -6,21 +6,15 @@
 __pycache__
 .idea
 .pytest_cache
-.qt_for_python
 .vscode
 .jekyll_cache
 
 # Logfiles
 dill_debug*.log
-/qml/livedebug/
 
 # Development folders
 /build
-/doc/build
-/doc/api
 /dist
-/releases
-/venv
 /.venv
 /gh_page/_site
 /export
@@ -32,4 +26,3 @@ test/**/dill_debug*.log
 .agent-logs/
 /installer/drivers/
 
-# The Rust UI module, built by tools/build_ui.py (native/crates/ui).

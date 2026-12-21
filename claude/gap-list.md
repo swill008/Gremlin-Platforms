@@ -459,7 +459,7 @@ Not worked on until the user picks OSC up. GL-281 is the first to take when that
 | GL-295 (09-G14) | OSC dialogs say "Ok" and put it before Cancel | text | confirmed-in-code | 09 S35, S87; E1 | qml/OscAddDialog.qml:257; qml/OscImportDialog.qml:72 | "OK", same order as other dialogs. |
 | GL-296 (09-G15) | OSC list change signals point one row past the end | cleanup | confirmed-in-code | 09 S10; AU-65 | gremlin/ui/osc_device_model.py:134, 228, 257 | Use rowCount()-1 (or reset the model). |
 | GL-297 (09-G16) | Deleting an OSC row removes it and its actions with no Undo | data-loss | confirmed-in-code | 09 Q6, S26, S27 | qml/OscDevice.qml:153-164; gremlin/ui/osc_device_model.py:234-246 | Undo for OSC add/rename/delete/clear like the Logical Device page. |
-| GL-298 (09-G17) | OSC tester README describes the old setup | text | confirmed-in-code | 09 S87 | tools_osc/README.md | Update or retire it. |
+| GL-298 (09-G17) | OSC tester README describes the old setup | text | confirmed-in-code | 09 S87 | tools_osc/README.md | Update or retire it. (Closed 2026-12-21: tools_osc/ deleted.) |
 | GL-299 (09-G19) | OSC Sort is one-way and forgotten | ux | confirmed-in-code | 09 Q7, S28 | gremlin/ui/osc_device_model.py; qml/OscDevice.qml:203-206 | Toggle A-Z / by type and number, remembered. |
 | GL-300 (09-G20) | Missing python-osc error shows developer instructions to users | text | confirmed-in-code | 09 Q9 | gremlin/osc.py:411 | "OSC is not available in this build"; log the detail. |
 | GL-301 (09-G21) | OSC Options descriptions use old words and name Companion only | text | confirmed-in-code | 09 Q18, S87 | joystick_gremlin.py:772, 782 | "while the profile runs"; "the port your OSC sender sends to". |
