@@ -370,6 +370,8 @@ Audit fixes (2026-12-20, D-AUDIT-FIXES; `claude/audits/2026-12-20-plugins-base-c
 
 ## 11. Size and test coverage
 
+- TESTS219-MORE (2026-12-20; Spec: none, tests only; S119-S123, S129): `test/parity_ui/test_actions_219_more.py` 7: `options.autoLoad.processOk` / `processCancel` (the auto-load running programs list), `message.ok` on the Device Pack's Import Ignored notice, and `editor.mergeAxis.rename.accept` / `.cancel` and `editor.dualAxisDeadzone.rename.accept` / `.cancel` each run through `action.run` and checked against what a click gives (the box closes, the value is kept or not); all 7 fail on a build without the actions.
+
 - G216-MENUS (2026-12-20; Spec: S119-S123, S127): `theme/Gremlin/Menus/ContextMenu.qml` section heading (the right-click menu's submenu head) declares `noAction` on its listed text; Screen Saver Mode clear-wait actions drop typed text (`test/parity_ui/test_actions_216_menus.py` 2, listed on page 12). The example-slow plugin's `sleepButton` is a test-only window written inside `test/parity_ui/test_plugins_window.py` (SLOW_QML), not a shipped file: it needs `property string noAction: "Test-only: calls the slow plugin method."` there.
 
 - API-REFERENCE (2026-12-20; Spec: S10, S26): `test/unit/test_control_api_reference.py` 6: every call the program registers is in the saved `help` list (`claude/control-api-help.json`) and none is stale, the declared argument names match it, and `claude/control-api-reference.md` is exactly what `tools/control_api_reference.py` makes from it, the MCP server and this page.
