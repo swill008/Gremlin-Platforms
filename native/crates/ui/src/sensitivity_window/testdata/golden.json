@@ -23798,8 +23798,7 @@
       "dirty": true,
       "precisionTip": "",
       "graphNormal": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "graphPrecision": [
        "-1.0",
@@ -23905,8 +23904,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "normalPick": "",
       "precisionPick": "Linear",
@@ -23921,12 +23919,10 @@
       "precisionLive": "",
       "previewing": false,
       "outputNow": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "outputTip": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "signals": {
        "changed": 2,
@@ -23957,8 +23953,7 @@
       "dirty": true,
       "precisionTip": "",
       "graphNormal": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "graphPrecision": [
        "-1.0",
@@ -24064,8 +24059,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "normalPick": "",
       "precisionPick": "Linear",
@@ -24080,12 +24074,10 @@
       "precisionLive": "",
       "previewing": false,
       "outputNow": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "outputTip": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "signals": {
        "changed": 3,
@@ -24118,8 +24110,7 @@
       "dirty": true,
       "precisionTip": "Precision button: Unknown Joystick - Button 6 (hold)",
       "graphNormal": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "graphPrecision": [
        "-1.0",
@@ -24225,8 +24216,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "normalPick": "",
       "precisionPick": "Linear",
@@ -24241,12 +24231,10 @@
       "precisionLive": "off",
       "previewing": true,
       "outputNow": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "outputTip": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "signals": {
        "changed": 4,
@@ -24278,8 +24266,7 @@
       "dirty": true,
       "precisionTip": "Precision button: Unknown Joystick - Button 6 (hold)",
       "graphNormal": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "graphPrecision": [
        "-1.0",
@@ -24385,8 +24372,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "normalPick": "",
       "precisionPick": "Linear",
@@ -24433,8 +24419,7 @@
       "dirty": true,
       "precisionTip": "Precision button: Unknown Joystick - Button 6 (hold)",
       "graphNormal": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "graphPrecision": [
        "-1.0",
@@ -24540,8 +24525,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "normalPick": "",
       "precisionPick": "Gentle",
@@ -24587,8 +24571,7 @@
       "dirty": true,
       "precisionTip": "Precision button: Unknown Joystick - Button 6 (hold)",
       "graphNormal": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "graphPrecision": [
        "-1.0",
@@ -24694,8 +24677,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "normalPick": "",
       "precisionPick": "Linear",
@@ -24742,8 +24724,7 @@
       "dirty": true,
       "precisionTip": "Precision button: Unknown Joystick - Button 6 (hold)",
       "graphNormal": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "graphPrecision": [
        "-1.0",
@@ -24849,8 +24830,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "normalPick": "",
       "precisionPick": "Gentle",
@@ -25874,12 +25854,10 @@
        "1.0"
       ],
       "graphPrecision": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "stickTable": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "normalPick": "",
       "precisionPick": "",
@@ -26032,12 +26010,10 @@
        "1.0"
       ],
       "graphPrecision": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "stickTable": {
-       "error": "ZeroDivisionError",
-       "message": "float division by zero"
+       "error": "maths: a curve segment has the same x twice"
       },
       "normalPick": "",
       "precisionPick": "",
@@ -27134,8 +27110,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ValueError",
-       "message": "cannot convert float NaN to integer"
+       "error": "maths: a value that is not a number can't be made whole"
       },
       "normalPick": "",
       "precisionPick": "Linear",
@@ -27387,8 +27362,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ValueError",
-       "message": "cannot convert float NaN to integer"
+       "error": "maths: a value that is not a number can't be made whole"
       },
       "normalPick": "",
       "precisionPick": "Linear",
@@ -27914,8 +27888,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ValueError",
-       "message": "cannot convert float NaN to integer"
+       "error": "maths: a value that is not a number can't be made whole"
       },
       "normalPick": "",
       "precisionPick": "Linear",
@@ -28441,8 +28414,7 @@
        "1.0"
       ],
       "stickTable": {
-       "error": "ValueError",
-       "message": "cannot convert float NaN to integer"
+       "error": "maths: a value that is not a number can't be made whole"
       },
       "normalPick": "",
       "precisionPick": "Linear",
