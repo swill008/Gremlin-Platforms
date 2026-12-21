@@ -7,7 +7,9 @@
 // (the raw line is in a tooltip). Elite skips a keybinds file it can't fully load, which is why
 // binds seem to vanish. Hidden when nothing is missing and the log has no lines.
 //
-//   MissingDevices { missing: [{name, vid, pid, perArea}]; log: [{raw, plain, kind, params}] }
+//   MissingDevices { missing: [{name, vid, pid, perArea}]; log: [{raw, plain, kind, params}];
+//                    check: the whole device_check result (missingNow, logPresent, logModified,
+//                    keybindsModified, stale) }
 //
 // A "Missing devices" log line lists each device Elite did not find: what it is (joystick, Xbox-style
 // controller), your own device that matches it, how many commands use it with up to 3 examples,
@@ -28,9 +30,15 @@ Rectangle {
 
     property var missing: []
     property var log: []
+    // The whole device_check result: Gremlin's own check of the current keybinds (missingNow) and
+    // the dates of Elite's report and of the keybinds.
+    property var check: ({})
+    onCheckChanged: _checkedAt = new Date()
+    property var _checkedAt: new Date()
     readonly property bool detailsOpen: _popup.opened
 
-    readonly property var _missing: missing || []
+    readonly property var _now: _asList((check || {}).missingNow)
+    readonly property var _missing: _now.length > 0 ? _now : (missing || [])
     readonly property var _log: log || []
 
     // How many commands use a device: a plain number, or per area ({area: n} / [{count}]).
@@ -61,7 +69,7 @@ Rectangle {
             .arg(names.join(", "))
     }
 
-    visible: _missing.length > 0 || _log.length > 0
+    visible: _missing.length > 0 || _log.length > 0 || _now.length > 0
     Layout.fillWidth: true
     implicitHeight: _row.implicitHeight + Style.dp(20)
     color: Style.bgWell
@@ -82,15 +90,73 @@ Rectangle {
             ? Array.prototype.slice.call(v) : []
     }
 
+    // Devices missing now, then the log's devices the keybinds still use; each once.
     function notFoundRows() {
         var rows = []
+        function add(r) { if (r && rows.indexOf(r) < 0) rows.push(r) }
+        for (var n = 0; n < _now.length; n++)
+            add(_now[n].row)
         for (var i = 0; i < _log.length; i++) {
             var ps = _log[i].kind === "missing_devices" ? _asList(_log[i].params) : []
             for (var j = 0; j < ps.length; j++)
-                if (ps[j] && ps[j].row)
-                    rows.push(ps[j].row)
+                if (ps[j] && ps[j].row && ps[j].used_now !== false)
+                    add(ps[j].row)
         }
         return rows
+    }
+
+    // Card title: your matching device with Elite's name, else what it is.
+    function deviceTitle(d) {
+        if (d.matched)
+            return d.matched + "  (Elite: " + d.raw + ")"
+        if (d.kind === "stick")
+            return qsTr("A joystick (Elite: %1), not connected now").arg(d.raw)
+        if (d.kind === "gamepad")
+            return qsTr("Xbox-style controller")
+        return d.name || d.raw
+    }
+
+    function examplesText(d) {
+        var ex = _asList(d.examples)
+        var n = d.count === undefined ? commandsOf(d) : d.count
+        var head = n === 1 ? qsTr("1 command uses it") : qsTr("%1 commands use it").arg(n)
+        return ex.length > 0 ? head + ": " + ex.join(", ") + (n > ex.length ? " \u2026" : "") : head
+    }
+
+    function _cap(t) { return t.length > 0 ? t.charAt(0).toUpperCase() + t.slice(1) : t }
+
+    function dateText(secs, withYear) {
+        return Qt.formatDateTime(new Date(secs * 1000), withYear ? "d MMM yyyy, hh:mm" : "d MMM, hh:mm")
+    }
+
+    // The log as plain bullets: [{text, sub}], the same line once.
+    function logBullets() {
+        var out = [], seen = {}
+        function add(text, sub) {
+            if (!text || seen[text + "\n" + sub])
+                return
+            seen[text + "\n" + sub] = true
+            out.push({ text: text, sub: sub })
+        }
+        for (var i = 0; i < _log.length; i++) {
+            var ln = _log[i]
+            var ds = ln.kind === "missing_devices"
+                ? _asList(ln.params).filter(d => d && typeof d === "object" && d.sentence) : []
+            if (ds.length === 0) {
+                add(ln.plain && ln.plain.length > 0 ? ln.plain : ln.raw, "")
+                continue
+            }
+            for (var j = 0; j < ds.length; j++) {
+                var d = ds[j]
+                if (d.used_now === false) {
+                    var who = d.kind === "stick" ? qsTr("A joystick (Elite: %1)").arg(d.raw) : _cap(d.kindText)
+                    add(qsTr("%1 was missing.").arg(who), qsTr("Your keybinds no longer use it."))
+                } else {
+                    add(d.sentence, "")
+                }
+            }
+        }
+        return out
     }
 
     function showDetails() { _popup.open() }
@@ -124,144 +190,222 @@ Rectangle {
         parent: Overlay.overlay
         anchors.centerIn: parent
         modal: true
-        padding: Style.dp(14)
-        width: Math.min(Style.dp(560), (parent ? parent.width : Style.dp(600)) - Style.dp(40))
+        padding: Style.dp(24)
+        readonly property real _maxH: (parent ? parent.height : Style.dp(800)) - Style.dp(40)
+        width: Math.min(Style.dp(720), (parent ? parent.width : Style.dp(760)) - Style.dp(40))
+        height: Math.min(_maxH, _col.implicitHeight + _close.implicitHeight + Style.dp(16) + 2 * padding)
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         background: Rectangle { color: Style.background; border.color: Style.line; border.width: 1 }
 
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: Style.dp(8)
+        contentItem: ColumnLayout {
+            spacing: Style.dp(16)
 
-            Label {
-                Layout.fillWidth: true
-                font.bold: true
-                color: Style.fgStrong
-                text: qsTr("Missing devices")
-            }
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                color: Style.fgMuted
-                text: qsTr("Elite skips a keybinds file it can't load completely. When a device these keybinds use is not plugged in, its binds can seem to vanish. Plug the device in, or move its commands to another device in Hardware.")
-            }
-
-            Label {
-                visible: _root._missing.length > 0
-                Layout.topMargin: Style.dp(6)
-                font.bold: true
-                color: Style.fg
-                text: qsTr("Not plugged in")
-            }
-            Repeater {
-                model: _root._missing
-                delegate: RowLayout {
-                    required property var modelData
-                    required property int index
-                    objectName: "eliteMissingRow_" + index
-                    Layout.fillWidth: true
-                    spacing: Style.dp(10)
-                    Label {
-                        Layout.fillWidth: true
-                        text: modelData.name
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        color: Style.fgStrong
-                    }
-                    Label {
-                        readonly property int n: _root.commandsOf(modelData)
-                        text: n === 1 ? qsTr("1 command") : qsTr("%1 commands").arg(n)
-                        color: Style.fgMuted
-                    }
-                }
-            }
-
-            Label {
-                visible: _root._log.length > 0
-                Layout.topMargin: Style.dp(6)
-                font.bold: true
-                color: Style.fg
-                text: qsTr("What Elite said")
-            }
             ScrollView {
-                id: _logScroll
-                visible: _root._log.length > 0
+                id: _scroll
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(Style.dp(200), _logCol.implicitHeight)
+                Layout.fillHeight: true
                 contentWidth: availableWidth
                 clip: true
+
                 ColumnLayout {
-                    id: _logCol
-                    width: _logScroll.availableWidth
-                    spacing: Style.dp(4)
+                    id: _col
+                    width: _scroll.availableWidth
+                    spacing: Style.dp(12)
+
+                    Label {
+                        Layout.fillWidth: true
+                        font.bold: true
+                        font.pixelSize: Style.dp(20)
+                        color: Style.fgStrong
+                        text: qsTr("Missing devices")
+                    }
+
+                    // --- Not plugged in now ---
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: Style.dp(6)
+                        Label {
+                            Layout.fillWidth: true
+                            font.bold: true
+                            font.capitalization: Font.AllUppercase
+                            color: Style.fgMuted
+                            text: qsTr("Not plugged in now")
+                        }
+                        Label {
+                            objectName: "eliteMissingChecked"
+                            color: Style.fgMuted
+                            text: qsTr("checked %1").arg(Qt.formatDateTime(_root._checkedAt, "hh:mm"))
+                        }
+                    }
+                    Label {
+                        visible: _root._now.length > 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Style.fg
+                        text: qsTr("Elite won't load these keybinds until these are plugged in or moved.")
+                    }
+                    Label {
+                        objectName: "eliteMissingNone"
+                        visible: _root._now.length === 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Style.fg
+                        text: qsTr("Every device these keybinds use is plugged in.")
+                    }
                     Repeater {
-                        model: _root._log
-                        delegate: ColumnLayout {
-                            id: _line
+                        model: _root._now
+                        delegate: Rectangle {
+                            id: _card
                             required property var modelData
                             required property int index
-                            // A "Missing devices" line carries one structured entry per device
-                            // (raw, kindText, matched, count, examples, row, sentence).
-                            readonly property var devices: modelData.kind === "missing_devices"
-                                ? _root._asList(modelData.params).filter(d => d && typeof d === "object" && d.sentence)
-                                : []
+                            objectName: "eliteMissingCard_" + index
                             Layout.fillWidth: true
-                            spacing: Style.dp(4)
-                            Label {
-                                objectName: "eliteMissingLog_" + _line.index
-                                visible: _line.devices.length === 0
-                                Layout.fillWidth: true
-                                text: _line.modelData.plain && _line.modelData.plain.length > 0 ? _line.modelData.plain : _line.modelData.raw
-                                textFormat: Text.PlainText
-                                wrapMode: Text.Wrap
-                                color: Style.fg
-                                ToolTip.visible: _hover.hovered && !!_line.modelData.raw
-                                ToolTip.text: _line.modelData.raw || ""
-                                HoverHandler { id: _hover }
-                            }
-                            Label {
-                                visible: _line.devices.length > 0
-                                Layout.fillWidth: true
-                                text: qsTr("Elite did not find:")
-                                color: Style.fg
-                            }
-                            Repeater {
-                                model: _line.devices
-                                delegate: RowLayout {
-                                    required property var modelData
-                                    required property int index
-                                    objectName: "eliteNotFoundRow_" + _line.index + "_" + index
+                            implicitHeight: _cardRow.implicitHeight + Style.dp(28)
+                            color: Style.bgWell
+                            border.color: Style.line
+                            border.width: 1
+                            radius: Style.dp(6)
+                            RowLayout {
+                                id: _cardRow
+                                anchors.fill: parent
+                                anchors.margins: Style.dp(14)
+                                spacing: Style.dp(14)
+                                ColumnLayout {
                                     Layout.fillWidth: true
-                                    spacing: Style.dp(10)
+                                    spacing: Style.dp(6)
                                     Label {
-                                        objectName: "eliteNotFoundText_" + _line.index + "_" + index
+                                        objectName: "eliteNotFoundText_" + _card.index
                                         Layout.fillWidth: true
-                                        text: modelData.sentence
+                                        text: _root.deviceTitle(_card.modelData)
                                         textFormat: Text.PlainText
                                         wrapMode: Text.Wrap
-                                        color: Style.fg
+                                        font.bold: true
+                                        color: Style.fgStrong
                                     }
-                                    Button {
-                                        objectName: "eliteShowInHardware_" + _line.index + "_" + index
-                                        actionId: "plugin.eliteDangerous.missing.showInHardware"
-                                        text: qsTr("Show in Hardware")
-                                        onClicked: _root.showInHardware(modelData.row)
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: _root.examplesText(_card.modelData)
+                                        textFormat: Text.PlainText
+                                        wrapMode: Text.Wrap
+                                        color: Style.fgMuted
                                     }
                                 }
-                            }
-                            Label {
-                                visible: _line.devices.length > 0
-                                Layout.fillWidth: true
-                                text: qsTr("Plug it in, or use Hardware to move its binds to another device.")
-                                wrapMode: Text.Wrap
-                                color: Style.fgMuted
+                                Button {
+                                    objectName: "eliteShowInHardware_" + _card.index
+                                    Layout.alignment: Qt.AlignBottom
+                                    actionId: "plugin.eliteDangerous.missing.showInHardware"
+                                    text: qsTr("Show in Hardware")
+                                    onClicked: _root.showInHardware(_card.modelData.row)
+                                }
                             }
                         }
+                    }
+                    Label {
+                        visible: _root._now.length > 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Style.fgMuted
+                        text: qsTr("Plug it in, or use Hardware to move its binds to another device.")
+                    }
+
+                    Rectangle { Layout.fillWidth: true; Layout.topMargin: Style.dp(6); height: 1; color: Style.line }
+
+                    // --- Elite's last load report ---
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label {
+                            Layout.fillWidth: true
+                            font.bold: true
+                            font.capitalization: Font.AllUppercase
+                            color: Style.fgMuted
+                            text: qsTr("Elite's last load report")
+                        }
+                        Label {
+                            objectName: "eliteMissingLogTime"
+                            visible: !!(_root.check && _root.check.logModified)
+                            color: Style.fgMuted
+                            text: visible ? _root.dateText(_root.check.logModified, true) : ""
+                        }
+                    }
+                    Rectangle {
+                        objectName: "eliteMissingStale"
+                        visible: !!(_root.check && _root.check.stale && _root.check.logModified)
+                        Layout.fillWidth: true
+                        implicitHeight: _staleText.implicitHeight + Style.dp(20)
+                        color: "transparent"
+                        border.color: Style.warn
+                        border.width: 1
+                        radius: Style.dp(6)
+                        Label {
+                            id: _staleText
+                            anchors.fill: parent
+                            anchors.margins: Style.dp(10)
+                            wrapMode: Text.Wrap
+                            color: Style.warn
+                            text: qsTr("\u26a0  Older than your keybinds (changed %1). It may be out of date; Elite updates it the next time it loads them.")
+                                .arg(_root.check && _root.check.keybindsModified ? _root.dateText(_root.check.keybindsModified, false) : "")
+                        }
+                    }
+                    Label {
+                        objectName: "eliteMissingNoReport"
+                        visible: _root._log.length === 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Style.fg
+                        text: qsTr("Elite hasn't reported a problem.")
+                    }
+                    Repeater {
+                        model: _root.logBullets()
+                        delegate: RowLayout {
+                            id: _bullet
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Style.dp(8)
+                            spacing: Style.dp(10)
+                            Label { Layout.alignment: Qt.AlignTop; text: "\u2022"; color: Style.fg }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: Style.dp(2)
+                                Label {
+                                    objectName: "eliteMissingLog_" + _bullet.index
+                                    Layout.fillWidth: true
+                                    text: _bullet.modelData.text
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.Wrap
+                                    color: Style.fg
+                                }
+                                Label {
+                                    visible: _bullet.modelData.sub.length > 0
+                                    Layout.fillWidth: true
+                                    text: _bullet.modelData.sub
+                                    wrapMode: Text.Wrap
+                                    color: Style.fgMuted
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle { Layout.fillWidth: true; Layout.topMargin: Style.dp(6); height: 1; color: Style.line }
+
+                    // --- Why this matters ---
+                    Label {
+                        font.bold: true
+                        font.capitalization: Font.AllUppercase
+                        color: Style.fgMuted
+                        text: qsTr("Why this matters")
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Style.fgMuted
+                        text: qsTr("When one device is missing, Elite skips the whole keybinds file and uses its default keyboard and mouse controls instead.")
                     }
                 }
             }
 
             RowLayout {
+                id: _close
                 Layout.fillWidth: true
                 Item { Layout.fillWidth: true }
                 Button {
