@@ -29,6 +29,7 @@ use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
 pub use gremlin_core::json_value::truthy_opt as truthy;
+pub use gremlin_core::py_repr::value_str as py_str;
 
 /// The parts' labels (`PART_LABELS`), in `PARTS` order.
 pub const PART_LABELS: [(&str, &str); 5] = [
@@ -87,12 +88,6 @@ pub fn get<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
 /// `dict.get(key, default)`: the value when the key is there, even a null.
 pub fn get_or(v: &Value, key: &str, default: Value) -> Value {
     get(v, key).cloned().unwrap_or(default)
-}
-
-/// `str(x)` of any JSON value, as Python prints it (`None`, `True`, float repr, list and dict
-/// repr), by the core owner.
-pub fn py_str(v: &Value) -> String {
-    gremlin_core::py_repr::value_str(v)
 }
 
 /// `str(d.get(key) or "")`.

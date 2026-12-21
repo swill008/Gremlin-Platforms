@@ -177,6 +177,42 @@ pub fn strip(text: &str) -> &str {
     text.trim_matches(is_space)
 }
 
+/// Python `str.splitlines()`: breaks at `\n`, `\r`, `\r\n`, `\v`, `\f`, `\x1c`-`\x1e`,
+/// `\x85`, U+2028 and U+2029; no empty last line after a final break.
+pub fn splitlines(text: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        let breaks = matches!(
+            c,
+            '\n' | '\r'
+                | '\u{b}'
+                | '\u{c}'
+                | '\u{1c}'
+                | '\u{1d}'
+                | '\u{1e}'
+                | '\u{85}'
+                | '\u{2028}'
+                | '\u{2029}'
+        );
+        if !breaks {
+            continue;
+        }
+        lines.push(&text[start..i]);
+        let mut end = i + c.len_utf8();
+        if c == '\r' && matches!(chars.peek(), Some((_, '\n'))) {
+            chars.next();
+            end += 1;
+        }
+        start = end;
+    }
+    if start < text.len() {
+        lines.push(&text[start..]);
+    }
+    lines
+}
+
 /// One part of [`NaturalKey`]: text casefolded, or a number by value.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum NaturalPart {
@@ -401,6 +437,33 @@ mod tests {
         assert_eq!(strip("\u{1c}\u{1f} a b\u{85}\u{a0}\u{3000}"), "a b");
         assert_eq!(strip("\u{200b}x"), "\u{200b}x");
         assert!(is_space('\u{2028}') && !is_space('\u{200b}'));
+    }
+
+    /// The removed private `py_space` / `py_strip` copies were Rust's `char::is_whitespace`
+    /// plus `\x1c`-`\x1f`: the same set as [`is_space`] over every code point.
+    #[test]
+    fn is_space_matches_the_removed_copies() {
+        for c in (0..=0x10FFFF).filter_map(char::from_u32) {
+            let copy = c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c);
+            assert_eq!(is_space(c), copy, "U+{:04X}", c as u32);
+        }
+    }
+
+    /// The cases of the removed private `splitlines` copies (Input Tester, Live Log Reader).
+    #[test]
+    fn splitlines_matches_the_removed_copies() {
+        assert_eq!(splitlines("a\nb\r\nc\rd"), ["a", "b", "c", "d"]);
+        assert_eq!(splitlines("a\r\nb\rc\nd"), ["a", "b", "c", "d"]);
+        assert_eq!(splitlines("a\n"), ["a"]);
+        assert_eq!(splitlines("a\n\n"), ["a", ""]);
+        assert_eq!(splitlines("a\n\nb"), ["a", "", "b"]);
+        assert!(splitlines("").is_empty());
+        assert_eq!(splitlines("x\u{2028}y\x0cz"), ["x", "y", "z"]);
+        assert_eq!(
+            splitlines("a\u{2028}b\u{85}c\u{0b}d\u{0c}e"),
+            ["a", "b", "c", "d", "e"]
+        );
+        assert_eq!(splitlines("a\x1fb"), ["a\x1fb"]);
     }
 }
 

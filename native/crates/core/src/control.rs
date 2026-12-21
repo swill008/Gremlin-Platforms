@@ -17,6 +17,8 @@ use serde_json::{Map, Value};
 use crate::clock::Clock;
 use crate::sync::lock;
 
+use crate::py_repr::format_g;
+
 /// The calls' version (`hello`, `endpoint.json`).
 pub const PROTOCOL_VERSION: u64 = 2;
 pub const OFF_TEXT: &str = "Control from other programs is off in Options \u{203a} General.";
@@ -105,7 +107,7 @@ impl CallError {
 
 /// The time-out answer: `started` says the work began on the main thread and may still finish.
 pub fn timeout_error(name: &str, limit: Duration, started: bool) -> CallError {
-    let secs = fmt_g(limit.as_secs_f64());
+    let secs = format_g(limit.as_secs_f64());
     let text = if started {
         format!("{name} took over {secs} s; it may still finish.")
     } else {
@@ -1006,44 +1008,10 @@ fn py_str(value: &Value) -> String {
 
 fn range_text(arg: &Arg) -> String {
     match (arg.min, arg.max) {
-        (Some(low), Some(high)) => format!("{} to {}", fmt_g(low), fmt_g(high)),
-        (Some(low), None) => format!("at least {}", fmt_g(low)),
-        (None, Some(high)) => format!("at most {}", fmt_g(high)),
+        (Some(low), Some(high)) => format!("{} to {}", format_g(low), format_g(high)),
+        (Some(low), None) => format!("at least {}", format_g(low)),
+        (None, Some(high)) => format!("at most {}", format_g(high)),
         (None, None) => String::new(),
-    }
-}
-
-/// Python `format(x, "g")`: six significant digits, no trailing zeros.
-pub fn fmt_g(x: f64) -> String {
-    if x == 0.0 {
-        return "0".to_string();
-    }
-    if !x.is_finite() {
-        return if x.is_nan() {
-            "nan".to_string()
-        } else if x > 0.0 {
-            "inf".to_string()
-        } else {
-            "-inf".to_string()
-        };
-    }
-    let sci = format!("{x:.5e}");
-    let (mantissa, exp) = sci.split_once('e').unwrap_or((sci.as_str(), "0"));
-    let exp: i32 = exp.parse().unwrap_or(0);
-    if !(-4..6).contains(&exp) {
-        let mantissa = strip_zeros(mantissa);
-        let sign = if exp < 0 { '-' } else { '+' };
-        return format!("{mantissa}e{sign}{:02}", exp.abs());
-    }
-    let decimals = usize::try_from(5 - exp).unwrap_or(0);
-    strip_zeros(&format!("{x:.decimals$}"))
-}
-
-fn strip_zeros(text: &str) -> String {
-    if text.contains('.') {
-        text.trim_end_matches('0').trim_end_matches('.').to_string()
-    } else {
-        text.to_string()
     }
 }
 

@@ -16,6 +16,8 @@ use serde_json::{Map, Value as Json};
 
 use crate::error::Result;
 
+pub use crate::json_value::py_eq as py_equal;
+
 /// The Home card settings (`gremlin.ui.module_model` keeps them by card key).
 const CARD_SECTION: &str = "display";
 const CARD_GROUP: &str = "status";
@@ -110,31 +112,6 @@ fn text_of(value: &Json) -> String {
         Json::Array(a) if a.is_empty() => String::new(),
         Json::Object(o) if o.is_empty() => String::new(),
         other => crate::py_repr::value_str(other),
-    }
-}
-
-/// Python `==` of two JSON values (a bool is a number: `True == 1`, `1 == 1.0`).
-pub fn py_equal(a: &Json, b: &Json) -> bool {
-    fn number(v: &Json) -> Option<f64> {
-        match v {
-            Json::Bool(b) => Some(f64::from(u8::from(*b))),
-            Json::Number(n) => n.as_f64(),
-            _ => None,
-        }
-    }
-    if let (Some(x), Some(y)) = (number(a), number(b)) {
-        return x == y;
-    }
-    match (a, b) {
-        (Json::Array(x), Json::Array(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(p, q)| py_equal(p, q))
-        }
-        (Json::Object(x), Json::Object(y)) => {
-            x.len() == y.len()
-                && x.iter()
-                    .all(|(k, v)| y.get(k).is_some_and(|w| py_equal(v, w)))
-        }
-        _ => a == b,
     }
 }
 

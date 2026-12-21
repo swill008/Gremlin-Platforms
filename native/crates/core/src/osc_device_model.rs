@@ -34,6 +34,9 @@ use crate::osc_rows::{
 use crate::pytext;
 use crate::trace::{OscArea, OscOpts, Tracer};
 
+use crate::py_repr::format_g;
+use crate::pytext::splitlines as py_splitlines;
+
 mod tosc;
 pub use tosc::touchosc_rows;
 
@@ -380,39 +383,6 @@ pub fn add_input_in(rows: &mut OscRows, tracer: &Tracer, settings: &Map<String, 
             (None, error.to_string())
         }
     }
-}
-
-/// `splitlines()`: Python's line ends (`\n`, `\r`, `\r\n`, `\v`, `\f`, the separators).
-fn py_splitlines(text: &str) -> Vec<&str> {
-    let mut lines = Vec::new();
-    let mut start = 0;
-    let mut chars = text.char_indices().peekable();
-    while let Some((at, c)) = chars.next() {
-        if matches!(
-            c,
-            '\n' | '\r'
-                | '\u{b}'
-                | '\u{c}'
-                | '\u{1c}'
-                | '\u{1d}'
-                | '\u{1e}'
-                | '\u{85}'
-                | '\u{2028}'
-                | '\u{2029}'
-        ) {
-            lines.push(&text[start..at]);
-            let mut end = at + c.len_utf8();
-            if c == '\r' && chars.peek().is_some_and(|(_, n)| *n == '\n') {
-                chars.next();
-                end += 1;
-            }
-            start = end;
-        }
-    }
-    if start < text.len() {
-        lines.push(&text[start..]);
-    }
-    lines
 }
 
 /// What an import line's type suffix gives: (settings, note).
@@ -796,36 +766,6 @@ impl OscDevice {
     }
 }
 
-/// `f"{value:g}"`.
-pub fn fmt_g(value: f64) -> String {
-    if value.is_nan() {
-        return "nan".to_owned();
-    }
-    if value.is_infinite() {
-        return if value < 0.0 { "-inf" } else { "inf" }.to_owned();
-    }
-    if value == 0.0 {
-        return if value.is_sign_negative() { "-0" } else { "0" }.to_owned();
-    }
-    // Six significant digits; the exponent after rounding picks the form.
-    let sci = format!("{value:.5e}");
-    let (mantissa, exp) = sci.split_once('e').unwrap_or((&sci, "0"));
-    let exp: i32 = exp.parse().unwrap_or(0);
-    let strip = |text: &str| -> String {
-        if text.contains('.') {
-            text.trim_end_matches('0').trim_end_matches('.').to_owned()
-        } else {
-            text.to_owned()
-        }
-    };
-    if !(-4..6).contains(&exp) {
-        let sign = if exp < 0 { '-' } else { '+' };
-        return format!("{}e{sign}{:02}", strip(mantissa), exp.abs());
-    }
-    let decimals = usize::try_from(5 - exp).unwrap_or(0);
-    strip(&format!("{value:.decimals$}"))
-}
-
 /// `companion_actions(row, address)`: the Generic OSC key actions that drive this input
 /// (`address`: the one to send, for a pattern input).
 pub fn companion_actions(row: &OscRow, address: Option<&str>) -> Vec<String> {
@@ -841,7 +781,7 @@ pub fn companion_actions(row: &OscRow, address: Option<&str>) -> Vec<String> {
     }
     if row.mode == "axis" {
         let mut span = String::new();
-        let _ = write!(span, "{}..{}", fmt_g(row.range_min), fmt_g(row.range_max));
+        let _ = write!(span, "{}..{}", format_g(row.range_min), format_g(row.range_max));
         return vec![format!("Press: Send float {addr} <value {span}>")];
     }
     if row.mode == "encoder" {

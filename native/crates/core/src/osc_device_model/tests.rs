@@ -62,7 +62,7 @@ fn the_pure_functions_give_pythons_answers() {
         let value = crate::pyjson::json_float(&case[0])
             .or_else(|| case[0].as_f64())
             .unwrap();
-        assert_eq!(fmt_g(value), case[1].as_str().unwrap(), "fmt_g {}", case[0]);
+        assert_eq!(format_g(value), case[1].as_str().unwrap(), "fmt_g {}", case[0]);
     }
     let mut rows = OscRows::new(crate::osc_device::testkit::counting_ids());
     for case in part["companion_actions"].as_array().unwrap() {

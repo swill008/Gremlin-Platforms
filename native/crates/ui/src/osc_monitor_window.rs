@@ -16,7 +16,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::control::fmt_g;
+use gremlin_core::py_repr::format_g as g;
 use gremlin_core::pytext::{casefold, is_space, strip};
 use gremlin_core::search_tags;
 use serde_json::{json, Value};
@@ -119,15 +119,6 @@ fn arg_of(v: &Value) -> Option<Arg> {
         ),
         _ => Arg::Other(text(1)?.to_owned()),
     })
-}
-
-/// Python `f"{value:g}"`: `fmt_g` with the sign of a negative zero.
-fn g(value: f64) -> String {
-    if value == 0.0 && value.is_sign_negative() {
-        "-0".to_owned()
-    } else {
-        fmt_g(value)
-    }
 }
 
 /// `_value_text`.

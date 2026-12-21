@@ -12,7 +12,8 @@ use std::collections::VecDeque;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use crate::pytext::splitlines;
+use gremlin_core::pytext::splitlines;
+
 use crate::timefmt::{stamp_ms, NowFn};
 
 pub const FILE_NAME: &str = "tester.log";
@@ -66,7 +67,7 @@ impl TesterLog {
         let prefix = if warn { WARN_MARK } else { "" };
         let mut parts = splitlines(text);
         if parts.is_empty() {
-            parts.push(String::new());
+            parts.push("");
         }
         let mut written = Vec::new();
         for part in parts {

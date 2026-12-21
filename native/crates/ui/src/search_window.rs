@@ -26,6 +26,7 @@ use gremlin_core::search_tags;
 use serde_json::{json, Map, Value};
 
 use gremlin_core::json_value::truthy;
+use gremlin_core::pytext::strip as py_strip;
 
 /// Typing waits this long before searching (ms).
 pub const DEBOUNCE_MS: i32 = 120;
@@ -140,17 +141,6 @@ pub const REFUSED_GENERIC: &str =
     "The program couldn't change the binding. The log has the details.";
 /// The action Change target... is for (Map to vJoy).
 pub const VJOY_TAG: &str = "map-to-vjoy";
-
-/// Python `str.strip()` / `isspace`.
-fn is_space(c: char) -> bool {
-    matches!(c as u32,
-        0x09..=0x0d | 0x1c..=0x20 | 0x85 | 0xa0 | 0x1680 | 0x2000..=0x200a
-        | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000)
-}
-
-fn py_strip(text: &str) -> &str {
-    text.trim_matches(is_space)
-}
 
 /// `str(value)` of a JSON value as the remembered state holds it.
 fn py_str(value: &Value) -> String {

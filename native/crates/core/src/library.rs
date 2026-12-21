@@ -56,7 +56,6 @@ mod limits;
 mod merging;
 mod move_to;
 mod naming;
-mod os_text;
 mod prefs;
 mod record;
 mod setups;
@@ -65,9 +64,13 @@ mod view;
 
 pub use disk::*;
 pub use doc::*;
-pub use os_text::*;
 pub use record::{HistoryRecorder, LibraryRecorder};
 pub use steps::*;
+
+pub use crate::os_errors::{
+    getaddrinfo_text, os_error_class, os_error_text, os_error_text_paths, os_strerror,
+    winerror_strerror, winerror_text, OsStyle,
+};
 
 use merging::*;
 use record::{NameChange, RecordingFs};

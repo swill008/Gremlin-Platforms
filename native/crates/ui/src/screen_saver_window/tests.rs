@@ -766,17 +766,6 @@ fn setting_names_are_the_twelve_registered() {
 }
 
 #[test]
-fn fmt_g_follows_python() {
-    assert_eq!(fmt_g(2.5), "2.5");
-    assert_eq!(fmt_g(0.0166666666), "0.0166667");
-    assert_eq!(fmt_g(100000.0), "100000");
-    assert_eq!(fmt_g(1000000.0), "1e+06");
-    assert_eq!(fmt_g(0.00001), "1e-05");
-    assert_eq!(fmt_g(0.0001), "0.0001");
-    assert_eq!(fmt_g(1234.5678), "1234.57");
-}
-
-#[test]
 fn poll_and_countdown_constants() {
     assert_eq!(POLL_MS, 1000);
     assert_eq!(TEST_COUNTDOWN_S, 5.0);

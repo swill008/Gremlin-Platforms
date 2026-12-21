@@ -15,57 +15,12 @@ use gremlin_core::pyjson;
 use serde_json::Value;
 
 use gremlin_core::json_value::truthy;
+use gremlin_core::py_repr::value_str as py_str;
 
 /// Flip to true when `write` is done and its golden cases pass.
 pub(super) const DONE: bool = true;
 
 const VALUE_TYPES: [&str; 5] = ["auto", "int", "float", "bool", "text"];
-
-/// `repr(value)` of a parsed JSON value, held values included.
-fn repr(value: &Value) -> String {
-    match value {
-        Value::Null => "None".to_owned(),
-        Value::Bool(true) => "True".to_owned(),
-        Value::Bool(false) => "False".to_owned(),
-        Value::Number(n) if n.is_f64() => {
-            gremlin_core::py_repr::float_repr(n.as_f64().unwrap_or(0.0))
-        }
-        Value::Number(n) => n.to_string(),
-        Value::String(s) => match held(s) {
-            Some(text) => text,
-            None => gremlin_core::py_repr::str_repr(s),
-        },
-        Value::Array(items) => {
-            let parts: Vec<String> = items.iter().map(repr).collect();
-            format!("[{}]", parts.join(", "))
-        }
-        Value::Object(map) => {
-            let parts: Vec<String> = map
-                .iter()
-                .map(|(k, v)| format!("{}: {}", gremlin_core::py_repr::str_repr(k), repr(v)))
-                .collect();
-            format!("{{{}}}", parts.join(", "))
-        }
-    }
-}
-
-/// The text of a held float or int (`nan`, `inf`, `-inf`, big digits).
-fn held(text: &str) -> Option<String> {
-    match pyjson::held_literal(text)? {
-        "NaN" => Some("nan".to_owned()),
-        "Infinity" => Some("inf".to_owned()),
-        "-Infinity" => Some("-inf".to_owned()),
-        digits => Some(digits.to_owned()),
-    }
-}
-
-/// `str(value)`.
-fn py_str(value: &Value) -> String {
-    match value {
-        Value::String(s) => held(s).unwrap_or_else(|| s.clone()),
-        other => repr(other),
-    }
-}
 
 /// `clean_values` then `json.dumps(values)`.
 fn values_text(raw: &str) -> String {

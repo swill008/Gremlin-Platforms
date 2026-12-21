@@ -10,8 +10,9 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use gremlin_core::pytext::splitlines;
+
 use crate::log::log_path;
-use crate::pytext::splitlines;
 
 pub const TAIL_BYTES: u64 = 512 * 1024;
 /// Follow polls this often (seconds).
@@ -124,7 +125,8 @@ pub fn read_tail(path: &Path, limit: u64) -> Tail {
     let Ok((size, start, before, data)) = read() else {
         return Tail::new(Vec::new(), 0, false, false);
     };
-    let mut lines = splitlines(&String::from_utf8_lossy(&data));
+    let text = String::from_utf8_lossy(&data);
+    let mut lines: Vec<String> = splitlines(&text).into_iter().map(str::to_owned).collect();
     if before != b'\n' && !lines.is_empty() {
         lines.remove(0); // part of a line was cut
     }

@@ -1,48 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Small Python text rules the tester's files and messages follow: `str.splitlines`, and
-//! `str()` of a JSON value as Python prints it.
+//! Small Python rules the tester's files and messages follow: `int()` of a value, and the
+//! core's `str()` and truthiness of a JSON value under the names the tester uses.
 
 use serde_json::Value;
 
 pub use gremlin_core::json_value::truthy;
-
-/// Python `str.splitlines()`: splits on `\n`, `\r`, `\r\n`, `\v`, `\f`, `\x1c`-`\x1e`,
-/// `\x85`, `\u2028` and `\u2029`; no empty last line after a final break.
-pub fn splitlines(text: &str) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut current = String::new();
-    let mut chars = text.chars().peekable();
-    let mut pending = false;
-    while let Some(c) = chars.next() {
-        pending = true;
-        match c {
-            '\r' => {
-                if chars.peek() == Some(&'\n') {
-                    chars.next();
-                }
-                lines.push(std::mem::take(&mut current));
-                pending = false;
-            }
-            '\n' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}'
-            | '\u{2029}' => {
-                lines.push(std::mem::take(&mut current));
-                pending = false;
-            }
-            other => current.push(other),
-        }
-    }
-    if pending {
-        lines.push(current);
-    }
-    lines
-}
-
-/// Python `str(value)` of a parsed JSON value: `None`, `True`, `1.0`, the text itself.
-/// Lists and dicts use Python's repr form (`gremlin_core::py_repr`, the one owner).
-pub fn py_str(value: &Value) -> String {
-    gremlin_core::py_repr::value_str(value)
-}
+pub use gremlin_core::py_repr::value_str as py_str;
 
 /// Python `int(value)` for a value the shape check let through (number or numeric text);
 /// `None` when it is not convertible.
@@ -89,15 +53,6 @@ pub fn norm_name(text: &str) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
-
-    #[test]
-    fn splitlines_matches_python() {
-        assert_eq!(splitlines("a\nb\r\nc\rd"), ["a", "b", "c", "d"]);
-        assert_eq!(splitlines("a\n"), ["a"]);
-        assert_eq!(splitlines("a\n\n"), ["a", ""]);
-        assert!(splitlines("").is_empty());
-        assert_eq!(splitlines("x\u{2028}y\x0cz"), ["x", "y", "z"]);
-    }
 
     #[test]
     fn str_of_values() {

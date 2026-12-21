@@ -24,6 +24,8 @@ use crate::profile_xml::{Element, Node};
 use crate::references::{axis_long_name, IdKey};
 use crate::stores::history_pack_text;
 
+use crate::pytext::{is_space as py_space, strip};
+
 /// The parts of a profile compared as a whole, with the words a title uses (`SECTIONS`).
 /// The Logical Device and OSC are not here: each has its own module file.
 pub const SECTIONS: [(&str, &str); 3] = [
@@ -200,15 +202,6 @@ fn parse(text: Option<&str>) -> Option<XElem> {
 }
 
 // ---- Python's string helpers ---------------------------------------------------------
-
-/// `str.isspace()`: Unicode whitespace and the four separators \x1c-\x1f.
-fn py_space(c: char) -> bool {
-    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
-}
-
-fn strip(text: &str) -> &str {
-    text.trim_matches(py_space)
-}
 
 /// `" ".join(text.split())`.
 fn squeezed(text: &str) -> String {

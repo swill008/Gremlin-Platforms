@@ -45,6 +45,8 @@ use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 
 use crate::power_requests::{py_strip, TraceFn};
 
+use gremlin_core::py_repr::format_g;
+
 /// Reports per second worth listing.
 pub const MIN_RATE: f64 = 2.0;
 /// The longest single wait between checks.
@@ -265,38 +267,6 @@ fn report_failure(error: &HidError, trace: TraceFn) {
 
 fn secs(clock: &dyn Clock) -> f64 {
     clock.monotonic().as_secs_f64()
-}
-
-/// Python `format(x, "g")`: six significant digits, no trailing zeros.
-pub fn format_g(value: f64) -> String {
-    if value == 0.0 {
-        return "0".to_owned();
-    }
-    if !value.is_finite() {
-        return if value.is_nan() {
-            "nan".to_owned()
-        } else if value < 0.0 {
-            "-inf".to_owned()
-        } else {
-            "inf".to_owned()
-        };
-    }
-    let sci = format!("{value:.5e}");
-    let (mantissa, exp) = sci.split_once('e').unwrap_or((&sci, "0"));
-    let exp: i32 = exp.parse().unwrap_or(0);
-    let strip = |s: &str| -> String {
-        if s.contains('.') {
-            s.trim_end_matches('0').trim_end_matches('.').to_owned()
-        } else {
-            s.to_owned()
-        }
-    };
-    if !(-4..6).contains(&exp) {
-        let sign = if exp < 0 { '-' } else { '+' };
-        return format!("{}e{sign}{:02}", strip(mantissa), exp.abs());
-    }
-    let decimals = usize::try_from(5 - exp).unwrap_or(0);
-    strip(&format!("{value:.decimals$}"))
 }
 
 enum Finished {

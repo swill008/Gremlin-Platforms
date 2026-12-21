@@ -19,6 +19,9 @@ use crate::py_value::{
     float_of, float_value, int_of_float, int_of_non_finite, plain_number, py_str, PyInt, Raise,
 };
 
+pub use gremlin_core::json_value::py_eq;
+pub use gremlin_core::pyfloat::python_float as py_float;
+
 pub const WHO: &str = "OSC Module Setup";
 pub const REPLY: &str = "reply";
 pub const VARIABLE_NOTE: &str =
@@ -93,12 +96,6 @@ fn server_default(key: &str) -> Value {
     }
 }
 
-/// Python `float(text)` for a string (surrounding white space, one sign, underscores between
-/// digits, `inf`, `nan`); `None` when Python raises `ValueError`. The core owns the rules.
-pub fn py_float(text: &str) -> Option<f64> {
-    gremlin_core::pyfloat::python_float(text)
-}
-
 /// `_number(text)`: `float(str(text).replace(",", "").strip())`.
 pub fn number(text: &str) -> Option<f64> {
     py_float(&text.replace(',', ""))
@@ -164,29 +161,6 @@ pub fn off_on(text: &str) -> Option<Value> {
     match number(text) {
         Some(n) if !text.starts_with('#') => Some(int_or_float(n)),
         _ => Some(json!(text)),
-    }
-}
-
-/// Python `==` of two JSON values (`1 == 1.0`, `True == 1`).
-pub fn py_eq(a: &Value, b: &Value) -> bool {
-    fn num(v: &Value) -> Option<f64> {
-        match v {
-            Value::Number(n) => n.as_f64(),
-            Value::Bool(b) => Some(f64::from(u8::from(*b))),
-            _ => None,
-        }
-    }
-    match (a, b) {
-        (Value::Array(x), Value::Array(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(p, q)| py_eq(p, q))
-        }
-        (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| py_eq(v, w)))
-        }
-        _ => match (num(a), num(b)) {
-            (Some(p), Some(q)) => p == q,
-            _ => a == b,
-        },
     }
 }
 

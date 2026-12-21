@@ -2,16 +2,9 @@
 
 // --- Text rules.
 
-pub(crate) use gremlin_core::json_value::truthy_opt as truthy;
+pub use gremlin_core::py_repr::format_g as num;
 
-/// `_num`: `f"{value:g}"`.
-pub fn num(value: f64) -> String {
-    if value == 0.0 && value.is_sign_negative() {
-        "-0".to_owned()
-    } else {
-        gremlin_core::control::fmt_g(value)
-    }
-}
+pub(crate) use gremlin_core::json_value::truthy_opt as truthy;
 
 /// `is_axis_input(mode, enc_output)` (S161).
 pub fn is_axis_input(mode: &str, enc_output: &str) -> bool {

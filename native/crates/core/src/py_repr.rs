@@ -3,7 +3,7 @@
 //! Python's `repr` and `str` of text and of parsed JSON values: the one owner. Strings
 //! escape what `str.__repr__` escapes (quote choice, backslash, `\n \r \t`, control
 //! characters, and every non-printable code point as `\xNN` / `\uNNNN` / `\UNNNNNNNN`); a float is
-//! the shortest text that reads back, in Python's fixed or `e+NN` form.
+//! the shortest text that reads back, in Python's fixed or `e+NN` form; `format(x, "g")` too.
 
 use serde_json::Value;
 
@@ -74,6 +74,37 @@ pub fn float_repr(value: f64) -> String {
         let sign = if exp < 0 { '-' } else { '+' };
         format!("{mantissa}e{sign}{:02}", exp.abs())
     }
+}
+
+/// `format(value, "g")` / `f"{value:g}"`: six significant digits, no trailing zeros, the
+/// `e+NN` form below 1e-4 and from 1e6 (`1e+06`), `-0` for a negative zero.
+pub fn format_g(value: f64) -> String {
+    if value.is_nan() {
+        return "nan".to_owned();
+    }
+    if value.is_infinite() {
+        return if value < 0.0 { "-inf" } else { "inf" }.to_owned();
+    }
+    if value == 0.0 {
+        return if value.is_sign_negative() { "-0" } else { "0" }.to_owned();
+    }
+    // Six significant digits; the exponent after rounding picks the form.
+    let sci = format!("{value:.5e}");
+    let (mantissa, exp) = sci.split_once('e').unwrap_or((&sci, "0"));
+    let exp: i32 = exp.parse().unwrap_or(0);
+    let strip = |text: &str| -> String {
+        if text.contains('.') {
+            text.trim_end_matches('0').trim_end_matches('.').to_owned()
+        } else {
+            text.to_owned()
+        }
+    };
+    if !(-4..6).contains(&exp) {
+        let sign = if exp < 0 { '-' } else { '+' };
+        return format!("{}e{sign}{:02}", strip(mantissa), exp.abs());
+    }
+    let decimals = usize::try_from(5 - exp).unwrap_or(0);
+    strip(&format!("{value:.decimals$}"))
 }
 
 /// `repr(value)` of a parsed JSON value (an object is a dict, in file order).
@@ -262,6 +293,57 @@ mod tests {
         );
         assert_eq!(value_str(&held["a"][0]), "nan");
     }
+    /// The cases of the removed private `format(x, "g")` copies (control API, Device Helper
+    /// scan, Screen Saver Mode window, OSC device rows, OSC layout and Monitor texts).
+    #[test]
+    fn format_g_matches_the_removed_copies() {
+        for (value, text) in [
+            (0.0, "0"),
+            (-0.0, "-0"),
+            (1.0, "1"),
+            (2.5, "2.5"),
+            (7.6, "7.6"),
+            (30.0, "30"),
+            (0.5, "0.5"),
+            (0.2, "0.2"),
+            (0.01, "0.01"),
+            (4.123456789, "4.12346"),
+            (100.0, "100"),
+            (123_456.0, "123456"),
+            (1_234_567.0, "1.23457e+06"),
+            (1_000_000.0, "1e+06"),
+            (0.0001, "0.0001"),
+            (0.00001, "1e-05"),
+            (0.0166666666, "0.0166667"),
+            (1234.5678, "1234.57"),
+            (-0.25, "-0.25"),
+            (0.1 + 0.2, "0.3"),
+            (1e16, "1e+16"),
+            (f64::NAN, "nan"),
+            (f64::INFINITY, "inf"),
+            (f64::NEG_INFINITY, "-inf"),
+        ] {
+            assert_eq!(format_g(value), text, "{value}");
+        }
+    }
+
+    /// The removed `send_osc` (`.gmap` writer) `repr` / `str` copy and the thin `py_str`
+    /// wrappers: `str(value)` of every kind of JSON value.
+    #[test]
+    fn value_str_matches_the_removed_copies() {
+        assert_eq!(value_str(&json!(null)), "None");
+        assert_eq!(value_str(&json!(true)), "True");
+        assert_eq!(value_str(&json!(3)), "3");
+        assert_eq!(value_str(&json!(3.0)), "3.0");
+        assert_eq!(value_str(&json!(1e16)), "1e+16");
+        assert_eq!(value_str(&json!("it's")), "it's");
+        assert_eq!(value_str(&json!(["a", 1])), "['a', 1]");
+        assert_eq!(value_str(&json!({"k": false})), "{'k': False}");
+        let held = crate::pyjson::parse("[Infinity, 123456789012345678901234567890]").unwrap();
+        assert_eq!(value_str(&held[0]), "inf");
+        assert_eq!(value_str(&held[1]), "123456789012345678901234567890");
+    }
+
     #[test]
     fn winreg_text_matches_python() {
         // `str(winreg.QueryValueEx(...)[0])` of Python 3.13 for each type.

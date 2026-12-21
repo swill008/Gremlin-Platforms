@@ -5,7 +5,7 @@
 
 use gremlin_core::osc_files::OscError;
 use gremlin_core::sync::lock;
-use serde_json::json;
+use serde_json::{json, Value};
 
 use super::*;
 use crate::backends::osc_support::FakeOscFiles;

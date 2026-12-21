@@ -158,28 +158,6 @@ fn answers_match_the_python_golden() {
 }
 
 #[test]
-fn g_format_matches_python() {
-    let cases = [
-        (0.0, "0"),
-        (1.0, "1"),
-        (2.5, "2.5"),
-        (7.6, "7.6"),
-        (30.0, "30"),
-        (0.5, "0.5"),
-        (123_456.0, "123456"),
-        (1_234_567.0, "1.23457e+06"),
-        (0.0001, "0.0001"),
-        (0.00001, "1e-05"),
-        (-0.25, "-0.25"),
-        (0.1 + 0.2, "0.3"),
-        (1e16, "1e+16"),
-    ];
-    for (x, text) in cases {
-        assert_eq!(fmt_g(x), text, "{x}");
-    }
-}
-
-#[test]
 fn an_off_switch_refuses_everything() {
     let api = build(Arc::new(Mutex::new(false)), "v");
     let reply = api.dispatch("hello", None);
