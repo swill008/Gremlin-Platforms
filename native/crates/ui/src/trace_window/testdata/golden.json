@@ -374,7 +374,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -422,6 +422,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -625,7 +658,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -673,6 +706,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -943,7 +1009,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -991,6 +1057,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -1249,7 +1348,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -1297,6 +1396,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -1665,7 +1797,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -1713,6 +1845,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -2076,7 +2241,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -2124,6 +2289,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -2488,7 +2686,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -2536,6 +2734,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -2908,7 +3139,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -2956,6 +3187,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -3328,7 +3592,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -3376,6 +3640,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -3748,7 +4045,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -3796,6 +4093,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -4168,7 +4498,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -4216,6 +4546,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -4586,7 +4949,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -4634,6 +4997,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -5085,7 +5481,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -5133,6 +5529,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -5574,7 +6003,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -5622,6 +6051,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -6069,7 +6531,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -6117,6 +6579,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -6563,7 +7058,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -6611,6 +7106,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -7057,7 +7585,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -7105,6 +7633,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -7551,7 +8112,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -7599,6 +8160,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -8045,7 +8639,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -8093,6 +8687,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -8540,7 +9167,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -8588,6 +9215,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -9035,7 +9695,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -9083,6 +9743,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -9529,7 +10222,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -9577,6 +10270,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -10023,7 +10749,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -10071,6 +10797,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -10423,7 +11182,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -10471,6 +11230,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -10806,7 +11598,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -10854,6 +11646,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -11168,7 +11993,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -11216,6 +12041,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -11518,7 +12376,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -11566,6 +12424,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -11781,7 +12672,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -11829,6 +12720,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -12333,7 +13257,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -12381,6 +13305,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -12584,7 +13541,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -12632,6 +13589,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -12843,7 +13833,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -12891,6 +13881,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -13116,7 +14139,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -13164,6 +14187,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -13389,7 +14445,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -13437,6 +14493,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -13670,7 +14759,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -13718,6 +14807,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -13964,7 +15086,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -14012,6 +15134,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -14263,7 +15418,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -14311,6 +15466,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -14529,7 +15717,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -14577,6 +15765,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -14795,7 +16016,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -14843,6 +16064,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -15067,7 +16321,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -15115,6 +16369,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -15366,7 +16653,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -15414,6 +16701,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -15637,7 +16957,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -15685,6 +17005,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -15901,7 +17254,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -15949,6 +17302,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -16166,7 +17552,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -16214,6 +17600,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -16464,7 +17883,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -16512,6 +17931,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -16754,7 +18206,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -16802,6 +18254,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -17025,7 +18510,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -17073,6 +18558,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -17303,7 +18821,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -17351,6 +18869,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -17586,7 +19137,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -17634,6 +19185,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -17858,7 +19442,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -17906,6 +19490,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -18132,7 +19749,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -18180,6 +19797,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -18395,7 +20045,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -18443,6 +20093,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -18657,7 +20340,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -18705,6 +20388,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -18918,7 +20634,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -18966,6 +20682,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -19181,7 +20930,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -19229,6 +20978,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -19433,7 +21215,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -19481,6 +21263,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -19687,7 +21502,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -19735,6 +21550,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -19937,7 +21785,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -19985,6 +21833,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -20196,7 +22077,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -20244,6 +22125,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -20463,7 +22377,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -20511,6 +22425,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -20739,7 +22686,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -20787,6 +22734,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -21022,7 +23002,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -21070,6 +23050,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -21307,7 +23320,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -21355,6 +23368,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -21593,7 +23639,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -21641,6 +23687,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -21880,7 +23959,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -21928,6 +24007,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -22174,7 +24286,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -22222,6 +24334,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -22470,7 +24615,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -22518,6 +24663,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -22764,7 +24942,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -22812,6 +24990,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -23063,7 +25274,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -23111,6 +25322,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -23318,7 +25562,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -23366,6 +25610,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -23577,7 +25854,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -23625,6 +25902,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -23836,7 +26146,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -23884,6 +26194,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -24101,7 +26444,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -24149,6 +26492,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -24367,7 +26743,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -24415,6 +26791,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -24641,7 +27050,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -24689,6 +27098,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -25058,7 +27500,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -25106,6 +27548,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -25309,7 +27784,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -25357,6 +27832,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -25564,7 +28072,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -25612,6 +28120,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -25820,7 +28361,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -25868,6 +28409,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -26073,7 +28647,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -26121,6 +28695,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -26324,7 +28931,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -26372,6 +28979,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -26577,7 +29217,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -26625,6 +29265,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -26832,7 +29505,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -26880,6 +29553,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -27092,7 +29798,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -27140,6 +29846,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -27352,7 +30091,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -27400,6 +30139,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -27610,7 +30382,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -27658,6 +30430,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -27868,7 +30673,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -27916,6 +30721,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -28124,7 +30962,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -28172,6 +31010,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -28377,7 +31248,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -28425,6 +31296,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -28630,7 +31534,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -28678,6 +31582,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -28885,7 +31822,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -28933,6 +31870,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -29136,7 +32106,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -29184,6 +32154,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -29389,7 +32392,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -29437,6 +32440,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -29640,7 +32676,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -29688,6 +32724,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -29891,7 +32960,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -29939,6 +33008,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -30144,7 +33246,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -30192,6 +33294,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -30395,7 +33530,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -30443,6 +33578,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -30648,7 +33816,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -30696,6 +33864,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -30899,7 +34100,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -30947,6 +34148,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -31150,7 +34384,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -31198,6 +34432,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -31403,7 +34670,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -31451,6 +34718,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -31654,7 +34954,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -31702,6 +35002,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -31905,7 +35238,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -31953,6 +35286,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -32156,7 +35522,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -32204,6 +35570,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -32411,7 +35810,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -32459,6 +35858,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -32794,7 +36226,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -32842,6 +36274,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -33053,7 +36518,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -33101,6 +36566,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -33311,7 +36809,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -33359,6 +36857,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -33569,7 +37100,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -33617,6 +37148,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -33828,7 +37392,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -33876,6 +37440,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -34087,7 +37684,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -34135,6 +37732,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -34346,7 +37976,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -34394,6 +38024,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -34605,7 +38268,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -34653,6 +38316,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -34863,7 +38559,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -34911,6 +38607,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -35121,7 +38850,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -35169,6 +38898,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -35380,7 +39142,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -35428,6 +39190,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -35639,7 +39434,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -35687,6 +39482,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -35895,7 +39723,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -35943,6 +39771,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -36148,7 +40009,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -36196,6 +40057,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -36399,7 +40293,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -36447,6 +40341,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -36652,7 +40579,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -36700,6 +40627,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -36903,7 +40863,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -36951,6 +40911,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -37156,7 +41149,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -37204,6 +41197,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -37407,7 +41433,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -37455,6 +41481,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -37660,7 +41719,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -37708,6 +41767,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -37911,7 +42003,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -37959,6 +42051,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -38170,7 +42295,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -38218,6 +42343,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -38429,7 +42587,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -38477,6 +42635,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -38691,7 +42882,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -38739,6 +42930,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -38956,7 +43180,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -39004,6 +43228,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -39215,7 +43472,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -39263,6 +43520,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -39474,7 +43764,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -39522,6 +43812,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],
@@ -39739,7 +44062,7 @@
         "Response Times",
         "",
         0,
-        "0 of 4",
+        "0 of 7",
         false,
         "",
         "",
@@ -39787,6 +44110,39 @@
         false,
         "",
         "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
         0
        ]
       ],

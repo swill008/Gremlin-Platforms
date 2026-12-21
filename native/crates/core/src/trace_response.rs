@@ -147,21 +147,27 @@ fn sample_lines(freeze: &Freeze) -> Vec<String> {
     lines
 }
 
-/// The four ticks of the row.
+/// The seven ticks of the row (the last three, 01 S205 D-TRACE-RESPONSE-ROWS, are off by default).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Part {
     DeviceMaps,
     WindowsPages,
     ProfilesFiles,
     Devices,
+    DeviceAnswers,
+    ListsCards,
+    LiveLog,
 }
 
 impl Part {
-    pub const ALL: [Part; 4] = [
+    pub const ALL: [Part; 7] = [
         Self::DeviceMaps,
         Self::WindowsPages,
         Self::ProfilesFiles,
         Self::Devices,
+        Self::DeviceAnswers,
+        Self::ListsCards,
+        Self::LiveLog,
     ];
 
     /// The saved name.
@@ -171,6 +177,9 @@ impl Part {
             Self::WindowsPages => "windows-pages",
             Self::ProfilesFiles => "profiles-files",
             Self::Devices => "devices",
+            Self::DeviceAnswers => "device-answers",
+            Self::ListsCards => "lists-cards",
+            Self::LiveLog => "live-log",
         }
     }
 
@@ -181,6 +190,9 @@ impl Part {
             Self::WindowsPages => "Windows and pages",
             Self::ProfilesFiles => "Profiles and files",
             Self::Devices => "Devices",
+            Self::DeviceAnswers => "Device answers per build",
+            Self::ListsCards => "Lists and cards",
+            Self::LiveLog => "Live Log (read and draw)",
         }
     }
 
@@ -201,7 +213,10 @@ const fn step(id: &'static str, part: Part, what: &'static str) -> Step {
     Step { id, part, what }
 }
 
-use Part::{DeviceMaps as M, Devices as D, ProfilesFiles as F, WindowsPages as W};
+use Part::{
+    DeviceAnswers as A, DeviceMaps as M, Devices as D, ListsCards as L, LiveLog as G,
+    ProfilesFiles as F, WindowsPages as W,
+};
 
 /// Every timed step, in one place. Opening and leaving a device's map first.
 pub const STEPS: &[Step] = &[
@@ -294,15 +309,15 @@ pub const STEPS: &[Step] = &[
         "Read the stick's own axis positions",
     ),
     step("dev.mapped_rows", D, "List the device's mapped inputs"),
-    step("dev.input_refs", D, "Read what an input's bindings send"),
+    step("dev.input_refs", A, "Read what an input's bindings send"),
     step(
         "dev.output_modules",
-        D,
+        A,
         "Find the output module that drives each vJoy",
     ),
     step(
         "map.usages_batch",
-        M,
+        L,
         "Find what every control is mapped to",
     ),
     // Every other window and page (01 S205): the one owner of each, so a new window or
@@ -344,13 +359,14 @@ pub const STEPS: &[Step] = &[
     step("list.search_index", W, "Build the Search index"),
     step("list.search_open", W, "Index the open profile again"),
     step("list.scripts", W, "List the profile's scripts"),
-    step("list.xbox_page", W, "Build the Xbox page"),
-    step("list.bindings_rows", W, "Build the Device Bindings rows"),
-    step("list.home_cards", W, "Build the Home cards"),
-    step("list.vjoy_picker", W, "List the vJoy devices for a picker"),
-    step("list.hidhide_rows", W, "Build the HidHide rows"),
-    step("list.live_log_load", W, "Load the Live Log's lines"),
-    step("list.live_log_draw", W, "Show the Live Log's lines"),
+    step("list.xbox_page", L, "Build the Xbox page"),
+    step("list.bindings_rows", L, "Build the Device Bindings rows"),
+    step("list.home_cards", L, "Build the Home cards"),
+    step("list.vjoy_picker", L, "List the vJoy devices for a picker"),
+    step("list.hidhide_rows", L, "Build the HidHide rows"),
+    step("list.live_log_load", G, "Load the Live Log's lines"),
+    step("list.live_log_draw", G, "Show the Live Log's lines"),
+    step("list.live_log_refresh", G, "Refresh the Live Log's lines"),
     // Profiles and files.
     step("profile.load", F, "Load a profile"),
     step(
@@ -392,12 +408,12 @@ pub const STEPS: &[Step] = &[
     step("dev.vjoy_list", D, "List the vJoy devices"),
     step(
         "dev.facts_snapshot",
-        D,
+        A,
         "Make the device answers for one window build",
     ),
-    step("dev.joystick_list", D, "List the joysticks"),
-    step("dev.vjoy_layout", D, "Read a vJoy device's layout"),
-    step("dev.process_list", D, "List the running programs"),
+    step("dev.joystick_list", A, "List the joysticks"),
+    step("dev.vjoy_layout", A, "Read a vJoy device's layout"),
+    step("dev.process_list", L, "List the running programs"),
     step("dev.driver_version", D, "Read a driver's version"),
     step("dev.hidhide_query", D, "Ask HidHide"),
     step("dev.ssm_switch", D, "Screen Saver Mode switches devices"),

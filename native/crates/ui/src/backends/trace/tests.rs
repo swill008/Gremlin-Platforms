@@ -285,7 +285,15 @@ fn the_response_times_parts_tick_through_the_backend_and_the_tree() {
     r.backend.set_response_all(true);
     assert_eq!(
         r.backend.response_ticked(),
-        ["device-maps", "windows-pages", "profiles-files", "devices"]
+        [
+            "device-maps",
+            "windows-pages",
+            "profiles-files",
+            "devices",
+            "device-answers",
+            "lists-cards",
+            "live-log"
+        ]
     );
     r.backend.set_response_all(false);
     assert!(r.backend.response_ticked().is_empty());

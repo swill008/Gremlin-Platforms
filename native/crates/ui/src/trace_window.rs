@@ -35,11 +35,14 @@ pub const POINTS: [(&str, &[&str]); 11] = [
 
 /// The Response Times parts, in the order of the tree: key and name
 /// (`gremlin_core::trace_response::Part`).
-pub const RESPONSE_PARTS: [(&str, &str); 4] = [
+pub const RESPONSE_PARTS: [(&str, &str); 7] = [
     ("device-maps", "Device maps"),
     ("windows-pages", "Windows and pages"),
     ("profiles-files", "Profiles and files"),
     ("devices", "Devices"),
+    ("device-answers", "Device answers per build"),
+    ("lists-cards", "Lists and cards"),
+    ("live-log", "Live Log (read and draw)"),
 ];
 
 /// The Max size choices for trace.log, in MB.
@@ -296,7 +299,7 @@ impl TreeRow {
 
 /// The left list: device rows, their Out-of-step check, and when opened their axes, buttons
 /// and hats; the HidHide, Screen Saver Mode and Window rows, then the OSC row and its five
-/// areas, then the Timing row and the Response Times row with its four parts.
+/// areas, then the Timing row and the Response Times row with its seven parts.
 #[derive(Default)]
 pub struct TraceTree {
     rows: Vec<TreeRow>,
