@@ -357,7 +357,9 @@ Window {
                         id: _content
                         objectName: "printPreviewArea"
                         readonly property var a: _win.areaNow
-                        readonly property real pageAspect: 32000 / 18000
+                        // The page's shape, from the editor that owns the page size.
+                        readonly property var pageEd: _win.host ? _win.host._ed() : null
+                        readonly property real pageAspect: pageEd ? pageEd.worldPageW / Math.max(1, pageEd.worldPageH) : 1
                         readonly property real aspect: pageAspect * a.fw / Math.max(1e-6, a.fh)
                         width: Math.min(parent.width, parent.height * aspect)
                         height: width / aspect

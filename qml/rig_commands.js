@@ -283,6 +283,7 @@ function list(ed) {
     out.push(_c("addPointer", "Leader", "", "Add Pointer"))
     out.push(_c("addStraightSpine", "Leader", "", "Add Straight Spine"))
     out.push(_c("addCurvedSpine", "Leader", "", "Add Curved Spine"))
+    out.push(_c("leader.convertSpine", "Leader", "", "Convert Spine"))
     out.push(_c("-", "Leader", "", ""))
     out.push(_c("ends.detachChip", "Leader", "", "Detach Chip End"))
     out.push(_c("ends.detachHot", "Leader", "", "Detach Hotspot End"))
@@ -290,6 +291,7 @@ function list(ed) {
     out.push(_c("ends.toHot", "Leader", "", "Reconnect to This Hotspot"))
     out.push(_c("ends.branch", "Leader", "", "Branch from This End"))
     out.push(_c("ends.clearSpines", "Leader", "", "Clear All Spines"))
+    out.push(_c("leader.deleteSpine", "Leader", "", "Delete Spine"))
     out.push(_c("ends.deleteLeader", "Leader", "", "Delete Leader"))
     out.push(_c("-", "Leader", "", ""))
     out.push(_c("callout.detach", "Leader", "", "Detach from Chip"))
@@ -460,6 +462,9 @@ function enabled(ed, id) {
         return !_multi(ed) && ed.isGroup(n)
     case "doneGroup":
         return ed.groupEditId !== ""
+    case "leader.convertSpine":
+    case "leader.deleteSpine":
+        return ed.ctxHasSelectedSpine()
     case "unlockAll":
         return true
     case "rename":
@@ -797,6 +802,12 @@ function _exec(ed, id) {
         break
     case "ends.deleteLeader":
         ed.deleteLeader()
+        break
+    case "leader.convertSpine":
+        ed.convertSelectedSpine()
+        break
+    case "leader.deleteSpine":
+        ed.deleteSelection()
         break
     case "copyFormat":
         ed.copyTextFormat()

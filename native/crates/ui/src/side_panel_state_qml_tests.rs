@@ -2,7 +2,7 @@
 
 //! SIDE-PANELS (batch 7 finding, 07 S128-S131): the Device Mapping Editor's side panels were
 //! ticked in the View menu but drawn ajar. `restoreSides` set
-//! `panelWidth = Number(st.width) * Style.dp(1)` from `DeviceMapOptions.sidePanelState(...)`;
+//! `panelWidth = Number(st.width) * Style.uiScale / 100` from `DeviceMapOptions.sidePanelState(...)`;
 //! with no options host installed the slot answers the empty map, the width was NaN, Qt
 //! ignores a NaN width and the drawer kept its folded geometry. This test drives that QML
 //! path: the real `restoreSides` function and the real `SidePanel.shownWidth` binding are cut
@@ -70,7 +70,7 @@ QtObject {
     Component.onCompleted: result = run()
 
     property list<QtObject> parts: [
-        QtObject { id: stub; function dp(x) { return x } },   // dp is 1 here
+        QtObject { id: stub; function dp(x) { return x }; property int uiScale: 100 },   // 100 %
         // As DialogDeviceMappingEditor.qml makes it.
         DeviceMapOptions { id: _opts },
         // SidePanel's own width state and its real shownWidth binding.
@@ -194,4 +194,31 @@ fn side_panel_state_reaches_qml_as_python_returned_it() {
         got, "chips=333,333,true,false,false | layers=400,400,true,false,true",
         "host installed: the saved widths"
     );
+
+    // G51: at a 150 % UI scale a width kept at 100 % comes back exactly 1.5 times as wide
+    // (the old `* Style.dp(1)` used a rounded factor; the stub's dp(1) is 1, so it gave 300).
+    let scaled = r#"stub.uiScale = 150
+        _opts.setSidePanelState("chips", {width: 300, pinned: false, open: false})"#;
+    let got = qml_check(&side_qml(scaled), &[]);
+    assert!(got.starts_with("chips=450,450,true"), "150 %: {got}");
+
+    // G62: the resize arrow follows the item's skew. A handle direction goes through the same
+    // matrix as the drawing: 90 deg with kx = 1 leans to 45; 0 deg with ky = 1 leans to 45;
+    // no skew leaves it. The real `skewedAngle` is cut from RigPointerArea.qml (the old source
+    // has none, so the cut panics).
+    let pointer = include_str!("../../../../qml/RigPointerArea.qml");
+    let skewed = cut(pointer, "    function skewedAngle(deg, n) {", "\n    }\n");
+    let angles = format!(
+        "import QtQml\nQtObject {{\n    property string result: run()\n{skewed}\n    function run() {{\n        return [Math.round(skewedAngle(45, {{skew: [0, 0]}})), Math.round(skewedAngle(90, {{skew: [1, 0]}})), Math.round(skewedAngle(0, {{skew: [0, 1]}})), Math.round(skewedAngle(30, {{}}))].join(\",\")\n    }}\n}}\n"
+    );
+    assert_eq!(qml_check(&angles, &[]), "45,45,45,30", "skew turns the handle's arrow");
+
+    // G52: the band select's dead zone is measured in window pixels (the press point and the
+    // pointer both go through mapToItem(null, ...)), as the move's is.
+    let band = cut(pointer, "if (ed.dragKind === \"band\") {", "\n            return\n        }");
+    assert!(
+        band.contains("mapToItem(null, m.x, m.y)") && band.contains("pressSceneX"),
+        "the band dead zone is in window pixels: {band}"
+    );
+    assert!(!band.contains("bandX0"), "no map-pixel distance left: {band}");
 }

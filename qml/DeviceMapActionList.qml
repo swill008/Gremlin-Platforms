@@ -193,7 +193,7 @@ QtObject {
             a("layers.move", "Move a layer", function(args) { return _layersPanel.moveRowBefore(args.row, args.before === undefined ? "" : args.before) },
               { args: layerRow.concat([ { name: "before", type: "string", required: false, about: "The row it goes above; left out, to the bottom of its plane." } ]),
                 enabled: layersOpen, reason: layersWhy }),
-            a("property.linkSize", "Keep proportions", function(args) { var e = ed(); if (e) e.linkSize = _onArg(args, !!e.linkSize) },
+            a("property.linkSize", "Keep proportions", function(args) { var e = ed(); if (e) _dmView.setGridPref("linkSize", _onArg(args, !!e.linkSize)) },
               { args: onArg, enabled: function() { return !!ed() && _editorWin.editing }, reason: needEdit,
                 checked: function() { var e = ed(); return !!e && !!e.linkSize } }),
             a("guide.add", "Add a ruler guide", function(args) {

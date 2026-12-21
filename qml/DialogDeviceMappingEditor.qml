@@ -180,6 +180,8 @@ ApplicationWindow {
     property bool gridOn: true
     property bool snapOn: true
     property bool snapEntOn: true
+    // Properties' Width/Height link (07 S155), kept with the device's other view settings.
+    property bool linkSize: true
     property int gridSize: 8
     property bool saveOk: true
 
@@ -954,7 +956,7 @@ ApplicationWindow {
             // (a NaN width is ignored by Qt and left the drawer drawn ajar).
             var kept = Number(st.width)
             if (kept > 0)
-                sides[i][0].panelWidth = kept * Style.dp(1)
+                sides[i][0].panelWidth = kept * Style.uiScale / 100
             sides[i][0].pinned = !!st.pinned
             sides[i][0].open = !!st.open
         }
@@ -970,7 +972,7 @@ ApplicationWindow {
     // on the pin itself keeps the pin.
     function sideChangedByUser(panel, id) {
         var squeezed = id === "chips" ? chipsSqueezed : layersSqueezed
-        var state = { width: panel.panelWidth / Style.dp(1), open: panel.open }
+        var state = { width: panel.panelWidth * 100 / Style.uiScale, open: panel.open }
         if (!squeezed || panel.pinned)
             state.pinned = panel.pinned
         if (id === "chips") {
