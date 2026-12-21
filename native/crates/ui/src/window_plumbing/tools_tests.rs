@@ -529,6 +529,24 @@ fn window_set_takes_both_ends_of_a_range_slider() {
 }
 
 #[test]
+fn window_set_hands_a_decimal_value_to_a_spin_box_unrounded() {
+    // The decimal box's scaling (13 S44) is the Qt half's; the rules must not round first.
+    let f = fake();
+    let done = run(
+        &f,
+        "window.set",
+        json!({"window": "History", "item": "count", "value": 0.25}),
+    )
+    .unwrap();
+    assert_eq!(done.result, json!({"value": 0.25}));
+    assert!(f
+        .sent
+        .borrow()
+        .iter()
+        .any(|s| s == "set 8 2 \"\" 0.25 false"));
+}
+
+#[test]
 fn window_set_refuses_a_range_slider_value_that_is_not_a_low_high_pair() {
     let f = with_range_slider();
     for value in [

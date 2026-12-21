@@ -193,6 +193,19 @@ QObject* range_node(const QQuickItem* item, const char* which)
     return item->property(which).value<QObject*>();
 }
 
+// The scale of a decimal box's inner spin box: the FloatSpinBox above it (its Loader's
+// parent) has `decimalFactor` (10^decimals); 1 for any other spin box (13 S44).
+int decimal_factor(const QQuickItem* spin)
+{
+    const QObject* up = spin->parent();
+    for (int i = 0; i < 3 && up != nullptr; ++i, up = up->parent()) {
+        const QVariant factor = up->property("decimalFactor");
+        if (factor.isValid() && factor.toInt() > 1)
+            return factor.toInt();
+    }
+    return 1;
+}
+
 QJsonValue value_of(const QQuickItem* item, int classes)
 {
     if (classes & 4096) {
@@ -204,8 +217,11 @@ QJsonValue value_of(const QQuickItem* item, int classes)
     }
     if (classes & 128)
         return item->property("currentText").toString();
-    if (classes & 32)
-        return item->property("value").toInt();
+    if (classes & 32) {
+        const int factor = decimal_factor(item);
+        const int whole = item->property("value").toInt();
+        return factor > 1 ? QJsonValue(static_cast<double>(whole) / factor) : QJsonValue(whole);
+    }
     if (classes & 256)
         return item->property("value").toDouble();
     if (classes & 512) {
@@ -526,7 +542,7 @@ rust::String set_value(std::int32_t id, std::int32_t kind, rust::Str text, doubl
         if (kind == 1)
             QMetaObject::invokeMethod(item, "activated", Q_ARG(int, index));
     } else if (kind == 2) {
-        item->setProperty("value", static_cast<int>(std::lround(number)));
+        item->setProperty("value", static_cast<int>(std::lround(number * decimal_factor(item))));
         QMetaObject::invokeMethod(item, "valueModified");
     } else if (kind == 3) {
         item->setProperty("value", number);
