@@ -6,19 +6,9 @@ use super::*;
 
 // ---- Python-alike helpers --------------------------------------------------------
 
-/// Python truthiness of a JSON value.
-pub(super) fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
-}
-
 use crate::py_repr::value_str as py_str_owner;
+
+pub(super) use crate::json_value::truthy;
 
 /// `str(v)`.
 pub(super) fn py_str(v: &Value) -> String {

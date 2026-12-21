@@ -25,6 +25,8 @@ use sha2::{Digest, Sha256};
 
 use crate::data_folder::DataFolders;
 
+use crate::json_value::truthy_opt as truthy;
+
 pub const LATEST_RELEASE_URL: &str =
     "https://api.github.com/repos/swill008/Gremlin-Platforms/releases/latest";
 pub const RELEASES_PAGE_URL: &str = "https://github.com/swill008/Gremlin-Platforms/releases";
@@ -88,18 +90,6 @@ pub fn setup_name(version: &str) -> String {
 }
 
 // --- small Python-compatible helpers ---------------------------------------
-
-/// Python truthiness of a JSON value (`doc.get("draft")` in an `if`).
-fn truthy(value: Option<&Value>) -> bool {
-    match value {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64().is_none_or(|f| f != 0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
-}
 
 /// `str(doc.get(key) or "")` for the keys whose value must be text to be of
 /// any use (a non-text value can never be an https URL, a digest with a colon

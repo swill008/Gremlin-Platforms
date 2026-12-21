@@ -14,6 +14,8 @@ use serde_json::Value;
 
 use crate::error::ErrorText;
 
+use crate::json_value::truthy;
+
 /// `wiring.NOT_CLAIMED`.
 pub const NOT_CLAIMED: &str = "(not claimed)";
 /// `wiring.NO_MODULE`.
@@ -58,18 +60,6 @@ fn type_name(v: &Value) -> &'static str {
         },
         Value::Array(_) => "list",
         Value::Object(_) => "dict",
-    }
-}
-
-/// Python `bool(v)`.
-fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
     }
 }
 

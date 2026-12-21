@@ -5,6 +5,8 @@
 
 use serde_json::Value;
 
+pub use gremlin_core::json_value::truthy_opt as truthy;
+
 /// Python `float(text)`: surrounding whitespace, a sign, `nan` / `inf` / `infinity` in any
 /// case, digits with single underscores between them, a point and an exponent.
 pub fn float_of_str(text: &str) -> Option<f64> {
@@ -73,18 +75,6 @@ pub fn round_half_even(x: f64) -> Option<i64> {
     let r = x.round_ties_even();
     // Beyond i64 Python still has a (huge) int; the callers clamp or test > 0, so saturate.
     Some(r as i64)
-}
-
-/// Python `bool(value)` of a JSON value.
-pub fn truthy(value: Option<&Value>) -> bool {
-    match value {
-        None | Some(Value::Null) | Some(Value::Bool(false)) => false,
-        Some(Value::Number(n)) => n.as_f64() != Some(0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-        Some(Value::Bool(true)) => true,
-    }
 }
 
 /// The exact decimal digits of a whole-valued finite float (Python `int(x)` keeps them all).

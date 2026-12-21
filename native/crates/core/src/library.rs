@@ -43,6 +43,8 @@ use crate::search_tags;
 use crate::stores::{DevicePack, LibraryFile, PackMembers};
 use crate::sync::lock;
 
+use crate::json_value::truthy_opt as truthy;
+
 mod access;
 mod deleting;
 mod disk;
@@ -174,18 +176,6 @@ pub fn short_id(guid: &str) -> String {
             .take(8)
             .collect::<String>(),
     )
-}
-
-/// Python truthiness of a JSON value.
-fn truthy(v: Option<&Value>) -> bool {
-    match v {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
 }
 
 /// A string field, "" when absent or not a string.

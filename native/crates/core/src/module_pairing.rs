@@ -20,6 +20,8 @@ use crate::error::{ErrorText, GremlinError, Result};
 use crate::modules::{always_forwarded, guid_key};
 use crate::pairing::{device_name, identifier_of, maps_of, PairingPort};
 
+use crate::json_value::truthy_opt as truthy;
+
 /// What the lists read outside themselves, by the Python seam each answers.
 pub trait ModulePairingPort: PairingPort {
     /// `device_initialization.physical_devices()`: (`str(device_guid)`, name).
@@ -174,18 +176,6 @@ fn text_of(value: Option<&Json>) -> String {
         None | Some(Json::Null) => String::new(),
         Some(Json::String(s)) => s.clone(),
         Some(other) => other.to_string(),
-    }
-}
-
-/// Python truthiness of a document field.
-fn truthy(value: Option<&Json>) -> bool {
-    match value {
-        None | Some(Json::Null) => false,
-        Some(Json::Bool(b)) => *b,
-        Some(Json::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
-        Some(Json::String(s)) => !s.is_empty(),
-        Some(Json::Array(a)) => !a.is_empty(),
-        Some(Json::Object(o)) => !o.is_empty(),
     }
 }
 

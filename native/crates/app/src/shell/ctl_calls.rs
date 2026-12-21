@@ -39,6 +39,8 @@ use gremlin_ui::facade::python_exception;
 use gremlin_ui::options_window::{self as options, EntryRole, Key, OptionsBackend};
 use serde_json::{json, Map, Value};
 
+use gremlin_core::json_value::truthy;
+
 /// `control_api.SWITCH_KEY` (only the user changes it, in Options).
 const SWITCH_KEY: (&str, &str, &str) = ("global", "control", "allow-other-programs");
 /// `control_api.BY_API`.
@@ -687,17 +689,6 @@ fn read_tray() -> Value {
         return state;
     }
     json!({"shown": false, "trayed": false, "tooltip": "", "menu": []})
-}
-
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64() != Some(0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
 }
 
 // --- commands, command.run, profile.save -------------------------------------------------

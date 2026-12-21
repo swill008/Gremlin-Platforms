@@ -34,6 +34,8 @@ use serde_json::{json, Map, Value};
 
 use crate::process_paths::{self, LocalTime};
 
+use gremlin_core::json_value::truthy;
+
 pub mod real;
 
 pub const TESTER_EXE: &str = "Gremlin Input Tester.exe";
@@ -258,17 +260,6 @@ fn vjoy_numbers(text: &str, into: &mut Vec<String>) {
 
 fn order_numbers(numbers: &mut [String]) {
     numbers.sort_by(|a, b| a.len().cmp(&b.len()).then_with(|| a.cmp(b)));
-}
-
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
 }
 
 /// `result_text`: ("Input Tester: Fail - 1 stick visible...", is_fail).

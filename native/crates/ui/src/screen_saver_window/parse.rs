@@ -2,20 +2,11 @@
 
 // Python value rules (the saved settings are JSON values) ---------------------------------
 
+pub use gremlin_core::json_value::truthy as py_truthy;
+
 /// Python `str.strip()`: Unicode white space plus U+001C..U+001F.
 pub fn py_strip(text: &str) -> &str {
     text.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
-}
-
-pub fn py_truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_none_or(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
 }
 
 /// Python `str(value)` (core's `py_repr`: floats print as Python's repr does).

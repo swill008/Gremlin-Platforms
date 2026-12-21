@@ -28,6 +28,8 @@ use gremlin_core::modules::{guid_key, plain_slug};
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
+pub use gremlin_core::json_value::truthy_opt as truthy;
+
 /// The parts' labels (`PART_LABELS`), in `PARTS` order.
 pub const PART_LABELS: [(&str, &str); 5] = [
     ("setup", "Setup"),
@@ -85,18 +87,6 @@ pub fn get<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
 /// `dict.get(key, default)`: the value when the key is there, even a null.
 pub fn get_or(v: &Value, key: &str, default: Value) -> Value {
     get(v, key).cloned().unwrap_or(default)
-}
-
-/// Python truthiness of an optional JSON value (`None` for a missing key).
-pub fn truthy(v: Option<&Value>) -> bool {
-    match v {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
 }
 
 /// `str(x)` of any JSON value, as Python prints it (`None`, `True`, float repr, list and dict

@@ -25,6 +25,8 @@ use crate::pyfloat;
 use crate::pyjson;
 use crate::pytext;
 
+pub use crate::json_value::truthy;
+
 pub const MODES: [&str; 4] = ["button", "axis", "change", "encoder"];
 pub const ENC_FORMATS: [&str; 3] = ["auto", "direction", "signed"];
 pub const ENC_OUTPUTS: [&str; 3] = ["axis", "pulse_cw", "pulse_ccw"];
@@ -341,18 +343,6 @@ fn norm(text: &str) -> Norm {
     match pyfloat::python_float(text) {
         Some(n) if n.is_finite() => Norm::Num(n),
         _ => Norm::Text(text.to_owned()),
-    }
-}
-
-/// Python truthiness of a JSON value.
-pub fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
     }
 }
 

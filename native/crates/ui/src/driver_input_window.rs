@@ -25,6 +25,8 @@ use serde_json::{json, Map, Value};
 
 use crate::module_window::osc_friendly_key;
 
+use gremlin_core::json_value::truthy;
+
 /// The roles, in the order of their ids (`UserRole + 1 + index`).
 pub const ROLES: [&str; 6] = ["kind", "hwId", "label", "claimed", "friendly", "lit"];
 /// Qt's `UserRole`.
@@ -899,10 +901,6 @@ fn py_str(value: &Value) -> String {
         Value::Null => "None".to_string(),
         other => other.to_string(),
     }
-}
-
-fn truthy(value: &Value) -> bool {
-    crate::module_window::truthy(value)
 }
 
 /// The one page size (the Device Mapping Editor's, GL-270): `hardware_profile.PAGE_SIZE`.

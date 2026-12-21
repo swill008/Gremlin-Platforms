@@ -14,6 +14,8 @@ use gremlin_os_win::pipe::{self, Connection};
 use gremlin_os_win::process::process_alive;
 use serde_json::{Map, Value};
 
+pub(crate) use gremlin_core::json_value::truthy_opt as truthy;
+
 pub const PROTOCOL_VERSION: u64 = 2;
 pub const LINK: &str = "control";
 pub const USER_DATA_FOLDER: &str = "Gremlin Platforms";
@@ -119,18 +121,6 @@ pub fn endpoint_path() -> PathBuf {
     home.join(USER_DATA_FOLDER)
         .join("api")
         .join("endpoint.json")
-}
-
-/// Python truthiness of a JSON value.
-pub(crate) fn truthy(v: Option<&Value>) -> bool {
-    match v {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
 }
 
 /// The endpoint file's contents; `Off` when it is missing or unreadable.

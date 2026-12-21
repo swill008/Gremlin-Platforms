@@ -28,6 +28,8 @@ use gremlin_core::pyjson::{self, Style};
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
+pub use gremlin_core::json_value::truthy;
+
 /// The `display` / `status` option names (`_CFG_*`).
 pub const CFG_HIDDEN: &str = "hidden-slugs";
 pub const CFG_ORDER: &str = "card-order";
@@ -139,18 +141,6 @@ pub fn default_view() -> Value {
 }
 
 // ---- Python's own small rules -------------------------------------------------------------
-
-/// Python truthiness of a JSON value.
-pub fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
-}
 
 /// `str(value or "")` for an option's value.
 fn text_or_empty(value: &Value) -> String {
