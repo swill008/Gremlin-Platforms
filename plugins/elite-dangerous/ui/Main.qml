@@ -1690,7 +1690,7 @@ ApplicationWindow {
     }
 
     // ---- Look ------------------------------------------------------------------------------
-    ScrollView {
+    ScrollView {  // ListWheel-exempt: the page itself, its wheel scroll is the window's own
         id: _scroll
         Component.onCompleted: contentItem.objectName = "elitePage"  // the page's own flickable, for the tests' scroll
         anchors.fill: parent
@@ -2051,19 +2051,7 @@ ApplicationWindow {
                             model: _rows
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
-                            // S44: the wheel over the list moves the list only, in every
-                            // case (middle, ends, fast turns); the page behind never gets it.
-                            WheelHandler {
-                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                                onWheel: function (ev) {
-                                    var d = ev.pixelDelta.y !== 0 ? ev.pixelDelta.y
-                                        : ev.angleDelta.y / 120 * Style.dp(60)
-                                    var lo = _list.originY
-                                    var hi = Math.max(lo, lo + _list.contentHeight - _list.height)
-                                    _list.contentY = Math.max(lo, Math.min(hi, _list.contentY - d))
-                                    ev.accepted = true
-                                }
-                            }
+                            ListWheel { target: _list }  // S44
                             ScrollBar.vertical: ScrollBar {}
                             section.property: "group"
                             section.criteria: ViewSection.FullString

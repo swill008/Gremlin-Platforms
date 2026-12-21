@@ -41,6 +41,7 @@ ColumnLayout {
         Layout.preferredHeight: Math.min(Style.dp(240), _col.implicitHeight)
         contentWidth: availableWidth
         clip: true
+        ListWheel { target: _snapScroll.contentItem }  // S44
         ColumnLayout {
             id: _col
             width: _snapScroll.availableWidth
