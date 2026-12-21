@@ -9,6 +9,7 @@
 // rule's effects in Python's order (see `action_editor_host`).
 
 use crate::action_editor_backend::map_to_keyboard::{code_of, KeyCode};
+use crate::action_editor_backend::send_osc::OscChanges;
 use crate::action_editors::axis_pair::{AxisId, AxisPairEditor};
 use crate::action_editors::map_to_keyboard::MapToKeyboardEditor;
 use crate::action_editors::send_osc::{SendOscEditor, Target, ValueRow, REPLY};
@@ -136,55 +137,40 @@ impl OscFields {
     }
 }
 
-fn osc_text(v: &Value, key: &str) -> String {
-    v.get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
-}
-
-/// The editor on the action's data as it is now (`osc_state`).
+/// The editor on the action's data as it is now (`osc_state`). An editor whose binding is
+/// gone reads as an empty action (limits 0 to 1).
 fn osc_editor(handle: Handle, what: &str) -> Option<SendOscEditor> {
-    let state = match host::try_call(handle, "osc_state", Vec::new()) {
+    let state = match editor_try(handle, |cx| cx.backend.osc()?.state(cx)) {
         Ok(state) => state,
         Err(e) => {
             log::error!("{what} raised: {e}");
             return None;
         }
     };
-    let values = state
-        .get("values")
-        .and_then(Value::as_array)
-        .map(|rows| {
-            rows.iter()
-                .map(|r| ValueRow {
-                    source: osc_text(r, "source"),
-                    value: osc_text(r, "value"),
-                    kind: osc_text(r, "type"),
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    Some(SendOscEditor::new(
-        osc_text(&state, "target"),
-        osc_text(&state, "target_name"),
-        osc_text(&state, "address"),
-        values,
-        state
-            .get("input_min")
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0),
-        state
-            .get("input_max")
-            .and_then(Value::as_f64)
-            .unwrap_or(1.0),
-    ))
+    Some(match state {
+        Some(s) => SendOscEditor::new(
+            s.target,
+            s.target_name,
+            s.address,
+            s.values,
+            s.input_min,
+            s.input_max,
+        ),
+        None => SendOscEditor::new(
+            String::new(),
+            String::new(),
+            String::new(),
+            Vec::new(),
+            0.0,
+            1.0,
+        ),
+    })
 }
 
 /// The targets of the OSC device file (`_targets()`), read now.
 fn osc_targets(handle: Handle, what: &str) -> Option<Vec<Target>> {
-    let found = match host::try_call(handle, "osc_targets", Vec::new()) {
-        Ok(found) => found,
+    let found = match editor_try(handle, |cx| Ok(cx.backend.osc()?.targets())) {
+        Ok(found) => found.unwrap_or_default(),
         Err(e) => {
             log::error!("{what} raised: {e}");
             return None;
@@ -192,18 +178,14 @@ fn osc_targets(handle: Handle, what: &str) -> Option<Vec<Target>> {
     };
     Some(
         found
-            .as_array()
-            .map(|list| {
-                list.iter()
-                    .map(|t| Target {
-                        id: osc_text(t, "id"),
-                        name: osc_text(t, "name"),
-                        host: osc_text(t, "host"),
-                        port: osc_text(t, "port"),
-                    })
-                    .collect()
+            .into_iter()
+            .map(|t| Target {
+                id: t.id,
+                name: t.name,
+                host: t.host,
+                port: t.port,
             })
-            .unwrap_or_default(),
+            .collect(),
     )
 }
 
@@ -215,28 +197,25 @@ fn osc_write(handle: Handle, what: &str, before: &OscFields, editor: &SendOscEdi
     if &after == before {
         return;
     }
-    let mut changed = Map::new();
+    let mut changed = OscChanges::default();
     if after.target != before.target {
-        changed.insert("target".to_owned(), json!(after.target));
+        changed.target = Some(after.target);
     } else if after.target_name != before.target_name {
-        changed.insert("target_name".to_owned(), json!(after.target_name));
+        changed.target_name = Some(after.target_name);
     }
     if after.address != before.address {
-        changed.insert("address".to_owned(), json!(after.address));
+        changed.address = Some(after.address);
     }
     if after.values != before.values {
-        changed.insert(
-            "values".to_owned(),
-            Value::Array(after.values.iter().map(ValueRow::json).collect()),
-        );
+        changed.values = Some(after.values);
     }
     if after.input_min != before.input_min {
-        changed.insert("input_min".to_owned(), json!(after.input_min));
+        changed.input_min = Some(after.input_min);
     }
     if after.input_max != before.input_max {
-        changed.insert("input_max".to_owned(), json!(after.input_max));
+        changed.input_max = Some(after.input_max);
     }
-    host::call(handle, what, "osc_write", vec![Value::Object(changed)]);
+    editor_call(handle, what, |cx| cx.backend.osc()?.write(cx, &changed));
 }
 
 impl qobject::SendOscModel {
@@ -279,12 +258,10 @@ impl qobject::SendOscModel {
     }
 
     fn cant_send_text_get(&self) -> QString {
-        text_of(&host::call(
-            self.handle(),
-            "cantSendText",
-            "osc_cant_send",
-            Vec::new(),
-        ))
+        let text = editor_call(self.handle(), "cantSendText", |cx| {
+            cx.backend.osc()?.cant_send_text(cx)
+        });
+        QString::from(text.unwrap_or_default().as_str())
     }
 
     fn target_get(&self) -> QString {
