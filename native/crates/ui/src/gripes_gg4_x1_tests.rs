@@ -66,12 +66,12 @@ fn the_device_list_holds_the_logical_device_and_is_offered_there() {
     // The list is built by openDeviceListData (openDeviceList and the action both use it).
     let open = cut(&main, "function openDeviceListData() {", "\n    }\n");
     assert!(open.contains("label: \"Logical Device\""), "{open}");
-    // The steps are the main window's device code (main_devices.js, to-do 224).
-    let devices = qml(include_str!("../../../../qml/main_devices.js"));
+    // The steps are the main window's device code (MainDevices.qml, to-do 224).
+    let devices = qml(include_str!("../../../../qml/MainDevices.qml"));
     let cycle = cut(
         &devices,
         "function cycleModules(direction, step) {",
-        "\n}\n",
+        "\n    }\n",
     );
     assert!(!cycle.contains("Logical Device"));
     let offered = cut(&main, "readonly property bool deviceListOffered:", "\n\n");
