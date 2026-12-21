@@ -720,6 +720,7 @@ Approved by the user as recommended (2026-10-06, blanket approval of the remaini
 | S153 | 2026-12-20 (D-02-VIEWER-QUICK-TAP; user: "add the hats row and the quick tap fix too", then "approved as recommended"): the output layer keeps a "pressed since last read" mark per vJoy button and hat; the viewer's 50 ms poll reads and clears it, so a tap shorter than one poll still lights the chip for its 100 ms hold; the viewer reads only through the output module. Closes gap UP-VIEWER-OUTPUT-POLL when built. Built 2026-12-20 (VIEWER-COMPLAINT, to-do 211). |
 | S106 changed, TW-TWIN-NAME, AUD-THREADS-09 | 2026-12-21 (user: "approved as recommended", question 32, bugs 32.11 and 32.16): a twin's Windows name in `expected.json` is its driver's own name, not the numbered name; a stale watch look never stops a newer tester's watch |
 | S30 | 2026-12-21 (user: "approve as recommended", question 3 a): S30 follows 03 S46 and D-OFFLINE-EDIT (2026-12-18): Module Setup saves while the stick is unplugged and never writes an empty claim; the old "refuse Save" text was stale |
+| Input Tester launch text | 2026-12-21 (user, question 17 a): when there is no Input Tester to start, the Tools command says "The Input Tester isn't available." instead of the Python text "'NoneType' object has no attribute 'launch'" |
 
 The section 8 statements (with the changes above) are now the definition
 of correct for this subsystem.
@@ -736,5 +737,4 @@ of correct for this subsystem.
 | error texts | 2026-12-21 (follow-up): Reset Devices shows "the device name has a character Windows can't use here" instead of Python's mbcs codec text, "no free name was found for the work folder" instead of "[Errno 17] ...", and "Windows couldn't start the elevated step: <reason>" instead of "[Errno n] ShellExecuteExW failed"; the old text goes to the log (user, question 22 a) |
 | error texts | 2026-12-21 (follow-up 2): Reset Devices shows a work folder Windows refuses as "<reason> (<folder name>)", and a failed random name as "no free name was found for the work folder", never "CreateDirectory failed: ..." or Rust's random-number error; the full text goes to the log (user, question 22 a) |
 
-[decided 2026-12-21] Input Tester launch with no tester "'NoneType' object has no attribute 'launch'" → "The Input Tester isn't available." (user, question 17 a)
 [decided 2026-12-21] on-screen texts (user, 2026-12-21, 18 a / 20 a / 23 a): "The Input Tester isn't built. From the program folder run: python tools/build_input_tester.py" (two places: the Input Tester link and the HidHide window) -> "The Input Tester isn't available." everywhere, as it already read when the program was not found.

@@ -628,6 +628,8 @@ Approved by the user as recommended (2026-10-06, blanket approval of the remaini
 | S60 | 2026-12-21: the Device Pack has one version number, 2, written in `gmap.json` and checked on reading; the two numbers (1 written, 2 checked) are one (user, question 33d) |
 | Pack preview folders | 2026-12-21 (user: "approved as recommended", question 32, bug 32.16): the pack preview folders a killed or crashed program left in the temp folder are removed at the next start (only the program's own `gremlin-pack-<pid>-<n>` folders of ended processes, at most 64 per start) |
 | S85, gap 22 | 2026-12-21: Module Setup's Undo follows Restore Import's rules: the pictures it copied in and a folder it made go, a later save is asked about first, a renamed folder is followed; the two Undo Imports have one owner (`core::import_undo`), each window keeping its own Undo (user, q35-38 a, question 39 a; question 33 e) |
+| Auto Mapping Undo text | 2026-12-21 (user, question 17 a): Undo of an Auto Mapping run with no profile open (Tools window) says "No profile is open, so the run can't be undone." instead of "RuntimeError: the program's open profile is not available" |
+| Import window file text | 2026-12-21 (user, question 17 a): inside "The program can't read this file", the Import window says what it found instead of Python's "'int' object is not iterable" and the like: "a list was expected but the file has a number, text, true/false or nothing" |
 
 The section 8 statements (with the changes above) are now the definition
 of correct for this subsystem.
@@ -636,9 +638,7 @@ of correct for this subsystem.
 
 [changed 2026-10-11, user: D-FIXLIST-B4] wording only: the Button Map is now the **Device Mapping Editor** (the window; toolbar caption **Mapping Editor**, the full name in its tooltip) and what it makes is a **device map** (**Copy Device Map from Device**; **Button Map Options** is now **Device Map Options**; Device Library part **Device Map**); files qml/DialogDeviceMappingEditor.qml, qml/DeviceMapOptionsWindow.qml, qml/DeviceMapCard.qml, qml/OptionDeviceMapLibrary.qml, gremlin/ui/device_map_options.py, gremlin/ui/device_map_labels.py, qml/help/device_mapping_editor.js; spec page 07-device-mapping-editor.md; Help chapter and topic ids button-map* became device-mapping-editor*, Show me show:buttonmap/bm* became show:devicemappingeditor/dme*; settings section button-map became device-mapping-editor (moved once at start, one-time code OT-3); no statement changed.
 
-[decided 2026-12-21] "RuntimeError: the program's open profile is not available" (Tools window, Undo of an Auto Mapping run) → "No profile is open, so the run can't be undone." (user, question 17 a)
 
-[decided 2026-12-21] Import window text "'int' object is not iterable" (and the like, inside "The program can't read this file") → "a list was expected but the file has a number | text | true/false | nothing" (user, question 17 a)
 [decided 2026-12-21] on-screen texts (user, 2026-12-21, 18 a / 20 a / 23 a):
 - History, "It couldn't be restored: ..." with a saved value that can't be put back (`app/src/history_host.rs` `setting_of`, and the input number of a restored input) -> "the saved value 'abc' isn't a whole number" / "isn't a number" / "isn't Yes or No" / "isn't a hat direction" (was Python's "invalid literal for int() with base 10: 'abc'" and the float, bool and hat forms).
 - Export / Import Device import and the Library import: a number in the file that isn't whole -> "the number 'x1' in the file isn't a whole number" (`core/src/device_pack/values.rs` `py_int_strict`; was "invalid literal for int() with base 10: 'x1'").
