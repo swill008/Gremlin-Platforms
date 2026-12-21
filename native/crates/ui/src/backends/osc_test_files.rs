@@ -7,7 +7,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::osc_files::{self, OscError, OscResult};
+use gremlin_core::osc_files::{OscError, OscResult};
 use gremlin_core::owners::{Doc, FileOwner, OscFilesOwner};
 use gremlin_core::sync::lock;
 use serde_json::Value;
@@ -66,13 +66,16 @@ impl Files {
 
     fn write_failure(&self, kind: &str, who: &str) -> OscResult<()> {
         if *lock(&self.write_fails) {
-            // The store's error, through the owner's
-            // own rule for what text a failed write gives.
+            // The store's error, through the owner's own rule for what text a failed write
+            // gives: an error with no Windows code reads as its own words.
+            let text = lock(&self.write_text).clone();
             let failed = gremlin_core::error::GremlinError::Io {
-                context: lock(&self.write_text).clone(),
-                source: std::io::Error::other("os error"),
+                context: "OSC/module.json couldn't be written".to_owned(),
+                source: std::io::Error::other(text),
             };
-            return Err(OscError::Hook(osc_files::store_failure_text(&failed)));
+            return Err(OscError::Hook(gremlin_core::os_errors::plain_error_reason(
+                &failed,
+            )));
         }
         lock(&self.writes).push((kind.to_owned(), who.to_owned()));
         Ok(())

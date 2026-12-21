@@ -15,7 +15,9 @@ mod win_errno_high;
 mod win_errno_low;
 
 pub use errno::{errno_class, errno_text, win_errno};
-pub use plain::{plain_file_problem, plain_reason, plain_reason_code, plain_reason_named};
+pub use plain::{
+    plain_error_reason, plain_file_problem, plain_reason, plain_reason_code, plain_reason_named,
+};
 pub use text::{
     getaddrinfo_text, os_error_class, os_error_text, os_error_text_paths, os_strerror, win_message,
     winerror_strerror, winerror_text, OsStyle,

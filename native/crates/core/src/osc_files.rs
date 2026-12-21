@@ -25,6 +25,7 @@ use sha1::{Digest, Sha1};
 
 use crate::history_modules::truthy;
 use crate::notices::{Notice, NoticeHub, Origin, Topic};
+use crate::os_errors::plain_error_reason;
 use crate::owners::{Doc, FileOwner, ModuleStoreOwner, OscFilesOwner};
 use crate::py_repr::value_str as repr_str;
 use crate::pyfloat::{python_float, python_int};
@@ -918,7 +919,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
+            .map_err(|e| OscError::Hook(plain_error_reason(&e)))?;
         if !written {
             if same {
                 self.hooks.trace(
@@ -981,7 +982,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
+            .map_err(|e| OscError::Hook(plain_error_reason(&e)))?;
         if !written {
             if same {
                 self.hooks.trace(
@@ -1025,7 +1026,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
+            .map_err(|e| OscError::Hook(plain_error_reason(&e)))?;
         if !written {
             self.hooks.trace(
                 "OSC/module.json not saved: the file is damaged (refused)",
@@ -1201,17 +1202,6 @@ fn why_of(warning: &str) -> Option<&str> {
     let end = start + warning[start..].find(TAIL)?;
     let why = &warning[start..end];
     Some(why.strip_suffix('.').unwrap_or(why))
-}
-
-/// The text of a store error that stopped a write: the old program raised the `OSError` and printed
-/// `str(error)` (`"[Errno 13] Permission denied: 'path'"`); the store's error carries that
-/// text as its context, so it is the whole text (the OS's own words after it are not
-/// the old program's).
-pub fn store_failure_text(error: &crate::error::GremlinError) -> String {
-    match error {
-        crate::error::GremlinError::Io { context, .. } => context.clone(),
-        other => other.to_string(),
-    }
 }
 
 fn non_empty(who: &str) -> &str {

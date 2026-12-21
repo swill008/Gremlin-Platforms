@@ -100,14 +100,7 @@ fn sound_keeper(
                 .unwrap_or_default(),
         };
         let folder = store.ensure_device_dir(&name, device).map_err(|e| {
-            // Plain words on screen, Windows' full text in the log (question 22 a).
-            ::log::info!(target: "system", "The device's folder couldn't be made: {e}");
-            let why = match &e {
-                gremlin_core::error::GremlinError::Io { source, .. } => {
-                    gremlin_core::os_errors::plain_reason(source).into_owned()
-                }
-                other => other.to_string(),
-            };
+            let why = gremlin_core::os_errors::plain_error_reason(&e);
             format!("The device's folder couldn't be made: {why}. Nothing was changed.")
         })?;
         gremlin_core::device_sounds::keep(&folder, source, &*clock)

@@ -104,3 +104,19 @@ fn an_hresult_over_i32_max_keeps_windows_words_not_success() {
     );
     assert!(!text.is_empty());
 }
+
+#[test]
+fn a_carried_file_error_is_its_plain_reason_and_anything_else_its_own_text() {
+    use crate::error::{ErrorText, GremlinError};
+    let refused = GremlinError::Io {
+        context: r"[WinError 5] Access is denied: 'C:\x\module.json.tmp'".into(),
+        source: io::Error::from_raw_os_error(5),
+    };
+    assert_eq!(
+        plain_error_reason(&refused),
+        "access was refused, because it's read-only or the program isn't allowed to write there"
+    );
+    // UNLOGGED: a test text, not a made error.
+    let other = GremlinError::Gremlin(ErrorText::unlogged("write failed"));
+    assert_eq!(plain_error_reason(&other), "write failed");
+}
