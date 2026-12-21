@@ -2,7 +2,10 @@
 
 //! Golden test: `testdata/chips_golden.json` was made by running the real `pairing.py`,
 //! `input_pairing.py` and `hardware_profile.py` (saved answers, kept by hand) over fake profile
-//! items and a fake store described in the same data this test reads.
+//! items and a fake store described in the same data this test reads. The chips' `dest` texts
+//! were re-recorded by hand on 2026-12-21 (07 G12, user question 5 a): they are the chips'
+//! binding text now, over the world's `label_profile` (the open profile as the chip labels read
+//! it).
 
 use gremlin_core::references::{IdKey, Target};
 use gremlin_core::usages::Usage;
@@ -83,24 +86,12 @@ fn item_of(spec: &Value) -> ItemView {
             .iter()
             .map(ref_of)
             .collect(),
-        sequences: spec["seqs"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|seq| {
-                seq.as_array().map(|a| {
-                    a.iter()
-                        .map(|p| {
-                            (
-                                p[0].as_str().unwrap().to_owned(),
-                                p[1].as_str().unwrap().to_owned(),
-                            )
-                        })
-                        .collect()
-                })
-            })
-            .collect(),
     }
+}
+
+/// The open profile as the chip labels read it (`world.label_profile`).
+fn label_profile(world: &World) -> LabelProfile {
+    labels::profile_from_json(&world.w["label_profile"]).unwrap()
 }
 
 fn uuid_key(guid: &str) -> Option<String> {
@@ -238,32 +229,9 @@ fn chips_match_python() {
         );
         logged(&world, c);
     }
-    for c in cases["labels"].as_array().unwrap() {
-        let guid = c["guid"].as_str().unwrap();
-        if let Some(i) = c.get("item") {
-            let items = world.items_for_guid(guid);
-            let item = &items[i[0].as_u64().unwrap() as usize];
-            if c.get("raised").is_some() {
-                continue;
-            }
-            assert_eq!(
-                output_labels(item, &world),
-                c["text"].as_str().unwrap(),
-                "{c}"
-            );
-        } else {
-            let got = label_for(
-                &world,
-                &world.items_for_guid(guid),
-                c["kind"].as_str().unwrap(),
-                c["hw"].as_i64().unwrap(),
-            );
-            assert_eq!(got, c["text"].as_str().unwrap(), "{c}");
-        }
-        logged(&world, c);
-    }
+    let profile = label_profile(&world);
     for c in cases["chips"].as_array().unwrap() {
-        match chips_for_guid(&world, c["guid"].as_str().unwrap()) {
+        match chips_for_guid(&world, c["guid"].as_str().unwrap(), Some(&profile)) {
             Ok(rows) => assert_eq!(Value::Array(rows), c["rows"], "{c}"),
             Err(e) => assert_eq!(json!([e.class, e.text]), c["raised"], "{c}"),
         }
@@ -301,7 +269,7 @@ fn the_chips_read_the_devices_inputs_once() {
     let mut most = 0;
     for c in golden["cases"]["chips"].as_array().unwrap() {
         let before = ITEM_READS.get();
-        let Ok(rows) = chips_for_guid(&world, c["guid"].as_str().unwrap()) else {
+        let Ok(rows) = chips_for_guid(&world, c["guid"].as_str().unwrap(), None) else {
             continue;
         };
         most = most.max(rows.len());
@@ -316,13 +284,13 @@ fn a_claim_bucket_that_is_a_number_raises_like_python() {
     let world = World {
         w: golden["world"].clone(),
     };
-    let err = chips_for_guid(&world, "44444444-0000-0000-0000-000000000004").unwrap_err();
+    let err = chips_for_guid(&world, "44444444-0000-0000-0000-000000000004", None).unwrap_err();
     assert_eq!(
         (err.class, err.text.as_str()),
         ("TypeError", "'int' object is not iterable")
     );
     // A string bucket is its characters, a dict its keys, 0 is empty (Python's iteration).
-    let rows = chips_for_guid(&world, "55555555-0000-0000-0000-000000000005").unwrap();
+    let rows = chips_for_guid(&world, "55555555-0000-0000-0000-000000000005", None).unwrap();
     let ids: Vec<(String, i64)> = rows
         .iter()
         .map(|r| {

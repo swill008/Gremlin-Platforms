@@ -421,6 +421,279 @@
     }
    ]
   },
+  "label_profile": {
+   "modes": [
+    {
+     "value": "Default",
+     "parent": ""
+    },
+    {
+     "value": "Combat",
+     "parent": "Default"
+    }
+   ],
+   "inputs": {
+    "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9": [
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 3,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "description",
+         "description": "Note"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 1 B5"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 1 B6"
+        },
+        {
+         "tag": "map-to-xbox",
+         "dest_label": "Xbox 1 A"
+        },
+        {
+         "tag": "response-curve"
+        },
+        {
+         "tag": "macro"
+        },
+        {
+         "tag": "tempo"
+        }
+       ],
+       null,
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "chain"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Combat",
+      "kind": "btn",
+      "input_id": 3,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 9 B1 (not claimed)"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 1 B5"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "pause-resume"
+        },
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "Left Shift",
+          "a"
+         ]
+        },
+        {
+         "tag": ""
+        },
+        {
+         "tag": "map-to-xbox",
+         "dest_label": ""
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 2,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 7 B3 (no output module)"
+        },
+        {
+         "tag": "remap-thing"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": null,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 1 B1"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 4,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "change-mode",
+         "change_type": "Switch",
+         "target_modes": [
+          "Combat"
+         ]
+        }
+       ],
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "text-to-speech",
+         "text": "Gear up"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "axis",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 1 X"
+        },
+        {
+         "tag": "response-curve"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "axis",
+      "input_id": 9,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 2 Y"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "axis",
+      "input_id": 2,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-xbox",
+         "dest_label": "Xbox 2 lx"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "hat",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 1 H1"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "other",
+      "input_id": 5,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 1 B1"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 0,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "vJoy 1 B7 (not claimed)"
+        }
+       ]
+      ]
+     }
+    ]
+   }
+  },
   "names": {
    "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9": "Stick One",
    "ffffffff-0000-0000-0000-000000000001": "Stick Two",
@@ -915,651 +1188,6 @@
     "text": ""
    }
   ],
-  "labels": [
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "btn",
-    "hw": 0,
-    "text": "vJoy 1 B7 (not claimed)"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "btn",
-    "hw": 1,
-    "text": "pause resume + Keys"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "btn",
-    "hw": 2,
-    "text": "vJoy 7 B3 (no output module) + remap thing"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "btn",
-    "hw": 3,
-    "text": "vJoy 1 B5 + vJoy 1 B6 + Xbox 1 A + Note + response curve + My macro + Tempo + chain + vJoy 9 B1 (not claimed)"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "btn",
-    "hw": 4,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "btn",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "btn",
-    "hw": 11,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "axis",
-    "hw": 0,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "axis",
-    "hw": 1,
-    "text": "vJoy 1 X + deadzone"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "axis",
-    "hw": 2,
-    "text": "Xbox 2 lx",
-    "logged": [
-     "Unknown Xbox target 'lx'"
-    ]
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "axis",
-    "hw": 3,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "axis",
-    "hw": 4,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "axis",
-    "hw": 9,
-    "text": "vJoy 2 Y"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "axis",
-    "hw": 11,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "hat",
-    "hw": 0,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "hat",
-    "hw": 1,
-    "text": "vJoy 1 H1"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "hat",
-    "hw": 2,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "hat",
-    "hw": 3,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "hat",
-    "hw": 4,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "hat",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "hat",
-    "hw": 11,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "other",
-    "hw": 0,
-    "text": "vJoy 1 B7 (not claimed)"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "other",
-    "hw": 1,
-    "text": "pause resume + Keys"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "other",
-    "hw": 2,
-    "text": "vJoy 7 B3 (no output module) + remap thing"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "other",
-    "hw": 3,
-    "text": "vJoy 1 B5 + vJoy 1 B6 + Xbox 1 A + Note + response curve + My macro + Tempo + chain + vJoy 9 B1 (not claimed)"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "other",
-    "hw": 4,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "other",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "kind": "other",
-    "hw": 11,
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     0
-    ],
-    "text": "vJoy 1 B5 + vJoy 1 B6 + Xbox 1 A + Note + response curve + My macro + Tempo + chain"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     1
-    ],
-    "text": "vJoy 9 B1 (not claimed)"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     2
-    ],
-    "text": "pause resume + Keys"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     3
-    ],
-    "text": "vJoy 7 B3 (no output module) + remap thing"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     4
-    ],
-    "text": "vJoy 1 B1"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     5
-    ],
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     6
-    ],
-    "text": "vJoy 1 X + deadzone"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     7
-    ],
-    "text": "vJoy 2 Y"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     8
-    ],
-    "text": "Xbox 2 lx",
-    "logged": [
-     "Unknown Xbox target 'lx'"
-    ]
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     9
-    ],
-    "text": "vJoy 1 H1"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     10
-    ],
-    "text": "vJoy 1 B1"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     11
-    ],
-    "text": ""
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     12
-    ],
-    "text": "vJoy 1 B7 (not claimed)"
-   },
-   {
-    "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
-    "item": [
-     13
-    ],
-    "text": "vJoy 1 B8 (not claimed)"
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "btn",
-    "hw": 0,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "btn",
-    "hw": 1,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "btn",
-    "hw": 2,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "btn",
-    "hw": 3,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "btn",
-    "hw": 4,
-    "text": "vJoy 5 B4"
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "btn",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "btn",
-    "hw": 11,
-    "text": "Fire"
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "axis",
-    "hw": 0,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "axis",
-    "hw": 1,
-    "text": "vJoy 5 X"
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "axis",
-    "hw": 2,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "axis",
-    "hw": 3,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "axis",
-    "hw": 4,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "axis",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "axis",
-    "hw": 11,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "hat",
-    "hw": 0,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "hat",
-    "hw": 1,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "hat",
-    "hw": 2,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "hat",
-    "hw": 3,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "hat",
-    "hw": 4,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "hat",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "hat",
-    "hw": 11,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "other",
-    "hw": 0,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "other",
-    "hw": 1,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "other",
-    "hw": 2,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "other",
-    "hw": 3,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "other",
-    "hw": 4,
-    "text": "vJoy 5 B4"
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "other",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "kind": "other",
-    "hw": 11,
-    "text": "Fire"
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "item": [
-     0
-    ],
-    "text": "vJoy 5 X"
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "item": [
-     1
-    ],
-    "text": "Fire"
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "item": [
-     2
-    ],
-    "text": ""
-   },
-   {
-    "guid": "11111111-2222-3333-4444-555555555555",
-    "item": [
-     3
-    ],
-    "text": "vJoy 5 B4"
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "btn",
-    "hw": 0,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "btn",
-    "hw": 1,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "btn",
-    "hw": 2,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "btn",
-    "hw": 3,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "btn",
-    "hw": 4,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "btn",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "btn",
-    "hw": 11,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "axis",
-    "hw": 0,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "axis",
-    "hw": 1,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "axis",
-    "hw": 2,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "axis",
-    "hw": 3,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "axis",
-    "hw": 4,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "axis",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "axis",
-    "hw": 11,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "hat",
-    "hw": 0,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "hat",
-    "hw": 1,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "hat",
-    "hw": 2,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "hat",
-    "hw": 3,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "hat",
-    "hw": 4,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "hat",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "hat",
-    "hw": 11,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "other",
-    "hw": 0,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "other",
-    "hw": 1,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "other",
-    "hw": 2,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "other",
-    "hw": 3,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "other",
-    "hw": 4,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "other",
-    "hw": 9,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "kind": "other",
-    "hw": 11,
-    "text": ""
-   },
-   {
-    "guid": "ffffffff-0000-0000-0000-000000000001",
-    "item": [
-     0
-    ],
-    "text": ""
-   }
-  ],
   "chips": [
    {
     "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
@@ -1567,23 +1195,23 @@
      {
       "kind": "btn",
       "hwId": 1,
-      "dest": "pause resume + Keys"
+      "dest": "Pause / resume + Left Shift+a + Map to Xbox"
      },
      {
       "kind": "btn",
       "hwId": 2,
-      "dest": "vJoy 7 B3 (no output module) + remap thing"
+      "dest": "vJoy 7 B3 (no output module) + remap-thing"
      },
      {
       "kind": "btn",
       "hwId": 3,
-      "dest": "vJoy 1 B5 + vJoy 1 B6 + Xbox 1 A + Note + response curve + My macro + Tempo + chain + vJoy 9 B1 (not claimed)",
+      "dest": "Note + vJoy 1 B5 + vJoy 1 B6 + Xbox 1 A + Response Curve + Macro + Tempo + Chain + vJoy 9 B1 (not claimed)",
       "hwName": "/fire"
      },
      {
       "kind": "axis",
       "hwId": 1,
-      "dest": "vJoy 1 X + deadzone",
+      "dest": "vJoy 1 X + Response Curve",
       "hwName": "/it's"
      },
      {
@@ -1596,9 +1224,6 @@
       "hwId": 1,
       "dest": "vJoy 1 H1"
      }
-    ],
-    "logged": [
-     "Unknown Xbox target 'lx'"
     ]
    },
    {
@@ -1652,27 +1277,27 @@
      {
       "kind": "btn",
       "hwId": 1,
-      "dest": "pause resume + Keys"
+      "dest": "Pause / resume + Left Shift+a + Map to Xbox"
      },
      {
       "kind": "btn",
       "hwId": 2,
-      "dest": "vJoy 7 B3 (no output module) + remap thing"
+      "dest": "vJoy 7 B3 (no output module) + remap-thing"
      },
      {
       "kind": "btn",
       "hwId": 3,
-      "dest": "vJoy 1 B5 + vJoy 1 B6 + Xbox 1 A + Note + response curve + My macro + Tempo + chain + vJoy 9 B1 (not claimed)"
+      "dest": "Note + vJoy 1 B5 + vJoy 1 B6 + Xbox 1 A + Response Curve + Macro + Tempo + Chain + vJoy 9 B1 (not claimed)"
      },
      {
       "kind": "btn",
       "hwId": 4,
-      "dest": ""
+      "dest": "→ Combat + Say “Gear up”"
      },
      {
       "kind": "axis",
       "hwId": 1,
-      "dest": "vJoy 1 X + deadzone"
+      "dest": "vJoy 1 X + Response Curve"
      },
      {
       "kind": "axis",
@@ -1689,9 +1314,6 @@
       "hwId": 1,
       "dest": "vJoy 1 H1"
      }
-    ],
-    "logged": [
-     "Unknown Xbox target 'lx'"
     ]
    },
    {

@@ -205,22 +205,37 @@ impl Profile {
         self.library.iter().find(|a| a.attribute("id") == Some(id))
     }
 
-    /// `name` and the modes it inherits from, nearest first.
-    pub fn mode_chain(&self, name: &str) -> Vec<&str> {
-        let mut chain: Vec<&str> = Vec::new();
-        let mut next = self.modes.iter().find(|m| m.name == name);
-        while let Some(mode) = next {
-            if chain.contains(&mode.name.as_str()) {
-                break;
-            }
-            chain.push(&mode.name);
-            next = mode
-                .parent
-                .as_deref()
-                .and_then(|p| self.modes.iter().find(|m| m.name == p));
-        }
-        chain
+    /// `name` and the modes it inherits from, nearest first ([`mode_chain`]).
+    pub fn mode_chain<'a>(&'a self, name: &'a str) -> Vec<&'a str> {
+        mode_chain(name, |mode| {
+            let found = self.modes.iter().find(|m| m.name == mode)?;
+            Some(found.parent.as_deref())
+        })
     }
+}
+
+/// The one rule of mode inheritance (04; 07 G12): `name`, then its parent, its parent's
+/// parent... nearest first. `parent` gives a mode's parent (`Some(None)` for a top mode) and
+/// `None` for a mode that does not exist. A mode that does not exist is its own chain
+/// (`[name]`); a parent that does not exist ends the chain before it; the walk stops at the
+/// first mode met twice (a parent loop).
+pub fn mode_chain<'a>(
+    name: &'a str,
+    parent: impl Fn(&str) -> Option<Option<&'a str>>,
+) -> Vec<&'a str> {
+    let mut chain: Vec<&'a str> = vec![name];
+    let mut next = parent(name).flatten();
+    while let Some(mode) = next {
+        if chain.contains(&mode) {
+            break;
+        }
+        let Some(above) = parent(mode) else {
+            break;
+        };
+        chain.push(mode);
+        next = above;
+    }
+    chain
 }
 
 fn default_settings() -> Element {
@@ -1115,7 +1130,34 @@ mod tests {
             ["Landing", "Combat", "Default"]
         );
         assert_eq!(profile.mode_chain("Default"), ["Default"]);
-        assert!(profile.mode_chain("Nope").is_empty());
+    }
+
+    /// 07 G12: a mode the profile does not have is its own chain, so no caller has to patch an
+    /// empty answer (the app's vJoy Viewer did). Old code: `[]`.
+    #[test]
+    fn an_unknown_mode_is_its_own_chain() {
+        let profile = read(sample("actions_all.xml")).unwrap();
+        assert_eq!(profile.mode_chain("Nope"), ["Nope"]);
+        assert_eq!(profile.mode_chain(""), [""]);
+    }
+
+    /// 07 G12: a parent loop ends at the first mode met twice; a missing parent ends the chain
+    /// before it. A loaded profile has neither (`read` cuts them), but the Library's stored
+    /// files and the editor's chips walk their own mode lists with this rule. Old code: the
+    /// chips' `parent_chain` gave `["A", "B", "A"]` for the loop and listed the missing "Nope".
+    #[test]
+    fn the_mode_chain_stops_at_a_loop_and_at_a_missing_parent() {
+        let modes = [
+            ("A", Some("B")),
+            ("B", Some("A")),
+            ("Orphan", Some("Nope")),
+            ("Top", None),
+        ];
+        let parent = |name: &str| modes.iter().find(|(m, _)| *m == name).map(|(_, p)| *p);
+        assert_eq!(mode_chain("A", parent), ["A", "B"]);
+        assert_eq!(mode_chain("Orphan", parent), ["Orphan"]);
+        assert_eq!(mode_chain("Top", parent), ["Top"]);
+        assert_eq!(mode_chain("Missing", parent), ["Missing"]);
     }
 
     fn with_modes(modes: &str) -> String {
