@@ -31,7 +31,7 @@ use windows::Win32::UI::Shell::{
     ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SEE_MASK_NO_CONSOLE, SHELLEXECUTEINFOW,
 };
 
-use gremlin_core::os_errors::{os_error_text, OsStyle};
+use gremlin_core::os_errors::{os_error_text, plain_reason, OsStyle};
 
 use crate::codepage::decode_oem;
 
@@ -704,7 +704,21 @@ fn mkdir_error(code: u32, path: &str, e: &gremlin_core::wire::PipeError) -> RunE
         return RunError::Os(e.message.clone());
     }
     let io = std::io::Error::from_raw_os_error(i32::try_from(code).unwrap_or(0));
-    RunError::Os(os_error_text(&io, path, OsStyle::WinError))
+    log::info!(
+        target: "system",
+        "The work folder couldn't be made: {}",
+        os_error_text(&io, path, OsStyle::WinError)
+    );
+    RunError::Os(plain_file_text(&io, path))
+}
+
+/// "<reason> (<file name>)" in plain words (question 22 a); callers log Windows' full text.
+fn plain_file_text(e: &std::io::Error, path: &str) -> String {
+    let name = std::path::Path::new(path)
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy();
+    format!("{} ({name})", plain_reason(e))
 }
 
 fn real_run(commands: &[String]) -> Result<Outputs, RunError> {
@@ -730,10 +744,14 @@ fn run_in_folder(folder: &std::path::Path, commands: &[String]) -> Result<Output
     })
 }
 
-/// Python's `str(OSError)` for an `open()` that failed (`[Errno 2] No such file or
-/// directory: 'path'`).
+/// An `open()` that failed: the plain reason and the file's name; Windows' text is logged.
 fn open_error(e: &std::io::Error, path: &str) -> RunError {
-    RunError::Os(os_error_text(e, path, OsStyle::Errno))
+    log::info!(
+        target: "system",
+        "A powercfg output file couldn't be opened: {}",
+        os_error_text(e, path, OsStyle::Errno)
+    );
+    RunError::Os(plain_file_text(e, path))
 }
 
 /// A file the elevated cmd made would be Administrators' and unreadable here, so make them

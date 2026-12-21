@@ -649,6 +649,23 @@ impl WriteStage {
     }
 }
 
+impl WriteStage {
+    /// The plain words for `e` and the name of the file or folder the step worked on
+    /// (question 22 a); `fallback` names the job file for a step that has no path.
+    pub fn plain_text(&self, e: &std::io::Error, fallback: &Path) -> String {
+        let path = match self {
+            Self::Mkdir(p) | Self::Open(p) | Self::Replace(_, p) => p.as_path(),
+            Self::Write => fallback,
+        };
+        let name = path.file_name().unwrap_or(path.as_os_str());
+        format!(
+            "{} ({})",
+            gremlin_core::os_errors::plain_reason(e),
+            name.to_string_lossy()
+        )
+    }
+}
+
 /// An `OSError` as Python raises it: the class `OSError` becomes for the error's code
 /// (`FileNotFoundError`, `PermissionError`, ...) and `str(error)`, which is what
 /// `log.warning("... %s", error)` shows and what a traceback's last line says after the class.
@@ -727,10 +744,14 @@ fn atomic_write_staged(path: &Path, data: &Value) -> Result<(), (std::io::Error,
     Ok(())
 }
 
-/// Writes the job file the helper reads (`drivers.write_jobs`); the error is Python's
-/// `OSError` text for the step that failed.
-pub fn write_jobs_python_text(path: &Path, jobs: &[Job]) -> Result<(), String> {
-    atomic_write_staged(path, &jobs_value(jobs)).map_err(|(e, stage)| stage.python_text(&e))
+/// Writes the job file the helper reads (`drivers.write_jobs`); the error is the plain reason
+/// and the file's name for the step that failed (question 22 a); Python's full `OSError`
+/// text goes to the log.
+pub fn write_jobs(path: &Path, jobs: &[Job]) -> Result<(), String> {
+    atomic_write_staged(path, &jobs_value(jobs)).map_err(|(e, stage)| {
+        log::info!(target: "system", "The job file couldn't be written: {}", stage.python_text(&e));
+        stage.plain_text(&e, path)
+    })
 }
 
 pub fn write_results(path: &Path, results: &[JobResult], finished: bool) -> std::io::Result<()> {

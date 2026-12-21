@@ -17,7 +17,7 @@ use std::path::Path;
 use flate2::read::ZlibDecoder;
 use serde_json::{Map, Value};
 
-use crate::os_errors::{os_error_text, OsStyle};
+use crate::os_errors::{os_error_text, plain_file_problem, OsStyle};
 use crate::pyfloat::python_float;
 use crate::pytext;
 
@@ -89,11 +89,11 @@ fn too_deep() -> ToscRefused {
 
 fn read(path: &Path) -> Result<Vec<u8>, ToscRefused> {
     let shown = path.to_string_lossy();
-    let file = std::fs::File::open(path).map_err(|e| unreadable(&e, &shown))?;
+    let file = std::fs::File::open(path).map_err(|e| unreadable(&e, &shown, path))?;
     let mut raw = Vec::new();
     file.take(MAX_BYTES as u64 + 1)
         .read_to_end(&mut raw)
-        .map_err(|e| unreadable(&e, &shown))?;
+        .map_err(|e| unreadable(&e, &shown, path))?;
     if raw.len() > MAX_BYTES {
         return Err(ToscRefused(
             "The TouchOSC file is too big (over 10 MB).".to_owned(),
@@ -121,10 +121,17 @@ fn read(path: &Path) -> Result<Vec<u8>, ToscRefused> {
     Ok(data)
 }
 
-fn unreadable(error: &std::io::Error, shown: &str) -> ToscRefused {
-    ToscRefused(format!(
+/// The window shows the plain words (question 22 a); the log keeps Windows' full text and path.
+fn unreadable(error: &std::io::Error, shown: &str, path: &Path) -> ToscRefused {
+    log::info!(
+        target: "system",
         "Can't read the TouchOSC file: {}",
         os_error_text(error, shown, OsStyle::Errno)
+    );
+    ToscRefused(plain_file_problem(
+        "Can't read the TouchOSC file",
+        error,
+        path,
     ))
 }
 

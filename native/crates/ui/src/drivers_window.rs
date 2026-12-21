@@ -989,18 +989,27 @@ impl DriversWindow {
         let stem = format!("gremlin-driver-jobs-{}-{}", std::process::id(), self.runs);
         let jobs_path = folder.join(format!("{stem}.json"));
         let results_path = folder.join(format!("{stem}-results.json"));
-        // The same OSError text Python gave: `results_path.unlink()` is a Windows call,
-        // then the writer's own steps.
+        // The window shows the plain reason and the file's name (question 22 a); Python's
+        // OSError text goes to the log: `results_path.unlink()` is a Windows call, then the
+        // writer's own steps.
         let written = match std::fs::remove_file(&results_path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                use gremlin_core::os_errors::{os_error_text, OsStyle};
-                Err(os_error_text(
-                    &e,
-                    &results_path.to_string_lossy(),
-                    OsStyle::WinError,
+                use gremlin_core::os_errors::{os_error_text, plain_reason, OsStyle};
+                log::info!(
+                    target: "system",
+                    "The old results file couldn't be removed: {}",
+                    os_error_text(&e, &results_path.to_string_lossy(), OsStyle::WinError)
+                );
+                Err(format!(
+                    "{} ({})",
+                    plain_reason(&e),
+                    results_path
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
                 ))
             }
-            _ => hd::write_jobs_python_text(&jobs_path, &jobs),
+            _ => hd::write_jobs(&jobs_path, &jobs),
         };
         if let Err(why) = written {
             self.progress = format!("The program couldn't prepare the steps for Gremlin Device Helper: {why}. Try again.");

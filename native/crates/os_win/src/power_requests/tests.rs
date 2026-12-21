@@ -359,44 +359,36 @@ fn the_work_folder_is_made_as_pythons_mkdtemp_makes_it() {
     }
 }
 
-/// What Python 3.13 gives for the same failures (`str(OSError)`, made on this PC).
+/// The failures show the plain reason and the file's name (question 22 a).
 #[test]
-fn output_file_failures_read_as_pythons_os_errors() {
+fn output_file_failures_read_in_plain_words() {
     let missing = r"C:\nonexistent_dir_x\gremlin_power_ab\out0.txt".to_owned();
     // open(path, "w") in a folder that does not exist.
     assert_eq!(
         make_empty_files(std::slice::from_ref(&missing)),
-        Err(RunError::Os(
-            r"[Errno 2] No such file or directory: 'C:\\nonexistent_dir_x\\gremlin_power_ab\\out0.txt'"
-                .to_owned()
-        ))
+        Err(RunError::Os("it isn't there (out0.txt)".to_owned()))
     );
     // open(path, encoding="oem") of a file that is not there.
     assert_eq!(
         read_outputs(&[r"C:\nonexistent_dir_x\out0.txt".to_owned()]),
-        Err(RunError::Os(
-            r"[Errno 2] No such file or directory: 'C:\\nonexistent_dir_x\\out0.txt'".to_owned()
-        ))
+        Err(RunError::Os("it isn't there (out0.txt)".to_owned()))
     );
 }
 
 #[test]
-fn the_work_folder_mkdir_failure_reads_as_pythons_winerror() {
+fn the_work_folder_mkdir_failure_reads_in_plain_words() {
     use gremlin_core::wire::PipeError;
     let e = PipeError::os("CreateDirectoryW failed: x", 5);
     assert_eq!(
         mkdir_error(5, r"C:\Windows\System32\gremlin_power_abcd1234", &e),
         RunError::Os(
-            r"[WinError 5] Access is denied: 'C:\\Windows\\System32\\gremlin_power_abcd1234'"
+            "access was refused (read-only, or the program isn't allowed to write there) (gremlin_power_abcd1234)"
                 .to_owned()
         )
     );
     let e = PipeError::os("CreateDirectoryW failed: x", 3);
     assert_eq!(
         mkdir_error(3, r"C:\nonexistent_dir_x\sub\gremlin_power_abcd1234", &e),
-        RunError::Os(
-            r"[WinError 3] The system cannot find the path specified: 'C:\\nonexistent_dir_x\\sub\\gremlin_power_abcd1234'"
-                .to_owned()
-        )
+        RunError::Os("it isn't there (gremlin_power_abcd1234)".to_owned())
     );
 }

@@ -33,7 +33,7 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
 use gremlin_core::clock::{Clock, SystemClock};
-use gremlin_core::os_errors::{os_error_text, os_error_text_paths, winerror_text, OsStyle};
+use gremlin_core::os_errors::{os_error_text, plain_reason, winerror_text, OsStyle};
 use gremlin_core::py_repr::str_repr;
 use gremlin_core::sync::lock;
 use gremlin_core::threads::{self, ThreadHandle};
@@ -282,11 +282,12 @@ impl HttpClient {
         let mut handle = match File::create(part) {
             Ok(h) => h,
             Err(e) => {
-                return TransferEnd::WriteError(os_error_text(
-                    &e,
-                    &part.to_string_lossy(),
-                    OsStyle::Errno,
-                ))
+                log::info!(
+                    target: "system",
+                    "The download file couldn't be made: {}",
+                    os_error_text(&e, &part.to_string_lossy(), OsStyle::Errno)
+                );
+                return TransferEnd::WriteError(plain_reason(&e).into_owned());
             }
         };
         let mut reply = match self.open(url, false, stall) {
@@ -302,12 +303,8 @@ impl HttpClient {
                 Err(e) => return TransferEnd::NetworkError(e.why()),
             };
             if let Err(e) = handle.write_all(&chunk[..n]) {
-                let text = os_error_text_paths(&e, &[], OsStyle::Errno);
-                return TransferEnd::WriteError(if text.is_empty() {
-                    "the disk may be full".to_owned()
-                } else {
-                    text
-                });
+                log::info!(target: "system", "The download couldn't be written: {e}");
+                return TransferEnd::WriteError(plain_reason(&e).into_owned());
             }
             received += n as u64;
             progress(received);

@@ -750,7 +750,7 @@ fn odd_addresses_and_write_errors_equal_python() {
             &mut diffs,
         );
     }
-    // The part file in a folder that is not there; Python's text names the path.
+    // The part file in a folder that is not there.
     let nodir = tmp.join("no_such_dir").join("a.part");
     let got = download_result(
         &c,
@@ -763,14 +763,8 @@ fn odd_addresses_and_write_errors_equal_python() {
     );
     let want = &d["edge"]["write_missing_dir"];
     assert_eq!(got["kind"], want["kind"]);
-    let want_text = s(&want["text"]);
-    let marker = "{tmp}";
-    let tail = &want_text[want_text.find(marker).unwrap() + marker.len()..];
-    let got_text = s(&got["text"]);
-    assert!(
-        got_text.starts_with("[Errno 2] No such file or directory: '") && got_text.ends_with(tail),
-        "write error text {got_text} vs {want_text}"
-    );
+    // The text is the plain reason (question 22 a); Python's full text goes to the log.
+    assert_eq!(s(&got["text"]), "it isn't there");
     for key in ["cancel_at_once", "cancel_after_two"] {
         let (limit, name) = if key == "cancel_at_once" {
             (0, "c0")

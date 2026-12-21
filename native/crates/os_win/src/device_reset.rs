@@ -20,7 +20,7 @@
 //! `drivers::hidhide_setup::reset_rows`, because it needs the HID system edge that lives in
 //! the drivers crate. Python's `set_runner` / `set_enumerator` / `set_presence` globals are
 //! arguments here. A script that cannot be written in the ANSI code page raises in Python
-//! (`UnicodeEncodeError`); here it is [`RunError::Os`] with Python's text. Either way the temp
+//! (`UnicodeEncodeError`); here it is [`RunError::Os`] with the plain text of the file problem. Either way the temp
 //! folder is removed (gap J1-G-1). The temp folder is made by
 //! the same private-folder call `power_requests` uses (Python 3.13's `mkdtemp` rights).
 
@@ -687,8 +687,19 @@ fn run_in_folder(
     })
 }
 
+/// The row's "failed: <reason> (<file name>)" text (question 22 a); Windows' full text with the
+/// path goes to the log.
 fn os_text(e: &std::io::Error, path: &str) -> String {
-    gremlin_core::os_errors::os_error_text(e, path, gremlin_core::os_errors::OsStyle::Errno)
+    log::info!(
+        target: "system",
+        "Reset Devices couldn't use its work file: {}",
+        gremlin_core::os_errors::os_error_text(e, path, gremlin_core::os_errors::OsStyle::Errno)
+    );
+    let name = std::path::Path::new(path)
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy();
+    format!("{} ({name})", gremlin_core::os_errors::plain_reason(e))
 }
 
 /// The real runner: ONE elevated, hidden `cmd.exe` for all the devices.
