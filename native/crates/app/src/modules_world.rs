@@ -18,12 +18,14 @@ use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::references::Target;
 use gremlin_core::sync::lock;
-use gremlin_core::usages::iter_usages;
+use gremlin_core::usages::{iter_usages, Ref};
 use gremlin_ui::backends::hardware_host::RustHardwareHost;
 use gremlin_ui::backends::hidhide::SplitShares;
 use gremlin_ui::backends::modules::ModulesWorld;
 use gremlin_ui::driver_input_window::{DeviceInfo, Key, OscItem};
-use gremlin_ui::module_window::{CantSend, PhysicalDevice, VJoyDevice, VJoyUse, Wire};
+use gremlin_ui::module_window::{
+    CantSend, PhysicalDevice, UsageReport, VJoyDevice, VJoyUse, Wire,
+};
 use serde_json::{json, Value};
 
 use crate::known_controls::DeviceControls;
@@ -244,59 +246,37 @@ impl ModulesWorld for ProgramModulesWorld {
     /// `module_model._profile_wire_maps()`: (source id key, "vjoy" | "xbox", vJoy id or pad)
     /// per Map to vJoy / Map to Xbox in the open profile.
     fn wires(&self) -> Vec<Wire> {
-        let Some(engine) = self.engine.upgrade() else {
-            return Vec::new();
-        };
-        let facts = engine.program_facts();
-        // The profile is copied: the usage walk asks for names, which read the profile too.
-        let document: Profile = self.profile.with_open(|model| model.document().clone());
-        iter_usages(&document, &*facts)
-            .into_iter()
-            .filter(|r| {
-                r.usage.role == "sends-output"
-                    && r.usage.own
-                    && matches!(r.usage.action_tag.as_str(), "map-to-vjoy" | "map-to-xbox")
-            })
-            .filter_map(|r| {
-                let (word, number) = match r.target {
-                    Target::Vjoy(id, _, _) => ("vjoy", id),
-                    Target::Xbox(pad, _) => ("xbox", pad),
-                    _ => return None,
-                };
-                Some((guid_key(&r.usage.device_guid), word.to_owned(), number))
-            })
-            .collect()
+        self.usage_report(&[]).wires
     }
 
     /// `output.cant_send_bindings()`: the open profile's uses that send an output and have a
     /// reason they can't (`main_health::cant_send_bindings`).
     fn cant_send_bindings(&self) -> Vec<CantSend> {
-        let Some(engine) = self.engine.upgrade() else {
-            return Vec::new();
-        };
-        let facts = engine.program_facts();
-        // The profile is copied: the usage walk asks for names, which read the profile too.
-        let document: Profile = self.profile.with_open(|model| model.document().clone());
-        crate::main_health::cant_send_bindings(&document, &*facts)
-            .iter()
-            .map(crate::main_health::CantSendBinding::to_card)
-            .collect()
+        self.usage_report(&[]).cant_send
     }
 
     /// What sends to each vJoy and which of the outputs used it doesn't claim (03 S159): the
     /// senders are the open profile's Map to vJoy uses; the unclaimed list is the core's
     /// `bound_unclaimed` against the output module's claim, one tooltip line per output.
     fn vjoy_uses(&self, vjoys: &[(i64, String)]) -> Vec<VJoyUse> {
+        self.usage_report(vjoys).vjoy_uses
+    }
+
+    /// The three above from ONE walk of the open profile's usages (one copy of the profile,
+    /// one set of facts for the whole report).
+    fn usage_report(&self, vjoys: &[(i64, String)]) -> UsageReport {
         let Some(engine) = self.engine.upgrade() else {
-            return Vec::new();
+            return UsageReport::default();
         };
-        let facts = engine.program_facts();
+        let facts = engine.build_facts();
+        // The profile is copied: the usage walk asks for names, which read the profile too.
         let document: Profile = self.profile.with_open(|model| model.document().clone());
-        let senders = self.wires();
-        vjoys
+        let refs = iter_usages(&document, &facts);
+        let wires = wires_of(&refs);
+        let vjoy_uses = vjoys
             .iter()
             .map(|(id, _guid)| {
-                let count = senders
+                let count = wires
                     .iter()
                     .filter(|(_, word, number)| word == "vjoy" && number == id)
                     .count();
@@ -314,7 +294,16 @@ impl ModulesWorld for ProgramModulesWorld {
                     unclaimed,
                 }
             })
-            .collect()
+            .collect();
+        let cant_send = crate::main_health::cant_send_of(refs)
+            .iter()
+            .map(crate::main_health::CantSendBinding::to_card)
+            .collect();
+        UsageReport {
+            wires,
+            cant_send,
+            vjoy_uses,
+        }
     }
 
     /// `output.vjoy_in_use_elsewhere(id)`: the driver says another program holds it.
@@ -519,6 +508,26 @@ pub(crate) mod store_calls;
 
 #[cfg(test)]
 mod tests;
+
+/// The wires of the walked usages: (source id key, "vjoy" | "xbox", vJoy id or pad) per Map to
+/// vJoy / Map to Xbox.
+fn wires_of(refs: &[Ref]) -> Vec<Wire> {
+    refs.iter()
+        .filter(|r| {
+            r.usage.role == "sends-output"
+                && r.usage.own
+                && matches!(r.usage.action_tag.as_str(), "map-to-vjoy" | "map-to-xbox")
+        })
+        .filter_map(|r| {
+            let (word, number) = match r.target {
+                Target::Vjoy(id, _, _) => ("vjoy", id),
+                Target::Xbox(pad, _) => ("xbox", pad),
+                _ => return None,
+            };
+            Some((guid_key(&r.usage.device_guid), word.to_owned(), number))
+        })
+        .collect()
+}
 
 /// One tooltip line of an output that is used but not claimed: "Button 5 (sent by A, B)".
 fn unclaimed_line(item: &gremlin_core::bound_unclaimed::Unclaimed) -> String {

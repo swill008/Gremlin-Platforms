@@ -130,6 +130,17 @@ impl RustModulesBackend {
     /// `module_model._load_module_doc(name, guid)`: the device's module file ({} when
     /// missing or damaged), with its "load" line.
     fn load_module_doc(&self, name: &str, guid: &str) -> Doc {
+        self.load_module_doc_with(name, guid, |path| self.read_doc_of(path))
+    }
+
+    /// [`load_module_doc`](Self::load_module_doc) with the file read by `read` (a card build
+    /// reads each module file once and hands the same read to every question about it).
+    fn load_module_doc_with(
+        &self,
+        name: &str,
+        guid: &str,
+        read: impl FnOnce(&Path) -> Option<Doc>,
+    ) -> Doc {
         let path = self.module_file(name, guid);
         let shown = str_repr(&py_path_text(&path));
         if !path.is_file() {
@@ -143,7 +154,7 @@ impl RustModulesBackend {
             );
             return Doc::new();
         }
-        let Some(data) = self.read_doc_of(&path) else {
+        let Some(data) = read(&path) else {
             self.plog(
                 "load bad",
                 &[

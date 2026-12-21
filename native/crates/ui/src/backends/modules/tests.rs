@@ -32,7 +32,7 @@ use super::*;
 use crate::backends::test_support::{hub, FakeConfig};
 use crate::driver_input_window::{DeviceInfo, Key, OscItem};
 use crate::module_window::{
-    CantSend, Card, Cards, PhysicalDevice, Status, VJoyDevice, VJoyUse, Wire,
+    BuildReads, CantSend, Card, Cards, PhysicalDevice, Status, VJoyDevice, VJoyUse, Wire,
 };
 use crate::modules_backend::ModulesBackend;
 
@@ -1469,4 +1469,50 @@ fn saving_an_unplugged_stick_goes_through_the_store_and_keeps_the_rest_of_the_fi
         .map(|p| file_name(&p))
         .collect();
     assert_eq!(with_file, vec!["Stick A".to_owned()]);
+}
+
+/// Fails on the old code: `module_reads` did not exist; the photo, damage, claimed counts and
+/// device image of one card were four questions, each reading the module file again (and the
+/// disconnected list read it once more). One build now reads the file once and every question
+/// is answered from that read; a new build reads the file again and sees what changed.
+#[test]
+fn one_build_reads_a_module_file_once_and_the_next_build_sees_a_change() {
+    let rig = Rig::new("build-reads");
+    let a = "{AAAAAAAA-0000-4000-8000-000000000001}";
+    seen_before(
+        &rig,
+        "Stick A",
+        a,
+        "Stick A",
+        json!({"claim": {"buttons": [1], "axes": [], "hats": []}}),
+    );
+    let reads = BuildReads::default();
+    let first = rig.backend.module_reads(&reads, "Stick A", a);
+    assert!(first.saved);
+    assert_eq!(first.damaged, "");
+    assert_eq!(first.counts, (1, 0, 0));
+    assert_eq!(first.image, Some(false));
+    // The disconnected list and a second card question share that one read.
+    rig.backend.disconnected_devices_in(&reads);
+    rig.backend.module_reads(&reads, "Stick A", a);
+    assert_eq!(reads.loads(), 1, "one read of the file for the whole build");
+
+    // The file changes: the same build still has its read, the next build sees the change.
+    seen_before(
+        &rig,
+        "Stick A",
+        a,
+        "Stick A",
+        json!({"claim": {"buttons": [1, 2], "axes": [3], "hats": []}}),
+    );
+    assert_eq!(rig.backend.module_reads(&reads, "Stick A", a).counts, (1, 0, 0));
+    let next = rig.backend.module_reads(&BuildReads::default(), "Stick A", a);
+    assert_eq!(next.counts, (2, 1, 0));
+
+    // A damaged file reads as damaged, once.
+    rig.write("Stick A/module.json", b"{ not json");
+    let reads = BuildReads::default();
+    let bad = rig.backend.module_reads(&reads, "Stick A", a);
+    assert!(bad.damaged.contains("not valid JSON"), "{}", bad.damaged);
+    assert_eq!(bad.counts, (0, 0, 0));
 }
