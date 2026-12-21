@@ -22,6 +22,7 @@ pub mod class {
     pub const TAB_BAR: u32 = 512; // QQuickTabBar
     pub const POPUP: u32 = 1024; // QQuickPopupItem (a Popup's or Menu's item)
     pub const FLICKABLE: u32 = 2048; // QQuickFlickable (a Flickable, ListView, GridView)
+    pub const RANGE_SLIDER: u32 = 4096; // QQuickRangeSlider (two handles)
 }
 
 /// At most this many keys in one `window.key`.
@@ -606,7 +607,8 @@ pub trait Seam {
     #[allow(clippy::too_many_arguments)]
     fn mouse(&self, window: usize, kind: i32, x: f64, y: f64, button: i32, held: i32, gap: i32);
     fn resize(&self, window: usize, width: i32, height: i32) -> Option<(i64, i64)>;
-    /// kind 1 combo box, 2 spin box, 3 slider, 4 tab bar; JSON {"value"} or {"missing": true}.
+    /// kind 1 combo box, 2 spin box, 3 slider, 4 tab bar, 5 range slider (`text` is the JSON
+    /// `[low, high]`; the answer's value is that pair); JSON {"value"} or {"missing": true}.
     fn set_value(
         &self,
         id: usize,
@@ -872,13 +874,14 @@ fn resize_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, Cal
     done(json!({"width": width, "height": height}), Some(log))
 }
 
-/// The `window.set` kind of an item (1 combo box, 2 spin box, 3 slider, 4 tab bar).
+/// The `window.set` kind of an item (1 combo box, 2 spin box, 3 slider, 4 tab bar, 5 range slider).
 pub fn set_kind(item: &Item) -> Option<i32> {
     [
         (class::COMBO_BOX, 1),
         (cw::class::SPIN_BOX, 2),
         (class::SLIDER, 3),
         (class::TAB_BAR, 4),
+        (class::RANGE_SLIDER, 5),
     ]
     .into_iter()
     .find(|(bit, _)| item.classes & bit != 0)
@@ -905,6 +908,19 @@ fn value_text(v: &Value) -> String {
     }
 }
 
+/// A range slider's value: `[low, high]` or the text `low..high`; finite numbers.
+fn range_pair(v: &Value) -> Option<(f64, f64)> {
+    let ok = |f: f64| f.is_finite().then_some(f);
+    match v {
+        Value::Array(a) if a.len() == 2 => Some((ok(a[0].as_f64()?)?, ok(a[1].as_f64()?)?)),
+        Value::String(s) => {
+            let (l, h) = s.split_once("..")?;
+            Some((ok(cw::py_float(l.trim())?)?, ok(cw::py_float(h.trim())?)?))
+        }
+        _ => None,
+    }
+}
+
 fn set_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.set", program)?;
     let name = text_arg(args, "item", "window.set")?;
@@ -927,6 +943,15 @@ fn set_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallEr
             )
         })?;
     let (text, number, by_index) = match (kind, &value) {
+        (5, v) => match range_pair(v) {
+            Some((low, high)) if low <= high => (json!([low, high]).to_string(), low, false),
+            _ => {
+                return Err(bad(format!(
+                    "{} takes a low and a high number: [low, high] or \"low..high\" (low not above high).",
+                    cw::q(&shown)
+                )))
+            }
+        },
         (1 | 4, Value::Number(n)) => match n.as_u64() {
             Some(i) => (String::new(), i as f64, true),
             None => {

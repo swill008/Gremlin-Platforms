@@ -64,7 +64,7 @@ const std::pair<const char*, int> kClasses[] = {
     {"QQuickTextEdit", 8},       {"QQuickText", 16},      {"QQuickSpinBox", 32},
     {"QQuickLoader", 64},        {"QQuickComboBox", 128}, {"QQuickSlider", 256},
     {"QQuickTabBar", 512},       {"QQuickPopupItem", 1024},
-    {"QQuickFlickable", 2048}};
+    {"QQuickFlickable", 2048},   {"QQuickRangeSlider", 4096}};
 
 std::vector<QPointer<QQuickItem>> g_items;
 int g_clock = 100000;  // the mouse events' clock (ms)
@@ -187,8 +187,21 @@ QString tooltip_of(const QQuickItem* item)
     return tip != nullptr ? tip->property("text").toString() : QString();
 }
 
+// A range slider's two handles (its `first` and `second` nodes), null when missing.
+QObject* range_node(const QQuickItem* item, const char* which)
+{
+    return item->property(which).value<QObject*>();
+}
+
 QJsonValue value_of(const QQuickItem* item, int classes)
 {
+    if (classes & 4096) {
+        const QObject* first = range_node(item, "first");
+        const QObject* second = range_node(item, "second");
+        if (first == nullptr || second == nullptr)
+            return QJsonValue();
+        return QJsonArray{first->property("value").toDouble(), second->property("value").toDouble()};
+    }
     if (classes & 128)
         return item->property("currentText").toString();
     if (classes & 32)
@@ -518,6 +531,22 @@ rust::String set_value(std::int32_t id, std::int32_t kind, rust::Str text, doubl
     } else if (kind == 3) {
         item->setProperty("value", number);
         QMetaObject::invokeMethod(item, "moved");
+    } else if (kind == 5) {
+        // `text` is the JSON [low, high]; the handle that would cross the other goes second.
+        const QJsonArray pair = QJsonDocument::fromJson(want.toUtf8()).array();
+        QObject* first = range_node(item, "first");
+        QObject* second = range_node(item, "second");
+        if (pair.size() != 2 || first == nullptr || second == nullptr)
+            return rust::String("null");
+        const double low = pair[0].toDouble();
+        const double high = pair[1].toDouble();
+        const bool second_first = low > second->property("value").toDouble();
+        QObject* order[2] = {second_first ? second : first, second_first ? first : second};
+        const double to[2] = {second_first ? high : low, second_first ? low : high};
+        for (int i = 0; i < 2; ++i) {
+            order[i]->setProperty("value", to[i]);
+            QMetaObject::invokeMethod(order[i], "moved");
+        }
     } else {
         return rust::String("null");
     }
