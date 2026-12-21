@@ -31,7 +31,7 @@ jobs:
         pip install pylint
     - name: Analysing the code with pylint
       run: |
-        # The Python that stays after the J3 gate: the tests, the tools, the
-        # control API client and the golden generators. The program itself is
-        # Rust (native/); reference/python/ is a frozen copy and is not checked.
-        pylint --init-hook="import sys; sys.path[:0] = ['reference/python', 'test']" $(git ls-files 'test/*.py' 'tools/*.py') --exit-zero
+        # The Python that stays: the tests, the tools and the control API
+        # client. The program itself is Rust (native/); reference/python/ is
+        # the little that Rust tests still read and is not checked.
+        pylint --init-hook="import sys; sys.path[:0] = ['tools/gremlin_mcp', 'test']" $(git ls-files 'test/*.py' 'tools/*.py') --exit-zero

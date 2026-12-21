@@ -33,8 +33,7 @@ import traceback
 
 _LIMIT = os.environ.get("GREMLIN_TEST_HANG_LIMIT", "")
 
-# test/ itself, after everything else: the helpers a test's program imports
-# (rust_modules: the Rust module models the old way).
+# test/ itself, after everything else: the helpers a test's program imports.
 _TESTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _TESTS not in sys.path:
     sys.path.append(_TESTS)
@@ -73,67 +72,6 @@ def _stalled(report: str) -> None:
     stall_watch.end_process(3)
 
 
-def _guard_vjoy() -> None:
-    """The programs the tests start get the stand-in vJoy too (test/vjoy_guard.py)."""
-    import importlib.util
-
-    test_folder = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    path = os.path.join(test_folder, "vjoy_guard.py")
-    try:
-        guard = sys.modules.get("vjoy_guard")
-        if guard is None:
-            spec = importlib.util.spec_from_file_location("vjoy_guard", path)
-            assert spec is not None and spec.loader is not None
-            guard = importlib.util.module_from_spec(spec)
-            sys.modules["vjoy_guard"] = guard
-            spec.loader.exec_module(guard)
-        guard.install()
-    except Exception as e:
-        sys.stderr.write(f"vjoy guard not installed: {e!r}\n")
-
-
-_NO_REAL_DILL = (
-    "tests must use test/fake_hardware: the real dill.dll was about to load "
-    "({path})"
-)
-
-
-def _refuse_real_dill(path: str) -> None:
-    raise RuntimeError(_NO_REAL_DILL.format(path=path))
-
-
-class _DillGuard:
-    """Import hook: once dill is imported, its loader refuses the real
-    dill.dll (it loads on first use, never at import). A program the tests
-    start must install test/fake_hardware before it reads devices."""
-
-    def find_spec(self, name, path=None, target=None):  # noqa: ANN001, ANN202
-        if name != "dill":
-            return None
-        import importlib.machinery
-
-        spec = importlib.machinery.PathFinder.find_spec(name, path)
-        if spec is None or spec.loader is None:
-            return spec
-        exec_module = spec.loader.exec_module
-
-        def guarded(module):  # noqa: ANN001, ANN202
-            exec_module(module)
-            setattr(module, "_load_dll", _refuse_real_dill)
-
-        spec.loader.exec_module = guarded  # type: ignore[method-assign]
-        return spec
-
-
-def _guard_dill() -> None:
-    """The programs the tests start never load the real dill.dll."""
-    dill = sys.modules.get("dill")
-    if dill is not None:
-        setattr(dill, "_load_dll", _refuse_real_dill)
-    else:
-        sys.meta_path.insert(0, _DillGuard())
-
-
 def _end_without_unload(code: int = 0) -> None:
     """os._exit for the programs the tests start: flush and end the process
     at once (stall_watch.end_process). os._exit unloads Qt's DLLs while Qt
@@ -153,8 +91,6 @@ _real_exit = os._exit
 
 
 if _LIMIT:
-    _guard_vjoy()
-    _guard_dill()
     import stall_watch
 
     os._exit = _end_without_unload  # type: ignore[assignment]

@@ -900,9 +900,8 @@ def test_the_server_starts_the_way_claude_code_starts_it(
     tmp_path: pathlib.Path,
 ) -> None:
     """`.mcp.json` runs `python tools/gremlin_mcp/server.py` with no test
-    paths: the server must find gremlin.pipe_wire (reference/python) by
-    itself. It once looked at the repository root, where the J3 gate removed
-    gremlin/, so every tool failed with "No module named 'gremlin'"."""
+    paths: the server must find its own folder's modules (mcp_ctl_client,
+    pipe_wire) by itself, whatever the working folder."""
     import proc_tree  # noqa: PLC0415  # pyright: ignore[reportMissingImports]  (test/)
 
     code = (

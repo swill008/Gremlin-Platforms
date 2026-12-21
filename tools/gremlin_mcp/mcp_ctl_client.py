@@ -11,8 +11,8 @@ never import test code). test/conftest.py puts this folder on sys.path.
 
 While "Allow control from other programs" is on, the program writes
 %USERPROFILE%/Gremlin Platforms/api/endpoint.json with the pipe address and
-key. The pipe speaks the gremlin-pipe protocol (gremlin/pipe_wire.py, the
-only gremlin module this package imports): a key handshake both ways, then
+key. The pipe speaks the gremlin-pipe protocol (pipe_wire.py in this
+folder, standard library only): a key handshake both ways, then
 one JSON object per frame. A request is {"call", "args"}; the answer is
 {"ok": true, "result"} or {"ok": false, "error", "code"}. One call at a time
 per connection.
@@ -30,7 +30,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from gremlin import pipe_wire
+import pipe_wire
 
 PROTOCOL_VERSION = 2
 LINK = "control"

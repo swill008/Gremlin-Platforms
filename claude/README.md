@@ -31,7 +31,7 @@ This is the single list of the program's documents. When a document is added, li
 | `claude/plans/` | Plans, contracts and briefs. Its own `claude/plans/README.md` lists them. |
 | `claude/audits/` | Audits and studies. Its own `claude/audits/README.md` lists them. |
 | `release-notes/` | One notes file per release (also shown in the program's What's New window). |
-| `reference/python/` | The frozen Python reference (264 files, plain copies of `gremlin/`, `action_plugins/`, `dill/`, `vjoy/`, `vigem/` and `gremlin_device_helper.py`, listed in `reference/python/FILES.txt`): what the golden generators in `test/golden_files/` and the frozen tests import, so every golden stays reproducible after the J3 gate deletes the hybrid (D-J3-GATE-2026-12-13 answer 1). Generators run with `PYTHONPATH=reference/python`; pytest has it on its path (`pyproject.toml`). |
+| `reference/python/` | What is left of the old Python program after its retirement (2026-12-21, user decision; D-RUST-J-PY-SOURCES): `gremlin/drivers.py`, `driver_jobs.py`, `axis_names.py` (read by `test/unit/test_installer_drivers.py`) and the action plugin folders' `__init__.py` (read as text by two Rust tests). Not maintained, not shipped; see its `README.md`. |
 
 ## User-facing
 

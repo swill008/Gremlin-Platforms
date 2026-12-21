@@ -1,3 +1,5 @@
+> History (2026-12-21): the Python program is no longer maintained; nothing in this log will be fixed in Python. Kept as a record.
+
 # Python bug log (bugs the Rust port found in the Python program)
 
 Decision 13 of stage J (D-RUST-J-PY-BUG-LOG, user 2026-12-12; `claude/plans/rust-port-stage-j.md`, "Decisions"): the Python program on `rust-port` is no longer changed. Every Python bug the port finds is recorded here, so it can be applied in the main Python repository. This file is the list; it replaces fixing the Python code on this branch.

@@ -4,8 +4,9 @@ Written by today's Python code (rust-port plan, decision 3a). The Rust program
 must read these files, write files that mean the same, and reproduce the
 fingerprint strings exactly. Layout (key order, indent, CRLF) may differ.
 
-- `make_samples.py` regenerates `samples/` (run with a temp USERPROFILE, see
-  its docstring). The same code runs inside `test/unit/test_golden_stores.py`.
+- `samples/` are kept by hand since 2026-12-21 (the generator `make_samples.py`
+  and the Python program it ran are retired; the files are the Rust tests'
+  expected results).
 - `samples/`: `configuration.json`, `modules/` (stick and OSC module and
   device files), `history/` (JSON Lines, a profile snapshot, a picture named by
   its SHA-1), `library/` (library.json, two .gmap packs, and

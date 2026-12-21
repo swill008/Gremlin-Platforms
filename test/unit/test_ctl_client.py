@@ -17,7 +17,7 @@ from pathlib import Path
 
 import mcp_ctl_client as client  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
 import pytest
-from gremlin import pipe_wire
+import pipe_wire  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp)
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="AF_PIPE is Windows only")
 

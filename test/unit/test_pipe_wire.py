@@ -1,7 +1,7 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""gremlin.pipe_wire: gremlin-pipe 1 (page 13 S1, S9, S12; page 12 S25).
+"""tools/gremlin_mcp/pipe_wire.py: gremlin-pipe 1 (page 13 S1, S9, S12; page 12 S25).
 
 Two parts:
 
@@ -32,9 +32,9 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gremlin_mcp"))
 
-from gremlin import pipe_wire as w  # noqa: E402
+import pipe_wire as w  # noqa: E402  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp)
 
 GOLDEN = (Path(__file__).resolve().parents[1] / "golden_files"
           / "pipe_wire_handshake.json")

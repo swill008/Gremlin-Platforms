@@ -12,8 +12,8 @@
 #      seed is printed: rerun the same order on the PC with
 #      `python test/run_tests.py --seed N`.
 # Off-screen only: no screen, no network (GREMLIN_OFFLINE), a throwaway user
-# folder. vJoy, ViGEm, HidHide and joysticks aren't on the runner; the tests
-# use the fakes in test/ (fake_hardware.py, fake_input.py).
+# folder. vJoy, ViGEm, HidHide and joysticks aren't on the runner; the Rust
+# program's tests run against fakes of their own.
 #
 # Speed (to-do 16): test/unit is split into 3 parts by the last run's file
 # times (kept in the Actions cache; test/test_times.json before there are

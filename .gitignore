@@ -33,5 +33,3 @@ test/**/dill_debug*.log
 /installer/drivers/
 
 # The Rust UI module, built by tools/build_ui.py (native/crates/ui).
-gremlin/gremlin_ui.pyd
-reference/python/gremlin/gremlin_ui.pyd

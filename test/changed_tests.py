@@ -33,11 +33,8 @@ import re
 import subprocess
 
 _ROOT = pathlib.Path(__file__).parents[1]
-# Where the Python lives: the frozen copy of the removed Python program
-# (reference/python/, import names without that prefix) and the tests.
-_FROZEN = "reference/python/"
-_CODE = [_FROZEN + n for n in ("gremlin", "action_plugins", "vjoy", "vigem", "dill")]
-_CODE.append("test")
+# Where the Python lives: the tests.
+_CODE = ["test"]
 _QML = ["qml", "theme"]
 _TESTS = [
     "test/unit", "test/behaviour", "test/parity_ui", "test/qml",
@@ -99,7 +96,7 @@ def changed_files() -> list[str]:
 
 
 def _module_of(rel: str) -> str:
-    return rel.removeprefix(_FROZEN)[:-3].replace("/", ".").removesuffix(".__init__")
+    return rel[:-3].replace("/", ".").removesuffix(".__init__")
 
 
 def _read(rel: str) -> str:
