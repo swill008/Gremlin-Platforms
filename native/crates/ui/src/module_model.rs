@@ -257,26 +257,14 @@ pub mod qobject {
         ) -> QString;
         #[qinvokable]
         fn import_can_undo(self: &ModuleListModel, guid: &QString, device_name: &QString) -> bool;
-        /// `importCanUndo()`: any device (Python's no-argument form).
-        #[qinvokable]
-        #[cxx_name = "importCanUndo"]
-        fn import_can_undo_any(self: &ModuleListModel) -> bool;
         #[qinvokable]
         fn drop_import_undo(self: &ModuleListModel, guid: &QString, device_name: &QString);
-        /// `dropImportUndo()`.
-        #[qinvokable]
-        #[cxx_name = "dropImportUndo"]
-        fn drop_import_undo_any(self: &ModuleListModel);
         #[qinvokable]
         fn undo_last_import(
             self: Pin<&mut ModuleListModel>,
             guid: &QString,
             device_name: &QString,
         ) -> QString;
-        /// `undoLastImport()`.
-        #[qinvokable]
-        #[cxx_name = "undoLastImport"]
-        fn undo_last_import_any(self: Pin<&mut ModuleListModel>) -> QString;
         /// The Undo after its question was answered (08 Q5 for "Import from", question 37 a).
         #[qinvokable]
         fn undo_last_import_anyway(

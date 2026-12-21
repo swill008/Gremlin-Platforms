@@ -945,18 +945,6 @@ impl qobject::ModuleListModel {
         ) == Value::Bool(true)
     }
 
-    fn import_can_undo_any(&self) -> bool {
-        self.import_can_undo(&QString::default(), &QString::default())
-    }
-
-    fn drop_import_undo_any(&self) {
-        self.drop_import_undo(&QString::default(), &QString::default());
-    }
-
-    fn undo_last_import_any(self: Pin<&mut Self>) -> QString {
-        self.undo_last_import(&QString::default(), &QString::default())
-    }
-
     fn drop_import_undo(&self, guid: &QString, device_name: &QString) {
         self.store(
             "drop_import_undo",
