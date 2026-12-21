@@ -43,6 +43,17 @@ impl Kind {
         }
     }
 
+    /// The kind in words: "an Xbox-style controller", "a joystick".
+    pub fn text(self) -> &'static str {
+        match self {
+            Kind::Gamepad => "an Xbox-style controller",
+            Kind::Stick => "a joystick",
+            Kind::Vjoy => "a vJoy device",
+            Kind::Keyboard => "a keyboard",
+            Kind::Mouse => "a mouse",
+        }
+    }
+
     /// Only sticks and pads are swapped.
     pub fn swappable(self) -> bool {
         matches!(self, Kind::Stick | Kind::Gamepad)
