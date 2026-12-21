@@ -128,7 +128,7 @@ fn ring_time() -> &'static Regex {
 
 /// `_freeze_text`: "no freeze" or "window not responding N s": the watchdog's stall lines in
 /// the trace between the away's start and end. `lines` reads `trace.recent_lines()` (`None`
-/// when it can't be read: ""), once per call as Python did; `second_of_day` turns a time into
+/// when it can't be read: ""), once per call; `second_of_day` turns a time into
 /// its local second of the day (read for the start, then the end).
 pub fn freeze_text(
     start: f64,

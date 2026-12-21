@@ -12,7 +12,7 @@
 //! disabler and its helper, the HID report scan, the power requests, the program threads and
 //! queued hand-back, the timers, and the Screen Saver Mode trace. Every function here takes
 //! what it needs as arguments and returns the text, row, list or decision, so the window can be
-//! driven by a fake in tests. Texts, key names and value forms are those of the old Python
+//! driven by a fake in tests. Texts, key names and value forms are those of the old
 //! model, whose saved answers are in `testdata/golden.json`.
 
 mod devices;

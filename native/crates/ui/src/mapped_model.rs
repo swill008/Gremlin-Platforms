@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `MappedAxisModel`, `MappedButtonModel`, `MappedHatModel`: what each control of a device
-//! drives, for the Device Map card (`DeviceMapCard.qml`, `import Gremlin.Backend`). Moved from
-//! `gremlin/ui/input_pairing.py`; the rows are [`chips::mapped_rows`] over the open profile,
-//! read through [`Pairing`] (the Python backend, `_DeviceMapBackend` in
-//! `gremlin/ui/rust_install.py`). Every QML-facing name is kept: the roles `identifier`,
+//! drives, for the Device Map card (`DeviceMapCard.qml`, `import Gremlin.Backend`). The rows
+//! are [`chips::mapped_rows`] over the open profile, read through [`Pairing`]. The QML-facing
+//! names are the roles `identifier`,
 //! `label`, `vjoyId`, `vjoyInput`, `vjoyLabel`, `vjoyGuid` (UserRole + 1 ... + 6), the
 //! properties `guid` and `stamp`, the signals `guidChanged` and `stampChanged`, the slots
 //! `_reload` and `destLabel`.
 //!
-//! Python's `signal.bindingsChanged` (forwarded by `gremlin_ui.mapped_bindings_changed()`)
-//! reaches every live model at once, in the order they were made, as the Python models'
-//! connected slots ran (`device_map_live.cpp`). A model in the middle of its own reload gets
+//! The program's bindings-changed notice (forwarded by `gremlin_ui.mapped_bindings_changed()`)
+//! reaches every live model at once, in the order they were made (`device_map_live.cpp`). A model in the middle of its own reload gets
 //! it one event-loop turn later (its state can't be entered twice); from another thread it is
 //! queued, as a Qt queued connection did.
 
@@ -162,7 +160,7 @@ use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QModelIndex, QStri
 
 use crate::device_map::chips::{self, ItemKind, MappedRow, Pairing};
 
-/// The roles, UserRole + 1 ... + 6, as Python named them.
+/// The roles, UserRole + 1 ... + 6.
 const ROLES: [&str; 6] = [
     "identifier",
     "label",
@@ -218,7 +216,7 @@ impl Mapped {
         }
     }
 
-    /// `_mapped_rows(guid, type)` when a device is set; None when Python raised (the rows
+    /// `_mapped_rows(guid, type)` when a device is set; None when the call raised (the rows
     /// stay as they were).
     fn read_rows(&self) -> Option<Vec<MappedRow>> {
         if self.guid.is_empty() {
@@ -268,15 +266,15 @@ pub fn set_pairing(p: Arc<dyn Pairing + Send + Sync>) {
     *PAIRING.lock().unwrap_or_else(|e| e.into_inner()) = Some(p);
 }
 
-/// The backend, cloned out so no lock is held across a Python call.
+/// The backend, cloned out so no lock is held across a backend call.
 pub fn pairing() -> Option<Arc<dyn Pairing + Send + Sync>> {
     PAIRING.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// What the models ask Python when they are made (`pairing.watch_bindings()`).
+/// What the models call when they are made, to start watching the bindings (`pairing.watch_bindings()`).
 static WATCH: Mutex<Option<Arc<dyn Fn() + Send + Sync>>> = Mutex::new(None);
 
-/// Sets the call that starts Python's bindings notice.
+/// Sets the call that starts the bindings notice.
 pub fn set_watch(watch: Arc<dyn Fn() + Send + Sync>) {
     *WATCH.lock().unwrap_or_else(|e| e.into_inner()) = Some(watch);
 }
@@ -321,7 +319,7 @@ impl Handle {
 /// Handles to the models that exist, by id (a handle fails once its model is deleted).
 static LIVE: Mutex<Vec<(u64, Handle)>> = Mutex::new(Vec::new());
 
-/// Python's `signal.bindingsChanged`: every live model reads its rows again, at once on the
+/// `signal.bindingsChanged`: every live model reads its rows again, at once on the
 /// Qt thread (the one in the middle of its own reload one turn later), queued from another.
 pub fn bindings_changed() {
     let busy = BUSY.with(Cell::get);
@@ -411,7 +409,7 @@ macro_rules! mapped_model {
                 self.as_mut().begin_reset_model();
                 let fresh = self.0.read_rows();
                 let Some(rows) = fresh else {
-                    // Python raised out of the slot after beginResetModel, before
+                    // the call raised out of the slot after beginResetModel, before
                     // endResetModel: the same here (the rows and the stamp stay). Not
                     // reachable from a loaded profile: a Map to vJoy's input type is read
                     // as an InputType (map_to_vjoy, PropertyType.InputType), so `_maps_of`'s

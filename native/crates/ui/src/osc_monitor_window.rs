@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The OSC Monitor's list and the Home OSC card's line, and the Add window's Listening text
-//! (09 S138 D-09-OSC-MONITOR, D-09-OSC-CARD-LINE, D-09-OSC-FILE point 4). Moved from
-//! `gremlin/ui/osc_monitor_model.py`, `osc_card_status.py` and `osc_settings_info.py`.
+//! (09 S138 D-09-OSC-MONITOR, D-09-OSC-CARD-LINE, D-09-OSC-FILE point 4).
 //!
 //! No Qt. The traffic itself (the last 200 messages, its listeners), the OSC runtime (holding
 //! OSC's port open, the listen state), the Allowed senders file and the trace stay with
-//! their owners in Python until the OSC core is the program's (stage H/J); these rules reach
+//! their owners; these rules reach
 //! them through [`MonitorBackend`], [`CardBackend`] and [`InfoBackend`].
 //!
 //! Entries cross as JSON (`Entry::from_json`): `{"seq", "time", "utc_offset", "direction",
 //! "address", "args": [[tag, ...]...], "peer", "matched": []}`. An argument is `["b", bool]`,
 //! `["i", int]` (64 bit), `["f", "<repr of the float>"]`, `["s", text]`, `["y", length,
-//! float-of-the-bytes or null]` or `["o", str(value)]` (any other Python value).
+//! float-of-the-bytes or null]` or `["o", str(value)]` (any other value).
 
 use std::sync::{Arc, Mutex};
 
@@ -53,16 +52,16 @@ pub fn role_id(name: &str) -> Option<i32> {
         .map(|i| USER_ROLE + 1 + i as i32)
 }
 
-/// One message value, as the Python entry holds it.
+/// One message value, as the entry holds it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Arg {
     Bool(bool),
     Int(i64),
     Float(f64),
     Str(String),
-    /// A bytes value: its length and `float(value)` when Python can make one.
+    /// A bytes value: its length and `float(value)` when one can be made.
     Bytes(usize, Option<f64>),
-    /// Any other Python value, as `str(value)`.
+    /// Any other value, as `str(value)`.
     Other(String),
 }
 
@@ -138,12 +137,12 @@ pub fn values_text(args: &[Arg]) -> String {
     args.iter().map(value_text).collect::<Vec<_>>().join(", ")
 }
 
-/// `time_text`: "HH:MM:SS.mmm" in local time (the offset is Python's own).
+/// `time_text`: "HH:MM:SS.mmm" in local time (the offset is the stored one).
 pub fn time_text(stamp: f64, utc_offset: i64) -> String {
     let whole = stamp.floor();
     let local = whole as i64 + utc_offset;
     let day = local.rem_euclid(86_400);
-    // Python: `int((stamp % 1) * 1000)`; `%` keeps the sign of the divisor, so it is the
+    // The old program's `int((stamp % 1) * 1000)` rule: `%` keeps the sign of the divisor, so it is the
     // fraction above the floor.
     let millis = ((stamp - whole) * 1000.0) as i64;
     format!(
@@ -244,7 +243,7 @@ pub fn add_settings(entry: &Entry) -> Value {
     settings
 }
 
-/// What the Monitor needs from its owners in Python.
+/// What the Monitor needs from its owners.
 pub trait MonitorBackend: Send + Sync {
     /// `osc_traffic.recent()`: the messages kept, oldest first.
     fn recent(&self) -> Vec<Entry>;
@@ -708,7 +707,7 @@ impl CardStatus {
     }
 }
 
-/// What the card needs from the OSC runtime in Python.
+/// What the card needs from the OSC runtime.
 pub trait CardBackend: Send + Sync {
     /// `OscRuntime().listenInfo()`.
     fn listen_info(&self) -> ListenInfo;
@@ -785,7 +784,7 @@ pub fn summary(s: &Settings) -> String {
     )
 }
 
-/// What the Add window needs from OSC's file in Python.
+/// What the Add window needs from OSC's file.
 pub trait InfoBackend: Send + Sync {
     /// `read_server()` and `read_targets()`.
     fn settings(&self) -> Settings;

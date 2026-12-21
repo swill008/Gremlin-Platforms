@@ -3,7 +3,7 @@
 //! QML-TYPES: what the OSC models' QML types read, without Qt: the program's OSC rows
 //! ([`OscDevice`]), the OSC runtime's Listen ([`OscManager`]) and the clipboard, installed once
 //! by the app ([`install`]); and the model's rules that need no Qt object
-//! (`gremlin/ui/osc_device_model.py`: `read_import_text`, `learned_settings`, `_ordered`).
+//! (`read_import_text`, `learned_settings`, `_ordered`).
 //! The Qt objects are `osc_device_model_qt` (`OscDeviceManagementModel`, `OscBulkCapture`).
 
 use std::path::Path;
@@ -50,8 +50,8 @@ pub fn install(host: OscModelHost) {
 /// `IMPORT_TEXT_MAX`.
 pub const IMPORT_TEXT_MAX: u64 = 1024 * 1024;
 
-/// Python's `OSError.strerror` for a failed `os.path.getsize`: on Windows `os.stat` fails with
-/// a Windows error, whose message Python keeps without its closing full stop
+/// `OSError.strerror` for a failed `os.path.getsize`: on Windows `os.stat` fails with
+/// a Windows error, whose message is kept without its closing full stop
 /// ("The system cannot find the file specified").
 fn stat_why(err: &std::io::Error) -> String {
     // Rust shows the same Windows message as "<text>. (os error N)".
@@ -64,7 +64,7 @@ fn stat_why(err: &std::io::Error) -> String {
         .to_owned()
 }
 
-/// Python's `OSError.strerror` for a failed `open()` or `read()`: the C library's text for the
+/// `OSError.strerror` for a failed `open()` or `read()`: the C library's text for the
 /// `errno` it made of the Windows error (`_dosmaperr`), e.g. "Permission denied".
 fn crt_why(err: &std::io::Error) -> String {
     let Some(code) = err.raw_os_error() else {
@@ -86,7 +86,7 @@ fn crt_why(err: &std::io::Error) -> String {
 }
 
 /// `read_import_text(path_or_url)`: (text, error) for a .txt file picked in Import (S22,
-/// S162). The words of a file that can't be read are Python's: the size check's Windows
+/// S162). The words of a file that can't be read are the old program's: the size check's Windows
 /// message ([`stat_why`]) or the open/read's C library text ([`crt_why`]).
 pub fn read_import_text(path_or_url: &str) -> (String, String) {
     let path = gremlin_core::module_pictures::local_path(path_or_url);
@@ -102,7 +102,7 @@ pub fn read_import_text(path_or_url: &str) -> (String, String) {
         Ok(_) => {}
     }
     match std::fs::read(Path::new(&path)) {
-        // Python's text mode: invalid bytes replaced, newlines read as "\n".
+        // Text mode: invalid bytes replaced, newlines read as "\n".
         Ok(bytes) => (
             String::from_utf8_lossy(&bytes)
                 .replace("\r\n", "\n")

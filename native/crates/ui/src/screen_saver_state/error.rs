@@ -5,7 +5,7 @@
 //! <detail>` (and, from the tray, "the setting could not be saved: <what>: <detail>"); the
 //! window shows nothing of it.
 //!
-//! Replaced the Python class name the text carried (`GremlinError`, `RuntimeError`,
+//! Replaced the error class name the text carried (`GremlinError`, `RuntimeError`,
 //! `OSError`) on 2026-12-21 (user, question 13 a). The backend's calls still hand it on as
 //! its text.
 

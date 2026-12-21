@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `UpdateModel`: the Update window's model (01 S115-S118), the context property `updater`
-//! in QML (`DialogUpdate.qml`, `Main.qml`, `main_commands.js`). Moved from
-//! `gremlin/ui/update_model.py`; the rules are in [`crate::update`]. Python start-up code
+//! in QML (`DialogUpdate.qml`, `Main.qml`, `main_commands.js`). The rules are in [`crate::update`]. The start-up code
 //! makes it with `gremlin_ui.new_update_model` after installing the backend. The check and
 //! the download run on worker threads (`gremlin_core::threads`) and their answers are queued
 //! to the main thread.

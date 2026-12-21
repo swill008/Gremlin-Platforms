@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `SearchModel`: the Search window's query in, grouped results out (01 S157-S170, S195), made
-//! by QML (`SearchModel {}` in `DialogSearch.qml`, `import Gremlin.Backend`). Moved from
-//! `gremlin/ui/search_model.py`; the rules are in [`crate::search_window`]. Every QML-facing
-//! name is kept. The three timers of the Python model (typing waits 120 ms, a search kept
+//! by QML (`SearchModel {}` in `DialogSearch.qml`, `import Gremlin.Backend`). The rules
+//! are in [`crate::search_window`]. The three timers of the model (typing waits 120 ms, a search kept
 //! 1.5 s goes into Recent, notices wait 300 ms before the index reads the open profile again)
 //! are `SystemClock.call_after` jobs queued back to the model's thread; a newer start
 //! replaces an older one (`QTimer.start` restarts).

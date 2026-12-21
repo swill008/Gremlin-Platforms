@@ -48,7 +48,7 @@ pub enum UndoOutcome {
     Refused(EditFailure),
 }
 
-/// What the Search window needs from the program (Python's index, `window_placement`,
+/// What the Search window needs from the program (the index, `window_placement`,
 /// `shared_state`, `binding_edit`, `hardware` and the clipboard).
 pub trait SearchBackend: Send + Sync {
     /// `search_index().rows()` (nothing when there is no index yet).

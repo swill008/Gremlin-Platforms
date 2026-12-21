@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `OscMonitorModel`: the OSC Monitor's list (09 S138, D-09-OSC-MONITOR), made by QML
-//! (`OscMonitorModel {}`, `import Gremlin.Backend`) in `OscMonitorPanel.qml`. Moved from
-//! `gremlin/ui/osc_monitor_model.py`; the rules are in [`crate::osc_monitor_window`].
+//! (`OscMonitorModel {}`, `import Gremlin.Backend`) in `OscMonitorPanel.qml`. The rules are in [`crate::osc_monitor_window`].
 //! While `active` it holds OSC's port open (the runtime's `hold_open`) and takes each message
-//! the traffic log notes: Python's listener calls `gremlin_ui.osc_monitor_note` on the main
+//! the traffic log notes: the traffic listener calls `gremlin_ui.osc_monitor_note` on the main
 //! thread and every active model takes it at the end of that step (queued to its thread).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
@@ -77,7 +76,7 @@ pub mod qobject {
         fn set_show_outgoing(self: Pin<&mut OscMonitorModel>, on: bool);
         fn set_active(self: Pin<&mut OscMonitorModel>, on: bool);
 
-        /// A message from the traffic log (the entry's JSON); the Python listener's call.
+        /// A message from the traffic log (the entry's JSON); the listener's call.
         #[qinvokable]
         #[cxx_name = "_onNote"]
         fn on_note(self: Pin<&mut OscMonitorModel>, entry: &QString);
@@ -210,8 +209,8 @@ impl Drop for InBackendCall {
     }
 }
 
-/// The traffic log noted a message (Python's listener): on the Qt thread every active model
-/// takes it in the call, as the Python model did; from another thread, or while a model is
+/// The traffic log noted a message (the listener): on the Qt thread every active model
+/// takes it in the call; from another thread, or while a model is
 /// in the middle of a backend call (it can't be entered twice), it is queued to every
 /// model and arrives at the end of the current step.
 pub fn note(entry: &Entry, json: &str) {
@@ -287,7 +286,7 @@ impl qobject::OscMonitorModel {
         roles
     }
 
-    /// `countChanged` (always announced, like the Python model).
+    /// `countChanged` (always announced).
     fn sync_count(mut self: Pin<&mut Self>) {
         let n = self.st.count() as i32;
         self.as_mut().rust_mut().count = n;

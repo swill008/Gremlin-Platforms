@@ -2,7 +2,7 @@
 
 //! Home's card list itself (`ModuleListModel._reload`, `_refresh_inplace`, the "Driven by" and
 //! can't-send refreshes, the names, the focus, the last-input line, the card maps and the
-//! Output Configuration view text): moved from `gremlin/ui/module_model.py`. The layout and
+//! Output Configuration view text). The layout and
 //! its steps are in the parent module; the devices, module files, photos and vJoy checks are
 //! behind [`Cards`].
 
@@ -93,7 +93,7 @@ pub struct DisconnectedDevice {
     pub guid: String,
 }
 
-/// What the card list asks of the rest of the program (Python today).
+/// What the card list asks of the rest of the program.
 pub trait Cards {
     fn physical_devices(&self) -> Vec<PhysicalDevice>;
     fn vjoy_devices(&self) -> Vec<VJoyDevice>;
@@ -511,7 +511,7 @@ impl Home {
 
     /// `_apply_joy`: the card of the event's device shows the input. `kind` is
     /// `kind_of(event_type)` ("" for none: a button), `identifier` is
-    /// `int(identifier or 0)` or `None` where Python raised; `last_from_hid(direction)` is
+    /// `int(identifier or 0)` or `None` where the call raised; `last_from_hid(direction)` is
     /// `gate.status_last_from_hid`; `source_claim_friendly(row, kind, hid)` is the claim's
     /// friendly name for it (the claim is the backend's cached read).
     pub fn apply_joy(
@@ -829,8 +829,7 @@ fn default_view_map() -> Map<String, Value> {
     }
 }
 
-/// `saveViewConfig`'s first checks: the text must be a JSON object. `None` where Python
-/// returned False.
+/// `saveViewConfig`'s first checks: the text must be a JSON object. `None` where the save answers false.
 pub fn parse_view_incoming(json_text: &str) -> Option<Map<String, Value>> {
     let text = if json_text.is_empty() {
         "{}"

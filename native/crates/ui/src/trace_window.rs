@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Live Log Reader's Trace tab (D-01-TRACE; moved from `gremlin/ui/trace_model.py`):
+//! The Live Log Reader's Trace tab (D-01-TRACE):
 //! the tracing switch, the tree of connected devices and their controls to tick, the trace
 //! lines with their Points, Find and warnings filters, the notice and the status text.
 //!
-//! No Qt. The rules and the exact order of what the Python models told Qt: the list model
+//! No Qt. The rules and the exact order of what the models tell Qt: the list model
 //! changes of the tree ([`ModelOp`], row by row so the list keeps its place) and of the lines,
 //! and the model's own signals, all returned as [`Event`]s for the model layer to deliver at
 //! the end of the step.
@@ -90,7 +90,7 @@ impl Ticks {
     }
 }
 
-/// What the Trace tab needs from Python (`gremlin.trace`, `gremlin.trace_targets`).
+/// What the Trace tab needs from the program (`gremlin.trace`, `gremlin.trace_targets`).
 pub trait TraceEnv: Send + Sync {
     fn enabled(&self) -> bool;
     fn set_enabled(&self, on: bool);
@@ -156,7 +156,7 @@ pub enum ModelOp {
     Reset,
 }
 
-/// What the model layer delivers after a step, in Python's order.
+/// What the model layer delivers after a step, in the rules' order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
     Changed,
@@ -216,7 +216,7 @@ pub fn check(n: i64, total: i64) -> i32 {
     }
 }
 
-/// Python's `f"{x:g}"`.
+/// `f"{x:g}"`.
 pub fn format_g(x: f64) -> String {
     if x == 0.0 {
         return "0".into();

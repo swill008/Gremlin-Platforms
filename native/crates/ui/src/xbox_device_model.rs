@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Xbox page's five QML types (06), made by QML (`import Gremlin.Backend`): `XboxDriverStatus`,
-//! `XboxOutputListModel`, `XboxPadSectionsModel`, `XboxPadChipsModel` and `XboxPadLive`. Moved
-//! from `gremlin/ui/xbox_device_model.py`, `xbox_output_list.py` and `xbox_viewer.py` under the
-//! same QML names; the rules are in [`crate::xbox_device_window`] and the program's side is its
-//! `XboxBackend` (`_XboxBackend` in `gremlin/ui/rust_install.py`).
+//! `XboxOutputListModel`, `XboxPadSectionsModel`, `XboxPadChipsModel` and `XboxPadLive`. The rules are in
+//! [`crate::xbox_device_window`] and the program's side is `XboxBackend`.
 //!
-//! Python tells the page when something changed: `gremlin_ui.xbox_page_changed(kind)` for the
+//! The program tells the page when something changed: `gremlin_ui.xbox_page_changed(kind)` for the
 //! signal hub's `bindingsChanged` ("bindings"), `deviceNamesChanged` ("names"),
 //! `logicalDeviceModified` ("logical") and `xboxPadsChanged` ("pads"), and
 //! `gremlin_ui.xbox_live_event(...)` for each input module event (from the input thread).
 //! Timers are program-clock timers (50 ms live polls and axis repaint step) that queue onto the
-//! model's thread; no Rust lock is held while Python is called.
+//! model's thread; no Rust lock is held while the backend is called.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -49,7 +47,7 @@ pub mod qobject {
         fn xbox_register_live(model: &XboxPadLive);
         #[cxx_name = "gremlin_ui_xbox_live_seen"]
         fn xbox_live_seen(model: &XboxPadLive) -> bool;
-        /// A signal hub notice to the models' slots, as Python's connections took it.
+        /// A signal hub notice to the models' slots, as the connections take it.
         #[cxx_name = "gremlin_ui_xbox_notice"]
         fn xbox_notice(notice: i32);
         /// An input module event to every `XboxPadLive`.
@@ -138,12 +136,12 @@ pub mod qobject {
         #[qinvokable]
         fn reload(self: Pin<&mut XboxOutputListModel>);
 
-        /// Python's `_reload_soon` slot: one read for a burst of notices.
+        /// `_reload_soon` slot: one read for a burst of notices.
         #[qinvokable]
         #[cxx_name = "_reloadSoon"]
         fn reload_soon(self: Pin<&mut XboxOutputListModel>);
 
-        /// Python's `_poll_once` slot: reads what the output module sends now.
+        /// `_poll_once` slot: reads what the output module sends now.
         #[qinvokable]
         #[cxx_name = "_pollOnce"]
         fn poll_once(self: Pin<&mut XboxOutputListModel>);
@@ -174,7 +172,7 @@ pub mod qobject {
         #[qinvokable]
         fn key_at(self: &XboxOutputListModel, row: i32) -> QString;
 
-        /// The selected parent rows' keys (Python's `selected()`; the tests read it).
+        /// The selected parent rows' keys (`selected()`; the tests read it).
         #[qinvokable]
         fn selected(self: &XboxOutputListModel) -> QStringList;
 
@@ -220,7 +218,7 @@ pub mod qobject {
         #[qinvokable]
         fn reload(self: Pin<&mut XboxPadSectionsModel>);
 
-        /// Python's `_reload_soon` slot: one read for a burst of notices.
+        /// `_reload_soon` slot: one read for a burst of notices.
         #[qinvokable]
         #[cxx_name = "_reloadSoon"]
         fn reload_soon(self: Pin<&mut XboxPadSectionsModel>);
@@ -334,7 +332,7 @@ pub mod qobject {
         #[qinvokable]
         fn xbox_value(self: &XboxPadLive, pad_id: i32, target: &QString) -> f64;
 
-        /// Python's `_poll_once` slot: reads what the output module sends now.
+        /// `_poll_once` slot: reads what the output module sends now.
         #[qinvokable]
         #[cxx_name = "_pollOnce"]
         fn poll_once(self: Pin<&mut XboxPadLive>);
@@ -344,7 +342,7 @@ pub mod qobject {
         #[cxx_name = "_seenAgain"]
         fn seen_again(self: Pin<&mut XboxPadLive>);
 
-        /// Python's `_on_event` slot: one input module event (`identifier` is the number as
+        /// `_on_event` slot: one input module event (`identifier` is the number as
         /// text, "" when it has none; `kind` "axis", "button" or other).
         #[qinvokable]
         #[cxx_name = "_onEvent"]
@@ -477,7 +475,7 @@ pub struct XboxDriverStatusRust {
 
 impl cxx_qt::Initialize for qobject::XboxDriverStatus {
     fn initialize(self: Pin<&mut Self>) {
-        // Python read the driver while constructing, without sending `changed`.
+        // The driver is read while constructing, without sending `changed`.
         self.load(false);
     }
 }
@@ -517,7 +515,7 @@ impl qobject::XboxDriverStatus {
 
 // ---- Which models hear the program's notices ----
 
-/// What changed in Python (`gremlin_ui.xbox_page_changed`).
+/// What changed in the program (`gremlin_ui.xbox_page_changed`).
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
 pub enum Notice {
@@ -636,7 +634,7 @@ impl qobject::XboxOutputListModel {
         self.rebuild();
     }
 
-    /// A notice came: read once for the burst (Python's zero-length single-shot timer).
+    /// A notice came: read once for the burst (a zero-length single-shot timer).
     fn reload_soon(mut self: Pin<&mut Self>) {
         if self.soon {
             return;
@@ -999,7 +997,7 @@ impl qobject::XboxPadLive {
         self.live.xbox_value(i64::from(pad_id), &target.to_string())
     }
 
-    /// Copies the stamps to the properties and sends what `emit` says, in Python's order:
+    /// Copies the stamps to the properties and sends what `emit` says, in this order:
     /// the stamps a clear bumped, a read at once, then the pad or active change.
     fn apply(mut self: Pin<&mut Self>, emit: LiveEmit) {
         if emit.stop_axis_timer {
@@ -1149,8 +1147,8 @@ impl qobject::XboxPadLive {
 
 // ---- What the program calls ----
 
-/// Python's signal hub told the page something changed: each model's slot is called now on
-/// the models' thread, queued from another thread (Python's bound-slot connections).
+/// The signal hub told the page something changed: each model's slot is called now on
+/// the models' thread, queued from another thread (bound-slot connections).
 pub fn page_changed(kind: &str) {
     let Some(notice) = notice_of(kind) else {
         return;
@@ -1158,8 +1156,8 @@ pub fn page_changed(kind: &str) {
     qobject::xbox_notice(notice as i32);
 }
 
-/// An input module event: every live `XboxPadLive` takes it as the Python connection did.
-/// `queued` is Python's queued connection (the program's mode); otherwise a direct call on
+/// An input module event: every live `XboxPadLive` takes it as its connection does.
+/// `queued` is the queued connection (the program's mode); otherwise a direct call on
 /// the models' thread and queued from another thread. `kind` is "axis", "button" or other.
 pub fn live_event(
     guid: &str,

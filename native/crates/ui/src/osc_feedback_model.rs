@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `OscFeedbackModel`: the Feedback section of OSC's Module Setup (09 D-09-OSC-FEEDBACK),
-//! made by QML (`OscFeedbackModel {}`, `import Gremlin.Backend`). Moved from
-//! `gremlin/ui/osc_feedback_model.py`; the rules are in [`crate::osc_feedback_window`]. OSC's
+//! made by QML (`OscFeedbackModel {}`, `import Gremlin.Backend`). The rules are in [`crate::osc_feedback_window`]. OSC's
 //! file and the other owners are behind the backend; the program's
 //! `oscFeedbackChanged`, `oscServerSettingsChanged`, `oscDeviceReloaded` and
 //! `logicalDeviceModified` notices reach every live model through
@@ -146,7 +145,7 @@ static LIVE: Mutex<Live> = Mutex::new(Vec::new());
 
 thread_local! {
     /// The models in the middle of a step on this thread, outermost first. A step calls into
-    /// Python, whose signal handlers run inside the call: the notice for the model that made
+    /// the program, whose signal handlers run inside the call: the notice for the model that made
     /// the call waits in [`PENDING`], and that model runs it right after the call.
     static MIDSTEP: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
     static PENDING: RefCell<Vec<win::Notice>> = const { RefCell::new(Vec::new()) };
@@ -200,7 +199,7 @@ fn fan_out(which: impl Fn(u64) -> bool) {
     }
 }
 
-/// Python's feedback, server-settings and device-reload notices. While a model is in a call
+/// The program's feedback, server-settings and device-reload notices. While a model is in a call
 /// into the program it takes the notice right after the call and the others hear it around that
 /// (`notice_start`, `notice_done`); with no model mid-step every model takes it now.
 pub fn reload_all() {
@@ -211,7 +210,7 @@ pub fn reload_all() {
     }
 }
 
-/// Python's `logicalDeviceModified`: the Logical Device names come from memory, so the page is
+/// `logicalDeviceModified`: the Logical Device names come from memory, so the page is
 /// told its choices may have changed.
 pub fn logical_all() {
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
@@ -235,7 +234,7 @@ impl cxx_qt::Initialize for qobject::OscFeedbackModel {
     }
 }
 
-/// A value from QML as Python's `str()` and `bool()` of it.
+/// A value from QML as `str()` and `bool()` of it.
 fn arg_of(v: &QVariant) -> Arg {
     match v.type_name() {
         "bool" => Arg::flag(v.value_or_default::<bool>()),
@@ -426,7 +425,7 @@ impl qobject::OscFeedbackModel {
         out
     }
 
-    /// As [`with`](Self::with) for a slot that can raise where Python's did: the slot ends,
+    /// As [`with`](Self::with) for a slot that can raise where the program's did: the slot ends,
     /// the state stays, and the raise is logged as `<slot> raised: <what>: <detail>`
     /// (RUST-H8-SLOT-RAISE).
     fn with_raise<T: Default>(

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Window tracing rules (01 S175-S178, D-01-WINDOW-TRACE; moved from
-//! `gremlin/ui/window_trace.py`): the texts of the main window's lines, the Save Window State
+//! Window tracing rules (01 S175-S178, D-01-WINDOW-TRACE): the texts of the main window's lines, the Save Window State
 //! block, the one-line-a-second gate for active changes and whether a page line is a tray
 //! event. No Qt: the window's state comes in as a [`WindowRead`]; the taps are C++
 //! (`src/window_plumbing.cpp`), the object is `WindowTrace`.
@@ -14,7 +13,7 @@ pub const ACTIVE_GAP_S: f64 = 1.0;
 pub const TRAY_PAGE_S: f64 = 3.0;
 pub const MAIN: &str = "Main window";
 
-/// Python's `round(x)` to an integer: halves to even.
+/// `round(x)` to an integer: halves to even.
 pub fn py_round(x: f64) -> i64 {
     let r = x.round();
     if (x - x.trunc()).abs() == 0.5 {
@@ -133,7 +132,7 @@ pub fn remembered(win: &WindowRead) -> Vec<(&'static str, RememberValue)> {
     ]
 }
 
-/// A remembered value: a bool (None for Python's None) or a text.
+/// A remembered value: a bool (None for no value) or a text.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RememberValue {
     Bool(Option<bool>),

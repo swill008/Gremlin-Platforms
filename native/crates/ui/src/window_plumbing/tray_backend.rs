@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What one system tray asks of the program (01 S63, S73, S85, S87, S173-S176, S194; the
-//! calls Python's `rust_install._SystemTrayBackend` made): the settings, the Run, Screen
+//! What one system tray asks of the program (01 S63, S73, S85, S87, S173-S176, S194): the settings, the Run, Screen
 //! Saver Mode, the start-up entry, the window trace and the system log, window placement and
 //! the tray memory. Qt-free; the tray (`system_tray.rs`) calls it on the Qt main thread.
 //! The Rust program's is `app/src/tray_host.rs`.

@@ -7,7 +7,7 @@ use super::*;
 impl Home {
     /// `cardWidth`.
     pub fn card_width(&self, st: &dyn Status, slug: &str) -> i64 {
-        // Beyond 64 bits (a hand-edited option) reads as 0 here; Python's slot raised.
+        // Beyond 64 bits (a hand-edited option) reads as 0 here; the slot raised.
         sizes(st).get(slug).map_or(0, |d| d.0.as_i64().unwrap_or(0))
     }
 

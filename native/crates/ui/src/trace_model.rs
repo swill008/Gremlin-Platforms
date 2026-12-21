@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Live Log Reader's Trace tab and the tracing switch (D-01-TRACE; moved from
-//! `gremlin/ui/trace_model.py` under the same names): `TraceView` (`TraceView {}` in
+//! The Live Log Reader's Trace tab and the tracing switch (D-01-TRACE): `TraceView` (`TraceView {}` in
 //! `DialogLiveLog.qml`), its two list models `TraceTree` and `TraceLines` (made with the
 //! view as their Qt parent, the `tree` and `lines` properties) and `TraceSwitch` (`Main.qml`).
 //! `import Gremlin.Backend`. The rules are [`crate::trace_window`]; the trace owner and the
-//! devices stay Python's behind [`TraceEnv`] (`gremlin.ui.rust_install.install_live_log`).
+//! devices stay behind [`TraceEnv`].
 //!
-//! Each step's [`Event`]s are delivered in Python's order: the list changes become the
+//! Each step's [`Event`]s are delivered in order: the list changes become the
 //! models' begin/end and `dataChanged` calls (each list model keeps the rows Qt was last
-//! told, so a view reading it between two calls sees what Python's showed), then `changed`
+//! told, so a view reading it between two calls sees what the rules' list showed), then `changed`
 //! and `linesAdded`. `trace.on_change` reaches `TraceSwitch.changed` and
 //! `TraceView._switched` through `GremlinUiNotifier` ([`crate::debug_mode_model`]): at once
-//! on the Qt thread, queued from another thread, as Python's `_Signals` connections did.
+//! on the Qt thread, queued from another thread.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -364,7 +363,7 @@ fn row_of(index: &QModelIndex, count: usize) -> Option<usize> {
 }
 
 /// Applies a list change to the rows Qt was told (`shown`), taking new rows from `rows`
-/// (the rules' rows after the step), the way Python's model changed its own list.
+/// (the rules' rows after the step), the way the rules' own list changed.
 fn apply_rows<T: Clone>(shown: &mut Vec<T>, op: &ModelOp, rows: &[T]) {
     match *op {
         ModelOp::Remove { first, last } => {
@@ -583,7 +582,7 @@ impl qobject::TraceView {
         self.deliver();
     }
 
-    /// Emits the step's events in Python's order. The events and the rows they refer to are
+    /// Emits the step's events in the rules' order. The events and the rows they refer to are
     /// taken first, so a QML handler that calls back in starts a step of its own.
     fn deliver(mut self: Pin<&mut Self>) {
         let (events, tree_rows, line_rows) = {

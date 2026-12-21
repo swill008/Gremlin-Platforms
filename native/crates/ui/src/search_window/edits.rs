@@ -148,7 +148,7 @@ impl SearchWindow {
 }
 
 /// `_refused`: an edit or Undo that can't be made; the box says why (01 S195). The log line
-/// (a warning with the traceback) is the Python backend's, which has the exception.
+/// (a warning with the traceback) is the backend's, which has the exception.
 pub fn refused(why: EditFailure) -> Refused {
     let text = match why {
         Some(text) if !text.is_empty() => text,

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Xbox Setup (D-XBOX-PADS, 06): how many Xbox pads the program sends to. Moved from
-//! `gremlin/ui/xbox_setup.py`. The window's rules are here: the pad range, the clamp when
+//! Xbox Setup (D-XBOX-PADS, 06): how many Xbox pads the program sends to. The window's rules are here: the pad range, the clamp when
 //! applying, which pads a lower count turns off. The output module's data (the pad count,
 //! setting it, the Map to Xbox bindings on pads) comes through
 //! a [`PadBackend`] installed once (`set_xbox_backend`). No Qt.
@@ -24,12 +23,12 @@ pub trait PadBackend: Send + Sync {
 
 static BACKEND: Mutex<Option<Arc<dyn PadBackend>>> = Mutex::new(None);
 
-/// Installs the output module's side (Python at start-up); replaces an earlier one.
+/// Installs the output module's side (the program at start-up); replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn PadBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The installed backend, `None` before Python installs one.
+/// The installed backend, `None` before the program installs one.
 pub fn backend() -> Option<Arc<dyn PadBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -40,7 +39,7 @@ pub fn pad_count() -> i32 {
 }
 
 /// The Map to Xbox bindings on the pads above `n`: what turning the count down to `n`
-/// leaves pointing at pads that are off (Python `bindingsOutside`).
+/// leaves pointing at pads that are off.
 pub fn bindings_outside(n: i32) -> Vec<String> {
     let pads: Vec<i32> = (n.max(1) + 1..=MAX_PADS).collect();
     match (pads.is_empty(), backend()) {
@@ -50,7 +49,7 @@ pub fn bindings_outside(n: i32) -> Vec<String> {
 }
 
 /// Apply `n` pads, clamped to 1..=[`MAX_PADS`]; nothing happens when the count is already
-/// that (Python `apply`).
+/// that.
 pub fn apply(n: i32) {
     let n = n.clamp(1, MAX_PADS);
     if let Some(b) = backend() {

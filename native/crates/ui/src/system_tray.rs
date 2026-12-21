@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The system tray (01 S63, S73, S85, S87, S173-S176, S194; was gremlin/ui/system_tray.py
-//! SystemTrayIcon): the SystemTray object, which runs the tray's flow step by step as the
-//! Python class did, its Python entry points, and the bridge to the Win32 and Qt parts
+//! The system tray (01 S63, S73, S85, S87, S173-S176, S194): the SystemTray object, which runs the tray's flow step by step, its entry points, and the bridge to the Win32 and Qt parts
 //! (`src/system_tray.cpp`). The rules are [`crate::window_plumbing::tray`]. What stays
-//! Python (Configuration, the Backend, start-up entry, Screen Saver Mode, the window trace
+//! behind the backend (Configuration, the Backend, start-up entry, Screen Saver Mode, the window trace
 //! and system log, window placement, tray memory) is reached through the backend object
 //! [`TrayBackend`] (the program's `tray_host`). Main (Qt) thread only.
 //!
@@ -225,7 +223,7 @@ fn icon_version() -> u32 {
 
 /// The backend for the tray `gremlin_ui_st_new` is making now.
 static PENDING_BACKEND: Mutex<Option<Arc<dyn TrayBackend>>> = Mutex::new(None);
-/// What its start-up raised (Python's constructor raised it to the caller).
+/// What its start-up raised (the constructor raised it to the caller).
 static INIT_ERROR: Mutex<Option<BackendError>> = Mutex::new(None);
 /// The display power report warning is given once per program start (01 S176).
 static DISPLAY_WARNED: AtomicBool = AtomicBool::new(false);
@@ -272,7 +270,7 @@ pub struct SystemTrayRust {
 
 /// Why a step stopped.
 enum Fail {
-    /// The main window was deleted (PySide refused to use its deleted object).
+    /// The main window was deleted (its object is gone).
     Gone,
     /// A backend call failed where nothing caught it.
     Backend(BackendError),

@@ -2,11 +2,11 @@
 
 //! `WindowPlacement`: where windows reopen, the pane and panel settings and the list pages'
 //! Appearance (01 S145); every window and page that remembers its place makes one
-//! (`import Gremlin.Backend`). Moved from `gremlin/ui/window_placement.py`, the same name and
+//! (`import Gremlin.Backend`). The name and
 //! slots. The rules are [`crate::window_placement`]; the screens and windows are `src/placement.cpp`;
-//! the settings are Python's `Configuration` (`gremlin_ui.set_window_placement_backend`). A
+//! the settings are the program's `Configuration` (`gremlin_ui.set_window_placement_backend`). A
 //! slot that fails is logged and does nothing (a Rust slot cannot raise into QML,
-//! RUST-H8-SLOT-RAISE); nothing of this object is borrowed while Python runs.
+//! RUST-H8-SLOT-RAISE); nothing of this object is borrowed while the backend runs.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -139,7 +139,7 @@ use crate::window_placement::{self as rules, BackendStore, Host, Margins, Placem
 use crate::window_placement::{Screen, Window};
 use qobject::QObject;
 
-/// Rust state behind `WindowPlacement` (none: the settings are Python's).
+/// Rust state behind `WindowPlacement` (none: the settings are the backend's).
 #[derive(Default)]
 pub struct WindowPlacementRust;
 
@@ -258,7 +258,7 @@ fn store(what: &str) -> Option<BackendStore> {
     be.map(BackendStore)
 }
 
-/// Runs `f` on a window from QML; nothing for a null one (Python's `if window is None`).
+/// Runs `f` on a window from QML; nothing for a null one (`if window is None`).
 fn with_window(
     what: &str,
     window: *mut QObject,

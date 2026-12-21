@@ -10,7 +10,7 @@
 #include <QtGui/QKeyEvent>
 
 namespace {
-// Seen by the application's filters like Python's `app.installEventFilter(self)`: every event
+// Seen by the application's filters like `app.installEventFilter(self)`: every event
 // of every object on the Qt thread, key presses and releases of any object included.
 class SpaceKeyFilter : public QObject {
 public:
