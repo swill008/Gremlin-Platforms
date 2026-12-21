@@ -24,7 +24,7 @@ use super::control_layout::{
     ProfileAccess, Raise, Res, Row, RowChange,
 };
 use super::hardware_layout::{normalize, smap_get, smap_set};
-use super::keyboard_layout::{natural_cmp, squash, KeyLayout};
+use super::keyboard_layout::{squash, KeyLayout};
 use crate::osc_feedback_window::{self as fw, Arg};
 use crate::py_value::{float_value, Raise as PyRaise};
 

@@ -332,7 +332,11 @@ impl OscStore {
                         i.second_name.clone()
                     }
                 };
-                bucket.sort_by(|a, c| natural_cmp(&name(a), &name(c)).then(a.id.cmp(&c.id)));
+                bucket.sort_by(|a, c| {
+                    pytext::natural_key(&name(a))
+                        .cmp(&pytext::natural_key(&name(c)))
+                        .then(a.id.cmp(&c.id))
+                });
             } else {
                 bucket.sort_by(|a, c| {
                     pytext::casefold(&a.system_name)
@@ -348,7 +352,7 @@ impl OscStore {
     }
 
     pub fn sort_groups(&mut self, b: &mut dyn OscBackend) {
-        self.groups.sort_by(|a, c| natural_cmp(a, c));
+        self.groups.sort_by_cached_key(|g| pytext::natural_key(g));
         self.save(b);
     }
 

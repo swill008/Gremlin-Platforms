@@ -373,15 +373,10 @@ fn matches_the_python_keyboard_page_step_by_step() {
 }
 
 #[test]
-fn natural_sort_and_texts() {
+fn texts_and_key_ids() {
     assert_eq!(keys_text(0), "Empty");
     assert_eq!(keys_text(1), "1 key");
     assert_eq!(keys_text(5), "5 keys");
     assert_eq!(key_id(28, true), 65564);
     assert_eq!(key_code(65564), (28, true));
-    assert_eq!(natural_cmp("F2", "F10"), Ordering::Less);
-    assert_eq!(natural_cmp("f2", "F2"), Ordering::Greater);
-    assert_eq!(natural_cmp("a007", "A7"), natural_cmp("a007", "A7"));
-    assert_eq!(natural_cmp("x1", "x01"), Ordering::Greater);
-    assert_eq!(natural_cmp("", "1"), Ordering::Less);
 }

@@ -19,7 +19,7 @@ use super::control_layout::{
     default_filtering, invalid_type_log, kind_word, parent_key, parse_parent_with, py_int, Event,
     Filter, InputKey, Item, Leaf, Link, Page, ProfileAccess, Raise, Res, Row, RowChange,
 };
-use super::keyboard_layout::{natural_cmp, squash, KeyLayout};
+use super::keyboard_layout::{squash, KeyLayout};
 use super::logical_layout::{uuid_text, Claim};
 
 pub const KINDS: [&str; 3] = ["axis", "button", "hat"];
@@ -540,7 +540,11 @@ impl HardwareStore {
                     i.system_name.clone()
                 }
             };
-            bucket.sort_by(|a, b| natural_cmp(&name(a), &name(b)).then(a.id.cmp(&b.id)));
+            bucket.sort_by(|a, b| {
+                pytext::natural_key(&name(a))
+                    .cmp(&pytext::natural_key(&name(b)))
+                    .then(a.id.cmp(&b.id))
+            });
             order.extend(bucket.iter().map(|i| i.identifier.clone()));
         }
         self.order = order;
@@ -548,7 +552,7 @@ impl HardwareStore {
     }
 
     pub fn sort_groups(&mut self, env: &mut dyn HardwareEnv) {
-        self.groups.sort_by(|a, b| natural_cmp(a, b));
+        self.groups.sort_by_cached_key(|g| pytext::natural_key(g));
         self.save(env);
     }
 

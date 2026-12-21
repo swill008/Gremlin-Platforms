@@ -11,7 +11,6 @@
 //! [`ProfileAccess`](super::control_layout::ProfileAccess).
 
 use std::cell::{Cell, RefCell};
-use std::cmp::Ordering;
 use std::rc::Rc;
 
 use gremlin_core::event::InputType;
@@ -55,66 +54,6 @@ pub fn keys_text(count: i64) -> String {
     } else {
         format!("{count} keys")
     }
-}
-
-/// One part of a natural sort key: text (case-folded) or a number (digits without leading
-/// zeros, so any length compares right).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub enum NaturalPart {
-    Text(String),
-    Number(String),
-}
-
-/// `gremlin.common.natural_key`: numbers by value, capitals ignored, the text breaks ties
-/// (`re.split(r"(\d+)", text)`: text, number, text, ... text).
-pub fn natural_key(text: &str) -> (Vec<NaturalPart>, String) {
-    let mut parts = Vec::new();
-    let mut current = String::new();
-    let mut digits = String::new();
-    let number = |digits: &str| NaturalPart::Number(digits.trim_start_matches('0').to_owned());
-    for c in text.chars() {
-        match pytext::decimal_digit(c) {
-            Some(d) => {
-                if digits.is_empty() {
-                    parts.push(NaturalPart::Text(pytext::casefold(&current)));
-                    current.clear();
-                }
-                digits.push(char::from_digit(d, 10).unwrap_or('0'));
-            }
-            None => {
-                if !digits.is_empty() {
-                    parts.push(number(&digits));
-                    digits.clear();
-                }
-                current.push(c);
-            }
-        }
-    }
-    if digits.is_empty() {
-        parts.push(NaturalPart::Text(pytext::casefold(&current)));
-    } else {
-        parts.push(number(&digits));
-        parts.push(NaturalPart::Text(String::new()));
-    }
-    (parts, text.to_owned())
-}
-
-pub(crate) fn natural_cmp(a: &str, b: &str) -> Ordering {
-    let (ka, ta) = natural_key(a);
-    let (kb, tb) = natural_key(b);
-    let by_len = |x: &NaturalPart, y: &NaturalPart| match (x, y) {
-        (NaturalPart::Number(p), NaturalPart::Number(q)) => {
-            p.len().cmp(&q.len()).then_with(|| p.cmp(q))
-        }
-        _ => x.cmp(y),
-    };
-    for (x, y) in ka.iter().zip(kb.iter()) {
-        let o = by_len(x, y);
-        if o != Ordering::Equal {
-            return o;
-        }
-    }
-    ka.len().cmp(&kb.len()).then_with(|| ta.cmp(&tb))
 }
 
 /// The Keyboard module file's layout (`store.layout_for`).
@@ -560,10 +499,12 @@ impl KeyboardStore {
                             i.second_name.clone()
                         }
                     };
-                    natural_cmp(&name(a), &name(b))
+                    pytext::natural_key(&name(a)).cmp(&pytext::natural_key(&name(b)))
                 });
             } else {
-                bucket.sort_by(|a, b| natural_cmp(&a.system_name, &b.system_name));
+                bucket.sort_by(|a, b| {
+                    pytext::natural_key(&a.system_name).cmp(&pytext::natural_key(&b.system_name))
+                });
             }
             order.extend(bucket.iter().map(|i| i.id));
         }
@@ -572,7 +513,7 @@ impl KeyboardStore {
     }
 
     pub fn sort_groups(&mut self, env: &mut dyn KeyboardEnv) {
-        self.groups.sort_by(|a, b| natural_cmp(a, b));
+        self.groups.sort_by_cached_key(|g| pytext::natural_key(g));
         self.save(env, &[]);
     }
 
@@ -1041,7 +982,5 @@ impl<B: KeyboardBackend> super::control_layout::ControlLayout<KeyboardPage<B>> {
     }
 }
 
-#[cfg(test)]
-mod parity_tests;
 #[cfg(test)]
 pub(crate) mod tests;
