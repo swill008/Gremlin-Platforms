@@ -185,6 +185,6 @@ pub(super) fn undo_list(w: &World, _args: &Map<String, Value>) -> Result<Value, 
         "api": {"undo": undo, "redo": redo},
         "modes": modes,
         "library": library,
-        "pack": super::pack_calls::undo_state(),
+        "pack": crate::shell::pack_calls::undo_state(),
     }))
 }

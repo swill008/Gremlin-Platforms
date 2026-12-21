@@ -4078,7 +4078,7 @@ use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QPointF, QString, QStri
 use serde_json::{json, Map, Value};
 
 use crate::action_editor_backend::base_calls::BaseProp;
-use crate::action_editor_backend::{editor_call, editor_try};
+use crate::action_editor_backend::{editor_call, editor_try, CallCx};
 use crate::action_editor_host::{self as host, Handle, PyError, Sink};
 use crate::action_editors::curve_json::{rc_curve_json, rc_curve_of};
 use crate::action_editors::response_curve::{PointView, ResponseCurveEditor};

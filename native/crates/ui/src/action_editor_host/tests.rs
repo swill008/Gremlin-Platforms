@@ -195,7 +195,8 @@ fn append_asks_the_library_first_then_adds_the_action_to_the_tree() {
     let root = o.editor(0);
     let before = o.nodes().len();
     let mut sink = rec();
-    append_action(root, "Map to vJoy", "children", &mut sink);
+    // The fake world has no vJoy output, so a Map to vJoy can't be made here.
+    append_action(root, "Description", "children", &mut sink);
     assert_eq!(
         o.nodes().len(),
         before + 1,

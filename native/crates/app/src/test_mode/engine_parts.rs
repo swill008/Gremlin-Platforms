@@ -523,7 +523,7 @@ impl Engine {
             Kind::Hat => InputType::JoystickHat,
             Kind::Button | Kind::Key => InputType::JoystickButton,
         };
-        let doc = read_osc_doc(&self.modules_folder)?;
+        let doc = super::osc::read_osc_doc(&self.modules_folder)?;
         gremlin_core::osc_rows::load_inputs(doc.get("inputs")?)
             .rows
             .into_iter()

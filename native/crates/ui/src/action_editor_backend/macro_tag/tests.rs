@@ -381,7 +381,7 @@ fn try_on<T>(
     f: impl FnOnce(&CallCx<'_>, &MacroTag) -> Result<T, PyError>,
 ) -> Result<T, PyError> {
     backend
-        .on_editor(h, |cx| f(cx, &cx.backend.macro_tag()?))
+        .on_editor(h, |cx| f(cx, &*cx.backend.macro_tag()?))
         .map(|answer| answer.expect("the editor's binding is there"))
 }
 

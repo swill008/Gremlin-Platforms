@@ -162,7 +162,7 @@ pub fn replay(handle: Handle, effects: Vec<Effect>, sink: &mut dyn Sink) {
             Effect::EditNoted => {}
             Effect::Trace(control, text) => {
                 typed("trace", |be| {
-                    be.trace(handle, &control, &text);
+                    be.trace(handle, control, &text);
                     Ok(Some(()))
                 });
             }
