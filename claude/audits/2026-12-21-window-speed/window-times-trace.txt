@@ -1,0 +1,137 @@
+
+=== tools.vjoyViewer  (command returned after 1749 ms)
+17:30:54.139  Response Times  RESPONSE  Open a window: Input Viewer: 1737 ms
+17:30:54.139  Response Times  RESPONSE      Create the window and run its start-up code: 1714 ms
+17:30:54.139  Response Times  RESPONSE          List the device's mapped inputs: 1149 ms (12 times)
+17:30:54.139  Response Times  RESPONSE              List the vJoy devices: 370 ms (10448 times)
+17:30:54.139  Response Times  RESPONSE              Not covered by a step: 779 ms
+17:30:54.139  Response Times  RESPONSE          Pair the card with the device: 141 ms (6 times)
+17:30:54.139  Response Times  RESPONSE              Find the vJoy devices the device sends to: 141 ms (6 times)
+17:30:54.139  Response Times  RESPONSE                  List the vJoy devices: 93 ms (2620 times)
+17:30:54.139  Response Times  RESPONSE                  Not covered by a step: 47 ms
+17:30:54.139  Response Times  RESPONSE          List the vJoy devices: 91 ms (2652 times)
+17:30:54.139  Response Times  RESPONSE          Not covered by a step: 330 ms
+17:30:54.139  Response Times  RESPONSE      Show the window: 22 ms
+17:30:54.268  Response Times  RESPONSE  First paint of a window: Input Viewer: 1866 ms
+=== tools.calibration  (command returned after 144 ms)
+17:30:57.918  Response Times  RESPONSE  Open a window: Calibration: 132 ms
+17:30:57.918  Response Times  RESPONSE      Load the window's QML file: 65 ms
+17:30:57.918  Response Times  RESPONSE      Create the window and run its start-up code: 43 ms
+17:30:57.918  Response Times  RESPONSE      Show the window: 23 ms
+17:30:57.976  Response Times  RESPONSE  First paint of a window: Calibration: 190 ms
+=== tools.hidhide  (command returned after 380 ms)
+17:31:01.786  Response Times  RESPONSE  Open a window: Hardware Hide: 368 ms
+17:31:01.786  Response Times  RESPONSE      Create the window and run its start-up code: 273 ms
+17:31:01.786  Response Times  RESPONSE          Ask HidHide: 227 ms
+17:31:01.786  Response Times  RESPONSE          Not covered by a step: 45 ms
+17:31:01.786  Response Times  RESPONSE      Load the window's QML file: 62 ms
+17:31:01.786  Response Times  RESPONSE      Show the window: 32 ms
+17:31:01.858  Response Times  RESPONSE  Not responding for 599 ms. The step in it: Open a window (368 ms).
+17:31:01.865  Response Times  RESPONSE  First paint of a window: Hardware Hide: 447 ms
+=== tools.xboxSetup  (command returned after 41 ms)
+=== tools.drivers  (command returned after 99 ms)
+17:31:08.913  Response Times  RESPONSE  First paint of a window: Drivers: 134 ms
+=== tools.configureInput  (command returned after 240 ms)
+17:31:12.568  Response Times  RESPONSE  Open a window: Module Setup: 226 ms
+17:31:12.568  Response Times  RESPONSE      Create the window and run its start-up code: 144 ms
+17:31:12.568  Response Times  RESPONSE          Find the device's photo: 2 ms (2 times)
+17:31:12.568  Response Times  RESPONSE          Not covered by a step: 141 ms
+17:31:12.568  Response Times  RESPONSE      Not covered by a step: 81 ms
+17:31:12.632  Response Times  RESPONSE  First paint of a window: Module Setup: 290 ms
+=== tools.configureOutput  (command returned after 42 ms)
+=== tools.deviceInfo  (command returned after 41 ms)
+=== tools.deviceLibrary  (command returned after 255 ms)
+17:31:23.472  Response Times  RESPONSE  Open a window: Device Library: 223 ms
+17:31:23.472  Response Times  RESPONSE      Load the window's QML file: 124 ms
+17:31:23.472  Response Times  RESPONSE      Create the window and run its start-up code: 77 ms
+17:31:23.472  Response Times  RESPONSE      Show the window: 20 ms
+17:31:23.562  Response Times  RESPONSE  Not responding for 503 ms. The step in it: Open a window (223 ms).
+17:31:23.568  Response Times  RESPONSE  First paint of a window: Device Library: 319 ms
+=== tools.devicePack  (command returned after 252 ms)
+17:31:27.272  Response Times  RESPONSE  Open a window: Device Pack: 241 ms
+17:31:27.272  Response Times  RESPONSE      Create the window and run its start-up code: 143 ms
+17:31:27.272  Response Times  RESPONSE          List the devices: 76 ms
+17:31:27.272  Response Times  RESPONSE          Build a device pack: 10 ms
+17:31:27.272  Response Times  RESPONSE          Not covered by a step: 55 ms
+17:31:27.272  Response Times  RESPONSE      Load the window's QML file: 78 ms
+17:31:27.272  Response Times  RESPONSE      Show the window: 19 ms
+17:31:27.358  Response Times  RESPONSE  Not responding for 537 ms. The step in it: Open a window (241 ms).
+17:31:27.361  Response Times  RESPONSE  First paint of a window: Device Pack: 330 ms
+=== tools.deviceMappingEditor  (command returned after 980 ms)
+17:31:31.769  Response Times  RESPONSE  Open a window: Device Mapping Editor: 968 ms
+17:31:31.769  Response Times  RESPONSE      Create the window and run its start-up code: 775 ms
+17:31:31.769  Response Times  RESPONSE          Open the Device Mapping Editor: 573 ms
+17:31:31.769  Response Times  RESPONSE              Create the map card: 375 ms
+17:31:31.769  Response Times  RESPONSE                  Find what the device's controls are mapped to: 101 ms (3 times)
+17:31:31.769  Response Times  RESPONSE                      List the vJoy devices: 64 ms (1770 times)
+17:31:31.769  Response Times  RESPONSE                      Not covered by a step: 36 ms
+17:31:31.769  Response Times  RESPONSE                  Find the controls' chips: 34 ms
+17:31:31.769  Response Times  RESPONSE                  Pair the card with the device: 32 ms
+17:31:31.769  Response Times  RESPONSE                  Check whether the chips changed: 7 ms (5 times)
+17:31:31.769  Response Times  RESPONSE                  Not covered by a step: 200 ms
+17:31:31.769  Response Times  RESPONSE              List the devices: 78 ms
+17:31:31.769  Response Times  RESPONSE              Load the map: 70 ms
+17:31:31.769  Response Times  RESPONSE              Not covered by a step: 47 ms
+17:31:31.769  Response Times  RESPONSE          List the devices: 74 ms
+17:31:31.769  Response Times  RESPONSE          List the saved layouts: 6 ms (2 times)
+17:31:31.769  Response Times  RESPONSE          Not covered by a step: 121 ms
+17:31:31.769  Response Times  RESPONSE      Load the window's QML file: 167 ms
+17:31:31.769  Response Times  RESPONSE      Show the window: 24 ms
+17:31:31.841  Response Times  RESPONSE  Not responding for 1260 ms. The step in it: Open a window (968 ms).
+17:31:31.912  Response Times  RESPONSE  Show the loaded map (main thread side, to the second frame): 185 ms
+17:31:31.926  Response Times  RESPONSE  First paint of a window: Device Mapping Editor: 1124 ms
+=== tools.autoMappingTool  (command returned after 71 ms)
+17:31:35.460  Response Times  RESPONSE  First paint of a window: Auto Mapping Tool: 116 ms
+=== tools.manageModes  (command returned after 81 ms)
+17:31:39.062  Response Times  RESPONSE  First paint of a window: Manage Modes: 124 ms
+=== tools.search  (command returned after 131 ms)
+17:31:42.673  Response Times  RESPONSE  Open a window: Search: 120 ms
+17:31:42.673  Response Times  RESPONSE      Load the window's QML file: 70 ms
+17:31:42.673  Response Times  RESPONSE      Create the window and run its start-up code: 28 ms
+17:31:42.673  Response Times  RESPONSE      Show the window: 21 ms
+17:31:42.736  Response Times  RESPONSE  First paint of a window: Search: 183 ms
+=== tools.health  (command returned after 57 ms)
+17:31:46.263  Response Times  RESPONSE  First paint of a window: Health: 110 ms
+=== plugins.window  (command returned after 130 ms)
+17:31:49.810  Response Times  RESPONSE  Open a window: Plugins: 119 ms
+17:31:49.810  Response Times  RESPONSE      Create the window and run its start-up code: 71 ms
+17:31:49.810  Response Times  RESPONSE      Load the window's QML file: 27 ms
+17:31:49.810  Response Times  RESPONSE      Show the window: 20 ms
+17:31:49.871  Response Times  RESPONSE  First paint of a window: Plugins: 180 ms
+=== tools.screenSaverMode  (command returned after 110 ms)
+17:31:53.468  Response Times  RESPONSE  First paint of a window: Screen Saver Mode: 176 ms
+=== tools.history  (command returned after 80 ms)
+17:31:57.082  Response Times  RESPONSE  First paint of a window: History: 129 ms
+=== tools.options  (command returned after 218 ms)
+17:32:00.743  Response Times  RESPONSE  Open a window: Options: 207 ms
+17:32:00.743  Response Times  RESPONSE      Load the window's QML file: 148 ms
+17:32:00.743  Response Times  RESPONSE      Create the window and run its start-up code: 31 ms
+17:32:00.743  Response Times  RESPONSE      Show the window: 26 ms
+17:32:00.803  Response Times  RESPONSE  First paint of a window: Options: 266 ms
+=== tools.options.startupMacros  (command returned after 38 ms)
+=== tools.options.vjoy  (command returned after 81 ms)
+=== tools.options.scripts  (command returned after 156 ms)
+=== debug.liveLog  (command returned after 2613 ms)
+17:32:17.676  Response Times  RESPONSE  Open a window: Live Log: 2601 ms
+17:32:17.676  Response Times  RESPONSE      Create the window and run its start-up code: 2519 ms
+17:32:17.676  Response Times  RESPONSE      Load the window's QML file: 58 ms
+17:32:17.676  Response Times  RESPONSE      Show the window: 23 ms
+17:32:17.789  Response Times  RESPONSE  Not responding for 2799 ms. The step in it: Open a window (2601 ms).
+17:32:17.863  Response Times  RESPONSE  First paint of a window: Live Log: 2788 ms
+17:32:18.455  Response Times  RESPONSE  Not responding for 666 ms. The step in it: First paint of a window (2788 ms).
+=== help.guide  (command returned after 419 ms)
+17:32:21.683  Response Times  RESPONSE  Open a window: Help: 407 ms
+17:32:21.683  Response Times  RESPONSE      Load the window's QML file: 347 ms
+17:32:21.683  Response Times  RESPONSE      Create the window and run its start-up code: 37 ms
+17:32:21.683  Response Times  RESPONSE      Show the window: 23 ms
+17:32:21.743  Response Times  RESPONSE  Not responding for 524 ms. The step in it: Open a window (407 ms).
+17:32:21.751  Response Times  RESPONSE  First paint of a window: Help: 475 ms
+=== help.whatsNew  (command returned after 195 ms)
+17:32:25.423  Response Times  RESPONSE  Open a window: Whats New: 184 ms
+17:32:25.423  Response Times  RESPONSE      Create the window and run its start-up code: 139 ms
+17:32:25.423  Response Times  RESPONSE      Show the window: 22 ms
+17:32:25.423  Response Times  RESPONSE      Load the window's QML file: 21 ms
+17:32:25.498  Response Times  RESPONSE  First paint of a window: Whats New: 258 ms
+=== help.diagnostics  (command returned after 61 ms)
+=== help.about  (command returned after 57 ms)
+done
