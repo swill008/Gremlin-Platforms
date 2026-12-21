@@ -80,6 +80,7 @@ DASH = "\u2014"
 # The command the Elite window maps: Landing Gear is Ctrl+L in the fixture files.
 COMMAND = "Landing Gear"
 LINK = "elite-dangerous:LandingGearToggle"
+EA = "plugin.eliteDangerous."
 MAPPED_BUTTON = 7  # the Test Stick's button the test presses
 
 SLOW_QML = """\
@@ -236,7 +237,7 @@ def open_plugins(rig: Rig) -> list[Item]:
 def pick(rig: Rig, plugin_id: str) -> None:
     """Picks a plugin's row, the way a click does."""
     open_plugins(rig)
-    wtools.click(rig.ui, PLUGINS, f"pluginRow_{plugin_id}")
+    rig.ui.act(PLUGINS, "plugins.select", row=plugin_id)
     rig.wait(
         PLUGINS,
         lambda items: any(
@@ -254,7 +255,7 @@ def ask_turn_on(rig: Rig, plugin_id: str) -> list[Item]:
         lambda i: (named(i, "libraryButton_on") or {}).get("enabled") is True,
         "the Enable button",
     )
-    rig.ui.press(PLUGINS, "libraryButton_on")
+    rig.ui.act(PLUGINS, "plugins.enable", row=plugin_id)
     return rig.wait(
         PLUGINS,
         lambda items: named(items, "confirmTitle") is not None,
@@ -264,7 +265,7 @@ def ask_turn_on(rig: Rig, plugin_id: str) -> list[Item]:
 
 def turn_on(rig: Rig, plugin_id: str) -> None:
     ask_turn_on(rig, plugin_id)
-    rig.ui.press(PLUGINS, "confirmAction")
+    rig.ui.act(PLUGINS, "message.yes")
     wait_state(rig, plugin_id, "On")
 
 
@@ -282,7 +283,7 @@ def open_plugin_window(rig: Rig, plugin_id: str, title: str) -> list[Item]:
         lambda i: (named(i, "libraryButton_open") or {}).get("enabled") is True,
         "the Settings button",
     )
-    rig.ui.press(PLUGINS, "libraryButton_open")
+    rig.ui.act(PLUGINS, "plugins.open", row=plugin_id)
     wait_until(f"the '{title}' window", lambda: title in rig.ui.titles())
     return rig.wait(title, lambda items: len(items) > 3, f"'{title}' to draw")
 
@@ -346,7 +347,7 @@ def test_turn_on_asks_first_and_cancel_keeps_it_off(rig: Rig) -> None:
     assert "Version: 1.0.0" in body
     assert "gremlin_plugin_example.dll" in body
     assert named(items, "confirmCancel") is not None
-    rig.ui.press(PLUGINS, "confirmCancel")
+    rig.ui.act(PLUGINS, "message.cancel")
     after = rig.wait(
         PLUGINS, lambda i: named(i, "confirmTitle") is None, "the question closed"
     )
@@ -420,7 +421,7 @@ def use_folder(rig: Rig, folder: Path) -> None:
         lambda i: (named(i, "eliteUseBindingsFolder") or {}).get("enabled") is True,
         "Use This Folder enabled",
     )
-    rig.ui.press(ELITE_WINDOW, "eliteUseBindingsFolder")
+    rig.ui.act(ELITE_WINDOW, EA + "folder.use", path=str(folder))
 
 
 _LOG_FOLDERS: list[int] = []  # one new folder per use: Use This Folder is
@@ -438,7 +439,6 @@ def use_folder_with_log(rig: Rig, log_text: str) -> Path:
     (folder / "BindingLoadingErrors.log").write_text(log_text, encoding="utf-8")
     use_folder(rig, folder)
     return folder
-
 
 
 def set_elite_folder(rig: Rig) -> None:
@@ -466,7 +466,7 @@ def open_ship_tab(rig: Rig) -> None:
         None,
     )
     assert tab is not None, texts(rig.read(ELITE_WINDOW))
-    wtools.click(rig.ui, ELITE_WINDOW, wtools.centre(tab))
+    rig.ui.act(ELITE_WINDOW, EA + "tab.select", row="Ship")
 
 
 def pick_command(rig: Rig) -> None:
@@ -483,12 +483,7 @@ def pick_command(rig: Rig) -> None:
         )
 
     rig.wait(ELITE_WINDOW, row_shown, "the command in the list")
-    row = next(
-        x
-        for x in rig.read(ELITE_WINDOW)
-        if x.get("text") == COMMAND and x.get("kind") == "text"
-    )
-    wtools.click(rig.ui, ELITE_WINDOW, wtools.centre(row))
+    rig.ui.act(ELITE_WINDOW, EA + "command.select", row=COMMAND)
     rig.wait(
         ELITE_WINDOW,
         lambda i: (
@@ -506,7 +501,7 @@ def press_popup_open(items: list[Item]) -> bool:
 
 
 def press_control(rig: Rig) -> None:
-    rig.ui.press(ELITE_WINDOW, "elitePressControl")
+    rig.ui.act(ELITE_WINDOW, EA + "press.control")
     rig.wait(
         ELITE_WINDOW,
         lambda i: press_popup_open(i),
@@ -526,7 +521,7 @@ def map_it(rig: Rig) -> None:
         lambda i: (named(i, "libraryButton_map") or {}).get("enabled") is True,
         "Map to Control enabled",
     )
-    rig.ui.press(ELITE_WINDOW, "libraryButton_map")
+    rig.ui.act(ELITE_WINDOW, EA + "map")
     rig.wait(
         ELITE_WINDOW,
         lambda i: any(str(x.get("text", "")).startswith("Added:") for x in i),
@@ -568,11 +563,13 @@ def test_the_elite_window_opens_on_general_not_compare(rig: Rig) -> None:
     assert not has_text(items, "There's no difference between them."), texts(items)
     compare = find_tab(items, "Compare")
     assert compare is not None, texts(items)
-    wtools.click(rig.ui, ELITE_WINDOW, wtools.centre(compare))
+    rig.ui.act(ELITE_WINDOW, EA + "tab.select", row="Compare")
     items = rig.wait(
         ELITE_WINDOW,
-        lambda i: has_text(i, "Pick keybinds to compare with yours.")
-        or has_text(i, "Import keybinds to compare them with yours."),
+        lambda i: (
+            has_text(i, "Pick keybinds to compare with yours.")
+            or has_text(i, "Import keybinds to compare them with yours.")
+        ),
         "the empty Compare text",
     )
     assert not has_text(items, "There's no difference between them."), texts(items)
@@ -658,7 +655,7 @@ def test_undo_takes_the_binding_away(rig: Rig) -> None:
         lambda i: (named(i, "libraryButton_undo") or {}).get("enabled") is True,
         "Undo enabled",
     )
-    rig.ui.press(ELITE_WINDOW, "libraryButton_undo")
+    rig.ui.act(ELITE_WINDOW, EA + "undo")
     rig.wait(
         ELITE_WINDOW,
         lambda i: (named(i, "libraryButton_undo") or {}).get("enabled") is False,
@@ -740,8 +737,7 @@ def test_the_plugins_window_layout_has_bullets_and_a_visible_where(
     marks = [
         i
         for i in items
-        if i.get("text") == "\u2022"
-        and box["y"] <= i["y"] <= box["y"] + box["height"]
+        if i.get("text") == "\u2022" and box["y"] <= i["y"] <= box["y"] + box["height"]
     ]
     assert len(marks) >= 2, (box, marks)
     where = named(items, "pluginWhere")
@@ -768,6 +764,7 @@ def test_the_plugins_list_right_click_menu(rig: Rig) -> None:
     Settings, Disable (Enable when off), Open Plugin's Folder and Remove….
     Failed on the old build: the list had no menu (objectName pluginMenu)."""
     open_plugins(rig)
+    # real click: the right-click menu is what is tested
     wtools.click(rig.ui, PLUGINS, "pluginRow_elite-dangerous", button="right")
     rig.ui.wait_for(PLUGINS, stable=True)
     shown = rig.ui.popup_texts()
@@ -844,12 +841,10 @@ def test_press_to_bind_control_opens_a_popup_that_esc_closes(rig: Rig) -> None:
     pick_command(rig)
     button = named(rig.read(ELITE_WINDOW), "elitePressControl")
     assert button is not None and button.get("text") == "Press to Bind Control"
-    rig.ui.press(ELITE_WINDOW, "elitePressControl")
+    rig.ui.act(ELITE_WINDOW, EA + "press.control")
     items = rig.wait(
         ELITE_WINDOW,
-        lambda i: (
-            press_popup_open(i) and has_text(i, "Esc to cancel")
-        ),
+        lambda i: press_popup_open(i) and has_text(i, "Esc to cancel"),
         "the press popup",
     )
     assert has_text(items, "Press a control\u2026"), texts(items)
@@ -968,7 +963,7 @@ def test_not_bound_filters_the_list_and_counts_the_tabs(rig: Rig) -> None:
     box = named(rig.read(ELITE_WINDOW), N_NOT_BOUND)
     assert box is not None, texts(rig.read(ELITE_WINDOW))
     assert str(box["text"]).startswith("Not bound"), box
-    wtools.click(rig.ui, ELITE_WINDOW, N_NOT_BOUND)
+    rig.ui.act(ELITE_WINDOW, EA + "filter.notBound", value=True)
     try:
         items = rig.wait(
             ELITE_WINDOW,
@@ -983,7 +978,7 @@ def test_not_bound_filters_the_list_and_counts_the_tabs(rig: Rig) -> None:
         assert any("\u00b7 1 not bound" in t for t in texts(items)), texts(items)
         assert re.search(r"\d", str(named(items, N_NOT_BOUND)["text"])), items
     finally:
-        wtools.click(rig.ui, ELITE_WINDOW, N_NOT_BOUND)
+        rig.ui.act(ELITE_WINDOW, EA + "filter.notBound", value=False)
     rig.wait(
         ELITE_WINDOW,
         lambda i: has_text(i, "Ship 12") and has_text(i, "On Foot 1"),
@@ -1001,9 +996,9 @@ def test_watch_is_on_by_default_and_there_is_a_conflicts_tab(rig: Rig) -> None:
     assert watch is not None, texts(items)
     assert "Watch" in str(watch["text"]), watch
     assert watch.get("checked") is True, watch
-    assert named(items, N_CONFLICTS_TAB) is not None or find_tab(
-        items, "Conflicts"
-    ), texts(items)
+    assert named(items, N_CONFLICTS_TAB) is not None or find_tab(items, "Conflicts"), (
+        texts(items)
+    )
 
 
 def test_the_hardware_section_shows_for_your_keybinds(rig: Rig) -> None:
@@ -1034,12 +1029,12 @@ def test_a_call_over_its_limit_marks_the_plugin_not_answering(rig: Rig) -> None:
     assert row_state(rig, "example-slow") == "Off"
     turn_on(rig, "example-slow")
     open_plugin_window(rig, "example-slow", SLOW)
+    # real click: the plugin's own button has no action
     rig.ui.press(SLOW, "sleepButton")
     wait_state(rig, "example-slow", "Not answering")
     # The program still answers, and the other plugin is untouched.
     assert rig.program.call("state") is not None
     assert row_state(rig, "example") == "On"
-
 
 
 def test_missing_devices_not_found_message(rig: Rig) -> None:
@@ -1056,7 +1051,7 @@ def test_missing_devices_not_found_message(rig: Rig) -> None:
             lambda i: named(i, "eliteMissingDetails") is not None,
             "the Details button",
         )
-        rig.ui.press(ELITE_WINDOW, "eliteMissingDetails")
+        rig.ui.act(ELITE_WINDOW, EA + "missing.details")
         items = rig.wait(
             ELITE_WINDOW,
             lambda i: named(i, "eliteNotFoundText_0_0") is not None,

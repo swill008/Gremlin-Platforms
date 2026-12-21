@@ -80,17 +80,13 @@ def headers(rig: Rig) -> list[Item]:
 def click_headings(rig: Rig, rounds: int) -> None:
     for n in range(rounds):
         for h in headers(rig)[: 4 + n % 3]:
+            # real click: a click on a heading ended the program (2.0.7)
             wtools.click(rig.ui, ELITE_WINDOW, wtools.centre(h))
             alive(rig)
 
 
 def click_tab(rig: Rig, label: str) -> None:
-    item = next(
-        x
-        for x in on_screen(rig, rig.read(ELITE_WINDOW))
-        if str(x.get("text", "")).startswith(label) and x.get("kind") != "text"
-    )
-    wtools.click(rig.ui, ELITE_WINDOW, wtools.centre(item))
+    rig.ui.act(ELITE_WINDOW, "plugin.eliteDangerous.tab.select", row=label)
     alive(rig)
 
 
@@ -130,7 +126,9 @@ def test_interface_mode_rows_show_name_key_and_controller(rig: Rig) -> None:
     open_real_general(rig)
     items = on_screen(rig, rig.read(ELITE_WINDOW))
     title = next(
-        x for x in items if x.get("kind") == "text" and x.get("text") == "Interface Mode"
+        x
+        for x in items
+        if x.get("kind") == "text" and x.get("text") == "Interface Mode"
     )
     heads = headers(rig)
     head = min(heads, key=lambda h: abs(h["y"] - title["y"]))
@@ -151,11 +149,16 @@ def test_interface_mode_rows_show_name_key_and_controller(rig: Rig) -> None:
         cells = [str(x["text"]) for x in line]
         name = shown_name(cid)
         assert cells[:3] == [name, key, controller] or (
-            name in cells and cells.index(name) < cells.index(key) < cells.index(controller)
+            name in cells
+            and cells.index(name) < cells.index(key) < cells.index(controller)
         ), (cid, cells)
         name_cell = line[cells.index(name)]
         assert name_cell["width"] >= 60, f"{cid}: name column squeezed: {name_cell}"
-        assert name_cell["x"] < line[cells.index(key)]["x"] < line[cells.index(controller)]["x"]
+        assert (
+            name_cell["x"]
+            < line[cells.index(key)]["x"]
+            < line[cells.index(controller)]["x"]
+        )
     # Every visible row in the group has a name cell that is wide and not just an id.
     for row in rows:
         line = line_of(items, row)
@@ -169,7 +172,7 @@ def test_clicking_group_headings_across_tabs_keeps_the_program_up(rig: Rig) -> N
     heading clicks, Open All and more: the program must still be running (2.0.7
     ended: the heading was rebuilt inside its own click handler)."""
     open_real_general(rig)
-    rig.ui.press(ELITE_WINDOW, "eliteCloseAll")
+    rig.ui.act(ELITE_WINDOW, "plugin.eliteDangerous.groups.closeAll")
     time.sleep(0.5)
     alive(rig)
     click_headings(rig, 5)
@@ -179,7 +182,7 @@ def test_clicking_group_headings_across_tabs_keeps_the_program_up(rig: Rig) -> N
     click_headings(rig, 5)
     click_tab(rig, "General")
     click_headings(rig, 3)
-    rig.ui.press(ELITE_WINDOW, "eliteOpenAll")
+    rig.ui.act(ELITE_WINDOW, "plugin.eliteDangerous.groups.openAll")
     time.sleep(0.5)
     click_headings(rig, 3)
     alive(rig)
