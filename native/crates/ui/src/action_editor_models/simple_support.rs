@@ -129,7 +129,6 @@ fn simple_set(handle: Handle, address: usize, name: &str, qml: &str, value: Val)
 
 /// A slot beyond the properties; its return value.
 // Used by the table-driven editors per property and slot type (kept by hand).
-#[allow(dead_code)]
 fn simple_call(
     handle: Handle,
     address: usize,
@@ -150,7 +149,6 @@ fn val_f64(v: Option<Val>) -> f64 {
 }
 
 // Used by the table-driven editors per property and slot type (kept by hand).
-#[allow(dead_code)]
 fn val_i32(v: Option<Val>) -> i32 {
     match v {
         Some(Val::I(x)) => i32::try_from(x).unwrap_or(0),
@@ -161,13 +159,11 @@ fn val_i32(v: Option<Val>) -> i32 {
 }
 
 // Used by the table-driven editors per property and slot type (kept by hand).
-#[allow(dead_code)]
 fn val_bool(v: Option<Val>) -> bool {
     matches!(v, Some(Val::B(true)))
 }
 
 // Used by the table-driven editors per property and slot type (kept by hand).
-#[allow(dead_code)]
 fn val_qstring(v: Option<Val>) -> QString {
     match v {
         Some(Val::S(x)) => QString::from(x.as_str()),
@@ -177,7 +173,6 @@ fn val_qstring(v: Option<Val>) -> QString {
 }
 
 // Used by the table-driven editors per property and slot type (kept by hand).
-#[allow(dead_code)]
 fn val_list(v: Option<Val>) -> QList<QVariant> {
     let mut list = QList::<QVariant>::default();
     match v {
@@ -198,7 +193,6 @@ fn val_list(v: Option<Val>) -> QList<QVariant> {
 
 /// Axis Sensitivity's `graphValues`: the output at x = -1..1 (simple.rs `graph_values`).
 // Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
 fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
     let values = simple_run(handle, name, "graphValues", |e| Outcome {
         effects: Vec::new(),
@@ -299,7 +293,6 @@ pub fn set_logical_target(handle: Handle, kind: &str, id: i64) {
 
 /// QML's value for a slot argument or a setter, as the table's rules take it.
 // Used by the table-driven editors per property and slot type (kept by hand).
-#[allow(dead_code)]
 fn val_from_variant(v: &QVariant) -> Val {
     val_of(&json_of(v)).unwrap_or(Val::S(String::new()))
 }

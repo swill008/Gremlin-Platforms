@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! H24 part b: the action editor models on Rust (05). Python's binding model makes them
-//! through `gremlin_ui.new_action_editor(tag, handle, parent)` (`src/action_editors.cpp`,
-//! the binding model is their Qt parent, as it was the Python models' parent) and keeps the
-//! editor's record (data, binding, indices) in `gremlin/ui/rust_action_editors.py` under
-//! the handle. Each model carries the base `ActionModel`'s members (the `BEGIN BASE` blocks,
-//! kept by hand; their Rust side is [`action_base!`]) and
-//! its own, on the rules in [`crate::action_editors`]; [`crate::action_editor_host`] reads
-//! the Python data, writes it back and replays each rule's effects.
+//! The action editor models (05): one Qt object per node of a binding's action tree, made
+//! by [`crate::action_tree_editors`] through [`new_editor`] (`src/action_editors.cpp`; the
+//! binding model is their Qt parent). The editor's record (binding, node, action, indices)
+//! is kept by the editors' backend ([`crate::action_editor_backend`]) under the handle.
+//! Each model carries the base `ActionModel`'s members (the `BEGIN BASE` blocks, kept by
+//! hand; their Rust side is [`action_base!`]) and its own, on the rules in
+//! [`crate::action_editors`]; [`crate::action_editor_host`] reads the action from the
+//! backend, writes it back and replays each rule's effects.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -3912,7 +3912,7 @@ pub mod qobject {
     // Macro's step list and step models (hand-written; `action_editor_models/macro_editor.rs`).
     #[auto_cxx_name]
     extern "RustQt" {
-        /// A hardware event the recorder queued (`token`: the event kept on the Python side).
+        /// A hardware event the recorder queued (`token`: the event the backend keeps).
         #[qinvokable]
         #[cxx_name = "recordEvent"]
         fn record_event(self: Pin<&mut MacroModel>, token: i64, event: &QVariant);
@@ -4102,8 +4102,6 @@ include!("action_editor_models/response_curve.rs");
 // ---- hand-written editors of group B (action_editor_models/group_b.rs) -------------------
 
 include!("action_editor_models/group_b.rs");
-
-// ---- table-driven editors ---------------------------------------------------
 
 // ---- editors in their own files -----------------------------------------------------------
 

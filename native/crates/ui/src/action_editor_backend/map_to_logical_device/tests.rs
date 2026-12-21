@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The control picker's rules against the answers of Python's `ControlPicker`
-//! (`action_editors/testdata/control_picker_golden.json`, made by `gen_control_picker.py`):
+//! The control picker's rules against the saved answers in
+//! `action_editors/testdata/control_picker_golden.json`:
 //! the choices, the selected row, the can't-send text, the missing label and what each row
 //! picks.
 

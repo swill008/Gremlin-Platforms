@@ -26,7 +26,7 @@ use crate::action_editors::{Effect, Outcome, SlotError};
 /// The backend's number for one open editor (its record: binding, node, action, indices).
 pub type Handle = u64;
 
-/// A Python exception raised by a backend call: class and `str()`.
+/// The error a backend call gives: its class name (e.g. `ValueError`) and text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PyError {
     pub class: String,

@@ -6,6 +6,7 @@
 //! item tree come in as plain values ([`Win`], [`Item`]) from `src/window_plumbing.cpp`,
 //! which also does the clicks, typing, closing and pictures.
 
+use gremlin_core::pyfloat::python_float;
 use gremlin_core::pytext;
 
 use super::titles;
@@ -372,31 +373,10 @@ pub fn kept(shown: Option<&str>, text: &str, in_spin_box: bool) -> bool {
         return false;
     }
     match (
-        py_float(&shown.replace(',', "")),
-        py_float(&text.replace(',', "")),
+        python_float(&shown.replace(',', "")),
+        python_float(&text.replace(',', "")),
     ) {
         (Some(a), Some(b)) => a == b,
         _ => false,
     }
-}
-
-/// Python's `float(text)` for the texts a field holds: None where it raised ValueError.
-pub fn py_float(text: &str) -> Option<f64> {
-    let t = pytext::strip(text).replace('_', "");
-    if t.is_empty() || text.contains("__") || pytext::strip(text).starts_with('_') {
-        return None;
-    }
-    let lower = t.to_ascii_lowercase();
-    let body = lower.trim_start_matches(['+', '-']);
-    match body {
-        "inf" | "infinity" | "nan" => return t.parse::<f64>().ok().or(Some(f64::NAN)),
-        _ => {}
-    }
-    if body
-        .chars()
-        .any(|c| !(c.is_ascii_digit() || matches!(c, '.' | 'e' | '+' | '-')))
-    {
-        return None;
-    }
-    t.parse::<f64>().ok()
 }

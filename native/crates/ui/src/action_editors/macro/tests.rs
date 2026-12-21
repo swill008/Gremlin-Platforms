@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the real Python `MacroModel`, its step models and its `MacroRecorder` over
-//! fakes (`testdata/gen_macro.py`), op by op: effects in order, the error, what the timer
-//! callbacks raised, and every property and field of the macro and of each step.
+//! Golden test: the Macro editor, its step models and its recorder over fakes, op by op,
+//! against the saved answers in `testdata/macro_golden.json`: effects in order, the error,
+//! what the timer callbacks raised, and every property and field of the macro and of each
+//! step.
 
 use std::collections::HashMap;
 
 use super::*;
+use crate::action_editors::{Effect, Outcome};
+use gremlin_core::py_repr::float_repr;
 use serde_json::Value;
 
 const GOLDEN: &str = include_str!("../testdata/macro_golden.json");
@@ -231,7 +234,7 @@ fn check_state(e: &MacroEditor, world: &Fake, want: &Value, ctx: &str) {
     assert_eq!(d["count"].as_i64().unwrap(), count, "count: {ctx}");
     assert_eq!(
         d["delay"].as_str().unwrap(),
-        py_float(delay),
+        float_repr(delay),
         "delay: {ctx}"
     );
     let (ex, pre) = e.flags();

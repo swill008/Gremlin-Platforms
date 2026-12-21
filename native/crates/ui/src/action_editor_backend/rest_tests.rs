@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests of family 4's tag calls: `testdata/rest_*.json`, written by
-//! `test/golden_files/make_editor_backend_rest_expected.py` from Python's editor backend,
-//! replayed over the Rust calls with the fakes of the same fixed world (the generator's
-//! `install_world`): a US-style key layout, the OSC targets, the Xbox pads, identifier and
-//! list objects whose addresses come from fixed counters.
+//! Golden tests of family 4's tag calls: the saved answers in `testdata/rest_*.json`,
+//! replayed over the calls with the fakes of one fixed world: a US-style key layout, the OSC
+//! targets, the Xbox pads, identifier and list objects whose addresses come from fixed
+//! counters.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

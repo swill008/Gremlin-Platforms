@@ -3,6 +3,7 @@
 //! `window.key`, `window.click`, `window.drag`, `window.resize` and `window.set`, and the details
 //! of `window.read`.
 
+use gremlin_core::pyfloat::python_float;
 use gremlin_core::pytext;
 use serde_json::{json, Value};
 
@@ -156,7 +157,7 @@ fn range_pair(v: &Value) -> Option<(f64, f64)> {
         Value::Array(a) if a.len() == 2 => Some((ok(a[0].as_f64()?)?, ok(a[1].as_f64()?)?)),
         Value::String(s) => {
             let (l, h) = s.split_once("..")?;
-            Some((ok(cw::py_float(l.trim())?)?, ok(cw::py_float(h.trim())?)?))
+            Some((ok(python_float(l.trim())?)?, ok(python_float(h.trim())?)?))
         }
         _ => None,
     }
@@ -204,7 +205,7 @@ pub(super) fn set_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<D
         },
         (1 | 4, Value::String(s)) => (s.clone(), 0.0, false),
         (2 | 3, Value::Number(n)) => (String::new(), n.as_f64().unwrap_or(0.0), false),
-        (2 | 3, Value::String(s)) => match cw::py_float(s) {
+        (2 | 3, Value::String(s)) => match python_float(s) {
             Some(f) if f.is_finite() => (String::new(), f, false),
             _ => return Err(bad(format!("{} takes a number.", cw::q(&shown)))),
         },

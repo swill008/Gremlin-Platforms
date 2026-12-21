@@ -9,7 +9,7 @@
 //! One module per model, named after the action's tag. Golden tests drive the real Python
 //! model over fakes (`testdata/gen_*.py`) and compare every step's effects and properties.
 
-use gremlin_core::profile_xml::py_float;
+use gremlin_core::py_repr::float_repr;
 
 pub mod axis_pair;
 pub mod base;
@@ -166,7 +166,7 @@ impl Num {
         if self.int {
             format!("{}", self.v as i64)
         } else {
-            py_float(self.v)
+            float_repr(self.v)
         }
     }
 

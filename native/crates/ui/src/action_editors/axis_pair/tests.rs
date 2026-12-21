@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the real Python `MergeAxisModel` axis properties and `switch_instance`
-//! (`testdata/gen_axis_pair.py`), step by step.
+//! Golden test: the Merge Axis editor's axis properties and `switch_instance`, step by step,
+//! against the saved answers in `testdata/axis_pair_golden.json`.
 
 use super::*;
 use serde_json::Value;

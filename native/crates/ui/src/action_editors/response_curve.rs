@@ -197,15 +197,6 @@ impl ResponseCurveEditor {
         self.curve_gen
     }
 
-    pub fn is_detached(&self) -> bool {
-        self.detached
-    }
-
-    /// The owner changed the data's deadzone itself.
-    pub fn set_deadzone_raw(&mut self, deadzone: [f64; 4]) {
-        self.deadzone = deadzone;
-    }
-
     fn run<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T, SlotError>) -> Done<T> {
         self.out.clear();
         let result = f(self);
@@ -272,10 +263,6 @@ impl ResponseCurveEditor {
     /// `selectedPoint`.
     pub fn selected_point(&self) -> i64 {
         self.selected
-    }
-
-    pub fn widget_size(&self) -> i64 {
-        self.widget_size
     }
 
     pub fn live_in_use(&self) -> bool {

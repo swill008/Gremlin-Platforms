@@ -30,7 +30,8 @@ use gremlin_core::action_write::{
 use gremlin_core::event::InputType;
 use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::ProfileModel;
-use gremlin_core::profile_xml::{py_float, Element, Node};
+use gremlin_core::profile_xml::{Element, Node};
+use gremlin_core::py_repr::float_repr;
 use gremlin_core::pyfloat::python_float;
 
 use crate::action_editor_host::{Handle, PyError};
@@ -396,7 +397,7 @@ pub(crate) fn write_data(action: &mut Element, curve: Option<&Curve>, deadzone: 
                     .into_iter()
                     .zip(deadzone)
                 {
-                    set_property(e, name, "float", &py_float(*v));
+                    set_property(e, name, "float", &float_repr(*v));
                 }
             }
         }

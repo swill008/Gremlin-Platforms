@@ -3,8 +3,8 @@
 // Included into action_editor_models.rs (`include!`), so the bridge sees its private
 // items: the Qt-side helpers every model shares: making an editor, calling and emitting by address, JSON/QVariant conversion, the `action_base!` macro and `Behavior`.
 
-/// `gremlin_ui.new_action_editor`: the new model's address, or 0 for a tag with no Rust
-/// editor.
+/// Makes the editor model for an action tag (`gremlin_ui_new_action_editor`): the new
+/// model's address, or 0 for a tag with no editor.
 pub fn new_editor(tag: &str, handle: u64, parent: usize) -> usize {
     // An action of a type this program doesn't have is one model, whatever its tag
     // (Python `model_for` looks `UnknownActionData.tag` up).
@@ -66,17 +66,12 @@ pub fn emit_signal(address: usize, name: &str) {
     qobject::editor_later(address, 0, &QString::from(name));
 }
 
-/// `gremlin_ui.editor_invoke`: a Rust editor's slot called from Python. None: the object
-/// has no such method.
+/// Calls a slot of the editor object at `address` by name (`gremlin_ui_editor_invoke`).
+/// None: the object has no such method.
 pub fn invoke(address: usize, name: &str, args: &QList<QVariant>) -> Option<QVariant> {
     let mut found = false;
     let result = qobject::editor_invoke(address, &QString::from(name), args, &mut found);
     found.then_some(result)
-}
-
-/// The address of the `QObject*` a variant holds (0 for none).
-pub fn variant_address(value: &QVariant) -> usize {
-    qobject::editor_variant_object(value)
 }
 
 /// A JSON value as Python's value reached QML (an int fits 32 bits where it can).

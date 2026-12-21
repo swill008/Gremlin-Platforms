@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the real Python `SendOscModel` over a real `SendOscData` and a fake target
-//! list (`testdata/gen_send_osc.py`), step by step.
+//! Golden test: the Send OSC editor over real action data and a fake target list, step by
+//! step, against the saved answers in `testdata/send_osc_golden.json`.
 
 use super::*;
 use serde_json::Value;

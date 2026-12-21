@@ -5,16 +5,16 @@
 //! list (add, remove, move), each step kind's properties and setters, the repeat settings,
 //! the record settings and the whole recording flow: which captured event becomes which
 //! step, the pause between steps, which axis changes count, Esc held (no inputs, nothing
-//! changes). No Qt: see [`Effect`] and [`SlotError`].
+//! changes). No Qt: see [`Effect`](super::Effect) and [`SlotError`](super::SlotError).
 //!
 //! Part b contract (what the Qt model around this does):
 //!
-//! * Every call returns an [`Outcome`]: emit its effects in order, then raise the error if
-//!   there is one (RUST-H8-SLOT-RAISE). `Signal("changed")` and `Signal("recordingChanged")`
-//!   are signals of the macro model (each comes right after the `ActionsChanged` the base
-//!   model sends for every property signal); `ItemSignal("step.changed", i)` is the
-//!   `changed` signal of the step model at row `i` (a step model is no `ActionModel`: no
-//!   `ActionsChanged` for it).
+//! * Every call returns an [`Outcome`](super::Outcome): emit its effects in order, then
+//!   raise the error if there is one (RUST-H8-SLOT-RAISE). `Signal("changed")` and
+//!   `Signal("recordingChanged")` are signals of the macro model (each comes right after the
+//!   `ActionsChanged` the base model sends for every property signal);
+//!   `ItemSignal("step.changed", i)` is the `changed` signal of the step model at row `i` (a
+//!   step model is no `ActionModel`: no `ActionsChanged` for it).
 //! * List model: `Backend("list.rowsInserted", row)` / `list.rowsRemoved` /
 //!   `list.rowsMoved` ("from>to", the destination as Qt's `rowsMoved` gives it) /
 //!   `list.actionAdded` are the end of `beginInsertRows` / `beginRemoveRows` /
@@ -47,20 +47,15 @@
 //! Mouse button step mouse events, as the QML offers), and whatever "Esc held" does in the
 //! listener itself (it sends no inputs, so these slots keep what the step has).
 
-use std::collections::BTreeMap;
+mod editor;
+mod step;
+mod step_values;
+mod types;
 
-use gremlin_core::event::{UUID_LOGICAL_DEVICE, UUID_VIRTUAL};
-use gremlin_core::profile_xml::py_float;
-
-use super::{py_repr_str, Effect, Outcome, SlotError};
-
-include!("macro/types.rs");
-
-include!("macro/step.rs");
-
-include!("macro/editor.rs");
-
-include!("macro/step_values.rs");
+pub use editor::*;
+pub use step::*;
+pub use step_values::*;
+pub use types::*;
 
 #[cfg(test)]
 mod parity_tests;

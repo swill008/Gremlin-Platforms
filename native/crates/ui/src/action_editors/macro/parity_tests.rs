@@ -2,8 +2,8 @@
 
 //! Parity with Python `gremlin/device_helpers.py` `AxisChangeSignificanceTracker` with
 //! `record_crossings=True` (the Macro recorder's only use; J3 checklist item 3). Golden:
-//! `test/golden_files/parity2_expected.json` (`make_parity2_expected.py` runs the Python
-//! class with a fake clock; the tracker is made at time 0).
+//! `test/golden_files/parity2_expected.json` (saved answers over a fake clock; the tracker is
+//! made at time 0).
 //!
 //! Not covered: `record_crossings=False` (no Rust twin; the recorder always records them).
 

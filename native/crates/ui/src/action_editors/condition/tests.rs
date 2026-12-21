@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the real Python `ConditionModel` and its condition and comparator editors
-//! over fake devices (`testdata/gen_condition.py`), step by step.
+//! Golden test: the Condition editor and its condition and comparator editors over fake
+//! devices, step by step, against the saved answers in `testdata/condition_golden.json`.
 
 use super::*;
 use serde_json::{json, Value};
@@ -80,7 +80,7 @@ impl Env for Table {
     }
 
     fn joystick_present(&self, guid: &str) -> bool {
-        guid == OSC_GUID || self.connected.iter().any(|g| g == guid)
+        guid == UUID_OSC || self.connected.iter().any(|g| g == guid)
     }
 
     fn has_mapping(&self, guid: &str) -> bool {
@@ -392,11 +392,6 @@ fn python_int_parsing() {
     );
     assert!(py_int("1__0").is_err());
     assert!(py_int("_1").is_err());
-}
-
-#[test]
-fn osc_guid_is_cores() {
-    assert_eq!(OSC_GUID, "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70");
 }
 
 /// 02 S151: a joystick state whose device no name is known for shows "Unnamed device" (the rule's last

@@ -5,7 +5,7 @@
 //! ([`gremlin_core::osc::check`]); the targets (the device file's list) are passed in.
 
 use gremlin_core::osc;
-use gremlin_core::profile_xml::py_float;
+use gremlin_core::py_repr::float_repr;
 use serde_json::{json, Value};
 
 use super::{Effect, Outcome, SlotError};
@@ -307,8 +307,8 @@ impl SendOscEditor {
             "address": self.address,
             "addressError": self.address_error(),
             "values": self.values.iter().map(ValueRow::json).collect::<Vec<_>>(),
-            "inputMin": py_float(self.input_min),
-            "inputMax": py_float(self.input_max),
+            "inputMin": float_repr(self.input_min),
+            "inputMax": float_repr(self.input_max),
         })
     }
 }

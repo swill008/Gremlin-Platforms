@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the real Python `ActionModel` base (through `RootModel`) over a fake action,
-//! binding and library (`testdata/gen_base.py`), step by step.
+//! Golden test: the base editor rules over a fake action, binding and library, step by step,
+//! against the saved answers in `testdata/base_golden.json`.
 
 use super::*;
 use serde_json::Value;

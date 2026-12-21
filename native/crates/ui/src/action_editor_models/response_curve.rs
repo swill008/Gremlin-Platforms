@@ -518,11 +518,6 @@ pub fn rc_live_event(handle: Handle, value: f64) {
     }
 }
 
-/// The editor's `widget_size` (400 until QML sets it).
-pub fn rc_widget_size(handle: Handle) -> i64 {
-    rc_read(handle, 0, 400, ResponseCurveEditor::widget_size)
-}
-
 /// `keptCurves()`: every Curve type's kept curve by name, the current one included, as
 /// `rc_write` curves (None: no such editor).
 pub fn rc_kept_curves(handle: Handle) -> Option<Vec<(String, Value)>> {

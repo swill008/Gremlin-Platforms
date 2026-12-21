@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the real Python `MapToKeyboardModel` (`testdata/gen_map_to_keyboard.py`).
+//! Golden test: the Map to Keyboard editor against the saved answers in
+//! `testdata/map_to_keyboard_golden.json`.
 
 use super::*;
 use serde_json::Value;

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Macro's calls of the editors' backend: the golden file Python's real Macro model made
-//! (`test/golden_files/make_editor_backend_macro_expected.py`), replayed over [`MacroTag`]
-//! and a fake [`MacroWorld`] (a fake keyboard layout, fixed clocks and lists, a fake input
-//! source: nothing reads input and no hook runs), plus what the golden file can't hold
-//! (steps kept as saved, the recorder's threads, an editor deleted while recording).
+//! Macro's calls of the editors' backend: the saved answers in `testdata/macro.json`,
+//! replayed over [`MacroTag`] and a fake [`MacroWorld`] (a fake keyboard layout, fixed
+//! clocks and lists, a fake input source: nothing reads input and no hook runs), plus what
+//! the golden file can't hold (steps kept as saved, the recorder's threads, an editor
+//! deleted while recording).
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};

@@ -1,3 +1,15 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! One macro step, the repeat modes, the setter values, the recorded events and the
+//! recorder's state.
+
+use std::collections::BTreeMap;
+
+use gremlin_core::py_repr::float_repr;
+
+use super::*;
+use crate::action_editors::{py_repr_str, SlotError};
+
 /// One macro step (the action's fields; which are used depends on the kind).
 #[derive(Clone, Debug)]
 pub struct Step {
@@ -168,7 +180,7 @@ impl Step {
                 put("dx", self.dx.to_string());
                 put("dy", self.dy.to_string());
             }
-            Kind::Pause => put("duration", py_float(self.duration)),
+            Kind::Pause => put("duration", float_repr(self.duration)),
             Kind::VJoy => {
                 put("vjoy_id", self.vjoy_id.to_string());
                 put("input_type", self.input_type.text());
@@ -210,7 +222,7 @@ impl Repeat {
     }
 
     /// `MacroRepeatModes.lookup`.
-    fn lookup(value: &str) -> Result<Repeat, SlotError> {
+    pub(super) fn lookup(value: &str) -> Result<Repeat, SlotError> {
         Ok(match value.to_lowercase().as_str() {
             "single" => Repeat::Single,
             "count" => Repeat::Count,
@@ -273,7 +285,7 @@ pub enum EventKind {
 }
 
 impl EventKind {
-    fn input_type(&self) -> It {
+    pub(super) fn input_type(&self) -> It {
         match self {
             EventKind::Key { .. } => It::Keyboard,
             EventKind::Mouse { .. } => It::Mouse,
@@ -287,15 +299,15 @@ impl EventKind {
 
 /// `device_helpers.AxisChangeSignificanceTracker` (crossings recorded).
 #[derive(Clone, Debug)]
-struct Tracker {
-    last_time: f64,
-    last_value: f64,
-    min_change: f64,
-    min_interval: f64,
+pub(super) struct Tracker {
+    pub(super) last_time: f64,
+    pub(super) last_value: f64,
+    pub(super) min_change: f64,
+    pub(super) min_interval: f64,
 }
 
 impl Tracker {
-    fn is_significant(&mut self, new: f64, now: f64) -> bool {
+    pub(super) fn is_significant(&mut self, new: f64, now: f64) -> bool {
         let time_delta = now - self.last_time;
         let value_delta = (new - self.last_value).abs();
         let zero_crossed = (new > 0.0) != (self.last_value > 0.0);
@@ -313,7 +325,7 @@ impl Tracker {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum TrackerKey {
+pub(super) enum TrackerKey {
     Axis(String, i64),
     Osc(String),
 }
@@ -326,17 +338,16 @@ pub struct RecordConfig {
 }
 
 /// `MacroRecorder`.
-struct Recorder {
-    holder: String,
-    config: RecordConfig,
-    recording: bool,
+pub(super) struct Recorder {
+    pub(super) holder: String,
+    pub(super) config: RecordConfig,
+    pub(super) recording: bool,
     /// The recorder's list of event types: the model's own list while it is recording
     /// (`aliased`), until a type is switched off (the model then makes a new list).
-    valid: Vec<It>,
-    aliased: bool,
-    timings: bool,
-    last_event_ns: i64,
-    trackers: Vec<(TrackerKey, Tracker)>,
-    osc_recording: bool,
+    pub(super) valid: Vec<It>,
+    pub(super) aliased: bool,
+    pub(super) timings: bool,
+    pub(super) last_event_ns: i64,
+    pub(super) trackers: Vec<(TrackerKey, Tracker)>,
+    pub(super) osc_recording: bool,
 }
-
