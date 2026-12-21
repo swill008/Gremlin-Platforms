@@ -6,15 +6,16 @@
 //! holds no root action, so the shared calls that read the binding answer as the stand-in
 //! did and the curve's own calls (`rc_state`, `rc_write`, `rc_connect_feed`) work on the
 //! window's data. Here the data is held by the backend (`open_detached`), the window's
-//! backend reads it back (`detached_data`), and `EditorBackend::call` answers the editor's
-//! calls from it. Held to `testdata/detached.json`, written by
+//! backend reads it back (`detached_data`), the curve's typed calls
+//! (`RustEditorBackend::curve_editor_state`, ...) answer from it, and `EditorBackend::call`
+//! answers the editor's shared calls from it. Held to `testdata/detached.json`, written by
 //! `test/golden_files/make_editor_backend_detached_expected.py` from today's Python.
 
 use serde_json::{json, Value};
 
 use gremlin_core::event::InputType;
 
-use super::response_curve::{curve_state, fill};
+use super::response_curve::{curve_state, fill, RcState};
 use super::{key_error, lock, py_error, RustEditorBackend, NOTICE_CALLS};
 use crate::action_editor_host::{Handle, PyError};
 use crate::action_editors::curve::{Curve, Kind};
@@ -61,21 +62,21 @@ impl Detached {
     }
 
     /// `_rc_state`: the data for the editor, null when it is as the editor last saw it.
-    fn rc_state(&mut self) -> Value {
+    fn rc_state(&mut self) -> Option<RcState> {
         let now = self.snapshot();
         if self.snap.as_ref() == Some(&now) {
-            return Value::Null;
+            return None;
         }
         let new_object = self
             .snap
             .as_ref()
             .is_none_or(|seen| seen.generation != now.generation);
         self.snap = Some(now);
-        json!({
-            "curve": curve_state(&self.curve, true),
-            "deadzone": self.deadzone,
-            "new_object": new_object,
-            "detached": true,
+        Some(RcState {
+            curve: curve_state(&self.curve, true),
+            deadzone: self.deadzone,
+            new_object,
+            detached: true,
         })
     }
 
@@ -169,14 +170,38 @@ impl RustEditorBackend {
         lock(&self.detached).get(&handle).map(|d| d.id.clone())
     }
 
-    /// The editor's call when `handle` is a detached one (None: it is not).
+    /// Whether `handle` is a detached editor's.
+    pub(super) fn is_detached(&self, handle: Handle) -> bool {
+        lock(&self.detached).contains_key(&handle)
+    }
+
+    /// A detached editor's `rc_state` (None: `handle` is not a detached one).
+    pub(super) fn detached_rc_state(&self, handle: Handle) -> Option<Option<RcState>> {
+        lock(&self.detached)
+            .get_mut(&handle)
+            .map(Detached::rc_state)
+    }
+
+    /// A detached editor's `rc_write` (None: `handle` is not a detached one).
+    pub(super) fn detached_rc_write(
+        &self,
+        handle: Handle,
+        state: &Value,
+        replace: bool,
+    ) -> Option<Result<(), PyError>> {
+        lock(&self.detached)
+            .get_mut(&handle)
+            .map(|data| data.rc_write(state, replace))
+    }
+
+    /// The editor's shared call when `handle` is a detached one (None: it is not).
     pub(super) fn detached_call(
         &self,
         handle: Handle,
         name: &str,
         args: &[Value],
     ) -> Option<Result<Value, PyError>> {
-        if !lock(&self.detached).contains_key(&handle) {
+        if !self.is_detached(handle) {
             return None;
         }
         // No lock is held across the world or the port.
@@ -229,15 +254,6 @@ impl RustEditorBackend {
                     .collect();
                 Ok(json!([self.world.action_priorities(), actions]))
             }
-            "rc_state" => Ok(data.rc_state()),
-            "rc_write" => match args.first() {
-                Some(state) => data
-                    .rc_write(state, args.get(1).and_then(Value::as_bool).unwrap_or(false))
-                    .map(|()| Value::Null),
-                None => Err(py_error("TypeError", "argument 0 must be a state")),
-            },
-            // The live dot's feed is the attached editor's: a detached one has none.
-            "rc_connect_feed" => Ok(Value::Null),
             other => Err(key_error(other)),
         })
     }
@@ -265,14 +281,36 @@ impl RustEditorBackend {
     }
 }
 
-/// This family's typed calls as golden steps (`tests::golden_call`): the recorded name's
-/// typed call with its answer in the recorded JSON shape; None for a name it doesn't answer.
+/// This family's typed calls as golden steps (`tests::golden_call`): a detached editor's
+/// curve calls (it has no record, so the handle is looked up here), their answers in the
+/// recorded JSON shape; None for another handle or name (the shared calls).
 #[cfg(test)]
 pub(crate) fn golden(
-    _backend: &super::RustEditorBackend,
-    _handle: crate::action_editor_host::Handle,
-    _name: &str,
-    _args: &[serde_json::Value],
-) -> Option<Result<serde_json::Value, crate::action_editor_host::PyError>> {
-    None
+    backend: &RustEditorBackend,
+    handle: Handle,
+    name: &str,
+    args: &[Value],
+) -> Option<Result<Value, PyError>> {
+    if !backend.is_detached(handle) {
+        return None;
+    }
+    Some(match name {
+        "rc_state" => backend
+            .curve_editor_state(handle)
+            .map(super::response_curve::rc_state_json),
+        "rc_write" => match args.first() {
+            Some(state) => backend
+                .curve_editor_write(
+                    handle,
+                    state,
+                    args.get(1).and_then(Value::as_bool).unwrap_or(false),
+                )
+                .map(|()| Value::Null),
+            None => Err(py_error("TypeError", "argument 0 must be a state")),
+        },
+        "rc_connect_feed" => backend
+            .curve_editor_connect_feed(handle)
+            .map(|()| Value::Null),
+        _ => return None,
+    })
 }

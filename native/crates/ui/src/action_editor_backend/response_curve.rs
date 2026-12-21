@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Response Curve's own backend calls (`action_plugins/response_curve/model.py`): the
-//! action's curve and deadzone for the editor (`rc_state`), the editor's changes back into
-//! the action (`rc_write`), and the live dot's input feed (`rc_connect_feed`, `dispose`).
+//! Response Curve's own backend calls (`action_plugins/response_curve/model.py`), typed: the
+//! action's curve and deadzone for the editor ([`ResponseCurveCalls::state`], Python
+//! `rc_state`), the editor's changes back into the action (`write`, `rc_write`), and the
+//! live dot's input feed (`connect_feed`, `dispose`). The editor model reaches them through
+//! [`RustEditorBackend::curve_editor_state`], `curve_editor_write` and
+//! `curve_editor_connect_feed`, which answer a detached editor's handle from `detached.rs`.
 //!
 //! The data is the action's XML (`deadzone`, `control-points`, `curve-type`, `symmetric`),
 //! read as `_from_xml` reads it (the curve built and fitted by `action_editors::curve`, the
 //! same rules as `spline.py`) and written as `_to_xml` writes it. What Python knew from
 //! object identity is kept here per action and editor:
-//! - `rc_state` answers null while the editor has seen what the data holds now; a curve
+//! - `state` answers None while the editor has seen what the data holds now; a curve
 //!   object replaced by `rc_write(replace)` counts as another object (`new_object`), a
 //!   Bezier fit as a new lookup (Python's `is` tests);
 //! - the editors' snapshots live in the calls, by handle, and go with `dispose`.
@@ -37,16 +40,28 @@ use crate::action_editors::{Num, SlotError};
 
 use super::fields::set_property;
 use super::rest_world::action_of;
-use super::{gremlin_py_error, py_error, CallCx, Record, RustEditorBackend, TagCalls};
+use super::{gremlin_py_error, py_error, CallCx, Record, RustEditorBackend};
 
 /// What Response Curve needs from outside the profile.
 pub trait CurveWorld: Send + Sync {
-    /// `rc_connect_feed`: this attached editor's input's axis values from the claimed input
+    /// `connect_feed`: this attached editor's input's axis values from the claimed input
     /// module feed go to the editor's live dot (`rc_live_event`), from the first read until
     /// `disconnect_feed`.
     fn connect_feed(&self, record: &Record);
     /// The editor is let go (`dispose`): its feed ends.
     fn disconnect_feed(&self, handle: Handle);
+}
+
+/// The curve and deadzone for the editor (`rc_state`), when they are not what it last saw.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RcState {
+    /// The curve as the editor reads it ([`curve_state`] with the lookup).
+    pub curve: Value,
+    pub deadzone: [f64; 4],
+    /// Another curve object than the one the editor last saw (Python's `is` test).
+    pub new_object: bool,
+    /// The editor is a detached one (the Sensitivity window's private data).
+    pub detached: bool,
 }
 
 /// What the editor last saw of one action's curve.
@@ -75,15 +90,57 @@ pub struct ResponseCurveCalls {
     seen: Mutex<Seen>,
 }
 
-/// Registers Response Curve's calls (`register_tag`).
+/// Registers Response Curve's calls (Python `register_tag`).
 pub fn register(backend: &RustEditorBackend, world: Arc<dyn CurveWorld>) {
-    backend.register_tag(
-        "response-curve",
-        Arc::new(ResponseCurveCalls {
-            world,
-            seen: Mutex::new(Seen::default()),
-        }),
-    );
+    backend.set_family(Arc::new(ResponseCurveCalls {
+        world,
+        seen: Mutex::new(Seen::default()),
+    }));
+}
+
+impl RustEditorBackend {
+    /// Response Curve's calls ([`register`]).
+    pub fn response_curve(&self) -> Result<Arc<ResponseCurveCalls>, PyError> {
+        self.family()
+    }
+
+    /// `rc_state` of the editor `handle`, attached or detached: None while the editor has
+    /// seen what the data holds now, and for an editor whose binding is gone.
+    pub fn curve_editor_state(&self, handle: Handle) -> Result<Option<RcState>, PyError> {
+        if let Some(state) = self.detached_rc_state(handle) {
+            return Ok(state);
+        }
+        Ok(self
+            .on_editor(handle, |cx| self.response_curve()?.state(cx))?
+            .flatten())
+    }
+
+    /// `rc_write` of the editor `handle`, attached or detached: `state` (`curve`,
+    /// `deadzone`) into the data, the curve a new object when `replace`.
+    pub fn curve_editor_write(
+        &self,
+        handle: Handle,
+        state: &Value,
+        replace: bool,
+    ) -> Result<(), PyError> {
+        if let Some(done) = self.detached_rc_write(handle, state, replace) {
+            return done;
+        }
+        self.on_editor(handle, |cx| {
+            self.response_curve()?.write(cx, state, replace)
+        })
+        .map(|_| ())
+    }
+
+    /// `rc_connect_feed` of the editor `handle`. The live dot's feed is the attached
+    /// editor's: a detached one has none.
+    pub fn curve_editor_connect_feed(&self, handle: Handle) -> Result<(), PyError> {
+        if self.is_detached(handle) {
+            return Ok(());
+        }
+        self.on_editor(handle, |cx| self.response_curve()?.connect_feed(cx))
+            .map(|_| ())
+    }
 }
 
 fn slot(e: SlotError) -> PyError {
@@ -405,7 +462,8 @@ impl ResponseCurveCalls {
         self.seen.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn state(&self, cx: &CallCx<'_>) -> Result<Value, PyError> {
+    /// `rc_state`: the action's curve and deadzone, None while the editor has seen them.
+    pub fn state(&self, cx: &CallCx<'_>) -> Result<Option<RcState>, PyError> {
         let (mut curve, deadzone, key) = cx.with_action(|m, id| {
             let (curve, deadzone) = read_data(action_of(m, id)?)?;
             let key = (m.id(), id.to_owned(), m.object_generation(id));
@@ -428,7 +486,7 @@ impl ResponseCurveCalls {
                 && snap.deadzone == deadzone
                 && lookup_same
             {
-                return Ok(Value::Null);
+                return Ok(None);
             }
         }
         let new_object = known.is_none_or(|s| s.object != object);
@@ -441,11 +499,11 @@ impl ResponseCurveCalls {
                 lookup,
             },
         );
-        Ok(json!({
-            "curve": curve_state(&curve, true),
-            "deadzone": deadzone,
-            "new_object": new_object,
-            "detached": false,
+        Ok(Some(RcState {
+            curve: curve_state(&curve, true),
+            deadzone,
+            new_object,
+            detached: false,
         }))
     }
 
@@ -455,9 +513,9 @@ impl ResponseCurveCalls {
         self.seen().written.insert(key, curve.clone());
     }
 
-    fn write(&self, cx: &CallCx<'_>, args: &[Value]) -> Result<Value, PyError> {
-        let state = args.first().unwrap_or(&Value::Null);
-        let replace = args.get(1).and_then(Value::as_bool).unwrap_or(false);
+    /// `rc_write`: the editor's `state` (`curve`, `deadzone`) into the action, the curve a
+    /// new object when `replace`.
+    pub fn write(&self, cx: &CallCx<'_>, state: &Value, replace: bool) -> Result<(), PyError> {
         let (curve, deadzone, fitted) = cx.with_action(|m, id| {
             let (current, mut deadzone) = read_data(action_of(m, id)?)?;
             if let Some(list) = state.get("deadzone").and_then(Value::as_array) {
@@ -522,54 +580,83 @@ impl ResponseCurveCalls {
                 lookup,
             },
         );
-        Ok(Value::Null)
+        Ok(())
+    }
+
+    /// `rc_connect_feed`: an editor of an axis input follows its input's values, once
+    /// (Python: `rec.extra["feed"]`).
+    pub fn connect_feed(&self, cx: &CallCx<'_>) -> Result<(), PyError> {
+        let item = cx.record.at.item.clone();
+        let axis = cx.with_action(|m, _| {
+            Ok(match &item {
+                ItemRef::Input(key) => key.input_type == InputType::JoystickAxis,
+                ItemRef::Draft(d) => m.draft(*d).is_some_and(|d| {
+                    InputType::from_name(&d.item().input_type).ok() == Some(InputType::JoystickAxis)
+                }),
+            })
+        })?;
+        if axis && self.seen().feeds.insert(cx.record.handle) {
+            self.world.connect_feed(&cx.record);
+        }
+        Ok(())
+    }
+
+    /// `dispose`: the editor is let go; what it saw and its feed end.
+    pub fn dispose(&self, cx: &CallCx<'_>) {
+        {
+            let mut seen = self.seen();
+            seen.snaps.remove(&cx.record.handle);
+            seen.feeds.remove(&cx.record.handle);
+        }
+        self.world.disconnect_feed(cx.record.handle);
     }
 }
 
-impl TagCalls for ResponseCurveCalls {
-    fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
-        Some(match name {
-            "rc_state" => self.state(cx),
-            "rc_write" => self.write(cx, args),
-            "rc_connect_feed" => (|| {
-                // Attached to an axis input only, once (Python: `rec.extra["feed"]`).
-                let item = cx.record.at.item.clone();
-                let axis = cx.with_action(|m, _| {
-                    Ok(match &item {
-                        ItemRef::Input(key) => key.input_type == InputType::JoystickAxis,
-                        ItemRef::Draft(d) => m.draft(*d).is_some_and(|d| {
-                            InputType::from_name(&d.item().input_type).ok()
-                                == Some(InputType::JoystickAxis)
-                        }),
-                    })
-                })?;
-                if axis && self.seen().feeds.insert(cx.record.handle) {
-                    self.world.connect_feed(&cx.record);
-                }
-                Ok(Value::Null)
-            })(),
-            "dispose" => {
-                {
-                    let mut seen = self.seen();
-                    seen.snaps.remove(&cx.record.handle);
-                    seen.feeds.remove(&cx.record.handle);
-                }
-                self.world.disconnect_feed(cx.record.handle);
-                Ok(Value::Null)
-            }
-            _ => return None,
+/// An `rc_state` answer in the recorded JSON shape (null: unchanged).
+#[cfg(test)]
+pub(super) fn rc_state_json(state: Option<RcState>) -> Value {
+    state.map_or(Value::Null, |s| {
+        json!({
+            "curve": s.curve,
+            "deadzone": s.deadzone,
+            "new_object": s.new_object,
+            "detached": s.detached,
         })
-    }
+    })
 }
 
 /// This family's typed calls as golden steps (`tests::golden_call`): the recorded name's
-/// typed call with its answer in the recorded JSON shape; None for a name it doesn't answer.
+/// typed call with its answer in the recorded JSON shape; None for a name it doesn't answer
+/// (a detached editor's are `detached::golden`'s).
 #[cfg(test)]
 pub(crate) fn golden(
-    _backend: &super::RustEditorBackend,
-    _handle: crate::action_editor_host::Handle,
-    _name: &str,
-    _args: &[serde_json::Value],
-) -> Option<Result<serde_json::Value, crate::action_editor_host::PyError>> {
-    None
+    backend: &RustEditorBackend,
+    handle: Handle,
+    name: &str,
+    args: &[Value],
+) -> Option<Result<Value, PyError>> {
+    if backend.record(handle)?.tag != "response-curve" {
+        return None;
+    }
+    let answer = match name {
+        "rc_state" => backend.curve_editor_state(handle).map(rc_state_json),
+        "rc_write" => {
+            let state = args.first().unwrap_or(&Value::Null);
+            let replace = args.get(1).and_then(Value::as_bool).unwrap_or(false);
+            backend
+                .curve_editor_write(handle, state, replace)
+                .map(|()| Value::Null)
+        }
+        "rc_connect_feed" => backend
+            .curve_editor_connect_feed(handle)
+            .map(|()| Value::Null),
+        "dispose" => backend
+            .on_editor(handle, |cx| {
+                backend.response_curve()?.dispose(cx);
+                Ok(())
+            })
+            .map(|_| Value::Null),
+        _ => return None,
+    };
+    Some(answer)
 }
