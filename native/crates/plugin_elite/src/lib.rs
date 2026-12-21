@@ -10,6 +10,7 @@
 //! section 2) is in `ffi`; everything else is plain Rust that the tests call through
 //! `dispatch::Plugin::handle`.
 
+pub mod accepted_unbound;
 pub mod binds;
 pub mod commands;
 pub mod compare;

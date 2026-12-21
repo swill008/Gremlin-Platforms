@@ -34,6 +34,8 @@ pub struct Settings {
     pub accepted: Vec<String>,
     /// Friendly names (S50) of imported keybinds, by their store id. Only Gremlin shows them.
     pub friendly_names: BTreeMap<String, String>,
+    /// Commands the user accepted as unbound (S53), by command id.
+    pub accepted_unbound: Vec<String>,
     /// The signature of the Elite load report the user dismissed (S52); "" = none.
     pub seen_report: String,
 }
@@ -49,6 +51,7 @@ impl Default for Settings {
             list_height: 0,
             accepted: Vec::new(),
             friendly_names: BTreeMap::new(),
+            accepted_unbound: Vec::new(),
             seen_report: String::new(),
         }
     }
@@ -103,6 +106,27 @@ fn accepted_of(v: Option<&Value>) -> Vec<String> {
             if out.len() < MAX_ACCEPTED && !out.iter().any(|o| o == s) {
                 out.push(s.to_string());
             }
+        }
+    }
+    out
+}
+
+/// A command id the settings may keep: letters, digits and '_', at most 80 characters.
+pub fn command_id_ok(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 80 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// The accepted-unbound command ids from a JSON list; odd or repeated entries are dropped.
+fn unbound_of(v: Option<&Value>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for s in v
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+    {
+        if command_id_ok(s) && out.len() < MAX_ACCEPTED && !out.iter().any(|o| o == s) {
+            out.push(s.to_string());
         }
     }
     out
@@ -164,6 +188,7 @@ impl Settings {
                 .map_or(0, |v| v.min(MAX_DP) as u32),
             accepted: accepted_of(root.get("acceptedConflicts")),
             friendly_names: names_of(root.get("friendlyNames")),
+            accepted_unbound: unbound_of(root.get("acceptedUnbound")),
             seen_report: root
                 .get("seenReport")
                 .and_then(Value::as_str)
@@ -184,6 +209,7 @@ impl Settings {
             "listHeight": self.list_height,
             "acceptedConflicts": self.accepted,
             "friendlyNames": self.friendly_names,
+            "acceptedUnbound": self.accepted_unbound,
             "seenReport": self.seen_report,
         }))
         .map_err(|e| e.to_string())?;
@@ -407,6 +433,7 @@ pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
         "columns": columns,
         "listHeight": list_height,
         "acceptedConflicts": accepted,
+        "acceptedUnbound": stored.accepted_unbound,
     })
 }
 
@@ -512,6 +539,46 @@ fn apply_window_keys(stored: &mut Settings, args: &Value) -> Result<(), Settings
     Ok(())
 }
 
+/// Adds (`add` true) or removes command ids in the accepted-unbound list and saves; returns the
+/// stored ids. Error `bad_value` for an empty list or an odd id, `save_failed`.
+pub fn change_accepted_unbound(
+    ctx: &Ctx,
+    args: &Value,
+    add: bool,
+) -> Result<Vec<String>, SettingsError> {
+    let ids: Vec<&str> = args
+        .get("commands")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let all_ok = args
+        .get("commands")
+        .and_then(Value::as_array)
+        .is_some_and(|a| a.len() == ids.len());
+    if ids.is_empty() || !all_ok || !ids.iter().all(|i| command_id_ok(i)) {
+        return Err(serr("bad_value", "commands must be a list of command ids."));
+    }
+    let mut stored = ctx.stored();
+    for id in ids {
+        if add {
+            if stored.accepted_unbound.len() < MAX_ACCEPTED
+                && !stored.accepted_unbound.iter().any(|o| o == id)
+            {
+                stored.accepted_unbound.push(id.to_string());
+            }
+        } else {
+            stored.accepted_unbound.retain(|o| o != id);
+        }
+    }
+    stored.save(ctx.data).map_err(|e| {
+        serr(
+            "save_failed",
+            format!("The settings could not be saved ({e})."),
+        )
+    })?;
+    Ok(stored.accepted_unbound)
+}
+
 /// `dismiss_report {signature}`: remembers that the user has seen Elite's load report with that
 /// signature (S52). Replies `{seenReport}`. Errors: `bad_value` (empty or odd signature),
 /// `save_failed`.
@@ -541,7 +608,8 @@ pub fn save_settings(ctx: &Ctx, args: &Value) -> Result<Value, SettingsError> {
     })?;
     Ok(json!({"watch": stored.watch, "lastTab": stored.last_tab,
         "columns": stored.columns, "listHeight": stored.list_height,
-        "acceptedConflicts": stored.accepted, "seenReport": stored.seen_report}))
+        "acceptedConflicts": stored.accepted, "acceptedUnbound": stored.accepted_unbound,
+        "seenReport": stored.seen_report}))
 }
 
 /// True when `path` is inside `root` (both resolved, so `..` and links don't fool it).
