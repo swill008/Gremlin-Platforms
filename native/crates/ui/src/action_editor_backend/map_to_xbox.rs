@@ -16,11 +16,11 @@ use gremlin_core::event::InputType;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::pyfloat::PyInt;
 
-use crate::action_editor_host::PyError;
+use crate::editor_error::EditorError;
 
 use super::fields::set_property;
 use super::rest_world::action_of;
-use super::{gremlin_py_error, CallCx, RustEditorBackend};
+use super::{CallCx, RustEditorBackend};
 
 /// What Map to Xbox reads from the output layer.
 pub trait XboxWorld: Send + Sync {
@@ -82,11 +82,11 @@ fn info(value: &str) -> Option<&'static (&'static str, &'static str, &'static st
 }
 
 /// `XboxTarget.from_string`.
-fn from_string(text: &str) -> Result<&'static str, PyError> {
+fn from_string(text: &str) -> Result<&'static str, EditorError> {
     let key = text.trim().to_lowercase().replace('-', "_");
     info(&key)
         .map(|t| t.0)
-        .ok_or_else(|| gremlin_py_error("XboxError", &format!("Unknown Xbox target '{text}'")))
+        .ok_or_else(|| EditorError::Xbox(format!("Unknown Xbox target '{text}'")))
 }
 
 /// The target the data holds (`_from_xml`: an unreadable one is the default).
@@ -119,14 +119,14 @@ pub fn register(backend: &RustEditorBackend, world: Arc<dyn XboxWorld>) {
 
 impl RustEditorBackend {
     /// Map to Xbox's calls ([`register`]).
-    pub fn xbox(&self) -> Result<Arc<MapToXboxCalls>, PyError> {
+    pub fn xbox(&self) -> Result<Arc<MapToXboxCalls>, EditorError> {
         self.family()
     }
 }
 
 impl MapToXboxCalls {
     /// The action's target and pad (the behavior is the editor's).
-    fn data(cx: &CallCx<'_>) -> Result<(&'static str, i64, InputType), PyError> {
+    fn data(cx: &CallCx<'_>) -> Result<(&'static str, i64, InputType), EditorError> {
         let behavior = cx.behavior()?;
         let kind = InputType::from_name(&behavior).unwrap_or(InputType::Invalid);
         cx.with_action(|m, id| {
@@ -136,12 +136,12 @@ impl MapToXboxCalls {
     }
 
     /// `xboxTarget`: the target's stored value.
-    pub fn target(&self, cx: &CallCx<'_>) -> Result<&'static str, PyError> {
+    pub fn target(&self, cx: &CallCx<'_>) -> Result<&'static str, EditorError> {
         Self::data(cx).map(|(t, _, _)| t)
     }
 
     /// `xboxTargetKind`: stick, trigger, button or hat.
-    pub fn target_kind(&self, cx: &CallCx<'_>) -> Result<&'static str, PyError> {
+    pub fn target_kind(&self, cx: &CallCx<'_>) -> Result<&'static str, EditorError> {
         Self::data(cx).map(|(t, _, _)| info(t).map_or("button", |i| i.2))
     }
 
@@ -150,7 +150,7 @@ impl MapToXboxCalls {
     pub fn target_choices(
         &self,
         cx: &CallCx<'_>,
-    ) -> Result<Vec<(&'static str, &'static str)>, PyError> {
+    ) -> Result<Vec<(&'static str, &'static str)>, EditorError> {
         Self::data(cx).map(|(target, _, kind)| {
             let kinds = kinds_for(kind);
             let mut items: Vec<&str> = TARGETS
@@ -171,7 +171,7 @@ impl MapToXboxCalls {
 
     /// `xboxTarget = text`: None when the target is the same, else the input's row (its
     /// `inputItemChanged`).
-    pub fn set_target(&self, cx: &CallCx<'_>, text: &str) -> Result<Option<i64>, PyError> {
+    pub fn set_target(&self, cx: &CallCx<'_>, text: &str) -> Result<Option<i64>, EditorError> {
         let parsed = from_string(text)?;
         let (current, _, _) = Self::data(cx)?;
         if parsed == current {
@@ -184,7 +184,7 @@ impl MapToXboxCalls {
     }
 
     /// `padChoices`: (pad, label) of the pads that are on, and the action's own pad.
-    pub fn pad_choices(&self, cx: &CallCx<'_>) -> Result<Vec<(i64, String)>, PyError> {
+    pub fn pad_choices(&self, cx: &CallCx<'_>) -> Result<Vec<(i64, String)>, EditorError> {
         Self::data(cx).map(|(_, current, _)| {
             let mut pads = self.world.pads_on();
             if !pads.contains(&current) {
@@ -198,12 +198,12 @@ impl MapToXboxCalls {
     }
 
     /// `cantSendText`: why the action's pad can't be sent to ("" when it can).
-    pub fn cant_send_text(&self, cx: &CallCx<'_>) -> Result<String, PyError> {
+    pub fn cant_send_text(&self, cx: &CallCx<'_>) -> Result<String, EditorError> {
         Self::data(cx).map(|(_, pad, _)| self.world.cant_send_text(pad))
     }
 
     /// `padLabel`: the action's pad as shown.
-    pub fn pad_label(&self, cx: &CallCx<'_>) -> Result<String, PyError> {
+    pub fn pad_label(&self, cx: &CallCx<'_>) -> Result<String, EditorError> {
         Self::data(cx).map(|(_, pad, _)| self.world.pad_label(pad))
     }
 }

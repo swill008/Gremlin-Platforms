@@ -856,7 +856,7 @@ impl qobject::PlaySoundModel {
                 log::error!("keep_sound raised: {e}");
                 format!(
                     "The sound couldn't be kept: {}. Nothing was changed.",
-                    e.text
+                    e.detail()
                 )
             }
         };

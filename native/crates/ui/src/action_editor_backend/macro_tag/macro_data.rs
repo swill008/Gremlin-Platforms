@@ -15,11 +15,11 @@ pub(super) struct MacroData {
     pub(super) preemptive: bool,
 }
 
-pub(super) fn profile_error(text: String) -> PyError {
-    gremlin_py_error("ProfileError", &text)
+pub(super) fn profile_error(text: String) -> EditorError {
+    EditorError::ProfileData(text)
 }
 
-pub(super) fn read_macro(action: &Element) -> Result<MacroData, PyError> {
+pub(super) fn read_macro(action: &Element) -> Result<MacroData, EditorError> {
     let exclusive = bool_prop(action, "is-exclusive").map_err(profile_error)?;
     let preemptive = match first_property(action, "is-preemptive") {
         None => false,

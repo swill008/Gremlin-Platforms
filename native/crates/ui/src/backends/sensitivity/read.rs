@@ -14,11 +14,11 @@ use gremlin_core::profile_xml::Element;
 use gremlin_core::usages::{children_of, UsageFacts};
 use serde_json::{json, Map, Value};
 
-use super::{kind_word, py_error, Button, SensitivityRust};
+use super::{kind_word, Button, SensitivityRust};
 use crate::action_editor_backend::response_curve::{fill, read_data_as_stored};
-use crate::action_editor_host::PyError;
 use crate::action_editors::curve::{Curve, Kind};
 use crate::binding_pages::control_layout::parse_parent;
+use crate::editor_error::EditorError;
 
 /// The tree is walked no deeper than this (an action that holds itself would never end).
 const DEPTH: usize = 64;
@@ -151,7 +151,7 @@ fn left_out_names(
 }
 
 /// `_read_curve(action)`: one slot read back, Basic values or an Advanced copy to edit.
-fn read_curve(action: &Element) -> Result<Value, PyError> {
+fn read_curve(action: &Element) -> Result<Value, EditorError> {
     if tag_of(action) == "response-curve" {
         let (curve, deadzone) = read_data_as_stored(action)?;
         return Ok(json!({"kind": "advanced", "adv": adv_of_curve(&curve, &deadzone)}));
@@ -232,7 +232,7 @@ pub(crate) fn adv_of_curve(curve: &Curve, deadzone: &[f64; 4]) -> Value {
 }
 
 /// A number of the window's JSON as `float()` reads it: a number, or "nan" / "inf".
-fn float_of(value: &Value) -> Result<f64, PyError> {
+fn float_of(value: &Value) -> Result<f64, EditorError> {
     match value {
         Value::Number(n) => Ok(n.as_f64().unwrap_or(f64::NAN)),
         Value::String(text) => match text.trim().to_lowercase().as_str() {
@@ -240,16 +240,12 @@ fn float_of(value: &Value) -> Result<f64, PyError> {
             "inf" | "+inf" | "infinity" => Ok(f64::INFINITY),
             "-inf" | "-infinity" => Ok(f64::NEG_INFINITY),
             other => other.parse().map_err(|_| {
-                py_error(
-                    "ValueError",
-                    format!("could not convert string to float: '{text}'"),
-                )
+                EditorError::BadValue(format!("could not convert string to float: '{text}'"))
             }),
         },
-        other => Err(py_error(
-            "TypeError",
-            format!("float() argument must be a string or a real number, not '{other}'"),
-        )),
+        other => Err(EditorError::WrongType(format!(
+            "float() argument must be a string or a real number, not '{other}'"
+        ))),
     }
 }
 
@@ -264,27 +260,26 @@ fn fill_number(value: f64) -> Value {
 
 /// `_sens_data(adv)`: a new private curve and deadzone holding an Advanced curve of the
 /// rules; a curve that cannot be fitted is kept as given.
-pub(crate) fn curve_of_adv(adv: &Value) -> Result<(Curve, [f64; 4]), PyError> {
+pub(crate) fn curve_of_adv(adv: &Value) -> Result<(Curve, [f64; 4]), EditorError> {
     let name = adv
         .get("kind")
         .and_then(Value::as_str)
-        .ok_or_else(|| py_error("KeyError", "'kind'"))?;
+        .ok_or_else(|| EditorError::NotFound("'kind'".into()))?;
     let kind = match name {
         "PiecewiseLinear" => Kind::PiecewiseLinear,
         "CubicSpline" => Kind::CubicSpline,
         "CubicBezierSpline" => Kind::CubicBezierSpline,
-        other => return Err(py_error("KeyError", format!("'{other}'"))),
+        other => return Err(EditorError::NotFound(format!("'{other}'"))),
     };
     let mut points: Vec<(f64, f64)> = Vec::new();
     for point in adv
         .get("points")
         .and_then(Value::as_array)
-        .ok_or_else(|| py_error("KeyError", "'points'"))?
+        .ok_or_else(|| EditorError::NotFound("'points'".into()))?
     {
-        let pair = point
-            .as_array()
-            .filter(|p| p.len() == 2)
-            .ok_or_else(|| py_error("ValueError", "not enough values to unpack (expected 2)"))?;
+        let pair = point.as_array().filter(|p| p.len() == 2).ok_or_else(|| {
+            EditorError::BadValue("not enough values to unpack (expected 2)".into())
+        })?;
         points.push((float_of(&pair[0])?, float_of(&pair[1])?));
     }
     let as_point = |(x, y): (f64, f64)| Value::Array(vec![fill_number(x), fill_number(y)]);
@@ -328,7 +323,7 @@ pub(crate) fn curve_of_adv(adv: &Value) -> Result<(Curve, [f64; 4]), PyError> {
     let zone = adv
         .get("deadzone")
         .and_then(Value::as_array)
-        .ok_or_else(|| py_error("KeyError", "'deadzone'"))?;
+        .ok_or_else(|| EditorError::NotFound("'deadzone'".into()))?;
     let mut deadzone = [0.0; 4];
     for (slot, value) in deadzone.iter_mut().zip(zone) {
         *slot = float_of(value)?;
@@ -339,7 +334,7 @@ pub(crate) fn curve_of_adv(adv: &Value) -> Result<(Curve, [f64; 4]), PyError> {
 impl SensitivityRust {
     /// `c_read`: the axis read back (05 S157); remembers the axis and its device for the
     /// feed.
-    pub(super) fn read(&self, handle: u64, key: &str) -> Result<Value, PyError> {
+    pub(super) fn read(&self, handle: u64, key: &str) -> Result<Value, EditorError> {
         let parsed = parse_parent(key);
         let item = self.item(handle, key)?;
         let (Some((_, axis_id)), Some(item)) = (parsed, item.clone()) else {
@@ -381,14 +376,14 @@ impl SensitivityRust {
     }
 
     /// The window's pieces on one input of the open profile.
-    fn analyse(&self, input: Option<&InputKey>) -> Result<Analysis, PyError> {
+    fn analyse(&self, input: Option<&InputKey>) -> Result<Analysis, EditorError> {
         let Some(key) = input else {
             return Ok(Analysis::empty());
         };
         let facts = self.world.facts();
         let input_name =
             |guid: &str, kind: InputType, id: i64| self.world.input_name(guid, kind, id);
-        self.with_profile(|model| -> Result<Analysis, PyError> {
+        self.with_profile(|model| -> Result<Analysis, EditorError> {
             let mut out = Analysis::empty();
             let ours = find_ours(
                 model,
@@ -420,7 +415,7 @@ impl SensitivityRust {
     /// The device's axis list (05 S155, the window opened for a whole device): every axis of
     /// the page in its order, each with its key, its shown name and whether it has the
     /// window's pieces (`has`: the dot). Reads only; the feed's axis is unchanged.
-    pub(super) fn axes(&self, handle: u64) -> Result<Value, PyError> {
+    pub(super) fn axes(&self, handle: u64) -> Result<Value, EditorError> {
         let mut rows = Vec::new();
         for item in self.ordered_items(handle)? {
             if item.kind != InputType::JoystickAxis {

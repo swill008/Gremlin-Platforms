@@ -19,11 +19,12 @@ use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
 use gremlin_core::notices::{Notice, Topic};
 
 use super::{
-    display_name, fields, gremlin_err, icon, input_type_value, is_unknown, key_error, py_error,
-    qml_file, slot_err, tag_of_name, Record, RustEditorBackend, ACTIVATIONS, START_NEW,
+    display_name, fields, gremlin_err, icon, input_type_value, is_unknown, key_error, qml_file,
+    slot_err, tag_of_name, Record, RustEditorBackend, ACTIVATIONS, START_NEW,
 };
-use crate::action_editor_host::{Handle, PyError};
+use crate::action_editor_host::Handle;
 use crate::action_editors::base::Created;
+use crate::editor_error::EditorError;
 
 /// What the base editor rules read of an editor (Python `_base_state`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -102,7 +103,7 @@ pub type SharedUser = (String, String, String);
 impl RustEditorBackend {
     /// The record of `handle` for a base call: an error for an unknown handle, None when its
     /// binding is gone.
-    fn base_record(&self, handle: Handle) -> Result<Option<Record>, PyError> {
+    fn base_record(&self, handle: Handle) -> Result<Option<Record>, EditorError> {
         let Some(record) = self.record(handle) else {
             return Err(key_error(&handle.to_string()));
         };
@@ -113,7 +114,7 @@ impl RustEditorBackend {
     }
 
     /// The base rules' state of the editor.
-    pub fn base_state(&self, handle: Handle) -> Result<Option<BaseState>, PyError> {
+    pub fn base_state(&self, handle: Handle) -> Result<Option<BaseState>, EditorError> {
         if let Some(state) = self.detached_base_state(handle) {
             return Ok(Some(state));
         }
@@ -135,7 +136,7 @@ impl RustEditorBackend {
     }
 
     /// A base property as QML reads it.
-    pub fn base_get(&self, handle: Handle, prop: BaseProp) -> Result<Option<Value>, PyError> {
+    pub fn base_get(&self, handle: Handle, prop: BaseProp) -> Result<Option<Value>, EditorError> {
         if let Some(answer) = self.detached_base_get(handle, prop) {
             return answer.map(Some);
         }
@@ -198,7 +199,7 @@ impl RustEditorBackend {
     }
 
     /// `actionLabel = value`: the data's label.
-    pub fn set_label(&self, handle: Handle, value: &str) -> Result<Option<()>, PyError> {
+    pub fn set_label(&self, handle: Handle, value: &str) -> Result<Option<()>, EditorError> {
         if self.detached_set_label(handle, value) {
             return Ok(Some(()));
         }
@@ -212,7 +213,7 @@ impl RustEditorBackend {
     }
 
     /// The activation by its `ActionActivationMode` name ("Both", "Press", ...).
-    pub fn set_activation(&self, handle: Handle, name: &str) -> Result<Option<()>, PyError> {
+    pub fn set_activation(&self, handle: Handle, name: &str) -> Result<Option<()>, EditorError> {
         if let Some(answer) = self.detached_set_activation(handle, name) {
             return answer.map(Some);
         }
@@ -231,7 +232,7 @@ impl RustEditorBackend {
     }
 
     /// The other inputs that use the editor's action.
-    pub fn shared_with(&self, handle: Handle) -> Result<Option<Vec<SharedUser>>, PyError> {
+    pub fn shared_with(&self, handle: Handle) -> Result<Option<Vec<SharedUser>>, EditorError> {
         if self.is_detached(handle) {
             return Err(super::detached::no_attribute("input_item_binding"));
         }
@@ -263,7 +264,7 @@ impl RustEditorBackend {
     pub fn compatible_inputs(
         &self,
         handle: Handle,
-    ) -> Result<Option<(Value, Vec<(String, String)>)>, PyError> {
+    ) -> Result<Option<(Value, Vec<(String, String)>)>, EditorError> {
         let kind = if self.is_detached(handle) {
             InputType::JoystickAxis
         } else {
@@ -285,7 +286,7 @@ impl RustEditorBackend {
         &self,
         handle: Handle,
         name: &str,
-    ) -> Result<Option<LibraryCreated>, PyError> {
+    ) -> Result<Option<LibraryCreated>, EditorError> {
         if self.is_detached(handle) {
             return Err(key_error("library_create"));
         }
@@ -317,7 +318,7 @@ impl RustEditorBackend {
         source: i64,
         target: i64,
         container: Option<&str>,
-    ) -> Result<Option<bool>, PyError> {
+    ) -> Result<Option<bool>, EditorError> {
         if self.is_detached(handle) {
             return Err(key_error("can_move"));
         }
@@ -329,7 +330,11 @@ impl RustEditorBackend {
     }
 
     /// The editor objects' addresses of the editor's children under `selector`.
-    pub fn get_actions(&self, handle: Handle, selector: &str) -> Result<Option<Vec<u64>>, PyError> {
+    pub fn get_actions(
+        &self,
+        handle: Handle,
+        selector: &str,
+    ) -> Result<Option<Vec<u64>>, EditorError> {
         if self.is_detached(handle) {
             return Err(key_error("get_actions"));
         }
@@ -345,7 +350,7 @@ impl RustEditorBackend {
         &self,
         handle: Handle,
         wanted: &[String],
-    ) -> Result<Option<SimpleState>, PyError> {
+    ) -> Result<Option<SimpleState>, EditorError> {
         if self.is_detached(handle) {
             return Err(key_error("simple_state"));
         }
@@ -371,7 +376,7 @@ impl RustEditorBackend {
         &self,
         handle: Handle,
         values: &Map<String, Value>,
-    ) -> Result<Option<()>, PyError> {
+    ) -> Result<Option<()>, EditorError> {
         if self.is_detached(handle) {
             return Err(key_error("simple_write"));
         }
@@ -417,7 +422,7 @@ impl RustEditorBackend {
 
     /// `action.start_new`: the action `library_create` made gets its own start (Map to
     /// vJoy, the axis pairs; 05 S115).
-    pub fn start_new_action(&self, handle: Handle) -> Result<Option<()>, PyError> {
+    pub fn start_new_action(&self, handle: Handle) -> Result<Option<()>, EditorError> {
         let Some(r) = self.base_record(handle)? else {
             return Ok(None);
         };
@@ -438,14 +443,17 @@ impl RustEditorBackend {
 
     /// `data.insert_action`: the action `library_create` made goes under the editor's action
     /// at `selector`.
-    pub fn insert_pending(&self, handle: Handle, selector: &str) -> Result<Option<()>, PyError> {
+    pub fn insert_pending(
+        &self,
+        handle: Handle,
+        selector: &str,
+    ) -> Result<Option<()>, EditorError> {
         let Some(mut r) = self.base_record(handle)? else {
             return Ok(None);
         };
-        let child = r
-            .pending
-            .take()
-            .ok_or_else(|| py_error("AssertionError", ""))?;
+        let child = r.pending.take().ok_or_else(|| {
+            EditorError::Internal("no new action is waiting to be inserted".into())
+        })?;
         self.update_record(&r);
         self.with_profile(|m| {
             action_tree::insert_action(m, &r.action, &child, selector, Insertion::Append, None)
@@ -456,7 +464,7 @@ impl RustEditorBackend {
 
     /// `binding.sync_data`: the binding's tree read again from the profile, and its editors
     /// made again.
-    pub fn sync_binding(&self, handle: Handle) -> Result<Option<()>, PyError> {
+    pub fn sync_binding(&self, handle: Handle) -> Result<Option<()>, EditorError> {
         let Some(r) = self.base_record(handle)? else {
             return Ok(None);
         };
@@ -468,7 +476,7 @@ impl RustEditorBackend {
     }
 
     /// `library.release`: the ids a table write let go of are released.
-    pub fn release_dropped(&self, handle: Handle) -> Result<Option<()>, PyError> {
+    pub fn release_dropped(&self, handle: Handle) -> Result<Option<()>, EditorError> {
         let Some(mut r) = self.base_record(handle)? else {
             return Ok(None);
         };
@@ -488,7 +496,7 @@ impl RustEditorBackend {
         source: i64,
         target: i64,
         container: Option<&str>,
-    ) -> Result<Option<()>, PyError> {
+    ) -> Result<Option<()>, EditorError> {
         let Some(r) = self.base_record(handle)? else {
             return Ok(None);
         };
@@ -503,7 +511,7 @@ impl RustEditorBackend {
 
     /// `binding.remove_action`: the action at `index` taken out of the binding; the editors
     /// are made again when it went.
-    pub fn remove_action(&self, handle: Handle, index: i64) -> Result<Option<()>, PyError> {
+    pub fn remove_action(&self, handle: Handle, index: i64) -> Result<Option<()>, EditorError> {
         let Some(r) = self.base_record(handle)? else {
             return Ok(None);
         };
@@ -551,7 +559,7 @@ impl RustEditorBackend {
     }
 
     /// One edit of the open profile counted.
-    pub fn note_edit(&self, handle: Handle) -> Result<(), PyError> {
+    pub fn note_edit(&self, handle: Handle) -> Result<(), EditorError> {
         if !self.notices_reach(handle) {
             return Ok(());
         }
@@ -582,12 +590,12 @@ impl RustEditorBackend {
     }
 
     /// The program's notice of this name (`signal.<name>.emit()`).
-    pub fn program_notice(&self, handle: Handle, name: &str) -> Result<(), PyError> {
+    pub fn program_notice(&self, handle: Handle, name: &str) -> Result<(), EditorError> {
         if !self.notices_reach(handle) {
             return Ok(());
         }
         let topic = Topic::from_name(name)
-            .ok_or_else(|| py_error("AttributeError", format!("'Signal' has no '{name}'")))?;
+            .ok_or_else(|| EditorError::NoSuchPart(format!("'Signal' has no '{name}'")))?;
         self.port.send(Notice::Plain(topic));
         Ok(())
     }

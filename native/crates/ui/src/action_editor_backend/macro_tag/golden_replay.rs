@@ -5,23 +5,23 @@
 
 use super::*;
 
-pub(super) fn arg_i64(args: &[Value], i: usize) -> Result<i64, PyError> {
+pub(super) fn arg_i64(args: &[Value], i: usize) -> Result<i64, EditorError> {
     args.get(i)
         .and_then(Value::as_i64)
-        .ok_or_else(|| py_error("TypeError", format!("argument {i} must be int")))
+        .ok_or_else(|| EditorError::WrongType(format!("argument {i} must be int")))
 }
 
-pub(super) fn arg_str(args: &[Value], i: usize) -> Result<&str, PyError> {
+pub(super) fn arg_str(args: &[Value], i: usize) -> Result<&str, EditorError> {
     args.get(i)
         .and_then(Value::as_str)
-        .ok_or_else(|| py_error("TypeError", format!("argument {i} must be str")))
+        .ok_or_else(|| EditorError::WrongType(format!("argument {i} must be str")))
 }
 
 /// `GremlinError(text)`: Python logs the text at ERROR when it is made, and this raise stands
 
 /// A recorded `macro_world` step (`[what, ...]`) over the world, as Python's backend
 /// answered it.
-pub(super) fn golden_world(w: &dyn MacroWorld, args: &[Value]) -> Result<Value, PyError> {
+pub(super) fn golden_world(w: &dyn MacroWorld, args: &[Value]) -> Result<Value, EditorError> {
     let what = arg_str(args, 0)?;
     Ok(match what {
         "label" => {
@@ -47,7 +47,7 @@ pub(super) fn golden_world(w: &dyn MacroWorld, args: &[Value]) -> Result<Value, 
             .map_or(Value::Null, |(v, t, i)| json!([v, t, i])),
         "key" => {
             let scan = u32::try_from(arg_i64(args, 2)?)
-                .map_err(|_| gremlin_py_error("KeyboardError", "Invalid scan code"))?;
+                .map_err(|_| EditorError::Keyboard("Invalid scan code".into()))?;
             let ext = args.get(3).is_some_and(truthy);
             match w.key(scan, ext) {
                 Ok(name) => json!([name, scan, ext]),
@@ -59,7 +59,7 @@ pub(super) fn golden_world(w: &dyn MacroWorld, args: &[Value]) -> Result<Value, 
 }
 
 /// A recorded new-step spec (`{"make": ...}`) as [`NewStep`].
-pub(super) fn golden_new_step(spec: &Value) -> Result<NewStep, PyError> {
+pub(super) fn golden_new_step(spec: &Value) -> Result<NewStep, EditorError> {
     let make = spec
         .get("make")
         .and_then(Value::as_str)
@@ -99,7 +99,7 @@ pub(crate) fn golden(
     handle: Handle,
     name: &str,
     args: &[Value],
-) -> Option<Result<Value, PyError>> {
+) -> Option<Result<Value, EditorError>> {
     let known = matches!(
         name,
         "macro_init"

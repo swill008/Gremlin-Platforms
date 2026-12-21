@@ -196,7 +196,7 @@ pub(crate) fn golden_call(
     handle: Handle,
     name: &str,
     args: Vec<Value>,
-) -> Result<Value, PyError> {
+) -> Result<Value, EditorError> {
     match name {
         "actionsDroppedBy" => on(backend, handle, |cx| {
             hat_actions_dropped_by(cx, arg_i64(&args, 0)?).map(Value::from)
@@ -400,7 +400,7 @@ fn rule_line(
     handle: Handle,
     name: &str,
     args: &[Value],
-) -> Result<Value, PyError> {
+) -> Result<Value, EditorError> {
     let arg = args.first().and_then(Value::as_str).unwrap_or_default();
     let tag = backend.record(handle).map(|r| r.tag).unwrap_or_default();
     let axis_pair = tag == "merge-axis" || tag == "dual-axis-deadzone";
@@ -445,7 +445,7 @@ fn rule_line(
         }
         "binding.remove_action" => match arg.parse::<i64>() {
             Ok(index) => base(backend.remove_action(handle, index).map(|_| None)),
-            Err(_) => Err(py_error("ValueError", "invalid literal for int()")),
+            Err(_) => Err(EditorError::BadValue("invalid literal for int()".into())),
         },
         other => Err(key_error(other)),
     }
@@ -453,7 +453,7 @@ fn rule_line(
 
 /// A family's golden steps (each family module's `golden`).
 type FamilyGolden =
-    fn(&RustEditorBackend, Handle, &str, &[Value]) -> Option<Result<Value, PyError>>;
+    fn(&RustEditorBackend, Handle, &str, &[Value]) -> Option<Result<Value, EditorError>>;
 
 /// The families whose recorded names are typed calls in their own module.
 const FAMILY_GOLDEN: [FamilyGolden; 9] = [
@@ -469,7 +469,7 @@ const FAMILY_GOLDEN: [FamilyGolden; 9] = [
 ];
 
 /// A base call's answer as a golden step: an editor whose binding is gone answers null.
-fn base(answer: Result<Option<Value>, PyError>) -> Result<Value, PyError> {
+fn base(answer: Result<Option<Value>, EditorError>) -> Result<Value, EditorError> {
     answer.map(|v| v.unwrap_or(Value::Null))
 }
 
@@ -499,8 +499,8 @@ fn base_prop(name: &str) -> Option<base_calls::BaseProp> {
 fn on(
     backend: &RustEditorBackend,
     handle: Handle,
-    f: impl FnOnce(&CallCx<'_>) -> Result<Value, PyError>,
-) -> Result<Value, PyError> {
+    f: impl FnOnce(&CallCx<'_>) -> Result<Value, EditorError>,
+) -> Result<Value, EditorError> {
     backend
         .on_editor(handle, f)
         .map(|answer| answer.unwrap_or(Value::Null))

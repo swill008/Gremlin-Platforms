@@ -71,7 +71,7 @@ impl MacroTag {
     }
 
     /// `macro_read`: the macro's settings and its number of steps.
-    pub fn read(&self, cx: &CallCx<'_>) -> Result<MacroSettings, PyError> {
+    pub fn read(&self, cx: &CallCx<'_>) -> Result<MacroSettings, EditorError> {
         cx.with_action(|m, id| {
             let a = m.action(id).ok_or_else(|| key_error(id))?;
             let d = read_macro(a)?;

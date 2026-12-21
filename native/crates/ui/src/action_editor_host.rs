@@ -13,8 +13,9 @@
 //! model's [`Sink`]; the program-wide ones go to the backend (`actions_changed`,
 //! `note_edit`, `trace`, `item_changed`, `later`, the last a notice once the current slot
 //! has returned). `EditNoted` is not replayed: the write-back counted the edit. A
-//! [`SlotError`] is logged after the replay as `<slot> raised: <class>: <text>`
-//! (RUST-H8-SLOT-RAISE: the effects before it were already delivered).
+//! [`SlotError`] is logged after the replay as `<slot> raised: <error>`, the error in the
+//! program's words ([`EditorError`]; RUST-H8-SLOT-RAISE: the effects before it were
+//! already delivered).
 
 use serde_json::Value;
 
@@ -22,42 +23,18 @@ use crate::action_editor_backend::base_calls::BaseProp;
 use crate::action_editor_backend::{installed, RustEditorBackend};
 use crate::action_editors::base::{self, ActionBase, Activation};
 use crate::action_editors::{Effect, Outcome, SlotError};
+use crate::editor_error::EditorError;
 
 /// The backend's number for one open editor (its record: binding, node, action, indices).
 pub type Handle = u64;
 
-/// The error a backend call gives: its class name (e.g. `ValueError`) and text.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PyError {
-    pub class: String,
-    pub text: String,
-}
-
-impl std::fmt::Display for PyError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.class, self.text)
-    }
-}
-
-impl From<SlotError> for PyError {
-    fn from(e: SlotError) -> Self {
-        PyError {
-            class: e.class.to_owned(),
-            text: e.text,
-        }
-    }
-}
-
 /// A typed call on the installed backend: the error when it failed (or there is none).
 pub(crate) fn typed_try<T>(
-    f: impl FnOnce(&RustEditorBackend) -> Result<Option<T>, PyError>,
-) -> Result<Option<T>, PyError> {
+    f: impl FnOnce(&RustEditorBackend) -> Result<Option<T>, EditorError>,
+) -> Result<Option<T>, EditorError> {
     match installed() {
         Some(be) => f(&be),
-        None => Err(PyError {
-            class: "RuntimeError".to_owned(),
-            text: "no action editor backend".to_owned(),
-        }),
+        None => Err(EditorError::NoBackend),
     }
 }
 
@@ -65,7 +42,7 @@ pub(crate) fn typed_try<T>(
 /// editor whose binding is gone).
 pub(crate) fn typed<T>(
     what: &str,
-    f: impl FnOnce(&RustEditorBackend) -> Result<Option<T>, PyError>,
+    f: impl FnOnce(&RustEditorBackend) -> Result<Option<T>, EditorError>,
 ) -> Option<T> {
     match typed_try(f) {
         Ok(answer) => answer,
@@ -121,19 +98,13 @@ pub fn base_line(handle: Handle, name: &'static str, arg: &str) {
         }
         "binding.remove_action" => match arg.parse::<i64>() {
             Ok(index) => be.remove_action(handle, index),
-            Err(_) => Err(PyError {
-                class: "ValueError".to_owned(),
-                text: "invalid literal for int()".to_owned(),
-            }),
+            Err(_) => Err(EditorError::BadValue("invalid literal for int()".into())),
         },
         "binding.rootActionChanged" => {
             be.root_action_changed(handle);
             Ok(Some(()))
         }
-        other => Err(PyError {
-            class: "KeyError".to_owned(),
-            text: format!("'{other}'"),
-        }),
+        other => Err(EditorError::NotFound(format!("'{other}'"))),
     });
 }
 
@@ -225,9 +196,9 @@ pub fn finish_changed<T>(
     result
 }
 
-/// `<slot> raised: <class>: <text>` at ERROR (RUST-H8-SLOT-RAISE).
+/// `<slot> raised: <error>` at ERROR (RUST-H8-SLOT-RAISE).
 pub fn log_raise(slot: &str, e: &SlotError) {
-    log::error!("{slot} raised: {}: {}", e.class, e.text);
+    log::error!("{slot} raised: {}", EditorError::from(e.clone()));
 }
 
 /// A `Log` effect at its Python level name on the "system" logger.

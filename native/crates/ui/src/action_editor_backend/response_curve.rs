@@ -34,14 +34,15 @@ use gremlin_core::profile_xml::{Element, Node};
 use gremlin_core::py_repr::float_repr;
 use gremlin_core::pyfloat::python_float;
 
-use crate::action_editor_host::{Handle, PyError};
+use crate::action_editor_host::Handle;
 use crate::action_editors::curve::{Curve, Kind, Knot, P};
 use crate::action_editors::curve_json::{rc_num, rc_point, rc_point_json};
 use crate::action_editors::{Num, SlotError};
+use crate::editor_error::EditorError;
 
 use super::fields::set_property;
 use super::rest_world::action_of;
-use super::{gremlin_py_error, py_error, CallCx, Record, RustEditorBackend};
+use super::{CallCx, Record, RustEditorBackend};
 
 /// What Response Curve needs from outside the profile.
 pub trait CurveWorld: Send + Sync {
@@ -101,13 +102,13 @@ pub fn register(backend: &RustEditorBackend, world: Arc<dyn CurveWorld>) {
 
 impl RustEditorBackend {
     /// Response Curve's calls ([`register`]).
-    pub fn response_curve(&self) -> Result<Arc<ResponseCurveCalls>, PyError> {
+    pub fn response_curve(&self) -> Result<Arc<ResponseCurveCalls>, EditorError> {
         self.family()
     }
 
     /// `rc_state` of the editor `handle`, attached or detached: None while the editor has
     /// seen what the data holds now, and for an editor whose binding is gone.
-    pub fn curve_editor_state(&self, handle: Handle) -> Result<Option<RcState>, PyError> {
+    pub fn curve_editor_state(&self, handle: Handle) -> Result<Option<RcState>, EditorError> {
         if let Some(state) = self.detached_rc_state(handle) {
             return Ok(state);
         }
@@ -123,7 +124,7 @@ impl RustEditorBackend {
         handle: Handle,
         state: &Value,
         replace: bool,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), EditorError> {
         if let Some(done) = self.detached_rc_write(handle, state, replace) {
             return done;
         }
@@ -135,7 +136,7 @@ impl RustEditorBackend {
 
     /// `rc_connect_feed` of the editor `handle`. The live dot's feed is the attached
     /// editor's: a detached one has none.
-    pub fn curve_editor_connect_feed(&self, handle: Handle) -> Result<(), PyError> {
+    pub fn curve_editor_connect_feed(&self, handle: Handle) -> Result<(), EditorError> {
         if self.is_detached(handle) {
             return Ok(());
         }
@@ -144,16 +145,12 @@ impl RustEditorBackend {
     }
 }
 
-fn slot(e: SlotError) -> PyError {
-    if e.class == "GremlinError" {
-        gremlin_py_error(e.class, &e.text)
-    } else {
-        py_error(e.class, e.text)
-    }
+fn slot(e: SlotError) -> EditorError {
+    EditorError::from(e)
 }
 
-fn unreadable(what: &str) -> PyError {
-    gremlin_py_error("ProfileError", what)
+fn unreadable(what: &str) -> EditorError {
+    EditorError::ProfileData(what.into())
 }
 
 /// The curve classes by their stored name.
@@ -186,18 +183,18 @@ fn read_point(property: &Element) -> Option<(f64, f64)> {
 }
 
 /// `_from_xml`: the curve and the deadzone of the action.
-pub(crate) fn read_data(action: &Element) -> Result<(Curve, [f64; 4]), PyError> {
+pub(crate) fn read_data(action: &Element) -> Result<(Curve, [f64; 4]), EditorError> {
     read_data_with(action, true)
 }
 
 /// The curve and deadzone as the action stores them: the Symmetric flag is taken as it is
 /// and the points are not made symmetric (a copy of what is in the profile; the Sensitivity
 /// window's Advanced curves).
-pub(crate) fn read_data_as_stored(action: &Element) -> Result<(Curve, [f64; 4]), PyError> {
+pub(crate) fn read_data_as_stored(action: &Element) -> Result<(Curve, [f64; 4]), EditorError> {
     read_data_with(action, false)
 }
 
-fn read_data_with(action: &Element, mirror: bool) -> Result<(Curve, [f64; 4]), PyError> {
+fn read_data_with(action: &Element, mirror: bool) -> Result<(Curve, [f64; 4]), EditorError> {
     let dz = action
         .child("deadzone")
         .ok_or_else(|| unreadable("Missing deadzone node"))?;
@@ -218,7 +215,7 @@ fn read_data_with(action: &Element, mirror: bool) -> Result<(Curve, [f64; 4]), P
         .collect::<Result<_, _>>()?;
     let name = read_string(action, "curve-type")
         .ok_or_else(|| unreadable("Property 'curve-type' can't be read"))?;
-    let kind = kind_of_stored(&name).ok_or_else(|| py_error("KeyError", format!("'{name}'")))?;
+    let kind = kind_of_stored(&name).ok_or_else(|| EditorError::NotFound(format!("'{name}'")))?;
     let mut curve = Curve::new(kind, &coords).map_err(slot)?;
     let symmetric = read_bool_or(action, "symmetric", false)
         .ok_or_else(|| unreadable("Property 'symmetric' can't be read"))?;
@@ -314,7 +311,7 @@ fn with_kept_ints(read: &mut Curve, written: Option<&Curve>) {
 pub(crate) struct Filled {
     pub curve: Curve,
     pub fits: bool,
-    pub error: Option<PyError>,
+    pub error: Option<EditorError>,
 }
 
 /// `_fill`: the editor's points into a curve of `kind`, as Python's own edits of it left it
@@ -327,7 +324,7 @@ pub(crate) fn fill(kind: Kind, state: &Value) -> Filled {
         state
             .get(key)
             .and_then(Value::as_array)
-            .ok_or_else(|| py_error("KeyError", format!("'{key}'")))
+            .ok_or_else(|| EditorError::NotFound(format!("'{key}'")))
     };
     if kind == Kind::CubicBezierSpline {
         let knots = match list("knots") {
@@ -464,7 +461,7 @@ impl ResponseCurveCalls {
     }
 
     /// `rc_state`: the action's curve and deadzone, None while the editor has seen them.
-    pub fn state(&self, cx: &CallCx<'_>) -> Result<Option<RcState>, PyError> {
+    pub fn state(&self, cx: &CallCx<'_>) -> Result<Option<RcState>, EditorError> {
         let (mut curve, deadzone, key) = cx.with_action(|m, id| {
             let (curve, deadzone) = read_data(action_of(m, id)?)?;
             let key = (m.id(), id.to_owned(), m.object_generation(id));
@@ -516,12 +513,14 @@ impl ResponseCurveCalls {
 
     /// `rc_write`: the editor's `state` (`curve`, `deadzone`) into the action, the curve a
     /// new object when `replace`.
-    pub fn write(&self, cx: &CallCx<'_>, state: &Value, replace: bool) -> Result<(), PyError> {
+    pub fn write(&self, cx: &CallCx<'_>, state: &Value, replace: bool) -> Result<(), EditorError> {
         let (curve, deadzone, fitted) = cx.with_action(|m, id| {
             let (current, mut deadzone) = read_data(action_of(m, id)?)?;
             if let Some(list) = state.get("deadzone").and_then(Value::as_array) {
                 if list.len() > 4 {
-                    return Err(py_error("IndexError", "list assignment index out of range"));
+                    return Err(EditorError::OutOfRange(
+                        "list assignment index out of range".into(),
+                    ));
                 }
                 for (slot, v) in deadzone.iter_mut().zip(list) {
                     *slot = rc_num(v).v;
@@ -538,7 +537,7 @@ impl ResponseCurveCalls {
                     Some(kind) => kind,
                     None => {
                         m.edit_action(id, |a| write_data(a, None, &deadzone));
-                        return Err(py_error("KeyError", format!("'{name}'")));
+                        return Err(EditorError::NotFound(format!("'{name}'")));
                     }
                 }
             } else {
@@ -586,7 +585,7 @@ impl ResponseCurveCalls {
 
     /// `rc_connect_feed`: an editor of an axis input follows its input's values, once
     /// (Python: `rec.extra["feed"]`).
-    pub fn connect_feed(&self, cx: &CallCx<'_>) -> Result<(), PyError> {
+    pub fn connect_feed(&self, cx: &CallCx<'_>) -> Result<(), EditorError> {
         let item = cx.record.at.item.clone();
         let axis = cx.with_action(|m, _| {
             Ok(match &item {
@@ -635,7 +634,7 @@ pub(crate) fn golden(
     handle: Handle,
     name: &str,
     args: &[Value],
-) -> Option<Result<Value, PyError>> {
+) -> Option<Result<Value, EditorError>> {
     if backend.record(handle)?.tag != "response-curve" {
         return None;
     }

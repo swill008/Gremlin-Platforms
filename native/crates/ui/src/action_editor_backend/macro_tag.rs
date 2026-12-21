@@ -38,8 +38,9 @@ use gremlin_core::profile_xml::{py_bool, Element, Node};
 use gremlin_core::py_repr::float_repr;
 
 use super::fields::set_property;
-use super::{gremlin_py_error, key_error, py_error, CallCx, Record, RustEditorBackend, TagCalls};
-use crate::action_editor_host::{Handle, PyError};
+use super::{key_error, CallCx, Record, RustEditorBackend, TagCalls};
+use crate::action_editor_host::Handle;
+use crate::editor_error::EditorError;
 
 mod golden_replay;
 mod helpers;
@@ -82,7 +83,7 @@ pub fn register(backend: &RustEditorBackend, world: Arc<dyn MacroWorld>) -> Arc<
 
 impl RustEditorBackend {
     /// Macro's calls ([`register`]).
-    pub fn macro_tag(&self) -> Result<Arc<MacroTag>, PyError> {
+    pub fn macro_tag(&self) -> Result<Arc<MacroTag>, EditorError> {
         self.family()
     }
 }

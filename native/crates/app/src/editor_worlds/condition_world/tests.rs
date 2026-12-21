@@ -157,12 +157,9 @@ fn key_names_come_from_the_programs_one_key_table() {
     // Test mode keeps this PC's layout (D-J3-TEST-KEY-LAYOUT): key 30 (A) is not in the table.
     assert!(env.key_name(30, false).is_ok());
     // (A scan code Windows has no key for reads as 0 on a real layout, not 0xFF, as in Python:
-    // the KeyboardError text is core's own tests'.)
+    // the keyboard error's text is core's own tests'.)
     let error = env.key_name(-1, false).unwrap_err();
-    assert_eq!(
-        (error.class.as_str(), error.text.as_str()),
-        ("KeyboardError", "'Invalid scan code'")
-    );
+    assert_eq!(error, EditorError::Keyboard("Invalid scan code".into()));
     kit.finish();
 }
 

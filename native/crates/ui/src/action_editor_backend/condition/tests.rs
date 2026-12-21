@@ -71,7 +71,7 @@ fn view_json(v: &CondView) -> Value {
 /// The program around the editor, as the generator's Python saw it: every answer the
 /// golden recorded for a `cond_env` call, by the call's name and arguments.
 struct FakeEnv {
-    answers: HashMap<String, Result<Value, PyError>>,
+    answers: HashMap<String, Result<Value, EditorError>>,
     seen: Mutex<Vec<String>>,
 }
 
@@ -84,11 +84,7 @@ impl FakeEnv {
                     continue;
                 }
                 let answer = match step.get("error") {
-                    Some(e) => {
-                        let text = e.as_str().unwrap();
-                        let (class, text) = text.split_once(": ").unwrap();
-                        Err(py_error(class, text))
-                    }
+                    Some(e) => Err(EditorError::from_text(e.as_str().unwrap())),
                     None => Ok(step["answer"].clone()),
                 };
                 answers.insert(step["args"].to_string(), answer);
@@ -108,7 +104,7 @@ impl FakeEnv {
     }
 
     /// The recorded answer to the question `[name, args...]`.
-    fn answer(&self, question: Value) -> Result<Value, PyError> {
+    fn answer(&self, question: Value) -> Result<Value, EditorError> {
         let key = question.to_string();
         self.answers
             .get(&key)
@@ -118,69 +114,69 @@ impl FakeEnv {
 }
 
 impl ConditionEnv for FakeEnv {
-    fn logical_controls(&self) -> Result<Vec<(It, i64)>, PyError> {
+    fn logical_controls(&self) -> Result<Vec<(It, i64)>, EditorError> {
         let v = self.answer(json!(["logical_controls"]))?;
         Ok(v.as_array()
             .map(|l| l.iter().filter_map(pair_of).collect())
             .unwrap_or_default())
     }
-    fn logical_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, PyError> {
+    fn logical_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, EditorError> {
         let v = self.answer(json!(["logical_resolve", uid, it.name(), id]))?;
         Ok(resolved_of(&v))
     }
-    fn logical_label(&self, it: It, id: i64) -> Result<Option<String>, PyError> {
+    fn logical_label(&self, it: It, id: i64) -> Result<Option<String>, EditorError> {
         let v = self.answer(json!(["logical_label", it.name(), id]))?;
         Ok(text_of(&v))
     }
-    fn logical_guid(&self) -> Result<String, PyError> {
+    fn logical_guid(&self) -> Result<String, EditorError> {
         let v = self.answer(json!(["logical_guid"]))?;
         Ok(text_of(&v).unwrap_or_default())
     }
-    fn first_claimed_output(&self) -> Result<Option<(i64, It, i64)>, PyError> {
+    fn first_claimed_output(&self) -> Result<Option<(i64, It, i64)>, EditorError> {
         let v = self.answer(json!(["first_claimed_output"]))?;
         Ok(output_of(&v))
     }
-    fn vjoy_module_name(&self, id: i64) -> Result<Option<String>, PyError> {
+    fn vjoy_module_name(&self, id: i64) -> Result<Option<String>, EditorError> {
         let v = self.answer(json!(["vjoy_module_name", id]))?;
         Ok(text_of(&v))
     }
-    fn key_name(&self, scan: i64, ext: bool) -> Result<String, PyError> {
+    fn key_name(&self, scan: i64, ext: bool) -> Result<String, EditorError> {
         let v = self.answer(json!(["key_name", scan, ext]))?;
         Ok(text_of(&v).unwrap_or_default())
     }
-    fn joystick_present(&self, guid: &str) -> Result<bool, PyError> {
+    fn joystick_present(&self, guid: &str) -> Result<bool, EditorError> {
         let v = self.answer(json!(["joystick_present", guid]))?;
         Ok(v.as_bool().unwrap_or(false))
     }
-    fn has_mapping(&self, guid: &str) -> Result<bool, PyError> {
+    fn has_mapping(&self, guid: &str) -> Result<bool, EditorError> {
         let v = self.answer(json!(["has_mapping", guid]))?;
         Ok(v.as_bool().unwrap_or(false))
     }
-    fn input_name(&self, guid: &str, it: It, id: i64) -> Result<Option<String>, PyError> {
+    fn input_name(&self, guid: &str, it: It, id: i64) -> Result<Option<String>, EditorError> {
         let v = self.answer(json!(["input_name", guid, it.name(), id]))?;
         Ok(text_of(&v))
     }
-    fn ui_string(&self, it: It, id: i64) -> Result<Option<String>, PyError> {
+    fn ui_string(&self, it: It, id: i64) -> Result<Option<String>, EditorError> {
         let v = self.answer(json!(["ui_string", it.name(), id]))?;
         Ok(text_of(&v))
     }
-    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, guid: &str) -> Result<String, EditorError> {
         let v = self.answer(json!(["shown_name", guid]))?;
         Ok(text_of(&v).unwrap_or_default())
     }
-    fn osc_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, PyError> {
+    fn osc_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, EditorError> {
         let v = self.answer(json!(["osc_resolve", uid, it.name(), id]))?;
         Ok(resolved_of(&v))
     }
-    fn osc_identifier(&self, uid: &str) -> Result<Option<(It, i64)>, PyError> {
+    fn osc_identifier(&self, uid: &str) -> Result<Option<(It, i64)>, EditorError> {
         let v = self.answer(json!(["osc_identifier", uid]))?;
         Ok(pair_of(&v))
     }
-    fn osc_label(&self, uid: &str) -> Result<Option<String>, PyError> {
+    fn osc_label(&self, uid: &str) -> Result<Option<String>, EditorError> {
         let v = self.answer(json!(["osc_label", uid]))?;
         Ok(text_of(&v))
     }
-    fn osc_rows(&self) -> Result<Vec<OscRow>, PyError> {
+    fn osc_rows(&self) -> Result<Vec<OscRow>, EditorError> {
         let v = self.answer(json!(["osc_rows"]))?;
         Ok(v.as_array()
             .map(|rows| {
@@ -214,7 +210,7 @@ impl ConditionEnv for FakeEnv {
 
 /// A recorded `cond_env` question asked of the typed world, its answer as recorded; None
 /// for a question no typed call can ask (an unknown name).
-fn env_question(env: &dyn ConditionEnv, args: &[Value]) -> Option<Result<Value, PyError>> {
+fn env_question(env: &dyn ConditionEnv, args: &[Value]) -> Option<Result<Value, EditorError>> {
     let name = args.first()?.as_str()?;
     let text = |i: usize| args.get(i).and_then(Value::as_str).unwrap_or_default();
     let int = |i: usize| args.get(i).and_then(Value::as_i64).unwrap_or(0);
@@ -259,8 +255,8 @@ fn env_question(env: &dyn ConditionEnv, args: &[Value]) -> Option<Result<Value, 
 fn on(
     backend: &RustEditorBackend,
     handle: Handle,
-    f: impl FnOnce(&CallCx<'_>, &ConditionCalls) -> Result<Value, PyError>,
-) -> Result<Value, PyError> {
+    f: impl FnOnce(&CallCx<'_>, &ConditionCalls) -> Result<Value, EditorError>,
+) -> Result<Value, EditorError> {
     backend
         .on_editor(handle, |cx| f(cx, &*cx.backend.condition()?))
         .map(|answer| answer.unwrap_or(Value::Null))
@@ -273,7 +269,7 @@ fn golden(
     handle: Handle,
     name: &str,
     args: Vec<Value>,
-) -> Option<Result<Value, PyError>> {
+) -> Option<Result<Value, EditorError>> {
     let int = |i: usize| args.get(i).and_then(Value::as_i64).unwrap_or(0);
     let edits = |i: usize| args.get(i).and_then(Value::as_u64).unwrap_or(0);
     let states = |v: &Value| -> Vec<State> {
@@ -542,8 +538,8 @@ impl Rig {
     /// A typed call of the rig's editor.
     fn on<T>(
         &self,
-        f: impl FnOnce(&CallCx<'_>, &ConditionCalls) -> Result<T, PyError>,
-    ) -> Result<T, PyError> {
+        f: impl FnOnce(&CallCx<'_>, &ConditionCalls) -> Result<T, EditorError>,
+    ) -> Result<T, EditorError> {
         self.backend
             .on_editor(self.handle, |cx| f(cx, &self.calls))
             .map(|answer| answer.expect("the binding is there"))
@@ -615,7 +611,7 @@ fn the_watchers_follow_a_condition_while_its_editor_is_open() {
     // A removed condition keeps no editor: the key must be known first.
     assert_eq!(
         r.on(|cx, c| c.created(cx, 1, 70, true)),
-        Err(py_error("KeyError", "1"))
+        Err(EditorError::NotFound("1".into()))
     );
     r.calls.st(r.handle, |st| {
         let k = st.alloc();

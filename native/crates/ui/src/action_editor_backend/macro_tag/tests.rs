@@ -378,8 +378,8 @@ fn macro_editor() -> (
 fn try_on<T>(
     backend: &RustEditorBackend,
     h: Handle,
-    f: impl FnOnce(&CallCx<'_>, &MacroTag) -> Result<T, PyError>,
-) -> Result<T, PyError> {
+    f: impl FnOnce(&CallCx<'_>, &MacroTag) -> Result<T, EditorError>,
+) -> Result<T, EditorError> {
     backend
         .on_editor(h, |cx| f(cx, &*cx.backend.macro_tag()?))
         .map(|answer| answer.expect("the editor's binding is there"))
@@ -389,7 +389,7 @@ fn try_on<T>(
 fn on<T>(
     backend: &RustEditorBackend,
     h: Handle,
-    f: impl FnOnce(&CallCx<'_>, &MacroTag) -> Result<T, PyError>,
+    f: impl FnOnce(&CallCx<'_>, &MacroTag) -> Result<T, EditorError>,
 ) -> T {
     try_on(backend, h, f).unwrap_or_else(|e| panic!("{e}"))
 }
@@ -602,12 +602,12 @@ fn the_step_list_calls_note_no_edit_as_python_changed_the_list_unnoted() {
 
 /// ERR-G5 double-log test: a macro lookup that raises `GremlinError` writes exactly one ERROR
 /// line with its text (Python's `GremlinError.__init__`). Fails on the old code, where the
-/// raise was a bare `PyError` and wrote none.
+/// raise was a bare error value and wrote none.
 #[test]
 fn a_macro_gremlin_error_logs_once_when_made() {
     crate::test_log::capture_logs();
     let raised = gremlin_error("errg5 unique macro lookup");
-    assert_eq!(raised.class, "GremlinError");
+    assert!(matches!(raised, EditorError::Refused(_)));
     let n = crate::test_log::lines()
         .iter()
         .filter(|l| *l == "ERROR: errg5 unique macro lookup")

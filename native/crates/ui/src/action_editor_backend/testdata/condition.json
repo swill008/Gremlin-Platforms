@@ -14330,7 +14330,7 @@
       "axis",
       1
      ],
-     "error": "AttributeError: 'NoneType' object has no attribute 'input_name'",
+     "error": "no such part: 'NoneType' object has no attribute 'input_name'",
      "log": [],
      "edits": 0,
      "xml": [
@@ -17995,7 +17995,7 @@
      "args": [
       "no_such_question"
      ],
-     "error": "KeyError: 'no_such_question'",
+     "error": "not found: 'no_such_question'",
      "log": [],
      "edits": 0,
      "xml": [
@@ -38480,7 +38480,7 @@
       3,
       1
      ],
-     "error": "ValueError: 3 is not a valid LogicalOperator",
+     "error": "bad value: 3 is not a valid LogicalOperator",
      "log": [],
      "edits": 0,
      "xml": [
@@ -66239,7 +66239,7 @@
       },
       1
      ],
-     "error": "KeyError: 'lower'",
+     "error": "not found: 'lower'",
      "log": [],
      "edits": 0,
      "xml": [
@@ -101792,7 +101792,7 @@
       },
       1
      ],
-     "error": "KeyError: 'bogus'",
+     "error": "not found: 'bogus'",
      "log": [],
      "edits": 0,
      "xml": [
@@ -127400,7 +127400,7 @@
       99,
       1
      ],
-     "error": "IndexError: list index out of range",
+     "error": "out of range: list index out of range",
      "log": [],
      "edits": 0,
      "xml": [
@@ -128541,7 +128541,7 @@
       },
       1
      ],
-     "error": "KeyError: 424242",
+     "error": "not found: 424242",
      "log": [],
      "edits": 0,
      "xml": [
@@ -129683,7 +129683,7 @@
       },
       1
      ],
-     "error": "KeyError: 424242",
+     "error": "not found: 424242",
      "log": [],
      "edits": 0,
      "xml": [
@@ -135369,7 +135369,7 @@
       7003,
       false
      ],
-     "error": "KeyError: 424242",
+     "error": "not found: 424242",
      "log": [],
      "edits": 0,
      "xml": [
@@ -141053,7 +141053,7 @@
      "args": [
       "noSuchSignal"
      ],
-     "error": "AttributeError: 'Signal' object has no attribute 'noSuchSignal'",
+     "error": "no such part: 'Signal' object has no attribute 'noSuchSignal'",
      "log": [],
      "edits": 0,
      "xml": [

@@ -21,12 +21,13 @@ use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::Input as ProfileInput;
 
-use crate::action_editor_host::{Handle, PyError};
+use crate::action_editor_host::Handle;
 use crate::action_editors::condition::It;
 use crate::action_editors::reference::{Act, Input};
+use crate::editor_error::EditorError;
 
 use super::rest_world::{action_of, SelectionLists};
-use super::{gremlin_py_error, icon, py_error, CallCx, RustEditorBackend};
+use super::{icon, CallCx, RustEditorBackend};
 
 /// What the flows keep between their lines (Python `rec.extra["found"]` and `["ref"]`).
 #[derive(Default)]
@@ -70,18 +71,19 @@ pub fn register(backend: &RustEditorBackend, lists: Arc<dyn SelectionLists>) {
 
 impl RustEditorBackend {
     /// Reference's calls ([`register`]).
-    pub fn reference(&self) -> Result<Arc<ReferenceCalls>, PyError> {
+    pub fn reference(&self) -> Result<Arc<ReferenceCalls>, EditorError> {
         self.family()
     }
 }
 
 /// `uuid.UUID(text)`.
-fn key_of(text: &str) -> Result<String, PyError> {
-    py_uuid(text).ok_or_else(|| py_error("ValueError", "badly formed hexadecimal UUID string"))
+fn key_of(text: &str) -> Result<String, EditorError> {
+    py_uuid(text)
+        .ok_or_else(|| EditorError::BadValue("badly formed hexadecimal UUID string".into()))
 }
 
 /// `_act`: an action as the rules read it.
-fn act(m: &ProfileModel, id: &str, editor: InputType) -> Result<Act, PyError> {
+fn act(m: &ProfileModel, id: &str, editor: InputType) -> Result<Act, EditorError> {
     let a = action_of(m, id)?;
     let tag = a.attribute("type").unwrap_or_default();
     // An action under no binding yet was made for this editor's input; one made or copied
@@ -118,7 +120,7 @@ impl ReferenceCalls {
     }
 
     /// `ref_state`: the library's actions and inputs, the pane's input and the row selected.
-    pub fn state(&self, cx: &CallCx<'_>) -> Result<RefState, PyError> {
+    pub fn state(&self, cx: &CallCx<'_>) -> Result<RefState, EditorError> {
         let behavior = cx.behavior()?;
         let editor = InputType::from_name(&behavior).unwrap_or(InputType::JoystickButton);
         let selected = self.lists.selection(cx.record.handle, "actions");
@@ -159,7 +161,7 @@ impl ReferenceCalls {
     }
 
     /// `ref_pick`: the library's pick list over the actions `wanted` names.
-    pub fn pick(&self, cx: &CallCx<'_>, wanted: &[String]) -> Result<Vec<Act>, PyError> {
+    pub fn pick(&self, cx: &CallCx<'_>, wanted: &[String]) -> Result<Vec<Act>, EditorError> {
         let editor = cx
             .behavior()
             .ok()
@@ -212,14 +214,13 @@ impl ReferenceCalls {
         &self,
         cx: &CallCx<'_>,
         value: &str,
-    ) -> Result<Option<String>, PyError> {
+    ) -> Result<Option<String>, EditorError> {
         let key = key_of(value)?;
         let copy = cx.with_action(|m, _| {
             if m.action(&key).is_none() {
-                return Err(gremlin_py_error(
-                    "GremlinError",
-                    &format!("Invalid key for library action: {key}"),
-                ));
+                return Err(EditorError::Refused(format!(
+                    "Invalid key for library action: {key}"
+                )));
             }
             // The copy takes the original's input type in the model itself.
             Ok(m.duplicate(&key))
@@ -230,7 +231,7 @@ impl ReferenceCalls {
 
     /// The rules' `library.get_action` line. A missing action is the rules' own logged
     /// error: nothing is raised here.
-    pub fn get_action(&self, cx: &CallCx<'_>, id: &str) -> Result<(), PyError> {
+    pub fn get_action(&self, cx: &CallCx<'_>, id: &str) -> Result<(), EditorError> {
         let key = key_of(id)?;
         let found = cx.with_action(|m, _| Ok(m.action(&key).map(|_| key.clone())))?;
         self.flow(cx.record.handle, |f| f.found = Some(found));
@@ -238,10 +239,10 @@ impl ReferenceCalls {
     }
 
     /// The rules' `library.adopt` line: the action `get_action` found, adopted.
-    pub fn adopt(&self, cx: &CallCx<'_>) -> Result<(), PyError> {
+    pub fn adopt(&self, cx: &CallCx<'_>) -> Result<(), EditorError> {
         let found = self
             .flow(cx.record.handle, |f| f.found.take())
-            .ok_or_else(|| py_error("KeyError", "'found'"))?;
+            .ok_or_else(|| EditorError::NotFound("'found'".into()))?;
         let draft = match &cx.record.at.item {
             ItemRef::Draft(d) => Some(*d),
             ItemRef::Input(_) => None,
@@ -255,14 +256,13 @@ impl ReferenceCalls {
     }
 
     /// The rules' `binding.append_action` line: the action made ready, after the editor's.
-    pub fn append_action(&self, cx: &CallCx<'_>) -> Result<(), PyError> {
+    pub fn append_action(&self, cx: &CallCx<'_>) -> Result<(), EditorError> {
         let made = self
             .flow(cx.record.handle, |f| f.made.take())
-            .ok_or_else(|| py_error("KeyError", "'ref'"))?;
+            .ok_or_else(|| EditorError::NotFound("'ref'".into()))?;
         let Some(made) = made else {
-            return Err(py_error(
-                "AttributeError",
-                "'NoneType' object has no attribute 'insert_action'",
+            return Err(EditorError::NoSuchPart(
+                "'NoneType' object has no attribute 'insert_action'".into(),
             ));
         };
         let tree = cx.backend.tree(&cx.record.at);
@@ -275,7 +275,7 @@ impl ReferenceCalls {
 
     /// The rules' `binding.remove_action` line: the placeholder (this editor's own node)
     /// taken out of the binding.
-    pub fn remove_placeholder(&self, cx: &CallCx<'_>) -> Result<(), PyError> {
+    pub fn remove_placeholder(&self, cx: &CallCx<'_>) -> Result<(), EditorError> {
         let node = i64::try_from(cx.record.node).unwrap_or(-1);
         cx.backend.remove_action(cx.record.handle, node).map(|_| ())
     }
@@ -319,15 +319,15 @@ pub(crate) fn golden(
     handle: Handle,
     name: &str,
     args: &[serde_json::Value],
-) -> Option<Result<serde_json::Value, PyError>> {
+) -> Option<Result<serde_json::Value, EditorError>> {
     use serde_json::Value;
 
     /// A typed call of the editor as a golden step (a gone binding answers null).
     fn on(
         backend: &RustEditorBackend,
         handle: Handle,
-        f: impl FnOnce(&CallCx<'_>) -> Result<Value, PyError>,
-    ) -> Result<Value, PyError> {
+        f: impl FnOnce(&CallCx<'_>) -> Result<Value, EditorError>,
+    ) -> Result<Value, EditorError> {
         backend
             .on_editor(handle, f)
             .map(|answer| answer.unwrap_or(Value::Null))

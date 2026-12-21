@@ -38,7 +38,8 @@ use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::{CreateEnv, ProfileModel};
 use gremlin_core::profile_xml::Element;
 
-use crate::action_editor_host::{Handle, PyError};
+use crate::action_editor_host::Handle;
+use crate::editor_error::EditorError;
 use crate::profile_qml::action_tree::BindingTree;
 use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
@@ -143,11 +144,11 @@ pub fn installed() -> Option<Arc<RustEditorBackend>> {
 /// ([`RustEditorBackend::on_editor`]): None when the editor's binding is gone.
 pub fn editor_try<T>(
     handle: Handle,
-    f: impl FnOnce(&CallCx<'_>) -> Result<T, PyError>,
-) -> Result<Option<T>, PyError> {
+    f: impl FnOnce(&CallCx<'_>) -> Result<T, EditorError>,
+) -> Result<Option<T>, EditorError> {
     match installed() {
         Some(backend) => backend.on_editor(handle, f),
-        None => Err(py_error("RuntimeError", "no action editor backend")),
+        None => Err(EditorError::NoBackend),
     }
 }
 
@@ -155,7 +156,7 @@ pub fn editor_try<T>(
 pub fn editor_call<T>(
     handle: Handle,
     what: &str,
-    f: impl FnOnce(&CallCx<'_>) -> Result<T, PyError>,
+    f: impl FnOnce(&CallCx<'_>) -> Result<T, EditorError>,
 ) -> Option<T> {
     match editor_try(handle, f) {
         Ok(answer) => answer,
@@ -203,14 +204,14 @@ impl CallCx<'_> {
     /// Runs `f` over the open profile and this editor's action (Python `rec.data`).
     pub fn with_action<T>(
         &self,
-        f: impl FnOnce(&mut ProfileModel, &str) -> Result<T, PyError>,
-    ) -> Result<T, PyError> {
+        f: impl FnOnce(&mut ProfileModel, &str) -> Result<T, EditorError>,
+    ) -> Result<T, EditorError> {
         let action = self.record.action.clone();
-        with_open(self.port(), |m| f(m, &action)).unwrap_or_else(|| Err(no_profile()))
+        with_open(self.port(), |m| f(m, &action)).unwrap_or_else(|| Err(EditorError::NoProfile))
     }
 
     /// The editor's action behavior (its own or its parent's, Python `_behavior`).
-    pub fn behavior(&self) -> Result<String, PyError> {
+    pub fn behavior(&self) -> Result<String, EditorError> {
         self.backend.behavior_of(&self.record)
     }
 }
@@ -249,27 +250,8 @@ pub struct RustEditorBackend {
     next: AtomicU64,
 }
 
-pub fn py_error(class: &str, text: impl Into<String>) -> PyError {
-    PyError {
-        class: class.to_owned(),
-        text: text.into(),
-    }
-}
-
-/// A Gremlin exception as Python's `str()` gives it: `repr(value)` (`gremlin/error.py`).
-pub fn gremlin_py_error(class: &str, text: &str) -> PyError {
-    py_error(class, gremlin_core::py_repr::str_repr(text))
-}
-
-fn no_profile() -> PyError {
-    py_error(
-        "AttributeError",
-        "'NoneType' object has no attribute 'library'",
-    )
-}
-
-fn key_error(name: &str) -> PyError {
-    py_error("KeyError", format!("'{name}'"))
+fn key_error(name: &str) -> EditorError {
+    EditorError::NotFound(format!("'{name}'"))
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -396,26 +378,25 @@ fn input_type_value(t: InputType) -> i64 {
 }
 
 #[cfg(test)]
-fn arg_str(args: &[Value], i: usize) -> Result<&str, PyError> {
+fn arg_str(args: &[Value], i: usize) -> Result<&str, EditorError> {
     args.get(i)
         .and_then(Value::as_str)
-        .ok_or_else(|| py_error("TypeError", format!("argument {i} must be str")))
+        .ok_or_else(|| EditorError::WrongType(format!("argument {i} must be str")))
 }
 
 #[cfg(test)]
-fn arg_i64(args: &[Value], i: usize) -> Result<i64, PyError> {
+fn arg_i64(args: &[Value], i: usize) -> Result<i64, EditorError> {
     args.get(i)
         .and_then(Value::as_i64)
-        .ok_or_else(|| py_error("TypeError", format!("argument {i} must be int")))
+        .ok_or_else(|| EditorError::WrongType(format!("argument {i} must be int")))
 }
 
-fn gremlin_err(e: &gremlin_core::error::GremlinError) -> PyError {
-    let slot = crate::profile_qml::SlotError::gremlin(e);
-    gremlin_py_error(slot.class, &slot.text)
+fn gremlin_err(e: &gremlin_core::error::GremlinError) -> EditorError {
+    EditorError::from(e)
 }
 
-fn slot_err(e: crate::profile_qml::SlotError) -> PyError {
-    py_error(e.class, e.text)
+fn slot_err(e: crate::profile_qml::SlotError) -> EditorError {
+    EditorError::from(e)
 }
 
 impl RustEditorBackend {
@@ -439,8 +420,8 @@ impl RustEditorBackend {
     pub fn on_editor<T>(
         &self,
         handle: Handle,
-        f: impl FnOnce(&CallCx<'_>) -> Result<T, PyError>,
-    ) -> Result<Option<T>, PyError> {
+        f: impl FnOnce(&CallCx<'_>) -> Result<T, EditorError>,
+    ) -> Result<Option<T>, EditorError> {
         let Some(record) = self.record(handle) else {
             return Err(key_error(&handle.to_string()));
         };
@@ -474,16 +455,13 @@ impl RustEditorBackend {
     }
 
     /// A family's typed calls; an error when none were registered.
-    pub fn family<T: Any + Send + Sync>(&self) -> Result<Arc<T>, PyError> {
+    pub fn family<T: Any + Send + Sync>(&self) -> Result<Arc<T>, EditorError> {
         lock(&self.families)
             .get(&TypeId::of::<T>())
             .cloned()
             .and_then(|calls| calls.downcast::<T>().ok())
             .ok_or_else(|| {
-                py_error(
-                    "RuntimeError",
-                    format!("no {} calls", std::any::type_name::<T>()),
-                )
+                EditorError::Internal(format!("no {} calls", std::any::type_name::<T>()))
             })
     }
 
@@ -594,7 +572,7 @@ impl RustEditorBackend {
 
     /// Python `_behavior`: the tag's own (Axis Delta, Hat Buttons: "button"; Root: the
     /// binding's), else the parent editor's.
-    pub fn behavior_of(&self, record: &Record) -> Result<String, PyError> {
+    pub fn behavior_of(&self, record: &Record) -> Result<String, EditorError> {
         match record.tag.as_str() {
             "axis-delta" | "hat-buttons" => return Ok("button".to_owned()),
             "root" => {
@@ -604,9 +582,8 @@ impl RustEditorBackend {
             _ => {}
         }
         let Some(parent) = record.parent else {
-            return Err(gremlin_py_error(
-                "GremlinError",
-                "No action with sequence index None exists",
+            return Err(EditorError::Refused(
+                "No action with sequence index None exists".into(),
             ));
         };
         let tree = self.tree(&record.at);
@@ -637,9 +614,9 @@ impl RustEditorBackend {
 
     fn with_profile<T>(
         &self,
-        f: impl FnOnce(&mut ProfileModel) -> Result<T, PyError>,
-    ) -> Result<T, PyError> {
-        with_open(&*self.port, f).unwrap_or_else(|| Err(no_profile()))
+        f: impl FnOnce(&mut ProfileModel) -> Result<T, EditorError>,
+    ) -> Result<T, EditorError> {
+        with_open(&*self.port, f).unwrap_or_else(|| Err(EditorError::NoProfile))
     }
 
     fn redraw(&self, at: &BindingAt) {
@@ -660,7 +637,7 @@ impl RustEditorBackend {
 
 /// Hat Buttons' `actionsDroppedBy(count)` (`action_plugins/hat_buttons/model.py`): how many
 /// of its actions a change to `count` buttons would drop.
-pub fn hat_actions_dropped_by(cx: &CallCx<'_>, count: i64) -> Result<i64, PyError> {
+pub fn hat_actions_dropped_by(cx: &CallCx<'_>, count: i64) -> Result<i64, EditorError> {
     cx.with_action(|m, id| {
         let a = m.action(id).ok_or_else(|| key_error(id))?;
         Ok(fields::hat_dropped_by(m, a, count))
@@ -668,7 +645,7 @@ pub fn hat_actions_dropped_by(cx: &CallCx<'_>, count: i64) -> Result<i64, PyErro
 }
 
 /// Hat Buttons' `buttonCount = count`: whether the data changed.
-pub fn hat_set_button_count(cx: &CallCx<'_>, count: i64) -> Result<bool, PyError> {
+pub fn hat_set_button_count(cx: &CallCx<'_>, count: i64) -> Result<bool, EditorError> {
     cx.with_action(|m, id| {
         let a = m.action(id).ok_or_else(|| key_error(id))?;
         let now = gremlin_core::action_write::read_int(a, "button-count").and_then(|i| i.as_i64());
@@ -684,7 +661,7 @@ pub fn hat_set_button_count(cx: &CallCx<'_>, count: i64) -> Result<bool, PyError
 
 /// Map to Mouse's recorded events as button names (`action_plugins/map_to_mouse/model.py`:
 /// `MouseButton(event["identifier"][0]).name` for each).
-pub fn mouse_button_names(events: &[Value]) -> Result<Vec<String>, PyError> {
+pub fn mouse_button_names(events: &[Value]) -> Result<Vec<String>, EditorError> {
     events
         .iter()
         .map(|event| {
@@ -693,9 +670,7 @@ pub fn mouse_button_names(events: &[Value]) -> Result<Vec<String>, PyError> {
                 .iter()
                 .find(|(v, _)| *v == value)
                 .map(|(_, n)| (*n).to_owned())
-                .ok_or_else(|| {
-                    py_error("ValueError", format!("{value} is not a valid MouseButton"))
-                })
+                .ok_or_else(|| EditorError::BadValue(format!("{value} is not a valid MouseButton")))
         })
         .collect()
 }

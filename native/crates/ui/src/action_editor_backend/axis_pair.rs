@@ -30,14 +30,15 @@ use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::pyfloat::PyInt;
 
-use crate::action_editor_host::{Handle, PyError};
+use crate::action_editor_host::Handle;
 use crate::action_editors::axis_pair::AxisId;
+use crate::editor_error::EditorError;
 
 use super::fields::set_property;
 use super::rest_world::{
     action_of, from_py_enum_name, py_enum_name, IdFields, Identifiers, SelectionLists,
 };
-use super::{display_name, gremlin_py_error, py_error, CallCx, RustEditorBackend};
+use super::{display_name, CallCx, RustEditorBackend};
 
 const TOKEN_BASE: i64 = 1 << 60;
 
@@ -64,14 +65,14 @@ impl Tokens {
     }
 
     /// `_untoken`.
-    fn untoken(&self, number: Option<i64>) -> Result<Value, PyError> {
+    fn untoken(&self, number: Option<i64>) -> Result<Value, EditorError> {
         match number {
             Some(n) if n >= TOKEN_BASE => {
                 let tokens = self.0.lock().unwrap_or_else(|e| e.into_inner());
                 usize::try_from(n - TOKEN_BASE)
                     .ok()
                     .and_then(|i| tokens.get(i).cloned())
-                    .ok_or_else(|| py_error("IndexError", "list index out of range"))
+                    .ok_or_else(|| EditorError::OutOfRange("list index out of range".into()))
             }
             Some(n) => Ok(json!(n)),
             None => Ok(Value::Null),
@@ -119,14 +120,13 @@ pub struct AxisPairFamily {
 
 impl AxisPairFamily {
     /// The calls of the editor's action type.
-    pub fn of(&self, cx: &CallCx<'_>) -> Result<&AxisPairCalls, PyError> {
+    pub fn of(&self, cx: &CallCx<'_>) -> Result<&AxisPairCalls, EditorError> {
         match cx.record.tag.as_str() {
             "dual-axis-deadzone" => Ok(&self.dual.0),
             "merge-axis" => Ok(self.merge.pair()),
-            other => Err(py_error(
-                "RuntimeError",
-                format!("{other} is not an axis pair action"),
-            )),
+            other => Err(EditorError::Internal(format!(
+                "{other} is not an axis pair action"
+            ))),
         }
     }
 
@@ -138,7 +138,7 @@ impl AxisPairFamily {
 
 impl RustEditorBackend {
     /// Merge Axis' and Dual Axis Deadzone's calls ([`register`]).
-    pub fn axis_pair(&self) -> Result<Arc<AxisPairFamily>, PyError> {
+    pub fn axis_pair(&self) -> Result<Arc<AxisPairFamily>, EditorError> {
         self.family()
     }
 }
@@ -254,7 +254,7 @@ impl AxisPairCalls {
     }
 
     /// `_ref`: the axis a wire stands for.
-    fn axis_of_wire(&self, wire: &AxisId) -> Result<IdFields, PyError> {
+    fn axis_of_wire(&self, wire: &AxisId) -> Result<IdFields, EditorError> {
         let guid = wire
             .device_guid
             .as_deref()
@@ -263,7 +263,7 @@ impl AxisPairCalls {
             None => None,
             Some(name) => Some(
                 from_py_enum_name(name)
-                    .ok_or_else(|| py_error("KeyError", gremlin_core::py_repr::str_repr(name)))?,
+                    .ok_or_else(|| EditorError::NotFound(gremlin_core::py_repr::str_repr(name)))?,
             ),
         };
         let id = self.tokens.untoken(wire.input_id)?;
@@ -295,7 +295,7 @@ impl AxisPairCalls {
     }
 
     /// `ap_state`: the action's two axes and the editor's two views.
-    pub fn state(&self, cx: &CallCx<'_>) -> Result<AxisPairState, PyError> {
+    pub fn state(&self, cx: &CallCx<'_>) -> Result<AxisPairState, EditorError> {
         let handle = cx.record.handle;
         let axes = cx.with_action(|m, id| {
             let a = action_of(m, id)?;
@@ -308,7 +308,7 @@ impl AxisPairCalls {
     }
 
     /// `ap_view_write`: the view `idx` shows `axis`.
-    pub fn view_write(&self, cx: &CallCx<'_>, idx: i64, axis: &AxisId) -> Result<(), PyError> {
+    pub fn view_write(&self, cx: &CallCx<'_>, idx: i64, axis: &AxisId) -> Result<(), EditorError> {
         let fields = self.axis_of_wire(axis)?;
         let handle = cx.record.handle;
         self.ids.set_fields(self.ids.view(handle, idx), fields);
@@ -329,11 +329,11 @@ impl AxisPairCalls {
     }
 
     /// `ap_axis_write`: the action's axis `idx` (1 or 2) is `axis`.
-    pub fn axis_write(&self, cx: &CallCx<'_>, idx: i64, axis: &AxisId) -> Result<(), PyError> {
+    pub fn axis_write(&self, cx: &CallCx<'_>, idx: i64, axis: &AxisId) -> Result<(), EditorError> {
         let idx = usize::try_from(idx)
             .ok()
             .filter(|i| (1..=2).contains(i))
-            .ok_or_else(|| py_error("IndexError", "tuple index out of range"))?;
+            .ok_or_else(|| EditorError::OutOfRange("tuple index out of range".into()))?;
         let axis = self.axis_of_wire(axis)?;
         cx.with_action(|m, id| {
             m.edit_action(id, |a| Self::write_axis(a, idx, &axis));
@@ -343,7 +343,7 @@ impl AxisPairCalls {
 
     /// `ap_new_instance`: always a new one, numbered after the action's name; its id (None
     /// when none could be made).
-    pub fn new_instance(&self, cx: &CallCx<'_>) -> Result<Option<String>, PyError> {
+    pub fn new_instance(&self, cx: &CallCx<'_>) -> Result<Option<String>, EditorError> {
         let env = cx.world().create_env(InputType::JoystickAxis);
         let at = cx.record.at.clone();
         let tag = self.tag;
@@ -351,7 +351,7 @@ impl AxisPairCalls {
             let kind = at
                 .binding(m)
                 .and_then(|b| InputType::from_name(&b.behavior).ok())
-                .ok_or_else(|| py_error("AttributeError", "the binding has no behavior"))?;
+                .ok_or_else(|| EditorError::NoSuchPart("the binding has no behavior".into()))?;
             let Some(made) = m.create_action(tag, kind, None, false, &env) else {
                 return Ok(None);
             };
@@ -372,7 +372,7 @@ impl AxisPairCalls {
     }
 
     /// `ap_pick_list`: the instances the editor offers, by label; the list's address.
-    pub fn pick_list(&self, cx: &CallCx<'_>) -> Result<u64, PyError> {
+    pub fn pick_list(&self, cx: &CallCx<'_>) -> Result<u64, EditorError> {
         let tag = self.tag;
         let (labels, values) = cx.with_action(|m, id| {
             let ids = m.pick_list(
@@ -399,9 +399,9 @@ impl AxisPairCalls {
     }
 
     /// `ap_switch_facts`: what switching to the instance `text` needs to know.
-    pub fn switch_facts(&self, cx: &CallCx<'_>, text: &str) -> Result<SwitchFacts, PyError> {
+    pub fn switch_facts(&self, cx: &CallCx<'_>, text: &str) -> Result<SwitchFacts, EditorError> {
         let wanted = py_uuid(text)
-            .ok_or_else(|| py_error("ValueError", "badly formed hexadecimal UUID string"))?;
+            .ok_or_else(|| EditorError::BadValue("badly formed hexadecimal UUID string".into()))?;
         let r = &cx.record;
         cx.with_action(|m, id| {
             if py_uuid(id).as_deref() == Some(wanted.as_str()) {
@@ -420,20 +420,19 @@ impl AxisPairCalls {
     /// picked instance `arg`), `library.adopt`, `binding.append_action` and
     /// `binding.remove_action` (this editor's own node). `binding.rootActionChanged` is the
     /// backend's [`RustEditorBackend::root_action_changed`].
-    pub fn rule_line(&self, cx: &CallCx<'_>, name: &str, arg: &str) -> Result<(), PyError> {
+    pub fn rule_line(&self, cx: &CallCx<'_>, name: &str, arg: &str) -> Result<(), EditorError> {
         let handle = cx.record.handle;
         match name {
             "library.used_elsewhere" => Ok(()),
             "library.get_action" => {
                 let key = py_uuid(arg).ok_or_else(|| {
-                    py_error("ValueError", "badly formed hexadecimal UUID string")
+                    EditorError::BadValue("badly formed hexadecimal UUID string".into())
                 })?;
                 let found = cx.with_action(|m, _| Ok(m.action(&key).is_some()))?;
                 if !found {
-                    return Err(gremlin_py_error(
-                        "GremlinError",
-                        &format!("Invalid key for library action: {key}"),
-                    ));
+                    return Err(EditorError::Refused(format!(
+                        "Invalid key for library action: {key}"
+                    )));
                 }
                 self.picked
                     .lock()
@@ -448,7 +447,7 @@ impl AxisPairCalls {
                     .unwrap_or_else(|e| e.into_inner())
                     .get(&handle)
                     .cloned()
-                    .ok_or_else(|| py_error("KeyError", "'picked'"))?;
+                    .ok_or_else(|| EditorError::NotFound("'picked'".into()))?;
                 let draft = match &cx.record.at.item {
                     ItemRef::Draft(d) => Some(*d),
                     ItemRef::Input(_) => None,
@@ -466,7 +465,7 @@ impl AxisPairCalls {
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
                     .remove(&handle)
-                    .ok_or_else(|| py_error("KeyError", "'picked'"))?;
+                    .ok_or_else(|| EditorError::NotFound("'picked'".into()))?;
                 let tree = cx.backend.tree(&cx.record.at);
                 cx.with_action(|m, _| {
                     tree.tree()
@@ -478,7 +477,7 @@ impl AxisPairCalls {
                 let node = i64::try_from(cx.record.node).unwrap_or(-1);
                 cx.backend.remove_action(handle, node).map(|_| ())
             }
-            other => Err(py_error("KeyError", format!("'{other}'"))),
+            other => Err(EditorError::NotFound(format!("'{other}'"))),
         }
     }
 }
@@ -491,7 +490,7 @@ pub(crate) fn golden(
     handle: crate::action_editor_host::Handle,
     name: &str,
     args: &[serde_json::Value],
-) -> Option<Result<serde_json::Value, crate::action_editor_host::PyError>> {
+) -> Option<Result<serde_json::Value, crate::editor_error::EditorError>> {
     // An axis as it was recorded: `[device guid or null, input type name or null, number or
     // null]`.
     let axis = |v: &Value| AxisId {
@@ -503,10 +502,10 @@ pub(crate) fn golden(
     let idx = || {
         args.first()
             .and_then(Value::as_i64)
-            .ok_or_else(|| py_error("TypeError", "argument 0 must be int"))
+            .ok_or_else(|| EditorError::WrongType("argument 0 must be int".into()))
     };
     let second = || axis(args.get(1).unwrap_or(&Value::Null));
-    let answer = |f: &dyn Fn(&CallCx<'_>, &AxisPairCalls) -> Result<Value, PyError>| {
+    let answer = |f: &dyn Fn(&CallCx<'_>, &AxisPairCalls) -> Result<Value, EditorError>| {
         backend
             .on_editor(handle, |cx| {
                 let family = cx.backend.axis_pair()?;
