@@ -3047,3 +3047,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | SCOUT-SPINE: Delete Spine, no bug (+ right-click trace) (Sonnet) | read-only study | ~5 min | ~1 min | 07:30-07:32 |
 | 2026-12-21 | GF-COPYUNDO analysis: 12 differences, stopped for questions 8-11 (Opus) | read-only study | n/a | ~2 min | 07:29-07:31 |
 | 2026-12-21 | RETRY-OWNER: one picture removal retry in core picture_delete.rs (Sonnet) + lead fix: sharing violation counts as held | agent fix | 5-10 min | 2 min + 2 min lead | 07:31-07:35 |
+| 2026-12-21 | FIX-UIQT: ui compile after the splits, bridges flat in src/, include! helpers to modules, ui 1309 tests (Opus) | agent compile fix | rough guess 20-40 min | 20 min | 07:26-07:46 |
+| 2026-12-21 | FIX-APPOS: app/os_win/drivers compile after the splits (Sonnet) | agent compile fix | rough guess 15-30 min | 20 min | 07:26-07:46 |
+| 2026-12-21 | GF-COPYUNDO build: Copy Undo on the one owner, 8a-11a + resolve id check (Opus) | agent feature | rough guess 45-60 min | 14 min | 07:32-07:46 |
+| 2026-12-21 | Q19-PYERROR: editors' plain error type (Opus) | agent refactor | rough guess 20-30 min | 14 min | 07:28-07:42 |
+| 2026-12-21 | REVIEW-CORE / REVIEW-UI: independent bug reviews of today's changes (Opus, read-only) | review | ~20 min | ~4 / ~7 min | 07:38-07:45 |
+| 2026-12-21 | FIX-RUNQ/SSMCACHE/ELITETICK/PROBE/CONFIRM/UI-NITS/APPLOG, PYERR-B/C, PYRIGHT-CHECK, MERGE-DOCS, CI-MIRROR, SWEEP-PATHS, FIX-LIBTESTS, FIX-INSTALLER, ENTITY-DATA, SPINE-TEST (Sonnet) | agent fix / docs | 5-15 min | 1-6 min each | 07:34-07:50 |
