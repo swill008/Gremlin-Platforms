@@ -6,12 +6,12 @@
 //! `gremlin_core::output_devices`. Off-screen, in a child copy of the test program (Qt
 //! allows one application per process).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::modules::{Claim, Kind};
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
-use gremlin_core::output_devices::{OutputDevicesPort, OutputModuleInfo};
+use gremlin_core::output_devices::{DriverIds, OutputDevicesPort, OutputModuleInfo};
 use gremlin_ui_shim::app_ffi::app_shim;
 use serde_json::Map;
 
@@ -90,15 +90,23 @@ impl OutputDevicesPort for Port {
         }]
     }
 
-    fn vjoy_driver_ids(&self, _vjoy_id: u32, kind: Kind) -> BTreeSet<u32> {
+    fn vjoy_driver_snapshot(&self, vjoy_ids: &[u32]) -> BTreeMap<u32, DriverIds> {
         if !*self.listed.lock().unwrap() {
-            return BTreeSet::new();
+            return BTreeMap::new();
         }
-        match kind {
-            Kind::Axis => (1..=8).collect(),
-            Kind::Button => (1..=32).collect(),
-            Kind::Hat | Kind::Key => BTreeSet::new(),
-        }
+        vjoy_ids
+            .iter()
+            .map(|&id| {
+                (
+                    id,
+                    DriverIds {
+                        axes: (1..=8).collect(),
+                        buttons: (1..=32).collect(),
+                        hats: BTreeSet::new(),
+                    },
+                )
+            })
+            .collect()
     }
 
     fn osc_uid(&self, _kind: Kind, _number: u32) -> Option<String> {

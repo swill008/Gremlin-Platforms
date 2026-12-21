@@ -124,7 +124,8 @@ pub trait HidHideBackend: Send + Sync {
     fn log_set_hidden(&self, hidden: bool, instance_id: &str, group: &[String], kept: &[String]);
     // Devices and pictures
     fn dill_devices(&self) -> Vec<DillDevice>;
-    /// Starts one `HardwareProfile` for the `module_photo` calls of one reload.
+    /// Starts a pass: the module pictures of the last one are forgotten, and the `module_photo`
+    /// calls of this reload read each module's picture once.
     fn photo_begin(&self);
     fn module_photo(&self, module: &str) -> String;
     /// A picked picture's path (`file:///` stripped, resolved); `None` when it is no file.
@@ -576,6 +577,10 @@ impl HidHideWindow {
     }
 
     pub fn reload(&mut self, be: &dyn HidHideBackend) {
+        gremlin_core::trace_response::timed("list.hidhide_rows", || self.reload_rows(be));
+    }
+
+    fn reload_rows(&mut self, be: &dyn HidHideBackend) {
         self.present = be.driver_present();
         // 02 S67 (D-02-HIDHIDE-BUSY): access denied is HidHide's window open.
         self.in_use = !self.present && be.access_denied();

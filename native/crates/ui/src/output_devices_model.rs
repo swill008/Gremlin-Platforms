@@ -94,12 +94,12 @@ pub mod qobject {
 }
 
 use std::pin::Pin;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use cxx_qt::{CxxQtThread, CxxQtType, Threading};
 use cxx_qt_lib::{QList, QString, QVariant};
 use gremlin_core::notices::{Delivery, Topic};
-use gremlin_core::output_devices::{Event, OutputDevices, OutputDevicesPort};
+use gremlin_core::output_devices::{Event, OutputDevices, OutputDevicesPort, PickerSnapshot};
 use gremlin_core::sync::lock;
 
 static PORT: Mutex<Option<Arc<dyn OutputDevicesPort>>> = Mutex::new(None);
@@ -265,11 +265,32 @@ impl qobject::OutputModuleDevices {
     fn update_choices(self: Pin<&mut Self>) {
         self.run("_update_choices", |devices| Ok(devices.update_choices()));
     }
+
+    /// The same, from a snapshot the notice read once for every live object.
+    fn update_choices_from(self: Pin<&mut Self>, snapshot: &PickerSnapshot) {
+        self.run("_update_choices", |devices| {
+            Ok(devices.update_choices_from(snapshot))
+        });
+    }
 }
 
 /// `signal.cantSendChanged`: every live object reads its list again (main thread).
+/// One snapshot of the modules and the driver is read for the notice, by the first object to
+/// run on the main thread; the others use it (it is dropped with the notice).
 fn cant_send_changed() {
-    lock(&LIVE).retain(|handle| handle.queue(|model| model.update_choices()).is_ok());
+    let Some(port) = port() else {
+        return;
+    };
+    let shared: Arc<OnceLock<PickerSnapshot>> = Arc::new(OnceLock::new());
+    lock(&LIVE).retain(|handle| {
+        let (port, shared) = (Arc::clone(&port), Arc::clone(&shared));
+        handle
+            .queue(move |model| {
+                let snapshot = shared.get_or_init(|| OutputDevices::snapshot(port.as_ref()));
+                model.update_choices_from(snapshot);
+            })
+            .is_ok()
+    });
 }
 
 /// A new `OutputModuleDevices` as a `QObject*` address, owned by the QObject at `parent`.
