@@ -603,7 +603,7 @@ fn the_plugins_window_lists_the_typed_folder_only_while_allowed() {
         World::default(),
         false,
         json!({
-            "writes": ["The game's own folder"],
+            "writes": ["%TEMP%"],
             "writesTyped": {"folder": "bindingsFolder", "allow": "allowWrite"},
         }),
     );
@@ -627,7 +627,7 @@ fn the_plugins_window_lists_the_typed_folder_only_while_allowed() {
     };
 
     write_settings(false);
-    assert_eq!(shown(&rig), "The game's own folder");
+    assert_eq!(shown(&rig), "%TEMP%");
     write_settings(true);
-    assert_eq!(shown(&rig), format!("The game's own folder\n{canon}"));
+    assert_eq!(shown(&rig), format!("%TEMP%\n{canon}"));
 }

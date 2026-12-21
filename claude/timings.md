@@ -3024,3 +3024,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | Lead: 5 merges, tag-retag line-by-line merge (script), S59b tag, G55/G56 order | lead merge | no data | ~4 min | 06:49-06:50 |
 | 2026-12-21 | GF-DEVMAP: page size owner (new QML type), photo writer, one write_problem, Help Leader rows; G12 stopped (would change chip text); not compiled (5244951e1) (Opus) | refactor (several owners) | ~20 min | 8 min | 06:47-06:55 |
 | 2026-12-21 | GF-EDITORAREA: py_float alias, OSC id copies, dead items, macro include! to mod, comments, truthy, review; not compiled (d3b46f4c9) (Opus) | refactor + review | ~20 min | 10 min | 06:47-06:57 |
+| 2026-12-21 | FU-SSM: 33h second half option a, twin rows + 4 tests, golden edited by hand (73e83b345) (Opus) | agent fix | ~15 min | 4 min | 06:57-07:01 |
+| 2026-12-21 | SCOUT-G12: two label producers compared, design proposed (read-only, Sonnet) | review / read-only study | 5-10 min | ~3 min | 07:00-07:03 |
+| 2026-12-21 | TAG-HONEST: honest tags pages 01-13 (partly 291, UI only 120, none+to-do 35) + 79 missed retags (Sonnet) | agent docs | ~10 min | 5 + ~4 min | 06:59-07:04, 07:05-07:09 |
+| 2026-12-21 | FIX-SIDEPANEL / FIX-TYPED / FIX-DIAG / FIX-EXPORT: 4 test fixes after the compile check (Sonnet/Haiku, shared warm build folder) | agent fix (test) | 5-10 min | 2-6 min each | 07:01-07:07 |

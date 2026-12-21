@@ -70,7 +70,7 @@ QtObject {
     Component.onCompleted: result = run()
 
     property list<QtObject> parts: [
-        QtObject { id: stub; function dp(x) { return x }; property int uiScale: 100 },   // 100 %
+        QtObject { id: stub; function dp(x) { return x } property int uiScale: 100 },   // 100 %
         // As DialogDeviceMappingEditor.qml makes it.
         DeviceMapOptions { id: _opts },
         // SidePanel's own width state and its real shownWidth binding.

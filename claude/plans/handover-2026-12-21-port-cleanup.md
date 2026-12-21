@@ -50,3 +50,7 @@ one build (bash /e/RustBuild/stage2-build.sh) → open every window → full run
 - AUDIT-TAGS-A (pages 01-07): 529 statements: 138 covered, 239 partly, 149 none, 3 retired-but-tagged (01 S182, 03 S94, 04 S65). Most NONE on 05 (S163-S181) and 07 (S39-S161) are QML/gesture behaviour — the tag 'Rust tests cover it' is false for them; needs 'none (UI only)' or new Qt Quick tests. 02 S30 contradicts 03 S46 (Module Setup Save while unplugged) — ask the user. Full table: claude/audits/2026-12-21-port-cleanup/review/AUDIT-TAGS-A.md.
 - AUDIT-TAGS-B (pages 08-13): 180: 116 covered, 53 partly, 11 none. Table + retag list: review/AUDIT-TAGS-B.md.
 - NEXT: one agent retags all COVERED rows (run test_spec_test_tags.py after); bring NONE/PARTLY lists to the user for disposition (write tests / mark UI-only).
+
+## Standing rules added 2026-12-21 morning (read after a compaction)
+- Keep files split (user: "are we still keeping the files split and not making huge files? ... make sure you save this"): no program file over 1,500 lines; new owners in small modules; tests in <name>/tests.rs; every agent brief carries the size limit; line counts checked after every batch of merges. Memory: keep-files-split.md.
+- Any status request gets the FULL checklist form (status line, where we are, every group with % bar and [x]/[ ] lines, waiting for you). Memory: status-as-checklist.md.

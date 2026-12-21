@@ -2737,7 +2737,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -2821,7 +2821,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile isn't included.\n",
       "method": 8
      },
      {
@@ -2901,7 +2901,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -2950,7 +2950,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/not-read.txt\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/not-read.txt\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -3034,7 +3034,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -3113,7 +3113,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
       "method": 8
      },
      {
@@ -3175,7 +3175,7 @@
     "entries": [
      {
       "name": "README.txt",
-      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/profile.xml\n",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nYour user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>.\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/profile.xml\n",
       "method": 8
      },
      {
