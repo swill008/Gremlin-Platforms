@@ -1649,7 +1649,10 @@ fn a_card_build_reads_each_device_once_and_walks_the_usages_once() {
     let mut changed = CountingCards::new(gone_tables());
     changed.inner.tables["damaged"] = json!({"Alpha Stick|G1": "it is not valid JSON"});
     home.reload(&st, &changed);
-    assert_eq!(home.card_map("alpha-stick")["damaged"], json!("it is not valid JSON"));
+    assert_eq!(
+        home.card_map("alpha-stick")["damaged"],
+        json!("it is not valid JSON")
+    );
     assert_eq!(changed.reports.get(), 1);
 }
 

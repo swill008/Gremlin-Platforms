@@ -325,7 +325,11 @@ fn pickers_share_a_snapshot_and_the_next_one_sees_a_change() {
     let shared = OutputDevices::snapshot(port.as_ref());
     a.update_choices_from(&shared);
     b.update_choices_from(&shared);
-    assert_eq!(port.snapshot_calls.load(SeqCst), before + 1, "two pickers, one read");
+    assert_eq!(
+        port.snapshot_calls.load(SeqCst),
+        before + 1,
+        "two pickers, one read"
+    );
     assert_eq!(a.vjoy_devices(), ["vJoy 1", "vJoy 2"]);
     port.listed.lock().unwrap().retain(|&id| id != 2);
     let next = OutputDevices::snapshot(port.as_ref());

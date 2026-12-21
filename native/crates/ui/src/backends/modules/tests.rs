@@ -1505,8 +1505,13 @@ fn one_build_reads_a_module_file_once_and_the_next_build_sees_a_change() {
         "Stick A",
         json!({"claim": {"buttons": [1, 2], "axes": [3], "hats": []}}),
     );
-    assert_eq!(rig.backend.module_reads(&reads, "Stick A", a).counts, (1, 0, 0));
-    let next = rig.backend.module_reads(&BuildReads::default(), "Stick A", a);
+    assert_eq!(
+        rig.backend.module_reads(&reads, "Stick A", a).counts,
+        (1, 0, 0)
+    );
+    let next = rig
+        .backend
+        .module_reads(&BuildReads::default(), "Stick A", a);
     assert_eq!(next.counts, (2, 1, 0));
 
     // A damaged file reads as damaged, once.

@@ -176,7 +176,8 @@ mod tests {
             ids: Arc::clone(&ids),
             counts: Arc::clone(&counts),
         });
-        let engine = Engine::over(drivers, &dir, Arc::new(MainJobs::default()), None, None).unwrap();
+        let engine =
+            Engine::over(drivers, &dir, Arc::new(MainJobs::default()), None, None).unwrap();
         let port: Arc<dyn OutputDevicesPort> = Arc::new(AppOutputDevices { engine });
         let modules = port.vjoy_modules();
         assert_eq!(modules.len(), 3);
@@ -185,7 +186,10 @@ mod tests {
         let snapshot = port.vjoy_driver_snapshot(&wanted);
         assert_eq!(snapshot.len(), 3);
         assert_eq!(ids.load(SeqCst) - ids_before, 1, "one device list");
-        assert!(counts.load(SeqCst) - counts_before <= 3, "one layout per device");
+        assert!(
+            counts.load(SeqCst) - counts_before <= 3,
+            "one layout per device"
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 }

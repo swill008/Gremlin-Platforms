@@ -1160,7 +1160,9 @@ struct SnapshotFacts {
 impl SnapshotFacts {
     fn listed(&self, vjoy_id: u32) -> bool {
         use crate::runtime::drivers::VJoyDriver;
-        self.ids.get_or_init(|| self.driver.ids()).contains(&vjoy_id)
+        self.ids
+            .get_or_init(|| self.driver.ids())
+            .contains(&vjoy_id)
     }
 }
 

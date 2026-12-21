@@ -196,7 +196,9 @@ impl BuildReads {
             return found.clone();
         }
         let read = load();
-        self.docs.borrow_mut().insert(path.to_path_buf(), read.clone());
+        self.docs
+            .borrow_mut()
+            .insert(path.to_path_buf(), read.clone());
         read
     }
 

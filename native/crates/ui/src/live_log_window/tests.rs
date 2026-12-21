@@ -644,11 +644,18 @@ fn opening_a_big_saved_log_reads_its_end_and_draws_it_once() {
         restore.iter().filter(|e| **e == Event::Changed).count() > 1,
         "the rules still report each change (the golden file pins them)"
     );
-    assert_eq!(draws(restore) + draws(refresh), 1, "the Debug view is drawn once");
+    assert_eq!(
+        draws(restore) + draws(refresh),
+        1,
+        "the Debug view is drawn once"
+    );
     // Only the end of the file was read: the last lines, not all 50,000.
     assert!(log.truncated());
     let total = log.total_count();
-    assert!(total > 0 && (total as u64) * 30 <= TAIL_BYTES, "{total} entries");
+    assert!(
+        total > 0 && (total as u64) * 30 <= TAIL_BYTES,
+        "{total} entries"
+    );
     assert!(log.shown_text().ends_with("line 49999"));
 }
 
@@ -695,8 +702,15 @@ fn the_window_open_does_not_draw_the_views_a_second_time() {
     let end = start + qml[start..].find("\n    }").expect("its end");
     let open = &qml[start..end];
     assert!(open.contains("_debug.restoreChoices()"), "{open}");
-    for view in ["_debugView.show(", "_monitorView.show(", "_configView.show("] {
-        assert!(!open.contains(view), "the open draws {view} itself:\n{open}");
+    for view in [
+        "_debugView.show(",
+        "_monitorView.show(",
+        "_configView.show(",
+    ] {
+        assert!(
+            !open.contains(view),
+            "the open draws {view} itself:\n{open}"
+        );
     }
     let view = &qml[qml.find("component LogView:").expect("LogView")..];
     assert!(view.contains("if (!_area.visible && _area.source) {"));

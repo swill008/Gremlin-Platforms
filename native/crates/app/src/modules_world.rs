@@ -23,9 +23,7 @@ use gremlin_ui::backends::hardware_host::RustHardwareHost;
 use gremlin_ui::backends::hidhide::SplitShares;
 use gremlin_ui::backends::modules::ModulesWorld;
 use gremlin_ui::driver_input_window::{DeviceInfo, Key, OscItem};
-use gremlin_ui::module_window::{
-    CantSend, PhysicalDevice, UsageReport, VJoyDevice, VJoyUse, Wire,
-};
+use gremlin_ui::module_window::{CantSend, PhysicalDevice, UsageReport, VJoyDevice, VJoyUse, Wire};
 use serde_json::{json, Value};
 
 use crate::known_controls::DeviceControls;

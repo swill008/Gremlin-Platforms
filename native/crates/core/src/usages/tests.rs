@@ -504,7 +504,7 @@ fn a_slice_for_one_device_reads_the_same_uses_as_the_whole_profile() {
         for device in devices {
             let keep = |i: &Input| i.device_id == device;
             let slice = slice_for_uses(&profile, &keep);
-            let whole_items: Vec<&Input> = profile.inputs.iter().filter(|i| keep(*i)).collect();
+            let whole_items: Vec<&Input> = profile.inputs.iter().filter(|i| keep(i)).collect();
             let slice_items: Vec<&Input> = slice.inputs.iter().collect();
             let want = item_usages_for(&profile, &fake, &whole_items);
             let got = item_usages_for(&slice, &fake, &slice_items);

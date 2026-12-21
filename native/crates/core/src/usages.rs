@@ -543,7 +543,12 @@ pub fn item_usages_for(
 /// out from under the profile's lock than the whole document; the rows over it are the rows
 /// over the whole profile (it holds no other modes, settings or scripts, which they don't read).
 pub fn slice_for_uses(profile: &Profile, keep: &dyn Fn(&Input) -> bool) -> Profile {
-    let inputs: Vec<Input> = profile.inputs.iter().filter(|i| keep(*i)).cloned().collect();
+    let inputs: Vec<Input> = profile
+        .inputs
+        .iter()
+        .filter(|i| keep(i))
+        .cloned()
+        .collect();
     let mut reached: HashSet<&str> = HashSet::new();
     for binding in inputs.iter().flat_map(|i| &i.bindings) {
         let Some(root) = profile.action(&binding.root_action) else {

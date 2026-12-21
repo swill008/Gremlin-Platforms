@@ -555,7 +555,11 @@ fn the_cards_world_walks_the_usages_once_per_report() {
     let source = include_str!("../modules_world.rs");
     let code = source.split("#[cfg(test)]").next().unwrap_or(source);
     assert_eq!(code.matches("iter_usages(").count(), 1, "one usage walk");
-    assert_eq!(code.matches(".with_open(").count(), 1, "one copy of the profile");
+    assert_eq!(
+        code.matches(".with_open(").count(),
+        1,
+        "one copy of the profile"
+    );
     assert_eq!(
         code.matches("main_health::cant_send_bindings(").count(),
         0,

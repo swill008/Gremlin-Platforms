@@ -460,10 +460,12 @@ pub(crate) fn install_updater_model(engine_address: usize) -> Option<usize> {
 fn viewer_build_facts(engine: &Arc<Engine>) -> viewer_owners::FactsForBuild {
     let weak = Arc::downgrade(engine);
     let quitting = engine.program_facts();
-    Arc::new(move |f: &mut dyn FnMut(&dyn UsageFacts)| match weak.upgrade() {
-        Some(engine) => f(&engine.build_facts()),
-        None => f(&*quitting),
-    })
+    Arc::new(
+        move |f: &mut dyn FnMut(&dyn UsageFacts)| match weak.upgrade() {
+            Some(engine) => f(&engine.build_facts()),
+            None => f(&*quitting),
+        },
+    )
 }
 
 /// The vJoy Viewer's and the Device Mapping Editor's lists: `AppViewerOwners` over the
