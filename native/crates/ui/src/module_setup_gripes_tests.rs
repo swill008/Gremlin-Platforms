@@ -88,9 +88,9 @@ fn tick_all_and_clear_all_change_only_the_screen_in_one_step() {
 #[test]
 fn the_names_are_set_in_the_mapping_editor_sentence_is_gone() {
     let src = setup();
-    assert!(!src.contains("are set in the Device Mapping Editor"));
-    // The name boxes stay.
+    // The name boxes stay (the anchor: this is the Module Setup source).
     assert!(src.contains("placeholderText: \"Friendly name\""));
+    assert!(!src.contains("are set in the Device Mapping Editor"));
 }
 
 #[test]

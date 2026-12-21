@@ -8,7 +8,7 @@ fingerprint strings exactly. Layout (key order, indent, CRLF) may differ.
   and the Python program it ran are retired; the files are the Rust tests'
   expected results).
 - `samples/`: `configuration.json`, `modules/` (stick and OSC module and
-  device files), `history/` (JSON Lines, a profile snapshot, a picture named by
+  device files), `history/` (JSON Lines, a profile snapshot; the unread picture was deleted 2026-12-21; pictures are named by
   its SHA-1), `library/` (library.json, two .gmap packs, and
   `*.members.json` listing each pack's member names and contents),
   `recovery/`, `api/endpoint.json`, `drivers/` (job, result, lost, pending

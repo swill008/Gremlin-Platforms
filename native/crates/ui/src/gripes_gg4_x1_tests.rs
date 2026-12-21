@@ -4,26 +4,14 @@
 //! the program ships (plain reads, no Qt). Each test names what the old source had that it
 //! fails on.
 
-fn qml(src: &str) -> String {
-    src.replace("\r\n", "\n")
-}
-
-fn cut<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
-    let from = src
-        .find(start)
-        .unwrap_or_else(|| panic!("{start} is in the source"));
-    let len = src[from..]
-        .find(end)
-        .unwrap_or_else(|| panic!("{start} ends"));
-    &src[from..from + len]
-}
+use crate::qml_text_tests::{cut_before, src};
 
 /// 17: one save at the program's quit, so Exit, the tray, restart, update and the mapping
 /// editor's quit all keep a move of the last 500 ms. Old source: only the timer and `onClosing`.
 #[test]
 fn every_exit_saves_the_window_place_once_at_the_quit() {
-    let main = qml(include_str!("../../../../qml/Main.qml"));
-    let hook = cut(&main, "target: Qt.application", "\n    }\n");
+    let main = src(include_str!("../../../../qml/Main.qml"));
+    let hook = cut_before(&main, "target: Qt.application", "\n    }\n");
     assert!(hook.contains("function onAboutToQuit()"), "{hook}");
     assert!(hook.contains("_windowPlacement.save(_root)"), "{hook}");
 }
@@ -32,11 +20,11 @@ fn every_exit_saves_the_window_place_once_at_the_quit() {
 /// source: a bare `Label` for `root.text`, so a long text pushed OK out.
 #[test]
 fn the_error_box_text_scrolls() {
-    let dlg = qml(include_str!("../../../../qml/ErrorDialog.qml"));
-    let view = cut(&dlg, "id: _textView", "id: _text\n");
+    let dlg = src(include_str!("../../../../qml/ErrorDialog.qml"));
+    let view = cut_before(&dlg, "id: _textView", "id: _text\n");
     assert!(dlg.contains("ScrollView {\n            id: _textView"));
     assert!(view.contains("Layout.fillHeight: true"), "{view}");
-    let label = cut(&dlg, "id: _text\n", "}\n");
+    let label = cut_before(&dlg, "id: _text\n", "}\n");
     assert!(label.contains("text: root.text"), "{label}");
 }
 
@@ -44,7 +32,7 @@ fn the_error_box_text_scrolls() {
 #[test]
 fn options_layout_has_no_osc_home() {
     let layout = include_str!("backends/options_window/layout.rs");
-    let home = cut(layout, "const HOME_OF", "];");
+    let home = cut_before(layout, "const HOME_OF", "];");
     assert!(!home.contains("\"osc\""), "{home}");
 }
 
@@ -52,8 +40,8 @@ fn options_layout_has_no_osc_home() {
 /// follows the toolbar's mode with `setMode`). Old source: no `mode:` on its ActionPane.
 #[test]
 fn the_osc_pane_names_its_mode() {
-    let page = qml(include_str!("../../../../qml/OscPage.qml"));
-    let block = cut(&page, "ActionPane {", "}");
+    let page = src(include_str!("../../../../qml/OscPage.qml"));
+    let block = cut_before(&page, "ActionPane {", "}");
     assert!(block.contains("mode: _root.mode"), "{block}");
 }
 
@@ -62,21 +50,21 @@ fn the_osc_pane_names_its_mode() {
 /// offered on source pages only.
 #[test]
 fn the_device_list_holds_the_logical_device_and_is_offered_there() {
-    let main = qml(include_str!("../../../../qml/Main.qml"));
+    let main = src(include_str!("../../../../qml/Main.qml"));
     // The list is built by openDeviceListData (openDeviceList and the action both use it).
-    let open = cut(&main, "function openDeviceListData() {", "\n    }\n");
+    let open = cut_before(&main, "function openDeviceListData() {", "\n    }\n");
     assert!(open.contains("label: \"Logical Device\""), "{open}");
     // The steps are the main window's device code (MainDevices.qml, to-do 224).
-    let devices = qml(include_str!("../../../../qml/MainDevices.qml"));
-    let cycle = cut(
+    let devices = src(include_str!("../../../../qml/MainDevices.qml"));
+    let cycle = cut_before(
         &devices,
         "function cycleModules(direction, step) {",
         "\n    }\n",
     );
     assert!(!cycle.contains("Logical Device"));
-    let offered = cut(&main, "readonly property bool deviceListOffered:", "\n\n");
+    let offered = cut_before(&main, "readonly property bool deviceListOffered:", "\n\n");
     assert!(offered.contains("\"logical\""), "{offered}");
-    let choose = cut(&main, "function chooseDevice(card) {", "\n    }\n");
+    let choose = cut_before(&main, "function chooseDevice(card) {", "\n    }\n");
     assert!(choose.contains("openLogicalDevice()"), "{choose}");
 }
 
@@ -84,8 +72,8 @@ fn the_device_list_holds_the_logical_device_and_is_offered_there() {
 /// Old source: the Undo bar filled the width, so Cancel and Save Module sat beside Tick All.
 #[test]
 fn module_setup_bottom_row_matches_the_picture() {
-    let src = qml(include_str!("../../../../qml/DialogConfigureModule.qml"));
-    let bar = cut(&src, "id: _undoBar", "}\n");
+    let src = src(include_str!("../../../../qml/DialogConfigureModule.qml"));
+    let bar = cut_before(&src, "id: _undoBar", "}\n");
     assert!(!bar.contains("Layout.fillWidth"), "{bar}");
     let save = src
         .find("text: direction === \"dest\" && backend")
@@ -102,10 +90,10 @@ fn module_setup_bottom_row_matches_the_picture() {
 /// at every live reload. Old source: no `showDamage()` in `commitModule`, `say` at each load.
 #[test]
 fn the_damaged_line_goes_after_a_good_save_and_is_not_repeated() {
-    let setup = qml(include_str!("../../../../qml/DialogConfigureModule.qml"));
-    let commit = cut(&setup, "function commitModule() {", "\n    }\n");
+    let setup = src(include_str!("../../../../qml/DialogConfigureModule.qml"));
+    let commit = cut_before(&setup, "function commitModule() {", "\n    }\n");
     assert!(commit.contains("showDamage()"), "{commit}");
-    let editor = qml(include_str!(
+    let editor = src(include_str!(
         "../../../../qml/DialogDeviceMappingEditor.qml"
     ));
     assert!(editor.contains("damageLine !== _damageSaid"));

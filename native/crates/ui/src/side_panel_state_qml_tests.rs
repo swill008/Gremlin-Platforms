@@ -23,6 +23,7 @@ use gremlin_ui_shim::app_ffi::app_shim;
 use crate::device_map::options::Settings;
 use crate::device_map_options_model::{set_host, OptionsHost};
 use crate::profile_qml_model::qml_check;
+use crate::qml_text_tests::cut;
 
 struct Host(Config);
 
@@ -48,15 +49,8 @@ impl Drop for Dir {
 }
 
 /// The editor's `restoreSides` and the panel's `shownWidth`, cut from the real QML sources.
-fn cut(src: &str, start: &str, end: &str) -> String {
-    let src = src.replace("\r\n", "\n");
-    let from = src
-        .find(start)
-        .unwrap_or_else(|| panic!("{start} is in the QML source"));
-    let len = src[from..]
-        .find(end)
-        .unwrap_or_else(|| panic!("{start} ends"));
-    src[from..from + len + end.len()].replace("Style.", "stub.")
+fn function_of(src: &str, start: &str) -> String {
+    cut(src, start, "\n    }\n").replace("Style.", "stub.")
 }
 
 /// A window root with the pieces `restoreSides` touches, two panels holding the real
@@ -64,8 +58,8 @@ fn cut(src: &str, start: &str, end: &str) -> String {
 fn side_qml(seed: &str) -> String {
     let editor = include_str!("../../../../qml/DialogDeviceMappingEditor.qml");
     let panel = include_str!("../../../../qml/SidePanel.qml");
-    let restore = cut(editor, "function restoreSides() {", "\n    }\n");
-    let shown = cut(panel, "readonly property real shownWidth: {", "\n    }\n");
+    let restore = function_of(editor, "function restoreSides() {");
+    let shown = function_of(panel, "readonly property real shownWidth: {");
     let tpl = r#"
 import QtQml
 import Gremlin.Backend

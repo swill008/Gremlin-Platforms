@@ -6,24 +6,14 @@
 //! "Binding loop" once K1 and K2 are off its KNOWN list); these tests pin the cause in the
 //! source so a revert fails without starting the program. Plain source reads, no Qt.
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
-
-/// The text from `start` to the end of the line that holds `end` after it.
-fn block<'a>(text: &'a str, start: &str, len: usize) -> &'a str {
-    let from = text
-        .find(start)
-        .unwrap_or_else(|| panic!("{start} is in the source"));
-    &text[from..(from + len).min(text.len())]
-}
+use crate::qml_text_tests::{block_after, src};
 
 #[test]
 fn screen_saver_tabs_do_not_feed_their_width_to_the_layout() {
     // K1: each tab is `_tabs.width / 3`, so TabBar.implicitWidth (the sum of the tabs) depends
     // on the width the layout gives from that same implicitWidth.
     let qml = src(include_str!("../../../../qml/WindowScreenSaverMode.qml"));
-    let tabs = block(&qml, "objectName: \"ssmTabs\"", 600);
+    let tabs = block_after(&qml, "objectName: \"ssmTabs\"", 600);
     assert!(
         tabs.contains("width: _tabs.parent.width / 3"),
         "the tabs are a third of the column each"
@@ -42,7 +32,7 @@ fn command_palette_search_box_opts_out_of_leave_text_on_escape() {
     let qml = src(include_str!(
         "../../../../theme/Gremlin/Menus/CommandPalette.qml"
     ));
-    let field = block(&qml, "id: _field", 800);
+    let field = block_after(&qml, "id: _field", 800);
     assert!(
         field.contains("property bool leaveTextOnEscape: false"),
         "the palette's search box opts out of the leave-text Esc: {field}"

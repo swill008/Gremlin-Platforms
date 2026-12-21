@@ -3,9 +3,7 @@
 //! Gripe list batch 2 (agent 2D): the QML sources keep the shapes that fix numbers 15, 19,
 //! 58, 59 and 66. Plain source reads, no Qt (the window's own look is checked from the build).
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
+use crate::qml_text_tests::src;
 
 /// 15 (01 S131): Esc closes HidHide and Device Information. The old sources had no
 /// `EscapeCloses`, so Esc did nothing there.

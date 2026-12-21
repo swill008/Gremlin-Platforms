@@ -3,9 +3,7 @@
 //! The user's answers of 2026-12-16 to the questions of gripe batches 2 to 4 (D-GG5-ANSWERS),
 //! read from the real QML sources; each fails on the source before them.
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
+use crate::qml_text_tests::src;
 
 /// 26: both actions' buttons say what they do, on both axes.
 #[test]

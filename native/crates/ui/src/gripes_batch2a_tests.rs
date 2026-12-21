@@ -5,20 +5,10 @@
 //! revert fails without starting the program. Plain source reads, no Qt. Each test names what
 //! the old source had that it fails on.
 
-fn src(text: &str) -> String {
-    text.replace("\r\n", "\n")
-}
+use crate::qml_text_tests::{block_after, src};
 
 fn main_qml() -> String {
     src(include_str!("../../../../qml/Main.qml"))
-}
-
-/// The text from `start` for `len` bytes (clipped to the source).
-fn block<'a>(text: &'a str, start: &str, len: usize) -> &'a str {
-    let from = text
-        .find(start)
-        .unwrap_or_else(|| panic!("{start} is in the source"));
-    &text[from..(from + len).min(text.len())]
 }
 
 /// 15: Esc closes the Device Library, and with a page open goes back from it instead (10 S77).
@@ -35,7 +25,7 @@ fn escape_closes_the_device_library() {
 #[test]
 fn the_main_window_saves_its_place_half_a_second_after_it_changes() {
     let qml = main_qml();
-    let timer = block(&qml, "id: _placementTimer", 400);
+    let timer = block_after(&qml, "id: _placementTimer", 400);
     assert!(timer.contains("interval: 500"), "{timer}");
     assert!(timer.contains("_windowPlacement.save(_root)"), "{timer}");
     for change in [
@@ -50,7 +40,7 @@ fn the_main_window_saves_its_place_half_a_second_after_it_changes() {
         );
     }
     // Tracking starts once the saved place is restored, not before.
-    let restore = block(&qml, "_windowPlacement.restore(_root)", 200);
+    let restore = block_after(&qml, "_windowPlacement.restore(_root)", 200);
     assert!(restore.contains("_placementTracked = true"), "{restore}");
 }
 
@@ -59,7 +49,7 @@ fn the_main_window_saves_its_place_half_a_second_after_it_changes() {
 #[test]
 fn a_working_save_opens_no_saved_box() {
     let main = main_qml();
-    let result = block(&main, "function showSaveResult(ok, path) {", 900);
+    let result = block_after(&main, "function showSaveResult(ok, path) {", 900);
     assert!(!result.contains("announce(true"), "{result}");
     assert!(
         result.contains("announce(false"),
@@ -74,7 +64,7 @@ fn a_working_save_opens_no_saved_box() {
     assert!(!setup.contains("\"Saved to the module file and the profile.\""));
     assert!(!setup.contains("announce(true, direction"));
     // What the box's OK did (closing the window) is done by the save itself.
-    let commit = block(&setup, "function commitModule() {", 4000);
+    let commit = block_after(&setup, "function commitModule() {", 4000);
     assert!(commit.contains("allowClose = true"), "{commit}");
 
     let view = src(include_str!("../../../../qml/OutputModuleView.qml"));
@@ -93,13 +83,13 @@ fn the_palette_opens_the_options_page_its_words_belong_to() {
         ("tools.options.vjoy", "vjoy"),
         ("tools.options.scripts", "scripts"),
     ] {
-        let row = block(&commands, &format!("id: \"{id}\""), 300);
+        let row = block_after(&commands, &format!("id: \"{id}\""), 300);
         assert!(
             row.contains(&format!("openOptionsPage(\"{page}\")")),
             "{id}: {row}"
         );
     }
-    let plain = block(&commands, "id: \"tools.options\"", 200);
+    let plain = block_after(&commands, "id: \"tools.options\"", 200);
     let keywords = plain
         .split("keywords:")
         .nth(1)
@@ -114,7 +104,7 @@ fn the_palette_opens_the_options_page_its_words_belong_to() {
         );
     }
     let main = main_qml();
-    let open = block(&main, "function openOptionsPage(id) {", 400);
+    let open = block_after(&main, "function openOptionsPage(id) {", 400);
     assert!(open.contains("options.showPage(String(id))"), "{open}");
 }
 
@@ -128,9 +118,9 @@ fn the_error_box_fits_its_text_and_the_notices_use_it() {
     assert!(dialog.contains("_column.implicitHeight"));
     assert!(dialog.contains("visible: root.detailedText.length > 0"));
     let main = main_qml();
-    assert!(!main.contains("MessageDialog"));
-    let notices = block(&main, "id: _notificationDialog", 60);
+    let notices = block_after(&main, "id: _notificationDialog", 60);
     assert!(notices.contains("id: _notificationDialog"));
+    assert!(!main.contains("MessageDialog"));
     let before = &main[..main.find("id: _notificationDialog").unwrap()];
     assert!(before.trim_end().ends_with("ErrorDialog {"), "{before:?}");
 }
@@ -140,11 +130,13 @@ fn the_error_box_fits_its_text_and_the_notices_use_it() {
 #[test]
 fn paused_is_a_tag_beside_running() {
     let main = main_qml();
+    // The anchor first: a source that lost the notification dialog is not the one to check.
+    block_after(&main, "id: _notificationDialog", 1);
     assert!(!main.contains("\" (Paused)\""));
     // The status bar is the main window's footer piece (to-do 224).
     let footer = src(include_str!("../../../../qml/MainFooter.qml"));
     assert!(!footer.contains("\" (Paused)\""));
-    let tag = block(&footer, "id: _pausedTag", 700);
+    let tag = block_after(&footer, "id: _pausedTag", 700);
     assert!(tag.contains("backend.gremlinPaused"), "{tag}");
     assert!(tag.contains("text: \"Paused\""), "{tag}");
 }

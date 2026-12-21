@@ -13,18 +13,11 @@
 use gremlin_ui_shim::app_ffi::app_shim;
 
 use crate::profile_qml_model::qml_check;
+use crate::qml_text_tests::cut;
 
 /// `findInPool` as the window source has it.
-fn cut(src: &str) -> String {
-    let src = src.replace("\r\n", "\n");
-    let start = "function findInPool(label, kind, hwId) {";
-    let from = src
-        .find(start)
-        .unwrap_or_else(|| panic!("{start} is in the QML source"));
-    let len = src[from..]
-        .find("\n    }\n")
-        .unwrap_or_else(|| panic!("{start} ends"));
-    src[from..from + len + "\n    }\n".len()].to_owned()
+fn find_in_pool(src: &str) -> String {
+    cut(src, "function findInPool(label, kind, hwId) {", "\n    }\n")
 }
 
 fn find_qml() -> String {
@@ -97,7 +90,7 @@ QtObject {
     }
 }
 "#;
-    tpl.replace("FIND", &cut(editor))
+    tpl.replace("FIND", &find_in_pool(editor))
 }
 
 const NAME: &str =

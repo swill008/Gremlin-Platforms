@@ -1,5 +1,5 @@
 {
-  "about": "gremlin-pipe 1 handshake vectors (gremlin/pipe_wire.py); HMAC-SHA256, frames are 4-byte big-endian length + UTF-8 JSON with separators (',', ':') and no ASCII escaping",
+  "about": "gremlin-pipe 1 handshake vectors (native/crates/core/src/wire.rs); HMAC-SHA256, frames are 4-byte big-endian length + UTF-8 JSON with separators (',', ':') and no ASCII escaping",
   "wire_version": 1,
   "handshake_frame_max": 1024,
   "frame_hard_cap": 16777216,

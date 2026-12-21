@@ -148,8 +148,6 @@ def _program_units() -> list[tuple[str, list[str]]]:
                 file_unit(path, *(_rel(p) + "/" for p in path.parents
                                   if plugins_dir in p.parents))
 
-    units.append(("joystick_gremlin.py", ["joystick_gremlin.py"]))
-    units.append(("input_tester.py", ["input_tester.py"]))
     units.append(("dill/", ["dill/"]))
     units.append(("vigem/", ["vigem/"]))
     return units

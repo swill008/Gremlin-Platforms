@@ -11,17 +11,11 @@
 use gremlin_ui_shim::app_ffi::app_shim;
 
 use crate::profile_qml_model::qml_check;
+use crate::qml_text_tests::cut;
 
 /// One function of the panel source, from its `function` line to its closing brace.
-fn cut(src: &str, start: &str) -> String {
-    let src = src.replace("\r\n", "\n");
-    let from = src
-        .find(start)
-        .unwrap_or_else(|| panic!("{start} is in the QML source"));
-    let len = src[from..]
-        .find("\n    }\n")
-        .unwrap_or_else(|| panic!("{start} ends"));
-    src[from..from + len + "\n    }\n".len()].to_owned()
+fn function_of(src: &str, start: &str) -> String {
+    cut(src, start, "\n    }\n")
 }
 
 fn panel_qml() -> String {
@@ -62,8 +56,8 @@ QtObject {
     }
 }
 "#;
-    tpl.replace("ROWS", &cut(panel, "function rowsOf(e) {"))
-        .replace("ROWON", &cut(panel, "function rowOn(e) {"))
+    tpl.replace("ROWS", &function_of(panel, "function rowsOf(e) {"))
+        .replace("ROWON", &function_of(panel, "function rowOn(e) {"))
 }
 
 const NAME: &str = "sub_option_qml_tests::sub_options_sit_in_their_parents_cell_and_follow_it";
