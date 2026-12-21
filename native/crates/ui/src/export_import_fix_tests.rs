@@ -800,13 +800,27 @@ fn texts_from_the_file_are_plain_text() {
         "texts_from_the_file_are_plain_text",
         "({})",
         r#"
-        var plain = ["packNotes", "packWarningText", "packFacts", "packIgnoredText"]
+        var plain = ["packNotes", "packWarningText", "packFacts"]
         return plain.map(function(name) { return xNamed(name).textFormat === Text.PlainText }).join(",")
         "#,
     ) else {
         return;
     };
-    assert_eq!(got, "true,true,true,true");
+    assert_eq!(got, "true,true,true");
+    // The "Import Ignored" notice names the file and is the shared DismissibleDialog (a
+    // popup this scenario does not build): both its labels are plain text.
+    let dialog = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../qml/DismissibleDialog.qml"),
+    )
+    .expect("qml/DismissibleDialog.qml");
+    for name in ["dismissibleTitle", "dismissibleMessage"] {
+        let at = dialog.find(&format!("objectName: \"{name}\"")).expect(name);
+        let label = &dialog[at..dialog[at..].find('}').map_or(dialog.len(), |e| at + e)];
+        assert!(
+            label.contains("textFormat: Text.PlainText"),
+            "{name} must be plain text"
+        );
+    }
 }
 
 // ---- decision 8: what Export left out is said ------------------------------------------------
