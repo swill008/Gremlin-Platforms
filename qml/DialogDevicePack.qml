@@ -101,6 +101,8 @@ ApplicationWindow {
     readonly property bool running: !!(backend && backend.gremlinActive)
 
     ListModel { id: _deviceModel }
+    // The pieces read the device list through this (an id is not visible to another file).
+    readonly property alias deviceModel: _deviceModel
     // The Rust DevicePackModel (Gremlin.Backend); it lives as long as this window.
     readonly property DevicePackModel _hw: DevicePackModel {}
     Connections {
@@ -205,7 +207,7 @@ ApplicationWindow {
     // Reads the devices again; the chosen device, the Put it on row, the ticked
     // modes and the typed text stay (found by their keys and names).
     function reloadDevices() {
-        var i0 = _exportDevice.currentIndex
+        var i0 = _exportPage.exportDevice.currentIndex
         var kept = (i0 >= 0 && i0 < _deviceModel.count) ? rowKey(_deviceModel.get(i0)) : ""
         var info = _parse(_hw.packDevices())
         var rows = (info && info.devices) ? info.devices : []
@@ -231,11 +233,11 @@ ApplicationWindow {
                 }
             }
         }
-        if (_exportDevice.currentIndex !== pick)
-            _exportDevice.currentIndex = pick
+        if (_exportPage.exportDevice.currentIndex !== pick)
+            _exportPage.exportDevice.currentIndex = pick
         // The Put it on row keeps its device (the one model is cleared above).
-        _importDevice.currentIndex = importTarget === "existing"
-                ? rowFor(_saveAs.text.trim(), importGuid) : -1
+        _importPage.importDevice.currentIndex = importTarget === "existing"
+                ? rowFor(_importPage.saveAs.text.trim(), importGuid) : -1
         _reloading = false
         refreshExport()
     }
@@ -250,7 +252,7 @@ ApplicationWindow {
     // label ("(2)", "(file damaged)") and, when the choice is set from code,
     // still the one before while currentIndexChanged runs.
     function exportDeviceName() {
-        var i = _exportDevice.currentIndex
+        var i = _exportPage.exportDevice.currentIndex
         if (i < 0 || i >= _deviceModel.count)
             return ""
         return _deviceModel.get(i).name || ""
@@ -259,7 +261,7 @@ ApplicationWindow {
     // The name as the list shows it ("Gladiator (2)" for a twin): the header and
     // the file name keep a twin apart.
     function exportDeviceLabel() {
-        var i = _exportDevice.currentIndex
+        var i = _exportPage.exportDevice.currentIndex
         if (i < 0 || i >= _deviceModel.count)
             return ""
         var row = _deviceModel.get(i)
@@ -269,7 +271,7 @@ ApplicationWindow {
     // The chosen device's Windows id ("" when it has none): Export exports
     // that device, not the first of its name (08 S106a).
     function exportDeviceGuid() {
-        var i = _exportDevice.currentIndex
+        var i = _exportPage.exportDevice.currentIndex
         if (i < 0 || i >= _deviceModel.count)
             return ""
         return String(_deviceModel.get(i).guid || "")
@@ -341,14 +343,14 @@ ApplicationWindow {
         if (mode !== "export" || _reloading)
             return
         var name = exportDeviceName()
-        var key = name.length ? rowKey(_deviceModel.get(_exportDevice.currentIndex)) : ""
+        var key = name.length ? rowKey(_deviceModel.get(_exportPage.exportDevice.currentIndex)) : ""
         // Another device: its own note, folder and ticks. The same one read again
         // keeps them (08 S107; the Note belongs to the device, Made by to the user).
         var changed = key !== _exportKey
         _exportKey = key
         if (changed) {
             exportFolder = ""
-            _note.text = ""
+            _exportPage.note.text = ""
             _sizeSig = ""
         }
         var oldTicks = exportTicks || {}
@@ -400,8 +402,8 @@ ApplicationWindow {
         }
         return JSON.stringify({
             modes: modes,
-            author: _author.text,
-            note: _note.text,
+            author: _exportPage.author.text,
+            note: _exportPage.note.text,
             guid: exportDeviceGuid(),
             replace: replace === true
         })
@@ -522,7 +524,7 @@ ApplicationWindow {
     // The import box's pick, by click or by action.
     function chooseImportDevice(index) {
         var row = _deviceModel.get(index)
-        _saveAs.text = row.name || ""
+        _importPage.saveAs.text = row.name || ""
         importGuid = String(row.guid || "")
     }
 
@@ -635,10 +637,10 @@ ApplicationWindow {
         _importing = true
         _importStarted = false
         var chosen = JSON.parse(selectionJson())
-        chosen.links = _links.chosen
+        chosen.links = _warn.links.chosen
         // Read from the preview: the warning has closed by now.
-        chosen.createLogical = (preview.missingLogical || []).length > 0 && _createLogical.checked
-        var target = _saveAs.text
+        chosen.createLogical = (preview.missingLogical || []).length > 0 && _warn.createLogical.checked
+        var target = _importPage.saveAs.text
         var url = fileUrl
         // The action panes close first (asking when one has changes), or a
         // later OK would write a pane's old copy back (05 Q8, GL-098).
@@ -700,10 +702,10 @@ ApplicationWindow {
     function deviceShown(p) {
         if (importGuid.length) {
             var row = rowFor("", importGuid)
-            if (row >= 0 && foldName(_deviceModel.get(row).name) === foldName(_saveAs.text))
+            if (row >= 0 && foldName(_deviceModel.get(row).name) === foldName(_importPage.saveAs.text))
                 return _deviceModel.get(row).label || _deviceModel.get(row).name
         }
-        return p.device || _saveAs.text
+        return p.device || _importPage.saveAs.text
     }
 
     // What else the file brings or needs (the preview's lists), for both questions.
@@ -787,7 +789,7 @@ ApplicationWindow {
     // Before Import as a new device: the folder it makes; nothing is replaced.
     function newDeviceText(p) {
         var lines = []
-        var device = p.device || _saveAs.text
+        var device = p.device || _importPage.saveAs.text
         lines.push("Import makes a new device folder, " + device
                    + ", with the pieces you ticked. It doesn't replace anything on your other devices.")
         if (p.missingLogical && p.missingLogical.length)
@@ -815,7 +817,7 @@ ApplicationWindow {
             return "Choose a file first."
         if ((packInfo || {}).ok !== true)
             return "The program couldn't read this file."
-        if (!_saveAs.text.trim().length)
+        if (!_importPage.saveAs.text.trim().length)
             return importTarget === "new" ? "Type a name for the new device."
                                           : "Type the device's name or pick it above."
         if (!anyChecked())
@@ -835,7 +837,7 @@ ApplicationWindow {
     }
 
     function askImport() {
-        var p = _parse(_hw.previewPackImport(fileUrl, _saveAs.text, selectionJson()))
+        var p = _parse(_hw.previewPackImport(fileUrl, _importPage.saveAs.text, selectionJson()))
         if (!p.ok) {
             say(p.error || "This file can't be read.", true)
             return
@@ -854,9 +856,9 @@ ApplicationWindow {
             return
         }
         preview = p
-        _warnText.text = warningText(p)
-        _warnFoot.text = warningFoot(p)
-        _createLogical.checked = true
+        _warn.warnText.text = warningText(p)
+        _warn.warnFoot.text = warningFoot(p)
+        _warn.createLogical.checked = true
         // 13 S123: action.run with confirm answers this question Yes at once (as Import).
         var answer = Confirm.takeAutoYes(_warn.title)
         if (answer === "yes" || answer === "discard") {
@@ -898,17 +900,17 @@ ApplicationWindow {
         importTarget = target === "existing" ? "existing" : "new"
         if (importTarget === "new") {
             // A new folder named after the file's device.
-            _importDevice.currentIndex = -1
+            _importPage.importDevice.currentIndex = -1
             importGuid = ""
             if (packInfo.ok === true)
-                _saveAs.text = packInfo.suggestedName || importName
+                _importPage.saveAs.text = packInfo.suggestedName || importName
         } else {
             // The device the file goes onto at first, while the name still names it.
             var here = packInfo.match
-            if (!importGuid.length && here && foldName(here.name) === foldName(_saveAs.text))
+            if (!importGuid.length && here && foldName(here.name) === foldName(_importPage.saveAs.text))
                 importGuid = String(here.guid || "")
-            var row = rowFor(_saveAs.text.trim(), importGuid)
-            _importDevice.currentIndex = row
+            var row = rowFor(_importPage.saveAs.text.trim(), importGuid)
+            _importPage.importDevice.currentIndex = row
             if (row >= 0)
                 importGuid = String(_deviceModel.get(row).guid || "")
         }
@@ -948,25 +950,25 @@ ApplicationWindow {
         suggestedTarget = null
         if (hint && String(hint.name || "").length) {
             importTarget = "existing"
-            _saveAs.text = hint.name
+            _importPage.saveAs.text = hint.name
             importGuid = String(hint.guid || "")
-            _importDevice.currentIndex = rowFor(hint.name, hint.guid)
+            _importPage.importDevice.currentIndex = rowFor(hint.name, hint.guid)
             return
         }
         var here = info.match
         importTarget = here ? "existing" : "new"
         // The name box holds the file's device name also when this PC has no such device.
-        _saveAs.text = here ? here.name : (info.suggestedName || info.exportedName || "")
+        _importPage.saveAs.text = here ? here.name : (info.suggestedName || info.exportedName || "")
         // The row's own id: a twin has the same name (08 S106a).
         importGuid = here ? String(here.guid || "") : ""
-        _importDevice.currentIndex = here ? rowFor(here.name, here.guid) : -1
+        _importPage.importDevice.currentIndex = here ? rowFor(here.name, here.guid) : -1
     }
 
     // The chosen device isn't in the list (a card whose file is gone): say so
     // instead of keeping the device that was open before.
     function showNoDevice(name) {
         _reloading = true
-        _exportDevice.currentIndex = -1
+        _exportPage.exportDevice.currentIndex = -1
         _reloading = false
         _exportKey = ""
         exportName = ""
@@ -991,9 +993,9 @@ ApplicationWindow {
             _pages.currentIndex = 1
             if (name.length) {
                 importTarget = "existing"
-                _saveAs.text = name
+                _importPage.saveAs.text = name
                 importGuid = id
-                _importDevice.currentIndex = rowFor(name, id)
+                _importPage.importDevice.currentIndex = rowFor(name, id)
             }
             return
         }
@@ -1005,8 +1007,8 @@ ApplicationWindow {
                 showNoDevice(name)
                 return
             }
-            if (_exportDevice.currentIndex !== row) {
-                _exportDevice.currentIndex = row
+            if (_exportPage.exportDevice.currentIndex !== row) {
+                _exportPage.exportDevice.currentIndex = row
                 return
             }
         }
@@ -1063,7 +1065,7 @@ ApplicationWindow {
               args: [{ name: "value", type: "choice", required: true, about: "The device to export, as the box lists it.",
                        choices: function() { return deviceLabels() } }],
               enabled: function() { return mode === "export" }, reason: function() { return "Open the Export tab first." },
-              run: function(a) { _exportDevice.currentIndex = deviceRowOf(a.value); return {} } },
+              run: function(a) { _exportPage.exportDevice.currentIndex = deviceRowOf(a.value); return {} } },
             { id: "devicePack.export.mode", text: "Actions in these modes",
               args: [{ name: "row", type: "choice", required: true, about: "The mode, as the tick shows it.",
                        choices: function() { return exportModeNames() } },
@@ -1077,7 +1079,7 @@ ApplicationWindow {
               reason: function() { return "Choose 'Onto an existing device' first." },
               run: function(a) {
                   var row = deviceRowOf(a.value)
-                  _importDevice.currentIndex = row
+                  _importPage.importDevice.currentIndex = row
                   chooseImportDevice(row)
                   return {}
               } },
@@ -1171,143 +1173,9 @@ ApplicationWindow {
 
     // Import is destructive: it replaces the ticked pieces on this machine
     // (checked controls are added, 08 Q3).
-    Dialog {
+    DevicePackWarnDialog {
         id: _warn
-        objectName: "packWarning"
-        // S123: the open question action.run answers with asked (Confirm's list).
-        onOpened: Confirm.noteOpen(_warn, _win, title)
-        onClosed: Confirm.noteClosed(_warn)
-        title: _win.importTarget === "new" ? "Import as a New Device?" : "Replace with This File?"
-        modal: true
-        // Closes at once: the button must not stay under the pointer for a second click.
-        exit: null
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(Style.dp(560), _win.width - Style.dp(32))
-        standardButtons: Dialog.NoButton
-        background: Rectangle {
-            color: Style.bgCard
-            border.color: _win.importTarget === "new" ? Style.line : Style.danger
-            radius: 4
-        }
-        contentItem: ColumnLayout {
-            spacing: Style.dp(12)
-            // A long list scrolls (a line per mode, what the file brings); what follows it
-            // stays in view.
-            Flickable {
-                id: _warnScroll
-                objectName: "packWarningScroll"
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(_warnList.implicitHeight, _win.height * 0.45)
-                contentWidth: width
-                contentHeight: _warnList.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar {
-                    policy: _warnScroll.contentHeight > _warnScroll.height + 1
-                            ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
-                }
-                ColumnLayout {
-                    id: _warnList
-                    readonly property var facts: (_win.preview || {}).facts || {}
-                    // Room for the scroll bar, also when it isn't shown.
-                    width: _warnScroll.width - Style.dp(14)
-                    spacing: Style.dp(8)
-                    // The texts name things of the file: never read as markup.
-                    Label {
-                        id: _warnText
-                        objectName: "packWarningText"
-                        Layout.fillWidth: true
-                        textFormat: Text.PlainText
-                        wrapMode: Text.WordWrap
-                        color: Style.fg
-                    }
-                    Label {
-                        objectName: "packLinksTitle"
-                        visible: _links.links.length > 0
-                        text: _win.linksTitle(_links.links)
-                        font.bold: true
-                        color: Style.fg
-                    }
-                    FileLinks {
-                        id: _links
-                        Layout.fillWidth: true
-                        links: _warnList.facts.links || []
-                    }
-                    Label {
-                        objectName: "packFactsTitle"
-                        visible: _facts.text.length > 0
-                        text: "Also in this file"
-                        font.bold: true
-                        color: Style.fg
-                    }
-                    Label {
-                        id: _facts
-                        objectName: "packFacts"
-                        visible: text.length > 0
-                        Layout.fillWidth: true
-                        textFormat: Text.PlainText
-                        text: (_warnList.facts.does || []).map(function(line) {
-                            return "\u2022 " + line
-                        }).join("\n")
-                        wrapMode: Text.WordWrap
-                        color: Style.fg
-                    }
-                }
-            }
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: Style.line
-            }
-            Label {
-                id: _warnFoot
-                objectName: "packWarningFoot"
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
-                color: Style.fg
-            }
-            CheckBox {
-                noAction: "A tick that chooses what goes in the file."
-                id: _createLogical
-                objectName: "packCreateLogical"
-                visible: ((_win.preview || {}).missingLogical || []).length > 0
-                text: "Create the missing Logical Device inputs"
-            }
-            RowLayout {
-                Item { Layout.fillWidth: true }
-                Button {
-                    actionId: "devicePack.warn.cancel"
-                    text: "Cancel"
-                    onClicked: _win.act(actionId)
-                }
-                // The one go-ahead button, for both targets.
-                Button {
-                    objectName: "packReplace"
-                    actionId: "devicePack.warn.confirm"
-                    text: _win.importTarget === "new" ? "Import" : "Replace"
-                    enabled: !_win._importing
-                    highlighted: true
-                    U.Universal.accent: _win.importTarget === "new" ? Style.accent : Style.danger
-                    onClicked: _win.act(actionId)
-                }
-            }
-        }
-    }
-
-    component PackMark: CheckBox {
-        actionId: "devicePack.import.section"
-        property var section
-        tristate: true
-        checkState: {
-            var rev = _win.tickRev
-            return _win.groupState(section)
-        }
-        // A tristate box asks here for its next state; the action does the ticking.
-        nextCheckState: function() {
-            var turnOn = _win.groupState(section) !== Qt.Checked
-            _win.act(actionId, { row: String((section || {}).title || ""), checked: turnOn })
-            return turnOn ? Qt.Checked : Qt.Unchecked
-        }
+        _win: _win
     }
 
     ColumnLayout {
@@ -1352,575 +1220,14 @@ ApplicationWindow {
             Layout.fillHeight: true
             currentIndex: _pages.currentIndex
 
-            ColumnLayout {
+            DevicePackExportPage {
                 id: _exportPage
-                spacing: Style.dp(10)
-                ComboBox {
-                    id: _exportDevice
-                    objectName: "packExportDevice"
-                    Layout.fillWidth: true
-                    model: _deviceModel
-                    // The name, marked "(file damaged)" when its module file
-                    // can't be read (08 S106).
-                    textRole: "label"
-                    property string actionId: "devicePack.export.device"
-                    onActivated: _win.act(actionId, { value: currentText })
-                    onCurrentIndexChanged: {
-                        if (!_win._reloading)
-                            refreshExport()
-                    }
-                }
-                RowLayout {
-                    id: _exportRow
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: Style.dp(28)
-                    Rectangle {
-                        Layout.fillHeight: true
-                        // From the page, not the row: the row's height follows
-                        // its contents, this width included (a layout loop).
-                        Layout.preferredWidth: Math.max(0, Math.min(
-                            _exportPage.height - _exportDevice.height - _exportPage.spacing,
-                            Style.dp(560)))
-                        Layout.maximumWidth: Style.dp(560)
-                        // Narrower in a small window, so the page beside it is never cut off.
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: Style.dp(160)
-                        color: Style.bgCard
-                        border.color: Style.line
-                        radius: Style.dp(6)
-                        // Decoded in the background at preview size: a large
-                        // photo froze the window at each device change (08 S107).
-                        Image {
-                            objectName: "packExportPhoto"
-                            anchors.fill: parent
-                            anchors.margins: Style.dp(16)
-                            source: exportPhoto
-                            asynchronous: true
-                            sourceSize.width: Style.dp(560)
-                            sourceSize.height: Style.dp(560)
-                            fillMode: Image.PreserveAspectFit
-                            visible: exportPhoto.length > 0
-                        }
-                        Label {
-                            anchors.centerIn: parent
-                            visible: exportPhoto.length === 0
-                            text: "No image"
-                            color: Style.fgMuted
-                            font.pixelSize: Style.dp(22)
-                        }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.preferredWidth: Style.dp(300)
-                        Layout.minimumWidth: Style.dp(280)
-                        spacing: Style.dp(16)
-                        Item { Layout.fillHeight: true; Layout.maximumHeight: Style.dp(40) }
-                        Label {
-                            text: exportName.length ? exportName : "No device"
-                            color: Style.foreground
-                            font.pixelSize: Style.dp(36)
-                            font.bold: true
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                        }
-                        Label {
-                            text: exportSize.length ? ("File size: " + exportSize) : ""
-                            color: Style.fg
-                            font.pixelSize: Style.dp(24)
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                        }
-                        // The modes whose wires go in the pack.
-                        Label {
-                            visible: exportModes.length > 0
-                            text: "Actions in these modes"
-                            color: Style.fg
-                        }
-                        // Many modes scroll in a box of their own, so Export stays in view.
-                        Rectangle {
-                            objectName: "packModeBox"
-                            readonly property bool scrolls: _modeFlow.implicitHeight > _modeScroll.height + 1
-                            visible: exportModes.length > 0
-                            color: "transparent"
-                            border.width: scrolls ? 1 : 0
-                            border.color: Style.line
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            Layout.minimumHeight: Style.dp(44)
-                            Layout.preferredHeight: _modeFlow.implicitHeight + Style.dp(4)
-                            Layout.maximumHeight: _modeFlow.implicitHeight + Style.dp(4)
-                            Flickable {
-                                id: _modeScroll
-                                objectName: "packModeScroll"
-                                anchors.fill: parent
-                                anchors.margins: Style.dp(2)
-                                contentWidth: width
-                                contentHeight: _modeFlow.implicitHeight
-                                clip: true
-                                boundsBehavior: Flickable.StopAtBounds
-                                ScrollBar.vertical: ScrollBar {
-                                    policy: _modeScroll.contentHeight > _modeScroll.height + 1
-                                            ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
-                                }
-                                Flow {
-                                    id: _modeFlow
-                                    width: _modeScroll.width - Style.dp(14)
-                                    spacing: Style.dp(8)
-                                    Repeater {
-                                        model: exportModes
-                                        delegate: CheckBox {
-                                            actionId: "devicePack.export.mode"
-                                            required property var modelData
-                                            objectName: "exportMode:" + modelData.name
-                                            text: modelData.name + " (" + modelData.count + ")"
-                                            checked: {
-                                                var rev = _win.exportRev
-                                                return _win.exportTicks[modelData.name] === true
-                                            }
-                                            onToggled: _win.act(actionId, { row: String(modelData.name), checked: checked })
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        // Shown at the top of the import screen.
-                        GridLayout {
-                            Layout.fillWidth: true
-                            columns: 2
-                            columnSpacing: Style.dp(8)
-                            Label { text: "Made by"; color: Style.fg }
-                            TextField {
-                                id: _author
-                                objectName: "packAuthor"
-                                Layout.fillWidth: true
-                                placeholderText: "Your name (optional)"
-                            }
-                            Label { text: "Note"; color: Style.fg }
-                            TextField {
-                                id: _note
-                                objectName: "packNote"
-                                Layout.fillWidth: true
-                                placeholderText: "For whoever imports it (optional)"
-                            }
-                        }
-                        Button {
-                            id: _exportButton
-                            objectName: "packExportButton"
-                            actionId: "devicePack.export"
-                            text: "Export…"
-                            font.pixelSize: Style.dp(18)
-                            implicitHeight: Style.dp(44)
-                            implicitWidth: Style.dp(160)
-                            // One at a time (08 S107).
-                            enabled: _win.exportReason().length === 0
-                            onClicked: _win.act(actionId)
-                        }
-                        DisabledReason { target: _exportButton; reason: _win.exportReason() }
-                        Label {
-                            objectName: "packExportBusy"
-                            visible: _hw.packExporting
-                            text: "Exporting…"
-                            color: Style.fgMuted
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                        }
-                        Button {
-                            objectName: "packShowFolder"
-                            actionId: "devicePack.showFolder"
-                            text: "Show Folder"
-                            visible: exportFolder.length > 0
-                            onClicked: _win.act(actionId)
-                        }
-                        Item { Layout.fillHeight: true }
-                    }
-                }
+                _win: _win
             }
 
-            ColumnLayout {
-                spacing: Style.dp(8)
-                RowLayout {
-                    Layout.fillWidth: true
-                    Button {
-                        objectName: "packChooseFile"
-                        actionId: "devicePack.chooseFile"
-                        text: "Choose File…"
-                        onClicked: _win.act(actionId)
-                    }
-                    Item { Layout.fillWidth: true }
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Style.dp(16)
-                    Rectangle {
-                        // Smaller in a low window, so Import below stays in view.
-                        readonly property real side: Math.max(Style.dp(96), Math.min(Style.dp(200),
-                                                         _win.height - Style.dp(600)))
-                        Layout.preferredWidth: side
-                        Layout.preferredHeight: side
-                        Layout.alignment: Qt.AlignTop
-                        color: Style.bgCard
-                        border.color: Style.line
-                        radius: Style.dp(4)
-                        visible: importPhoto.length > 0 && mode === "import"
-                        Image {
-                            anchors.fill: parent
-                            anchors.margins: Style.dp(8)
-                            source: importPhoto
-                            asynchronous: true
-                            sourceSize.width: Style.dp(200)
-                            sourceSize.height: Style.dp(200)
-                            fillMode: Image.PreserveAspectFit
-                        }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Label {
-                            textFormat: Text.PlainText
-                            text: importName.length ? importName : "No file open"
-                            color: Style.foreground
-                            font.pixelSize: Style.dp(18)
-                            font.bold: true
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                        }
-                        Label {
-                            text: importTarget === "existing"
-                                  ? "This is the Windows name in the file. The device you choose below is the one that gets the changes."
-                                  : "Windows name in the file."
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                            color: Style.fgMuted
-                            visible: importName.length > 0
-                        }
-                        // Who made the pack, when, and their note.
-                        Label {
-                            objectName: "packNotes"
-                            textFormat: Text.PlainText
-                            visible: text.length > 0
-                            text: {
-                                var n = _win.packNotes || {}
-                                var by = []
-                                if (n.author)
-                                    by.push("By " + n.author)
-                                if (n.exportedOn)
-                                    by.push(n.exportedOn)
-                                if (n.program)
-                                    by.push("Gremlin-Platforms " + n.program)
-                                var lines = []
-                                if (by.length)
-                                    lines.push(by.join(" \u00b7 "))
-                                if (n.note)
-                                    lines.push(n.note)
-                                return lines.join("\n")
-                            }
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                            color: Style.fg
-                        }
-                        // A driver the pack needs isn't found: say so at once.
-                        Label {
-                            objectName: "packDrivers"
-                            visible: _win.packDrivers.length > 0
-                            text: _win.packDrivers.join("\n")
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                            color: Style.warn
-                        }
-                    }
-                }
-                // Where it goes (D-FIXLIST-B2 3a): a new device folder, or
-                // merged onto a device here (preview, Replace, Restore Import).
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Style.dp(16)
-                    RadioButton {
-                        objectName: "packTargetNew"
-                        actionId: "devicePack.target.new"
-                        text: "As a new device"
-                        checked: _win.importTarget === "new"
-                        onClicked: _win.act(actionId)
-                    }
-                    RadioButton {
-                        objectName: "packTargetExisting"
-                        actionId: "devicePack.target.existing"
-                        text: "Onto an existing device"
-                        checked: _win.importTarget === "existing"
-                        onClicked: _win.act(actionId)
-                    }
-                    Item { Layout.fillWidth: true }
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: _win.importTarget === "existing"
-                    Label { text: "Put it on"; color: Style.foreground }
-                    // One target: picking a device fills the name below, and
-                    // typing a name picks that device (or none, if it is new).
-                    ComboBox {
-                        id: _importDevice
-                        objectName: "packImportDevice"
-                        Layout.fillWidth: true
-                        model: _deviceModel
-                        // Named as on Home (twins "(2)", 08 S106a); the name
-                        // below is the device's own name.
-                        textRole: "label"
-                        displayText: currentIndex < 0 ? "(the name typed below)" : currentText
-                        property string actionId: "devicePack.import.device"
-                        onActivated: (index) => _win.act(actionId, { value: currentText })
-                    }
-                }
-                TextField {
-                    id: _saveAs
-                    Layout.fillWidth: true
-                    objectName: "packTargetName"
-                    placeholderText: _win.importTarget === "new"
-                                     ? "Name of the new device"
-                                     : "Device name on this machine (or pick one above)"
-                    onTextEdited: {
-                        // The typed name beats the row (08 S62), but a text that still
-                        // names the chosen row's device keeps its id (a twin stays itself).
-                        var keep = false
-                        if (_win.importGuid.length) {
-                            var chosenRow = _win.rowFor("", _win.importGuid)
-                            keep = chosenRow >= 0 && _win.foldName(_deviceModel.get(chosenRow).name)
-                                   === _win.foldName(text)
-                        }
-                        if (!keep)
-                            _win.importGuid = ""
-                        if (_win.importTarget === "existing")
-                            _importDevice.currentIndex = keep ? _win.rowFor("", _win.importGuid)
-                                                              : _win.importRowOf(text)
-                    }
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 0
-                    spacing: Style.dp(8)
-                    Button {
-                        id: _openAll
-                        actionId: "devicePack.openAll"
-                        text: "Open All"
-                        enabled: sections.length > 0
-                        onClicked: _win.act(actionId)
-                    }
-                    Button {
-                        id: _closeAll
-                        actionId: "devicePack.closeAll"
-                        text: "Close All"
-                        enabled: sections.length > 0
-                        onClicked: _win.act(actionId)
-                    }
-                    DisabledReason { target: _openAll; reason: "Open a file first." }
-                    DisabledReason { target: _closeAll; reason: "Open a file first." }
-                    Item { Layout.fillWidth: true }
-                }
-                ScrollView {
-                    id: _scroll
-                    objectName: "packList"
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    // The list takes the room left and scrolls: its content's
-                    // height must not push it up over the buttons above.
-                    Layout.preferredHeight: Style.dp(120)
-                    // About 3 rows, also after a long import report (D-XI-FIXES 23).
-                    Layout.minimumHeight: Style.dp(96)
-                    clip: true
-                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                    ColumnLayout {
-                        width: _scroll.availableWidth
-                        spacing: Style.dp(8)
-                        Repeater {
-                            model: _win.sections
-                            delegate: ColumnLayout {
-                                required property var modelData
-                                required property int index
-                                property string sectionKey: "s:" + (modelData.id || index)
-                                Layout.fillWidth: true
-                                spacing: Style.dp(4)
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    height: Style.dp(32)
-                                    color: Style.bgRaised
-                                    radius: Style.dp(3)
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: Style.dp(6)
-                                        anchors.rightMargin: Style.dp(8)
-                                        spacing: Style.dp(6)
-                                        PackMark { section: modelData }
-                                        Item {
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            RowLayout {
-                                                anchors.fill: parent
-                                                spacing: Style.dp(6)
-                                                Label {
-                                                    text: {
-                                                        var rev = _win.openRev
-                                                        return _win.isFoldedOpen(sectionKey) ? "\u25BC" : "\u25B6"
-                                                    }
-                                                    color: Style.fg
-                                                    font.pixelSize: Style.dp(10)
-                                                }
-                                                Label {
-                                                    textFormat: Text.PlainText
-                                                    text: modelData.title || ""
-                                                    color: Style.fg
-                                                    font.pixelSize: Style.dp(13)
-                                                    font.bold: true
-                                                    Layout.fillWidth: true
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
-                                            MouseArea {
-                                                property string actionId: "devicePack.toggleFold"
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: _win.act(actionId, { row: sectionKey })
-                                            }
-                                        }
-                                    }
-                                }
-                                ColumnLayout {
-                                    visible: {
-                                        var rev = _win.openRev
-                                        return _win.isFoldedOpen(sectionKey)
-                                    }
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: Style.dp(28)
-                                    spacing: Style.dp(4)
-                                    TextField {
-                                        visible: modelData.kind === "output"
-                                        Layout.fillWidth: true
-                                        placeholderText: "Output name on this machine"
-                                        objectName: "packOutputTarget_" + (modelData.id || "")
-                                        Component.onCompleted: text = _win.targets[modelData.id] || modelData.target || ""
-                                        onTextEdited: _win.targets[modelData.id] = text
-                                    }
-                                    Repeater {
-                                        id: itemRows
-                                        property string sectionId: modelData.id || ""
-                                        property string sectionTitle: modelData.title || ""
-                                        model: modelData.items || []
-                                        delegate: ColumnLayout {
-                                            required property var modelData
-                                            required property int index
-                                            property string rowKey: "r:" + itemRows.sectionId + "/" + (modelData.id || index)
-                                            Layout.fillWidth: true
-                                            spacing: Style.dp(2)
-                                            Rectangle {
-                                                Layout.fillWidth: true
-                                                height: Style.dp(28)
-                                                color: Style.bgCard
-                                                border.color: Style.line
-                                                radius: Style.dp(3)
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: Style.dp(6)
-                                                    anchors.rightMargin: Style.dp(8)
-                                                    spacing: Style.dp(6)
-                                                    CheckBox {
-                                                        actionId: "devicePack.import.row"
-                                                        checked: {
-                                                            var rev = _win.tickRev
-                                                            return _win.checks[modelData.id] === true
-                                                        }
-                                                        onToggled: _win.act(actionId, {
-                                                            row: itemRows.sectionTitle + " / " + (modelData.title || ""),
-                                                            checked: checked })
-                                                    }
-                                                    Item {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        RowLayout {
-                                                            anchors.fill: parent
-                                                            spacing: Style.dp(6)
-                                                            Label {
-                                                                text: {
-                                                                    var rev = _win.openRev
-                                                                    return _win.isFoldedOpen(rowKey) ? "\u25BC" : "\u25B6"
-                                                                }
-                                                                color: Style.fgMuted
-                                                                font.pixelSize: Style.dp(10)
-                                                            }
-                                                            Label {
-                                                                textFormat: Text.PlainText
-                                                                text: modelData.title || ""
-                                                                color: Style.fg
-                                                                Layout.fillWidth: true
-                                                                elide: Text.ElideRight
-                                                            }
-                                                        }
-                                                        MouseArea {
-                                                            property string actionId: "devicePack.toggleFold"
-                                                            anchors.fill: parent
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: _win.act(actionId, { row: rowKey })
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            ColumnLayout {
-                                                visible: {
-                                                    var rev = _win.openRev
-                                                    return _win.isFoldedOpen(rowKey)
-                                                }
-                                                Layout.fillWidth: true
-                                                Layout.leftMargin: Style.dp(28)
-                                                spacing: Style.dp(4)
-                                                Image {
-                                                    visible: modelData.kind === "image" && (modelData.url || "").length > 0
-                                                    Layout.preferredWidth: Style.dp(480)
-                                                    Layout.preferredHeight: Style.dp(320)
-                                                    Layout.maximumWidth: _scroll.availableWidth - Style.dp(56)
-                                                    fillMode: Image.PreserveAspectFit
-                                                    asynchronous: true
-                                                    sourceSize.width: Style.dp(480)
-                                                    sourceSize.height: Style.dp(320)
-                                                    source: modelData.url || ""
-                                                }
-                                                Label {
-                                                    visible: modelData.kind !== "image"
-                                                    textFormat: Text.PlainText
-                                                    text: modelData.body || ""
-                                                    color: Style.fg
-                                                    wrapMode: Text.WordWrap
-                                                    Layout.fillWidth: true
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                RowLayout {
-                    Button {
-                        id: _importButton
-                        objectName: "packImport"
-                        actionId: "devicePack.import"
-                        text: "Import"
-                        enabled: _win.importReason().length === 0
-                        onClicked: _win.act(actionId)
-                    }
-                    DisabledReason { target: _importButton; reason: _win.importReason() }
-                    Button {
-                        id: _undoButton
-                        objectName: "packUndo"
-                        actionId: "devicePack.restoreImport"
-                        text: "Restore Import"
-                        visible: canUndo
-                        // The profile is not edited while it runs (04 S49).
-                        enabled: !_win.running && !_win._importing
-                        onClicked: _win.act(actionId)
-                    }
-                    DisabledReason {
-                        target: _undoButton
-                        reason: _win.running ? "Stop the profile to import." : ""
-                    }
-                }
+            DevicePackImportPage {
+                id: _importPage
+                _win: _win
             }
         }
 

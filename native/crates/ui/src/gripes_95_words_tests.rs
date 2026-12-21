@@ -39,6 +39,22 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../../../qml/DialogDevicePack.qml"),
     ),
     (
+        "DevicePackExportPage.qml",
+        include_str!("../../../../qml/DevicePackExportPage.qml"),
+    ),
+    (
+        "DevicePackImportPage.qml",
+        include_str!("../../../../qml/DevicePackImportPage.qml"),
+    ),
+    (
+        "DevicePackWarnDialog.qml",
+        include_str!("../../../../qml/DevicePackWarnDialog.qml"),
+    ),
+    (
+        "DevicePackMark.qml",
+        include_str!("../../../../qml/DevicePackMark.qml"),
+    ),
+    (
         "RigDrawItem.qml",
         include_str!("../../../../qml/RigDrawItem.qml"),
     ),
