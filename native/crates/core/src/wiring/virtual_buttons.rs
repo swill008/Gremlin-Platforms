@@ -6,7 +6,8 @@ use std::collections::HashSet;
 
 use crate::error::{ErrorText, GremlinError, Result};
 use crate::event::{AxisButtonDirection, Event, HatDirection, InputType, InputValue};
-use crate::profile_xml::{parse_py_float, Element};
+use crate::profile_xml::Element;
+use crate::pyfloat::python_float;
 
 // ---- Buttons made from an axis range or hat directions -----------------------------------
 
@@ -152,7 +153,7 @@ impl VirtualButton {
         };
         let float = |tag: &str| -> Result<f64> {
             let t = text(tag)?;
-            parse_py_float(&t)
+            python_float(&t)
                 // UNLOGGED: Python's `float(x.text)` raises ValueError, not a GremlinError.
                 .ok_or_else(|| {
                     GremlinError::Profile(ErrorText::unlogged(format!(

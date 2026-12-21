@@ -10,7 +10,6 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::library::{os_error_text, OsStyle};
 use crate::module_file_io::{self, WriteError};
 use crate::module_store::ModuleStore;
 use crate::modules::{
@@ -18,6 +17,7 @@ use crate::modules::{
     stored_guid_key, unique_name, why_name_not_used, DeviceContext, DeviceDir, ID_FILE,
     MODULE_FILE,
 };
+use crate::os_errors::{os_error_text, OsStyle};
 use crate::py_repr::value_str;
 
 const NAME_LIMIT: usize = 80;
@@ -251,7 +251,7 @@ pub fn rename_device_dir(
 
 /// `exc.strerror or str(exc)`: the OS's own text for the error.
 fn reason_of(error: &std::io::Error) -> String {
-    crate::library::winerror_strerror(error)
+    crate::os_errors::winerror_strerror(error)
 }
 
 /// `store.sync_dir_name(name, guid)`: after a device scan or a names change: the device's

@@ -15,8 +15,8 @@ use crate::logical_rows::{Ident, LogicalRow, Ref};
 use crate::osc_device::OscDevice;
 use crate::osc_rows::OscRow;
 use crate::profile_model::actions::property;
-use crate::profile_xml::{py_bool, py_float, Element, Node};
-use crate::py_repr::str_repr;
+use crate::profile_xml::{py_bool, Element, Node};
+use crate::py_repr::{float_repr, str_repr};
 use crate::pyfloat::{python_float, python_int};
 
 /// A Python exception the page raises: the class name and `str(error)`.
@@ -71,7 +71,7 @@ impl Value {
         match self {
             Value::Bool(b) => py_bool(*b).to_owned(),
             Value::Int(i) => i.to_string(),
-            Value::Float(f) => py_float(*f),
+            Value::Float(f) => float_repr(*f),
             Value::Text(t) => str_repr(t),
         }
     }
@@ -810,7 +810,7 @@ impl Var {
                 Self::push(&mut node, "bool", "value", py_bool(on));
             }
             Data::Float { value, .. } => match value {
-                Value::Float(f) => Self::push(&mut node, "float", "value", &py_float(*f)),
+                Value::Float(f) => Self::push(&mut node, "float", "value", &float_repr(*f)),
                 Value::Int(i) => Self::push(&mut node, "int", "value", &i.to_string()),
                 Value::Bool(b) => Self::push(&mut node, "int", "value", py_bool(*b)),
                 Value::Text(_) => return None,

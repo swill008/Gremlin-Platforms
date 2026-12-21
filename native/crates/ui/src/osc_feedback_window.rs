@@ -11,16 +11,15 @@
 
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::json_value::py_eq;
 use gremlin_core::py_repr::float_repr;
+use gremlin_core::pyfloat::python_float;
 use gremlin_core::pytext::strip;
 use serde_json::{json, Map, Value};
 
 use crate::py_value::{
     float_of, float_value, int_of_float, int_of_non_finite, plain_number, py_str, PyInt, Raise,
 };
-
-pub use gremlin_core::json_value::py_eq;
-pub use gremlin_core::pyfloat::python_float as py_float;
 
 pub const WHO: &str = "OSC Module Setup";
 pub const REPLY: &str = "reply";
@@ -98,7 +97,7 @@ fn server_default(key: &str) -> Value {
 
 /// `_number(text)`: `float(str(text).replace(",", "").strip())`.
 pub fn number(text: &str) -> Option<f64> {
-    py_float(&text.replace(',', ""))
+    python_float(&text.replace(',', ""))
 }
 
 /// `_whole(text)`: a whole number of any size; `None` when it isn't one. Python raises when the

@@ -129,7 +129,11 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
                 .iter()
                 .map(|s| s.get(&name).cloned().unwrap_or(Value::Null))
                 .collect();
-            if !values.is_empty() && values.iter().all(|v| fw::py_eq(v, &values[0])) {
+            if !values.is_empty()
+                && values
+                    .iter()
+                    .all(|v| gremlin_core::json_value::py_eq(v, &values[0]))
+            {
                 out.insert(name, values[0].clone());
             } else {
                 out.insert(name.clone(), json!(""));

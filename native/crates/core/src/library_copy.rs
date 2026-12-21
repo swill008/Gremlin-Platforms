@@ -697,7 +697,16 @@ mod plan;
 mod undo;
 
 pub use disk::DiskProfiles;
-pub use helpers::*;
+pub(crate) use helpers::vjoy_sends;
+use helpers::{
+    active_label, active_reason, autosave_keys, blank_setup, capitalize, clean_moves, controls_of,
+    damaged, dedupe, edited_name, exact_folder_files, exact_module_bytes, input_key, input_label,
+    inputs_of, is_setup_part, key_of, kind_word, listed, mode_of, module_items, moves_text,
+    never_saved, not_recorded, nothing_put_back, path_of, push_new, row_path, same_file,
+    same_stick, script_vjoy_numbers, stored_name, uid_of, vjoy_actions, vjoy_number_ids,
+    wire_items, BindingsHome, InputId, Scratch,
+};
+pub use helpers::{bindings_home, profile_name, uid, with_folder};
 use plan::*;
 
 /// Fakes shared by this module's tests and `library_swap`'s.

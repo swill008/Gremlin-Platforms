@@ -3,7 +3,9 @@
 //! The profile's own settings (Python `gremlin.profile.Settings`): read from and written to
 //! `<settings>` as Python does, so a load and save gives Python's text.
 
-use crate::profile_xml::{parse_py_float, py_float, Element, Node};
+use crate::profile_xml::{Element, Node};
+use crate::py_repr::float_repr;
+use crate::pyfloat::python_float;
 
 /// Python `_FALLBACK_MACRO_DELAY`: Options > Action > Macro > Default delay when unset.
 pub const FALLBACK_MACRO_DELAY: f64 = 0.05;
@@ -78,7 +80,7 @@ impl Settings {
         if out.startup_mode == "Use Heuristic" {
             out.startup_mode = LAST_ACTIVE.to_owned();
         }
-        let delay = text("macro-default-delay").and_then(|t| parse_py_float(&t));
+        let delay = text("macro-default-delay").and_then(|t| python_float(&t));
         let follows_options = text("macro-delay-source").is_some_and(|s| s.trim() == "options");
         out.macro_default_delay = if follows_options { None } else { delay };
         for entry in node.elements() {
@@ -92,7 +94,7 @@ impl Settings {
                     let read = |tag: &str| entry.child(tag).and_then(Element::text);
                     let vid = read("vjoy-id").as_deref().and_then(int_text);
                     let aid = read("axis-id").as_deref().and_then(int_text);
-                    let value = read("value").as_deref().and_then(parse_py_float);
+                    let value = read("value").as_deref().and_then(python_float);
                     if let (Some(vid), Some(aid), Some(value)) = (vid, aid, value) {
                         out.put_initial(vid, aid, value);
                     }
@@ -173,7 +175,7 @@ impl Settings {
         push(
             &mut node,
             "macro-default-delay",
-            &py_float(self.effective_macro_delay(options_delay)),
+            &float_repr(self.effective_macro_delay(options_delay)),
         );
         if self.macro_default_delay.is_none() {
             push(&mut node, "macro-delay-source", "options");
@@ -186,7 +188,7 @@ impl Settings {
                 let mut entry = Element::new("vjoy-initial-value");
                 push(&mut entry, "vjoy-id", &vid.to_string());
                 push(&mut entry, "axis-id", &aid.to_string());
-                push(&mut entry, "value", &py_float(*value));
+                push(&mut entry, "value", &float_repr(*value));
                 node.children.push(Node::Element(entry));
             }
         }

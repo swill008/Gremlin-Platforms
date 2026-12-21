@@ -10,9 +10,9 @@
 //! `create_property_node`, `read_action_ids`, `create_action_ids`, `read_action_id`) and
 //! `gremlin/base_classes.py` (`AbstractActionData.from_xml` / `to_xml`).
 
-use crate::profile_xml::{py_bool, py_float, Element, Node};
-/// Python `float(text)` (shared owner: [`crate::pyfloat::python_float`]).
-pub use crate::pyfloat::python_float as parse_py_float;
+use crate::profile_xml::{py_bool, Element, Node};
+use crate::py_repr::float_repr;
+use crate::pyfloat::python_float;
 pub use crate::pyfloat::PyInt;
 
 /// The first `<property>` whose `<name>` is `name` (`./property/name[.='name']/..`).
@@ -62,7 +62,7 @@ pub fn read_int(action: &Element, name: &str) -> Option<PyInt> {
 
 /// `read_property(.., Float)`: Python `float(text)`.
 pub fn read_float(action: &Element, name: &str) -> Option<f64> {
-    parse_py_float(&raw_value(first_property(action, name), &["float"])??)
+    python_float(&raw_value(first_property(action, name), &["float"])??)
 }
 
 /// `read_property(.., Bool)`: `parse_bool(text, False)`.
@@ -215,7 +215,7 @@ pub fn int_prop(name: &str, value: &PyInt) -> Element {
 }
 
 pub fn float_prop(name: &str, value: f64) -> Element {
-    property_node("float", name, &py_float(value))
+    property_node("float", name, &float_repr(value))
 }
 
 pub fn bool_prop(name: &str, value: bool) -> Element {

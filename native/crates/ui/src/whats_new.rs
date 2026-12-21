@@ -118,10 +118,10 @@ pub fn read_notes(notes_dir: &Path, version: &str) -> String {
             Some(why) => why,
         },
         // `open()`: a C-runtime call, `[Errno 2] No such file or directory: 'p'`.
-        Err(e) => gremlin_core::library::os_error_text(
+        Err(e) => gremlin_core::os_errors::os_error_text(
             &e,
             &path.to_string_lossy(),
-            gremlin_core::library::OsStyle::Errno,
+            gremlin_core::os_errors::OsStyle::Errno,
         ),
     };
     log::warn!(target: "system", "What's New: no notes for {version} ({failure})");

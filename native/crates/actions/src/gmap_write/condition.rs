@@ -12,14 +12,12 @@
 use gremlin_core::action_write::{
     self, action_ids_node, action_node, first_property, property_node, push_all, raw_value, PyInt,
 };
+use gremlin_core::modules::UUID_OSC;
 use gremlin_core::profile_model::WriteCtx;
 use gremlin_core::profile_xml::{Element, Node};
 
 /// Flip to true when `write` is done and its golden cases pass.
 pub(super) const DONE: bool = true;
-
-/// `ids.OSC`.
-const OSC: &str = "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70";
 
 const INPUT_TYPES: [&str; 7] = [
     "axis",
@@ -215,7 +213,7 @@ fn condition(entry: &Element, ctx: &WriteCtx<'_>) -> Option<Option<Element>> {
                 let mut id = input_id(input)?;
                 let saved_uid = action_write::read_string_or(input, "osc-uid", "")?;
                 let mut osc_uid = String::new();
-                if guid == OSC {
+                if guid == UUID_OSC {
                     // `resolve_osc_reference(uid or None, type, number)`.
                     let found = ctx.env.osc_resolve(
                         Some(saved_uid.as_str()).filter(|u| !u.is_empty()),

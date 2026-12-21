@@ -7,11 +7,13 @@
 
 use super::py_sort::py_sort;
 use gremlin_core::action_write::{
-    action_node, all_properties, bool_prop, float_prop, parse_py_float, property_node, push_all,
-    raw_value, read_action_id, read_bool_or, read_float, read_string, string_prop,
+    action_node, all_properties, bool_prop, float_prop, property_node, push_all, raw_value,
+    read_action_id, read_bool_or, read_float, read_string, string_prop,
 };
 use gremlin_core::profile_model::WriteCtx;
-use gremlin_core::profile_xml::{py_float, Element, Node};
+use gremlin_core::profile_xml::{Element, Node};
+use gremlin_core::py_repr::float_repr;
+use gremlin_core::pyfloat::python_float;
 
 /// Flip to true when `write` is done and its golden cases pass.
 pub(super) const DONE: bool = true;
@@ -60,7 +62,7 @@ fn read_point(property: &Element) -> Option<Pt> {
     if parts.next().is_some() {
         return None;
     }
-    Some(pt(parse_py_float(x)?, parse_py_float(y)?))
+    Some(pt(python_float(x)?, python_float(y)?))
 }
 
 fn point_prop(p: Pt) -> Element {
@@ -68,7 +70,7 @@ fn point_prop(p: Pt) -> Element {
         if int {
             format!("{}", v as i64)
         } else {
-            py_float(v)
+            float_repr(v)
         }
     };
     property_node(

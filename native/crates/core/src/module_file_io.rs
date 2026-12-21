@@ -12,7 +12,7 @@
 //! The reasons shown to the user carry Python's own words, byte for byte: the JSON error
 //! (`json.JSONDecodeError`: `pyjson::json_error_text`, a port of CPython's C scanner), the
 //! UTF-8 error (`UnicodeDecodeError`: `pyjson::utf8_error_text`) and the OS error
-//! (`OSError`: `library::os_error_text`). The JSON is read and written by `pyjson`, so the
+//! (`OSError`: `os_errors::os_error_text`). The JSON is read and written by `pyjson`, so the
 //! values are the ones Python reads (NaN, Infinity, lone surrogates, deep nesting).
 
 use std::collections::BTreeMap;
@@ -28,7 +28,7 @@ use sha1::{Digest, Sha1};
 
 use crate::clock::Clock;
 use crate::error::ErrorText;
-use crate::library::{os_error_text, os_error_text_paths, OsStyle};
+use crate::os_errors::{os_error_text, os_error_text_paths, OsStyle};
 use crate::py_repr::str_repr;
 use crate::pyjson::{parse, utf8_error_text};
 use crate::sync::lock;

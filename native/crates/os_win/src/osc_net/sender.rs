@@ -10,7 +10,7 @@ use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use gremlin_core::library::{getaddrinfo_text, winerror_text};
+use gremlin_core::os_errors::{getaddrinfo_text, winerror_text};
 use gremlin_core::osc::{self, Message, Value};
 use gremlin_core::output::{OscArg, OscRequest, OscSender, OscType, OscValue};
 use gremlin_core::py_repr::str_repr as py_repr;

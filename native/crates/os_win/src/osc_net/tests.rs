@@ -807,7 +807,7 @@ fn bind_errors_read_as_python_oserror_text() {
         "A socket operation was attempted to an unreachable network"
     );
     assert_eq!(
-        gremlin_core::library::getaddrinfo_text(&io::Error::from_raw_os_error(11001)),
+        gremlin_core::os_errors::getaddrinfo_text(&io::Error::from_raw_os_error(11001)),
         "[Errno 11001] getaddrinfo failed"
     );
 }

@@ -29,9 +29,9 @@ use crate::clock::Clock;
 use crate::error::{ErrorText, GremlinError, Result};
 use crate::fingerprint::windows_lower;
 use crate::history::History;
-use crate::profile_xml::{parse_py_float, py_bool, py_float};
-use crate::py_repr::str_repr;
-use crate::pyfloat::python_int as parse_py_int;
+use crate::profile_xml::py_bool;
+use crate::py_repr::{float_repr, str_repr};
+use crate::pyfloat::{python_float, python_int as parse_py_int};
 use crate::pyjson::{self, json_float};
 use crate::sync::lock;
 use crate::threads::TimerHandle;
@@ -287,7 +287,7 @@ impl Value {
         match self {
             Self::Text(s) | Self::Path(s) => s.clone(),
             Self::Int(i) => i.to_string(),
-            Self::Float(f) => py_float(*f),
+            Self::Float(f) => float_repr(*f),
             Self::Bool(b) => py_bool(*b).to_owned(),
             Self::Hat(h) => h.name().to_owned(),
             Self::Json(j) => pyjson::dumps(j, &pyjson::Style::DEFAULT),
@@ -299,7 +299,7 @@ impl Value {
         match self {
             Self::Text(s) | Self::Path(s) => Json::String(s.clone()),
             Self::Int(i) => Json::String(i.to_string()),
-            Self::Float(f) => Json::String(py_float(*f)),
+            Self::Float(f) => Json::String(float_repr(*f)),
             Self::Bool(b) => Json::String(py_bool(*b).to_owned()),
             Self::Hat(h) => Json::String(h.name().to_owned()),
             Self::Json(j) => j.clone(),
@@ -1502,7 +1502,7 @@ fn parse_value(data_type: PropertyType, raw: &Json) -> std::result::Result<Value
             _ => Err(bad()),
         },
         T::Float => match raw {
-            Json::String(s) => parse_py_float(s).map(Value::Float).ok_or_else(bad),
+            Json::String(s) => python_float(s).map(Value::Float).ok_or_else(bad),
             Json::Number(n) => n.as_f64().map(Value::Float).ok_or_else(bad),
             Json::Bool(b) => Ok(Value::Float(f64::from(u8::from(*b)))),
             _ => Err(bad()),
@@ -1594,7 +1594,7 @@ fn write_json(value: &Json, level: usize, out: &mut String) {
             if n.is_i64() || n.is_u64() {
                 out.push_str(&n.to_string());
             } else {
-                out.push_str(&py_float(n.as_f64().unwrap_or(0.0)));
+                out.push_str(&float_repr(n.as_f64().unwrap_or(0.0)));
             }
         }
         Json::String(s) => match pyjson::held_literal(s) {

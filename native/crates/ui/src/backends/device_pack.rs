@@ -21,8 +21,8 @@ use gremlin_core::device_pack::{
     PackStore, PackWorld, Selection,
 };
 use gremlin_core::device_zip::{self, GmapEnv};
-use gremlin_core::library::{os_error_text, OsStyle};
 use gremlin_core::library_build::{self, ExportPort};
+use gremlin_core::os_errors::{os_error_text, OsStyle};
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::pyjson;
 use gremlin_core::sync::lock;

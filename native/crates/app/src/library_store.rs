@@ -41,7 +41,7 @@ use gremlin_core::device_zip::{
 use gremlin_core::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL};
 use gremlin_core::fingerprint;
 use gremlin_core::health::DeviceRef;
-use gremlin_core::library::{os_strerror, InternalInput, LibraryEnv, OsStyle, SetUp};
+use gremlin_core::library::{InternalInput, LibraryEnv, SetUp};
 use gremlin_core::library_build::as_uri;
 use gremlin_core::library_copy::StickPort;
 use gremlin_core::library_swap::SwapStore;
@@ -52,6 +52,7 @@ use gremlin_core::modules::{
     self, folder_name_for, guid_key, is_output_name, stored_guid_key, DeviceContext, KnownControls,
     MODULE_FILE, RESERVED, UUID_OSC,
 };
+use gremlin_core::os_errors::{os_strerror, OsStyle};
 use gremlin_core::owners::{Doc, ModuleStoreOwner};
 use gremlin_core::profile_model::{normalize_uuid, Controls};
 use gremlin_core::store_host::StoreHost;

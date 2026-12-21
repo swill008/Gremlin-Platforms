@@ -444,11 +444,24 @@ mod collect;
 mod setup;
 mod wires;
 
-pub use actions::*;
-pub use build::*;
-pub use collect::*;
-pub use setup::*;
-pub use wires::*;
+pub use actions::read_back;
+pub use build::{gmap_members_report, module_busy_now, GmapOptions};
+pub use collect::{collect_wires, collect_wires_report, Collected};
+pub use setup::{build_setup, contents, current_pack, keep_drafts, KeepRequest};
+pub use wires::mode_name;
+pub(crate) use wires::{action_library, guid_hex, wire_dests};
+
+use actions::normal_action;
+use build::gmap_members;
+use collect::left_out_text;
+use wires::{only_modes, property_text, vjoy_label, xbox_label};
+
+#[cfg(test)]
+use build::{free_picture_name, safe_picture_file};
+#[cfg(test)]
+use collect::with_logical_uids;
+#[cfg(test)]
+use wires::uuid_matches;
 
 pub mod template;
 

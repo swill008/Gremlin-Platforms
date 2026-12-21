@@ -430,7 +430,7 @@ fn saved_value(
         "int" => ScriptValue::Int(int("value")?),
         "float" => {
             let raw = text("value")?;
-            ScriptValue::Float(gremlin_core::profile_xml::parse_py_float(&raw)?)
+            ScriptValue::Float(gremlin_core::pyfloat::python_float(&raw)?)
         }
         "string" => ScriptValue::Text(text("value")?),
         "mode" => ScriptValue::Mode(text("value")?),

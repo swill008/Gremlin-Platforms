@@ -51,11 +51,11 @@ use gremlin_core::event::InputType;
 use gremlin_core::fingerprint::profile_recovery_key;
 use gremlin_core::history::History;
 use gremlin_core::history_profile;
-use gremlin_core::library::os_error_class;
 use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory};
 use gremlin_core::module_file_io;
 use gremlin_core::notices::hub::hold_back;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
+use gremlin_core::os_errors::{os_error_class, os_error_text, OsStyle};
 #[cfg(test)]
 use gremlin_core::profile_model::ItemRef;
 use gremlin_core::profile_model::{
@@ -172,7 +172,7 @@ fn python_os_error(error: &std::io::Error, path: &str) -> (String, String) {
     }
     (
         os_error_class(error).to_owned(),
-        gremlin_core::library::os_error_text(error, path, gremlin_core::library::OsStyle::Errno),
+        os_error_text(error, path, OsStyle::Errno),
     )
 }
 

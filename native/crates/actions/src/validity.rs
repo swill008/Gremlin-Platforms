@@ -12,7 +12,9 @@
 use gremlin_core::event::InputType;
 use gremlin_core::osc;
 use gremlin_core::profile_model::{actions::property, ActionRules, CreateCtx};
-use gremlin_core::profile_xml::{parse_py_float, py_float, Element, Node};
+use gremlin_core::profile_xml::{Element, Node};
+use gremlin_core::py_repr::float_repr;
+use gremlin_core::pyfloat::python_float;
 
 /// A property's value text; None when the property or its value is missing.
 pub(crate) fn value(action: &Element, name: &str) -> Option<String> {
@@ -86,7 +88,7 @@ pub(crate) fn dual_axis_deadzone(action: &Element) -> Vec<String> {
     }
     let limit = |name: &str, fallback: f64| {
         value(action, name)
-            .and_then(|t| parse_py_float(&t))
+            .and_then(|t| python_float(&t))
             .unwrap_or(fallback)
     };
     if (limit("outer-deadzone", 1.0) - limit("inner-deadzone", 0.0)).abs() < 0.01 {
@@ -251,7 +253,7 @@ fn axis_delta(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "axis-delta", None, "disallowed", |a, c| {
         // `Configuration().value("action", "axis-delta", "threshold")`.
         let threshold = c.env.defaults.axis_delta_threshold.unwrap_or(0.1);
-        add(a, "float", "threshold", &py_float(threshold));
+        add(a, "float", "threshold", &float_repr(threshold));
         list(a, "positive-actions");
         list(a, "negative-actions");
     })
@@ -304,7 +306,7 @@ fn double_tap(ctx: &mut CreateCtx<'_>) -> Option<Element> {
         list(a, "double-actions");
         // `Configuration().value("action", "double-tap", "duration")`.
         let duration = c.env.defaults.double_tap_duration.unwrap_or(0.5);
-        add(a, "float", "threshold", &py_float(duration));
+        add(a, "float", "threshold", &float_repr(duration));
         add(a, "string", "activate-on", "exclusive");
     })
 }
@@ -543,7 +545,7 @@ fn smart_toggle(ctx: &mut CreateCtx<'_>) -> Option<Element> {
         list(a, "actions");
         // `Configuration().value("action", "smart-toggle", "duration")`.
         let delay = c.env.defaults.smart_toggle_duration.unwrap_or(0.5);
-        add(a, "float", "delay", &py_float(delay));
+        add(a, "float", "delay", &float_repr(delay));
     })
 }
 
@@ -561,7 +563,7 @@ fn tempo(ctx: &mut CreateCtx<'_>) -> Option<Element> {
         list(a, "long-actions");
         // `Configuration().value("action", "tempo", "duration")`.
         let duration = c.env.defaults.tempo_duration.unwrap_or(0.5);
-        add(a, "float", "threshold", &py_float(duration));
+        add(a, "float", "threshold", &float_repr(duration));
         add(a, "string", "activate-on", "release");
     })
 }

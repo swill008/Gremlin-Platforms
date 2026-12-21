@@ -14,9 +14,10 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::{os_error_text, own_dirs, Library, LibraryRoot, OsStyle, LIST_NAME};
+use super::{own_dirs, Library, LibraryRoot, LIST_NAME};
 use crate::error::{GremlinError, Result as CoreResult};
 use crate::library_profiles::background;
+use crate::os_errors::{os_error_text, OsStyle};
 use crate::sync::lock;
 use crate::threads;
 

@@ -19,7 +19,7 @@
 
 use std::io;
 
-use gremlin_core::library::{os_error_text_paths, OsStyle};
+use gremlin_core::os_errors::{os_error_text_paths, OsStyle};
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, WIN32_ERROR};
 use windows::Win32::System::Registry::{

@@ -173,7 +173,7 @@ fn canonical_values(element: &mut Element) {
             let text = value.text().unwrap_or_default();
             match kind.as_deref() {
                 Some("float") => {
-                    if let Some(v) = crate::profile_xml::parse_py_float(&text) {
+                    if let Some(v) = crate::pyfloat::python_float(&text) {
                         value.set_float(v);
                     }
                 }

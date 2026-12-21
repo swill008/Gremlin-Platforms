@@ -753,8 +753,6 @@ const ALL: [&str; 5] = [
     "bindings",
 ];
 
-pub(crate) use super::EnvOf;
-
 pub(crate) struct NoHistoryHost;
 
 impl HistoryHost for NoHistoryHost {

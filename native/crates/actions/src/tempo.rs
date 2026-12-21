@@ -11,7 +11,8 @@ use std::time::Duration;
 use crate::action_state::{self, StateSource};
 use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{Event, HatDirection, InputValue, ModeType, Value};
-use gremlin_core::profile_xml::{parse_py_float, Element};
+use gremlin_core::profile_xml::Element;
+use gremlin_core::pyfloat::python_float;
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::{
@@ -92,7 +93,7 @@ pub(crate) fn seconds(value: f64) -> Duration {
 /// A required float property (`util.read_property(..., PropertyType.Float)`).
 pub(crate) fn required_float(element: &Element, name: &str) -> Result<f64> {
     let text = required_text(element, name)?;
-    parse_py_float(&text)
+    python_float(&text)
         .ok_or_else(|| GremlinError::profile(format!("Property '{name}' is not a number: {text}")))
 }
 

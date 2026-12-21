@@ -26,7 +26,8 @@ use gremlin_ui::device_library_ops::Backend;
 use serde_json::{json, Map, Value};
 
 use super::*;
-use crate::library_store::tests::{shared_store, write_layout, EnvOf, NoHistoryHost};
+use crate::library_store::tests::{shared_store, write_layout, NoHistoryHost};
+use crate::library_store::EnvOf;
 use crate::profile_host::tests::{world, TestHistory};
 use crate::profile_host::AppProfileFiles;
 

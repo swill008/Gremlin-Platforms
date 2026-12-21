@@ -11,14 +11,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, MutexGuard};
 
 use gremlin_core::fingerprint::sha1_hex;
-use gremlin_core::library::{
-    os_strerror, setup_title, Active, DeviceRow, ImportTexts, LibResult, OsStyle, GMAP_EXT,
-};
+use gremlin_core::library::{setup_title, Active, DeviceRow, ImportTexts, LibResult, GMAP_EXT};
 use gremlin_core::library_build::as_uri;
 use gremlin_core::library_contents::{compare, need_state, Contents, MapLabel};
 use gremlin_core::library_copy::ProfilePort;
 use gremlin_core::library_profiles::background;
 use gremlin_core::modules::guid_key;
+use gremlin_core::os_errors::{os_strerror, OsStyle};
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_ui::backends::device_library::LibraryOwners;
 use serde_json::{json, Map, Value};

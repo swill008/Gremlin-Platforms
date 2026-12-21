@@ -90,11 +90,11 @@ impl OscStore {
     }
 
     pub fn restore(&mut self, b: &mut dyn OscBackend, memo: &Value) -> Res<()> {
-        if !fw::py_eq(&b.rows_dict(), &memo["rows"]) {
+        if !gremlin_core::json_value::py_eq(&b.rows_dict(), &memo["rows"]) {
             b.load_rows(&memo["rows"]);
         }
         let stored = Value::Array(b.stored_feedback());
-        if !fw::py_eq(&stored, &memo["feedback"]) {
+        if !gremlin_core::json_value::py_eq(&stored, &memo["feedback"]) {
             let rows: Vec<Value> = memo["feedback"].as_array().cloned().unwrap_or_default();
             b.write_feedback(&rows)
                 .map_err(|e| Raise::new("OSError", &e))?;

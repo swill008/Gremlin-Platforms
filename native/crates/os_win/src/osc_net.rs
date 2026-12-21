@@ -27,7 +27,7 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, UNIX_EPOCH};
 
 use gremlin_core::clock::{Clock, SystemClock};
-use gremlin_core::library::winerror_text;
+use gremlin_core::os_errors::winerror_text;
 use gremlin_core::osc::{self, Value};
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads::{self, ThreadHandle};

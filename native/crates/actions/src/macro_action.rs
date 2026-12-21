@@ -25,7 +25,8 @@ use gremlin_core::event::{
     normalize_guid, Event, HatDirection, InputId, InputType, InputValue, Value, UUID_LOGICAL_DEVICE,
 };
 use gremlin_core::output::{Key, MouseButton, VJoyWrite};
-use gremlin_core::profile_xml::{parse_py_float, Element, Profile};
+use gremlin_core::profile_xml::{Element, Profile};
+use gremlin_core::pyfloat::python_float;
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::{
@@ -382,7 +383,7 @@ fn default_delay(profile: &Profile, options_delay: f64) -> f64 {
     settings
         .child("macro-default-delay")
         .and_then(Element::text)
-        .and_then(|t| parse_py_float(&t))
+        .and_then(|t| python_float(&t))
         .unwrap_or(options_delay)
 }
 

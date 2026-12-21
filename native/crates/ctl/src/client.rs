@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use gremlin_core::library::{os_error_text, OsStyle};
+use gremlin_core::os_errors::{os_error_text, OsStyle};
 use gremlin_core::pyjson;
 use gremlin_core::wire::{Frame, PipeErrorCode, FRAME_HARD_CAP, IO_TIMEOUT, WIRE_VERSION};
 use gremlin_os_win::pipe::{self, Connection};

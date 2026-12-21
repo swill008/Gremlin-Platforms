@@ -636,7 +636,7 @@ pub enum WriteStage {
 impl WriteStage {
     /// `str(OSError)` as Python's `drivers._atomic_write_json` raises it for `e`.
     pub fn python_text(&self, e: &std::io::Error) -> String {
-        use gremlin_core::library::{os_error_text_paths, OsStyle};
+        use gremlin_core::os_errors::{os_error_text_paths, OsStyle};
         let shown = |p: &Path| p.to_string_lossy().into_owned();
         match self {
             Self::Mkdir(dir) => os_error_text_paths(e, &[&shown(dir)], OsStyle::WinError),
@@ -667,16 +667,16 @@ impl std::fmt::Display for PyOsError {
 impl PyOsError {
     fn staged(e: &std::io::Error, stage: &WriteStage) -> Self {
         Self {
-            class: gremlin_core::library::os_error_class(e),
+            class: gremlin_core::os_errors::os_error_class(e),
             text: stage.python_text(e),
         }
     }
 
     /// `Path.unlink()`: a Windows call on one path (`[WinError 5] Access is denied: 'p'`).
     fn unlink(e: &std::io::Error, path: &Path) -> Self {
-        use gremlin_core::library::{os_error_text_paths, OsStyle};
+        use gremlin_core::os_errors::{os_error_text_paths, OsStyle};
         Self {
-            class: gremlin_core::library::os_error_class(e),
+            class: gremlin_core::os_errors::os_error_class(e),
             text: os_error_text_paths(e, &[&path.to_string_lossy()], OsStyle::WinError),
         }
     }
