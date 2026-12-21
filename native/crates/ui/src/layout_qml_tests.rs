@@ -109,7 +109,7 @@ STUB
 /// The Device Library footer row, cut from the real source, in an item `width` wide, with a
 /// long status text, a last-change bar that wants 300 and a long folder.
 fn footer_qml(width: u32) -> String {
-    let src = include_str!("../../../../qml/WindowDeviceLibrary.qml");
+    let src = include_str!("../../../../qml/LibraryStatusBar.qml");
     let row = block(src, "objectName: \"libraryStatus\"", "RowLayout {");
     let tpl = r#"
 import QtQuick

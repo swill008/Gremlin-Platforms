@@ -127,8 +127,9 @@ def test_scan_finds_the_known_section_delegates() -> None:
         for p in _qml_files()
         if "section.delegate" in p.read_text(encoding="utf-8", errors="replace")
     }
-    # The Elite commands list (to-do 224 moved it out of the Elite Main.qml).
-    assert {"CommandList.qml", "DialogHistory.qml", "WindowDeviceLibrary.qml"} <= found
+    # The Elite commands list and the Library list (to-do 224 moved them out of
+    # the Elite Main.qml and WindowDeviceLibrary.qml).
+    assert {"CommandList.qml", "DialogHistory.qml", "LibraryListPane.qml"} <= found
 
 
 def test_checker_flags_an_undeferred_handler(tmp_path: Path) -> None:

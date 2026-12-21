@@ -108,6 +108,8 @@ fn the_other_wording_slips_have_the_approved_words() {
     assert!(!button.contains("\"Rec\""));
     let library = src(include_str!("../../../../qml/WindowDeviceLibrary.qml"));
     assert!(!library.contains("\"Not Connected\""));
+    let chips = src(include_str!("../../../../qml/LibraryListPane.qml"));
+    assert!(!chips.contains("\"Not Connected\""));
     let behavior = src(include_str!("../../../../qml/InputBehavior.qml"));
     assert!(behavior.contains("\"action it has now.\""));
     let speech = src(include_str!(
