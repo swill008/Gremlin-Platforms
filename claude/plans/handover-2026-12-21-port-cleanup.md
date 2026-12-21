@@ -139,3 +139,24 @@ keep-files-split (CLAUDE.md + test_file_sizes.py), keep-ten-agents-busy (CLAUDE.
   (E:\Claude\claude\s\697978981186\scratchpad\windows\open_every_window.py) → full run → CI mirror (ci-mirror-stage.sh) → picture
   compare (scratchpad\pictures\run_picture_compare.sh; expected wording differences in EXPECTED-DIFFS.md: V20, G80, G64) → living
   documents → installer (stage2-inst.sh) → ask the user to install → push only with the user's word.
+
+## 12:30 state (read first after a compaction)
+
+End sequence, act/stage2 HEAD 17c4de4dd. Done: build (11:09, newer than every Rust
+change), unit tests, pyright, window audit, open every window, behaviour 214, window
+suite 442 + Elite fix, living documents, CI mirror (Python job, clippy x3, deny, cargo
+tests), picture compare (all 62 pairs checked; recipes fixed by FIX-PICS / FIX-PICS-ELITE
+in the scratch pictures folder; no unexplained difference), installer rebuilt 12:27
+(dist/Gremlin-Platforms-R2-2.0.7-Setup.exe, manifest 46 passed, holds both fixes below).
+
+User answers 12:24 ("all as recommended, except for 3, b"; then "continue", away for hours):
+- Q1 b: Output View not-claimed section matches picture 11 (7ecbb14c2, D-03-NOT-CLAIMED-LOOK).
+- Q1 (install) a: silent install once every check passes, start via Explorer, version stays 2.0.7.
+- Q2 a: push act/stage2 after the install and a clean CI mirror; no release, no tag.
+- Q3 b: Elite empty-area text (17c4de4dd, D-PLUGINS-EMPTY-AREA).
+
+Left: FIX-ORDER (worktree fix-order, 8 order-dependent window tests) -> merge -> redeploy
+E:/RustBuild/act-stage2-deploy (the -v11 deploy folder is a side copy for checks) ->
+random-order window run (GREMLIN_TEST_PART_LIMIT=2400, fresh temp USERPROFILE) -> Python CI
+mirror job -> rebuild installer if code changed -> install -> push. Any failure: no
+install, no push, write the status here and in the chat.
