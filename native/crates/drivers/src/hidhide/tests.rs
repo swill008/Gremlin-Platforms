@@ -429,7 +429,7 @@ fn registry_version_text_matches_python() {
     );
     assert_eq!(registry_version_text(1, &utf16_bytes("")), "");
     assert_eq!(registry_version_text(4, &5u32.to_le_bytes()), "5");
-    // A DWORD of 0 is falsy in the old program: no version, so the file version is the answer.
+    // A DWORD of 0 is falsy: no version, so the file version is the answer.
     assert_eq!(registry_version_text(4, &0u32.to_le_bytes()), "");
     assert_eq!(registry_version_text(11, &7u64.to_le_bytes()), "7");
     assert_eq!(

@@ -116,7 +116,7 @@ fn the_alias_list_is_registered_stored_and_read_back_as_json() {
     let rows = json!([[STICK, "Mine"], ["keyboard", "K"]]);
     port.set(&rows).unwrap();
     assert_eq!(port.value().unwrap(), rows);
-    // Not exposed: Options does not list it (the old program: expose False).
+    // Not exposed: Options does not list it (expose is false).
     assert!(!config.expose(SECTION, GROUP, NAME).unwrap());
 }
 

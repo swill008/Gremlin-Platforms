@@ -170,7 +170,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer() {
                 "companion_target" => {
                     let targets: Vec<Doc> = args[0].as_array().unwrap().iter().map(doc).collect();
                     if op["write_fails"].as_bool().unwrap_or(false) {
-                        // The old program's `ensure_companion_target` raised; here it must write.
+                        // `ensure_companion_target` must write the target.
                         lock(&f.files.targets).clear();
                     }
                     let want = result.as_str().filter(|s| !s.is_empty());

@@ -261,7 +261,7 @@ fn the_selector_works_in_qml_off_screen() {
             "choices",
             "val=Stick:⚠ Button 9",
             "flag=true:vJoy 1's Button 9 is not Found (vJoy 1 has Buttons 1–4).",
-            // An unknown type name is logged and changes nothing (the old program raised).
+            // An unknown type name is logged and changes nothing (it is not an error).
             "afterBogus=true",
             "log=16",
             // update choices: read again, the flagged binding kept as it is.

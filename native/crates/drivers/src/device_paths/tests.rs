@@ -82,7 +82,7 @@ fn hid_instance_matches_python() {
         };
         let got = hid_instance(key, reader);
         assert_eq!(got, case["result"].as_str().expect("result"), "{text:?}");
-        // The gate closed: the old program never asks DirectInput, and neither do we.
+        // The gate closed: DirectInput is never asked.
         let expect_asked = case["asked"].as_str().expect("asked");
         let real = case["real"].as_bool().expect("real");
         let asked = asked.into_inner().unwrap_or_default();

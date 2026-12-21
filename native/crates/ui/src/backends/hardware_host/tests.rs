@@ -443,7 +443,7 @@ fn print_and_export_settings_read_as_page_layout_reads_them() {
         (a3.paper.as_str(), a3.landscape, a3.margin),
         ("a3", true, 0.0)
     );
-    // The old program truthiness for the orientation; anything unknown is fit / quarter.
+    // Truthiness decides the orientation; anything unknown is fit / quarter.
     assert!(read(json!({"landscape": "yes"})).landscape);
     assert!(!read(json!({"landscape": 0})).landscape);
     assert!(!read(json!({"landscape": ""})).landscape);

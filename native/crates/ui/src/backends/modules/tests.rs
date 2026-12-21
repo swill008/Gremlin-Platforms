@@ -742,7 +742,7 @@ fn the_card_layout_options_read_their_defaults_and_write_through() {
     assert_eq!(st.value("card-order"), json!("b,a"));
     assert_eq!(st.value("compact-view"), json!(true));
     assert_eq!(rig.config.set_count(), 2);
-    // An option nobody registered reads its default and refuses a write (the old program logged it).
+    // An option nobody registered reads its default and refuses a write (it is logged).
     let bare = RustModulesBackend::new(
         rig.host.clone(),
         FakeConfig::with(&[]),
