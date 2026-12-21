@@ -402,6 +402,27 @@ pub fn device_photo_path(folder: &Path) -> PathBuf {
     folder.join(PICTURES).join(DEVICE_PHOTO)
 }
 
+/// `store.write_device_photo(folder, png)`: the one writer of a device folder's
+/// `pictures/device-photo.png` (07 G8): the background picture maker (through
+/// [`PictureWorld::write_device_photo`]) and a Device Pack import both write it here. Atomic;
+/// no History step (it is made from the module file, which History keeps).
+pub fn write_device_photo_file(
+    store: &ModuleStore,
+    folder: &Path,
+    png: &[u8],
+) -> Result<(), WriteError> {
+    let path = device_photo_path(folder);
+    module_file_io::write_bytes(&path, png, store.clock())?;
+    store.hooks().trace(
+        "SAVE",
+        "Module files",
+        "write_device_photo",
+        &path,
+        "written",
+    );
+    Ok(())
+}
+
 /// `store._key_view`: the value without the screen-only keys, at every depth.
 fn key_view(value: &Value) -> Value {
     match value {
@@ -818,19 +839,9 @@ impl<'a> PictureWorld<'a> {
         !key.is_empty() && self.device_photo_key(folder) == key
     }
 
-    /// `store.write_device_photo(folder, png)`: atomic; no History step (it is made from the
-    /// module file, which History keeps).
+    /// `store.write_device_photo(folder, png)`: [`write_device_photo_file`].
     pub fn write_device_photo(&self, folder: &Path, png: &[u8]) -> Result<(), WriteError> {
-        let path = device_photo_path(folder);
-        module_file_io::write_bytes(&path, png, self.store.clock())?;
-        self.store.hooks().trace(
-            "SAVE",
-            "Module files",
-            "write_device_photo",
-            &path,
-            "written",
-        );
-        Ok(())
+        write_device_photo_file(self.store, folder, png)
     }
 
     /// `store.remove_device_photo(folder)`: a file that can't go is logged and left.

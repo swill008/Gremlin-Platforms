@@ -20,6 +20,7 @@ use crate::library::{LabelTexts, LibResult, Library, SetupDraft, SetupRow, GMAP_
 use crate::library_contents::stick_digests;
 use crate::library_copy::{BuildPort, CurrentPack, ProfilePort};
 use crate::library_profiles::background;
+use crate::os_errors::{os_error_class, os_strerror, OsStyle};
 use crate::profile_model::ProfileModel;
 use crate::share_file;
 use crate::stores::PackMembers;
@@ -231,13 +232,48 @@ pub fn readable_pack(bytes: &[u8]) -> Result<(), String> {
     crate::device_pack::read_zip(bytes).map(|_| ())
 }
 
-/// An OS error in plain words: no "(os error N)" tail (D-XI-FIXES, G11).
-pub fn plain_os_text(error: &io::Error) -> String {
-    let text = error.to_string();
-    match text.rfind(" (os error ") {
-        Some(at) if text.ends_with(')') => text[..at].trim_end_matches('.').to_owned(),
-        _ => text.trim_end_matches('.').to_owned(),
+/// `write_failure._write_problem(dest, fallback)`: why a file can't be written at `dest`, in a
+/// few words (probes the folder; `fallback` when nothing is wrong). The one owner (J1-G(f)):
+/// the Library's export, the Device Mapping Editor and Save Diagnostics all ask it. A bare
+/// file name is in the current folder (Python's `Path("name").parent` is "."); an OS error
+/// other than a refusal is its C-runtime text, as Python's `open()` raised it.
+pub fn write_problem(dest: &Path, fallback: &str) -> String {
+    if dest.as_os_str().is_empty() {
+        return "the folder doesn't exist".to_owned();
     }
+    let folder = match dest.parent() {
+        Some(d) if !d.as_os_str().is_empty() => d,
+        _ => Path::new("."),
+    };
+    if !folder.is_dir() {
+        return "the folder doesn't exist".to_owned();
+    }
+    if dest.is_dir() {
+        return "a folder has that name".to_owned();
+    }
+    if dest.exists() {
+        let open = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(dest);
+        if let Err(e) = open {
+            return match os_error_class(&e) {
+                "PermissionError" => "the file is read-only or open in another program".to_owned(),
+                _ => os_strerror(&e, OsStyle::Errno),
+            };
+        }
+    } else {
+        let probe = folder.join(format!(".gremlin-probe-{}.tmp", std::process::id()));
+        let made = std::fs::File::create(&probe);
+        let _ = std::fs::remove_file(&probe);
+        if let Err(e) = made {
+            return match os_error_class(&e) {
+                "PermissionError" => "the folder is read-only".to_owned(),
+                _ => os_strerror(&e, OsStyle::Errno),
+            };
+        }
+    }
+    fallback.to_owned()
 }
 
 /// The words for a failed save: which file, which folder and why (07 Q19).
@@ -596,40 +632,8 @@ impl ExportPort for DiskExport {
         done
     }
 
-    /// `_write_problem`.
     fn write_problem(&self, dest: &Path, fallback: &str) -> String {
-        let folder = dest.parent().unwrap_or(Path::new(""));
-        if dest.as_os_str().is_empty() || !folder.is_dir() {
-            return "the folder doesn't exist".to_owned();
-        }
-        if dest.is_dir() {
-            return "a folder has that name".to_owned();
-        }
-        if dest.exists() {
-            let open = std::fs::OpenOptions::new()
-                .read(true)
-                .write(true)
-                .open(dest);
-            match open {
-                Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
-                    return "the file is read-only or open in another program".to_owned();
-                }
-                Err(e) => return plain_os_text(&e),
-                Ok(_) => {}
-            }
-        } else {
-            let probe = folder.join(format!(".gremlin-probe-{}.tmp", std::process::id()));
-            let made = std::fs::File::create(&probe);
-            let _ = std::fs::remove_file(&probe);
-            match made {
-                Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
-                    return "the folder is read-only".to_owned();
-                }
-                Err(e) => return plain_os_text(&e),
-                Ok(_) => {}
-            }
-        }
-        fallback.to_owned()
+        write_problem(dest, fallback)
     }
 }
 

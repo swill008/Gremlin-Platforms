@@ -871,3 +871,42 @@ fn an_exported_configuration_carries_its_name_description_maker_and_date() {
 }
 
 mod active;
+
+/// Pins the words of `write_problem`, the one owner the Library, the Device Mapping Editor
+/// and Save Diagnostics share since 2026-12-21 (J1-G(f)); each case gave these same words in
+/// all three copies before.
+#[test]
+fn write_problem_words_are_the_shared_ones() {
+    const FALLBACK: &str = "the file couldn't be written there";
+    let dir = Dir::new("write-problem");
+    assert_eq!(
+        write_problem(Path::new(""), FALLBACK),
+        "the folder doesn't exist"
+    );
+    assert_eq!(
+        write_problem(&dir.0.join("missing").join("a.gmap"), FALLBACK),
+        "the folder doesn't exist"
+    );
+    let sub = dir.0.join("taken.gmap");
+    std::fs::create_dir(&sub).unwrap();
+    assert_eq!(write_problem(&sub, FALLBACK), "a folder has that name");
+    // A new file in a writable folder: nothing wrong, and the probe is gone again.
+    assert_eq!(write_problem(&dir.0.join("new.gmap"), FALLBACK), FALLBACK);
+    let left: Vec<_> = std::fs::read_dir(&dir.0)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name())
+        .collect();
+    assert_eq!(left, vec![std::ffi::OsString::from("taken.gmap")]);
+    let file = dir.0.join("old.gmap");
+    std::fs::write(&file, b"x").unwrap();
+    assert_eq!(write_problem(&file, FALLBACK), FALLBACK);
+    let mut perms = std::fs::metadata(&file).unwrap().permissions();
+    perms.set_readonly(true);
+    std::fs::set_permissions(&file, perms.clone()).unwrap();
+    let got = write_problem(&file, FALLBACK);
+    #[allow(clippy::permissions_set_readonly_false)]
+    perms.set_readonly(false);
+    std::fs::set_permissions(&file, perms).unwrap();
+    assert_eq!(got, "the file is read-only or open in another program");
+}

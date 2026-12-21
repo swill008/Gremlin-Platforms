@@ -116,7 +116,7 @@ function topics() {
             + "<li><b>View</b> <a href=\"show:devicemappingeditor/dmeMenuView\">Show me ›</a> controls zoom, the side panels, rulers and guides, the grid and snapping, the print area, and Reset Panels.</li>"
             + "<li><b>Insert</b> <a href=\"show:devicemappingeditor/dmeMenuInsert\">Show me ›</a> adds shapes, lines, text boxes, callouts, tables and <b>Import Image…</b>.</li>"
             + "<li><b>Arrange</b> <a href=\"show:devicemappingeditor/dmeMenuArrange\">Show me ›</a> handles stacking, the two planes, flip and rotate, groups, lock and hide, rename, align, and crop.</li>"
-            + "<li><b>Leader</b> <a href=\"show:devicemappingeditor/dmeMenuLeader\">Show me ›</a> adds or deletes leaders, callouts and pointers, and bends leaders.</li>"
+            + "<li><b>Leader</b> <a href=\"show:devicemappingeditor/dmeMenuLeader\">Show me ›</a> adds leaders, callouts and pointers; adds, converts and deletes spines; detaches, reconnects and branches leader ends; deletes leaders; and detaches callouts.</li>"
             + "<li><b>Format</b> <a href=\"show:devicemappingeditor/dmeMenuFormat\">Show me ›</a> copies and pastes a look, and holds saved styles, colors, text, tables, <b>Chip Text</b> and <b>Labels Mode</b>.</li>"
             + "<li><b>Help</b> <a href=\"show:devicemappingeditor/dmeMenuHelp\">Show me ›</a> opens this chapter (<b>F1</b>) and <b>Keyboard Shortcuts…</b> (<b>Ctrl+K</b>), the full list of keys.</li>"
             + "</ul>"
@@ -426,6 +426,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>Spines show only while you edit. The lines stay on the live map.</li>"
+            + "<li>The menu bar's <b>Leader</b> menu holds the spine commands, the leader end commands and <b>Delete Leader</b>. <b>Convert Spine</b> and <b>Delete Spine</b> are grey there until you select a spine.</li>"
             + "<li><b>Ctrl+Z</b> undoes a move or a bend. See <a href=\"topic:device-mapping-editor-edit\">Edit and save a device map</a>.</li>"
             + "<li>In the Layers panel, open a chip's row to hide or lock its hotspot or one leader on its own.</li>"
             + "</ul>",

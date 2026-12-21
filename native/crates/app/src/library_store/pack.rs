@@ -82,10 +82,7 @@ impl PackStore for LibraryStore {
     }
 
     fn write_device_photo(&self, base: &Path, data: &[u8]) -> io::Result<()> {
-        let path = base.join(PICTURES).join(DEVICE_PHOTO);
-        module_file_io::write_bytes(&path, data, self.host.store().clock()).map_err(io_of)?;
-        self.trace("write_device_photo", &path, "written");
-        Ok(())
+        module_pictures::write_device_photo_file(self.host.store(), base, data).map_err(io_of)
     }
 
     fn known_devices(&self) -> Vec<KnownDevice> {
