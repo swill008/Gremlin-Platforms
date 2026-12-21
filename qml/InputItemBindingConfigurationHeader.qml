@@ -146,6 +146,7 @@ Item {
 
             JGTextField {
                 id: _description
+                objectName: "bindingNote"
 
                 Layout.row: 0
                 Layout.column: 1
@@ -165,6 +166,7 @@ Item {
 
             ActionSelector {
                 id: _rootSelector
+                objectName: "bindingAddAction"
 
                 Layout.row: _generalHeader.wide ? 0 : 1
                 Layout.column: _generalHeader.wide ? 2 : 1
@@ -230,6 +232,7 @@ Item {
                     text: "Activate between"
                 }
                 NumericalRangeSlider {
+                    objectName: "bindingActivateBetween"
                     from: -1.0
                     to: 1.0
                     firstValue: _root.inputBinding.virtualButton.lowerLimit
@@ -248,6 +251,7 @@ Item {
                     text: "when entered from"
                 }
                 ComboBox {
+                    objectName: "bindingEnteredFrom"
                     model: ["Anywhere", "Above", "Below"]
 
                     // Select the correct entry.

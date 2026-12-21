@@ -664,6 +664,7 @@ Rectangle {
                                 }
                                 TextField {
                                     id: _nameField
+                                    objectName: "layersRename"
                                     visible: _panel.renameId === _row.row.id && _row.row.part === ""
                                     anchors.fill: parent
                                     font.pixelSize: _panel.textPx

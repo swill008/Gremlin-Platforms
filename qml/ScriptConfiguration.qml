@@ -65,6 +65,11 @@ ColumnLayout {
 
     spacing: 0
 
+    // The objectName of a variable's value box: its script and its name (letters, digits, _).
+    function varKey(varName) {
+        return ("scriptVar_" + groupText + "_" + varName).replace(/[^A-Za-z0-9_]+/g, "")
+    }
+
     // What the API calls this list of variables: the script it belongs to.
     readonly property string nodeName: groupText
 
@@ -121,6 +126,7 @@ ColumnLayout {
 
             VariableRow {
                 FloatSpinBox {
+                    objectName: _root.varKey(modelData.name)
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignRight
 
@@ -140,6 +146,7 @@ ColumnLayout {
 
             VariableRow {
                 JGSpinBox {
+                    objectName: _root.varKey(modelData.name)
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignRight
 
@@ -175,6 +182,7 @@ ColumnLayout {
 
             VariableRow {
                 LogicalDeviceSelector {
+                    objectName: _root.varKey(modelData.name)
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignRight
 
@@ -193,6 +201,7 @@ ColumnLayout {
 
             VariableRow {
                 TooltipComboBox {
+                    objectName: _root.varKey(modelData.name)
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignRight
 
@@ -218,6 +227,7 @@ ColumnLayout {
 
                 TooltipComboBox {
                     id: _mode
+                    objectName: _root.varKey(modelData.name)
 
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignRight
@@ -241,6 +251,7 @@ ColumnLayout {
             VariableRow {
                 TooltipComboBox {
                     id: _selection
+                    objectName: _root.varKey(modelData.name)
 
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignRight
@@ -274,6 +285,7 @@ ColumnLayout {
 
             VariableRow {
                 JGTextField {
+                    objectName: _root.varKey(modelData.name)
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignRight
 
@@ -305,6 +317,7 @@ ColumnLayout {
 
             VariableRow {
                 VJoySelector {
+                    objectName: _root.varKey(modelData.name)
                     Layout.fillWidth: true
                     // Never squeezed (to-do 98): the name gives way instead.
                     Layout.minimumWidth: implicitWidth

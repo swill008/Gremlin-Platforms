@@ -84,6 +84,7 @@ Item {
 
         JGTextField {
             id: _firstValueInput
+            objectName: _root.objectName.length > 0 ? _root.objectName + "First" : ""
             color: enabled ? Style.foreground : Style.fgDisabled
             outlineOverride: enabled ? null : _root._frameColor
             width: _root.valueBoxWidth > 0 ? _root.valueBoxWidth : implicitWidth
@@ -111,6 +112,7 @@ Item {
 
     RangeSlider {
         id: _slider
+        objectName: _root.objectName.length > 0 ? _root.objectName + "Slider" : ""
 
         anchors.left: _firstValue.right
 
@@ -135,6 +137,7 @@ Item {
 
         JGTextField {
             id: _secondValueInput
+            objectName: _root.objectName.length > 0 ? _root.objectName + "Second" : ""
             color: enabled ? Style.foreground : Style.fgDisabled
             outlineOverride: enabled ? null : _root._frameColor
             width: _root.valueBoxWidth > 0 ? _root.valueBoxWidth : implicitWidth

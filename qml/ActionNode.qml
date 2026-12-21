@@ -280,6 +280,8 @@ Item {
 
             JGTextField {
                 id: _headerLabel
+                // One per action: named by the action's own id.
+                objectName: _root.action ? "actionLabel_" + String(_root.action.id).replace(/[^A-Za-z0-9]/g, "") : ""
 
                 Layout.row: 0
                 Layout.column: 2

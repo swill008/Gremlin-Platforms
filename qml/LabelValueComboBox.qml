@@ -32,6 +32,8 @@ Item {
 
         ComboBox {
             id: _selection
+            // Named from the outer box: reachable once the caller names it.
+            objectName: _root.objectName.length > 0 ? _root.objectName + "Box" : ""
 
             Layout.minimumWidth: Style.dp(250)
             Layout.fillWidth: true

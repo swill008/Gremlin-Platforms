@@ -501,6 +501,7 @@ Window {
                 Label { text: "Margins"; color: Style.fgMuted }
                 ComboBox {
                     id: _marginBox
+                    objectName: "printMargins"
                     Layout.fillWidth: true
                     enabled: _win.onPaper
                     model: _win.margins.map(function(m) { return _win.metric ? m.mm : m.inch })

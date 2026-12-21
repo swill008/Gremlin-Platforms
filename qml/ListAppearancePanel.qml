@@ -328,7 +328,7 @@ Rectangle {
                     FlagBox { text: "Show written by"; source: _panel.showSummary; onUserSet: (v) => { _panel.showSummary = v } }
                     RowLayout {
                         Label { text: "Written-by size"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 9; to: 20; source: _panel.summaryFont; onUserSet: (v) => { _panel.summaryFont = v } }
+                        TrackSpin { objectName: "appearance_summaryFont"; from: 9; to: 20; source: _panel.summaryFont; onUserSet: (v) => { _panel.summaryFont = v } }
                     }
                 }
                 // Not on the Xbox Output View: its rows list their sources.
@@ -340,19 +340,19 @@ Rectangle {
                     onToggled: (v) => { _panel.openBindings = v }
                     RowLayout {
                         Label { text: "\"Bindings\" size"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 8; to: 24; source: _panel.bindingsWordSize; onUserSet: (v) => { _panel.bindingsWordSize = v } }
+                        TrackSpin { objectName: "appearance_bindingsWordSize"; from: 8; to: 24; source: _panel.bindingsWordSize; onUserSet: (v) => { _panel.bindingsWordSize = v } }
                     }
                     ColorPick { label: "\"Bindings\" color"; swatch: _panel.bindingsWordColor; target: "bindingsWord" }
                     RowLayout {
                         Label { text: "Number size"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 8; to: 24; source: _panel.bindingsNumberSize; onUserSet: (v) => { _panel.bindingsNumberSize = v } }
+                        TrackSpin { objectName: "appearance_bindingsNumberSize"; from: 8; to: 24; source: _panel.bindingsNumberSize; onUserSet: (v) => { _panel.bindingsNumberSize = v } }
                     }
                     ChoicePick { label: "Number font"; choices: ["Monospace", "List font"]; source: _panel.bindingsNumberMono ? 0 : 1; onUserSet: (i) => { _panel.bindingsNumberMono = i === 0 } }
                     ColorPick { label: "Number color"; swatch: _panel.bindingsNumberColor; target: "bindingsNumber" }
                     FlagBox { text: "Brackets"; source: _panel.bindingsBrackets; onUserSet: (v) => { _panel.bindingsBrackets = v } }
                     RowLayout {
                         Label { text: "Target size"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 8; to: 24; source: _panel.bindingTargetSize; onUserSet: (v) => { _panel.bindingTargetSize = v } }
+                        TrackSpin { objectName: "appearance_bindingTargetSize"; from: 8; to: 24; source: _panel.bindingTargetSize; onUserSet: (v) => { _panel.bindingTargetSize = v } }
                     }
                     ChoicePick { label: "Target font"; choices: ["Monospace", "List font"]; source: _panel.bindingTargetMono ? 0 : 1; onUserSet: (i) => { _panel.bindingTargetMono = i === 0 } }
                     ColorPick { label: "Target text color"; swatch: _panel.bindingTargetTextColor; target: "bindingTargetText" }
@@ -360,17 +360,17 @@ Rectangle {
                     ColorPick { label: "Target border color"; swatch: _panel.bindingTargetBorderColor; target: "bindingTargetBorder" }
                     RowLayout {
                         Label { text: "Border width"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 6; source: _panel.bindingTargetBorderWidth; onUserSet: (v) => { _panel.bindingTargetBorderWidth = v } }
+                        TrackSpin { objectName: "appearance_bindingTargetBorderWidth"; from: 0; to: 6; source: _panel.bindingTargetBorderWidth; onUserSet: (v) => { _panel.bindingTargetBorderWidth = v } }
                     }
                     ChoicePick { label: "Corners"; choices: ["Square", "Rounded"]; source: _panel.bindingTargetRounded ? 1 : 0; onUserSet: (i) => { _panel.bindingTargetRounded = i === 1 } }
                     RowLayout {
                         enabled: _panel.bindingTargetRounded
                         Label { text: "Roundness"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 16; source: _panel.bindingTargetRadius; onUserSet: (v) => { _panel.bindingTargetRadius = v } }
+                        TrackSpin { objectName: "appearance_bindingTargetRadius"; from: 0; to: 16; source: _panel.bindingTargetRadius; onUserSet: (v) => { _panel.bindingTargetRadius = v } }
                     }
                     RowLayout {
                         Label { text: "Space between boxes"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 24; source: _panel.bindingTargetSpacing; onUserSet: (v) => { _panel.bindingTargetSpacing = v } }
+                        TrackSpin { objectName: "appearance_bindingTargetSpacing"; from: 0; to: 24; source: _panel.bindingTargetSpacing; onUserSet: (v) => { _panel.bindingTargetSpacing = v } }
                     }
                     Button { actionId: _panel.actionKey + ".appearance.resetBindings"; text: "Reset to Defaults"; onClicked: _panel.resetBindings() }
                 }
@@ -423,21 +423,21 @@ Rectangle {
                     onToggled: (v) => { _panel.openHandles = v }
                     RowLayout {
                         Label { text: "Caret size"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 12; to: 36; source: _panel.caretSize; onUserSet: (v) => { _panel.caretSize = v } }
+                        TrackSpin { objectName: "appearance_caretSize"; from: 12; to: 36; source: _panel.caretSize; onUserSet: (v) => { _panel.caretSize = v } }
                     }
                     ColorPick { label: "Caret color"; swatch: _panel.colorCaret; target: "caret" }
                     RowLayout {
                         Label { text: "Pad width"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 4; to: 36; source: _panel.gripWidth; onUserSet: (v) => { _panel.gripWidth = v } }
+                        TrackSpin { objectName: "appearance_gripWidth"; from: 4; to: 36; source: _panel.gripWidth; onUserSet: (v) => { _panel.gripWidth = v } }
                     }
                     RowLayout {
                         Label { text: "Pad height"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 8; to: 42; source: _panel.gripHeight; onUserSet: (v) => { _panel.gripHeight = v } }
+                        TrackSpin { objectName: "appearance_gripHeight"; from: 8; to: 42; source: _panel.gripHeight; onUserSet: (v) => { _panel.gripHeight = v } }
                     }
                     ColorPick { label: "Pad color"; swatch: _panel.colorGrip; target: "grip" }
                     RowLayout {
                         Label { text: "Pad corner"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 16; source: _panel.gripRadius; onUserSet: (v) => { _panel.gripRadius = v } }
+                        TrackSpin { objectName: "appearance_gripRadius"; from: 0; to: 16; source: _panel.gripRadius; onUserSet: (v) => { _panel.gripRadius = v } }
                     }
                 }
                 FoldSection {
@@ -446,10 +446,11 @@ Rectangle {
                     onToggled: (v) => { _panel.openList = v }
                     RowLayout {
                         Label { text: "Space between rows"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 48; source: _panel.rowSpacing; onUserSet: (v) => { _panel.rowSpacing = v } }
+                        TrackSpin { objectName: "appearance_rowSpacing"; from: 0; to: 48; source: _panel.rowSpacing; onUserSet: (v) => { _panel.rowSpacing = v } }
                     }
                     Label { text: "Padding"; color: Style.fgMuted; font.pixelSize: Style.dp(11) }
                     PadFields {
+                        padKey: "listPad"
                         shape: _panel.listPadShape
                         size: _panel.listPad
                         padTop: _panel.listPadTop
@@ -474,17 +475,17 @@ Rectangle {
                     AlignPick { objectName: "appearanceParentAlign"; source: _panel.parentAlign; onUserSet: (v) => { _panel.parentAlign = v } }
                     RowLayout {
                         Label { text: "Width %"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 20; to: 100; source: _panel.parentWidthPct; onUserSet: (v) => { _panel.parentWidthPct = v } }
+                        TrackSpin { objectName: "appearance_parentWidthPct"; from: 20; to: 100; source: _panel.parentWidthPct; onUserSet: (v) => { _panel.parentWidthPct = v } }
                     }
                     Label { text: "Action rows"; color: Style.fgMuted; font.pixelSize: Style.dp(11) }
                     AlignPick { objectName: "appearanceChildAlign"; source: _panel.childAlign; onUserSet: (v) => { _panel.childAlign = v } }
                     RowLayout {
                         Label { text: "Width %"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 20; to: 100; source: _panel.childWidthPct; onUserSet: (v) => { _panel.childWidthPct = v } }
+                        TrackSpin { objectName: "appearance_childWidthPct"; from: 20; to: 100; source: _panel.childWidthPct; onUserSet: (v) => { _panel.childWidthPct = v } }
                     }
                     RowLayout {
                         Label { text: "Space between groups"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 48; source: _panel.groupSpacing; onUserSet: (v) => { _panel.groupSpacing = v } }
+                        TrackSpin { objectName: "appearance_groupSpacing"; from: 0; to: 48; source: _panel.groupSpacing; onUserSet: (v) => { _panel.groupSpacing = v } }
                     }
                 }
                 FoldSection {
@@ -493,10 +494,11 @@ Rectangle {
                     onToggled: (v) => { _panel.openGroup = v }
                     RowLayout {
                         Label { text: "Space inside the group"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 48; source: _panel.groupInside; onUserSet: (v) => { _panel.groupInside = v } }
+                        TrackSpin { objectName: "appearance_groupInside"; from: 0; to: 48; source: _panel.groupInside; onUserSet: (v) => { _panel.groupInside = v } }
                     }
                     Label { text: "Padding"; color: Style.fgMuted; font.pixelSize: Style.dp(11) }
                     PadFields {
+                        padKey: "groupPad"
                         shape: _panel.groupPadShape
                         size: _panel.groupPad
                         padTop: _panel.groupPadTop
@@ -514,7 +516,7 @@ Rectangle {
                     }
                     RowLayout {
                         Label { text: "Corner radius"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 16; source: _panel.groupRadius; onUserSet: (v) => { _panel.groupRadius = v } }
+                        TrackSpin { objectName: "appearance_groupRadius"; from: 0; to: 16; source: _panel.groupRadius; onUserSet: (v) => { _panel.groupRadius = v } }
                     }
                     ColorPick { label: "Color"; swatch: _panel.colorGroup; target: "group" }
                 }
@@ -524,14 +526,15 @@ Rectangle {
                     onToggled: (v) => { _panel.openParent = v }
                     RowLayout {
                         Label { text: "Height"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 32; to: 80; source: _panel.parentHeight; onUserSet: (v) => { _panel.parentHeight = v } }
+                        TrackSpin { objectName: "appearance_parentHeight"; from: 32; to: 80; source: _panel.parentHeight; onUserSet: (v) => { _panel.parentHeight = v } }
                     }
                     RowLayout {
                         Label { text: "Indent inside group"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 160; source: _panel.parentIndent; onUserSet: (v) => { _panel.parentIndent = v } }
+                        TrackSpin { objectName: "appearance_parentIndent"; from: 0; to: 160; source: _panel.parentIndent; onUserSet: (v) => { _panel.parentIndent = v } }
                     }
                     Label { text: "Padding"; color: Style.fgMuted; font.pixelSize: Style.dp(11) }
                     PadFields {
+                        padKey: "parentPad"
                         shape: _panel.parentPadShape
                         size: _panel.parentPad
                         padTop: _panel.parentPadTop
@@ -549,7 +552,7 @@ Rectangle {
                     }
                     RowLayout {
                         Label { text: "Corner radius"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 16; source: _panel.parentRadius; onUserSet: (v) => { _panel.parentRadius = v } }
+                        TrackSpin { objectName: "appearance_parentRadius"; from: 0; to: 16; source: _panel.parentRadius; onUserSet: (v) => { _panel.parentRadius = v } }
                     }
                     ColorPick { label: "Row color"; swatch: _panel.colorParent; target: "parent" }
                 }
@@ -559,14 +562,15 @@ Rectangle {
                     onToggled: (v) => { _panel.openChild = v }
                     RowLayout {
                         Label { text: "Height"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 24; to: 80; source: _panel.childHeight; onUserSet: (v) => { _panel.childHeight = v } }
+                        TrackSpin { objectName: "appearance_childHeight"; from: 24; to: 80; source: _panel.childHeight; onUserSet: (v) => { _panel.childHeight = v } }
                     }
                     RowLayout {
                         Label { text: "Indent past parent"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 160; source: _panel.childIndent; onUserSet: (v) => { _panel.childIndent = v } }
+                        TrackSpin { objectName: "appearance_childIndent"; from: 0; to: 160; source: _panel.childIndent; onUserSet: (v) => { _panel.childIndent = v } }
                     }
                     Label { text: "Padding"; color: Style.fgMuted; font.pixelSize: Style.dp(11) }
                     PadFields {
+                        padKey: "childPad"
                         shape: _panel.childPadShape
                         size: _panel.childPad
                         padTop: _panel.childPadTop
@@ -584,7 +588,7 @@ Rectangle {
                     }
                     RowLayout {
                         Label { text: "Corner radius"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 0; to: 16; source: _panel.childRadius; onUserSet: (v) => { _panel.childRadius = v } }
+                        TrackSpin { objectName: "appearance_childRadius"; from: 0; to: 16; source: _panel.childRadius; onUserSet: (v) => { _panel.childRadius = v } }
                     }
                     ColorPick { label: "Row color"; swatch: _panel.colorChild; target: "child" }
                 }
@@ -594,20 +598,20 @@ Rectangle {
                     onToggled: (v) => { _panel.openText = v }
                     RowLayout {
                         Label { text: "Parent text size"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 10; to: 22; source: _panel.parentFont; onUserSet: (v) => { _panel.parentFont = v } }
+                        TrackSpin { objectName: "appearance_parentFont"; from: 10; to: 22; source: _panel.parentFont; onUserSet: (v) => { _panel.parentFont = v } }
                     }
                     RowLayout {
                         Label { text: "Group text size"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 10; to: 22; source: _panel.groupFont; onUserSet: (v) => { _panel.groupFont = v } }
+                        TrackSpin { objectName: "appearance_groupFont"; from: 10; to: 22; source: _panel.groupFont; onUserSet: (v) => { _panel.groupFont = v } }
                     }
                     FlagBox { text: "Bold names"; source: _panel.parentBold; onUserSet: (v) => { _panel.parentBold = v } }
                     RowLayout {
                         Label { text: "Action name size"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 9; to: 20; source: _panel.childFont; onUserSet: (v) => { _panel.childFont = v } }
+                        TrackSpin { objectName: "appearance_childFont"; from: 9; to: 20; source: _panel.childFont; onUserSet: (v) => { _panel.childFont = v } }
                     }
                     RowLayout {
                         Label { text: "Action target size"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { from: 9; to: 20; source: _panel.targetFont; onUserSet: (v) => { _panel.targetFont = v } }
+                        TrackSpin { objectName: "appearance_targetFont"; from: 9; to: 20; source: _panel.targetFont; onUserSet: (v) => { _panel.targetFont = v } }
                     }
                     ColorPick { label: "Text color"; swatch: _panel.colorText; target: "text" }
                     ColorPick { label: "Muted text"; swatch: _panel.colorMuted; target: "muted" }
@@ -805,6 +809,7 @@ device…"
         Label { text: "Alignment"; color: Style.fg; Layout.preferredWidth: Style.dp(70) }
         ComboBox {
             id: _alignBox
+            objectName: _alignRow.objectName + "Box"
             Layout.fillWidth: true
             model: ["Left", "Center", "Right"]
             Component.onCompleted: currentIndex = Math.max(0, _alignRow.values.indexOf(_alignRow.source))
@@ -824,6 +829,7 @@ device…"
         Label { text: _choiceRow.label; color: Style.fg; Layout.preferredWidth: Style.dp(150) }
         ComboBox {
             id: _choiceBox
+            objectName: "appearanceChoice_" + _choiceRow.label.replace(/[^A-Za-z0-9]+/g, "")
             Layout.fillWidth: true
             model: _choiceRow.choices
             Component.onCompleted: currentIndex = _choiceRow.source
@@ -833,6 +839,7 @@ device…"
     }
 
     component PadFields: ColumnLayout {
+        property string padKey: "pad"
         property string shape: "box"
         property int size: 8
         property int padTop: 0
@@ -848,6 +855,7 @@ device…"
             Label { text: "Shape"; color: Style.fg; Layout.preferredWidth: Style.dp(70) }
             ComboBox {
                 id: _shapePick
+                objectName: "appearance_" + padKey + "Shape"
                 Layout.fillWidth: true
                 model: ["Same on all sides", "Each side"]
                 function pick(value) { return value === "sides" ? 1 : 0 }
@@ -863,27 +871,27 @@ device…"
         RowLayout {
             visible: shape !== "sides"
             Label { text: "Size"; color: Style.fg; Layout.fillWidth: true }
-            TrackSpin { from: 0; to: 48; source: size; onUserSet: (v) => { edited("box", v, v, v, v, v) } }
+            TrackSpin { objectName: "appearance_" + padKey + "Size"; from: 0; to: 48; source: size; onUserSet: (v) => { edited("box", v, v, v, v, v) } }
         }
         RowLayout {
             visible: shape === "sides"
             Label { text: "Top"; color: Style.fg; Layout.fillWidth: true }
-            TrackSpin { from: 0; to: 48; source: padTop; onUserSet: (v) => { edited("sides", size, v, padRight, padBottom, padLeft) } }
+            TrackSpin { objectName: "appearance_" + padKey + "Top"; from: 0; to: 48; source: padTop; onUserSet: (v) => { edited("sides", size, v, padRight, padBottom, padLeft) } }
         }
         RowLayout {
             visible: shape === "sides"
             Label { text: "Right"; color: Style.fg; Layout.fillWidth: true }
-            TrackSpin { from: 0; to: 48; source: padRight; onUserSet: (v) => { edited("sides", size, padTop, v, padBottom, padLeft) } }
+            TrackSpin { objectName: "appearance_" + padKey + "Right"; from: 0; to: 48; source: padRight; onUserSet: (v) => { edited("sides", size, padTop, v, padBottom, padLeft) } }
         }
         RowLayout {
             visible: shape === "sides"
             Label { text: "Bottom"; color: Style.fg; Layout.fillWidth: true }
-            TrackSpin { from: 0; to: 48; source: padBottom; onUserSet: (v) => { edited("sides", size, padTop, padRight, v, padLeft) } }
+            TrackSpin { objectName: "appearance_" + padKey + "Bottom"; from: 0; to: 48; source: padBottom; onUserSet: (v) => { edited("sides", size, padTop, padRight, v, padLeft) } }
         }
         RowLayout {
             visible: shape === "sides"
             Label { text: "Left"; color: Style.fg; Layout.fillWidth: true }
-            TrackSpin { from: 0; to: 48; source: padLeft; onUserSet: (v) => { edited("sides", size, padTop, padRight, padBottom, v) } }
+            TrackSpin { objectName: "appearance_" + padKey + "Left"; from: 0; to: 48; source: padLeft; onUserSet: (v) => { edited("sides", size, padTop, padRight, padBottom, v) } }
         }
     }
 

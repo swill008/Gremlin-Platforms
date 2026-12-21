@@ -24,6 +24,7 @@ Item {
 
         Slider {
             id: _slider
+            objectName: "uiScale"
             Layout.fillWidth: true
             enabled: _model ? _model.enabled : false
             from: _model ? _model.minimum : 70
