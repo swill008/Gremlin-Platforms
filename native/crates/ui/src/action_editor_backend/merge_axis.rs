@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Merge Axis' own backend calls (`action_plugins/merge_axis/model.py`): its operation list
-//! (`ap_operation_list`) and its replacements of the table calls `simple_state` and
+//! ([`MergeAxisCalls::operation_list`], typed) and its replacements of the table calls `simple_state` and
 //! `simple_write`, which keep the operation by the name profiles store
 //! (`MergeOperation.to_string`) and refuse a name that isn't an operation. The axis pair
 //! calls are `axis_pair.rs`'s, shared with Dual Axis Deadzone.
@@ -38,6 +38,22 @@ pub struct MergeAxisCalls {
 impl MergeAxisCalls {
     pub fn new(pair: AxisPairCalls, lists: Arc<dyn SelectionLists>) -> Self {
         Self { pair, lists }
+    }
+
+    /// The axis pair calls Merge Axis shares with Dual Axis Deadzone.
+    pub fn pair(&self) -> &AxisPairCalls {
+        &self.pair
+    }
+
+    /// `ap_operation_list`: the operations sorted by the shown name, valued by the stored
+    /// one; the list's address.
+    pub fn operation_list(&self, cx: &CallCx<'_>) -> u64 {
+        let mut ops = OPERATIONS.to_vec();
+        ops.sort_by(|a, b| a.1.cmp(b.1));
+        let labels: Vec<String> = ops.iter().map(|o| o.1.to_owned()).collect();
+        let values: Vec<String> = ops.iter().map(|o| o.0.to_owned()).collect();
+        self.lists
+            .reuse_or_replace(cx.record.handle, "operations", &labels, &values, &[])
     }
 
     /// `MergeOperation.to_enum`, as the name profiles store it.
@@ -121,23 +137,9 @@ impl MergeAxisCalls {
 impl TagCalls for MergeAxisCalls {
     fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
         match name {
-            "ap_operation_list" => {
-                // Sorted by the shown name, valued by the stored one.
-                let mut ops = OPERATIONS.to_vec();
-                ops.sort_by(|a, b| a.1.cmp(b.1));
-                let labels: Vec<String> = ops.iter().map(|o| o.1.to_owned()).collect();
-                let values: Vec<String> = ops.iter().map(|o| o.0.to_owned()).collect();
-                Some(Ok(json!(self.lists.reuse_or_replace(
-                    cx.record.handle,
-                    "operations",
-                    &labels,
-                    &values,
-                    &[]
-                ))))
-            }
             "simple_state" => Some(Self::simple_state(cx, args)),
             "simple_write" => Some(Self::simple_write(cx, args)),
-            _ => self.pair.call(cx, name, args),
+            _ => self.pair.rule_line(cx, name, args),
         }
     }
 }
@@ -146,10 +148,19 @@ impl TagCalls for MergeAxisCalls {
 /// typed call with its answer in the recorded JSON shape; None for a name it doesn't answer.
 #[cfg(test)]
 pub(crate) fn golden(
-    _backend: &super::RustEditorBackend,
-    _handle: crate::action_editor_host::Handle,
-    _name: &str,
+    backend: &super::RustEditorBackend,
+    handle: crate::action_editor_host::Handle,
+    name: &str,
     _args: &[serde_json::Value],
 ) -> Option<Result<serde_json::Value, crate::action_editor_host::PyError>> {
-    None
+    match name {
+        "ap_operation_list" => Some(
+            backend
+                .on_editor(handle, |cx| {
+                    Ok(json!(cx.backend.axis_pair()?.operation_list(cx)))
+                })
+                .map(|answer| answer.unwrap_or(Value::Null)),
+        ),
+        _ => None,
+    }
 }
