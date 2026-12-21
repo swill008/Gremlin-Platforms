@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Included into action_editor_models.rs (`include!`), so the bridge sees its private
-// items: the Qt-side helpers every model shares: making an editor, calling and emitting by address, JSON/QVariant conversion, the `action_base!` macro and `Behavior`.
+// Included into action_editor_models.rs (`include!`, so its
+// private items are the parent's): the Qt-side helpers every model shares: making an editor, calling and emitting by address, JSON/QVariant conversion, the `action_base!` macro and `Behavior`.
 
 /// Makes the editor model for an action tag (`gremlin_ui_new_action_editor`): the new
 /// model's address, or 0 for a tag with no editor.
@@ -289,7 +289,7 @@ macro_rules! action_base {
                 let found = host::get_actions(self.handle(), &selector.to_string());
                 let mut list = QList::<QVariant>::default();
                 for address in found {
-                    list.append(qobject::editor_object_variant(
+                    list.append($crate::action_editor_models::qobject::editor_object_variant(
                         usize::try_from(address).unwrap_or(0),
                     ));
                 }

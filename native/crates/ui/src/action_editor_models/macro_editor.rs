@@ -31,7 +31,12 @@ use cxx_qt_lib::{
 };
 use serde_json::{json, Map, Value};
 
-use super::{editor_call, emit, json_of, list_of, qobject, Behavior};
+mod bridge;
+
+use super::qobject as shims;
+use super::*;
+
+use self::bridge::qobject;
 use crate::action_editor_backend::macro_tag::{
     MacroInit, MacroSettings, MacroWorld, NewStep, RecordSettings,
 };
@@ -425,6 +430,8 @@ pub struct MacroModelRust {
 
 impl Behavior for MacroModelRust {}
 
+action_base!(MacroModel);
+
 thread_local! {
     /// The recorders of editors deleted while recording, by handle: their listeners are
     /// still connected (as Python's were), so each queued event still runs the rules.
@@ -695,7 +702,7 @@ impl qobject::MacroModel {
             return found;
         }
         let (handle, address) = self.at();
-        let list = qobject::new_macro_list(address, handle);
+        let list = shims::new_macro_list(address, handle);
         self.rust().list.set(list);
         list
     }
@@ -779,7 +786,7 @@ impl qobject::MacroModel {
     }
 
     pub(super) fn actions_get(&self) -> QVariant {
-        qobject::editor_object_variant(self.list())
+        shims::editor_object_variant(self.list())
     }
 
     pub(super) fn repeat_count_get(&self) -> i32 {
@@ -980,7 +987,7 @@ const ROLE_ACTION_TYPE: i32 = 0x0100 + 2;
 
 /// A new step model for the step `key` of the kind `tag`, a child of the list.
 fn new_step(list: usize, handle: Handle, (key, tag): (u64, String)) -> (usize, String) {
-    let address = qobject::new_macro_step(list, handle, key, &QString::from(tag.as_str()));
+    let address = shims::new_macro_step(list, handle, key, &QString::from(tag.as_str()));
     (address, tag)
 }
 
@@ -1010,7 +1017,7 @@ impl qobject::MacroStepList {
             return QVariant::default();
         };
         match role {
-            ROLE_MODEL_DATA => qobject::editor_object_variant(row.0),
+            ROLE_MODEL_DATA => shims::editor_object_variant(row.0),
             ROLE_ACTION_TYPE => QVariant::from(&QString::from(row.1.as_str())),
             _ => QVariant::default(),
         }
@@ -1126,7 +1133,7 @@ fn ident_variant(handle: Handle, step: usize, t: It, id: Option<i64>) -> QVarian
     usize::try_from(made.unwrap_or(0))
         .ok()
         .filter(|a| *a != 0)
-        .map_or_else(QVariant::default, qobject::editor_object_variant)
+        .map_or_else(QVariant::default, shims::editor_object_variant)
 }
 
 impl qobject::MacroStep {
@@ -1292,7 +1299,7 @@ impl qobject::MacroStep {
     }
 
     pub(super) fn logical_input_identifier_set(self: Pin<&mut Self>, value: &QVariant) {
-        let address = qobject::editor_variant_object(value);
+        let address = shims::editor_variant_object(value);
         let fields = editor_call(self.rust().handle, "logicalInputIdentifier", |cx| {
             let address = u64::try_from(address).unwrap_or(0);
             Ok(cx.backend.macro_tag()?.ident_fields(address))
