@@ -1065,8 +1065,10 @@ mod tests {
     #[test]
     fn xbox_out_remove_unplugs_one_pad() {
         let out = XboxOut::new(Arc::new(FakeXbox::new()));
-        out.apply(1, XboxTarget::A, XboxValue::Button(true)).unwrap();
-        out.apply(2, XboxTarget::A, XboxValue::Button(true)).unwrap();
+        out.apply(1, XboxTarget::A, XboxValue::Button(true))
+            .unwrap();
+        out.apply(2, XboxTarget::A, XboxValue::Button(true))
+            .unwrap();
         assert_eq!(out.plugged(), vec![1, 2]);
         out.remove(2);
         assert_eq!(out.plugged(), vec![1], "only pad 2 is unplugged");

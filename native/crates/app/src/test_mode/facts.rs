@@ -153,7 +153,10 @@ impl Engine {
     /// it, and the program reads it at start.
     #[cfg_attr(
         not(feature = "qt"),
-        allow(dead_code, reason = "the screens installed by the Qt program (feature qt)")
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
     )]
     pub(crate) fn xbox_state(&self) -> Arc<crate::xbox_wiring::XboxBusState> {
         Arc::clone(&self.xbox_state)

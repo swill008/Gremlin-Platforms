@@ -18,10 +18,10 @@ use gremlin_core::module_store::NoModuleHistory;
 use gremlin_core::modules::{
     Claim, Kind, OpenError, OutputModule, VJoyDevices, XboxPads, MODULE_FILE,
 };
-use gremlin_core::output::{VJoyWrite, XboxTarget, XboxValue};
-use gremlin_core::run_scope::RunScope;
 use gremlin_core::notices::{NoticeHub, Topic};
+use gremlin_core::output::{VJoyWrite, XboxTarget, XboxValue};
 use gremlin_core::owners::{FileOwner, HistoryOwner, ModuleStoreOwner};
+use gremlin_core::run_scope::RunScope;
 use gremlin_core::store_host::StoreHost;
 use gremlin_core::sync::lock;
 use gremlin_core::usages::UsageFacts;
@@ -722,12 +722,18 @@ fn xbox_output_off_through_the_real_store_blocks_writes_and_unplugs() {
     assert_eq!(r.fake.plugged(), [1]);
     r.backend.apply_setup(1, false);
     assert_eq!(r.history_titles(), ["Xbox output: Off"]);
-    assert_eq!(r.pad_one_file()[gremlin_core::modules::XBOX_OUTPUT_KEY], false);
+    assert_eq!(
+        r.pad_one_file()[gremlin_core::modules::XBOX_OUTPUT_KEY],
+        false
+    );
     assert!(r.fake.plugged().is_empty(), "unplugged at once");
     let sent = lock(&r.fake.sent).len();
     assert!(!r.write(1), "off: the write is blocked");
     assert_eq!(lock(&r.fake.sent).len(), sent, "nothing reached the pad");
-    assert!(r.fake.plugged().is_empty(), "and no pad was plugged in again");
+    assert!(
+        r.fake.plugged().is_empty(),
+        "and no pad was plugged in again"
+    );
 }
 
 /// 03 S161: on again, each pad is plugged in at its next write; the count was kept. The old
@@ -746,8 +752,14 @@ fn turning_xbox_output_on_again_sends_at_the_next_write() {
         r.history_titles(),
         ["Xbox pads: 2", "Xbox output: Off", "Xbox output: On"]
     );
-    assert_eq!(r.pad_one_file()[gremlin_core::modules::XBOX_OUTPUT_KEY], true);
-    assert!(r.fake.plugged().is_empty(), "nothing is plugged before the write");
+    assert_eq!(
+        r.pad_one_file()[gremlin_core::modules::XBOX_OUTPUT_KEY],
+        true
+    );
+    assert!(
+        r.fake.plugged().is_empty(),
+        "nothing is plugged before the write"
+    );
     assert!(r.write(1));
     assert!(r.write(2));
     assert_eq!(r.fake.plugged(), [1, 2]);
@@ -764,7 +776,11 @@ fn lowering_the_count_during_a_run_unplugs_pad_2() {
     assert!(r.write(2));
     assert_eq!(r.fake.plugged(), [1, 2]);
     r.backend.apply_setup(1, true);
-    assert_eq!(r.fake.plugged(), [1], "pad 2 is unplugged at once; pad 1 stays");
+    assert_eq!(
+        r.fake.plugged(),
+        [1],
+        "pad 2 is unplugged at once; pad 1 stays"
+    );
     assert_eq!(*lock(&r.fake.removed), [2]);
     assert!(!r.write(2), "pad 2 is off in Xbox Setup now");
 }

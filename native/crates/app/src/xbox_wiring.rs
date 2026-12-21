@@ -569,7 +569,10 @@ mod bus_state_tests {
         assert!(state.answer(true), "test mode keeps its fake 'available'");
         // ViGEmBus installed: the answer changes only at the next driver check.
         bus.0.store(true, Ordering::SeqCst);
-        assert!(!state.answer(false), "the facts never ask the driver themselves");
+        assert!(
+            !state.answer(false),
+            "the facts never ask the driver themselves"
+        );
         assert_eq!(state.check(), (String::new(), String::new()));
         assert!(state.answer(false));
         // Xbox Setup's check gives its answer too.
