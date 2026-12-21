@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device page against saved answers of the old Python `LogicalLayoutModel` (golden.json, saved answers, kept by hand): writer rows, Assign Hardware, links and their Undo, the writers'
+//! The Logical Device page against saved answers of the old program's `LogicalLayoutModel` (golden.json, saved answers, kept by hand): writer rows, Assign Hardware, links and their Undo, the writers'
 //! axis settings, adding inputs and the live tint, step by step.
 
 use std::cell::{Cell, RefCell};
@@ -24,7 +24,7 @@ struct Fake {
     log: Log,
 }
 
-/// Python's `json.dumps(sort_keys=True, separators=(",", ":"))`.
+/// The old program's `json.dumps(sort_keys=True, separators=(",", ":"))`.
 fn canon(v: &Value) -> String {
     fn sorted(v: &Value) -> Value {
         match v {

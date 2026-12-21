@@ -137,7 +137,7 @@ fn a_listener_hears_the_keyboard_and_the_streams_it_wants() {
     );
 }
 
-// `_mouse_handler`: the keyboard's device id, the button as identifier; a button Python does
+// `_mouse_handler`: the keyboard's device id, the button as identifier; a button the old program does
 // not name is dropped in the conversion.
 #[test]
 fn a_mouse_hook_event_is_converted_and_an_unknown_button_is_dropped() {

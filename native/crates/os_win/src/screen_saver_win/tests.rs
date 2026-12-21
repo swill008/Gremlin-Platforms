@@ -272,14 +272,14 @@ fn listener_starts_fires_its_timers_and_stops_in_time() {
     assert_eq!(POWER_WINDOW.load(Ordering::SeqCst), 0);
 }
 
-// RUST-SSM-REST (GAP-SSM): Python's names from test_ssm_core.py and test_ssm_disable.py.
+// RUST-SSM-REST (GAP-SSM): the old program's names for the Screen Saver core and disable cases.
 
 use gremlin_core::screen_saver::disabler::DeviceDisabler;
 use windows::Win32::UI::Input::{RAWKEYBOARD, RAWMOUSE};
 
 const KB_HANDLE: usize = 0x1001;
 
-/// Python `_raw(dw_type, extra)`: a key down or a mouse move.
+/// The old program's `_raw(dw_type, extra)`: a key down or a mouse move.
 fn raw(dw_type: u32, extra: u32) -> RAWINPUT {
     // SAFETY: an all-zero RAWINPUT is a valid record.
     let mut r: RAWINPUT = unsafe { std::mem::zeroed() };

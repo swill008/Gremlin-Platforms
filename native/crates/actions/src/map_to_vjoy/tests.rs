@@ -48,7 +48,7 @@ fn axes(rec: &gremlin_core::output::Recorder) -> Vec<f64> {
         .collect()
 }
 
-/// Mirrors test_map_to_vjoy.py `test_axis_absolute_follows_the_stick`.
+/// An absolute axis follows the stick.
 #[test]
 fn axis_absolute_follows_the_stick() {
     let (mut w, rec) = recorded(&single("axis", "1", "map-to-vjoy", AXIS_ABS), register);
@@ -328,7 +328,7 @@ fn a_relative_loop_ends_when_the_vjoy_device_is_lost() {
     assert_eq!(live.wiring.lock().unwrap().run_scope().pending(), 0);
 }
 
-/// RUST-VJOY-READBACK, `relative_axis_thread` (common.py:140-142): the axis was changed
+/// RUST-VJOY-READBACK, `relative_axis_thread`: the axis was changed
 /// by something else since the last step, so the loop ends.
 #[test]
 fn a_relative_loop_ends_when_the_axis_was_changed_by_something_else() {
@@ -416,7 +416,7 @@ fn a_hat_waits_while_the_output_reads_off_centre() {
     assert!(!action.waits_for_end());
 }
 
-/// RUST-VJOY-STOP-MEMORY: Python keeps no copy of the output and `reset` only stops the
+/// RUST-VJOY-STOP-MEMORY: the old program keeps no copy of the output and `reset` only stops the
 /// loop, so a Condition branch change (`reset`) leaves `_release_on_end` alone: the
 /// held button still keeps the binding waiting.
 #[test]
@@ -438,11 +438,11 @@ impl gremlin_core::output::VJoyWriter for Refusing {
     }
 }
 
-/// RUST-LOG-ONCE-VJOY. Python's `except VJoyError` + `log_once("event", ("map-to-vjoy",
+/// RUST-LOG-ONCE-VJOY. The old program's `except VJoyError` + `log_once("event", ("map-to-vjoy",
 /// id, error))` (map_to_vjoy:121-131) never fires from `output.write_vjoy`, which catches
 /// every driver error itself and answers False. The once-per-Run lines ("vJoy write
 /// failed", "vJoy N has no axis M", "not claimed", "unavailable") belong to the output
-/// module (modules/output.rs `log_once`, cleared at Run start, keys as Python's). So the action
+/// module (modules/output.rs `log_once`, cleared at Run start, keys as the old program's). So the action
 /// logs nothing itself: a refused write is tried again on every input, and a button
 /// that was never sent is not held.
 #[test]

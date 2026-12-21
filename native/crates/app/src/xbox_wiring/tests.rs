@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The program's side of the Xbox page, Xbox Setup and the Auto Mapping lists over fakes: the
-//! page's world over a profile file and a fake Xbox bus (compared with the Python backend's
+//! page's world over a profile file and a fake Xbox bus (compared with the old program's
 //! golden record), the pads question over the open profile, the module registry over a modules
 //! folder, and Xbox Setup's whole path over the real module store (`StoreHost`) on a
 //! temporary folder.
@@ -336,12 +336,12 @@ fn device_names_follow_the_one_rule() {
         "OSC"
     );
     // A plugged-in device: the connected device's name (02 S151 step 3) beats the name the
-    // profile stored for it (step 5).
+    // profile stored for it.
     let stored = page.world.host.profile_names();
     let stick = "11111111-1111-4111-8111-111111111111".to_uppercase();
     assert_eq!(stored[&stick], "Stick é & <1>");
     assert_eq!(names.device_name(&stick), "Test Stick");
-    // A device that is not plugged in: the name its profile stored (step 5), in any spelling
+    // A device that is not plugged in: the name its profile stored, in any spelling
     // of its id; a text that is no id is shown as it is.
     let throttle = "22222222-2222-4222-8222-222222222222".to_uppercase();
     assert_eq!(stored[&throttle], "Throttle");

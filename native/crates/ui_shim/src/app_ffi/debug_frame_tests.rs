@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Red debug mode's frame on every program window (01 S110, S125, S147; Python
+//! Red debug mode's frame on every program window (01 S110, S125, S147; the old program
 //! `debug_mode._Installer` and `hidden_frames`), over Qt's off-screen platform: no window of
 //! this PC is touched. The frame component is a stub (the real `DebugFrame.qml` needs the whole
 //! program's QML modules); what is tested is the shim's part: the frame is added once to a

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Library window's rules. `testdata/golden.json` holds saved answers, kept by hand from
-//! `gremlin/ui/device_library_model.py` (since removed): every helper that did not change on
+//! the old program's Library model (since removed): every helper that did not change on
 //! many inputs, and every library state with a list of model operations whose filters,
-//! search, sticks and queries must come out as Python made them (text compared with key
+//! search, sticks and queries must come out as the old program made them (text compared with key
 //! order). What 10 S72-S82 changed (the rows, the details, the status line, the selection
 //! over the folded autosaves) is tested below with hand-made devices.
 
@@ -169,7 +169,7 @@ fn as_the_backend_lists(devices: &[Value]) -> Vec<Value> {
     let mut devices = devices.to_vec();
     for device in &mut devices {
         for setup in device["setups"].as_array_mut().into_iter().flatten() {
-            // The old data has names that aren't text (a number, a flag): shown as Python wrote them.
+            // The old data has names that aren't text (a number, a flag): shown as the old program wrote them.
             let name = match &setup["name"] {
                 Value::Null => String::new(),
                 other => py_str(other),
@@ -189,7 +189,7 @@ fn as_the_backend_lists(devices: &[Value]) -> Vec<Value> {
 }
 
 /// Every state and step of the old run, made again, gives what was recorded when this was last
-/// reviewed against the spec (the filters, search, sticks and queries as Python made them;
+/// reviewed against the spec (the filters, search, sticks and queries as the old program made them;
 /// the rows, details, status line and selection as 10 S72-S82 makes them). To record again run
 /// this test once with `GREMLIN_RECORD_GOLDEN=1` and read the diff of `testdata/golden.json`.
 #[test]
@@ -227,7 +227,7 @@ fn scenarios_give_the_recorded_rows_details_and_status() {
                     }
                     let given = (!settings_fail).then(|| settings.clone());
                     let told = lib.refresh(Some(devices.clone()), given, &mut reads);
-                    // Python only tells the Library when its owner has `note_seen`.
+                    // The old program only tells the Library when its owner has `note_seen`.
                     if let (Some(list), false) = (told, reads.no_readers) {
                         noted = json!(list);
                     }

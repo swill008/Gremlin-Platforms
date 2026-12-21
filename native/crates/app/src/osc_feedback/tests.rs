@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC Feedback against `gremlin/osc_feedback.py` and `osc_device_file.clean_feedback`: the
+//! OSC Feedback against the old program's OSC Feedback and `clean_feedback`: the
 //! rows, the values, and the running feedback on a real input thread driven by the fake
 //! clock (the poll, the rate limit, resends, the sync address, Stop's races).
 
@@ -831,7 +831,7 @@ fn a_logical_device_source_is_found_by_uid_or_label() {
     );
     assert_eq!(sources.logical("Button 2"), Some(InputValue::Button(false)));
     assert_eq!(sources.logical("Axis 1"), Some(InputValue::Axis(0.5)));
-    // Python refuses a control whose label is taken (`create` raises): no name finds it.
+    // The old program refuses a control whose label is taken (`create` raises): no name finds it.
     assert_eq!(
         sources.logical("Button 3"),
         None,
@@ -898,7 +898,7 @@ impl Clock for Counting {
     }
 }
 
-/// On the real clock the poll is one timer for the whole Run (Python's one QTimer), not a
+/// On the real clock the poll is one timer for the whole Run (the old program's one QTimer), not a
 /// new timer thread per 10 ms tick: many ticks, one timer, and no thread per tick.
 #[test]
 fn the_poll_is_one_timer_on_the_real_clock() {

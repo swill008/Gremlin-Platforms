@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The runtime's tests: the device list replayed against today's Python
+//! The runtime's tests: the device list replayed against the old program
 //! (`test/golden_files/device_init_expected.json`), the start and shutdown order against
-//! Python's `main()` (`runtime_order_expected.json`), the control API's switch, the hot-plug
+//! The old program's `main()` (`runtime_order_expected.json`), the control API's switch, the hot-plug
 //! and the races (a scan during a scan, hot-plug at shutdown, a device removed while its
 //! notice waits, shutdown while a Run starts). Fakes only; nothing reaches a driver.
 
@@ -61,7 +61,7 @@ fn temp_dir(tag: &str) -> PathBuf {
 
 // ---- Fakes ------------------------------------------------------------------------------
 
-/// The scan's devices as the Python generator's `FakeSummary`.
+/// The scan's devices as the old program's `FakeSummary`.
 fn summary(spec: &Value) -> (DeviceInfo, bool) {
     let n = |key: &str, default: u64| spec.get(key).and_then(Value::as_u64).unwrap_or(default);
     let axes: Vec<u32> = spec
@@ -306,7 +306,7 @@ impl DeviceEnv for Fake {
     }
 }
 
-/// A main thread that is always the caller (the generator ran on Python's main thread).
+/// A main thread that is always the caller (the generator ran on the old program's main thread).
 struct HereMain;
 
 impl MainThread for HereMain {
@@ -355,7 +355,7 @@ fn describe(d: &DeviceInfo) -> Value {
     json!([d.guid, d.name, d.vjoy_id, d.is_virtual()])
 }
 
-// ---- The device list against Python -------------------------------------------------
+// ---- The device list against the old program -------------------------------------------------
 
 #[test]
 fn the_device_scan_matches_python_step_by_step() {
@@ -691,7 +691,7 @@ fn a_device_removed_while_its_notice_waits_still_gets_each_notice_in_order() {
     assert_eq!(list.vjoy_devices(), vec![]);
 }
 
-// ---- The start and shutdown order against Python --------------------------------------
+// ---- The start and shutdown order against the old program --------------------------------------
 
 struct Recording {
     step: Step,

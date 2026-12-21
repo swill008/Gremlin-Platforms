@@ -151,7 +151,7 @@ fn a_whole_session_over_a_real_pipe() {
         ask(&program, json!({"op": "format", "ids": []})),
         json!({"ok": false, "results": {}, "error": "unknown operation"})
     );
-    // A list, dict or number op answers like any unknown operation (Python's handle matches).
+    // A list, dict or number op answers like any unknown operation (the old program's handle matches).
     for op in [json!([1]), json!({"a": 1}), json!(5), Value::Null] {
         assert_eq!(
             ask(&program, json!({"op": op, "ids": ["X"]})),

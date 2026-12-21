@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against the real Python modules (golden.json, saved answers, kept by hand; first recorded over the old copies in `testdata/`).
+//! The rules against the real old program modules (golden.json, saved answers, kept by hand; first recorded over the old copies in `testdata/`).
 
 use serde_json::Value;
 
@@ -233,7 +233,7 @@ fn window_text_rules_match_python() {
     }
 }
 
-// ---- The system tray (gremlin/ui/system_tray.py) -------------------------------------------
+// ---- The system tray -------------------------------------------
 
 fn n(v: &Value) -> i64 {
     v.as_i64().expect("number")

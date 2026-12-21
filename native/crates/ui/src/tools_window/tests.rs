@@ -3,7 +3,7 @@
 use super::*;
 use serde_json::{json, Value};
 
-/// What the real Python `Tools` did over fake collaborators (saved answers,
+/// What the real old program's `Tools` did over fake collaborators (saved answers,
 /// kept by hand): its result and every call it made, in order.
 const GOLDEN: &str = include_str!("testdata/golden.json");
 
@@ -39,7 +39,7 @@ impl ToolsBackend for Fake {
         toolbar_mode: &str,
     ) -> Result<String, String> {
         self.push("mapper".into());
-        // Python's `json.dumps` escapes non-ASCII as \uXXXX
+        // The old program's `json.dumps` escapes non-ASCII as \uXXXX
         let text = json!([
             sources,
             dests,

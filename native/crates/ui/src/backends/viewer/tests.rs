@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The vJoy Viewer's backend over fakes: the lists answer what the old Python modules
+//! The vJoy Viewer's backend over fakes: the lists answer what the old program modules
 //! gave in each world of `test/golden_files/module_pairing_expected.json` (the rules are
 //! tested in `gremlin_core::module_pairing`; here the rows reach the window as it reads
 //! them), the claimed lists keep what they read until dropped, and the input thread's events
@@ -150,7 +150,7 @@ impl PairingPort for Owners {
             .unwrap_or_default()
             .to_owned())
     }
-    /// The recorded Python world's answer (`pairing.device_label`): a built-in's name, the
+    /// The recorded the old program world's answer (`pairing.device_label`): a built-in's name, the
     /// shown name, else the device's own name.
     fn device_name(&self, guid: &str) -> String {
         if let Some(uid) = gremlin_core::pairing::guid_text(guid) {
@@ -340,7 +340,7 @@ fn the_lists_reach_the_window_as_pythons_rows() {
                     kind,
                 )
                 .iter()
-                // The golden is Python's list of one input kind: the axis model also holds the
+                // The golden is the old program's list of one input kind: the axis model also holds the
                 // buttons on axes and the hats (03 S156, S157), checked in core.
                 .filter(|r| r.in_type == case["type"].as_i64().unwrap())
                 .map(|r| {

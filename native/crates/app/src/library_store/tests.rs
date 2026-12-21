@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Library's store ports over a real module-folder layout in a temporary folder, replayed
-//! against what Python's module store answered for the same layout and calls
+//! against what the old program's module store answered for the same layout and calls
 //! (`testdata/library_store.json`), plus
 //! the races of the Library's operations (Copy or Swap while a profile loads, a folder sync,
 //! two operations at once).
@@ -192,7 +192,7 @@ impl Outside for FakeOutside {
         }
         String::new()
     }
-    /// Python's run has an output module for vJoy 1 only (`output.vjoy_allows`: another
+    /// The old program's run has an output module for vJoy 1 only (`output.vjoy_allows`: another
     /// vJoy has no claim, so nothing it is given is allowed).
     fn vjoy_allows(&self, vjoy: i64, _kind: &str, _number: i64) -> bool {
         vjoy == 1
@@ -387,8 +387,8 @@ fn texts(v: &Value) -> Vec<String> {
 }
 
 /// A known device's row of the record as the store answers it now: a plugged-in vJoy is "vJoy
-/// N", one row with its id (Python listed the driver's "vJoy Device" beside "vJoy 1";
-/// D-XI-FIXES 12), and a device known by its module file has the id its folder holds (Python
+/// N", one row with its id (the old program listed the driver's "vJoy Device" beside "vJoy 1";
+/// D-XI-FIXES 12), and a device known by its module file has the id its folder holds (the old program
 /// left it out, so a twin was swallowed; 08 S106a). `None`: the row is gone.
 pub(crate) fn row_now(row: &Value) -> Option<Value> {
     let mut row = row.clone();
@@ -828,10 +828,10 @@ impl Fix {
         Fix::build(tag, false)
     }
 
-    /// `e2e`: the layout and profile the Python end-to-end run started from.
+    /// `e2e`: the layout and profile the old program end-to-end run started from.
     fn build(tag: &str, e2e: bool) -> Fix {
         let rig = Rig::new();
-        // The same two module files and pictures the Python swap golden starts from.
+        // The same two module files and pictures the old program swap golden starts from.
         let store = Arc::new(LibraryStore::new(
             rig.modules.clone(),
             Arc::clone(&rig.store.host),
@@ -1030,7 +1030,7 @@ fn two_operations_at_once_finish_independently() {
 }
 
 /// Swap, then Restore to This Stick from the Swap's autosave, over the real store, against
-/// what Python's real Library did for the same layout and profile.
+/// what the old program's real Library did for the same layout and profile.
 #[test]
 fn swap_then_restore_match_pythons_whole_run() {
     let fix = Fix::build("libstore-e2e", true);
@@ -1058,7 +1058,7 @@ fn swap_then_restore_match_pythons_whole_run() {
         gmap: &*fix.store,
     };
     // Make Active puts the bindings into the OPEN profile (10 S75): open the swapped file, and
-    // save it after to compare it with the file Python wrote.
+    // save it after to compare it with the file the old program wrote.
     fix.w.host.load(&fix.profile).unwrap();
     let back = fix
         .library
@@ -1068,7 +1068,7 @@ fn swap_then_restore_match_pythons_whole_run() {
     assert_eq!(back.ok, want["ok"].as_bool().unwrap(), "{}", back.error);
     assert_eq!(back.error, want["error"].as_str().unwrap());
     assert_eq!(back.warnings, texts(&want["warnings"]));
-    // The notes name the archive stamp (the clock), the rest is Python's.
+    // The notes name the archive stamp (the clock), the rest is the old program's.
     let plain = |notes: &[String]| -> Vec<String> {
         notes
             .iter()

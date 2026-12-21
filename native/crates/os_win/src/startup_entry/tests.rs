@@ -214,7 +214,7 @@ fn opening_windows_settings_answers_whether_it_was_asked() {
         &FailingOpener(2),
         &mut |l, t| lines.push((l.to_owned(), t))
     ));
-    // Python: `could not open Windows settings: [WinError 2] <text>: 'ms-settings:startupapps'`.
+    // The old program: `could not open Windows settings: [WinError 2] <text>: 'ms-settings:startupapps'`.
     assert_eq!(
         lines,
         vec![(

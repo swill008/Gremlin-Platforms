@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The `signal` object on the off-screen application (the platform is set inside Qt and
-//! asserted first): the hub's 28 notices come out as the Qt signals of Python's names with
+//! asserted first): the hub's 28 notices come out as the Qt signals of the old program's names with
 //! its arguments, QML's emits of the same 28 reach the hub once each, and neither direction
 //! echoes. One test, run in its own process: Qt allows one application per process and every
 //! call from the thread that made it.
@@ -60,7 +60,7 @@ impl NoticeHub for DirectHub {
     }
 }
 
-/// The Python signal's text for a topic with the sample arguments (7, "x", "y"), the form
+/// The old program signal's text for a topic with the sample arguments (7, "x", "y"), the form
 /// the QML handlers write: `name(args)`.
 fn line(topic: Topic) -> String {
     let notice = notice_of(topic, 7, "x", "y");
@@ -276,7 +276,7 @@ fn the_hub_and_the_qt_signals_follow_each_other_once() {
     // A listener emitting from inside a signal: both reach the hub, once each.
     let nested = qml_check(QML_NESTED, &[("signal", object)]);
     assert_eq!(nested, "modes profile");
-    // QML's handlers run before the forwarder (as with Python's `signal`), so the inner
+    // QML's handlers run before the forwarder (as with the old program's `signal`), so the inner
     // emit reaches the hub first.
     assert_eq!(
         hub.take_sent(),

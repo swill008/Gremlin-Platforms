@@ -477,7 +477,7 @@ fn launching_the_tester_texts() {
 #[test]
 fn layout_numbers() {
     let be = Fake::default();
-    // 0.6005 * 1000 is 600.5 less a hair, as in Python's round().
+    // 0.6005 * 1000 is 600.5 less a hair, as in the old program's round().
     assert_eq!(HidHideWindow::split_ratio(&be), 600);
     HidHideWindow::save_split_ratio(&be, 5000);
     HidHideWindow::save_window_size(&be, 100, 99999);

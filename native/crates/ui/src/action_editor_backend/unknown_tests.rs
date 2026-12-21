@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! UNKNOWN-ACTION (coverage map, `gremlin/ui/unknown_action_model.py`): an action of a type
+//! UNKNOWN-ACTION (coverage map, the old program's Unknown Action model): an action of a type
 //! this program doesn't have (04 Q7) is opened by its editor like any other. The page is
 //! `qml/UnknownAction.qml`, its `note` is `unknown_note` and the action's saved data is
 //! untouched. Before, `qmlPath` raised `KeyError: 'future-thing'` (no entry in `qml_file`)
@@ -22,7 +22,7 @@ use crate::profile_qml::fake::FakePort;
 
 const FIXTURE: &str = include_str!("../../../core/src/action_tree/testdata/expected.json");
 
-/// `gremlin.unknown_action.unknown_note("future-thing")`, as Python's text reads.
+/// `gremlin.unknown_action.unknown_note("future-thing")`, as the old program's text reads.
 pub(crate) const NOTE: &str =
     "This program has no 'future-thing' action. It is kept as it is and saved \
                     with the profile, but does nothing.";
@@ -78,7 +78,7 @@ fn an_unknown_actions_editor_page_and_note_are_pythons() {
         .iter()
         .find(|(tag, _)| tag == "future-thing")
         .expect("the unknown action has an editor");
-    // Python: `UnknownActionModel._qml_path_impl` is the program's `qml:UnknownAction.qml`.
+    // The old program: `UnknownActionModel._qml_path_impl` is the program's `qml:UnknownAction.qml`.
     assert_eq!(
         backend.base_get(*unknown, BaseProp::QmlPath).unwrap(),
         Some(json!("file:///qml:UnknownAction.qml"))

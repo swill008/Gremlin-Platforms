@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The updater's HTTP against today's Python (saved answers, kept by hand):
+//! The updater's HTTP against the old program (saved answers, kept by hand):
 //! address handling, the proxy choice, and `fetch` / `download` over a scripted server on
-//! 127.0.0.1 with an OS-picked port (the same script Python was run against). Nothing here
+//! 127.0.0.1 with an OS-picked port (the same script the old program was run against). Nothing here
 //! leaves this PC.
 
 use std::collections::HashMap;
@@ -253,7 +253,7 @@ fn proxy_choice_equals_python() {
                 "{name}"
             );
         } else if let Some(reason) = c.get("url_error") {
-            // Python's stand-in parent has no handler for these types; the real one would try
+            // The old program's stand-in parent has no handler for these types; the real one would try
             // FTP for ftp. Both are refused here.
             match choice {
                 Err(ProxyError::Url(r)) => assert_eq!(r, s(reason), "{name}"),
@@ -311,9 +311,9 @@ fn limit_for(url: &str) -> Duration {
     }
 }
 
-/// The server replies whose Python text WinHTTP cannot give: (path, our text). A chunked body
-/// that stops after a whole chunk: Python says how many bytes it had (WinHTTP hands over none
-/// before failing); a status line that is not HTTP: Python quotes the line, WinHTTP only says
+/// The server replies whose old-program text WinHTTP cannot give: (path, our text). A chunked body
+/// that stops after a whole chunk: the old program says how many bytes it had (WinHTTP hands over none
+/// before failing); a status line that is not HTTP: the old program quotes the line, WinHTTP only says
 /// the response is invalid.
 const KNOWN_DIFFERENCES: [(&str, &str); 2] = [
     ("/truncated_chunked", "IncompleteRead(0 bytes read)"),
@@ -564,7 +564,7 @@ fn scrub(v: Value, base: &str) -> Value {
 
 /// Everything that can differ is listed with its path, so one run shows all differences.
 fn compare(what: &str, got: &Value, want: &Value, diffs: &mut Vec<String>) {
-    // Python's `str(OSError)` for the part file escapes the path; compare the parts that
+    // The old program's `str(OSError)` for the part file escapes the path; compare the parts that
     // do not contain the machine's temp folder.
     if got != want {
         diffs.push(format!("{what}:\n   rust   {got}\n   python {want}"));
@@ -581,7 +581,7 @@ fn fetch_and_download_equal_python_over_the_scripted_server() {
     for case in d["cases"].as_array().unwrap() {
         let path = s(&case["path"]);
         if let Some(ours) = KNOWN_DIFFERENCES.iter().find(|k| k.0 == path) {
-            // The words Python has for these cannot be had from WinHTTP (see the notes on
+            // The words the old program has for these cannot be had from WinHTTP (see the notes on
             // page 14, J1-I): only the outcome (fetch and download fail) must be the same.
             let url = format!("{}{path}", server.base());
             assert_eq!(c.fetch(&url, TIMEOUT).unwrap_err(), ours.1, "fetch {path}");
@@ -750,7 +750,7 @@ fn odd_addresses_and_write_errors_equal_python() {
             &mut diffs,
         );
     }
-    // The part file in a folder that is not there; Python's text names the path.
+    // The part file in a folder that is not there; the old program's text names the path.
     let nodir = tmp.join("no_such_dir").join("a.part");
     let got = download_result(
         &c,
@@ -850,9 +850,9 @@ fn a_cancel_during_the_transfer_is_seen_at_the_next_chunk() {
     assert_eq!(seen.load(Ordering::SeqCst), 65_536);
 }
 
-/// Measured 2026-12-12 against Python's `fetch` (3.13, `_ssl.c:1032`) and a TLS server on
+/// Measured 2026-12-12 against the old program's `fetch` (3.13, `_ssl.c:1032`) and a TLS server on
 /// 127.0.0.1 with test certificates (leaf from an unknown CA; a self-signed leaf; the leaf
-/// with its self-signed CA; a self-signed leaf for another name). Python names the OpenSSL
+/// with its self-signed CA; a self-signed leaf for another name). The old program names the OpenSSL
 /// error of the chain; WinHTTP gives flags, and the certificates the server sent give the rest.
 #[test]
 fn certificate_failures_use_pythons_words() {

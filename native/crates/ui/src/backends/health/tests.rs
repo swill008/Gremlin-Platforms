@@ -451,7 +451,7 @@ fn said(rows: &[Row], facts: &dyn Facts) -> Vec<(String, String, String)> {
 }
 
 /// The index's rows reach the rules through `health_row`; the rules' own row builder
-/// (`rows_of`, checked against Python in core) must find the same things on the same
+/// (`rows_of`, checked against the old program in core) must find the same things on the same
 /// profiles, whatever the control or target kind.
 #[test]
 fn the_index_rows_get_the_findings_the_rules_own_rows_get() {
@@ -498,7 +498,7 @@ fn the_index_rows_get_the_findings_the_rules_own_rows_get() {
 
 /// RACE (deterministic): a device comes or goes while the rules are being worked out. What
 /// they read may be old, so the answer is not kept: the next read works them out again.
-/// (`gremlin/health.py` stored it and served it until the next reset.)
+/// (the old program's health code stored it and served it until the next reset.)
 #[test]
 fn a_reset_while_the_rules_run_is_not_kept() {
     let m = made(true);

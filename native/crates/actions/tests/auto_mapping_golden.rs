@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Auto Mapping Tool's mapper (`gremlin_core::auto_mapping::generate`) against Python's
+//! The Auto Mapping Tool's mapper (`gremlin_core::auto_mapping::generate`) against the old program's
 //! `AutoMappingTool.generate_module_mappings` (`tests/testdata/auto_mapping.json`, saved answers, kept by
 //! hand): the same result line, the same Map to vJoy actions, the same inputs
 //! (with their numbers of actions) and the same claims written, for each case. The model is the
@@ -26,7 +26,7 @@ use gremlin_core::profile_model::{
 use gremlin_core::profile_xml::{Element, Node};
 use serde_json::Value;
 
-/// Python's closing note; 08 S97 (D-08-AUTOMAP-ONE-STEP) drops it from the Rust result line.
+/// The old program's closing note; 08 S97 (D-08-AUTOMAP-ONE-STEP) drops it from the Rust result line.
 const PYTHON_NOT_SAVED_NOTE: &str = " The new actions are in the open profile and not saved yet. \
 Use File › Save Profile to keep them, or load the profile again to undo.";
 const GOLDEN: &str = include_str!("testdata/auto_mapping.json");
@@ -275,7 +275,7 @@ fn slugs(list: &Value) -> Vec<String> {
         .collect()
 }
 
-/// Every case: the mapper answers Python's result line and leaves the profile with the same
+/// Every case: the mapper answers the old program's result line and leaves the profile with the same
 /// inputs, the same Map to vJoy actions and the same claims written. Fails on the old code: the
 /// mapper did not exist in Rust (`AppTools::run_mapper` raised a TODO).
 #[test]
@@ -308,7 +308,7 @@ fn the_mapper_matches_the_python_mapper_case_by_case() {
             &options_of(case),
         )
         .unwrap();
-        // Python says "Made 1 actions" and "1 inputs kept their actions"; the Rust report words
+        // The old program says "Made 1 actions" and "1 inputs kept their actions"; the Rust report words
         // one of each in the singular (full check 2026-12-14), so the golden is read the same way.
         let python_line = expected["report"]
             .as_str()
@@ -331,7 +331,7 @@ fn the_mapper_matches_the_python_mapper_case_by_case() {
         let python_new: BTreeSet<String> = made.difference(&remade).cloned().collect();
         assert_eq!(new, python_new, "{name}: the actions made");
         // Each input and how many actions it has now (an empty input is made where an output
-        // is skipped, as in Python).
+        // is skipped, as in the old program).
         let mut inputs: Vec<Value> = model
             .inputs()
             .map(|i| {

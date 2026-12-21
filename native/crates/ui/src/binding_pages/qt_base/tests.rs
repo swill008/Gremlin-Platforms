@@ -204,7 +204,7 @@ fn a_call_during_a_step_is_skipped() {
     let inner = d.clone();
     let got = d.step("outer", Call::Slot, &mut Sink::new(&d), move |_| {
         let mut s = Sink::new(&inner);
-        // A slot (logged) and a notice (silent, as Python's `_writing`) both do nothing.
+        // A slot (logged) and a notice (silent, as the old program's `_writing`) both do nothing.
         let slot = inner.call(BaseCall::AddGroup("Skipped".into()), &mut s);
         let notice = inner.call(BaseCall::OnExternal, &mut s);
         let property = inner.property(BaseProperty::CanUndo);

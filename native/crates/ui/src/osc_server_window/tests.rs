@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests: `testdata/golden.json` is what the old Python `OscServerModel` said and asked of OSC's file, discovery and the PC for the same steps
+//! Golden tests: `testdata/golden.json` is what the old program's `OscServerModel` said and asked of OSC's file, discovery and the PC for the same steps
 //! (saved answers, kept by hand). The backend here replays the recorded answers and fails when a
 //! call comes in another order or with other arguments.
 
@@ -8,7 +8,7 @@ use super::*;
 use std::collections::VecDeque;
 
 fn golden() -> Value {
-    // Python's JSON: ints past 64 bits and `Infinity` are held the way the core holds them.
+    // The old program's JSON: ints past 64 bits and `Infinity` are held the way the core holds them.
     gremlin_core::pyjson::parse(include_str!("testdata/golden.json")).unwrap()
 }
 

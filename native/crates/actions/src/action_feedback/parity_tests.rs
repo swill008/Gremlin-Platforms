@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `unknown_action.unknown_note`, the text of the Unknown Action's warning
+//! Parity with the old program's `unknown_action.unknown_note`, the text of the Unknown Action's warning
 //! (and of the editor's note).
 
 use super::unknown_note;

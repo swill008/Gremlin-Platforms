@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page's Rust backend: its calls against what Python's `_HardwareBackend`
+//! The Device Bindings page's Rust backend: its calls against what the old program's `_HardwareBackend`
 //! answered over the real module store (`test/golden_files/hardware_page_backend_expected.json`,
 //! saved answers, kept by hand), the notes over the open profile, the
 //! page's rules over the Rust backend (journey j11's random walk) and two races: a device
@@ -148,7 +148,7 @@ fn plain_profile() -> FakePage {
     )
 }
 
-// -- the calls against Python ------------------------------------------------------------
+// -- the calls against the old program ------------------------------------------------------------
 
 fn golden() -> Value {
     gremlin_core::pyjson::parse(include_str!(
@@ -353,7 +353,7 @@ fn the_sensitivity_edit_runs_inside_apply_edit_and_its_raise_is_the_edit_s() {
         }
     })));
     assert!(b.run_edit().is_ok());
-    // It stays set, as Python's `pending_edit` did.
+    // It stays set, as the old program's `pending_edit` did.
     assert_eq!(b.run_edit().unwrap_err(), PageError::Refused("no".into()));
     assert_eq!(ran.load(Ordering::SeqCst), 2);
 }
@@ -491,7 +491,7 @@ mod notes_over_the_profile {
                     binding_summary::sequence_is_simple(&direct, item, index as i64)
                 );
             }
-            // Past the last binding: Python's out-of-range error, logged, nothing answered; simple.
+            // Past the last binding: the old program's out-of-range error, logged, nothing answered; simple.
             let past = item.bindings.len();
             assert!(notes.sequence_leaves(&real, past).is_empty());
             assert!(notes.sequence_is_simple(Some(&real), past));

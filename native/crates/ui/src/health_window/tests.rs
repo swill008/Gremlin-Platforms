@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Health window rules against saved answers of the old Python `HealthModel`: `testdata/expected.json` is
+//! The Health window rules against saved answers of the old program's `HealthModel`: `testdata/expected.json` is
 //! its state after each operation (with the signals it emitted, in order), saved answers, kept by hand; first recorded over a stand-in index and `gremlin.health` and fakes for
 //! what the program supplies. The same operations run here over the same fakes and every
 //! state must be equal (rows and their roles, checks and counts, status, picked lines,
@@ -47,7 +47,7 @@ struct Fake {
     inner: Mutex<FakeState>,
 }
 
-/// The key the Python fake finds a row's findings by.
+/// The key the old program fake finds a row's findings by.
 fn fkey(row: &WindowRow) -> String {
     format!(
         "{}|{}|{}|{}|{}|{}|{}",
@@ -381,7 +381,7 @@ fn snapshot(win: &HealthWindow, be: &Fake) -> Value {
     })
 }
 
-/// Runs one operation; returns what the Python call returned (`null` for none).
+/// Runs one operation; returns what the old program call returned (`null` for none).
 fn run_op(win: &mut HealthWindow, be: &Fake, op: &Value, log: &mut Vec<Value>) -> Value {
     let row = op["row"].as_i64().unwrap_or(-1);
     let arg_str = || op["arg"].as_str().unwrap().to_owned();

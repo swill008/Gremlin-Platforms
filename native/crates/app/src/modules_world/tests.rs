@@ -346,7 +346,7 @@ fn autosave_kept(library: &ProgramLibrary) -> bool {
 }
 
 /// Fails on old code: Delete File and Delete Device answered null, so nothing said why the
-/// automatic copy failed. A damaged Library list refuses both (Python `_autosave`), and
+/// automatic copy failed. A damaged Library list refuses both (the old program's `_autosave`), and
 /// nothing is deleted.
 #[test]
 fn a_damaged_library_list_refuses_both_deletes_and_deletes_nothing() {
@@ -479,7 +479,7 @@ fn delete_device_takes_the_devices_wires_out_of_the_open_profile() {
     p.profile.with_open(|m| {
         assert!(m.input(&own).is_none(), "the device's input left");
         assert!(m.input(&other).is_none(), "an input with no actions left");
-        // Python pops the device's key itself: no empty group stays (not only its inputs).
+        // The old program pops the device's key itself: no empty group stays (not only its inputs).
         assert!(
             !m.device_order().contains(&uid.as_str()),
             "the device's group left the profile"

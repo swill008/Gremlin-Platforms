@@ -47,7 +47,7 @@ struct Env {
     events: Events,
     shown: Shown,
     /// `HostHooks::saved` calls `refresh_output`, then `notify_module_files`; the golden run
-    /// patched Python's `_saved` whole, so that pair is the one event `["saved"]`.
+    /// patched the old program's `_saved` whole, so that pair is the one event `["saved"]`.
     in_saved: AtomicBool,
 }
 
@@ -401,7 +401,7 @@ fn sorted(set: BTreeSet<String>) -> Value {
     json!(set.into_iter().collect::<Vec<_>>())
 }
 
-/// A text, `[true, value]` or `[false, text]` as the Python backend returns it.
+/// A text, `[true, value]` or `[false, text]` as the old program returns it.
 fn pair(result: Result<Value, StoreError>) -> Value {
     match result {
         Ok(v) => json!([true, v]),
@@ -607,7 +607,7 @@ fn replay(case: &Value, work: Arc<dyn PhotoWork>) -> (Rig, Vec<Value>) {
     (rig, results)
 }
 
-/// Python's `_norm` cleaned every text it returned.
+/// The old program's `_norm` cleaned every text it returned.
 fn clean(shown: &Shown, value: Value) -> Value {
     match value {
         Value::String(text) => json!(shown.text(&text)),

@@ -58,7 +58,7 @@ fn the_check_and_its_trace_lines_are_the_python_backends_for_every_state_of_the_
         let asked: Vec<Value> = lock(&calls).iter().map(|(p, h)| json!([p, h])).collect();
         assert_eq!(Value::Array(asked), case["holder_calls"], "{name}");
 
-        // The Setup area on: every call the Python backend made reaches the trace.
+        // The Setup area on: every call the old program made reaches the trace.
         tracer.clear_view();
         be.trace_lines(&lines);
         let got: Vec<(String, bool)> = tracer

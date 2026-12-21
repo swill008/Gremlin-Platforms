@@ -126,7 +126,7 @@ impl SetupEnv for FakeEnv {
     }
 }
 
-/// A scripted driver that records its calls as Python's fake does.
+/// A scripted driver that records its calls as the old program's fake did.
 struct FakeDriver {
     present: bool,
     inverse: Mutex<bool>,

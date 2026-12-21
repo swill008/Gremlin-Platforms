@@ -381,7 +381,7 @@ fn response_curve_calls_answer_as_python() {
         response_curve::register(backend, feed.clone());
     });
     assert!(calls > 20, "only {calls} calls compared");
-    // The input feed connects once for each editor, as Python's `rec.extra["feed"]` did, and
+    // The input feed connects once for each editor, as the old program's `rec.extra["feed"]` did, and
     // the editor's `dispose` ends it.
     let seen = feed.0.lock().unwrap().clone();
     assert_eq!(seen, ["connect 2", "disconnect", "connect 2"]);

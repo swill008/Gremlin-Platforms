@@ -2,7 +2,7 @@
 
 //! Screen Saver Mode's one instance: what a test gets (always the fakes), the runtime's start
 //! and quit calls, and the device-change slots under concurrent use. The program's calls
-//! themselves (`start`, `shutdown`, the hooks, the tray) are golden-tested over Python in
+//! themselves (`start`, `shutdown`, the hooks, the tray) are golden-tested over the old program in
 //! `gremlin_ui::backends::screen_saver::program`.
 
 use std::sync::atomic::AtomicUsize;
@@ -388,7 +388,7 @@ fn a_pad_gremlin_plugs_in_just_now_is_its_own() {
     let r = rig("plugging");
     r.ssm.mode().apply(&on(60, true));
     // The real pad appeared right after Gremlin said it was about to plug one in, and it was
-    // not there before: it is Gremlin's (Python `own_pads.note_device`), so it never holds.
+    // not there before: it is Gremlin's (the old program's `own_pads.note_device`), so it never holds.
     lock(&r.devices).retain(|d| crate::test_mode::guid_text(&d.device_guid) != r.real_pad);
     r.pads.before_plug();
     let real = pad(gremlin_drivers::fakes::test_guid(0x50, false), "Real Pad");
@@ -656,7 +656,7 @@ impl gremlin_core::notices::NoticeHub for RecordingHub {
 }
 
 /// D51: the window's models follow the config only after the mode has its settings, as
-/// Python's model connected when the window opened: installing the window subscribes to
+/// The old program's model connected when the window opened: installing the window subscribes to
 /// nothing; the program's start (which applies the saved settings first) subscribes the mode's
 /// own follower and then the models', in that order.
 #[cfg(feature = "qt")]
