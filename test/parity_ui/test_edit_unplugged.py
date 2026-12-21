@@ -272,6 +272,17 @@ def assert_rest_kept(stick: Stick, before: dict[str, Any]) -> None:
         assert now[key] == before[key], key
 
 
+def save_module(ui: Ui) -> None:
+    """Save Module by its action, once the action is enabled."""
+    wait_until(
+        "Save Module to be enabled",
+        lambda: any(
+            a["id"] == "moduleSetup.save" and a["enabled"] for a in ui.actions(SETUP)
+        ),
+    )
+    ui.act(SETUP, "moduleSetup.save")
+
+
 def click_row(ui: Ui, item: Item) -> None:
     wtools.click(ui, SETUP, wtools.centre(item))
 
@@ -332,15 +343,7 @@ def test_device_bindings_edits_an_unplugged_stick_and_keeps_them_on_replug(
     assert len(wtools.named_all(items, "bindingBox")) >= 2, texts(items)
     main = ch.main_title(program)
     second = next(r for r in rows if re.search(r"\b2\b", str(r["text"])))
-    wtools.click(ui, main, wtools.centre(second), button="right")
-    wait_until("the row's menu", lambda: bool(ch.popup(ui, program)))
-    ch.choose(ui, program, "Delete actions…", "Row")
-    wtools.wait(
-        ui, main,
-        lambda r: any(i.get("text") == "Delete Actions" for i in r),
-        "the question",
-    )  # fmt: skip
-    ui.press(main, "Delete Actions")
+    ui.act(main, "bindings.row.deleteActions", confirm=True, row=str(second["text"]))
     wait_until("the action to go", lambda: stick_inputs(program, path, stick) == [1])
     replug(program, stick)
     items = wtools.wait(
@@ -372,7 +375,7 @@ def test_module_setup_saves_one_change_in_an_unplugged_stick(
     wt.typed(ui, SETUP, "Fire")
     wtools.click(ui, SETUP, BLANK_IN_SETUP)
     wait_until("the unticked row", lambda: not checked(ui, "button2"))
-    ui.press(SETUP, "Save Module")
+    save_module(ui)
     wait_until("Module Setup to close", lambda: SETUP not in ui.titles())
     claim = copy.deepcopy(before["claim"])
     claim["buttons"] = [1]
@@ -401,11 +404,12 @@ def test_an_unsaved_edit_stays_when_the_stick_is_plugged_in(
     assert len(setup_rows(items)) == 6
     assert FULL_LIST not in texts(items)
     assert stick.module() == before, "nothing was saved"
-    ui.press(SETUP, "Cancel")
+    ui.act(SETUP, "moduleSetup.cancel")
     wtools.wait(
         ui, SETUP, lambda r: any(i.get("text") == "Discard" for i in r), "the question"
     )
     ui.press(SETUP, "Discard")
+    wait_until("Module Setup to close", lambda: SETUP not in ui.shown_titles())
 
 
 # 4. Module Setup without the stored controls ------------------------------------
@@ -426,7 +430,7 @@ def test_module_setup_lists_only_the_ticked_rows_when_no_controls_are_stored(
     wtools.click(ui, SETUP, wtools.centre(rows[label_of(rows, "button2")][1]))
     wt.typed(ui, SETUP, "Alt")
     wtools.click(ui, SETUP, BLANK_IN_SETUP)
-    ui.press(SETUP, "Save Module")
+    save_module(ui)
     wait_until("Module Setup to close", lambda: SETUP not in ui.titles())
     claim = copy.deepcopy(before["claim"])
     claim["friendly"] = {"button:2": "Alt"}
@@ -456,7 +460,7 @@ def test_sensitivity_from_the_card_edits_an_unplugged_stick(
     assert has_note(items)
     wtools.click(ui, title, str(axes[0]["name"]))
     wtools.set_value(ui, title, "sensitivity_CurvatureBox", 40)
-    ui.press(title, "sensitivitySave")
+    ui.act(title, "sensitivity.save")
     path = program.home / "profiles" / "pack.xml"
     wait_until(
         "the change in the saved profile",
@@ -471,7 +475,7 @@ def test_sensitivity_from_the_card_edits_an_unplugged_stick(
     replug(program, stick)
     items = wtools.wait(ui, title, lambda r: not has_note(r), "the note to go")
     assert any(str(i["name"]).startswith("sensitivityAxis_") for i in items)
-    ui.press(title, "sensitivityCancel")
+    ui.act(title, "sensitivity.cancel")
 
 
 # 6. Device Mapping Editor ---------------------------------------------------------
@@ -558,7 +562,7 @@ def test_a_stick_unplugged_edited_and_plugged_in_again(
     assert list(setup_rows(items)) == full, "the same controls, from the folder"
     click_row(ui, setup_rows(items)[label_of(setup_rows(items), "button4")][0])
     wait_until("the tick", lambda: checked(ui, "button4"))
-    ui.press(SETUP, "Save Module")
+    save_module(ui)
     wait_until("Module Setup to close", lambda: SETUP not in ui.titles())
     wait_until(
         "the module file", lambda: stick.module()["claim"]["buttons"] == [1, 2, 4]
@@ -584,13 +588,20 @@ def test_copy_to_an_unplugged_stick_and_undo(
     path = _open_profile(program, "offcopy", ph.MODES)
     _open_copy(ui)
     wtools.set_value(ui, LIBRARY, "libraryCopyTo", f"{stick.name} (Not connected)")
-    ui.press(LIBRARY, "libraryButton_main")
+    wait_until(
+        "the page's OK to be enabled",
+        lambda: any(
+            a["id"] == "library.page.accept" and a["enabled"]
+            for a in ui.actions(LIBRARY)
+        ),
+    )
+    ui.act(LIBRARY, "library.page.accept")
     wtools.wait(
         ui, LIBRARY, lambda r: _says(r).startswith("Copied."), "the copy's message"
     )
     new = _save_as(program, program.home / "profiles" / "offcopy new.xml")
     assert _inputs(new, stick.id) == 2
-    ui.press(LIBRARY, "undoBarUndo")
+    ui.act(LIBRARY, "library.undo")
     wtools.wait(
         ui, LIBRARY, lambda r: _says(r).startswith("Undone."), "the undo's message"
     )

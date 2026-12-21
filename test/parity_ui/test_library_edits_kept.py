@@ -36,7 +36,6 @@ from .test_share_devices import (  # noqa: F401 - the fixtures are used by name
     PC,
     make_pc,
     sender_module,
-    still_row,
 )
 
 BASE = [3, 40]
@@ -72,7 +71,9 @@ def edited_shown(pc: PC, dev: str, what: str) -> None:
     """The device's rows opened, until a row says 'edited since saved'."""
     keys = [s["key"] for s in rec_of(pc)["setups"]]
     if not any(lh.has(pc.ui, f"libraryRowName_{k}") for k in keys):
-        wtools.click(pc.ui, LIBRARY, f"libraryCaret_{dev}")
+        wtools.click(
+            pc.ui, LIBRARY, f"libraryCaret_{dev}"
+        )  # real click: no action opens one device
     lh.wait_shown(pc.ui, lh.EDITED, what)
 
 
@@ -162,29 +163,12 @@ def test_3_undo_then_redo_of_make_active_with_new_makes_one_edited_one(
     other, empty = empty_then_edited(pc, dev)
     make_key_active(pc, dev, other, "new")
     assert edited_names(pc) == ["Empty (edited)"], names(pc)
-    pc.ui.press(LIBRARY, "undoBarUndo")
+    pc.ui.act(LIBRARY, "library.undo")
     wait_until("Empty active again", lambda: lh.active_key(rec_of(pc)) == empty, 30.0)
-    pc.ui.press(LIBRARY, "undoBarRedo")
+    pc.ui.act(LIBRARY, "library.redo")
     wait_until("Other active", lambda: lh.active_key(rec_of(pc)) == other, 30.0)
     idle(pc.p)
     assert edited_names(pc) == ["Empty (edited)"], names(pc)
-
-
-def menu_click(pc: PC, menu: str, entry: str) -> None:
-    ui = pc.ui
-    bar = next(
-        i
-        for i in lh.read(ui)
-        if i["text"] == menu and not i.get("popup") and i["kind"] == "button"
-    )
-    wtools.click(ui, LIBRARY, wtools.centre(bar))
-    row = still_row(
-        ui,
-        LIBRARY,
-        lambda i: bool(i.get("popup")) and i["kind"] == "button" and i["text"] == entry,
-        f"{menu} > {entry}",
-    )
-    wtools.click(ui, LIBRARY, wtools.centre(row))
 
 
 def test_4_autosave_limit_one_keeps_the_active_and_the_undo_target(
@@ -194,10 +178,10 @@ def test_4_autosave_limit_one_keeps_the_active_and_the_undo_target(
     Undo of the last Make Active goes back to."""
     pc, dev = start_library(make_pc, "e4")
     ui = pc.ui
-    menu_click(pc, "Settings", "Device Library Settings…")
+    ui.act(LIBRARY, "library.settings")
     lh.wait_page(ui, "settings")
     wtools.set_value(ui, LIBRARY, "librarySettingsKeep", 1)
-    ui.press(LIBRARY, "libraryButton_main")
+    ui.act(LIBRARY, "library.page.accept")
     lh.wait_page_closed(ui, "settings")
     one, two = save_two(pc, dev)
     make_key_active(pc, dev, one, "drop")
@@ -208,7 +192,7 @@ def test_4_autosave_limit_one_keeps_the_active_and_the_undo_target(
     wait_until("the autosave active", lambda: lh.active_key(rec_of(pc)) == auto, 30.0)
     make_key_active(pc, dev, two, "drop")
     wait_until("Two active", lambda: lh.active_key(rec_of(pc)) == two, 30.0)
-    ui.press(LIBRARY, "undoBarUndo")
+    ui.act(LIBRARY, "library.undo")
     wait_until(
         "the autosaved configuration active again",
         lambda: lh.active_key(rec_of(pc)) == auto,
@@ -227,13 +211,11 @@ def test_5_clear_setup_leaves_none_active_and_undo_brings_the_mark_back(
     one, two = save_two(pc, dev)
     assert lh.active_key(rec_of(pc)) == two
     lh.select_device(ui, NAME)
-    lh.press_button(ui, "clear")
-    lh.wait_has(ui, "confirmAction", "the question")
-    ui.press(LIBRARY, "confirmAction")
+    ui.act(LIBRARY, "library.clearSetup", confirm=True)
     wait_until("no active one", lambda: lh.active_key(rec_of(pc)) == "", 30.0)
     keys = {s["key"] for s in rec_of(pc)["setups"]}
     assert {one, two} <= keys, keys
-    ui.press(LIBRARY, "undoBarUndo")
+    ui.act(LIBRARY, "library.undo")
     wait_until("the mark back", lambda: lh.active_key(rec_of(pc)) == two, 30.0)
 
 
@@ -253,7 +235,7 @@ def test_6_the_save_page_never_drops_the_bindings_pressed_at_once(
     lh.press_button(ui, "save")
     lh.wait_page(ui, "save")
     try:
-        ui.press(LIBRARY, "libraryButton_main")  # at once, before the profiles
+        ui.act(LIBRARY, "library.page.accept")  # at once, before the profiles
     except Exception:  # noqa: BLE001 - the button may not be pressable yet
         pass
     deadline = time.monotonic() + 2.0
@@ -261,7 +243,7 @@ def test_6_the_save_page_never_drops_the_bindings_pressed_at_once(
         time.sleep(0.2)
     if lh.has(ui, "libraryPage_save"):
         lh.wait_not_shown(ui, "Checking…")
-        ui.press(LIBRARY, "libraryButton_main")
+        ui.act(LIBRARY, "library.page.accept")
     lh.wait_page_closed(ui, "save")
     first = [s for s in rec_of(pc)["setups"]]
     assert len(first) == 1
@@ -274,7 +256,7 @@ def test_6_the_save_page_never_drops_the_bindings_pressed_at_once(
     wtools.set_value(ui, LIBRARY, "libraryPageProfile", "No bindings")
     lh.wait_not_shown(ui, "Bindings ·", "the words to follow 'No bindings'")
     lh.wait_shown(ui, "It becomes the active configuration")
-    ui.press(LIBRARY, "libraryButton_main")
+    ui.act(LIBRARY, "library.page.accept")
     lh.wait_page_closed(ui, "save")
     newest = next(s for s in rec_of(pc)["setups"] if s["key"] != first[0]["key"])
     assert not holds_bindings(pc, newest["key"]), newest
@@ -295,8 +277,8 @@ def test_7_make_active_page_open_while_the_stick_is_edited(
     assert not lh.has(ui, "libraryEdits_new")
     reload(pc, (41, 42))
     lh.wait_has(ui, "libraryEdits_new", "the edits question after the edit")
-    wtools.click(ui, LIBRARY, "libraryEdits_new")
-    ui.press(LIBRARY, "libraryButton_main")
+    wtools.click(ui, LIBRARY, "libraryEdits_new")  # real click: a choice with no action
+    ui.act(LIBRARY, "library.page.accept")
     lh.wait_page_closed(ui, "active", 30.0)
     wait_until("One's bindings", lambda: buttons_now(pc) == BASE, 30.0)
     assert edited_names(pc) == ["Two (edited)"], names(pc)
@@ -330,11 +312,12 @@ def test_8_the_bindings_tab_keeps_its_place_after_a_refresh(
     reload(pc, many)
     lh.save_configuration(ui, "Many")
     lh.select_setup(ui, dev, lh.key_named(rec_of(pc), "Many"))
-    wtools.click(ui, LIBRARY, "libraryTab_bindings")
+    wtools.click(ui, LIBRARY, "libraryTab_bindings")  # real click: a tab, no action
     lh.wait_has(ui, "libraryBindingsList")
     top = list_texts(pc)
     lst = wtools.first(lh.read(ui), "libraryBindingsList")
     x = lst["x"] + lst["width"] - 4
+    # real click: the drag is what scrolls the list
     wtools.drag(ui, LIBRARY, [x, lst["y"] + 8], [x, lst["y"] + lst["height"] // 2])
     wait_until("the list to scroll", lambda: list_texts(pc) != top)
     before = list_texts(pc)
