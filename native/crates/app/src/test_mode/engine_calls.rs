@@ -59,18 +59,11 @@ impl Engine {
         Ok(json!({"profile": path}))
     }
 
-    /// What Health asks the running program (Health reads the device list, the
-    /// output module and the OSC and Logical Device files).
+    /// What Health asks the running program for one question (Health reads the device list,
+    /// the output module and the OSC and Logical Device files): nothing is listed until a
+    /// question needs it. A build asks [`Engine::build_facts`] instead.
     pub(super) fn health_facts(&self) -> TestFacts<'_> {
-        TestFacts {
-            engine: self,
-            devices: self
-                .source
-                .devices()
-                .iter()
-                .map(|d| guid_key(&guid_text(&d.device_guid)))
-                .collect(),
-        }
+        TestFacts::new(self)
     }
 
     /// The program's version `state` reports; the first call wins (`control_api` makes it).
@@ -87,7 +80,7 @@ impl Engine {
             None => {
                 let profile = lock(&self.state).profile.clone();
                 profile.as_ref().map_or(0, |profile| {
-                    health::broken_count_of(profile, &self.health_facts())
+                    health::broken_count_of(profile, &self.build_facts())
                 })
             }
         };
