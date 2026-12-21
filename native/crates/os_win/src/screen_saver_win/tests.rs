@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Screen Saver Mode on Windows: device path parsing and the HID collection tests.
+
 use super::*;
 use gremlin_core::clock::SystemClock;
 

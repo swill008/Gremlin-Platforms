@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The plain sentence for a failed save.
+
 use super::plain_save_failure;
 
 /// Gripe 93: the file's name and the reason, each time. Fails on the old code: there was

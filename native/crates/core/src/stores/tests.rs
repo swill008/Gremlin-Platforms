@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! Stores tests: saved-file round trips against Python's samples, and the parts below.
+
 use std::collections::BTreeMap;
 
 use serde_json::json;
@@ -550,3 +552,9 @@ fn history_snapshot_golden_and_round_trip() {
     assert!(history_unpack_text("!!!").is_err());
     assert!(history_unpack_text("AAAA").is_err());
 }
+
+mod json_reader;
+mod limits;
+mod pack_bytes;
+mod plain_save_failure;
+mod save_notice;

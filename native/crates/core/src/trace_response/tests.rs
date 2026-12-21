@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Response Times: the lines of slow steps and freezes, the ring, the ticks and the guard
 //! that keeps the step list and its call sites together.
 

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! A script's vJoy goes through the output module; held buttons and hats.
+
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The output module: what is sent, claimed and reported for a vJoy.
+
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;

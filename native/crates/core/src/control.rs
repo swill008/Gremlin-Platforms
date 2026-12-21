@@ -1081,6 +1081,3 @@ pub fn log_line(name: &str, args: &Value, reply: &Value) -> Option<String> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod json_reader_tests;

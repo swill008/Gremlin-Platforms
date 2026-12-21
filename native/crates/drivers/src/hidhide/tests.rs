@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! HidHide: the control codes and the encoded lists match Python's.
+
 use super::*;
 use std::sync::Arc;
 

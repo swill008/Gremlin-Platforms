@@ -151,7 +151,7 @@ fn the_wires_of_a_vjoy_used_as_an_input_are_exported_like_a_sticks() {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(
         &path,
-        include_bytes!("../device_zip/testdata/inputs_vjoy1/module.json"),
+        include_bytes!("../../../device_zip/testdata/inputs_vjoy1/module.json"),
     )
     .unwrap();
     let (env, model) = (Env::new(), profile());

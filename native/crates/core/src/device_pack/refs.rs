@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Reference text in a file: ids in action XML, picture names, layers and the layout (08 S72-S79). Moved out of `device_pack.rs`, no change.
+//! Reference text in a file: ids in action XML, picture names, layers and the layout (08 S72-S79).
 
 use crate::event::InputType;
 use crate::modules::is_output_name;

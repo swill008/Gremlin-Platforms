@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The wires plan (`Plan`), the mode tree, the undo records and the moves of numbers and outputs. Moved out of `device_pack.rs`, no change.
+//! The wires plan (`Plan`), the mode tree, the undo records and the moves of numbers and outputs.
 
 use crate::event::InputType;
 use crate::library_copy::MissingLogical;

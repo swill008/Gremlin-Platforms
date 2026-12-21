@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Mirror the Python unit tests: test_history_store.py (append and read
 //! back, damaged line, limits, a picture kept once), test_history_clear.py
 //! (clear keeps "cleared" entries, refused while running), and
@@ -1046,4 +1048,11 @@ fn the_read_cache_parses_only_what_was_appended() {
     std::fs::write(&path, line("y", 6.0, "")).unwrap();
     assert_eq!(ids(&h), ["y"]);
     let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn stored_text_numbers_are_read_as_python() {
+    assert_eq!(py_float(&json!("1_0.5")), Some(10.5));
+    assert_eq!(py_int_or_zero(Some(&json!("1_0"))), 10);
+    assert_eq!(py_int_or_zero(Some(&json!("\u{ff17}"))), 7);
 }

@@ -1003,17 +1003,11 @@ fn the_idle_input_thread_does_not_sleep_on_the_test_clock() {
 fn health_counts_the_bindings_whose_output_is_not_found() {
     const PROFILE: &str =
         include_str!("../../../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
-    const MODULE: &str = include_str!(
-        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/module.json"
-    );
-    const DEVICE: &str = include_str!(
-        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/device.json"
-    );
     let (engine, dir) = engine("health");
     let module = dir.join("modules").join("vJoy 1");
     fs::create_dir_all(&module).unwrap();
-    fs::write(module.join("module.json"), MODULE).unwrap();
-    fs::write(module.join("device.json"), DEVICE).unwrap();
+    fs::write(module.join("module.json"), VJOY_1).unwrap();
+    fs::write(module.join("device.json"), VJOY_1_DEVICE).unwrap();
     let health = |engine: &Engine| engine.state()["health"].clone();
     assert_eq!(health(&engine), json!(0), "no profile open");
     let open = |name: &str, text: &str| {
@@ -1048,22 +1042,10 @@ fn health_counts_the_bindings_whose_output_is_not_found() {
 fn the_input_monitor_records_each_input_with_its_bindings_actions() {
     const PROFILE: &str =
         include_str!("../../../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
-    const MODULE: &str = include_str!(
-        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/module.json"
-    );
-    const DEVICE: &str = include_str!(
-        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/device.json"
-    );
-    const STICK_MODULE: &str = include_str!(
-        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/Test Stick/module.json"
-    );
-    const STICK_DEVICE: &str = include_str!(
-        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/Test Stick/device.json"
-    );
     let (engine, dir) = engine("monitor");
     for (folder, module_json, device_json) in [
-        ("vJoy 1", MODULE, DEVICE),
-        ("Test Stick", STICK_MODULE, STICK_DEVICE),
+        ("vJoy 1", VJOY_1, VJOY_1_DEVICE),
+        ("Test Stick", TEST_STICK, TEST_STICK_DEVICE),
     ] {
         let module = dir.join("modules").join(folder);
         fs::create_dir_all(&module).unwrap();

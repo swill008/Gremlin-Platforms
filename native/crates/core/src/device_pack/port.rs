@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `PackImport` as the Library's [`PackPort`]. Moved out of `device_pack.rs`, no change.
+//! `PackImport` as the Library's [`PackPort`].
 
 use crate::library_copy::output_uses;
 use crate::library_copy::ApplyAnswer;

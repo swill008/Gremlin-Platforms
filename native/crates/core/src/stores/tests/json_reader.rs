@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The store readers take Python's JSON values and error texts.
+
 use super::*;
 
 #[test]

@@ -214,13 +214,7 @@ pub use wires::*;
 pub use world::*;
 
 #[cfg(test)]
-mod library_port_tests;
-#[cfg(test)]
-mod share_in_tests;
-#[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod xi_fix_x1_tests;
 
 #[cfg(test)]
 mod py_text_tests {

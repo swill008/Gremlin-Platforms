@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The settings read from OSC's module file: the server block, the output targets and the
-//! routes the sender holds. Split out of `osc_net` (pure move).
+//! routes the sender holds.
 
 use gremlin_core::stores::ModuleFile;
 

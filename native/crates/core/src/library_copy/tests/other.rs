@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! What somebody else's setup does, and a Run that is going (10 S41, S48, S69, S71).
 
 use super::*;

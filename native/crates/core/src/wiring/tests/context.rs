@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The action context: writes, Logical Device sends and mode changes.
+
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 

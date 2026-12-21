@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Import golden tests: the module and profile files Python writes for the same packs.
+
 use super::*;
 use std::fs;
 

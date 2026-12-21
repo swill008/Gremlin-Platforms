@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Python's `int(text)` and `float(text)` of a string, the one owner (before: private copies
-//! in `wiring.rs` and `action_write.rs`).
+//! Python's `int(text)` and `float(text)` of a string, the one owner.
 //!
 //! CPython first rewrites a text holding any non-ASCII character
 //! (`_PyUnicode_TransformDecimalAndSpaceToASCII`): Unicode white space becomes a space and a

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `PackImport`: writing the module file and the pictures, the nothing-to-import check, put-back. Moved out of `device_pack.rs`, no change.
+//! `PackImport`: writing the module file and the pictures, the nothing-to-import check, put-back.
 
 use crate::profile_model::actions::et_tostring;
 use crate::profile_model::Controls;

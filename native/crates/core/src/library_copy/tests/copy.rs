@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Copy to Another Stick (10 S22-S25).
 
 use super::*;

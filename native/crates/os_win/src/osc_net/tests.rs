@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! OSC over the network: packets, bundles, malformed input and the listener thread.
+
 use std::net::Ipv4Addr;
 
 use super::net_rules::{is_in_use, table_pids};

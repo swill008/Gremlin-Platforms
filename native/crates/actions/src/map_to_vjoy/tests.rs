@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Map to vJoy tests: absolute and relative axes, buttons, hats and the output claims they log.
+
 use super::*;
 use crate::props::testkit::{axis, button, hat, recorded, single, Live};
 use gremlin_core::output::Write;
@@ -438,7 +442,7 @@ impl gremlin_core::output::VJoyWriter for Refusing {
 /// id, error))` (map_to_vjoy:121-131) never fires from `output.write_vjoy`, which catches
 /// every driver error itself and answers False. The once-per-Run lines ("vJoy write
 /// failed", "vJoy N has no axis M", "not claimed", "unavailable") belong to the output
-/// module (modules.rs `log_once`, cleared at Run start, keys as Python's). So the action
+/// module (modules/output.rs `log_once`, cleared at Run start, keys as Python's). So the action
 /// logs nothing itself: a refused write is tried again on every input, and a button
 /// that was never sent is not held.
 #[test]

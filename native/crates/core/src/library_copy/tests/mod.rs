@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Shared test helpers for the Device Library copy tests.
 
 use super::support::*;

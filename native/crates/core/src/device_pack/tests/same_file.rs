@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Importing the same exported file twice, and the plain words for file problems.
+
 use super::*;
 use crate::profile_model::LoadContext;
 

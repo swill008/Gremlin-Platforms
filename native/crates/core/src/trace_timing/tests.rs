@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Timing probes. The text goldens are what Python's `gremlin/trace_timing.py` makes from
 //! the same samples (run once under a temp profile folder, hooks off).
 

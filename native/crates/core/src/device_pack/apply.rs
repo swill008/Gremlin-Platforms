@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `PackImport::apply_zip`: the whole import, step by step, and its output jobs. Moved out of `device_pack.rs`, no change.
+//! `PackImport::apply_zip`: the whole import, step by step, and its output jobs.
 
 use crate::pack_refs::FileMoves;
 use crate::profile_model::ProfileModel;

@@ -12,7 +12,6 @@ use std::sync::Mutex;
 
 use serde_json::json;
 
-use super::tests::{Dir, FakeStore};
 use super::*;
 use crate::library_copy::{Choices, Onto, PackPort};
 use crate::library_made::Made;

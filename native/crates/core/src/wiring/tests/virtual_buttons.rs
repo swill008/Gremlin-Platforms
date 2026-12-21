@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Axis and hat as a button: ranges, directions and the release after a mode change.
+
 use super::{axis, hat, profile, recorder, root, seen, wiring, MODES};
 use crate::event::{AxisButtonDirection, HatDirection};
 use crate::wiring::{Request, VirtualAxisButton};

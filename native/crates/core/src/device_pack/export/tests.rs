@@ -20,7 +20,7 @@ use crate::device_zip::tests::{
 };
 
 fn golden() -> Value {
-    json_of(include_str!("testdata/export.json"))
+    json_of(include_str!("../testdata/export.json"))
 }
 
 /// The device folders as Python's run had them, under one scratch folder.
@@ -41,29 +41,29 @@ impl Fixture {
         put(
             "Left stick",
             "module.json",
-            include_bytes!("../device_zip/testdata/inputs_left/module.json"),
+            include_bytes!("../../device_zip/testdata/inputs_left/module.json"),
         );
         put(
             "Left stick",
             "device.json",
-            include_bytes!("../device_zip/testdata/inputs_left/device.json"),
+            include_bytes!("../../device_zip/testdata/inputs_left/device.json"),
         );
         for (file, data) in [
             (
                 "photo.png",
-                &include_bytes!("../device_zip/testdata/inputs_left/pictures/photo.png")[..],
+                &include_bytes!("../../device_zip/testdata/inputs_left/pictures/photo.png")[..],
             ),
             (
                 "chip.png",
-                &include_bytes!("../device_zip/testdata/inputs_left/pictures/chip.png")[..],
+                &include_bytes!("../../device_zip/testdata/inputs_left/pictures/chip.png")[..],
             ),
             (
                 "device-image.png",
-                &include_bytes!("../device_zip/testdata/inputs_left/pictures/device-image.png")[..],
+                &include_bytes!("../../device_zip/testdata/inputs_left/pictures/device-image.png")[..],
             ),
             (
                 "unused.png",
-                &include_bytes!("../device_zip/testdata/inputs_left/pictures/unused.png")[..],
+                &include_bytes!("../../device_zip/testdata/inputs_left/pictures/unused.png")[..],
             ),
         ] {
             put("Left stick", &format!("pictures/{file}"), data);
@@ -71,7 +71,7 @@ impl Fixture {
         put(
             "Broken stick",
             "module.json",
-            include_bytes!("../device_zip/testdata/inputs_broken_module.bin"),
+            include_bytes!("../../device_zip/testdata/inputs_broken_module.bin"),
         );
         put(
             "Broken stick",
@@ -83,7 +83,7 @@ impl Fixture {
 
     fn store(&self) -> FakeStore {
         let mut store = FakeStore::new(&self.modules.0);
-        let refusals = json_of(include_str!("../device_zip/testdata/refusals.json"));
+        let refusals = json_of(include_str!("../../device_zip/testdata/refusals.json"));
         store.damage_text = refusals["damaged_reason"].as_str().unwrap().to_owned();
         store
     }
@@ -551,5 +551,4 @@ fn pack_modes_counts_the_modes_with_actions() {
     }
 }
 
-#[path = "xi_fix_x3_tests.rs"]
-mod xi_fix_x3;
+mod export_fixes;

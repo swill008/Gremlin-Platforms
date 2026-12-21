@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The failed-save notice belongs to its own save.
+
 use super::{last_write_failure_notice, plain_save_failure_closed};
 use crate::clock::SystemClock;
 use crate::module_file_io::{begin_save, write_bytes, write_bytes_unnoted};

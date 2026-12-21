@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Undo and Restore of a Device Pack import.
+
 use super::*;
 use crate::profile_model::LoadContext;
 use std::fs;

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Undo, and putting a stick back (10 S41).
 
 use super::*;

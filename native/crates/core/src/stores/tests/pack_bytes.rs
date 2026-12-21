@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! Pack bytes: writing Python's packs again gives its bytes.
+
 use super::*;
 
-const PACKS: &str = include_str!("../../../../../test/golden_files/pack_backend_expected.json");
+const PACKS: &str =
+    include_str!("../../../../../../test/golden_files/pack_backend_expected.json");
 
 fn unhex(text: &str) -> Vec<u8> {
     (0..text.len() / 2)

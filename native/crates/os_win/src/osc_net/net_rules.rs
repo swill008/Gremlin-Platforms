@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The OSC listener's network rules: the allowed senders (S160) and the bind errors (OX2),
-//! with the program holding a port that is in use. Split out of `osc_net` (pure move).
+//! with the program holding a port that is in use.
 
 use std::io::{self, ErrorKind};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};

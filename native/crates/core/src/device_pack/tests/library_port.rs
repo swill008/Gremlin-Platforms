@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Library's pack port: reading a pack file, calibration, pictures and hardware ids.
+
 use super::*;
 use crate::library_copy::{Choices, Onto, PackPort};
 use std::fs;

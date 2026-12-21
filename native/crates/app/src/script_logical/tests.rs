@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 use super::*;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;

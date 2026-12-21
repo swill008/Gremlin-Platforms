@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! A freeze that never ends is in trace.log while it lasts (decision 24, 01 S205): the beat
 //! poster writes it, never the frozen window thread, and never waiting on a lock that thread
 //! may hold. All of these fail on the old code, which wrote a freeze only when the window

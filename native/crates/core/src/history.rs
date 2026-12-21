@@ -183,8 +183,6 @@ pub use prune::{
 #[cfg(test)]
 mod facade_rules_tests;
 #[cfg(test)]
-mod py_text_tests;
-#[cfg(test)]
 mod tests;
 
 // ---- what the app provides ----------------------------------------------------

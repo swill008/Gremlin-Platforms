@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `PackImport`: planning the wires and writing them into the open profile (`plan_wires`, `apply_wires`). Moved out of `device_pack.rs`, no change.
+//! `PackImport`: planning the wires and writing them into the open profile (`plan_wires`, `apply_wires`).
 
 use crate::event::InputType;
 use crate::modules::is_output_name;

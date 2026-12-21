@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Logical Device rows: loading, labels, numbers and refused rows.
+
 use super::{action, button, factory, profile, root, seen, MODES, SEEN};
 use crate::error::Result;
 use crate::event::{Event, HatDirection, InputType, InputValue, Value, UUID_LOGICAL_DEVICE};

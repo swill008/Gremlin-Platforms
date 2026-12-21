@@ -1303,19 +1303,3 @@ pub fn history_unpack_text(packed: &str) -> Result<Option<String>> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod json_reader_tests;
-
-#[cfg(test)]
-mod pack_bytes_tests;
-
-#[cfg(test)]
-mod plain_save_failure_tests;
-
-#[cfg(test)]
-mod save_notice_belongs_to_its_save_tests;
-
-#[cfg(test)]
-#[path = "stores_limits_tests.rs"]
-mod stores_limits_tests;

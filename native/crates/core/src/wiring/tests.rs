@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Wiring tests: shared helpers and the parts below.
+
 use std::cell::RefCell;
 
 use crate::error::Result;
