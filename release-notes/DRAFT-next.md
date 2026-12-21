@@ -9,9 +9,9 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Screen Saver Mode and the Windows permission prompt.** A permission prompt (UAC) no longer holds the countdown. Controllers on the **Devices** tab are matched by their own device, not only by model.
 
-- **Undo Import in Module Setup does a full undo.** It removes the pictures and the device folder the import added, and follows a device folder you renamed. If the file was saved again since the import, it asks first.
+- **Undo Import in Module Setup does a full undo.** The menu item reads "Undo the Import". It removes the pictures and the device folder the import added, and follows a device folder you renamed. If the file was saved again since the import, it asks first.
 
-- **Save Diagnostics hides your folders.** The user, data and Library folder paths are replaced in the saved files, and the Save Diagnostics dialog says so.
+- **Save Diagnostics hides your folders.** The user, data and Device Library folder paths are replaced in the saved files (with `<user name>` and `<Device Library folder>`), and the Save Diagnostics dialog says so. A folder error there is now in plain words too.
 
 - **Plugins window lists a typed Elite folder.** When you type an Elite **Bindings folder** and tick **Allow writing to this folder**, writing works at once, even for a new folder, and the folder shows under the files the plugin can change.
 
@@ -29,7 +29,17 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Questions work with the control API.** Module Setup's **Undo Import** asks before it overwrites a changed file, and a program driving the control API now gets the automatic answer to such questions.
 
-- **Messages and logs use the program's own words.** Failures no longer show Python error names. This covers the "could not start" box, the Tools window, the Scripts page, Device Pack import, the Input Tester and the Logical Device page.
+- **Messages and logs use the program's own words.** Failures no longer show Python error names. This covers the "could not start" box, the Tools window, the Scripts page, Device Pack import, the Input Tester and the Logical Device page. Start-up notes and restore messages now name the input or control: the OSC input note, the Logical Device control note, why a History restore didn't happen (settings included), profile-load messages, and damaged action settings in the Run's start box and in the Macro editor.
+
+- **Windows file and network errors in plain words.** For example "another program has it open", or "access was refused, because it's read-only or the program isn't allowed to write there". This covers Reset Devices, Drivers, OSC Server ports and sending, the Updates download, Module Setup delete, TouchOSC import, History put-back, Device Library Move, the profile Save "not written" line, Save Diagnostics folder errors and Play Sound. The full Windows text still goes to the log.
+
+- **The "could not start" box shows the message alone.** The kind of error is in its details.
+
+- **Auto Mapping with no profile open** says "No profile is open, so Auto Mapping can't run."
+
+- **The Input Tester says "The Input Tester isn't available."** everywhere, and the program no longer tells you to run a build command.
+
+- **Control API refusals are plain sentences.** The refusals of option.set and option.get read as sentences in gremlin-ctl and MCP.
 
 - **Device Library: "can't save there" reads the same everywhere.** The reason for a folder that can't be written is worded alike in every window.
 
