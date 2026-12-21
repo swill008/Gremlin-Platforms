@@ -127,3 +127,15 @@ keep-files-split (CLAUDE.md + test_file_sizes.py), keep-ten-agents-busy (CLAUDE.
   installer, ask the user, push with the user).
 - 09:10 answers: 27 a (OSC / Logical Device note reasons reworded: given to FIX-RT on branch fix-rt), 28 a (save to a missing folder keeps
   "its folder isn't there"; FIX-RF 6a992dd8a reworded spec 04 S13 accordingly). fix-rf and fix-rt join merge-big after its compile.
+
+## 10:50 state (read first after a compaction)
+- act/stage2 = 12510656f: ALL of today's work is merged (final-merge 88707a9eb = merge-big + precheck-b2 + every fix branch). Compile
+  check on final-merge: fmt + 3 clippy clean; crate tests pass in core, os_win, helper, ctl, actions, ui (1325), app except 2
+  app/tests/window_audit.rs tests that start the old installed exe (judge after the build). Python guards 26 passed on act/stage2.
+- Answers since 09:10: none new. User rules added today: status lines carry start time, run time and expected length for each running
+  step (memory status-as-checklist); only LARGE impactful decisions go to the user, small clear fixes I just do and report (memory
+  decide-small-details).
+- END SEQUENCE started 10:50: build (stage2-build.sh) → window_audit tests against the new exe → open every window
+  (E:\Claude\claude\s\697978981186\scratchpad\windows\open_every_window.py) → full run → CI mirror (ci-mirror-stage.sh) → picture
+  compare (scratchpad\pictures\run_picture_compare.sh; expected wording differences in EXPECTED-DIFFS.md: V20, G80, G64) → living
+  documents → installer (stage2-inst.sh) → ask the user to install → push only with the user's word.
