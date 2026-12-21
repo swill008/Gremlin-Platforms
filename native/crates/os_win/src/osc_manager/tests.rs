@@ -21,6 +21,9 @@ struct Fake {
     changes: Mutex<u32>,
     held: Mutex<usize>,
     released: Mutex<u32>,
+    /// While true, `incoming` blocks on the test message's address (a slow host).
+    hold_test: Mutex<bool>,
+    hold_test_changed: std::sync::Condvar,
 }
 
 impl OscHost for Fake {
@@ -58,6 +61,15 @@ impl OscHost for Fake {
         *lock(&self.released) += 1;
     }
     fn incoming(&self, address: &str, args: &[Value], peer: SocketAddr) {
+        if address == TEST_ADDRESS {
+            let mut held = lock(&self.hold_test);
+            while *held {
+                held = self
+                    .hold_test_changed
+                    .wait(held)
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+            }
+        }
         lock(&self.incoming).push((address.to_owned(), args.to_vec(), peer));
     }
     fn learned(&self, address: &str, _args: &[Value]) {
@@ -356,15 +368,38 @@ fn send_test_message_round_trips_through_the_receive_path() {
             .any(|d| d.contains(TEST_ADDRESS)),
         "traced like any message"
     );
-    assert!(lock(&fake.incoming)
-        .iter()
-        .any(|(a, _, _)| a == TEST_ADDRESS));
+    assert!(
+        !lock(&fake.incoming)
+            .iter()
+            .any(|(a, _, _)| a == TEST_ADDRESS),
+        "the test message does not go to the host"
+    );
     m.close_loopback();
     assert_eq!(m.send_test_message(), TestOutcome::Off);
     assert_eq!(
         test_outcome_text(&TestOutcome::NotReceived),
         "Test message not received within 2 s."
     );
+}
+
+/// 09 S180: the test message is answered before the host is told, so a slow host
+/// (`incoming` blocked) does not make it "not received". On the old code `handle` called
+/// `host.incoming` first, the block held the receive path past the 2 s wait, and the outcome
+/// was `NotReceived`.
+#[test]
+fn send_test_message_does_not_wait_for_the_host() {
+    let fake = fake_with_port0();
+    *lock(&fake.hold_test) = true;
+    let (m, _tr) = manager("switch-send-slow-host", &fake);
+    m.open_loopback().expect("bound");
+    let outcome = m.send_test_message();
+    *lock(&fake.hold_test) = false;
+    fake.hold_test_changed.notify_all();
+    assert!(
+        matches!(outcome, TestOutcome::Received { .. }),
+        "{outcome:?}"
+    );
+    m.close_loopback();
 }
 
 #[test]
