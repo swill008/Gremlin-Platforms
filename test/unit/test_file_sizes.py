@@ -10,7 +10,6 @@ not tracked. Pure file reading; no Qt."""
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -33,13 +32,13 @@ def _is_test(path: str) -> bool:
 
 
 def _tracked() -> list[str]:
-    out = subprocess.run(
-        ["git", "ls-files", "--", *_ROOTS],
-        cwd=_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
+    import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
+
+    done = proc_tree.run(
+        ["git", "ls-files", "--", *_ROOTS], timeout=60, cwd=_ROOT, text=True
+    )
+    assert done.returncode == 0, done.stderr
+    out = done.stdout
     return [p for p in out.splitlines() if p.endswith(_EXTENSIONS)]
 
 
