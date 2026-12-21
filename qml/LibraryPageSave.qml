@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -78,6 +79,17 @@ Item {
         // The open profile always (S12, D-10-PROFILES).
         profileTicket = lib.profilesUsing([guid], true)
     }
+    // library.page.name / description (the window declares them).
+    function hasField(which) { return which === "name" || which === "description" }
+    function setField(which, text) {
+        var f = which === "name" ? _name : which === "description" ? _description : null
+        if (f === null)
+            return { error: "This page has no such box.", code: "bad_args" }
+        if (f.text !== text)
+            f.text = text
+        dirty = true
+        return {}
+    }
     function accept() {
         var path = ""
         if (!keeping && _profile.currentIndex >= 0 && _profile.currentIndex < choices.length)
@@ -142,10 +154,11 @@ Item {
                 TextField {
                     id: _name
                     objectName: "libraryPageName"
+                    property string actionId: "library.page.name"
                     Layout.fillWidth: true
                     maximumLength: 40
                     rightPadding: _count.implicitWidth + Style.dp(16)
-                    onTextEdited: _page.dirty = true
+                    onTextEdited: Window.window.act(actionId, { text: text })
                     Label {
                         id: _count
                         anchors.right: parent.right
@@ -167,8 +180,9 @@ Item {
                         id: _description
                         rightPadding: Style.dp(18)
                         objectName: "libraryPageDescription"
+                        property string actionId: "library.page.description"
                         wrapMode: TextEdit.Wrap
-                        onTextChanged: if (activeFocus) _page.dirty = true
+                        onTextChanged: if (activeFocus) Window.window.act(actionId, { text: text })
                     }
                 }
 

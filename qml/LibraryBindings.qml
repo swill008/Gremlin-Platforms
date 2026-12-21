@@ -7,6 +7,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -78,6 +79,9 @@ ColumnLayout {
     onContentsChanged: if (!contents) _opened = null
     readonly property int _found: _rows.filter(r => r.kind === "row" && r.key.length).length
 
+    // library.bindings.find: the find box's own text.
+    function setFind(text) { if (_find.text !== text) _find.text = text }
+
     function _toggle(key) {
         var next = Object.assign({}, _opened || {})
         next[key] = next[key] !== true
@@ -99,7 +103,10 @@ ColumnLayout {
             findShortcut: false
             placeholder: "Find an input or action…"
             count: _view._found
+            property string actionId: "library.bindings.find"
             onQueryChanged: _list.positionViewAtBeginning()
+            // Typing runs the action (the same path as the control API); it sets the same text again.
+            onTextChanged: if (field.activeFocus) Window.window.act(actionId, { text: text })
         }
         Label {
             text: "Mode"
