@@ -681,7 +681,7 @@
    "file": "test/parity_ui/test_elite_report_banner.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 22
+   "count": 14
   },
   {
    "file": "test/parity_ui/test_elite_report_banner.py",
