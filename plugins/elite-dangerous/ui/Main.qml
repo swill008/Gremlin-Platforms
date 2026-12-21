@@ -378,6 +378,12 @@ ApplicationWindow {
             }
             _measureKb()
             _syncPicker()
+        } else if (kind === "props") {
+            _props = r
+            _kbProps.open()
+        } else if (kind === "renamed") {
+            if (_props) { var np = _props; np.friendlyName = r.friendlyName || ""; _props = np }
+            ask("keybinds", {}, "keybinds")
         } else if (kind === "import") {
             _note = qsTr("Imported %1.").arg(r.name || "")
             if (r.id) _kbId = r.id
@@ -627,7 +633,30 @@ ApplicationWindow {
 
     function importKeybinds(path) {
         _error = ""
-        ask("import_keybinds", { path: path }, "import")
+        // "from" is the folder the file came from ("Downloads"), shown in Keybinds Properties.
+        var parts = String(path).replace(/\\/g, "/").split("/")
+        ask("import_keybinds", { path: path, from: parts.length > 1 ? parts[parts.length - 2] : "" },
+            "import")
+    }
+
+    // How the Keybinds drop-down shows one keybinds (S50): the default name, or the friendly
+    // name with Elite's name and "imported" after it in grey.
+    function _kbTitle(it) {
+        if (it.source !== "imported") return it.name
+        return it.friendlyName ? it.friendlyName : qsTr("%1 (imported)").arg(it.name)
+    }
+    function _kbNote(it) {
+        return (it.source === "imported" && it.friendlyName)
+            ? qsTr("(%1, imported)").arg(it.name) : ""
+    }
+
+    // Keybinds Properties (S50).
+    property var _props: null
+    function openProperties() {
+        ask("keybinds_properties", { keybinds: _kbId }, "props")
+    }
+    function renameKeybinds(name) {
+        ask("set_friendly_name", { keybinds: _kbId, name: name }, "renamed")
     }
 
     // Width of the widest keybinds name, so the picker shows its text in full.
@@ -635,8 +664,7 @@ ApplicationWindow {
         var items = _kb.items || []
         var w = 0
         for (var i = 0; i < items.length; i++) {
-            _kbMetrics.text = items[i].source === "imported"
-                ? qsTr("%1 (imported)").arg(items[i].name) : items[i].name
+            _kbMetrics.text = _kbTitle(items[i]) + (_kbNote(items[i]) ? "  " + _kbNote(items[i]) : "")
             w = Math.max(w, _kbMetrics.advanceWidth)
         }
         _kbTextWidth = w
@@ -944,6 +972,18 @@ ApplicationWindow {
               args: [{ name: "path", type: "string", required: false,
                        about: qsTr("A keybinds file to import; without it the file picker opens.") }],
               run: function (a) { if (a.path) importKeybinds(a.path); else _importPick.open() } },
+            { id: P + "keybinds.properties", text: qsTr("Properties…"),
+              enabled: function () { return !!_kbItem() },
+              reason: function () { return qsTr("No keybinds are chosen.") },
+              run: function () { openProperties() } },
+            { id: P + "keybinds.properties.close", text: qsTr("Close"),
+              run: function () { _kbProps.close() } },
+            { id: P + "keybinds.rename", text: qsTr("Rename"),
+              args: [{ name: "name", type: "string", required: true,
+                       about: qsTr("The friendly name Gremlin shows for the chosen keybinds; empty brings back the default name.") }],
+              enabled: function () { return _imported() },
+              reason: function () { return qsTr("Your own keybinds keep their name.") },
+              run: function (a) { renameKeybinds(String(a.name === undefined ? "" : a.name)) } },
             { id: P + "make.active", text: qsTr("Make Active"),
               enabled: function () { return !!_kbItem() && !_kbItem().active && !_filesBusy },
               reason: function () { return qsTr("These keybinds are already active, or Elite's files are busy.") },
@@ -1762,9 +1802,37 @@ ApplicationWindow {
                         ToolTip.visible: hovered && _root._kbTextWidth + Style.dp(56) > width
                         ToolTip.text: currentText
                         popup.width: Math.max(width, _root._kbTextWidth + Style.dp(56))
+                        textRole: "text"
                         model: (_root._kb.items || []).map(function (it) {
-                            return it.source === "imported" ? qsTr("%1 (imported)").arg(it.name) : it.name
+                            var n = _root._kbNote(it)
+                            return { text: _root._kbTitle(it) + (n ? " " + n : ""),
+                                     title: _root._kbTitle(it), note: n }
                         })
+                        delegate: ItemDelegate {
+                            required property var modelData
+                            required property int index
+                            width: ListView.view ? ListView.view.width : implicitWidth
+                            text: modelData.text
+                            noAction: "Only picks a row of the Keybinds drop-down; the drop-down's chosen row is its value."
+                            highlighted: _kbBox.highlightedIndex === index
+                            contentItem: RowLayout {
+                                spacing: Style.dp(8)
+                                Label {
+                                    text: modelData.title
+                                    color: Style.fgStrong
+                                    elide: Text.ElideRight
+                                }
+                                Label {
+                                    visible: modelData.note.length > 0
+                                    text: modelData.note
+                                    color: Style.fgMuted
+                                    font.pixelSize: Style.dp(12)
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                                Item { Layout.fillWidth: modelData.note.length === 0 }
+                            }
+                        }
                         onActivated: function (i) {
                             _root._kbId = _root._kb.items[i].id
                             _root._switchKeybinds()
@@ -1775,6 +1843,13 @@ ApplicationWindow {
                         actionId: "plugin.eliteDangerous.import.keybinds"
                         text: qsTr("Import Keybinds…")
                         onClicked: _root.act("import.keybinds")
+                    }
+                    Button {
+                        objectName: "eliteKeybindsPropertiesButton"
+                        actionId: "plugin.eliteDangerous.keybinds.properties"
+                        text: qsTr("Properties…")
+                        enabled: !!_root._kbItem()
+                        onClicked: _root.act("keybinds.properties")
                     }
                     Button {
                         objectName: "eliteMakeActive"
@@ -2860,6 +2935,13 @@ ApplicationWindow {
                 }
             }
         }
+    }
+
+    KeybindsProperties {
+        id: _kbProps
+        props: _root._props
+        onRenameRequested: function (name) { _root.act("keybinds.rename", { name: name }) }
+        onCloseRequested: _root.act("keybinds.properties.close")
     }
 
     TextEdit { id: _clip; visible: false }
