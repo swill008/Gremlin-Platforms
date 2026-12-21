@@ -235,8 +235,8 @@ pub fn readable_pack(bytes: &[u8]) -> Result<(), String> {
 /// `write_failure._write_problem(dest, fallback)`: why a file can't be written at `dest`, in a
 /// few words (probes the folder; `fallback` when nothing is wrong). The one owner (J1-G(f)):
 /// the Library's export, the Device Mapping Editor and Save Diagnostics all ask it. A bare
-/// file name is in the current folder (the parent of a bare name is "."); an OS error
-/// other than a refusal is Windows' own text (D-WRITE-PROBLEM-ONE).
+/// file name is in the current folder (the parent of a bare name is "."); every OS error reads
+/// in `os_errors::plain_reason`'s words (D-WRITE-PROBLEM-ONE).
 pub fn write_problem(dest: &Path, fallback: &str) -> String {
     if dest.as_os_str().is_empty() {
         return "the folder doesn't exist".to_owned();

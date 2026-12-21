@@ -95,9 +95,12 @@ fn bytes_that_are_not_utf8_show_plain_words() {
 fn an_endpoint_path_that_is_a_folder_shows_a_plain_reason() {
     let dir = temp_dir("oserr");
     let text = unreadable(&dir);
-    assert!(!text.is_empty());
-    for bad in ["Errno", "WinError", "os error", "Permission denied", "\\\\"] {
-        assert!(!text.contains(bad), "{text}");
+    // "<plain reason> (<path>)": the path is named once, after the reason.
+    let named = format!(" ({})", dir.display());
+    let reason = text.strip_suffix(&named).unwrap_or_else(|| panic!("{text}"));
+    assert!(!reason.is_empty());
+    for bad in ["Errno", "WinError", "os error", "Permission denied", "\\"] {
+        assert!(!reason.contains(bad), "{text}");
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

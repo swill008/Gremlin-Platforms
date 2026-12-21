@@ -1028,6 +1028,11 @@ fn py_utf8_error(data: &[u8], error: &std::str::Utf8Error) -> String {
 /// The Windows error code behind Python's error class and text: `[WinError n]` as it is, a
 /// C-runtime `[Errno n]` as the Windows code it comes from, else the class's own code
 /// (refused 5, not found 2). `None` when nothing names a cause.
+///
+/// The errno numbers are the Windows C runtime's (`os_errors::errno_text`), not Linux's: only
+/// the five with one Windows code are mapped; any other errno (32 broken pipe, 12 not enough
+/// space, 22 invalid argument, ...) falls to the class, so it never borrows an unrelated
+/// Windows code's words.
 fn recovered_code(class: &str, text: &str) -> Option<i32> {
     let number_after = |tag: &str| -> Option<i32> {
         let rest = &text[text.find(tag)? + tag.len()..];
@@ -1040,16 +1045,16 @@ fn recovered_code(class: &str, text: &str) -> Option<i32> {
     if text.contains("used by another process") {
         return Some(32);
     }
-    if let Some(errno) = number_after("[Errno ") {
-        return Some(match errno {
-            2 => 2,
-            13 => 5,
-            17 => 183,
-            22 => 123,
-            28 => 112,
-            39 => 145,
-            other => other,
-        });
+    let from_errno = match number_after("[Errno ") {
+        Some(2) => Some(2),
+        Some(13) => Some(5),
+        Some(17) => Some(183),
+        Some(28) => Some(112),
+        Some(41) => Some(145),
+        _ => None,
+    };
+    if from_errno.is_some() {
+        return from_errno;
     }
     if text.contains("No space left") {
         return Some(112);
@@ -1062,11 +1067,14 @@ fn recovered_code(class: &str, text: &str) -> Option<i32> {
 }
 
 /// The file's name and why it wasn't written, in plain words (gripe 93). The words come from
-/// `os_errors::plain_reason`, the one owner (D-WRITE-PROBLEM-ONE).
+/// `os_errors::plain_reason`, the one owner (D-WRITE-PROBLEM-ONE), except "not found" (codes
+/// 2 and 3): on a save that is the folder, so it reads "its folder isn't there", as Save
+/// Diagnostics says "the folder isn't there", never "it isn't there".
 fn save_failure_parts(path: &str, class: &str, text: &str) -> (String, String) {
     let name = path.rsplit(['\\', '/']).next().unwrap_or(path);
     let name = if name.is_empty() { "The file" } else { name };
     let reason = match recovered_code(class, text) {
+        Some(2 | 3) => "its folder isn't there".to_owned(),
         Some(code) => {
             crate::os_errors::plain_reason(&std::io::Error::from_raw_os_error(code)).into_owned()
         }
