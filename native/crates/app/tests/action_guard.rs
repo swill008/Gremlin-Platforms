@@ -75,6 +75,9 @@ const WIDE_SUFFIXES: &[&str] = &[
     "ItemDelegate",
     "SwipeDelegate",
 ];
+/// Value boxes (13 S129): covered by a non-empty `objectName` (unique in the window, which the
+/// window audit checks live), or by an action or a reason.
+const VALUE_SUFFIXES: &[&str] = &["TextField", "TextArea", "ComboBox", "SpinBox", "Slider"];
 const WIDE_EXACT: &[&str] = &["HelpMark", "Tumbler", "Dial", "AbstractButton"];
 /// Click-like handlers a link may use besides `HANDLERS` (a long press selects, too).
 const WIDE_HANDLERS: &[&str] = &["onPressAndHold", "onLongPressed", "onCanceled"];
@@ -82,6 +85,11 @@ const WIDE_HANDLERS: &[&str] = &["onPressAndHold", "onLongPressed", "onCanceled"
 /// True for a control kind of the widened coverage (a field, a combo box, a delegate...).
 fn is_wide_kind(kind: &str) -> bool {
     WIDE_EXACT.contains(&kind) || WIDE_SUFFIXES.iter().any(|s| kind.ends_with(s))
+}
+
+/// True for a value box kind (a text box, text area, drop-down, number box or slider).
+fn is_value_kind(kind: &str) -> bool {
+    VALUE_SUFFIXES.iter().any(|s| kind.ends_with(s))
 }
 const PINNED: &str = "tests/data/action_ids.txt";
 const REGENERATE: &str = "cargo test -p gremlin_app --test action_guard write_action_ids -- \
@@ -358,6 +366,7 @@ fn scan_qml(text: &str) -> Scan {
     let mut local: Vec<String> = Vec::new();
     let mut local_done: Vec<String> = Vec::new();
     let mut local_wide: Vec<String> = Vec::new();
+    let mut local_value: Vec<String> = Vec::new();
     for e in all
         .iter()
         .filter(|e| COUNTED.contains(&e.kind.as_str()) || is_wide_kind(&e.kind))
@@ -378,6 +387,9 @@ fn scan_qml(text: &str) -> Scan {
         }
         if is_wide_kind(&e.kind) {
             local_wide.push(name.clone());
+        }
+        if is_value_kind(&e.kind) || local_value.contains(&e.kind) {
+            local_value.push(name.clone());
         }
         local.push(name);
     }
@@ -431,6 +443,15 @@ fn scan_qml(text: &str) -> Scan {
         {
             continue; // its inline component's definition names the action
         }
+        // A value box is covered by a name that `window.set` / `window.type` reach (S129).
+        let named = match property(&own, "objectName") {
+            Some(Value::Literal(n)) => !n.trim().is_empty(),
+            Some(Value::Binding) => true,
+            None => false,
+        };
+        if (is_value_kind(&el.kind) || local_value.contains(&el.kind)) && named {
+            continue;
+        }
         let finding = |why: &str| Finding {
             line: line_of(text, el.start),
             kind: el.kind.clone(),
@@ -448,6 +469,10 @@ fn scan_qml(text: &str) -> Scan {
                     .push(finding("noAction reason is under three words"));
             }
             (None, Some(Value::Binding)) => {}
+            (None, None) if is_value_kind(&el.kind) || local_value.contains(&el.kind) => {
+                scan.findings
+                    .push(finding("value box has no objectName (13 S129)"));
+            }
             (None, None) => scan.findings.push(finding("no actionId and no noAction")),
         }
     }
@@ -1012,22 +1037,19 @@ const WIDE_ALLOWED: &[&str] = &[
     "action_plugins/chain/ChainAction.qml|FloatSpinBox|1",
     "action_plugins/change_mode/ChangeModeAction.qml|ComboBox|1",
     "action_plugins/change_mode/ChangeModeAction.qml|TooltipComboBox|3",
-    "action_plugins/condition/Comparator.qml|ComboBox|1",
     "action_plugins/condition/Comparator.qml|FloatSpinBox|2",
-    "action_plugins/condition/ConditionAction.qml|ComboBox|3",
+    "action_plugins/condition/ConditionAction.qml|ComboBox|2",
     "action_plugins/description/DescriptionAction.qml|JGTextField|1",
     "action_plugins/double_tap/DoubleTapAction.qml|FloatSpinBox|1",
     "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml|FloatSpinBox|2",
     "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml|JGTextField|1",
     "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml|LabelValueComboBox|1",
     "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml|standardButtons|1",
-    "action_plugins/load_profile/LoadProfileAction.qml|JGTextField|1",
     "action_plugins/macro/MacroAction.qml|ComboBox|8",
     "action_plugins/macro/MacroAction.qml|FloatSpinBox|6",
     "action_plugins/macro/MacroAction.qml|JGSpinBox|1",
     "action_plugins/macro/MacroAction.qml|SpinBox|2",
     "action_plugins/map_to_logical_device/MapToLogicalDeviceAction.qml|FloatSpinBox|1",
-    "action_plugins/map_to_logical_device/MapToLogicalDeviceAction.qml|TooltipComboBox|1",
     "action_plugins/map_to_mouse/MapToMouseAction.qml|FloatSpinBox|2",
     "action_plugins/map_to_mouse/MapToMouseAction.qml|SpinBox|2",
     "action_plugins/map_to_vjoy/MapToVjoyAction.qml|ComboBox|2",
@@ -1039,23 +1061,19 @@ const WIDE_ALLOWED: &[&str] = &[
     "action_plugins/play_sound/PlaySoundAction.qml|JGSpinBox|1",
     "action_plugins/reference/ReferenceAction.qml|LabelValueComboBox|1",
     "action_plugins/response_curve/ResponseCurveAction.qml|ComboBox|1",
-    "action_plugins/response_curve/ResponseCurveAction.qml|FloatSpinBox|2",
     "action_plugins/response_curve/ResponseCurveAction.qml|NumericalRangeSlider|2",
-    "action_plugins/response_curve/ResponseCurveAction.qml|SpinBox|2",
-    "action_plugins/run_command/RunCommandAction.qml|JGTextField|2",
-    "action_plugins/send_osc/SendOscAction.qml|ComboBox|3",
+    "action_plugins/run_command/RunCommandAction.qml|JGTextField|1",
+    "action_plugins/send_osc/SendOscAction.qml|ComboBox|2",
     "action_plugins/send_osc/SendOscAction.qml|FloatSpinBox|2",
-    "action_plugins/send_osc/SendOscAction.qml|JGTextField|2",
+    "action_plugins/send_osc/SendOscAction.qml|JGTextField|1",
     "action_plugins/smart_toggle/SmartToggleAction.qml|FloatSpinBox|1",
     "action_plugins/split_axis/SplitAxisAction.qml|FloatSpinBox|1",
     "action_plugins/tempo/TempoAction.qml|FloatSpinBox|1",
     "action_plugins/text_to_speech/TextToSpeechAction.qml|ComboBox|1",
     "action_plugins/text_to_speech/TextToSpeechAction.qml|FloatSpinBox|3",
     "action_plugins/text_to_speech/TextToSpeechAction.qml|JGTextField|1",
-    "plugins/elite-dangerous/ui/HardwareSection.qml|ComboBox|1",
-    "plugins/elite-dangerous/ui/Main.qml|ComboBox|3",
+    "plugins/elite-dangerous/ui/Main.qml|ComboBox|1",
     "plugins/elite-dangerous/ui/Main.qml|HelpMark|4",
-    "plugins/elite-dangerous/ui/Main.qml|TextField|3",
     "qml/ActionNode.qml|JGTextField|1",
     "qml/ActionSelector.qml|ComboBox|1",
     "qml/ConfigGroup.qml|ComboBox|1",
@@ -1063,7 +1081,6 @@ const WIDE_ALLOWED: &[&str] = &[
     "qml/ConfigGroup.qml|JGSpinBox|1",
     "qml/ConfigGroup.qml|JGTextField|1",
     "qml/ControlFindBar.qml|ComboBox|1",
-    "qml/DeviceBindingsPage.qml|ComboBox|2",
     "qml/DialogAutoMappingTool.qml|ComboBox|1",
     "qml/DialogCalibration.qml|CalibrationSpinBox|4",
     "qml/DialogCalibration.qml|ComboBox|1",
@@ -1071,40 +1088,21 @@ const WIDE_ALLOWED: &[&str] = &[
     "qml/DialogConfigureModule.qml|TextField|1",
     "qml/DialogConfigureModule.qml|standardButtons|1",
     "qml/DialogDeviceMappingEditor.qml|TextField|3",
-    "qml/DialogDevicePack.qml|ComboBox|2",
-    "qml/DialogDevicePack.qml|TextField|4",
+    "qml/DialogDevicePack.qml|ComboBox|1",
+    "qml/DialogDevicePack.qml|TextField|1",
     "qml/DialogDevicePack.qml|standardButtons|1",
-    "qml/DialogHistory.qml|ComboBox|1",
     "qml/DialogLiveLog.qml|ComboBox|2",
     "qml/DialogManageModes.qml|ComboBox|1",
-    "qml/DialogSaveDiagnostics.qml|TextField|1",
     "qml/DialogSearch.qml|HelpMark|1",
-    "qml/DialogXboxSetup.qml|SpinBox|1",
     "qml/InputItemBindingConfigurationHeader.qml|ComboBox|1",
     "qml/InputItemBindingConfigurationHeader.qml|JGTextField|1",
     "qml/InputItemBindingConfigurationHeader.qml|NumericalRangeSlider|1",
     "qml/LabelValueComboBox.qml|ComboBox|1",
     "qml/LabelValueComboBox.qml|OptionDelegate|1",
-    "qml/LibraryBefore.qml|ComboBox|1",
-    "qml/LibraryBindings.qml|ComboBox|1",
-    "qml/LibraryCompare.qml|ComboBox|1",
     "qml/LibraryDetails.qml|AbstractButton|1",
-    "qml/LibraryDetails.qml|TextArea|1",
-    "qml/LibraryMap.qml|ComboBox|2",
-    "qml/LibraryPageCopy.qml|ComboBox|1",
-    "qml/LibraryPageImport.qml|ComboBox|1",
-    "qml/LibraryPageImport.qml|TextArea|1",
-    "qml/LibraryPageImport.qml|TextField|2",
-    "qml/LibraryPageOutput.qml|ComboBox|1",
-    "qml/LibraryPageSave.qml|ComboBox|1",
-    "qml/LibraryPageSave.qml|TextArea|1",
-    "qml/LibraryPageSave.qml|TextField|1",
-    "qml/LibraryPageSettings.qml|SpinBox|1",
-    "qml/LibraryPageSwap.qml|ComboBox|1",
-    "qml/LibraryPageTidy.qml|SpinBox|1",
     "qml/ListAppearancePanel.qml|ComboBox|3",
     "qml/ListAppearancePanel.qml|TrackSpin|32",
-    "qml/LiveLogTrace.qml|ComboBox|2",
+    "qml/LiveLogTrace.qml|ComboBox|1",
     "qml/LogicalDeviceSelector.qml|TooltipComboBox|2",
     "qml/LogicalPage.qml|ComboBox|1",
     "qml/LogicalPage.qml|SpinBox|1",
@@ -1113,49 +1111,25 @@ const WIDE_ALLOWED: &[&str] = &[
     "qml/NumericalRangeSlider.qml|RangeSlider|1",
     "qml/OptionProfileAutoLoading.qml|standardButtons|1",
     "qml/OptionUiScale.qml|Slider|1",
-    "qml/OptionVoiceSettings.qml|ComboBox|2",
-    "qml/OptionVoiceSettings.qml|Slider|2",
     "qml/OscAddDialog.qml|ComboBox|1",
-    "qml/OscAddDialog.qml|TextField|9",
-    "qml/OscFeedbackEditor.qml|FieldPicker|8",
-    "qml/OscFeedbackEditor.qml|FieldText|6",
-    "qml/OscFeedbackSection.qml|JGTextField|1",
-    "qml/OscFeedbackSection.qml|SettingField|2",
-    "qml/OscImportDialog.qml|TextArea|1",
-    "qml/OscOutputTab.qml|JGTextField|3",
-    "qml/OscServerTab.qml|JGTextField|1",
-    "qml/OscServerTab.qml|SettingField|3",
     "qml/OutputModuleView.qml|AxisMenu|4",
     "qml/OutputModuleView.qml|ChoiceMenu|2",
     "qml/OutputModuleView.qml|TrackSpin|3",
-    "qml/PrintExportWindow.qml|ComboBox|2",
-    "qml/PrintExportWindow.qml|SpinBox|1",
-    "qml/ProfileSettingsGeneral.qml|ComboBox|1",
-    "qml/ProfileSettingsGeneral.qml|FloatSpinBox|1",
-    "qml/ProfileSettingsVJoy.qml|FloatSpinBox|1",
-    "qml/RigLayersPanel.qml|Slider|1",
+    "qml/PrintExportWindow.qml|ComboBox|1",
     "qml/RigLayersPanel.qml|TextField|1",
     "qml/RigOptionsPanel.qml|ComboBox|1",
     "qml/RigOptionsPanel.qml|SpinBox|1",
     "qml/RigOptionsPanel.qml|TextField|1",
-    "qml/RigPropsPanel.qml|Slider|1",
     "qml/RigPropsPanel.qml|TextField|1",
     "qml/ScriptConfiguration.qml|FloatSpinBox|1",
     "qml/ScriptConfiguration.qml|JGSpinBox|1",
     "qml/ScriptConfiguration.qml|JGTextField|1",
     "qml/ScriptConfiguration.qml|TooltipComboBox|3",
-    "qml/SearchBox.qml|JGTextField|1",
     "qml/SectionHeading.qml|HelpMark|1",
     "qml/SensitivityWindow.qml|ItemDelegate|1",
-    "qml/SensitivityWindow.qml|Slider|1",
-    "qml/SensitivityWindow.qml|SpinBox|1",
-    "qml/StatusPage.qml|ComboBox|1",
     "qml/TextInputDialog.qml|JGTextField|1",
     "qml/VJoySelector.qml|TooltipComboBox|2",
     "qml/WindowDeviceLibrary.qml|AbstractButton|1",
-    "qml/WindowDrivers.qml|ComboBox|3",
-    "qml/WindowDrivers.qml|SpinBox|1",
-    "qml/WindowScreenSaverMode.qml|TextField|4",
     "qml/XboxDevice.qml|AbstractButton|1",
     "qml/XboxPadCard.qml|AbstractButton|1",
     "theme/Gremlin/Base/FloatSpinBox.qml|SpinBox|1",
@@ -1213,7 +1187,7 @@ fn every_operable_control_kind_has_an_action_or_a_reason() {
     assert!(
         bad.is_empty(),
         "{} operable control(s) (field, combo box, spin box, slider, delegate click, HelpMark) \
-         have no `actionId` and no `noAction: \"<reason>\"` beyond the TEMP list (13 S127, to-do \
+         have no `actionId`, no `noAction: \"<reason>\"` and (value boxes) no `objectName` beyond the TEMP list (13 S127, to-do \
          216):\n{}",
         bad.len(),
         bad.join("\n")
@@ -1516,6 +1490,11 @@ mod scanner {
         assert!(why(bare).is_empty(), "the original check is unchanged");
         assert!(wide_why("Label { text: \"x\" }\nTabBar { }\nTextField { readOnly: true }").is_empty());
         assert!(wide_why("TextField { actionId: \"a.b\" }").is_empty());
+        // S129: a value box is covered by its objectName; an empty one is not
+        assert!(wide_why("TextField { objectName: \"a_b\" }\nSlider { objectName: n + \"_x\" }").is_empty());
+        assert_eq!(wide_why("SpinBox { objectName: \"\" }").len(), 1);
+        assert_eq!(wide_why("ItemDelegate { objectName: \"a\" }").len(), 1);
+        assert!(wide_why("component Spin: SpinBox { }\nSpin { objectName: \"s\" }").is_empty());
         assert!(wide_why("ComboBox { noAction: \"The page decides the value.\" }").is_empty());
         assert_eq!(wide_why("MouseArea { onPressAndHold: pick() }").len(), 1);
         assert!(wide_why("MouseArea { hoverEnabled: true }").is_empty());

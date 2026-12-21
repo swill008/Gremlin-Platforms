@@ -588,7 +588,7 @@ fn window_read_details_add_geometry_colour_focus_rows_and_popups() {
             ("button", ""),
             ("item", "historyEntry:7"),
             ("text", ""),
-            ("item", "modeBox"),
+            ("choice", "modeBox"),
             ("text", ""),
             ("item", "count"),
             ("field", "count"),
@@ -605,6 +605,8 @@ fn window_read_details_add_geometry_colour_focus_rows_and_popups() {
     assert_eq!(rows[1]["text"], json!("Changed mode"));
     assert_eq!(rows[1]["selected"], json!(true));
     assert_eq!(rows[3]["value"], json!("Default"));
+    // a drop-down reads back as a value row with its shown entry as text (13 S129)
+    assert_eq!(rows[3]["text"], json!("Default"));
     assert_eq!(rows[5]["value"], json!(3));
     assert_eq!(rows[6]["placeholder"], json!(""));
     assert_eq!(rows[8]["text"], json!("Copy"));
