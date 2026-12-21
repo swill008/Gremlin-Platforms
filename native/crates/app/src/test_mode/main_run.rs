@@ -22,6 +22,9 @@ use gremlin_core::sync::lock;
 use gremlin_core::wiring::Request;
 
 use super::Engine;
+use answer::Answer;
+
+mod answer;
 
 /// What the engine tells the main window about its Run.
 pub(crate) trait RunEvents: Send + Sync {
@@ -131,8 +134,10 @@ impl Engine {
     }
 
     /// `_to_input(fn)`: on the input thread without waiting; before it runs (or inline),
-    /// here.
-    fn to_input(&self, job: impl FnOnce(&Engine) + Send + 'static) {
+    /// here. An error (logged) when the input thread refused it (its queue full, or it is
+    /// stopping): the job will not run, so no answer comes and the window must not wait for
+    /// one (06 THR-QUICK-STOP).
+    fn to_input(&self, job: impl FnOnce(&Engine) + Send + 'static) -> gremlin_core::Result<()> {
         if self.input.is_running() || self.input.is_inline() {
             let weak = self.me.clone();
             let queued = self.input.call(move || {
@@ -140,34 +145,44 @@ impl Engine {
                     job(&engine);
                 }
             });
-            if let Err(error) = queued {
+            if let Err(error) = &queued {
                 log::warn!(target: "system", "A Run command was not queued: {error}");
             }
+            queued
         } else {
             job(self);
+            Ok(())
         }
     }
 
     /// `RunControl.start(snapshot, mode)`: runs `snapshot` (the window's copy of its open
     /// profile, as text) in `mode` (the toolbar mode, 06 Q3), then `on_run_started`. A Run
-    /// still going ends first. Queued on the input thread; returns at once.
-    pub(crate) fn run_snapshot(&self, snapshot: String, path: Option<PathBuf>, mode: String) {
-        self.to_input(move |engine| engine.run_snapshot_here(&snapshot, path.as_deref(), &mode));
+    /// still going ends first. Queued on the input thread; returns at once (an error when it
+    /// was not queued: then no answer comes).
+    pub(crate) fn run_snapshot(
+        &self,
+        snapshot: String,
+        path: Option<PathBuf>,
+        mode: String,
+    ) -> gremlin_core::Result<()> {
+        self.to_input(move |engine| engine.run_snapshot_here(&snapshot, path.as_deref(), &mode))
     }
 
     /// `RunControl.stop()`: ends the Run (nothing to end is fine), then `on_run_stopped`.
-    /// Queued on the input thread; returns at once.
-    pub(crate) fn run_stop(&self) {
+    /// Queued on the input thread; returns at once (an error when it was not queued: then
+    /// no answer comes).
+    pub(crate) fn run_stop(&self) -> gremlin_core::Result<()> {
         self.to_input(|engine| {
+            // Answers when it goes out of scope, also when Stop panics.
+            let _answer = Answer::stopped(engine);
             engine.stop_here();
-            engine.tell(|events| events.on_run_stopped());
-        });
+        })
     }
 
     /// `_switch_mode(name)`: the toolbar's mode pick. Queued on the input thread; returns
-    /// at once.
-    pub(crate) fn switch_mode(&self, name: String) {
-        self.to_input(move |engine| engine.switch_mode_here(&name));
+    /// at once (an error when it was not queued).
+    pub(crate) fn switch_mode(&self, name: String) -> gremlin_core::Result<()> {
+        self.to_input(move |engine| engine.switch_mode_here(&name))
     }
 
     /// The window's open profile changed (loaded, new, restored): the engine follows the
@@ -176,7 +191,8 @@ impl Engine {
     /// keeps its own scripts list, the scripts start loading. A Run going is not touched.
     /// Queued on the input thread; returns at once.
     pub(crate) fn follow_open_profile(&self, snapshot: String, path: Option<PathBuf>) {
-        self.to_input(move |engine| engine.follow_here(&snapshot, path.as_deref()));
+        // Not queued: logged by `to_input`; the next profile change follows again.
+        let _ = self.to_input(move |engine| engine.follow_here(&snapshot, path.as_deref()));
     }
 
     /// `signal.configChanged` reaches the engine from now on (`InputModuleRuntime` and the
@@ -190,7 +206,8 @@ impl Engine {
             Delivery::Direct,
             Arc::new(move |_| {
                 if let Some(engine) = weak.upgrade() {
-                    engine.to_input(Engine::config_changed);
+                    // Not queued: logged by `to_input`.
+                    let _ = engine.to_input(Engine::config_changed);
                 }
             }),
         );
@@ -220,6 +237,8 @@ impl Engine {
     // ---- On the input thread ----------------------------------------------------------
 
     fn run_snapshot_here(&self, snapshot: &str, path: Option<&Path>, mode: &str) {
+        // Answers when it goes out of scope, also when the start panics.
+        let mut answer = Answer::started(self);
         // `CodeRunner.start`: a Run never stopped (Run pressed twice) ends first; that is
         // not a Stop the window hears.
         let restarting = lock(&self.state).running;
@@ -244,9 +263,7 @@ impl Engine {
                 }
             }
         };
-        let ok = lock(&self.state).running;
-        let error = if ok { String::new() } else { error };
-        self.tell(move |events| events.on_run_started(ok, &error));
+        answer.set_error(error);
     }
 
     fn switch_mode_here(&self, name: &str) {

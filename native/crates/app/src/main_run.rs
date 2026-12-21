@@ -476,14 +476,15 @@ impl RunPort for MainRun {
 
     fn input_call(&self, command: &InputCommand) -> Result<(), PyError> {
         let engine = self.engine()?;
-        match command {
+        let queued = match command {
             InputCommand::Start { snapshot, mode } => {
-                engine.run_snapshot(snapshot.clone(), self.profile.profile_path(), mode.clone());
+                engine.run_snapshot(snapshot.clone(), self.profile.profile_path(), mode.clone())
             }
             InputCommand::Stop => engine.run_stop(),
             InputCommand::SwitchMode(name) => engine.switch_mode(name.clone()),
-        }
-        Ok(())
+        };
+        // Not queued: no answer will come, so the Backend must not count it (06 THR-QUICK-STOP).
+        queued.map_err(|error| PyError::new("RuntimeError", error.to_string()))
     }
 
     /// The command, and wait (bounded) until the input thread has done it.
