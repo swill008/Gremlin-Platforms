@@ -10,6 +10,7 @@ use std::fs;
 use super::tests::{Dir, FakeStore};
 use super::*;
 use crate::profile_model::LoadContext;
+use crate::stores::PackMembers;
 
 const RIGHT: &str = "{12345678-1234-1234-1234-1234567890AB}";
 const RIGHT_ID: &str = "12345678-1234-1234-1234-1234567890ab";
