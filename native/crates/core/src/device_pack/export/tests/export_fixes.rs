@@ -180,7 +180,11 @@ fn the_wires_of_a_vjoy_used_as_an_input_are_exported_like_a_sticks() {
 fn a_locked_module_file_is_not_called_damaged_in_the_refusal_or_the_list() {
     let fx = Fixture::new();
     let mut store = fx.store();
-    store.damage_text = "it can't be read ([Errno 13] Permission denied: 'module.json')".into();
+    // Busy comes from the read error, not from the words: a plain reason is still busy, and
+    // the old Python-shaped words with no busy error are damaged (fails on the old code,
+    // which matched the "it can't be read ([Errno" text).
+    store.damage_text = "the file is locked".into();
+    store.damage_busy = true;
     let busy = fx.modules.0.join("Busy stick").join("module.json");
     fs::create_dir_all(busy.parent().unwrap()).unwrap();
     fs::write(&busy, b"not json").unwrap();
@@ -194,6 +198,11 @@ fn a_locked_module_file_is_not_called_damaged_in_the_refusal_or_the_list() {
     let why = export.export_refusal(&busy);
     assert!(why.contains("can't be read right now"), "{why}");
     assert!(!why.contains("Start Fresh"), "{why}");
+    let mut worded = fx.store();
+    worded.damage_text = "it can't be read ([Errno 13] Permission denied: 'module.json')".into();
+    let export = export_of(&worded, &env, &world, &port);
+    let why = export.export_refusal(&busy);
+    assert!(why.contains("Start Fresh"), "{why}");
 }
 
 // ---- what the import window lists (10, G11, G12, G13) ----

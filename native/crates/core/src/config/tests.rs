@@ -1299,8 +1299,8 @@ fn blank_and_broken_patterns_match_nothing() {
     assert!(!same_program("a.exe", "b.exe"));
 }
 
-/// Python's texts for a setting that does not exist (`Configuration.set` quotes the key
-/// tuple, `_retrieve_value` does not), the key printed as `str(tuple)` does; and Python's
+/// The text for a setting that does not exist (plain words, the key as `a/b/c`, no Python
+/// tuple; questions 13 a / 22 a), and Python's
 /// `isinstance(True, int)`: a bool is accepted for an Int setting, kept as a bool and saved
 /// as `"True"` (all checked against the program's own Python, 2026-12-11).
 #[test]
@@ -1311,18 +1311,18 @@ fn missing_key_text_and_bool_in_an_int_setting_are_pythons() {
     let text = |r: Result<()>| r.err().map(|e| e.to_string());
     assert_eq!(
         text(cfg.set("no", "such", "key", Value::Int(1))).as_deref(),
-        Some("No parameter with key '('no', 'such', 'key')' exists.")
+        Some("There is no setting \"no/such/key\".")
     );
     assert_eq!(
         text(cfg.set("it's", "g", "n", Value::Int(1))).as_deref(),
-        Some(r#"No parameter with key '("it's", 'g', 'n')' exists."#)
+        Some(r#"There is no setting "it's/g/n"."#)
     );
     assert_eq!(
         cfg.value("no", "such", "key")
             .err()
             .map(|e| e.to_string())
             .as_deref(),
-        Some("No parameter with key ('no', 'such', 'key') exists.")
+        Some("There is no setting \"no/such/key\".")
     );
     assert!(cfg
         .set("global", "general", "int", Value::Bool(true))
@@ -1336,446 +1336,446 @@ fn missing_key_text_and_bool_in_an_int_setting_are_pythons() {
     assert_eq!(saved["global"]["general"]["int"]["value"], json!("True"));
 }
 
-/// Python's `Configuration.set` refusal texts (typo "expted" included), one per refused
-/// (setting type, value kind): generated with the program's own Python
-/// (`Configuration.register` then `set`, `GremlinError.value`), 87 cases.
+/// The refusal texts of `Configuration.set`, one per refused (setting type, value kind): the
+/// kinds as the program's own Python refused them (87 cases), now worded in plain words with
+/// no Python class names or "expted" typo (user, questions 13 a / 22 a).
 #[test]
 fn wrong_type_text_is_pythons() {
     const GOLDEN: [(&str, &str, &str); 87] = [
         (
             "Bool",
             "int",
-            r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'int'>'"#,
+            "The setting needs a yes/no value but got a whole number.",
         ),
         (
             "Bool",
             "float",
-            r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'float'>'"#,
+            "The setting needs a yes/no value but got a number.",
         ),
         (
             "Bool",
             "str",
-            r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'str'>'"#,
+            "The setting needs a yes/no value but got text.",
         ),
         (
             "Bool",
             "list",
-            r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'list'>'"#,
+            "The setting needs a yes/no value but got a list.",
         ),
         (
             "Bool",
             "dict",
-            r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'dict'>'"#,
+            "The setting needs a yes/no value but got a table of values.",
         ),
         (
             "Bool",
             "none",
-            r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'NoneType'>'"#,
+            "The setting needs a yes/no value but got nothing.",
         ),
         (
             "Bool",
             "bigint",
-            r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'int'>'"#,
+            "The setting needs a yes/no value but got a whole number.",
         ),
         (
             "Bool",
             "nan",
-            r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'float'>'"#,
+            "The setting needs a yes/no value but got a number.",
         ),
         (
             "Bool",
             "path",
-            r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'pathlib._local.WindowsPath'>'"#,
+            "The setting needs a yes/no value but got text.",
         ),
         (
             "Bool",
             "hat",
-            r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<enum 'HatDirection'>'"#,
+            "The setting needs a yes/no value but got a direction.",
         ),
         (
             "Int",
             "float",
-            r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'float'>'"#,
+            "The setting needs a whole number but got a number.",
         ),
         (
             "Int",
             "str",
-            r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'str'>'"#,
+            "The setting needs a whole number but got text.",
         ),
         (
             "Int",
             "list",
-            r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'list'>'"#,
+            "The setting needs a whole number but got a list.",
         ),
         (
             "Int",
             "dict",
-            r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'dict'>'"#,
+            "The setting needs a whole number but got a table of values.",
         ),
         (
             "Int",
             "none",
-            r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'NoneType'>'"#,
+            "The setting needs a whole number but got nothing.",
         ),
         (
             "Int",
             "nan",
-            r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'float'>'"#,
+            "The setting needs a whole number but got a number.",
         ),
         (
             "Int",
             "path",
-            r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'pathlib._local.WindowsPath'>'"#,
+            "The setting needs a whole number but got text.",
         ),
         (
             "Int",
             "hat",
-            r#"Value has wrong data type, expted: 'PropertyType.Int' got '<enum 'HatDirection'>'"#,
+            "The setting needs a whole number but got a direction.",
         ),
         (
             "Float",
             "int",
-            r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'int'>'"#,
+            "The setting needs a number but got a whole number.",
         ),
         (
             "Float",
             "bool",
-            r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'bool'>'"#,
+            "The setting needs a number but got a yes/no value.",
         ),
         (
             "Float",
             "str",
-            r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'str'>'"#,
+            "The setting needs a number but got text.",
         ),
         (
             "Float",
             "list",
-            r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'list'>'"#,
+            "The setting needs a number but got a list.",
         ),
         (
             "Float",
             "dict",
-            r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'dict'>'"#,
+            "The setting needs a number but got a table of values.",
         ),
         (
             "Float",
             "none",
-            r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'NoneType'>'"#,
+            "The setting needs a number but got nothing.",
         ),
         (
             "Float",
             "bigint",
-            r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'int'>'"#,
+            "The setting needs a number but got a whole number.",
         ),
         (
             "Float",
             "path",
-            r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'pathlib._local.WindowsPath'>'"#,
+            "The setting needs a number but got text.",
         ),
         (
             "Float",
             "hat",
-            r#"Value has wrong data type, expted: 'PropertyType.Float' got '<enum 'HatDirection'>'"#,
+            "The setting needs a number but got a direction.",
         ),
         (
             "List",
             "int",
-            r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'int'>'"#,
+            "The setting needs a list but got a whole number.",
         ),
         (
             "List",
             "float",
-            r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'float'>'"#,
+            "The setting needs a list but got a number.",
         ),
         (
             "List",
             "bool",
-            r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'bool'>'"#,
+            "The setting needs a list but got a yes/no value.",
         ),
         (
             "List",
             "str",
-            r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'str'>'"#,
+            "The setting needs a list but got text.",
         ),
         (
             "List",
             "dict",
-            r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'dict'>'"#,
+            "The setting needs a list but got a table of values.",
         ),
         (
             "List",
             "none",
-            r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'NoneType'>'"#,
+            "The setting needs a list but got nothing.",
         ),
         (
             "List",
             "bigint",
-            r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'int'>'"#,
+            "The setting needs a list but got a whole number.",
         ),
         (
             "List",
             "nan",
-            r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'float'>'"#,
+            "The setting needs a list but got a number.",
         ),
         (
             "List",
             "path",
-            r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'pathlib._local.WindowsPath'>'"#,
+            "The setting needs a list but got text.",
         ),
         (
             "List",
             "hat",
-            r#"Value has wrong data type, expted: 'PropertyType.List' got '<enum 'HatDirection'>'"#,
+            "The setting needs a list but got a direction.",
         ),
         (
             "String",
             "int",
-            r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'int'>'"#,
+            "The setting needs text but got a whole number.",
         ),
         (
             "String",
             "float",
-            r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'float'>'"#,
+            "The setting needs text but got a number.",
         ),
         (
             "String",
             "bool",
-            r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'bool'>'"#,
+            "The setting needs text but got a yes/no value.",
         ),
         (
             "String",
             "list",
-            r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'list'>'"#,
+            "The setting needs text but got a list.",
         ),
         (
             "String",
             "dict",
-            r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'dict'>'"#,
+            "The setting needs text but got a table of values.",
         ),
         (
             "String",
             "none",
-            r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'NoneType'>'"#,
+            "The setting needs text but got nothing.",
         ),
         (
             "String",
             "bigint",
-            r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'int'>'"#,
+            "The setting needs text but got a whole number.",
         ),
         (
             "String",
             "nan",
-            r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'float'>'"#,
+            "The setting needs text but got a number.",
         ),
         (
             "String",
             "path",
-            r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'pathlib._local.WindowsPath'>'"#,
+            "The setting needs text but got text.",
         ),
         (
             "String",
             "hat",
-            r#"Value has wrong data type, expted: 'PropertyType.String' got '<enum 'HatDirection'>'"#,
+            "The setting needs text but got a direction.",
         ),
         (
             "Selection",
             "int",
-            r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'int'>'"#,
+            "The setting needs text but got a whole number.",
         ),
         (
             "Selection",
             "float",
-            r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'float'>'"#,
+            "The setting needs text but got a number.",
         ),
         (
             "Selection",
             "bool",
-            r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'bool'>'"#,
+            "The setting needs text but got a yes/no value.",
         ),
         (
             "Selection",
             "list",
-            r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'list'>'"#,
+            "The setting needs text but got a list.",
         ),
         (
             "Selection",
             "dict",
-            r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'dict'>'"#,
+            "The setting needs text but got a table of values.",
         ),
         (
             "Selection",
             "none",
-            r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'NoneType'>'"#,
+            "The setting needs text but got nothing.",
         ),
         (
             "Selection",
             "bigint",
-            r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'int'>'"#,
+            "The setting needs text but got a whole number.",
         ),
         (
             "Selection",
             "nan",
-            r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'float'>'"#,
+            "The setting needs text but got a number.",
         ),
         (
             "Selection",
             "path",
-            r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'pathlib._local.WindowsPath'>'"#,
+            "The setting needs text but got text.",
         ),
         (
             "Selection",
             "hat",
-            r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<enum 'HatDirection'>'"#,
+            "The setting needs text but got a direction.",
         ),
         (
             "HatDirection",
             "int",
-            r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'int'>'"#,
+            "The setting needs a direction but got a whole number.",
         ),
         (
             "HatDirection",
             "float",
-            r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'float'>'"#,
+            "The setting needs a direction but got a number.",
         ),
         (
             "HatDirection",
             "bool",
-            r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'bool'>'"#,
+            "The setting needs a direction but got a yes/no value.",
         ),
         (
             "HatDirection",
             "str",
-            r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'str'>'"#,
+            "The setting needs a direction but got text.",
         ),
         (
             "HatDirection",
             "list",
-            r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'list'>'"#,
+            "The setting needs a direction but got a list.",
         ),
         (
             "HatDirection",
             "dict",
-            r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'dict'>'"#,
+            "The setting needs a direction but got a table of values.",
         ),
         (
             "HatDirection",
             "none",
-            r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'NoneType'>'"#,
+            "The setting needs a direction but got nothing.",
         ),
         (
             "HatDirection",
             "bigint",
-            r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'int'>'"#,
+            "The setting needs a direction but got a whole number.",
         ),
         (
             "HatDirection",
             "nan",
-            r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'float'>'"#,
+            "The setting needs a direction but got a number.",
         ),
         (
             "HatDirection",
             "path",
-            r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'pathlib._local.WindowsPath'>'"#,
+            "The setting needs a direction but got text.",
         ),
         (
             "Path",
             "int",
-            r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'int'>'"#,
+            "The setting needs text but got a whole number.",
         ),
         (
             "Path",
             "float",
-            r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'float'>'"#,
+            "The setting needs text but got a number.",
         ),
         (
             "Path",
             "bool",
-            r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'bool'>'"#,
+            "The setting needs text but got a yes/no value.",
         ),
         (
             "Path",
             "str",
-            r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'str'>'"#,
+            "The setting needs text but got text.",
         ),
         (
             "Path",
             "list",
-            r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'list'>'"#,
+            "The setting needs text but got a list.",
         ),
         (
             "Path",
             "dict",
-            r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'dict'>'"#,
+            "The setting needs text but got a table of values.",
         ),
         (
             "Path",
             "none",
-            r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'NoneType'>'"#,
+            "The setting needs text but got nothing.",
         ),
         (
             "Path",
             "bigint",
-            r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'int'>'"#,
+            "The setting needs text but got a whole number.",
         ),
         (
             "Path",
             "nan",
-            r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'float'>'"#,
+            "The setting needs text but got a number.",
         ),
         (
             "Path",
             "hat",
-            r#"Value has wrong data type, expted: 'PropertyType.Path' got '<enum 'HatDirection'>'"#,
+            "The setting needs text but got a direction.",
         ),
         (
             "Dict",
             "int",
-            r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'int'>'"#,
+            "The setting needs a table of values but got a whole number.",
         ),
         (
             "Dict",
             "float",
-            r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'float'>'"#,
+            "The setting needs a table of values but got a number.",
         ),
         (
             "Dict",
             "bool",
-            r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'bool'>'"#,
+            "The setting needs a table of values but got a yes/no value.",
         ),
         (
             "Dict",
             "str",
-            r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'str'>'"#,
+            "The setting needs a table of values but got text.",
         ),
         (
             "Dict",
             "list",
-            r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'list'>'"#,
+            "The setting needs a table of values but got a list.",
         ),
         (
             "Dict",
             "none",
-            r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'NoneType'>'"#,
+            "The setting needs a table of values but got nothing.",
         ),
         (
             "Dict",
             "bigint",
-            r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'int'>'"#,
+            "The setting needs a table of values but got a whole number.",
         ),
         (
             "Dict",
             "nan",
-            r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'float'>'"#,
+            "The setting needs a table of values but got a number.",
         ),
         (
             "Dict",
             "path",
-            r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'pathlib._local.WindowsPath'>'"#,
+            "The setting needs a table of values but got text.",
         ),
         (
             "Dict",
             "hat",
-            r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<enum 'HatDirection'>'"#,
+            "The setting needs a table of values but got a direction.",
         ),
     ];
     let dir = Dir::new();

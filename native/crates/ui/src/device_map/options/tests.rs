@@ -223,10 +223,11 @@ fn every_step_matches_python() {
                     }
                     Raise::Gremlin(t) => {
                         assert_eq!(class, "GremlinError", "{label}");
-                        // The core settings word their type error differently from Python's
-                        // ("expted: 'PropertyType.Int' got '<class ...>'"): same start, noted
-                        // in the model contract.
-                        assert!(t.starts_with("Value has wrong data type"), "{label}: {t}");
+                        // The core settings word their type error in plain words, not
+                        // Python's ("expted: 'PropertyType.Int' got '<class ...>'"; questions
+                        // 13 a / 22 a).
+                        assert!(t.starts_with("The setting needs "), "{label}: {t}");
+                        assert!(!t.contains("PropertyType") && !t.contains("<class"), "{t}");
                     }
                 }
             }

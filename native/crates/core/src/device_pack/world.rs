@@ -51,6 +51,10 @@ pub trait PackStore {
     fn ensure_device_dir(&self, name: &str, guid: &str) -> io::Result<PathBuf>;
     /// `store.damage_of(path)`: why the file is damaged ("" when it isn't).
     fn damage_of(&self, path: &Path) -> String;
+    /// [`PackStore::damage_of`] with whether the read failed because the file is busy (locked
+    /// by another program or not allowed for the moment), decided from the I/O error and not
+    /// from the reason's words.
+    fn damage_state(&self, path: &Path) -> crate::module_file_io::DamageState;
     /// `store.replace(path, data, who, force=force)`; a damaged module file is an `Err`.
     fn replace(&self, path: &Path, data: &[u8], who: &str, force: bool) -> io::Result<()>;
     /// `store.delete_path(path, who)`.

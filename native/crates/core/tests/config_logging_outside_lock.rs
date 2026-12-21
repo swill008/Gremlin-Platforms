@@ -74,7 +74,7 @@ fn setup() -> Arc<Config> {
 }
 
 // Fails on the old code: `get_calibration` read the value without `exists`, so a missing key
-// made a GremlinError and logged "No parameter with key ... exists." at ERROR.
+// made a GremlinError and logged "There is no setting ..." at ERROR.
 #[test]
 fn a_missing_calibration_key_logs_nothing_and_gives_the_default() {
     let config = setup();
@@ -112,5 +112,5 @@ fn the_error_line_is_written_with_the_config_lock_free() {
     assert!(read_failed && set_failed);
     let lines = lines_of(id);
     assert_eq!(lines.len(), 2, "{lines:?}");
-    assert!(lines.iter().all(|l| l.contains("No parameter with key")));
+    assert!(lines.iter().all(|l| l.contains("There is no setting")));
 }

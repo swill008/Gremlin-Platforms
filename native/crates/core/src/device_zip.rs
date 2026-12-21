@@ -68,6 +68,9 @@ pub struct ModuleSource {
     pub doc: Value,
     /// `store.damage_of`: "" or why it can't be read.
     pub damaged: String,
+    /// The read failed because another program holds the file (decided from the I/O error,
+    /// not from `damaged`'s words): not damaged, only busy for a moment (G14).
+    pub busy: bool,
 }
 
 /// An output module the wires send to (`device_zip._output_doc`'s inputs).
@@ -443,7 +446,7 @@ mod setup;
 mod wires;
 
 pub use actions::read_back;
-pub use build::{gmap_members_report, module_busy_now, GmapOptions};
+pub use build::{gmap_members_report, GmapOptions};
 pub use collect::{collect_wires, collect_wires_report, Collected};
 pub use setup::{build_setup, contents, current_pack, keep_drafts, KeepRequest};
 pub use wires::mode_name;

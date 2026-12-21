@@ -1056,3 +1056,23 @@ fn stored_text_numbers_are_read_as_python() {
     assert_eq!(py_int_or_zero(Some(&json!("1_0"))), 10);
     assert_eq!(py_int_or_zero(Some(&json!("\u{ff17}"))), 7);
 }
+
+/// Questions 13 a / 22 a: Clear History on an entry Python could not encode shows plain
+/// words, never Python's `UnicodeEncodeError` text (the detail is logged).
+#[test]
+fn clear_with_an_unencodable_entry_shows_plain_words() {
+    let (h, _, dir, _) = setup(FakeHost::default());
+    let line = concat!(
+        r#"{"id": "r", "kind": "cleared", "t": "\ud800"}"#,
+        "\n"
+    );
+    std::fs::write(dir.join("settings.jsonl"), line).unwrap();
+    let (ok, msg, n, b) = h.clear_all();
+    assert!(!ok && n == 0 && b == 0);
+    assert_eq!(
+        msg,
+        "History couldn't be cleared: one entry holds a character that can't be saved."
+    );
+    assert!(!msg.contains("codec") && !msg.contains("surrogate"));
+    let _ = std::fs::remove_dir_all(dir);
+}
