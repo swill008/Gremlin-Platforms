@@ -103,7 +103,8 @@ ApplicationWindow {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: "This saves one zip to send with a problem report. Tick what goes in it. "
-                + "Your user name in folder paths is replaced by <user>."
+                + "Your user name is replaced by <user>, and your user, data and Library folders by "
+                + "<user folder>, <data folder> and <library folder>."
             textFormat: Text.PlainText
         }
 

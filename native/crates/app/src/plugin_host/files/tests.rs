@@ -593,3 +593,34 @@ fn a_plugin_without_writes_typed_allows_no_typed_folder() {
     .unwrap();
     assert!(allowed_write_folders(&manifest, &data).is_empty());
 }
+
+/// 15 S4 (question 42): the Plugins window's "Files it can change" shows the typed folder too,
+/// while "Allow writing to this folder" is ticked, and only then. Fails on the old code: the
+/// list was the manifest's `writes` lines alone.
+#[test]
+fn the_plugins_window_lists_the_typed_folder_only_while_allowed() {
+    let rig = rig_manifest(
+        World::default(),
+        false,
+        json!({
+            "writes": ["The game's own folder"],
+            "writesTyped": {"folder": "bindingsFolder", "allow": "allowWrite"},
+        }),
+    );
+    let data = data_folder(&rig.host.setup.user, ID);
+    std::fs::create_dir_all(&data).unwrap();
+    let typed = rig.binds.join("Typed");
+    std::fs::create_dir_all(&typed).unwrap();
+    let canon = std::fs::canonicalize(&typed).unwrap().display().to_string();
+    let canon = canon.strip_prefix(r"\\?\").unwrap_or(&canon).to_owned();
+    let write_settings = |allow: bool| {
+        let settings = json!({"bindingsFolder": typed.display().to_string(), "allowWrite": allow});
+        std::fs::write(data.join("settings.json"), settings.to_string()).unwrap();
+    };
+    let shown = |rig: &Rig| rig.host.rows().into_iter().find(|r| r.id == ID).unwrap().writes;
+
+    write_settings(false);
+    assert_eq!(shown(&rig), "The game's own folder");
+    write_settings(true);
+    assert_eq!(shown(&rig), format!("The game's own folder\n{canon}"));
+}
