@@ -68,7 +68,7 @@ ColumnLayout {
             objectName: "eliteOpenBindingsFolder"
             actionId: "plugin.eliteDangerous.folder.open"
             text: qsTr("Open Folder")
-            readonly property string path: _filesCode._folderPath(_folderField,
+            readonly property string path: _filesCode.folderPath(_folderField,
                 win._settings.bindingsFolder || win._settings.standardFolder)
             enabled: path.length > 0 && plugin.pathExists(path)
             onClicked: win.act("folder.open")
@@ -127,7 +127,7 @@ ColumnLayout {
             objectName: "eliteOpenGameFolder"
             actionId: "plugin.eliteDangerous.game.open"
             text: qsTr("Open Folder")
-            readonly property string path: _filesCode._folderPath(_gameField,
+            readonly property string path: _filesCode.folderPath(_gameField,
                 win._settings.detectedGame)
             enabled: path.length > 0 && plugin.pathExists(path)
             onClicked: win.act("game.open")

@@ -6,7 +6,7 @@
 // the link can't be shown now (Main.qml hands them to Style.helpLinks).
 // Show me points without choosing: a menu drops down with the item pulsing,
 // a button pulses; nothing is triggered.
-// Part of Main.qml (_mainHelp); the names it uses are the window's.
+// Part of Main.qml (_mainHelp); names it uses are the window's, found through the window's context.
 
 import QtQuick
 import QtQuick.Window

@@ -488,13 +488,8 @@ function openSearch(textOrQuery) {
     return true
 }
 
-// gremlin.types.InputType by its word, as the list keys spell it.
-var _INPUT_TYPE = { axis: 2, button: 3, hat: 4 }
+// The input type's word, as the list keys spell it.
 var _TYPE_WORD = { 1: "key", 2: "axis", 3: "button", 4: "hat" }
-
-function inputTypeOf(word) {
-    return _INPUT_TYPE[String(word)] || 0
-}
 
 // A prefix's value in quotes (a quote inside is dropped).
 function quoted(text) {

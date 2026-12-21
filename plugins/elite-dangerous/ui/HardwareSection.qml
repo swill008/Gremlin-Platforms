@@ -89,7 +89,7 @@ ColumnLayout {
             : qsTr("vJoy stays vJoy.")
     }
 
-    function _sameSwap(a, b) {
+    function _sameSwapByGuidOrName(a, b) {
         if (!a || !b)
             return !a && !b
         if (a.empty || b.empty)
@@ -147,7 +147,7 @@ ColumnLayout {
         if (d && !d.empty) {
             var found = false
             for (var k = 0; k < out.length; k++) {
-                if (_sameSwap(out[k].swap, d)) {
+                if (_sameSwapByGuidOrName(out[k].swap, d)) {
                     found = true
                     break
                 }
@@ -175,7 +175,7 @@ ColumnLayout {
             return -1
         var c = choicesFor(line)
         for (var i = 0; i < c.length; i++) {
-            if (_sameSwap(c[i].swap, cur))
+            if (_sameSwapByGuidOrName(c[i].swap, cur))
                 return i
         }
         return -1
@@ -188,7 +188,7 @@ ColumnLayout {
         for (var i = 0; i < devices.length; i++) {
             var l = devices[i]
             var p = picks[l.key]
-            if (p !== undefined && !_sameSwap(p, l.target || l.default))
+            if (p !== undefined && !_sameSwapByGuidOrName(p, l.target || l.default))
                 return true
         }
         return false

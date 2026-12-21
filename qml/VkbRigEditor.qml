@@ -6,7 +6,6 @@ import QtQml
 import QtQuick.Controls
 import QtQuick.Layouts
 import Gremlin.Style
-import Gremlin.Menus as Menus
 import "rig_coords.js" as RigCoords
 import "rig_style.js" as RigStyle
 import "rig_snap.js" as RigSnap

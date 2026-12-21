@@ -4,7 +4,7 @@
 // Going to a Search result on the main window (D-01-SEARCH): the pieces
 // Main.qml's goToSearchRow, goToBinding and its row timer use (those stay
 // in Main.qml, which other windows call).
-// Part of Main.qml (_mainSearch); the names it uses are the window's.
+// Part of Main.qml (_mainSearch); names it uses are the window's, found through the window's context.
 
 import QtQuick
 

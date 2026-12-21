@@ -394,7 +394,7 @@ function setWindowOpener(fn) {
     _opener = typeof fn === "function" ? fn : null
 }
 
-// For the bridge: confirm.js (autoYes, openTitle, takeAnswered, clearAutoYes, seq,
+// For the bridge: confirm.js (autoYes, takeAnswered, clearAutoYes, seq,
 // openSince).
 function setQuestions(q) {
     _questions = q || null

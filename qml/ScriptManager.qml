@@ -7,7 +7,6 @@ import QtQuick.Layouts
 
 import Gremlin.Backend
 
-import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 import Gremlin.Style
 import QtQuick.Window

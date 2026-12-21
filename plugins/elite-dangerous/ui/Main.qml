@@ -198,14 +198,14 @@ ApplicationWindow {
         }
         function onControlPressed(json) {
             var c = _root._parseOr(json, null)
-            if (c) _cmdCode._pressed(c)
+            if (c) _cmdCode.pressed(c)
         }
         function onPressRefused(text) {
             _root._pressFor = ""
             _pressPopup.done()
             _root._pressText = text
         }
-        function onProfileChanged() { _reload.refreshLinks(); _reload._loadFeeds(); _reload._askMissing() }
+        function onProfileChanged() { _reload.refreshLinks(); _reload.loadFeeds(); _reload.askMissing() }
         function onFilesDone(requestId, replyJson) {
             var p = _root._filesPending[requestId]
             if (!p) {
@@ -232,17 +232,17 @@ ApplicationWindow {
             _root.askQuiet("tick", {}, "tick")
             var now = plugin.devices()
             if (_root._devicesText !== "" && now !== _root._devicesText) {
-                _reload._loadDevices()
-                _reload._loadMyDevices()
-                _reload._askMissing()
-                _root.ask("hardware", _kbCode._kbArgs({}), "hardware")
+                _reload.loadDevices()
+                _reload.loadMyDevices()
+                _reload.askMissing()
+                _root.ask("hardware", _kbCode.kbArgs({}), "hardware")
             }
             _root._devicesText = now
             if (_root._feeds && _root._feeds.building) {   // the profile index was still building
-                _reload._loadFeeds()
+                _reload.loadFeeds()
                 if (!_root._feeds || !_root._feeds.building) {
-                    _reload._askMissing()
-                    _root.ask("hardware", _kbCode._kbArgs({}), "hardware")
+                    _reload.askMissing()
+                    _root.ask("hardware", _kbCode.kbArgs({}), "hardware")
                 }
             }
         }
@@ -292,7 +292,7 @@ ApplicationWindow {
     onClosing: Commands.closeWindow(_actions)
     Component.onDestruction: Commands.closeWindow(_actions)
     // Leaving the window without Apply: the folder fields show the saved values again.
-    onVisibleChanged: if (!visible) _filesCode._revertFolderFields()
+    onVisibleChanged: if (!visible) _filesCode.revertFolderFields()
 
     // The window's code, by job (each file says what it holds).
     ReplyHandler { id: _replies }
@@ -320,8 +320,8 @@ ApplicationWindow {
     }
 
     TextMetrics { id: _kbMetrics; font: _kbBar.box.font }
-    onAreaChanged: { _reload._clearSel(); _reload.loadArea(); if (_compareTab) _kbCode._loadCompare() }
-    on_CompareTabChanged: if (_compareTab) _kbCode._loadCompare()
+    onAreaChanged: { _reload.clearSel(); _reload.loadArea(); if (_compareTab) _kbCode.loadCompare() }
+    on_CompareTabChanged: if (_compareTab) _kbCode.loadCompare()
 
     // ---- The list --------------------------------------------------------------------------
     property string _rebuiltArea: ""   // the area the list was last built for
@@ -362,19 +362,19 @@ ApplicationWindow {
                 HardwareSection {
                     id: _hardwareBox
                     Layout.fillWidth: true
-                    own: !_kbCode._imported()
+                    own: !_kbCode.imported()
                     devices: _root._hardware.devices || []
                     myDevices: _root._myDevices
                     feeds: _root._feeds
                     picks: _root._hwPicks
                     vjoyOrder: _root._order.devices || []
                     orderCheck: _root._check
-                    orderWarnings: _root._order.devices ? _hwCode._vjoyWarnings() : []
+                    orderWarnings: _root._order.devices ? _hwCode.vjoyWarnings() : []
                     checkEnabled: !plugin.profileRunning
                     onCheckRequested: function (index, eliteIndex) { _root.act("order.check", { row: qsTr("Elite's vJoy %1").arg(eliteIndex + 1) }) }
                     onUseVjoyChosen: function (vjoy) { _root.act("order.useVjoy", { vjoy: vjoy }) }
                     onSwapChosen: function (key, swap) {
-                        if (_kbCode._imported())
+                        if (_kbCode.imported())
                             _root.ask("set_hardware", { keybinds: _root._kbId, key: key, swap: swap },
                                       "set_hardware")
                         else
@@ -421,7 +421,7 @@ ApplicationWindow {
                             : !_root._compareWith.length
                                 ? qsTr("Pick keybinds to compare with yours.")
                                 : qsTr("There's no difference between them.")
-                        leftTitle: _kbCode._kbItem() ? _kbCode._kbItem().name : ""
+                        leftTitle: _kbCode.kbItem() ? _kbCode.kbItem().name : ""
                         rightTitle: _compareBar.withBox.currentIndex >= 0 && _compareBar.withBox.model[_compareBar.withBox.currentIndex]
                             ? _compareBar.withBox.model[_compareBar.withBox.currentIndex].name : ""
                     }
@@ -437,10 +437,10 @@ ApplicationWindow {
                         onGoTo: function (commandId) { _root.act("conflict.goTo", { row: commandId }) }
                         onChange: function (commandId) { _root.act("conflict.change", { row: commandId }) }
                         onKeep: function (key) {
-                            if (_root._accepted.indexOf(key) < 0) _conflictsCode._setAccepted(_root._accepted.concat([key]))
+                            if (_root._accepted.indexOf(key) < 0) _conflictsCode.setAccepted(_root._accepted.concat([key]))
                         }
                         onUndo: function (key) {
-                            _conflictsCode._setAccepted(_root._accepted.filter(function (k) { return k !== key }))
+                            _conflictsCode.setAccepted(_root._accepted.filter(function (k) { return k !== key }))
                         }
                         unbound: _root._acceptedUnbound
                         onUndoUnbound: function (commandId) { _conflictsCode.undoUnbound(commandId) }
@@ -500,14 +500,14 @@ ApplicationWindow {
         objectName: "eliteFolderPicker"
         mode: "folder"
         title: qsTr("Elite's Bindings Folder")
-        onPicked: function (url) { _filesCode._browseFolder(false, _folderPick.localPath(url)) }
+        onPicked: function (url) { _filesCode.browseFolder(false, _folderPick.localPath(url)) }
     }
     FilePicker {
         id: _gamePick
         objectName: "eliteGameFolderPicker"
         mode: "folder"
         title: qsTr("Elite's Game Folder")
-        onPicked: function (url) { _filesCode._browseFolder(true, _gamePick.localPath(url)) }
+        onPicked: function (url) { _filesCode.browseFolder(true, _gamePick.localPath(url)) }
     }
 
     FilePicker {
@@ -542,7 +542,7 @@ ApplicationWindow {
             _root._kbMenuIndex = -1
             _kbBar.box.popup.close()
             var it = _root._menuKb
-            if (it) _root.act("keybinds.menu." + key, { row: _kbCode._kbTitle(it) })
+            if (it) _root.act("keybinds.menu." + key, { row: _kbCode.kbTitle(it) })
         }
     }
 
@@ -576,12 +576,12 @@ ApplicationWindow {
     CommandMenu {
         id: _cmdMenu
         objectName: "eliteCommandMenu"
-        onChosen: function (action) { _cmdCode._cmdAction(action, _root._menuCmd, _root._menuGroup) }
+        onChosen: function (action) { _cmdCode.cmdAction(action, _root._menuCmd, _root._menuGroup) }
     }
 
     CommandMenu {
         id: _groupMenu
         objectName: "eliteGroupMenu"
-        onChosen: function (action) { _cmdCode._groupAction(action, _root._menuGroup) }
+        onChosen: function (action) { _cmdCode.groupAction(action, _root._menuGroup) }
     }
 }

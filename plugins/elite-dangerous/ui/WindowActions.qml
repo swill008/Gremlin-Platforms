@@ -32,17 +32,17 @@ QtObject {
     // Import, Properties, the Keybinds menu, Make Active and Undo in Elite.
     function _keybindsActions() {
         var P = win._idp
-        var needKb = function (a) { return _kbCode._kbByRow(a.row) !== null }
+        var needKb = function (a) { return _kbCode.kbByRow(a.row) !== null }
         var kbWhy = qsTr("No keybinds with that name in the Keybinds drop-down.")
         var kbRow = _rowArg(qsTr("The keybinds as the Keybinds drop-down shows them."),
-                            function () { return _kbCode._kbRowNames() })
+                            function () { return _kbCode.kbRowNames() })
         return [
             { id: P + "import.keybinds", text: qsTr("Import Keybinds…"),
               args: [{ name: "path", type: "string", required: false,
                        about: qsTr("A keybinds file to import; without it the file picker opens.") }],
               run: function (a) { if (a.path) _kbCode.importKeybinds(a.path); else importPick.open() } },
             { id: P + "keybinds.properties", text: qsTr("Properties…"),
-              enabled: function () { return !!_kbCode._kbItem() },
+              enabled: function () { return !!_kbCode.kbItem() },
               reason: function () { return qsTr("No keybinds are chosen.") },
               run: function () { _kbCode.openProperties() } },
             { id: P + "keybinds.properties.close", text: qsTr("Close"),
@@ -50,53 +50,53 @@ QtObject {
             { id: P + "keybinds.rename", text: qsTr("Rename"),
               args: [{ name: "name", type: "string", required: true,
                        about: qsTr("The friendly name Gremlin shows for the chosen keybinds; empty brings back the default name.") }],
-              enabled: function () { return !!_kbCode._kbItem() },
+              enabled: function () { return !!_kbCode.kbItem() },
               reason: function () { return qsTr("No keybinds are chosen.") },
               run: function (a) { _kbCode.renameKeybinds(String(a.name === undefined ? "" : a.name)) } },
             { id: P + "keybinds.menu.properties", text: qsTr("Properties…"), args: kbRow,
               enabled: needKb, reason: function () { return kbWhy },
-              run: function (a) { _kbCode._selectKb(_kbCode._kbByRow(a.row)); _kbCode.openProperties() } },
+              run: function (a) { _kbCode.selectKb(_kbCode.kbByRow(a.row)); _kbCode.openProperties() } },
             { id: P + "keybinds.menu.rename", text: qsTr("Rename…"), args: kbRow,
               enabled: needKb, reason: function () { return kbWhy },
-              run: function (a) { _kbCode._selectKb(_kbCode._kbByRow(a.row)); win._renameNext = true; _kbCode.openProperties() } },
+              run: function (a) { _kbCode.selectKb(_kbCode.kbByRow(a.row)); win._renameNext = true; _kbCode.openProperties() } },
             { id: P + "keybinds.menu.makeActive", text: qsTr("Make Active"), args: kbRow,
-              enabled: function (a) { return needKb(a) && !_kbCode._kbByRow(a.row).active && !win._filesBusy },
+              enabled: function (a) { return needKb(a) && !_kbCode.kbByRow(a.row).active && !win._filesBusy },
               reason: function () { return qsTr("These keybinds are already active, or Elite's files are busy.") },
-              run: function (a) { _kbCode._selectKb(_kbCode._kbByRow(a.row)); _kbCode.makeActive() } },
+              run: function (a) { _kbCode.selectKb(_kbCode.kbByRow(a.row)); _kbCode.makeActive() } },
             { id: P + "keybinds.menu.undoInElite", text: qsTr("Undo in Elite"), undoable: true, args: kbRow,
-              enabled: function (a) { return needKb(a) && !!_kbCode._kbByRow(a.row).active && win._filesUndo && !win._filesBusy },
+              enabled: function (a) { return needKb(a) && !!_kbCode.kbByRow(a.row).active && win._filesUndo && !win._filesBusy },
               reason: function () { return qsTr("These are not the active keybinds, or there is no change to Elite's files to undo.") },
-              run: function (a) { _kbCode._selectKb(_kbCode._kbByRow(a.row)); _filesCode.undoFiles() } },
+              run: function (a) { _kbCode.selectKb(_kbCode.kbByRow(a.row)); _filesCode.undoFiles() } },
             { id: P + "keybinds.menu.compare", text: qsTr("Compare with Active"), args: kbRow,
-              enabled: function (a) { return needKb(a) && !_kbCode._kbByRow(a.row).active },
+              enabled: function (a) { return needKb(a) && !_kbCode.kbByRow(a.row).active },
               reason: function () { return qsTr("These are the active keybinds.") },
               run: function (a) {
-                  _kbCode._selectKb(_kbCode._kbByRow(a.row))
+                  _kbCode.selectKb(_kbCode.kbByRow(a.row))
                   win._compareWith = win._kb.active
                   tabs.currentIndex = 4
-                  _kbCode._loadCompare() } },
+                  _kbCode.loadCompare() } },
             { id: P + "keybinds.menu.duplicate", text: qsTr("Duplicate"), args: kbRow,
               enabled: needKb, reason: function () { return kbWhy },
-              run: function (a) { win.ask("duplicate_keybinds", { keybinds: _kbCode._kbByRow(a.row).id }, "duplicated") } },
+              run: function (a) { win.ask("duplicate_keybinds", { keybinds: _kbCode.kbByRow(a.row).id }, "duplicated") } },
             { id: P + "keybinds.menu.export", text: qsTr("Export…"),
               args: kbRow.concat([{ name: "path", type: "string", required: false,
                                     about: qsTr("Where to save the .binds copy; without it a save dialog opens.") }]),
               enabled: needKb, reason: function () { return kbWhy },
               run: function (a) {
-                  var it = _kbCode._kbByRow(a.row)
+                  var it = _kbCode.kbByRow(a.row)
                   if (a.path) { _kbCode.exportKeybinds(it, String(a.path)); return }
                   exportPick.target = it
-                  exportPick.currentFile = "file:///" + _kbCode._exportName(it)
+                  exportPick.currentFile = "file:///" + _kbCode.exportName(it)
                   exportPick.open() } },
             { id: P + "keybinds.menu.showInFolder", text: qsTr("Show in Folder"), args: kbRow,
               enabled: needKb, reason: function () { return kbWhy },
-              run: function (a) { win.ask("keybinds_file", { keybinds: _kbCode._kbByRow(a.row).id }, "keybindsfile") } },
+              run: function (a) { win.ask("keybinds_file", { keybinds: _kbCode.kbByRow(a.row).id }, "keybindsfile") } },
             { id: P + "keybinds.menu.delete", text: qsTr("Delete"), destructive: true, args: kbRow,
-              enabled: function (a) { return needKb(a) && _kbCode._kbByRow(a.row).source === "imported" },
+              enabled: function (a) { return needKb(a) && _kbCode.kbByRow(a.row).source === "imported" },
               reason: function (a) { return needKb(a) ? qsTr("Your own keybinds are Elite's files; Gremlin does not delete them.") : kbWhy },
-              run: function (a) { _kbCode.deleteKeybinds(_kbCode._kbByRow(a.row)) } },
+              run: function (a) { _kbCode.deleteKeybinds(_kbCode.kbByRow(a.row)) } },
             { id: P + "make.active", text: qsTr("Make Active"),
-              enabled: function () { return !!_kbCode._kbItem() && !_kbCode._kbItem().active && !win._filesBusy },
+              enabled: function () { return !!_kbCode.kbItem() && !_kbCode.kbItem().active && !win._filesBusy },
               reason: function () { return qsTr("These keybinds are already active, or Elite's files are busy.") },
               run: function () { _kbCode.makeActive() } },
             { id: P + "undo.files", text: qsTr("Undo in Elite"), undoable: true,
@@ -111,14 +111,14 @@ QtObject {
         var P = win._idp
         return [
             { id: P + "tab.select", text: qsTr("Tab"),
-              args: _rowArg(qsTr("The tab's shown name."), function () { return _rowsCode._tabNames() }),
+              args: _rowArg(qsTr("The tab's shown name."), function () { return _rowsCode.tabNames() }),
               run: function (a) {
-                  var n = _rowsCode._tabNames().map(function (x) { return x.toLowerCase() }).indexOf(String(a.row).toLowerCase())
+                  var n = _rowsCode.tabNames().map(function (x) { return x.toLowerCase() }).indexOf(String(a.row).toLowerCase())
                   if (n >= 0) tabs.currentIndex = n } },
             { id: P + "compare.onlyDifferences", text: qsTr("Only Differences"),
               args: [{ name: "value", type: "bool", required: true, about: qsTr("On or off.") }],
               checked: function () { return win._compareOnlyDiff },
-              run: function (a) { win._compareOnlyDiff = !!a.value; _kbCode._loadCompare() } },
+              run: function (a) { win._compareOnlyDiff = !!a.value; _kbCode.loadCompare() } },
             { id: P + "filter.notBound", text: qsTr("Not bound"),
               args: [{ name: "value", type: "bool", required: true, about: qsTr("On or off.") }],
               checked: function () { return win._notBound },
@@ -126,11 +126,11 @@ QtObject {
             { id: P + "groups.openAll", text: qsTr("Open All"), run: function () { _rowsCode.setAll(true) } },
             { id: P + "groups.closeAll", text: qsTr("Close All"), run: function () { _rowsCode.setAll(false) } },
             { id: P + "group.toggle", text: qsTr("Open or close a group"),
-              args: _rowArg(qsTr("The group's shown name."), function () { return _rowsCode._groupNames() }),
+              args: _rowArg(qsTr("The group's shown name."), function () { return _rowsCode.groupNames() }),
               run: function (a) { _rowsCode.toggleGroup(a.row) } },
             { id: P + "group.closeOthers", text: qsTr("Close Other Groups"),
-              args: _rowArg(qsTr("The group to leave open."), function () { return _rowsCode._groupNames() }),
-              run: function (a) { _cmdCode._doGroupAction("close-others", a.row) } }
+              args: _rowArg(qsTr("The group to leave open."), function () { return _rowsCode.groupNames() }),
+              run: function (a) { _cmdCode.doGroupAction("close-others", a.row) } }
         ]
     }
 
@@ -138,38 +138,38 @@ QtObject {
     function _commandsActions() {
         var P = win._idp
         var noRun = qsTr("The profile is running. Stop it first.")
-        var needCmd = function (a) { return _rowsCode._cmdByRow(a.row) !== null }
+        var needCmd = function (a) { return _rowsCode.cmdByRow(a.row) !== null }
         var cmdWhy = qsTr("No command with that name in this tab.")
-        var cmdArg = _rowArg(qsTr("The command's shown name."), function () { return _rowsCode._cmdNames() })
+        var cmdArg = _rowArg(qsTr("The command's shown name."), function () { return _rowsCode.cmdNames() })
         return [
             { id: P + "command.select", text: qsTr("Select Command"), args: cmdArg,
               enabled: needCmd, reason: function () { return cmdWhy },
-              run: function (a) { var r = _rowsCode._cmdByRow(a.row); _cmdCode.pick(JSON.stringify(r.cmd), r.group) } },
+              run: function (a) { var r = _rowsCode.cmdByRow(a.row); _cmdCode.pick(JSON.stringify(r.cmd), r.group) } },
             { id: P + "command.map", text: qsTr("Map to Control…"), args: cmdArg,
               enabled: needCmd, reason: function () { return cmdWhy },
-              run: function (a) { var r = _rowsCode._cmdByRow(a.row); win._menuCmd = r.cmd; _cmdCode._doCmdAction("bind", r.cmd, r.group) } },
+              run: function (a) { var r = _rowsCode.cmdByRow(a.row); win._menuCmd = r.cmd; _cmdCode.doCmdAction("bind", r.cmd, r.group) } },
             { id: P + "command.findUses", text: qsTr("Find uses…"), args: cmdArg,
               enabled: needCmd, reason: function () { return cmdWhy },
-              run: function (a) { var r = _rowsCode._cmdByRow(a.row); _cmdCode._doCmdAction("find", r.cmd, r.group) } },
+              run: function (a) { var r = _rowsCode.cmdByRow(a.row); _cmdCode.doCmdAction("find", r.cmd, r.group) } },
             { id: P + "command.goTo", text: qsTr("Go to Binding"), args: cmdArg,
-              enabled: function (a) { return needCmd(a) && !!_rowsCode._linkedIds()[_rowsCode._cmdByRow(a.row).cmd.id] },
+              enabled: function (a) { return needCmd(a) && !!_rowsCode.linkedIds()[_rowsCode.cmdByRow(a.row).cmd.id] },
               reason: function () { return qsTr("This command is not mapped yet.") },
-              run: function (a) { var r = _rowsCode._cmdByRow(a.row); _cmdCode._doCmdAction("goto", r.cmd, r.group) } },
+              run: function (a) { var r = _rowsCode.cmdByRow(a.row); _cmdCode.doCmdAction("goto", r.cmd, r.group) } },
             { id: P + "command.removeBinding", text: qsTr("Remove Binding"), args: cmdArg,
               destructive: true, undoable: true,
-              enabled: function (a) { return needCmd(a) && !!_rowsCode._linkedIds()[_rowsCode._cmdByRow(a.row).cmd.id] },
+              enabled: function (a) { return needCmd(a) && !!_rowsCode.linkedIds()[_rowsCode.cmdByRow(a.row).cmd.id] },
               reason: function () { return qsTr("This command is not mapped yet.") },
-              run: function (a) { var r = _rowsCode._cmdByRow(a.row); _cmdCode._doCmdAction("remove", r.cmd, r.group) } },
+              run: function (a) { var r = _rowsCode.cmdByRow(a.row); _cmdCode.doCmdAction("remove", r.cmd, r.group) } },
             { id: P + "command.copyName", text: qsTr("Copy Name"), args: cmdArg,
               enabled: needCmd, reason: function () { return cmdWhy },
-              run: function (a) { var r = _rowsCode._cmdByRow(a.row); _cmdCode._doCmdAction("copy-name", r.cmd, r.group) } },
+              run: function (a) { var r = _rowsCode.cmdByRow(a.row); _cmdCode.doCmdAction("copy-name", r.cmd, r.group) } },
             { id: P + "command.copyKey", text: qsTr("Copy Key"), args: cmdArg,
               enabled: needCmd, reason: function () { return cmdWhy },
-              run: function (a) { var r = _rowsCode._cmdByRow(a.row); _cmdCode._doCmdAction("copy-key", r.cmd, r.group) } },
+              run: function (a) { var r = _rowsCode.cmdByRow(a.row); _cmdCode.doCmdAction("copy-key", r.cmd, r.group) } },
             { id: P + "command.rebind", text: qsTr("Rebind in Elite…"), args: cmdArg,
               destructive: true, undoable: true,
               enabled: needCmd, reason: function () { return cmdWhy },
-              run: function (a) { var r = _rowsCode._cmdByRow(a.row); _cmdCode._doCmdAction("rebind", r.cmd, r.group) } },
+              run: function (a) { var r = _rowsCode.cmdByRow(a.row); _cmdCode.doCmdAction("rebind", r.cmd, r.group) } },
             { id: P + "press.control", text: qsTr("Press to Bind Control"),
               enabled: function () { return !plugin.profileRunning },
               reason: function () { return qsTr("The profile is running. Stop it to press a control.") },
@@ -194,7 +194,7 @@ QtObject {
             { id: P + "inUse.map.changeMine", text: qsTr("Change Mine"), run: function () { _cmdCode.changeMine("map") } },
             { id: P + "inUse.map.changeOther", text: qsTr("Change the other command"),
               run: function () { _cmdCode.changeOther("map") } },
-            { id: P + "inUse.rebind.useAnyway", text: qsTr("Use Anyway"), run: function () { _cmdCode._doRebind() } },
+            { id: P + "inUse.rebind.useAnyway", text: qsTr("Use Anyway"), run: function () { _cmdCode.doRebind() } },
             { id: P + "inUse.rebind.changeMine", text: qsTr("Change Mine"), run: function () { _cmdCode.changeMine("rebind") } },
             { id: P + "inUse.rebind.changeOther", text: qsTr("Change the other command"),
               run: function () { _cmdCode.changeOther("rebind") } },
@@ -233,16 +233,16 @@ QtObject {
               run: function (a) { win.ask("set_settings", { bindingsFolder: a.path }, "set_settings", "folder") } },
             { id: P + "folder.readAgain", text: qsTr("Read Again"), run: function () { _reload.reloadAll() } },
             { id: P + "folder.open", text: qsTr("Open Folder"),
-              enabled: function () { return _filesCode._folderOpenPath(false).length > 0 && plugin.pathExists(_filesCode._folderOpenPath(false)) },
+              enabled: function () { return _filesCode.folderOpenPath(false).length > 0 && plugin.pathExists(_filesCode.folderOpenPath(false)) },
               reason: function () { return qsTr("The folder does not exist.") },
-              run: function () { _filesCode._openFolder(_filesCode._folderOpenPath(false)) } },
+              run: function () { _filesCode.openFolder(_filesCode.folderOpenPath(false)) } },
             { id: P + "game.use", text: qsTr("Use This Game Folder"),
               args: [{ name: "path", type: "string", required: true, about: qsTr("Elite's game folder.") }],
               run: function (a) { win.ask("set_settings", { gameFolder: a.path }, "set_settings", "game") } },
             { id: P + "game.open", text: qsTr("Open Folder"),
-              enabled: function () { return _filesCode._folderOpenPath(true).length > 0 && plugin.pathExists(_filesCode._folderOpenPath(true)) },
+              enabled: function () { return _filesCode.folderOpenPath(true).length > 0 && plugin.pathExists(_filesCode.folderOpenPath(true)) },
               reason: function () { return qsTr("The folder does not exist.") },
-              run: function () { _filesCode._openFolder(_filesCode._folderOpenPath(true)) } },
+              run: function () { _filesCode.openFolder(_filesCode.folderOpenPath(true)) } },
             { id: P + "watch", text: qsTr("Watch Elite's keybinds in the background"),
               args: [{ name: "value", type: "bool", required: true, about: qsTr("On or off.") }],
               checked: function () { return win._settings.watch !== false },
@@ -288,7 +288,7 @@ QtObject {
             { id: P + "move.apply", text: qsTr("Apply"),
               enabled: function () { return !!win._movePlan && (win._movePlan.files || []).length > 0 && !win._filesBusy },
               reason: function () { return qsTr("There is no move to apply.") },
-              run: function () { _hwCode._doMove() } },
+              run: function () { _hwCode.doMove() } },
             { id: P + "move.cancel", text: qsTr("Cancel"), run: function () { movePopup.close() } },
             { id: P + "findUses.goTo", text: qsTr("Go to Binding"),
               args: _rowArg(qsTr("The binding as shown: device, input, mode."), function () {
@@ -324,14 +324,14 @@ QtObject {
     function _conflictsActions() {
         var P = win._idp
         var cmdWhy = qsTr("No command with that name in this tab.")
-        var cmdArg = _rowArg(qsTr("The command's shown name."), function () { return _rowsCode._cmdNames() })
+        var cmdArg = _rowArg(qsTr("The command's shown name."), function () { return _rowsCode.cmdNames() })
         return [
             { id: P + "conflict.goTo", text: qsTr("Go to"),
-              args: _rowArg(qsTr("A command in a conflict, by shown name."), function () { return _conflictsCode._conflictCmdNames() }),
-              run: function (a) { _conflictsCode.goToCommand(_conflictsCode._conflictId(a.row)) } },
+              args: _rowArg(qsTr("A command in a conflict, by shown name."), function () { return _conflictsCode.conflictCmdNames() }),
+              run: function (a) { _conflictsCode.goToCommand(_conflictsCode.conflictId(a.row)) } },
             { id: P + "conflict.change", text: qsTr("Change"),
-              args: _rowArg(qsTr("A command in a conflict, by shown name."), function () { return _conflictsCode._conflictCmdNames() }),
-              run: function (a) { _conflictsCode.changeConflict(_conflictsCode._conflictId(a.row)) } },
+              args: _rowArg(qsTr("A command in a conflict, by shown name."), function () { return _conflictsCode.conflictCmdNames() }),
+              run: function (a) { _conflictsCode.changeConflict(_conflictsCode.conflictId(a.row)) } },
             { id: P + "conflict.keepBoth", text: qsTr("Keep Both"),
               args: _rowArg(qsTr("The pair as shown: first command / second command."), function () { return conflictsView.pairNames() }),
               run: function (a) { conflictsView.keepBoth(a.row) } },
@@ -340,17 +340,17 @@ QtObject {
               run: function (a) { conflictsView.undoKeep(a.row) } },
             { id: P + "unbound.accept", text: qsTr("Accept Not Bound"), args: cmdArg,
               run: function (a) {
-                  var r = _rowsCode._cmdByRow(a.row)
+                  var r = _rowsCode.cmdByRow(a.row)
                   if (!r) return { error: cmdWhy, code: "bad_args" }
-                  if (!_rowsCode._isUnbound(r.cmd))
+                  if (!_rowsCode.isUnbound(r.cmd))
                       return { error: qsTr("%1 already has a key or button, or is already accepted.").arg(r.cmd.name),
                                code: "bad_args" }
                   _conflictsCode.acceptUnbound(r.cmd)
               } },
             { id: P + "unbound.acceptGroup", text: qsTr("Accept All Not Bound in This Group"),
-              args: _rowArg(qsTr("The group's shown name."), function () { return _rowsCode._groupNames() }),
+              args: _rowArg(qsTr("The group's shown name."), function () { return _rowsCode.groupNames() }),
               run: function (a) {
-                  if (_rowsCode._groupNames().indexOf(a.row) < 0)
+                  if (_rowsCode.groupNames().indexOf(a.row) < 0)
                       return { error: qsTr("No group with that name in this tab."), code: "bad_args" }
                   _conflictsCode.acceptGroupUnbound(a.row)
               } },
@@ -363,18 +363,18 @@ QtObject {
             { id: P + "unbound.goTo", text: qsTr("Go to"),
               args: _rowArg(qsTr("The accepted unbound command's shown name."), function () { return conflictsView.unboundNames() }),
               run: function (a) {
-                  var id = _conflictsCode._unboundId(a.row)
+                  var id = _conflictsCode.unboundId(a.row)
                   if (!id) return { error: qsTr("No accepted unbound command with that name."), code: "bad_args" }
                   _conflictsCode.goToCommand(id)
               } },
             { id: P + "folder.browse", text: qsTr("Browse\u2026"),
               args: [{ name: "path", type: "string", required: false,
                        about: qsTr("A folder to put in the box without opening the chooser.") }],
-              run: function (a) { _filesCode._browseFolder(false, a.path) } },
+              run: function (a) { _filesCode.browseFolder(false, a.path) } },
             { id: P + "gameFolder.browse", text: qsTr("Browse\u2026"),
               args: [{ name: "path", type: "string", required: false,
                        about: qsTr("A folder to put in the box without opening the chooser.") }],
-              run: function (a) { _filesCode._browseFolder(true, a.path) } }
+              run: function (a) { _filesCode.browseFolder(true, a.path) } }
         ]
     }
 

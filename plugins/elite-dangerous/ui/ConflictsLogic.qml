@@ -3,13 +3,12 @@
 
 // Elite window: Conflicts and Accepted Not bound (looking commands up, accepting, going to a command, changing a conflict).
 // Part of Main.qml (_conflictsCode); names it uses are the window's, found through the window's context.
+// Used by: CommandRows, ConflictsView, Main, WindowActions.
 
 import QtQuick
-import Gremlin.Menus
-import Gremlin.Style
 
 QtObject {
-    function _setAccepted(list) {
+    function setAccepted(list) {
         _accepted = list
         askQuiet("save_settings", { acceptedConflicts: list }, "saved")
     }
@@ -30,7 +29,7 @@ QtObject {
     }
 
     // Accepted Not bound (S53): a command's id from its shown name (or its id) in the Accepted list.
-    function _unboundId(row) {
+    function unboundId(row) {
         var key = String(row).toLowerCase()
         for (var i = 0; i < _acceptedUnbound.length; i++)
             if (_acceptedUnbound[i].command === row || String(_acceptedUnbound[i].name).toLowerCase() === key)
@@ -39,16 +38,16 @@ QtObject {
     }
 
     function acceptUnbound(cmd) {
-        if (cmd) ask("accept_unbound", _kbCode._kbArgs({ commands: [cmd.id] }), "unboundchanged")
+        if (cmd) ask("accept_unbound", _kbCode.kbArgs({ commands: [cmd.id] }), "unboundchanged")
     }
 
     function undoUnbound(id) {
-        if (id) ask("undo_unbound", _kbCode._kbArgs({ commands: [id] }), "unboundchanged")
+        if (id) ask("undo_unbound", _kbCode.kbArgs({ commands: [id] }), "unboundchanged")
     }
 
     // Every command of the group with nothing bound goes in one go (the plugin names them).
     function acceptGroupUnbound(group) {
-        ask("unbound_commands", _kbCode._kbArgs({ area: area, group: group }), "unboundgroup")
+        ask("unbound_commands", _kbCode.kbArgs({ area: area, group: group }), "unboundgroup")
     }
 
     function _areaIndex(a) {
@@ -70,7 +69,7 @@ QtObject {
         else _tabs.currentIndex = ai
     }
 
-    function _finishGoto() {
+    function finishGoto() {
         var g = _pendingGoto
         if (!g || g.area !== area || _lists[area] === undefined) return
         _pendingGoto = null
@@ -81,7 +80,7 @@ QtObject {
                 var m = _openMap
                 m[area + "|" + groups[gi].name] = true
                 _openMap = m
-                _rowsCode._doRebuild()
+                _rowsCode.doRebuild()
                 _cmdCode.pick(JSON.stringify(groups[gi].commands[ci]), groups[gi].name)
                 for (var ri = 0; ri < _commandList.rows.count; ri++)
                     if (_commandList.rows.get(ri).cmdId === g.id) { _commandList.list.positionViewAtIndex(ri, ListView.Center); break }
@@ -96,7 +95,7 @@ QtObject {
         _cmdCode.startRebind({ id: c.command, name: c.name, area: c.area })
     }
 
-    function _conflictCmdNames() {
+    function conflictCmdNames() {
         var out = []
         for (var i = 0; i < _conflicts.length; i++) {
             if (_conflicts[i].a) out.push(_conflicts[i].a.name)
@@ -106,7 +105,7 @@ QtObject {
     }
 
     // A conflicting command's id from its shown name (or its id).
-    function _conflictId(row) {
+    function conflictId(row) {
         var key = String(row).toLowerCase()
         for (var i = 0; i < _conflicts.length; i++)
             for (var side = 0; side < 2; side++) {

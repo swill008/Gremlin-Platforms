@@ -7,7 +7,6 @@ import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 import Gremlin.Menus
-import "helpers.js" as Helpers
 
 // Red debug mode (debug_mode_model.rs; the program adds this to every window): while
 // Diagnostic logs is ALL or the Live log feed runs, a subtle red frame and a

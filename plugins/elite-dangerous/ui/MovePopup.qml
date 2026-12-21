@@ -34,7 +34,7 @@ Popup {
             text: win._movePlan && win._movePlan.label ? win._movePlan.label : qsTr("Move binds")
         }
         Repeater {
-            model: _hwCode._planText(win._movePlan)
+            model: _hwCode.planText(win._movePlan)
             delegate: Label {
                 required property string modelData
                 Layout.fillWidth: true

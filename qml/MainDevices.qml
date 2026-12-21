@@ -5,7 +5,7 @@
 // focused card, direction and Appearance panel), the order < and > step
 // through, Home's card shown, and the plain going to a page once the open
 // panes have had their say (Main.qml's leaveDisplayThen).
-// Part of Main.qml (_mainDevices); the names it uses are the window's.
+// Part of Main.qml (_mainDevices); names it uses are the window's, found through the window's context.
 
 import QtQuick
 import Gremlin.Style

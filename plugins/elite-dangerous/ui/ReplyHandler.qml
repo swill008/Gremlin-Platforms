@@ -3,9 +3,9 @@
 
 // Elite window: what each answer from the plugin does (handle reads one reply and passes it on by its kind).
 // Part of Main.qml (_replies); names it uses are the window's, found through the window's context.
+// Used by: Main.
 
 import QtQuick
-import Gremlin.Menus
 import Gremlin.Style
 
 QtObject {
@@ -25,7 +25,7 @@ QtObject {
             if (kind === "preview" || kind === "map")
                 _request = null
             if (kind === "madeactive")
-                _reload._afterMakeActive()
+                _reload.afterMakeActive()
             if (kind === "menufile" && _menuKb && _menuKb.id === ctx.id) {
                 _kbMenu.fileName = ""
                 _kbMenu.openAt(ctx.item, ctx.x, ctx.y)
@@ -35,7 +35,7 @@ QtObject {
                 _readOk = false
                 _readKnown = true
                 _bindingsMissing = true
-                _reload._clearRead()
+                _reload.clearRead()
             }
             return
         }
@@ -82,7 +82,7 @@ QtObject {
         if (kind === "tick") {
             if (r.changed) {
                 _note = qsTr("Elite saved its keybinds. They were read again.")
-                _reload._quietReload()
+                _reload.quietReload()
             }
             if (r.snapshot) ask("snapshots", {}, "snapshots")
             return true
@@ -93,12 +93,12 @@ QtObject {
             if (ctx === "folder") _folders.folderField.edited = false
             if (ctx === "game") _folders.gameField.edited = false
             _error = ""
-            _reload._clearRead()
+            _reload.clearRead()
             ask("settings", {}, "settings")
-            ask("areas", _kbCode._kbArgs({}), "areas")
+            ask("areas", _kbCode.kbArgs({}), "areas")
             _reload.loadArea()
             // The window asked these before the folder was known: ask again now.
-            _reload._askExtras()
+            _reload.askExtras()
             return true
         }
         if (kind === "acceptedUnbound") {
@@ -109,13 +109,13 @@ QtObject {
             // Accepted or undone: the lists and the Not bound counts are read again.
             _acceptedUnbound = r.acceptedUnbound || []
             _lists = ({})
-            ask("areas", _kbCode._kbArgs({}), "areas")
+            ask("areas", _kbCode.kbArgs({}), "areas")
             _reload.loadArea()
             return true
         }
         if (kind === "unboundgroup") {
             var ids = r.commands || []
-            if (ids.length) ask("accept_unbound", _kbCode._kbArgs({ commands: ids }), "unboundchanged")
+            if (ids.length) ask("accept_unbound", _kbCode.kbArgs({ commands: ids }), "unboundchanged")
             return true
         }
         if (kind === "areas") {
@@ -148,7 +148,7 @@ QtObject {
     // The answers for the keybinds on show (Properties, the menu, import, export, delete). True when `kind` is one of them.
     function _okKeybinds(kind, ctx, r) {
         if (kind === "keybinds") {
-            _reload._loadDevices()
+            _reload.loadDevices()
             _kb = r
             var keep = false
             for (var ki = 0; ki < (r.items || []).length; ki++)
@@ -158,10 +158,10 @@ QtObject {
                 // sends the window back to them.
                 var first = !_kbId.length
                 _kbId = r.active || ""
-                if (!first && _kbId) _kbCode._switchKeybinds()
+                if (!first && _kbId) _kbCode.switchKeybinds()
             }
-            _kbCode._measureKb()
-            _kbCode._syncPicker()
+            _kbCode.measureKb()
+            _kbCode.syncPicker()
             return true
         }
         if (kind === "props") {
@@ -182,14 +182,14 @@ QtObject {
         }
         if (kind === "menufile") {
             if (_menuKb && _menuKb.id === ctx.id) {
-                _kbMenu.fileName = _kbCode._fileBase(r.path)
+                _kbMenu.fileName = _kbCode.fileBase(r.path)
                 _kbMenu.openAt(ctx.item, ctx.x, ctx.y)
             }
             return true
         }
         if (kind === "keybindsfile") {
             var fp = String(r.path || "").replace(/\\/g, "/")
-            _filesCode._openFolder(fp.substring(0, Math.max(0, fp.lastIndexOf("/"))))
+            _filesCode.openFolder(fp.substring(0, Math.max(0, fp.lastIndexOf("/"))))
             return true
         }
         if (kind === "deleted") {
@@ -206,7 +206,7 @@ QtObject {
             _note = qsTr("Imported %1.").arg(r.name || "")
             if (r.id) _kbId = r.id
             ask("keybinds", {}, "keybinds")
-            _kbCode._switchKeybinds()
+            _kbCode.switchKeybinds()
             return true
         }
         return false
@@ -220,11 +220,11 @@ QtObject {
         }
         if (kind === "set_hardware") {
             _hardware = r.devices ? r : _hardware
-            ask("hardware", _kbCode._kbArgs({}), "hardware")
+            ask("hardware", _kbCode.kbArgs({}), "hardware")
             _lists = ({})
-            _reload._clearSel()
+            _reload.clearSel()
             _reload.loadArea()
-            _reload._askMissing()
+            _reload.askMissing()
             return true
         }
         if (kind === "movecheck") {
@@ -244,7 +244,7 @@ QtObject {
             return true
         }
         if (kind === "dismissed") {
-            _reload._askMissing()
+            _reload.askMissing()
             return true
         }
         if (kind === "snapshots") {
@@ -252,8 +252,8 @@ QtObject {
             return true
         }
         if (kind === "snapshotplan") {
-            _filesCode._applyPlan(r, qsTr("Restored Elite's keybinds from the snapshot."), function (ok) {
-                if (ok) _reload._afterFilesWritten()
+            _filesCode.applyPlan(r, qsTr("Restored Elite's keybinds from the snapshot."), function (ok) {
+                if (ok) _reload.afterFilesWritten()
             })
             return true
         }
@@ -265,19 +265,19 @@ QtObject {
             // "Made active as" is recorded only once the host has written the files.
             var madeId = _kbId
             var madeName = r.name || ""
-            _filesCode._applyPlan(r, qsTr("%1 is now active in Elite.").arg(_kbCode._kbItem() ? _kbCode._kbItem().name : ""),
+            _filesCode.applyPlan(r, qsTr("%1 is now active in Elite.").arg(_kbCode.kbItem() ? _kbCode.kbItem().name : ""),
                        function (ok) {
                 if (ok) ask("made_active", { keybinds: madeId, name: madeName }, "madeactive")
-                else _reload._afterMakeActive()
+                else _reload.afterMakeActive()
             })
             return true
         }
         if (kind === "madeactive") {
-            _reload._afterMakeActive()
+            _reload.afterMakeActive()
             return true
         }
         if (kind === "rebindplan") {
-            _filesCode._applyPlan(r, qsTr("Rebound %1 in Elite.").arg(_rebindCmd ? _rebindCmd.name : ""), function (ok) {
+            _filesCode.applyPlan(r, qsTr("Rebound %1 in Elite.").arg(_rebindCmd ? _rebindCmd.name : ""), function (ok) {
                 if (!ok) return
                 _rebindCmd = null
                 _rebindControl = null
@@ -285,9 +285,9 @@ QtObject {
                 _lists = ({})
                 _reload.loadArea()
                 _reload.refreshLinks()
-                _reload._askExtras()
-                ask("areas", _kbCode._kbArgs({}), "areas")
-                _cmdCode._continueAfterRebind()
+                _reload.askExtras()
+                ask("areas", _kbCode.kbArgs({}), "areas")
+                _cmdCode.continueAfterRebind()
             })
             return true
         }
@@ -301,7 +301,7 @@ QtObject {
             _inUse = used.length ? { used: used, "for": ctx } : null
             _inUseOk = false
             if (!used.length && ctx === "rebind")
-                _cmdCode._doRebind()
+                _cmdCode.doRebind()
             return true
         }
         if (kind === "compare") {
@@ -323,7 +323,7 @@ QtObject {
                 _preview = { refused: r.reason || "" }
             return true
             }
-            _cmdCode._doAdd(r)
+            _cmdCode.doAdd(r)
             return true
         }
         if (kind === "order") {

@@ -73,7 +73,7 @@ ColumnLayout {
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
                     color: win._control ? Style.fgStrong : Style.fgMuted
-                    text: win._control ? _cmdCode._controlText(win._control)
+                    text: win._control ? _cmdCode.controlText(win._control)
                                          : qsTr("No control yet")
                 }
             }
