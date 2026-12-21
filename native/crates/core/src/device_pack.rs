@@ -27,6 +27,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::event::InputType;
+use crate::json_value::truthy;
 use crate::file_refs::Places;
 use crate::modules::{guid_key, is_output_name, UUID_OSC};
 use crate::pack_refs::{refs_of, FileMoves, PackRef, RefMoves};

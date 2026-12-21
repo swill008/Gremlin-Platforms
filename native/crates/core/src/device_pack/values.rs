@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::*;
 
-pub(super) use crate::json_value::truthy;
+use crate::json_value::truthy;
 
 // ---- small Python-shaped helpers --------------------------------------------------
 

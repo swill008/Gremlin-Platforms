@@ -453,7 +453,7 @@ pub(crate) use wires::{action_library, guid_hex, wire_dests};
 
 use actions::normal_action;
 use build::gmap_members;
-use collect::left_out_text;
+use collect::{left_out_text, walk};
 use wires::{only_modes, property_text, vjoy_label, xbox_label};
 
 #[cfg(test)]
