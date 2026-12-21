@@ -10,10 +10,8 @@ not). Each fails on a build without the actions (not_found)."""
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
 from pathlib import Path
 
-import pytest
 from behaviour.harness import (  # pyright: ignore[reportMissingImports]
     STICK,
     Program,
@@ -22,7 +20,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import wtools
-from .harness import POLL_S, WAIT_S, Ui, named
+from .harness import POLL_S, WAIT_S, Ui
 from .test_share_devices import PROFILES
 
 OPTIONS = "Options"

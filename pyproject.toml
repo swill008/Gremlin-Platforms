@@ -48,8 +48,8 @@ indent-style = "space"
 extend-select = ["ANN", "I", "E501"]
 
 [tool.ruff.lint.per-file-ignores]
-# Picture scripts kept with an audit as its record (not program code).
-"claude/audits/**/mockups/scripts/*.py" = ["ANN", "E501"]
+# Picture scripts kept with an audit as its record (not program code), in mockups/ or below.
+"claude/audits/**/mockups/**/*.py" = ["ANN", "E501", "E401", "E402", "E701", "E702"]
 
 [tool.pyright]
 include = ["tools/gremlin_mcp"]
