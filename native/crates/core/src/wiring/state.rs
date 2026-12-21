@@ -23,9 +23,9 @@ pub enum ControlId {
 }
 
 /// The state of inputs and outputs other than the event's own, as Condition reads it
-/// (`gremlin/modules/inputs.py`, `modules/hardware.device_connected`, `output.vjoy_value`).
+/// (the input modules, the hardware connection check and the vJoy output values).
 /// The app implements it over the input cache and the output modules: an input or output
-/// the module does not allow reads neutral there, as in Python.
+/// the module does not allow reads neutral there.
 pub trait InputState: Send {
     fn axis_value(&self, device_guid: &str, axis: &ControlId) -> f64;
     fn button_pressed(&self, device_guid: &str, button: &ControlId) -> bool;
@@ -148,8 +148,7 @@ impl InputStateTable {
         lock(&self.0).switching = false;
     }
 
-    /// Takes the event's value as its input's state and leaves "connected" alone (Python's
-    /// `axis.update(value)` keeps a value; the driver's device list says who is plugged in).
+    /// Takes the event's value as its input's state and leaves "connected" alone (the driver's device list says who is plugged in).
     pub fn set_value(&self, event: &Event) {
         lock(&self.0).inputs.insert(event.key(), event.value);
     }
@@ -359,8 +358,7 @@ pub fn neutral(input_type: InputType) -> InputValue {
     }
 }
 
-/// What actions read: the Logical Device's controls from the Run's [`LogicalDevice`] (in
-/// Python it is one more device of the input cache), everything else from the app's state.
+/// What actions read: the Logical Device's controls from the Run's [`LogicalDevice`], everything else from the app's state.
 pub(super) struct Inputs {
     pub(super) app: Box<dyn InputState>,
     pub(super) logical: LogicalDevice,

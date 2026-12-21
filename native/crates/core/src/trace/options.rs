@@ -17,7 +17,7 @@ pub(super) fn register_keep_on(config: &Config) -> crate::Result<()> {
     )
 }
 
-/// Registers every trace setting (Python `register_options`, at start, before `purge_unused`):
+/// Registers every trace setting (at start, before `purge_unused`):
 /// always, a saved value too, as `purge_unused` drops what isn't registered.
 pub fn register_options(config: &Config) -> crate::Result<()> {
     let none = serde_json::Map::new;

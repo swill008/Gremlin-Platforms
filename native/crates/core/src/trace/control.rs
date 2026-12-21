@@ -178,7 +178,7 @@ impl Tracer {
             .unwrap_or_else(|_| vec![format!("{section}: not available")])
     }
 
-    /// Python `_write_section_lines`: the `State (<reason>)` line, then each section's
+    /// The `State (<reason>)` line, then each section's
     /// provider is called (lock free) and its lines are written.
     pub(super) fn write_section_lines(&self, reason: &str, sections: &[String]) {
         if !self.enabled() {

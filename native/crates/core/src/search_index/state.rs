@@ -6,7 +6,7 @@ use super::*;
 
 // ---- the index -----------------------------------------------------------------------
 
-/// A place to search: its rows, or why it failed (`Lister`; Python's exception).
+/// A place to search: its rows, or why it failed (`Lister`).
 pub type Lister = Arc<dyn Fn() -> Result<Vec<SearchRow>, String> + Send + Sync>;
 /// A change notice (`on_change`, listeners).
 pub type Callback = Arc<dyn Fn() + Send + Sync>;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Editing the profile's scripts (Python `ScriptManager`: `add_script`, `remove_script`,
+//! Editing the profile's scripts (adding, removing and renaming a script,
 //! `rename_script`, `index_of`, the default name and the (path, name) order). A script is
 //! its `<script>` element: `id`, the `path` and `name` properties, and one `<variable>` per
 //! setting the script defines. Reading a script's file for its settings, and running it, is
@@ -11,11 +11,11 @@ use crate::profile_xml::{Element, Node};
 
 use super::{actions, ProfileModel};
 
-/// One script of the profile (Python `Script`: its id, resolved path and name).
+/// One script of the profile (its id, resolved path and name).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScriptInfo {
     pub id: String,
-    /// Python `Script.path`: absolute (a relative saved path is under the scripts folder).
+    /// Absolute (a relative saved path is under the scripts folder).
     pub path: String,
     pub name: String,
 }
@@ -28,7 +28,7 @@ fn is_absolute(path: &str) -> bool {
         || path.starts_with("//")
 }
 
-/// Python `str(Path(text))` for the paths scripts use: backslashes, no repeated or
+/// The path as scripts use it: backslashes, no repeated or
 /// trailing separators.
 fn tidy(path: &str) -> String {
     let unc = path.starts_with("\\\\") || path.starts_with("//");
@@ -74,7 +74,7 @@ fn property(kind: &str, name: &str, value: &str) -> Node {
 }
 
 impl ProfileModel {
-    /// Python `_resolve_path`.
+    /// The absolute path of a script path given in the file.
     fn resolve_script_path(&self, path: &str) -> String {
         match &self.scripts_dir {
             Some(dir) if !is_absolute(path) => tidy(&format!("{dir}\\{path}")),
@@ -82,7 +82,7 @@ impl ProfileModel {
         }
     }
 
-    /// Python `_saved_path`: relative to the scripts folder when inside it.
+    /// Relative to the scripts folder when inside it.
     fn saved_script_path(&self, path: &str) -> String {
         let full = tidy(path);
         if let Some(dir) = &self.scripts_dir {
@@ -108,7 +108,7 @@ impl ProfileModel {
         self.doc.scripts.elements().filter(|e| e.tag == "script")
     }
 
-    /// Python `ScriptManager.scripts`.
+    /// The profile's scripts, in (path, name) order.
     pub fn scripts(&self) -> Vec<ScriptInfo> {
         self.script_nodes()
             .map(|s| ScriptInfo {
@@ -119,7 +119,7 @@ impl ProfileModel {
             .collect()
     }
 
-    /// Python `_find_instance`: the path is compared as given (a relative one matches no
+    /// The path is compared as given (a relative one matches no
     /// script, whose paths are resolved).
     fn script_index(&self, path: &str, name: &str) -> Option<usize> {
         let wanted = path_key(path);
@@ -139,7 +139,7 @@ impl ProfileModel {
             .map(|(i, _)| i)
     }
 
-    /// Python `ScriptManager._default_name`: "Instance n" for a script file not named yet.
+    /// "Instance n" for a script file not named yet.
     fn default_script_name(&self, path: &str) -> Result<String> {
         // As given: a relative path matches none of the (resolved) scripts' paths.
         let wanted = path_key(path);
@@ -160,7 +160,7 @@ impl ProfileModel {
         )))
     }
 
-    /// Python's `self._scripts.sort(key=lambda s: (s.path, s.name))`; stable.
+    /// Sorts the scripts by path, then name; stable.
     fn sort_scripts(&mut self) {
         let mut scripts: Vec<(Vec<String>, String, Node)> = Vec::new();
         let mut others: Vec<Node> = Vec::new();
@@ -179,7 +179,7 @@ impl ProfileModel {
         self.doc.scripts.children.extend(others);
     }
 
-    /// Python `ScriptManager.add_script`: a new script of this file, named "Instance n";
+    /// A new script of this file, named "Instance n";
     /// `variables` are the `<variable>` elements of the settings the script file defines
     /// (the scripting crate reads them from the file). Returns the new script's id.
     ///
@@ -198,7 +198,7 @@ impl ProfileModel {
             .children
             .push(property("path", "path", &self.saved_script_path(&resolved)));
         script.children.push(property("string", "name", &name));
-        // `Element::new("script")` gives no attributes: Python sets `id` after the properties
+        // `Element::new("script")` gives no attributes: `id` is set after the properties
         // are written, which puts it first in the tag.
         script.set_attribute("id", &id);
         script
@@ -210,7 +210,7 @@ impl ProfileModel {
         Ok(id)
     }
 
-    /// Python `ScriptManager.remove_script`. Returns the removed script's id (the caller
+    /// Removes a script. Returns the removed script's id (the caller
     /// drops its settings from the script variable registry, GL-155).
     pub fn remove_script(&mut self, path: &str, name: &str) -> Option<String> {
         if self.refuse_edit() {
@@ -224,8 +224,8 @@ impl ProfileModel {
         }
     }
 
-    /// Python `ScriptManager.rename_script`: a name another script of the file has is
-    /// refused silently (as in Python).
+    /// A name another script of the file has is
+    /// refused silently.
     ///
     /// # Errors
     /// No such script.
@@ -268,7 +268,7 @@ impl ProfileModel {
         Ok(())
     }
 
-    /// Python `ScriptManager.index_of`.
+    /// The index of a script among the profile's scripts.
     ///
     /// # Errors
     /// No such script.

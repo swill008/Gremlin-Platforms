@@ -40,36 +40,36 @@ fn contains(table: &[(u32, u32)], c: char) -> bool {
         .is_ok()
 }
 
-/// Python `str.isspace` of one character.
+/// True when the character is white space, as Python's `str.isspace`.
 pub fn is_space(c: char) -> bool {
     matches!(c as u32,
         0x09..=0x0d | 0x1c..=0x20 | 0x85 | 0xa0 | 0x1680 | 0x2000..=0x200a
         | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000)
 }
 
-/// Python `str.isupper` of one character.
+/// True when the character is upper case, as Python's `str.isupper`.
 pub fn is_upper(c: char) -> bool {
     static TABLE: OnceLock<Vec<(u32, u32)>> = OnceLock::new();
     contains(TABLE.get_or_init(|| ranges(UPPER)), c)
 }
 
-/// Python `str.islower` of one character.
+/// True when the character is lower case, as Python's `str.islower`.
 pub fn is_lower(c: char) -> bool {
     static TABLE: OnceLock<Vec<(u32, u32)>> = OnceLock::new();
     contains(TABLE.get_or_init(|| ranges(LOWER)), c)
 }
 
-/// Python `str.isalnum` of one character.
+/// True when the character is a letter or digit, as Python's `str.isalnum`.
 pub fn is_alnum(c: char) -> bool {
     pytext::is_alnum(c)
 }
 
-/// Python `str.strip()` with no argument.
+/// The text without white space at both ends, as Python's `str.strip()`.
 pub fn strip(text: &str) -> &str {
     text.trim_matches(is_space)
 }
 
-/// Python `str.split()` with no argument.
+/// The text split at runs of white space, as Python's `str.split()`.
 pub fn split(text: &str) -> impl Iterator<Item = &str> {
     text.split(is_space).filter(|w| !w.is_empty())
 }

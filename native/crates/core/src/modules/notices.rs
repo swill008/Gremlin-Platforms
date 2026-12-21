@@ -18,7 +18,7 @@ pub enum Notice {
     /// `signal.cantSendChanged` (`output.notify_cant_send`): what can't be sent may have
     /// changed (claims saved, a vJoy turned off or back on, Run started or stopped). It
     /// may come many times in a burst; the claim cache is already dropped. The app sends
-    /// it on once per burst on its main thread, as Python's notice does, and also calls
+    /// it on once per burst on its main thread, and also calls
     /// [`OutputModule::notify_cant_send`] for the program's own signals: configChanged,
     /// profileChanged, oscServerSettingsChanged, oscDeviceReloaded, logicalDeviceModified,
     /// logicalDeviceReloaded, a device change.
@@ -28,8 +28,8 @@ pub enum Notice {
 /// Where the program wants [`Notice`]s sent. Called outside every lock of the module layer.
 pub type NoticeSink = Arc<dyn Fn(&Notice) + Send + Sync>;
 
-/// A ticked input's name for the trace's control column (Python `trace.control_label`:
-/// the short device name plus "X Axis" / "Button n" / "Hat n"); the app knows the names.
+/// A ticked input's name for the trace's control column (the short device name
+/// plus "X Axis" / "Button n" / "Hat n"); the app knows the names.
 pub type ControlLabeler = Arc<dyn Fn(trace::DeviceKey, trace::Kind, u32) -> String + Send + Sync>;
 
 /// `trace.control_label` with no labeler set: the device by the one rule's own steps that

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Whether a game controller is in use, for Screen Saver Mode's hold (12 S7b); Python
-//! `gremlin/controller_activity.py`.
+//! Whether a game controller is in use, for Screen Saver Mode's hold (12 S7b).
 //!
 //! A button press, a hat off centre, or an axis moving by at least Movement needed within
 //! one second on a physical controller counts as use; the hold lasts Hold for after the last
@@ -54,7 +53,7 @@ pub enum ControllerEvent {
     },
 }
 
-/// Looks a device up once (Python `_describe`, through the hardware module); None when the
+/// Looks a device up once (through the hardware module); None when the
 /// driver can't describe it.
 pub type Describe = Box<dyn Fn(&str) -> Option<ControllerInfo> + Send + Sync>;
 
@@ -74,7 +73,7 @@ fn clamp(value: i64, low: i64, high: i64) -> i64 {
     value.clamp(low, high)
 }
 
-/// The (vendor, product) pair in a Windows id, as Python's `VID_([0-9A-F]{4}).*?PID_(...)`.
+/// The (vendor, product) pair in a Windows id: `VID_xxxx` and `PID_xxxx`.
 pub fn vid_pid(windows_id: &str) -> Option<(u16, u16)> {
     let upper = windows_id.to_ascii_uppercase();
     let hex4 = |s: &str| -> Option<u16> {
@@ -213,7 +212,7 @@ impl ControllerActivity {
         lock(&self.state).devices.clear();
     }
 
-    /// The slot on the joystick event (Python `_on_event`); `device` is the device's id.
+    /// The slot on the joystick event; `device` is the device's id.
     pub fn on_event(&self, device: &str, event: ControllerEvent) {
         let Some(info) = self.device(device) else {
             return;
@@ -283,7 +282,7 @@ impl ControllerTracker for ControllerActivity {
 
 #[cfg(test)]
 mod tests {
-    //! Mirrors `test/unit/test_controller_activity.py`.
+    //! Tests for the controller activity checks.
     use super::*;
     use crate::clock::VirtualClock;
     use std::time::{Duration, UNIX_EPOCH};
@@ -473,8 +472,7 @@ mod tests {
         assert_eq!(vid_pid("ROOT\\HIDCLASS\\0000"), None);
     }
 
-    // Ports of the remaining tests in `test/unit/test_controller_activity.py`, with the
-    // Python test names. The fake driver's "pJoy Pro" (0x5678 / 0xFACE) is "phys".
+    // Ports of the remaining tests, with their old names. The fake driver's "pJoy Pro" (0x5678 / 0xFACE) is "phys".
 
     fn make_phys(
         calls: Option<Arc<Mutex<Vec<String>>>>,
@@ -681,7 +679,7 @@ mod tests {
 
     #[test]
     fn test_slot_vigem_own_pad_never_counts() {
-        // Python patches `is_vigem_xbox_summary`; here the driver's own flag says so.
+        // The driver's own flag says whether it is a ViGEm Xbox device.
         let (a, _c) = make_phys(None);
         a.on_event("vjoy", ControllerEvent::Button { pressed: true });
         assert!(!a.in_use().0);

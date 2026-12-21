@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The open profile's editing model (Python `gremlin.profile.Profile`, `InputItem`,
-//! `InputItemBinding`, `Library`, `ModeHierarchy`, `Settings`), UI-free, over the
+//! The open profile's editing model (the profile, its inputs and bindings, the library, the
+//! modes and the settings), UI-free, over the
 //! [`profile_xml`](crate::profile_xml) document.
 //!
 //! Actions stay data ([`Element`] trees): the wiring builds runnable actions from
-//! [`ProfileModel::document`]. The model adds what Python's objects add over the file:
-//! inputs held per device in the order Python's `inputs` dict keeps them, typed settings,
+//! [`ProfileModel::document`]. The model adds what the objects add over the file:
+//! inputs held per device in the order the profile keeps them, typed settings,
 //! the edit count and profile id (recovery copies, the title's "*"), the saved snapshot,
 //! and the edit operations (bindings, behaviour, library actions, modes, swaps, snapshots).
-//! The saved text is Python's `_xml_text`: only the actions an input uses are written.
+//! The saved text has the old program's form: only the actions an input uses are written.
 
 mod devices;
 mod inputs;
@@ -57,7 +57,7 @@ pub use validity::{
     WriteHook, Written,
 };
 
-/// Which input: device, type, number, mode (Python's `(device_id, input_type, input_id,
+/// Which input: device, type, number, mode (the key is `(device_id, input_type, input_id,
 /// mode)` key; a key's id is `extended << 8 | scan code`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct InputKey {
@@ -96,7 +96,7 @@ impl InputKey {
                 == InputType::from_name(&input.input_type).unwrap_or(InputType::Invalid)
     }
 
-    /// Python `InputItem.descriptor` (keys show as their number).
+    /// The input's descriptor text (keys show as their number).
     pub fn descriptor(&self) -> String {
         format!(
             "{}: {} {}",
@@ -107,14 +107,14 @@ impl InputKey {
     }
 }
 
-/// An input and its actions as XML (Python `Library.snapshot`: `{"input", "actions"}`).
+/// An input and its actions as XML (`{"input", "actions"}`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InputSnapshot {
     pub input: String,
     pub actions: Vec<String>,
 }
 
-/// What a swap changed (Python `SwapDevicesResult`).
+/// What a swap changed.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SwapResult {
     pub action_swaps: usize,
@@ -135,10 +135,10 @@ pub struct LoadContext {
     /// What makes an action unfinished (the actions crate registers it); None: every action
     /// is finished, nothing is left out or pruned at a save.
     pub rules: Option<Arc<ActionRules>>,
-    /// OSC's input rows, for OSC inputs (Python `osc_persist.resolve_osc_reference`); None:
+    /// OSC's input rows, for OSC inputs; None:
     /// OSC inputs are kept as read.
     pub osc: Option<OscLookup>,
-    /// The scripts folder (Python `util.scripts_dir()`): relative script paths are under it,
+    /// The scripts folder: relative script paths are under it,
     /// and a script inside it is saved with a relative path (04 S86, D-04-S86-RELATIVE);
     /// None: every script keeps its full path.
     pub scripts_dir: Option<String>,
@@ -157,10 +157,10 @@ impl Default for LoadContext {
 }
 
 /// What OSC's rows say about a saved OSC reference: the current (type, number) and the uid
-/// (Python `resolve_osc_reference` result; `(None, None)` when nothing matches).
+/// (`(None, None)` when nothing matches).
 pub type OscResolved = (Option<(InputType, i64)>, Option<String>);
 
-/// Python `osc_persist.resolve_osc_reference(uid, input_type, input_id)`: a uid wins and
+/// A uid wins and
 /// one OSC's file doesn't have is missing (None), never re-targeted by number; with no uid
 /// the type and number find the row.
 #[derive(Clone)]
@@ -194,7 +194,7 @@ impl std::fmt::Debug for OscLookup {
     }
 }
 
-/// Edits to what a profile's Save also writes, or to other profiles, that Python counts in
+/// Edits to what a profile's Save also writes, or to other profiles, that are counted in
 /// its one global edit count (Logical Device, OSC rows, a scratch library). The program has
 /// one ([`OutsideEdits::program`], what [`note_outside_edit`] moves and every model counts
 /// unless given another); a profile owner's world may hand its models a count of their own
@@ -219,10 +219,10 @@ impl OutsideEdits {
     }
 }
 
-/// Python `edits.note_edit()` called outside the open profile (`logical_device.py`,
-/// `binding_edit.py`, user scripts finishing their start; `osc_device_model.note_edit` only
-/// names an edit for the page and counts none, and OSC's rows only set their own dirty flag): Python's
-/// edit count is one global one, so these also move the open profile's count (the title's
+/// An edit made outside the open profile (the Logical Device page, `binding_edit`, user scripts
+/// finishing their start). OSC's device model only names an edit for the page and counts none, and OSC's
+/// rows only set their own dirty flag. The edit count is one global one, so these also move the open
+/// profile's count (the title's
 /// "*" works the answer out again and a recovery copy is written). Each model counts its own
 /// edits, plus these.
 pub fn note_outside_edit() {
@@ -328,7 +328,7 @@ fn library_check(entries: &[&Element]) -> std::result::Result<(), String> {
     Ok(())
 }
 
-/// Python `from_xml`'s checks, in its order, before the model reads the file: the version
+/// The load checks, in order, before the model reads the file: the version
 /// as `int()`, then `Settings.from_xml` (each required element, each value as `float()` /
 /// `int()`), then `Library.from_xml`'s first pass and passes (an incomplete entry, an id
 /// read twice, as UUIDs). What it fails with is a [`ProfileLoadError`].
@@ -364,8 +364,8 @@ fn python_checks(root: &Element) -> std::result::Result<(), ProfileLoadError> {
 }
 
 impl ProfileModel {
-    /// [`load`](Self::load) failing as Python's `Profile.from_xml` does: the checks in
-    /// Python's order first, a [`ProfileLoadError`] on failure.
+    /// [`load`](Self::load) failing as the old program's loader does: the checks in
+    /// its order first, a [`ProfileLoadError`] on failure.
     pub fn load_python(
         text: &str,
         fpath: Option<PathBuf>,
@@ -387,7 +387,7 @@ pub type ChangeUndo = Box<dyn FnOnce() + Send>;
 type ChangeGuard = Box<dyn Fn() -> ChangeUndo + Send>;
 
 /// A save's result: the text written and the snapshot before it (History records the
-/// difference, Python `history_profile.record_save`).
+/// difference).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Saved {
     pub before: Option<String>,
@@ -406,10 +406,10 @@ type DirtyCheck = Box<dyn Fn() -> bool + Send>;
 
 static NEXT_PROFILE_ID: AtomicU64 = AtomicU64::new(1);
 
-/// The open profile (Python `Profile`).
+/// The open profile.
 pub struct ProfileModel {
     doc: Profile,
-    /// Inputs per device in Python's `inputs` dict order; `doc.inputs` is these, flattened.
+    /// Inputs per device in the order the profile keeps them; `doc.inputs` is these, flattened.
     groups: Vec<(String, Vec<Input>)>,
     settings: Settings,
     options_macro_delay: f64,
@@ -437,11 +437,11 @@ pub struct ProfileModel {
     scripts_dir: Option<String>,
     drafts: Vec<Draft>,
     next_draft: u64,
-    /// Python `Library._copied_from`: legacy copy -> original marks of
+    /// Legacy copy -> original marks of
     /// `clone_action(draft=True)`.
     copied_from: HashMap<String, String>,
     change_guards: Vec<ChangeGuard>,
-    /// Which "object" each library action is: Python's `_actions` holds objects, and an
+    /// Which "object" each library action is: the library holds objects, and an
     /// in-place edit keeps the object while a replacement is a new one. `change` puts back
     /// the old object of a replaced action and keeps an edited one.
     obj_gen: HashMap<String, u64>,
@@ -472,7 +472,7 @@ impl std::fmt::Debug for ProfileModel {
     }
 }
 
-/// A new random id in UUID 4 form (Python `uuid.uuid4()`).
+/// A new random id in UUID 4 form.
 pub fn random_uuid() -> String {
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let n = SEQ.fetch_add(1, Ordering::Relaxed);
@@ -496,7 +496,7 @@ pub fn random_uuid() -> String {
     )
 }
 
-/// A UUID in Python's `str(uuid.UUID(text))` form (lower case, hyphens); other text as is.
+/// A UUID in the standard text form (lower case, hyphens); other text as is.
 pub fn normalize_uuid(text: &str) -> String {
     let t = text.trim();
     let t = t.strip_prefix("urn:uuid:").unwrap_or(t);
@@ -516,7 +516,7 @@ pub fn normalize_uuid(text: &str) -> String {
     text.to_owned()
 }
 
-/// Python `device_id == OSC_DEVICE_UUID`.
+/// True when the device id is OSC's.
 fn is_osc_device(device_id: &str) -> bool {
     normalize_uuid(device_id) == crate::modules::UUID_OSC
 }
@@ -530,7 +530,7 @@ fn needs_virtual_button(input_type: InputType, behavior: InputType) -> bool {
         && matches!(input_type, InputType::JoystickAxis | InputType::JoystickHat)
 }
 
-/// A new virtual button as Python's `VirtualAxisButton()` / `VirtualHatButton()` write it.
+/// A new virtual button as the old program wrote it.
 pub fn default_virtual_button(input_type: InputType) -> Option<Element> {
     let mut vb = Element::new("virtual-button");
     match input_type {
@@ -550,7 +550,7 @@ pub fn default_virtual_button(input_type: InputType) -> Option<Element> {
     }
 }
 
-/// Python's reading of an input: values normalised as Python's types write them back
+/// The reading of an input: values normalised to the form the file keeps
 /// (device id as a UUID, input type and behaviour names, numbers).
 fn normalize_input(input: &mut Input) {
     input.device_id = normalize_uuid(&input.device_id);
@@ -651,7 +651,7 @@ fn missing_input_name(input: &Input) -> String {
     format!("{control} ({})", input.mode)
 }
 
-/// Python `Library.from_xml`'s passes: the ids (normalized) of the actions that can be
+/// The library read's passes: the ids (normalized) of the actions that can be
 /// read, each once every `<action-id>` it holds was read.
 fn resolvable_actions(library: &[Element]) -> HashSet<String> {
     let mut done: HashSet<String> = HashSet::new();
@@ -675,8 +675,8 @@ fn resolvable_actions(library: &[Element]) -> HashSet<String> {
     }
 }
 
-/// Python `InputItem.descriptor()` of an input read from a file: the device as
-/// `str(UUID)`, the type's name, a key's id as the `(scan code, extended)` pair `from_xml`
+/// The descriptor of an input read from a file: the device as
+/// its UUID text, the type's name, a key's id as the `(scan code, extended)` pair `from_xml`
 /// makes of it.
 pub(crate) fn python_descriptor_of(device_id: &str, input_type: &str, input_id: &str) -> String {
     let kind = InputType::from_name(input_type).ok();
@@ -701,7 +701,7 @@ fn python_descriptor(input: &Input) -> String {
     python_descriptor_of(&input.device_id, &input.input_type, &input.input_id)
 }
 
-/// Reads one `<input>` element (Python `InputItem.from_xml`); `has_action` checks the
+/// Reads one `<input>` element; `has_action` checks the
 /// bindings' root actions.
 fn parse_input(node: &Element, has_action: impl Fn(&str) -> bool) -> Result<Input> {
     let text = |tag: &str| node.child(tag).and_then(Element::text);
@@ -769,7 +769,7 @@ fn parse_input(node: &Element, has_action: impl Fn(&str) -> bool) -> Result<Inpu
     Ok(input)
 }
 
-/// UUID-shaped text in `text` (Python `_ACTION_ID`), lower case, in order.
+/// UUID-shaped text in `text`, lower case, in order.
 fn uuids_in(text: &str) -> Vec<(usize, String)> {
     let bytes = text.as_bytes();
     let shape = [8usize, 4, 4, 4, 12];
@@ -830,7 +830,7 @@ fn action_label(action: &Element) -> String {
         .unwrap_or_else(|| action.attribute("type").unwrap_or_default().to_owned())
 }
 
-/// Python `_check_snapshot`: the snapshot's actions and input read back on their own.
+/// The snapshot's actions and input read back on their own.
 fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
     let wrap = |e: GremlinError| match e {
         GremlinError::Profile(_) => e,

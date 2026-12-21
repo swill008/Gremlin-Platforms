@@ -4,7 +4,7 @@
 //! has been read once, the parsing of Microsoft's voice list, and the cache file's text.
 //! Pure: the network and the file are the engine's (`os_win::speech::edge`).
 //!
-//! Copied from the SC assistant (`citizen-assistant/app/tts/edge.py`: `DEFAULT_VOICE`,
+//! Copied from the SC assistant (the `edge` voice module: `DEFAULT_VOICE`,
 //! `FALLBACK_VOICES`, `_voice_name`, `_to_voices`, the cache rows `{id, name, detail}`).
 
 use serde_json::{json, Value};

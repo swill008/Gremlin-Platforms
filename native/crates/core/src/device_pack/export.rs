@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Pack export side (`gremlin/device_pack.py`: `export_refusal`, `_read_doc`,
-//! `pack_devices`, `pack_modes`, `_ids_named`, `plan_pack`, `build_pack`, `write_pack`,
-//! `save_pack`, `assemble`). The `.gmap` itself is `device_zip::build_gmap` (the one writer);
+//! The Device Pack export side. The `.gmap` itself is `device_zip::build_gmap` (the one writer);
 //! this is what Export reads before it (the plan) and what it does after it (the save and
 //! the read back).
 //!
@@ -46,7 +44,7 @@ pub struct ExportPlan {
 }
 
 impl ExportPlan {
-    /// The plan as Python's dict (`device`, `guid`, `wires`, `modes`, `madeBy`, `note`,
+    /// The plan as a JSON object (`device`, `guid`, `wires`, `modes`, `madeBy`, `note`,
     /// `photoPath`).
     pub fn to_value(&self) -> Value {
         json!({
@@ -77,7 +75,7 @@ pub struct ExportInfo {
 }
 
 impl ExportInfo {
-    /// Python's dict; `noProfile` and `leftOut` are there only when they say something.
+    /// The result as a JSON object; `noProfile` and `leftOut` are there only when they say something.
     pub fn to_value(&self) -> Value {
         let mut value = json!({
             "device": self.device,
@@ -281,7 +279,7 @@ impl PackExport<'_> {
     }
 
     /// `plan_pack`: what Export takes from the open profile and the module files, or why the
-    /// device can't be exported (`Err`: the text Python returns).
+    /// device can't be exported (`Err`: the text the window shows).
     pub fn plan_pack(
         &self,
         device_name: &str,
@@ -397,7 +395,7 @@ impl PackExport<'_> {
         Ok((data, info))
     }
 
-    /// `write_pack(plan, dest)`: builds the plan's `.gmap` and saves it; Python's dict.
+    /// `write_pack(plan, dest)`: builds the plan's `.gmap` and saves it; the answer is a JSON object.
     pub fn write_pack(&self, plan: &ExportPlan, dest: &Path) -> Value {
         match self.build_pack(plan) {
             Ok((data, info)) => self.save_pack(&data, &info, dest),
@@ -406,8 +404,8 @@ impl PackExport<'_> {
         }
     }
 
-    /// `save_pack(data, info, dest)`: written through the port, then read back; Python's
-    /// dict.
+    /// `save_pack(data, info, dest)`: written through the port, then read back; the answer is a
+    /// JSON object.
     pub fn save_pack(&self, data: &[u8], info: &ExportInfo, dest: &Path) -> Value {
         crate::trace_response::timed("pack.export_write", || {
             self.save_pack_steps(data, info, dest)

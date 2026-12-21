@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The profile's own settings (Python `gremlin.profile.Settings`): read from and written to
-//! `<settings>` as Python does, so a load and save gives Python's text.
+//! The profile's own settings: read from and written to `<settings>` so a load and save gives
+//! the old program's text.
 
 use crate::profile_xml::{Element, Node};
 use crate::py_repr::float_repr;
 use crate::pyfloat::python_float;
 
-/// Python `_FALLBACK_MACRO_DELAY`: Options > Action > Macro > Default delay when unset.
+/// Options > Action > Macro > Default delay when unset.
 pub const FALLBACK_MACRO_DELAY: f64 = 0.05;
 
 /// The startup mode that means "the mode last used" (D-04-LAST-ACTIVE).
 pub const LAST_ACTIVE: &str = "Last Active";
 
-/// Python `Settings`.
+/// The profile's settings.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     pub startup_mode: String,
     /// None: the Options default is used (`macro-delay-source` = options).
     pub macro_default_delay: Option<f64>,
-    /// Python's `vjoy_as_input` dict: each vJoy device set as an input or not, in the order
+    /// Each vJoy device set as an input or not, in the order
     /// first set (a device switched off keeps its place, so switched on again it is written
     /// where it was). Only the `true` ones are saved.
     pub vjoy_as_input: Vec<(i64, bool)>,
@@ -43,10 +43,10 @@ fn int_text(text: &str) -> Option<i64> {
 }
 
 impl Settings {
-    /// The elements Python's `Settings.from_xml` requires (`read_subelement_custom`):
+    /// The elements the settings require:
     /// `startup-mode`, `macro-default-delay`, and in each `vjoy-initial-value` its
-    /// `vjoy-id`, `axis-id` and `value`, in Python's order. A value that is there but can't
-    /// be read is not checked (page 04 known gap: Python raises `ValueError`).
+    /// `vjoy-id`, `axis-id` and `value`, in order. A value that is there but can't
+    /// be read is not checked (page 04 known gap: the old program refused the file).
     pub fn check_element(node: &Element) -> crate::error::Result<()> {
         let missing = |parent: &Element, tag: &str| {
             if parent.child(tag).is_none() {
@@ -68,7 +68,7 @@ impl Settings {
         Ok(())
     }
 
-    /// Python `Settings.from_xml`. A value that can't be read keeps its default (Python
+    /// Reads the settings. A value that can't be read keeps its default (the old program
     /// refuses the profile; the reader already accepted it, page 04 known gap).
     pub fn from_element(node: &Element) -> Self {
         let mut out = Self::default();
@@ -149,7 +149,7 @@ impl Settings {
         self.macro_default_delay.unwrap_or(options_delay)
     }
 
-    /// Python `get_initial_vjoy_axis_value`.
+    /// The initial value of a vJoy axis.
     pub fn initial_vjoy_axis_value(&self, vid: i64, aid: i64) -> f64 {
         self.vjoy_initial_values
             .iter()
@@ -158,12 +158,12 @@ impl Settings {
             .map_or(0.0, |(_, value)| *value)
     }
 
-    /// Python `set_initial_vjoy_axis_value` (clamped to -1..1).
+    /// Sets the initial value of a vJoy axis (clamped to -1..1).
     pub fn set_initial_vjoy_axis_value(&mut self, vid: i64, aid: i64, value: f64) {
         self.put_initial(vid, aid, value);
     }
 
-    /// Python `Settings.to_xml`: `options_delay` is written when the delay follows Options.
+    /// `options_delay` is written when the delay follows Options.
     pub fn to_element(&self, options_delay: f64) -> Element {
         let mut node = Element::new("settings");
         let push = |parent: &mut Element, tag: &str, text: &str| {

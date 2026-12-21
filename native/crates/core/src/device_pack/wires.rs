@@ -686,7 +686,7 @@ pub(super) fn ids_value(set: &BTreeSet<i64>) -> Value {
 }
 
 /// `_copy_names_onto_nodes`.
-/// Python raises on a `hwId` that is not a number, and so does this (the import fails with
+/// A `hwId` that is not a number fails the import, with
 /// the exception's message).
 pub(super) fn copy_names_onto_nodes(nodes: &mut [Value], names: &Doc) -> Result<(), String> {
     for node in nodes.iter_mut() {

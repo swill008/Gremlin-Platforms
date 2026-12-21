@@ -27,7 +27,7 @@ pub trait LibraryFs: Send + Sync {
 }
 
 /// The Library's folder, shared by whoever reads or moves it (`device_library.folder()`, which
-/// Python read from the settings on every call): Move… (10 S36) switches it for them all.
+/// read from the settings on every call): Move… (10 S36) switches it for them all.
 #[derive(Debug, Clone)]
 pub struct LibraryRoot(Arc<RwLock<PathBuf>>);
 

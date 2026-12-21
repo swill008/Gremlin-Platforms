@@ -553,7 +553,7 @@ pub fn exact_module_bytes(pack: &[u8], entry: &str) -> Option<Vec<u8>> {
 
 /// `device_library._with_folder`: a `.gmap` with every file of the device folder added
 /// exactly under `exact/` + its path in the folder (S18). `files` are the folder's files
-/// (path in the folder with `/`, bytes) in the order to add them (Python sorts the paths).
+/// (path in the folder with `/`, bytes) in the order to add them (sorted by path).
 /// The second answer is the module file's `(entry, bytes)` for the read-back.
 #[allow(clippy::type_complexity)]
 pub fn with_folder(

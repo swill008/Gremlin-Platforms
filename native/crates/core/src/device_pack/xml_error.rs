@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The words Python's `ElementTree.fromstring` (expat) gives for XML that is not well
+//! The words the old program's XML parser (expat) gave for XML that is not well
 //! formed, for the cases an action block of a pack can hit: `_needs` raises it and the
 //! window says "This file can't be read (<this text>)." Columns count characters of the line.
 //!

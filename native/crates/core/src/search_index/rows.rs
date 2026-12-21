@@ -30,7 +30,7 @@ pub struct SearchRow {
     pub role: String,
     pub binding_index: usize,
     pub path: Vec<String>,
-    /// Quick-filter kinds, sorted (Python's frozenset).
+    /// Quick-filter kinds, sorted.
     pub kinds: Vec<String>,
     /// User-entered text of the action (`search_texts()`).
     pub notes: Vec<String>,
@@ -43,7 +43,7 @@ pub struct SearchRow {
     pub unlinked: Option<Unlinked>,
     /// The program command the binding is linked to: the binding root's `plugin-command`
     /// property (15 S10, S24). Neutral data: the index never reads a game's meaning. Not in
-    /// [`SearchRow::to_value`] (Python has no such field).
+    /// [`SearchRow::to_value`].
     pub link: Option<Link>,
     /// The device's USB vendor and product id, when the program knew them as the rows were
     /// made (the device was plugged in); `None` otherwise. Not in `to_value`.
@@ -56,7 +56,7 @@ pub struct SearchRow {
 }
 
 impl SearchRow {
-    /// The row as JSON, field for field in Python's order (the golden files' form).
+    /// The row as JSON, field for field in the golden files' order.
     pub fn to_value(&self) -> Value {
         json!({
             "source": self.source,

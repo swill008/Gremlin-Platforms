@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What makes a library action unfinished (Python `AbstractActionData.is_valid` and
-//! `user_feedback`): the rules live with the action types, in the actions crate, which
+//! What makes a library action unfinished (its validity and its feedback): the rules live
+//! with the action types, in the actions crate, which
 //! registers them here the way it registers builders with the `ActionFactory`. The core
 //! only asks: [`ActionRules::errors`] gives the error messages of one action's data
 //! (Warnings never make an action invalid, so they are not asked for).
@@ -17,16 +17,16 @@ use crate::profile_xml::Element;
 /// The error messages of one action's XML data, first error first; empty: finished.
 pub type ValidityRule = fn(&Element) -> Vec<String>;
 
-/// One action type's rule, with the name Python shows for it (`AbstractActionData.name`,
-/// used by the "<action>: <first error>" text of a save that leaves actions out).
+/// One action type's rule, with the name shown for it (used by the "<action>: <first error>" text
+/// of a save that leaves actions out).
 #[derive(Clone, Copy)]
 struct Entry {
     name: &'static str,
     rule: ValidityRule,
 }
 
-/// What a new action's defaults take from the rest of the program (Python reads them from
-/// singletons: the OSC file, the Logical Device, the vJoy devices).
+/// What a new action's defaults take from the rest of the program (the OSC file, the
+/// Logical Device, the vJoy devices).
 #[derive(Debug, Clone, Default)]
 pub struct CreateEnv {
     /// OSC's first target (id, name); None: the reply target.
@@ -55,8 +55,7 @@ pub struct ActionDefaults {
     pub smart_toggle_duration: Option<f64>,
 }
 
-/// What a template gets to make a new action (Python `cls.create(DataCreationMode.Create,
-/// behavior)`).
+/// What a template gets to make a new action.
 pub struct CreateCtx<'a> {
     /// The shown name of the action type: the new action's label.
     pub name: &'static str,
@@ -84,14 +83,14 @@ impl<'a> CreateCtx<'a> {
         }
     }
 
-    /// A new id, as Python's `uuid.uuid4()` is drawn at the points the plugin draws it.
+    /// A new id, drawn at the points the plugin draws it.
     pub fn next_id(&mut self) -> String {
         (self.new_id)()
     }
 }
 
 /// What a [`WriteHook`] reads outside the action: the live files and the keyboard layout
-/// that Python's `_from_xml` / `_to_xml` ask (the Logical Device, OSC's file, `keyboard`).
+/// that reading and writing an action ask (the Logical Device, OSC's file, `keyboard`).
 /// Every answer defaults to "nothing there" (an empty Logical Device and OSC file, and no
 /// key: `keyboard.key_from_code` raises).
 pub trait WriteEnv {
@@ -127,8 +126,8 @@ pub struct NoWriteEnv;
 
 impl WriteEnv for NoWriteEnv {}
 
-/// What a [`WriteHook`] may ask about the library the action is in (Python reads the
-/// children through `library.get_action`; a missing one fails the action's load) and the
+/// What a [`WriteHook`] may ask about the library the action is in (a missing child fails the
+/// action's load) and the
 /// world around it.
 pub struct WriteCtx<'a> {
     /// Whether the library holds an action with this id (any spelling of the uuid).
@@ -141,31 +140,30 @@ pub struct WriteCtx<'a> {
 pub enum Written {
     /// No writer is registered for the type: the caller keeps the XML as it is.
     Unknown,
-    /// Python leaves the action out: unfinished (`is_valid` false), it fails to load, or
-    /// `_to_xml` raises.
+    /// The action is left out: unfinished, it fails to load, or writing it fails.
     Dropped,
-    /// Python's `to_xml()` of the action: the node, `action-label` and `activation-mode`
+    /// The action written: the node, `action-label` and `activation-mode`
     /// last.
     Node(Element),
 }
 
-/// An action type's write hook: what Python's `_from_xml` then `_to_xml` make of the
+/// An action type's write hook: what reading and then writing make of the
 /// action's XML (the node before `action-label` and `activation-mode`, which
-/// [`ActionRules::write`] adds). `None`: Python could not load or write it.
+/// [`ActionRules::write`] adds). `None`: it could not be loaded or written.
 pub type WriteHook = fn(&Element, &WriteCtx<'_>) -> Option<Element>;
 
-/// Makes a new action of one type with its defaults; None: it can't be created here (Python
-/// `can_create` is false). The template draws its ids itself, in Python's order.
+/// Makes a new action of one type with its defaults; None: it can't be created here.
+/// The template draws its ids itself, in the order the old program drew them.
 pub type Template = fn(&mut CreateCtx<'_>) -> Option<Element>;
 
-/// The rules by action tag (the `type` attribute). A tag without a rule is finished (Python's
-/// `UnknownActionData` only has a warning).
+/// The rules by action tag (the `type` attribute). A tag without a rule is finished (an
+/// unknown action only has a warning).
 #[derive(Clone, Default)]
 pub struct ActionRules {
     entries: HashMap<String, Entry>,
     templates: HashMap<String, Template>,
     writers: HashMap<String, WriteHook>,
-    /// Python `ActionProperty.ReuseByDefault`.
+    /// The action tags that reuse an action by default.
     reuse: HashSet<String>,
 }
 
@@ -182,7 +180,7 @@ impl ActionRules {
         Self::default()
     }
 
-    /// Registers how an action of `tag` writes itself (Python `_from_xml` then `_to_xml`).
+    /// Registers how an action of `tag` writes itself.
     pub fn register_writer(&mut self, tag: &str, hook: WriteHook) {
         self.writers.insert(tag.to_owned(), hook);
     }
@@ -194,7 +192,7 @@ impl ActionRules {
         tags
     }
 
-    /// Python `AbstractActionData.to_xml()` of the action this XML loads as.
+    /// The XML the action this XML loads as writes.
     pub fn write(&self, action: &Element, ctx: &WriteCtx<'_>) -> Written {
         let Some(hook) = action.attribute("type").and_then(|t| self.writers.get(t)) else {
             return Written::Unknown;
@@ -227,13 +225,13 @@ impl ActionRules {
         self.entries.insert(tag.to_owned(), Entry { name, rule });
     }
 
-    /// Registers how a new action of `tag` is made (Python `cls.create`).
+    /// Registers how a new action of `tag` is made.
     pub fn register_template(&mut self, tag: &str, template: Template) {
         self.templates.insert(tag.to_owned(), template);
     }
 
     /// Marks an action type that `Library.create` hands back an action of when an input
-    /// already uses one (Python `ActionProperty.ReuseByDefault`, Merge Axis).
+    /// already uses one (Merge Axis).
     pub fn register_reuse_by_default(&mut self, tag: &str) {
         self.reuse.insert(tag.to_owned());
     }
@@ -268,7 +266,7 @@ impl ActionRules {
         self.entries.get(tag).map(|e| e.name)
     }
 
-    /// Every error of this action (Python `user_feedback` entries of type Error).
+    /// Every error of this action.
     pub fn errors(&self, action: &Element) -> Vec<String> {
         action
             .attribute("type")
@@ -277,12 +275,12 @@ impl ActionRules {
             .unwrap_or_default()
     }
 
-    /// Python `is_valid`: no error in the action's feedback.
+    /// No error in the action's feedback.
     pub fn is_valid(&self, action: &Element) -> bool {
         self.errors(action).is_empty()
     }
 
-    /// "<name>: <first error>" for an unfinished action (Python `unfinished_actions`).
+    /// "<name>: <first error>" for an unfinished action.
     pub fn unfinished_text(&self, action: &Element) -> Option<String> {
         let errors = self.errors(action);
         let first = errors.first()?;

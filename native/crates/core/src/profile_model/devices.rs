@@ -5,7 +5,7 @@
 use super::*;
 
 impl ProfileModel {
-    /// Moves these inputs of `source` to `target` (Python `move_inputs`). Returns how many
+    /// Moves these inputs of `source` to `target`. Returns how many
     /// of them have actions.
     pub fn move_inputs(&mut self, keys: &[InputKey], source: &str, target: &str) -> usize {
         let (source, target) = (normalize_uuid(source), normalize_uuid(target));
@@ -113,7 +113,7 @@ impl ProfileModel {
         self.sync();
     }
 
-    /// Python `swap_devices.swap_devices`: actions, inputs and script variables of one
+    /// Actions, inputs and script variables of one
     /// stick move to the other and back. `limits` (each stick's controls): an input for a
     /// control one of them lacks stays (10 S27). The caller checks both are sticks.
     pub fn swap_devices(

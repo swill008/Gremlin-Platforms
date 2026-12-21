@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Library actions as data: the ids inside an action, its containers, a new Root, the
-//! input type each loaded action works as (05 S164), and compact XML text as Python's
+//! input type each loaded action works as (05 S164), and compact XML text as the old program's
 //! `ElementTree.tostring` writes it (snapshots, Device Pack blocks).
 
 use std::collections::HashSet;
@@ -9,8 +9,7 @@ use std::collections::HashSet;
 use crate::event::InputType;
 use crate::profile_xml::{Element, Node};
 
-/// The `<action-id>` texts anywhere inside an action, in document order
-/// (Python `util.read_action_ids`).
+/// The `<action-id>` texts anywhere inside an action, in document order.
 pub fn child_ids(action: &Element) -> Vec<String> {
     let mut out = Vec::new();
     collect_ids(action, &mut out);
@@ -75,7 +74,7 @@ pub fn clear_containers(action: &mut Element) -> Vec<String> {
     removed.into_iter().map(|t| t.trim().to_owned()).collect()
 }
 
-/// A new Root action as Python's `RootData` writes it (label "Root", activation
+/// A new Root action as the old program wrote it (label "Root", activation
 /// disallowed, no actions).
 pub fn new_root(id: &str) -> Element {
     let mut root = Element::new("action");
@@ -103,8 +102,8 @@ pub fn property(kind: &str, name: &str, value: &str) -> Element {
     p
 }
 
-/// The type an action's children work as when it works as `behavior` (Python
-/// `child_behavior`: Axis Delta and Hat Buttons hold button actions).
+/// The type an action's children work as when it works as `behavior`: Axis Delta and
+/// Hat Buttons hold button actions.
 pub fn child_behavior(action_type: &str, behavior: InputType) -> InputType {
     match action_type {
         "axis-delta" | "hat-buttons" => InputType::JoystickButton,
@@ -113,7 +112,7 @@ pub fn child_behavior(action_type: &str, behavior: InputType) -> InputType {
 }
 
 /// Every element in these trees with a `<property type="uuid">` whose value is `old`,
-/// changed to `new` (Python `swap_uuid` of Condition, Macro, Merge Axis, Dual Axis
+/// changed to `new` (Condition, Macro, Merge Axis, Dual Axis
 /// Deadzone and script variables). True when one changed.
 pub fn swap_uuid_values(element: &mut Element, old: &str, new: &str) -> bool {
     let mut changed = false;
@@ -140,8 +139,7 @@ pub fn swap_uuid_values(element: &mut Element, old: &str, new: &str) -> bool {
     changed
 }
 
-/// Change Mode targets naming `old` take `new` (Python `rename_mode`'s
-/// `_target_modes` update). True when one changed.
+/// Change Mode targets naming `old` take `new`. True when one changed.
 pub fn rename_target_modes(action: &mut Element, old: &str, new: &str) -> bool {
     if action.attribute("type") != Some("change-mode") {
         return false;
@@ -179,8 +177,8 @@ pub fn rename_named_value(parent: &mut Element, name: &str, old: &str, new: &str
     changed
 }
 
-/// Every id reachable from `roots` through the library, each once, parents first
-/// (Python `reachable`); ids not in the library are left out.
+/// Every id reachable from `roots` through the library, each once, parents first;
+/// ids not in the library are left out.
 pub fn reachable<'a>(library: &'a [Element], roots: &[String]) -> Vec<&'a str> {
     let find = |id: &str| library.iter().find(|a| a.attribute("id") == Some(id));
     let mut found = Vec::new();
@@ -200,7 +198,7 @@ pub fn reachable<'a>(library: &'a [Element], roots: &[String]) -> Vec<&'a str> {
     found
 }
 
-/// Python `ElementTree.tostring(node, encoding="unicode")`.
+/// An element as compact XML text.
 pub fn et_tostring(element: &Element) -> String {
     let mut out = String::new();
     let mut element = std::borrow::Cow::Borrowed(element);

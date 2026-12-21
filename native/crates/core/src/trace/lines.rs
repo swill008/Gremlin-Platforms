@@ -29,7 +29,7 @@ impl Tracer {
         }
     }
 
-    /// Python `run_hint[0]`: `Some(true)` while a Profile started/restarted line is followed by
+    /// `Some(true)` while a Profile started/restarted line is followed by
     /// the snapshot, `Some(false)` after Profile stopped, else none. For the Program section's
     /// provider (the Run has not let go yet when the Stop line is written).
     pub fn run_hint(&self) -> Option<bool> {
@@ -125,7 +125,7 @@ impl Tracer {
             return;
         }
         if result == "written" {
-            // Python records any int or float, a button's bool included; a hat's
+            // Any int or float is recorded, a button's bool included; a hat's
             // direction is neither.
             let number = match value {
                 Value::Axis(v) => Some(*v),

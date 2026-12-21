@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MOD-PICS-LEFT (J2-W9A): the module store's device photo and Device Image writers
-//! (`gremlin/modules/store.py`: `set_device_photo`, `set_device_image`, `remove_device_image`,
-//! `shown_photo_ref`, `photo_files` and what they stand on: `fit_in_box`,
+//! (the photo and image setters and remover, `shown_photo_ref`, `photo_files` and what they stand on: `fit_in_box`,
 //! `background_picture_node`, `device_image_name`). A separate block of `core::module_pictures`
 //! so the Modules page and the Device Map's photo maker use one copy.
 //!
@@ -114,8 +113,8 @@ fn bottom_picture_index(nodes: &[Value]) -> Option<usize> {
     })
 }
 
-/// `float(value)` for the values a layer's box could hold; `None` where Python raised
-/// `TypeError` or `ValueError`.
+/// `float(value)` for the values a layer's box could hold; `None` where the value is not
+/// a number.
 fn py_float(value: &Value) -> Option<f64> {
     match value {
         Value::Number(n) => n.as_f64(),
@@ -360,7 +359,7 @@ impl PictureWorld<'_> {
             who,
             true,
         );
-        // Python raised the OSError of `ensure_device_dir` out of the change function.
+        // A failure to make the device folder is returned from the change function.
         made_dir?;
         done
     }

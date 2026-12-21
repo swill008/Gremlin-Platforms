@@ -4,7 +4,7 @@
 
 use super::*;
 
-/// The marker for "not there" in a merge (Python `_GONE`).
+/// The marker for "not there" in a merge.
 type Slot = Option<Value>;
 
 fn keyed(v: &Value) -> bool {

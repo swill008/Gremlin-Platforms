@@ -26,7 +26,7 @@ pub(crate) fn base_name(kind: &str, number: &str, numbered: bool) -> String {
     }
 }
 
-/// The labels of the view settings (`_VIEW_WORDS`), in Python's order.
+/// The labels of the view settings (`_VIEW_WORDS`), in the order the window shows them.
 const VIEW_LABELS: [(&str, &str); 16] = [
     ("layout", "Layout"),
     ("showPads", "Show pads"),

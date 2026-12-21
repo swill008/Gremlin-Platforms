@@ -22,7 +22,7 @@ use crate::run_scope::ActionTimerFn;
 use crate::sync::lock;
 use crate::trace;
 
-/// `logical_logical._loop_text` in `logical_loop.py`: the loop's controls, from the dropped
+/// The text of a Logical Device loop: the loop's controls, from the dropped
 /// control's earlier hop on, named by `label`.
 pub(super) fn loop_text(
     path: &[(InputType, u32)],
@@ -76,7 +76,7 @@ impl Dispatch {
             }
             return false;
         }
-        // Python's Change Mode and Pause act at once, so they hold for the sent event.
+        // Change Mode and Pause act at once, so they hold for the sent event.
         self.apply_requests(outputs);
         self.ld_path.push(key);
         self.process_event(outputs, event);
