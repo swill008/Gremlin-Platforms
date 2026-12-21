@@ -70,7 +70,7 @@ pub enum Curve {
 
 impl Curve {
     /// The curve of the profile's `curve-type` through `points` (the profile's point list
-    /// in file order), made symmetric when `symmetric` ). Errors where loading fails, and for a curve with too few points
+    /// in file order), made symmetric when `symmetric`). Errors where loading fails, and for a curve with too few points
     /// to ever evaluate.
     pub fn from_profile(
         kind: &str,

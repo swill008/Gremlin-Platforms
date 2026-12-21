@@ -45,8 +45,7 @@ impl HatDirection {
         self.row().2
     }
 
-    /// The direction for a continuous value; any other value reads as centred
-    /// (test mode).
+    /// The direction for a continuous value; any other value reads as centred (test mode).
     pub fn from_continuous(raw: i32) -> Self {
         TABLE
             .iter()

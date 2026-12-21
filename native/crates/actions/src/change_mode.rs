@@ -408,8 +408,7 @@ mod tests {
         assert_eq!(w.current_mode(), "Default");
     }
 
-    /// The hold button is bound in
-    /// Parent and the temporary mode is below it.
+    /// The hold button is bound in Parent and the temporary mode is below it.
     #[test]
     fn temporary_from_a_child_mode_returns_to_it() {
         let (s, sid) = switch("s", "Parent");

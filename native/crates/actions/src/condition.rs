@@ -285,8 +285,7 @@ impl State {
         }
     }
 
-    /// An OSC input's
-    /// type and number come from its uid now. A uid OSC's file no longer has (or an OSC
+    /// An OSC input's type and number come from its uid now. A uid OSC's file no longer has (or an OSC
     /// state with no uid) is missing, never re-targeted by number (D-09-OSC-FILE 2): the
     /// host traces it, and the Condition runs neither list.
     fn refresh_osc(
@@ -348,8 +347,7 @@ impl Check {
         }
     }
 
-    /// One test with its guards: a check
-    /// on an unplugged stick is false (05 S146), so is one on a missing Logical Device
+    /// One test with its guards: a check on an unplugged stick is false (05 S146), so is one on a missing Logical Device
     /// control.
     fn evaluate(&self, value: &Value, reads: &Reads<'_>) -> std::result::Result<bool, Failure> {
         let never = match self.kind {

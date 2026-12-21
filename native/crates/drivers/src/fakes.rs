@@ -140,7 +140,7 @@ fn summary_with(
     }
 }
 
-/// dill's raw axis value for `value` in -1..1 (test mode).
+/// The raw axis value (as the joystick driver reports it) for `value` in -1..1.
 pub fn stick_axis_raw(value: f64) -> i32 {
     let value = value.clamp(-1.0, 1.0);
     let raw = if value >= 0.0 {
