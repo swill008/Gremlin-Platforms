@@ -17,7 +17,7 @@ use gremlin_core::modules::read_modules;
 use gremlin_core::profile_xml;
 use gremlin_core::trace;
 use gremlin_os_win::diagnostics::{
-    self, DeviceRow, DiagSource, Item, ModuleRow, ProfileFacts, PyError, VersionFacts,
+    self, DeviceRow, DiagError, DiagSource, Item, ModuleRow, ProfileFacts, VersionFacts,
 };
 use gremlin_ui::backends::device_pack::PackOwners;
 use gremlin_ui::main_thread_qt::QtMainThread;
@@ -29,7 +29,7 @@ use crate::runtime::devices::{DeviceInfo, DeviceList};
 use crate::test_mode::Engine;
 
 /// `window_state.state_text()` (main thread); an `Err` is what Python caught.
-pub(crate) type WindowStateFn = Arc<dyn Fn() -> Result<String, PyError> + Send + Sync>;
+pub(crate) type WindowStateFn = Arc<dyn Fn() -> Result<String, DiagError> + Send + Sync>;
 
 /// `window_state.state_text()`: the store's reader, which the window trace's install sets;
 /// Python raised this error when no window trace was installed.
@@ -37,7 +37,7 @@ pub(crate) fn window_state() -> WindowStateFn {
     Arc::new(|| {
         gremlin_ui::window_plumbing::state::global()
             .state_text()
-            .ok_or_else(|| PyError::new("RuntimeError", "window trace not installed"))
+            .ok_or_else(|| DiagError::NotSetUp("window trace not installed".to_owned()))
     })
 }
 
@@ -194,11 +194,11 @@ pub(crate) fn version_facts(version: &str) -> VersionFacts {
 }
 
 impl DiagSource for ProgramDiagSource {
-    fn logs_dir(&self) -> Result<PathBuf, PyError> {
+    fn logs_dir(&self) -> Result<PathBuf, DiagError> {
         Ok(self.logs.clone())
     }
 
-    fn settings_path(&self) -> Result<PathBuf, PyError> {
+    fn settings_path(&self) -> Result<PathBuf, DiagError> {
         Ok(self.settings.clone())
     }
 
@@ -214,7 +214,7 @@ impl DiagSource for ProgramDiagSource {
         ])
     }
 
-    fn tester_dir(&self) -> Result<PathBuf, PyError> {
+    fn tester_dir(&self) -> Result<PathBuf, DiagError> {
         Ok(self.tester.clone())
     }
 
@@ -264,15 +264,15 @@ impl DiagSource for ProgramDiagSource {
         })
     }
 
-    fn window_state(&self) -> Result<String, PyError> {
+    fn window_state(&self) -> Result<String, DiagError> {
         (self.window_state)()
     }
 
-    fn recent_lines(&self) -> Result<Vec<String>, PyError> {
+    fn recent_lines(&self) -> Result<Vec<String>, DiagError> {
         Ok(trace::global().recent_lines())
     }
 
-    fn snapshot_text(&self) -> Result<String, PyError> {
+    fn snapshot_text(&self) -> Result<String, DiagError> {
         Ok(trace::global().snapshot_text())
     }
 

@@ -124,8 +124,8 @@ fn versions_match_python() {
 fn devices_match_python() {
     let g = golden();
     for case in g["devices"].as_array().expect("cases") {
-        let devs: Result<Vec<DeviceRow>, PyError> = if case["device_fail"].as_bool() == Some(true) {
-            Err(PyError::new("RuntimeError", "no devices"))
+        let devs: Result<Vec<DeviceRow>, DiagError> = if case["device_fail"].as_bool() == Some(true) {
+            Err(DiagError::Failed("no devices".to_owned()))
         } else {
             Ok(case["device_rows"]
                 .as_array()
@@ -143,8 +143,8 @@ fn devices_match_python() {
                 })
                 .collect())
         };
-        let mods: Result<Vec<ModuleRow>, PyError> = if case["module_fail"].as_bool() == Some(true) {
-            Err(PyError::new("ValueError", "no modules"))
+        let mods: Result<Vec<ModuleRow>, DiagError> = if case["module_fail"].as_bool() == Some(true) {
+            Err(DiagError::Failed("no modules".to_owned()))
         } else {
             Ok(case["module_rows"]
                 .as_array()
@@ -159,9 +159,9 @@ fn devices_match_python() {
                 })
                 .collect())
         };
-        let connected = |guid: &str| -> Result<bool, PyError> {
+        let connected = |guid: &str| -> Result<bool, DiagError> {
             if guid.contains("ee") {
-                return Err(PyError::new("RuntimeError", "x"));
+                return Err(DiagError::Failed("x".to_owned()));
             }
             Ok(guid.trim_matches(|c| c == '{' || c == '}').to_lowercase() == "ab-12")
         };
@@ -181,9 +181,9 @@ struct FakeSource<'a> {
 
 impl FakeSource<'_> {
     /// Python's `pick(key, default)`: the spec's value, "fail" raising.
-    fn pick(&self, key: &str, default: Value) -> Result<Value, PyError> {
+    fn pick(&self, key: &str, default: Value) -> Result<Value, DiagError> {
         match self.spec.get(key) {
-            Some(Value::String(f)) if f == "fail" => Err(PyError::new("RuntimeError", "cannot")),
+            Some(Value::String(f)) if f == "fail" => Err(DiagError::Failed("cannot".to_owned())),
             Some(v) => Ok(v.clone()),
             None => Ok(default),
         }
@@ -191,15 +191,15 @@ impl FakeSource<'_> {
 }
 
 impl DiagSource for FakeSource<'_> {
-    fn logs_dir(&self) -> Result<PathBuf, PyError> {
+    fn logs_dir(&self) -> Result<PathBuf, DiagError> {
         Ok(PathBuf::from(
             s(&self.pick("logs", r"C:\data\logs".into())?),
         ))
     }
-    fn settings_path(&self) -> Result<PathBuf, PyError> {
+    fn settings_path(&self) -> Result<PathBuf, DiagError> {
         Ok(PathBuf::from(s(&self.pick("settings", r"C:\data".into())?)).join("configuration.json"))
     }
-    fn tester_dir(&self) -> Result<PathBuf, PyError> {
+    fn tester_dir(&self) -> Result<PathBuf, DiagError> {
         Ok(PathBuf::from(s(
             &self.pick("tester", r"C:\data\tester".into())?
         )))
@@ -223,7 +223,7 @@ impl DiagSource for FakeSource<'_> {
                 Some(ProfileFacts {
                     fpath,
                     xml: if p["xml_fails"].as_bool() == Some(true) {
-                        Err(PyError::new("RuntimeError", "bad"))
+                        Err(DiagError::Failed("bad".to_owned()))
                     } else {
                         Ok(s(&p["xml"]))
                     },
@@ -235,13 +235,13 @@ impl DiagSource for FakeSource<'_> {
             }),
         }
     }
-    fn window_state(&self) -> Result<String, PyError> {
+    fn window_state(&self) -> Result<String, DiagError> {
         Ok(s(&self.pick("window", "windows: 2".into())?))
     }
-    fn recent_lines(&self) -> Result<Vec<String>, PyError> {
+    fn recent_lines(&self) -> Result<Vec<String>, DiagError> {
         Ok(strs(&self.pick("recent", Value::Array(vec![]))?))
     }
-    fn snapshot_text(&self) -> Result<String, PyError> {
+    fn snapshot_text(&self) -> Result<String, DiagError> {
         Ok(s(&self.pick("snapshot", "state line".into())?))
     }
     fn log_exception(&self, text: &str) {
@@ -602,11 +602,11 @@ fn the_zip_header_fields_are_those_python_writes() {
 }
 
 /// The rows a read made before it failed after `after` of them (None: it did not fail).
-fn cut<T>(rows: Vec<T>, after: &Value, kind: &str, text: &str) -> ListRead<T> {
+fn cut<T>(rows: Vec<T>, after: &Value, text: &str) -> ListRead<T> {
     let n = after.as_u64().map_or(rows.len(), |n| n as usize);
     ListRead {
         rows: rows.into_iter().take(n).collect(),
-        error: after.as_u64().map(|_| PyError::new(kind, text)),
+        error: after.as_u64().map(|_| DiagError::Failed(text.to_owned())),
     }
 }
 
@@ -644,16 +644,11 @@ fn rows_made_before_a_failure_are_kept() {
                 file_name: s(&r[4]),
             })
             .collect();
-        let devs = cut(
-            device_rows,
-            &case["device_after"],
-            "RuntimeError",
-            "stopped",
-        );
-        let mods = cut(module_rows, &case["module_after"], "ValueError", "cut");
-        let connected = |guid: &str| -> Result<bool, PyError> {
+        let devs = cut(device_rows, &case["device_after"], "stopped");
+        let mods = cut(module_rows, &case["module_after"], "cut");
+        let connected = |guid: &str| -> Result<bool, DiagError> {
             if guid.contains("ee") {
-                return Err(PyError::new("RuntimeError", "x"));
+                return Err(DiagError::Failed("x".to_owned()));
             }
             Ok(guid.trim_matches(|c| c == '{' || c == '}').to_lowercase() == "ab-12")
         };
@@ -671,13 +666,13 @@ struct PartsSource {
 }
 
 impl DiagSource for PartsSource {
-    fn logs_dir(&self) -> Result<PathBuf, PyError> {
+    fn logs_dir(&self) -> Result<PathBuf, DiagError> {
         Ok(self.dir.join("logs"))
     }
-    fn settings_path(&self) -> Result<PathBuf, PyError> {
+    fn settings_path(&self) -> Result<PathBuf, DiagError> {
         Ok(self.dir.join("configuration.json"))
     }
-    fn tester_dir(&self) -> Result<PathBuf, PyError> {
+    fn tester_dir(&self) -> Result<PathBuf, DiagError> {
         Ok(self.dir.join("tester"))
     }
     fn devices(&self) -> Value {
@@ -692,13 +687,13 @@ impl DiagSource for PartsSource {
             xml: Ok("<profile/>".into()),
         })
     }
-    fn window_state(&self) -> Result<String, PyError> {
+    fn window_state(&self) -> Result<String, DiagError> {
         Ok("windows: 2".into())
     }
-    fn recent_lines(&self) -> Result<Vec<String>, PyError> {
+    fn recent_lines(&self) -> Result<Vec<String>, DiagError> {
         Ok(vec![])
     }
-    fn snapshot_text(&self) -> Result<String, PyError> {
+    fn snapshot_text(&self) -> Result<String, DiagError> {
         Ok("state".into())
     }
     fn log_exception(&self, _text: &str) {}
