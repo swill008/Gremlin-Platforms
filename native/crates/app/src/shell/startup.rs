@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Start: the display-scaling pre-read, off-screen detection, the order of `main()` and the
-//! start-failure path (01 S1-S3, S14-S16, S21, S22; Python `joystick_gremlin.py`).
+//! start-failure path (01 S1-S3, S14-S16, S21, S22).
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -19,7 +19,7 @@ pub(crate) const USER_DATA_FOLDER: &str = "Gremlin Platforms";
 /// The environment variable Qt reads for its display scaling.
 pub(crate) const HIGHDPI_VARIABLE: &str = "QT_ENABLE_HIGHDPI_SCALING";
 
-/// What Qt is told about the program (Python `initialize_qt`).
+/// What Qt is told about the program.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct AppIdentity {
     pub app_user_model_id: &'static str,
@@ -29,7 +29,7 @@ pub(crate) struct AppIdentity {
     pub font_family: &'static str,
 }
 
-/// The names Python gave Qt.
+/// The names the program gives Qt.
 pub(crate) const IDENTITY: AppIdentity = AppIdentity {
     app_user_model_id: "joystick.gremlin",
     organization: "H2IK",
@@ -46,8 +46,8 @@ impl AppIdentity {
     }
 }
 
-/// Python `_windows_scaling_disabled`: "Ignore Windows display scaling" from the program's
-/// own settings file, read before Qt starts (01 S1). A missing or damaged file means
+/// Reads "Ignore Windows display scaling" from the program's
+/// own settings file before Qt starts (01 S1). A missing or damaged file means
 /// Windows scaling stays on (01 S2).
 pub(crate) fn windows_scaling_disabled(user_profile: Option<&OsStr>) -> bool {
     let Some(root) = user_profile.filter(|r| !r.is_empty()) else {
@@ -78,14 +78,14 @@ fn scaling_disabled_in(path: &Path) -> bool {
     matches!(text.as_str(), "1" | "true" | "yes")
 }
 
-/// Python `_platform_argument`: the value after `-platform` or `--platform`.
+/// The value after `-platform` or `--platform`.
 fn platform_argument(argv: &[String]) -> Option<&str> {
     argv.windows(2)
         .find(|pair| pair[0] == "-platform" || pair[0] == "--platform")
         .map(|pair| pair[1].as_str())
 }
 
-/// Python `running_offscreen` (01 S21, S22): once Qt runs, the platform it started on
+/// Tells whether the program runs off-screen (01 S21, S22): once Qt runs, the platform it started on
 /// decides (`qt_platform`); before that the `-platform` argument, then `QT_QPA_PLATFORM`.
 /// Either can be a fallback list ("offscreen;minimal"), where Qt starts on the first entry;
 /// options after ':' don't count.
@@ -115,7 +115,7 @@ pub(crate) struct RestartCommand {
     pub highdpi_scaling: Option<String>,
 }
 
-/// Python `util.restart_command` for the packaged program, with the scaling variable put
+/// The restart command for the packaged program, with the scaling variable put
 /// back: the running program again with the same arguments.
 pub(crate) fn restart_command(
     argv: &[String],
@@ -130,7 +130,7 @@ pub(crate) fn restart_command(
     }
 }
 
-/// Python's `f"Restarting: {program} {args}"` (the args as a Python list).
+/// The line `Restarting: {program} {args}` (the args shown as a list).
 pub(crate) fn restart_message(command: &RestartCommand) -> String {
     let args: Vec<String> = command.args.iter().map(|a| py_repr::str_repr(a)).collect();
     format!(
@@ -141,7 +141,7 @@ pub(crate) fn restart_message(command: &RestartCommand) -> String {
 }
 
 /// Starts the command detached: no console, its own process group, so it outlives this
-/// program (Python `QProcess.startDetached`).
+/// program.
 pub(crate) fn spawn_detached(command: &RestartCommand) -> std::io::Result<()> {
     use std::os::windows::process::CommandExt;
     const DETACHED_PROCESS: u32 = 0x0000_0008;
@@ -190,7 +190,7 @@ fn fail_start<P: Program>(program: &mut P, error: &StartupError, clean_up: bool)
     ShellOs::end_at_once(&*program, 1);
 }
 
-/// Python `main()`: the start, the event loop and the quit. The exit code (0, or 1 after a
+/// The program's `main()`: the start, the event loop and the quit. The exit code (0, or 1 after a
 /// start failure); the real program never returns from it, it ends the process.
 pub(crate) fn run<P: Program>(program: &mut P) -> i32 {
     // Response Times (01 S205): from here to the main window's first painted frame
@@ -214,7 +214,7 @@ pub(crate) fn run<P: Program>(program: &mut P) -> i32 {
         Err(error) => {
             fail_start(program, &error, true);
             // The process ends at once without unlocking: the lock file stays and the next
-            // start finds it stale (as Python, whose lock was never unlocked on this path).
+            // start finds it stale (the lock is never unlocked on this path).
             std::mem::forget(lock);
             return 1;
         }

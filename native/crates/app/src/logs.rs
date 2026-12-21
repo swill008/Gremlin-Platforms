@@ -131,7 +131,7 @@ impl Log for ProgramLogs {
 
     #[allow(
         clippy::print_stderr,
-        reason = "Python's lastResort: before the files open a warning goes to the error stream"
+        reason = "before the log files open, a warning must still reach the error stream"
     )]
     fn log(&self, record: &Record<'_>) {
         if !self.enabled(record.metadata()) {

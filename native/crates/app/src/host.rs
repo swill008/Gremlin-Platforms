@@ -208,7 +208,7 @@ mod tests {
         assert_eq!(
             recorder.calls(),
             vec![HostCall::Command("tool.exe".into(), vec!["x".into()])],
-            "Python's command launcher has no Run check"
+            "the command launcher has no Run check"
         );
         host.set_run(true);
         recorder.take();

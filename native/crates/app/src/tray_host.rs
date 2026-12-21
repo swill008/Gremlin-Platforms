@@ -197,7 +197,7 @@ impl TrayBackend for TrayHost {
     fn report(&self, error: &BackendError, context: ErrorContext) {
         match context {
             ErrorContext::WndProc => {
-                log::error!(target: "system", "Python WNDPROC handler failed: {error}");
+                log::error!(target: "system", "The window-message handler failed: {error}");
             }
             _ => log::error!(target: "system", "Unhandled exception: {error}"),
         }

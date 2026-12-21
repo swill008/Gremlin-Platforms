@@ -3,7 +3,7 @@
 //! The program's shell (stage J1 group A): what happens around the program's own parts at
 //! the start and at the quit, over the real Windows and Qt calls or over fakes
 //! (`claude/plans/rust-port-j0-contract.md` group A; spec `claude/program-map/01-app-shell.md`
-//! S1-S3, S14-S22, S98a, S100, S101, S154; Python `joystick_gremlin.py` `main()`).
+//! S1-S3, S14-S22, S98a, S100, S101, S154).
 //!
 //! * [`startup`]: the "Ignore Windows display scaling" pre-read, off-screen detection, the
 //!   start order of `main()` and the start-failure path.
@@ -62,10 +62,10 @@ use std::time::Duration;
 
 use ::log::Level;
 
-/// What the box title says (01 S14; Python `"Gremlin-Platforms R2"`).
+/// What the box title says (01 S14).
 pub(crate) const BOX_TITLE: &str = "Gremlin-Platforms R2";
 
-/// Why the program could not start, and the details the box shows (Python `StartupError`).
+/// Why the program could not start, and the details the box shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct StartupError {
     pub summary: String,
@@ -88,7 +88,7 @@ pub(crate) trait ShellOs {
     fn message_box(&self, text: &str, title: &str, flags: u32) -> i32;
     /// Ends the process without Qt's DLL unload (01 S154). Does not return in the program.
     fn end_at_once(&self, code: u32);
-    /// Ends the process the ordinary way (Python `os._exit`), after the quit steps.
+    /// Ends the process the ordinary way, after the quit steps.
     fn exit_process(&self, code: i32);
     /// A line in the system log.
     fn log(&self, level: Level, text: &str) {
@@ -114,9 +114,9 @@ impl ShellOs for WindowsOs {
     }
 }
 
-/// The longest `threads::shutdown` waits when nothing else says (Python `shutdown(2.0)`).
+/// The longest `threads::shutdown` waits when nothing else says.
 pub(crate) const THREADS_LIMIT: Duration = Duration::from_secs(2);
-/// How long a failed start waits for threads (Python `shutdown(timeout=1.0)`).
+/// How long a failed start waits for threads.
 pub(crate) const FAILED_START_THREADS_LIMIT: Duration = Duration::from_secs(1);
 
 /// Every step the shell takes in the program's own parts, in the order `main()` takes them.
@@ -169,7 +169,7 @@ pub(crate) trait Program: ShellOs {
     fn start_pending_install(&mut self, app: &mut Self::App) -> bool;
     /// Whether the user asked for a restart (Options, update).
     fn restart_requested(&mut self, app: &mut Self::App) -> bool;
-    /// S22: what starts the program again (Python `util.restart_command`).
+    /// S22: what starts the program again.
     fn restart_command(&mut self) -> startup::RestartCommand;
     /// S22: starts the program again, detached.
     fn restart(&mut self, restart: &startup::RestartCommand);
@@ -178,7 +178,7 @@ pub(crate) trait Program: ShellOs {
     fn release_timeout_action(&self, limit: Duration) -> Box<dyn FnOnce() + Send>;
     /// S23: the windows hide, the QML engine goes, the application is released.
     fn release_qt(&mut self, app: &mut Self::App);
-    /// The logs are closed (Python `logging.shutdown()`).
+    /// The logs are closed.
     fn shutdown_logging(&mut self);
     /// The clock the guard timer runs on.
     fn clock(&self) -> std::sync::Arc<dyn gremlin_core::clock::Clock>;

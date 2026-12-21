@@ -29,7 +29,7 @@ impl AppOscHost {
     /// `_encoder` (D-09-OSC-ENCODER).
     #[allow(
         clippy::too_many_arguments,
-        reason = "mirrors Python _button / _encoder"
+        reason = "one argument per OSC field; the button takes the same set"
     )]
     pub(super) fn encoder(
         &self,

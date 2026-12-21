@@ -149,7 +149,7 @@ mod plugin_host; // 15 S1-S10: the program plugins (found, run on their own thre
     not(feature = "qt"),
     allow(dead_code, reason = "wired by the Qt program (feature qt)")
 )]
-mod process_watch; // FG-WATCH: the foreground-program watcher's wiring (gremlin/process_monitor.py)
+mod process_watch; // FG-WATCH: the foreground-program watcher's wiring
 #[cfg_attr(
     not(any(test, feature = "qt")),
     allow(dead_code, reason = "used by the Qt program (feature qt)")
@@ -177,7 +177,7 @@ mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the p
 mod script_logical; // SCRIPTS-FIN: the Logical Device's controls for a script's LogicalDeviceVariable
 mod script_osc; // SCRIPT-HOST: scripts' OSC output and OSC inputs
 #[cfg(test)]
-mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scripts backend
+mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against saved answers
 mod scripts;
 #[cfg(feature = "qt")]
 mod scripts_wiring; // J3 WIRE-SCRIPTS: the Scripts page's list and a script's OSC targets
@@ -225,7 +225,7 @@ mod viewer_world; // J3: what the vJoy Viewer's lists ask of the program
     not(feature = "qt"),
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
-mod watchdog; // WATCHDOG: Log When Not Responding (gremlin/watchdog.py), installed by the shell
+mod watchdog; // WATCHDOG: Log When Not Responding, installed by the shell
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "the Qt program installs the screens (feature qt)")

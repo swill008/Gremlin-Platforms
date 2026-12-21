@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The quit, step by step (`claude/plans/rust-port-stage-j.md` 2b; Python `main()` after
-//! `app.exec()`, `shutdown_cleanup`, `release_qt`; 01 S154). The order is Python's, taken
-//! by running its quit over fakes (saved answers, kept by hand):
+//! The quit, step by step (`claude/plans/rust-port-stage-j.md` 2b; 01 S154). The order was taken
+//! from the earlier program's quit run over fakes (saved answers, kept by hand):
 //!
 //! | Step | What | Where |
 //! |---|---|---|
@@ -31,7 +30,7 @@ use gremlin_core::log::panic_text;
 use super::startup::restart_message;
 use super::{Program, THREADS_LIMIT};
 
-/// Longest the Qt tear-down may take before the process ends anyway (Python `_RELEASE_LIMIT_S`).
+/// Longest the Qt tear-down may take before the process ends anyway.
 pub(crate) const RELEASE_LIMIT: Duration = Duration::from_secs(3);
 
 /// Qt's `aboutToQuit` (S1-S13), in the order the slots were connected: the Device Photo
@@ -72,8 +71,7 @@ pub(crate) fn after_exec<P: Program>(program: &mut P, app: &mut P::App, lock: Op
     program.exit_process(0);
 }
 
-/// Runs one step; a panic in it is logged as `what` and the quit goes on (Python `except
-/// Exception: log.exception(...)`).
+/// Runs one step; a panic in it is logged as `what` and the quit goes on.
 fn guarded<P: Program>(program: &mut P, what: &str, step: impl FnOnce(&mut P)) {
     if let Err(payload) = catch_unwind(AssertUnwindSafe(|| step(program))) {
         program.log(
@@ -83,7 +81,7 @@ fn guarded<P: Program>(program: &mut P, what: &str, step: impl FnOnce(&mut P)) {
     }
 }
 
-/// S23 (Python `release_qt`): the windows hide, the QML engine goes, the application is
+/// S23: the windows hide, the QML engine goes, the application is
 /// released (01 S154, D-01-QUIT-CLOSE), so Qt's clean-up at DLL unload never runs on objects
 /// still alive. Bounded: a stuck step ends the process after `limit`.
 pub(crate) fn release_qt<P: Program>(program: &mut P, app: &mut P::App, limit: Duration) {
@@ -94,7 +92,7 @@ pub(crate) fn release_qt<P: Program>(program: &mut P, app: &mut P::App, limit: D
     guard.cancel();
 }
 
-/// What the Qt tear-down does, in order (Python `release_qt`'s body).
+/// What the Qt tear-down does, in order.
 pub(crate) trait QtRelease {
     /// Every top-level window is hidden and destroyed.
     fn hide_and_destroy_windows(&mut self);
@@ -107,7 +105,7 @@ pub(crate) trait QtRelease {
     fn shutdown_application(&mut self);
 }
 
-/// Python `release_qt`'s steps, in its order.
+/// The tear-down steps, in order.
 pub(crate) fn release_steps(qt: &mut dyn QtRelease) {
     qt.hide_and_destroy_windows();
     qt.delete_engine_later();
@@ -115,7 +113,7 @@ pub(crate) fn release_steps(qt: &mut dyn QtRelease) {
     qt.shutdown_application();
 }
 
-/// What the guard does when the tear-down takes too long (Python `_release_timed_out`).
+/// What the guard does when the tear-down takes too long.
 pub(crate) fn release_timed_out_message(limit: Duration) -> String {
     format!(
         "Releasing Qt took over {:.0} s; ending anyway",

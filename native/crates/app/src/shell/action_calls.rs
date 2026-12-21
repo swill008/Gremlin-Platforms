@@ -2,7 +2,7 @@
 
 //! The control API's one action list (13 S118-S123, D-13-ACTION-LIST): `action.list` and
 //! `action.run`. Every window declares its buttons', menu items' and links' actions in its own
-//! QML code (`theme/Gremlin/Menus/commands.js`); these calls reach that list through the main
+//! QML code (the menus' `commands.js`); these calls reach that list through the main
 //! window's `Backend` rules (`api_action_list` / `api_action_run` over `qml/action_bridge.js`),
 //! as `command.run` reaches the menu commands. `action.run` keeps `command.run`'s refusals:
 //! both look in [`ctl_calls::is_refused_command`].
