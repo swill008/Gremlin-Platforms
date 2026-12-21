@@ -34,6 +34,8 @@ BLANK_IN_LIBRARY = [560, 600]  # below the details' buttons
 BLANK_IN_MODULE = [200, 60]  # the explaining text under the title
 # The first row's "Friendly name" field, right of the Device Image box (03 S52).
 FRIENDLY_BOX = [632, 102]
+# Its name (13 S129: a value box has an objectName).
+FRIENDLY_NAME = "moduleFriendlyName_0"
 
 
 def field(ui: Ui, title: str, name: str) -> Item:
@@ -122,7 +124,7 @@ def open_module(ui: Ui) -> None:
 def focus_friendly(ui: Ui) -> None:
     # real click: the click gives the box the keyboard focus
     wt.click(ui, MODULE, FRIENDLY_BOX)
-    assert wt.focused(ui, MODULE) == "Friendly name"
+    assert wt.focused(ui, MODULE) == FRIENDLY_NAME
 
 
 def undo_enabled(ui: Ui) -> bool:
@@ -140,7 +142,7 @@ def test_module_setup_esc_does_nothing(program: Program, ui: Ui) -> None:
     focus_friendly(ui)
     wt.typed(ui, MODULE, "Trigger")
     wt.key(ui, MODULE, "Esc")
-    assert wt.focused(ui, MODULE) == "Friendly name"
+    assert wt.focused(ui, MODULE) == FRIENDLY_NAME
     assert first_friendly(ui) == "Trigger"
     assert MODULE in ui.titles()
 
@@ -151,7 +153,7 @@ def test_module_setup_click_away_leaves_and_saves(program: Program, ui: Ui) -> N
     wt.typed(ui, MODULE, "Trigger")
     # real click: the click on a blank spot is what is tested
     wt.click(ui, MODULE, BLANK_IN_MODULE)
-    assert wt.focused(ui, MODULE) != "Friendly name"
+    assert wt.focused(ui, MODULE) != FRIENDLY_NAME
     assert first_friendly(ui) == "Trigger"
     assert MODULE in ui.titles()
     # The box's editing finished: the claims changed (an Undo step).
