@@ -9,7 +9,8 @@
 // Export..., Show in Folder, Delete (imported only; asks first). For your own keybinds Rename
 // and Delete stay on show, greyed, and say why on hover. `fileName` names the file Duplicate
 // and Export copy when it is one of Elite's own (your keybinds can use several presets).
-// Each row carries the id of the action it runs (13 S119). Choosing a row emits chosen(key),
+// Dividers (MenuModel.separator()) sit between Properties/Rename, the Make Active group,
+// Duplicate/Export/Show in Folder and Delete. Each row carries the id of the action it runs (13 S119). Choosing a row emits chosen(key),
 // one of: properties, rename, makeActive, undoInElite, compare, duplicate, export,
 // showInFolder, delete. The owner does the work.
 //
@@ -47,6 +48,7 @@ ContextMenu {
             MenuModel.action(qsTr("Rename\u2026"), _root._pick("rename"), !own,
                              { shownOff: true, actionId: "plugin.eliteDangerous.keybinds.menu.rename",
                                tip: qsTr("Your own keybinds keep their name.") }),
+            MenuModel.separator(),
             it.active ? null : MenuModel.action(qsTr("Make Active"), _root._pick("makeActive"),
                              !_root.busy, { actionId: "plugin.eliteDangerous.keybinds.menu.makeActive" }),
             it.active ? MenuModel.action(qsTr("Undo in Elite"), _root._pick("undoInElite"),
@@ -55,12 +57,14 @@ ContextMenu {
                                tip: qsTr("There is no change to Elite's files to undo.") }) : null,
             it.active ? null : MenuModel.action(qsTr("Compare with Active"), _root._pick("compare"), true,
                              { actionId: "plugin.eliteDangerous.keybinds.menu.compare" }),
+            MenuModel.separator(),
             MenuModel.action(qsTr("Duplicate") + copy, _root._pick("duplicate"), true,
                              { actionId: "plugin.eliteDangerous.keybinds.menu.duplicate" }),
             MenuModel.action(qsTr("Export%1\u2026").arg(copy), _root._pick("export"), true,
                              { actionId: "plugin.eliteDangerous.keybinds.menu.export", hint: qsTr("save a .binds copy to share") }),
             MenuModel.action(qsTr("Show in Folder"), _root._pick("showInFolder"), true,
                              { actionId: "plugin.eliteDangerous.keybinds.menu.showInFolder" }),
+            MenuModel.separator(),
             MenuModel.action(qsTr("Delete"), _root._pick("delete"), !own,
                              { shownOff: true, danger: true, actionId: "plugin.eliteDangerous.keybinds.menu.delete",
                                hint: qsTr("imported only; asks first"),

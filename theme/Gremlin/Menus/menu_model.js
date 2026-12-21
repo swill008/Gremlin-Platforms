@@ -21,6 +21,9 @@
 //   choice  a row of values as small buttons; the menu stays open
 //   number  a value to type (optionally with ‹ › steps and a button)
 //   entry   text to type, Enter applies it
+//   separator  a thin divider line between groups of rows (separator()); not a row: it
+//           can't be selected or run, has no action, and is dropped at the start, the
+//           end and where two meet
 //
 // Every row takes opts.actionId (13 S119, S127): the declared action its click runs (the
 // window's or page's action list, or a main-menu command id); the menu's row gives it to
@@ -103,6 +106,11 @@ function entry(text, run, enabled, opts) {
         kind: "entry", text: text, run: run, enabled: _on(enabled),
         placeholder: o.placeholder || "", keepOpen: !!o.keepOpen, actionId: o.actionId || ""
     }
+}
+
+// A divider line between groups of rows (15 S51). Not a row: no action, never selected.
+function separator() {
+    return { kind: "separator" }
 }
 
 // A program-wide command as a row, with its shortcut on the right; null when
