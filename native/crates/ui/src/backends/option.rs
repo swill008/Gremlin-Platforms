@@ -39,10 +39,10 @@ const SCALE_KEY: (&str, &str, &str) = ("ui", "general", "ui-scale");
 const WINDOWS_KEY: (&str, &str, &str) = ("ui", "general", "disable-windows-scaling");
 const SPEED_KEY: (&str, &str, &str) = ("ui", "general", "input-highlight-speed");
 const LEVEL_KEY: (&str, &str, &str) = ("global", "general", "log-level");
-/// `gremlin.log_level.DEFAULT_LEVEL`.
+/// The log level when none is saved.
 const LEVEL_DEFAULT: &str = "Warning";
 
-/// Applies a log level to the program's loggers (`gremlin.log_level.apply_log_level`, after
+/// Applies a log level to the program's loggers (after
 /// the name is normalised): Off keeps errors in the system log, the other logs follow the
 /// level, and the Live feed's own catcher keeps catching everything. J1-F's.
 pub trait LogLevelApplier: Send + Sync {

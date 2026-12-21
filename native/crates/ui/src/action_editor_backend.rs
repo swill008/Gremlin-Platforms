@@ -238,7 +238,7 @@ pub struct RustEditorBackend {
     records: Mutex<HashMap<Handle, Record>>,
     trees: Mutex<HashMap<String, BindingTree>>,
     tags: Mutex<HashMap<String, Arc<dyn TagCalls>>>,
-    /// The properties `_to_xml` leaves out but the action keeps, per action id
+    /// The properties the XML writer leaves out but the action keeps, per action id
     /// (`fields` module docs).
     hidden: Mutex<HashMap<String, fields::Hidden>>,
     /// The Sensitivity window's private Response Curve data, by editor handle ([`detached`]).

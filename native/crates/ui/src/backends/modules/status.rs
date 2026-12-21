@@ -40,7 +40,7 @@ impl Status for RustModulesBackend {
         self.world.save_split(ratio)
     }
 
-    /// `_logical_picture`: the Logical Device card's picture as Undo keeps it: its photo
+    /// `logical_picture`: the Logical Device card's picture as Undo keeps it: its photo
     /// files (name -> bytes) and the bottom background picture node with its place.
     fn logical_picture(&self) -> Value {
         let mut files = BTreeMap::new();
@@ -74,7 +74,7 @@ impl Status for RustModulesBackend {
         json!({"files": encode_files(&files), "node": node, "index": index})
     }
 
-    /// `_image_state`: a device's image as Home Undo keeps it.
+    /// `image_state`: a device's image as Home Undo keeps it.
     fn image_state(&self, device_name: &str, guid: &str) -> Value {
         let path = self.module_file(device_name, guid);
         let doc = if path.is_file() {
@@ -98,7 +98,7 @@ impl Status for RustModulesBackend {
         json!({"name": device_name, "guid": guid, "ref": reference, "files": encode_files(&files)})
     }
 
-    /// `_put_logical_picture`: puts the Logical Device card's picture back as
+    /// `put_logical_picture`: puts the Logical Device card's picture back as
     /// `logical_picture` kept it.
     fn put_logical_picture(&self, saved: &Value) -> Result<(), String> {
         let keep = decode_files(saved.get("files"));
@@ -157,7 +157,7 @@ impl Status for RustModulesBackend {
         self.remove_pictures_soon(&gone).map_err(|e| repr_of(&e))
     }
 
-    /// `_put_image_state`: puts a device's image back as `image_state` kept it: its file,
+    /// `put_image_state`: puts a device's image back as `image_state` kept it: its file,
     /// the module file's key (one write through the store, so History has it), and drops
     /// the image file the state doesn't name.
     fn put_image_state(&self, saved: &Value) -> Result<(), String> {

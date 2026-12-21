@@ -150,7 +150,7 @@ pub struct AutoMappingToolInputModelRust {
 
 impl Default for AutoMappingToolInputModelRust {
     fn default() -> Self {
-        // `_SlugListModel.__init__` reads once.
+        // Reads once when made.
         let mut list = ModuleList::new(Kind::Input);
         read(&mut list);
         let count = list.count();
@@ -204,7 +204,7 @@ pub struct AutoMappingToolOutputModelRust {
 
 impl Default for AutoMappingToolOutputModelRust {
     fn default() -> Self {
-        // `_SlugListModel.__init__` reads once.
+        // Reads once when made.
         let mut list = ModuleList::new(Kind::Output);
         read(&mut list);
         let count = list.count();

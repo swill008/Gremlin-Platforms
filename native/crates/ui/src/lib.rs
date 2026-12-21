@@ -46,9 +46,9 @@ pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Mon
 pub mod local_file; // the one `QUrl.toLocalFile()` reading of a `file:` URL (Qt)
 #[cfg(feature = "qt_base")]
 pub mod main_thread_qt; // J1-B: the notice hub's way to the Qt main thread
-pub mod main_window; // H25: the main window's Python models (device.py, backend.py): rules
+pub mod main_window; // H25: the main window's models: rules
 pub mod module_window; // H22: Home status cards (ModuleListModel) rules
-pub mod modules_backend; // J2-W9A: the module models' backend trait (Qt-free)
+pub mod modules_backend; // The module models' backend trait (Qt-free)
 pub mod notes;
 pub mod option_models;
 pub mod options_window; // H7: Options window list-model rules
@@ -58,7 +58,7 @@ pub mod osc_monitor_window; // H15: OSC Monitor, card line and Add window text r
 pub mod osc_server_window; // H15: OSC Module Setup server section rules
 pub mod plugins_port; // 15 S1-S10: the program plugins' port (Qt-free; the app installs it)
 pub mod profile_qml; // QML-PROFILE: the Gremlin.Profile models' rules (ui/profile.py)
-pub mod py_value; // H15: Python ints and floats held in JSON values
+pub mod py_value; // H15: whole numbers and floats kept apart in JSON values
 #[cfg(feature = "qt_base")]
 pub mod qt_picture_probe; // R26: Qt's picture header reader for the module store (`StoreEnv::picture_probe`)
 pub mod reset_devices; // H6: Reset Devices window rules
@@ -68,7 +68,7 @@ pub mod scripts_window; // H20: Scripts window model rules
 pub mod search_window; // H10: Search window rules
 pub mod sensitivity_window; // H21: Sensitivity window rules
 #[cfg(test)]
-pub(crate) mod test_log; // J2-W3A: the one log capture of the tests
+pub(crate) mod test_log; // The one log capture of the tests
 pub mod tools_window; // H25: Tools (Auto Mapping Tool dialog) rules
 pub mod trace_window; // H16: Trace tab rules
 pub mod update;
@@ -78,11 +78,11 @@ pub mod window_plumbing; // H26: window plumbing rules (title bars, ...)
 pub mod xbox_device_window; // H19: Xbox page rules
 pub mod xbox_setup;
 
-// J2-W1B: the Options rows' model has no adapter of its own (its backend is a trait).
+// The Options rows' model has no adapter of its own (its backend is a trait).
 #[cfg(feature = "qt_base")]
 pub mod option_models_model;
 
-// J2-W4A: the Update and What's New models have no adapter of their own.
+// The Update and What's New models have no adapter of their own.
 #[cfg(feature = "qt_base")]
 pub mod update_model;
 
@@ -90,9 +90,9 @@ pub mod update_model;
 pub mod whats_new_model;
 
 #[cfg(feature = "qt_base")]
-pub mod xbox_setup_model; // J2-W1A: Rust backend `backends::xbox_setup`, no Python adapter
+pub mod xbox_setup_model; // Rust backend `backends::xbox_setup`
 
-// H5 (Calibration window): block kept apart from the other screens' lines. J2-W2A: no
+// H5 (Calibration window): block kept apart from the other screens' lines. no
 // adapter inside the models.
 #[cfg(feature = "qt_base")]
 pub mod axis_calibration_model;
@@ -104,11 +104,11 @@ pub mod module_calibration_model;
 #[cfg(feature = "qt_base")]
 pub mod profile_qml_model;
 
-// H6 (Reset Devices window); J2-W4A: no adapter of its own.
+// H6 (Reset Devices window): no adapter of its own.
 #[cfg(feature = "qt_base")]
 pub mod reset_devices_model;
 
-// H7 (Options window list models); J2-W1B: no adapter of its own.
+// H7 (Options window list models): no adapter of its own.
 #[cfg(feature = "qt_base")]
 pub mod options_window_model;
 
@@ -116,16 +116,16 @@ pub mod options_window_model;
 #[cfg(feature = "qt_base")]
 pub mod voice_settings_model;
 
-// H8 (Drivers window); J2-W4A: no adapter of its own.
+// H8 (Drivers window): no adapter of its own.
 #[cfg(feature = "qt_base")]
 pub mod drivers_model;
 
-// H9 (HidHide window); J2-W4A: no adapter of its own.
+// H9 (HidHide window): no adapter of its own.
 #[cfg(feature = "qt_base")]
 pub mod hidhide_model;
 // H11 (Health window)
 #[cfg(feature = "qt_base")]
-pub mod health_model; // J2-W1A: Rust backend `backends::health`, no Python adapter
+pub mod health_model; // Rust backend `backends::health`
 #[cfg(feature = "qt_base")]
 pub mod system_tray;
 #[cfg(feature = "qt_base")]
@@ -134,12 +134,12 @@ pub mod title_bars;
 // H26 / LISTEN-TRAY: the tray's flow over a TrayBackend
 // H10 (Search window)
 #[cfg(feature = "qt_base")]
-// J2-W1A: Rust backend `backends::search`, no adapter
+// Rust backend `backends::search`, no adapter
 pub mod search_model;
 // 01 S141: the search boxes' rule for QML
 #[cfg(feature = "qt_base")]
 pub mod search_rule_model;
-// H12 (History window); J2-W8: Rust backend `backends::history`, no adapter inside
+// H12 (History window): Rust backend `backends::history`, no adapter inside
 #[cfg(feature = "qt_base")]
 pub mod history_model;
 // Screen 25 (the input listener): Rust relay
@@ -162,7 +162,7 @@ pub mod mapped_model;
 #[cfg(feature = "qt_base")]
 pub mod qjson;
 #[cfg(feature = "qt_base")]
-pub mod screen_saver_model; // H13; J2-W5: no Python adapter inside
+pub mod screen_saver_model; // H13
                             // MAIN-HOSTS: the hosts are traits.
 #[cfg(feature = "qt_base")]
 pub mod device_map_page_model; // 07 G13 (the page for QML)
@@ -176,18 +176,18 @@ pub mod space_key_model; // H23 (Space key filter)
 pub mod device_library_model;
 // H18 (Auto Mapping Tool lists)
 #[cfg(feature = "qt_base")]
-pub mod auto_mapping_tool_modules; // J2-W1A: Rust backend `backends::auto_mapping`
+pub mod auto_mapping_tool_modules; // Rust backend `backends::auto_mapping`
 
 // H20 (Scripts models)
 #[cfg(feature = "qt_base")]
-pub mod action_editor_models; // H24 part b: the action editor models (ACT-HOSTS: no Python adapter inside)
+pub mod action_editor_models; // H24 part b: the action editor models (ACT-HOSTS)
 #[cfg(feature = "qt_base")]
 pub mod action_tree_editors; // ACT-HOSTS: one editor object per action-tree node
 #[cfg(feature = "qt_base")]
-pub mod scripts_model; // J2-W1B: no Python adapter of its own
+pub mod scripts_model; // No adapter of its own
 
 // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
-// J2-W5: no adapter inside these four models (their backends are traits).
+// No adapter inside these four models (their backends are traits).
 #[cfg(feature = "qt_base")]
 pub mod debug_mode_model;
 // PILL (to-do 211): the mode badge's shared object
@@ -206,9 +206,9 @@ pub mod trace_model;
 pub mod xbox_device_model;
 
 #[cfg(feature = "qt_base")]
-pub mod device_pack_model; // H23B; J3 PACK-SENS: no Python adapter inside
+pub mod device_pack_model; // H23B; J3 PACK-SENS
 
-// H15 (OSC Monitor, Home OSC card line, Add window text); J2-W2A: no adapter inside
+// H15 (OSC Monitor, Home OSC card line, Add window text): no adapter inside
 #[cfg(feature = "qt_base")]
 pub mod osc_card_model;
 
@@ -217,16 +217,16 @@ pub mod osc_card_model;
 pub mod osc_test_model;
 
 #[cfg(feature = "qt_base")]
-pub mod osc_companion_model; // J2-W3A: no Python adapter inside
+pub mod osc_companion_model; // No adapter inside
 
 #[cfg(feature = "qt_base")]
-pub mod osc_feedback_model; // J2-W3A: no Python adapter inside
+pub mod osc_feedback_model; // No adapter inside
 
 #[cfg(feature = "qt_base")]
-pub mod osc_monitor_model; // J2-W2A
+pub mod osc_monitor_model;
 
 #[cfg(feature = "qt_base")]
-pub mod osc_server_model; // J2-W3A: no Python adapter inside
+pub mod osc_server_model; // No adapter inside
 
 // H17 (vJoy Viewer)
 // MAIN-HOSTS: the hosts are traits.
@@ -238,7 +238,7 @@ pub mod input_viewer_model;
 #[cfg(feature = "qt_base")]
 pub mod module_model;
 
-// H24 (binding pages); MAIN-HOSTS: `EditLock` has no adapter (J2-W6 backend).
+// H24 (binding pages); MAIN-HOSTS: `EditLock` has no adapter (its backend is in `backends`).
 #[cfg(feature = "qt_base")]
 pub mod binding_catalog;
 // WIRE-PAGES: the four pages' models make their backends through `layout_pages`.

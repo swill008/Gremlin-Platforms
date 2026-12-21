@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC Monitor, Rust backend (J2-W2A; 09 D-09-OSC-MONITOR, S138): [`MonitorBackend`] over
+//! The OSC Monitor, Rust backend (09 D-09-OSC-MONITOR, S138): [`MonitorBackend`] over
 //! the OSC manager (the traffic log and the port holder), OSC's file owner (Allowed senders)
 //! and the tracer. It reads the traffic log, the OSC manager, the
 //! sender list and the trace.

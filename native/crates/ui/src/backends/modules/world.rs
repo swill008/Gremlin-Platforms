@@ -41,9 +41,9 @@ pub trait ModulesWorld: Send + Sync {
     fn vjoy_uses(&self, vjoys: &[(i64, String)]) -> Vec<VJoyUse>;
     /// `output.vjoy_in_use_elsewhere(id)`.
     fn vjoy_in_use_elsewhere(&self, id: i64) -> bool;
-    /// `id(shared_state.current_profile)`.
+    /// The identity of the current profile.
     fn profile_id(&self) -> u64;
-    /// `shared_state.runtime_active()`.
+    /// True while a profile runs.
     fn runtime_active(&self) -> bool;
     /// `registry.resolve_vjoy_id(name, guid)`; 0 when the module has none.
     fn resolve_vjoy_id(&self, name: &str, guid: &str) -> i64;
@@ -63,7 +63,7 @@ pub trait ModulesWorld: Send + Sync {
     fn osc_uid_of(&self, kind: Kind, number: u32) -> Option<String>;
     /// `OscDevice().rows.rows()`.
     fn osc_items(&self) -> Vec<OscItem>;
-    /// The keys `_load_keyboard` walks, in its order.
+    /// The keys the keyboard load walks, in its order.
     fn keyboard_listed(&self) -> Vec<Key>;
     /// `keyboard.key_from_code(scan, extended)`.
     fn key_from_code(&self, scan: i64, extended: bool) -> Option<Key>;
@@ -79,7 +79,7 @@ pub trait ModulesWorld: Send + Sync {
     /// `module_file.report_refused(error)`: the refused-save message in the error dialog
     /// (`module_file_io::refused_report(error)` is its text).
     fn report_refused(&self, error: &ModuleFileDamaged);
-    /// What PySide printed when a slot's `int` result overflowed (see
+    /// What the old toolkit printed when a slot's `int` result overflowed (see
     /// [`ModulesBackend::slot_overflow`]).
     fn slot_overflow(&self, value: &str, past_64_bits: bool);
     /// `window_placement.split_ratio("home", old)`.

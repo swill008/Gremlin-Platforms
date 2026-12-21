@@ -75,7 +75,7 @@ pub fn normpath(path: &str) -> String {
     }
 }
 
-/// `_local_path(url)`: a local path from a file URL or a plain path; "" for another URL.
+/// A local path from a file URL or a plain path; "" for another URL.
 /// `local_file` is Qt's `QUrl(url).toLocalFile()` when the URL is a local file, else `None`.
 pub fn local_path(url: &str, local_file: &dyn Fn(&str) -> Option<String>) -> String {
     let url = gremlin_core::pytext::strip(url);
@@ -91,7 +91,7 @@ pub fn local_path(url: &str, local_file: &dyn Fn(&str) -> Option<String>) -> Str
     normpath(url)
 }
 
-/// `_folder_of(path)`: the folder itself, or the folder a (possibly new) file goes in.
+/// The folder itself, or the folder a (possibly new) file goes in.
 pub fn folder_of(path: &str) -> String {
     let is_dir = |p: &str| !p.is_empty() && std::path::Path::new(p).is_dir();
     if is_dir(path) {

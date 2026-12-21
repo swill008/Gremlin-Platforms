@@ -225,7 +225,7 @@ pub struct BaseExtra {
     /// none): the error text.
     pub root_error: Option<String>,
     /// The editor is detached (Response Curve in the Sensitivity window): its
-    /// `_action_edited` emits `edited` instead of the program's `actionsChanged`.
+    /// edit emits `edited` instead of the program's `actionsChanged`.
     pub detached: bool,
 }
 
@@ -253,7 +253,7 @@ pub fn base_rules(handle: Handle, what: &str) -> Option<ActionBase> {
     base_state(handle, what).map(|(base, _)| base)
 }
 
-/// Plays a base flow's outcome: a detached editor's `_action_edited` is its `edited` signal.
+/// Plays a base flow's outcome: a detached editor's edit is its `edited` signal.
 fn finish_base(
     handle: Handle,
     slot: &str,
@@ -285,7 +285,7 @@ pub fn set_action_label(handle: Handle, value: &str, sink: &mut dyn Sink) {
     let mut outcome = base.set_action_label(value);
     if !outcome.effects.is_empty() {
         typed("actionLabel", |be| be.set_label(handle, value));
-        // `self._data == self._binding_model.root_action` raises after the signal.
+        // A root action that no longer matches the model's raises its error after the signal.
         if let Some(text) = &extra.root_error {
             outcome.result = Err(SlotError::NoSuchPart(text.clone()));
         }

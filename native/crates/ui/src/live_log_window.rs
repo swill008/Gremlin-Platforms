@@ -13,9 +13,8 @@
 //! slot emits run inside the slot.
 //!
 //! What the program's owners supply, behind [`LogEnv`] / [`MonitorEnv`]: the file system
-//! reads (plain, but the golden tests replay the model over a fake), the settings
-//! (`gremlin.config`), the log feed (`gremlin.log_feed`), the Input Monitor capture
-//! (`gremlin.input_monitor`), the activity log (`gremlin.activity_log`), the profile-running
+//! reads (plain, but the golden tests replay the model over a fake), the settings,
+//! the log feed, the Input Monitor capture, the activity log, the profile-running
 //! check and the logging handlers `clear()` empties.
 
 pub mod error;
@@ -288,12 +287,12 @@ pub struct FeedEntry {
 /// A file's `(size, mtime in ns)`.
 pub type Stamp = (u64, i64);
 
-/// What the Live Log Reader needs from the program (`gremlin.util.logs_dir`, `gremlin.config`,
-/// `gremlin.log_feed`, `gremlin.activity_log`, `gremlin.event_handler`, the logging module).
+/// What the Live Log Reader needs from the program (the logs folder, the configuration,
+/// the log feed, the activity log, the event handler, the logging module).
 pub trait LogEnv: Send + Sync {
-    /// The logs folder (`gremlin.util.logs_dir()`), asked once.
+    /// The logs folder, asked once.
     fn logs_dir(&self) -> String;
-    /// The activity log file (`gremlin.activity_log.log_path()`), asked once.
+    /// The activity log file, asked once.
     fn activity_path(&self) -> String;
     fn stat(&self, path: &str) -> Option<Stamp>;
     fn is_file(&self, path: &str) -> bool;
@@ -584,7 +583,7 @@ impl DebugLog {
 
     // --- the setters -----------------------------------------------------------
 
-    /// `_set`: a changed text property redraws.
+    /// `set`: a changed text property redraws.
     fn set_text(&mut self, which: &str, value: &str) {
         let slot = match which {
             "level" => &mut self.level,
@@ -1033,7 +1032,7 @@ impl DebugLog {
     }
 }
 
-/// What the Input Monitor tab needs from the program (`gremlin.input_monitor`, the profile check).
+/// What the Input Monitor tab needs from the program (the Input Monitor feed, the profile check).
 pub trait MonitorEnv: Send + Sync {
     fn enabled(&self) -> bool;
     fn set_enabled(&self, on: bool);

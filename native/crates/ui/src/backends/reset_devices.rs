@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of the Reset Devices window (02, D-02-RESET-DEVICES): [`RustResetBackend`] is
-//! [`ResetBackend`] over the J1-G owners, as `gremlin.ui.rust_install._ResetDevicesBackend`
-//! was over `gremlin.device_reset` and `gremlin.device_reset_log`.
+//! [`ResetBackend`] over the J1-G owners (the device reset and its log).
 //!
 //! The rules are `gremlin_os_win::device_reset` (the listing, the elevated restart with its
 //! bounded waits, the results text and the log of a reset) and `process_paths` (the running
@@ -69,7 +68,7 @@ pub fn reset_rows_of(rows: Vec<gremlin_drivers::hidhide_setup::ResetRow>) -> Vec
         .collect()
 }
 
-/// Names of the devices the open profile has actions on (`_profile_device_names`).
+/// Names of the devices the open profile has actions on.
 pub trait ProfileDevices: Send + Sync {
     fn names(&self) -> Vec<String>;
 }
@@ -110,7 +109,7 @@ impl RustResetBackend {
     }
 }
 
-/// `_device_tuple` and `_reset_device`: the window's device as the owner's.
+/// The window's device as the owner's.
 fn owner_device(d: &Device) -> ResetDevice {
     ResetDevice {
         usb_id: d.usb_id.clone(),

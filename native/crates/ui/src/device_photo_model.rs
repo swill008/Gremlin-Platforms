@@ -3,13 +3,13 @@
 //! `DevicePhotoMaker`: makes each device's background picture again when it is stale (07
 //! S157). The decisions are
 //! [`crate::device_map::photo::PhotoMaker`], the store through the photo backend
-//! (`_PhotoBackend`), the picture from the two renders (`_with_key`, Qt's
-//! picture work) through it as well. Every QML-facing name is kept: the property
+//! The picture from the two renders (Qt's
+//! picture work) goes through it as well. Every QML-facing name is kept: the property
 //! `hostReady`, the signals `renderWanted(token, nodes, pictures, side, out)` and
-//! `hostReadyChanged`, the slots `check_all`, `rendered`, `_timed_out`, and `request` /
+//! `hostReadyChanged`, the slots `check_all`, `rendered`, `timed_out`, and `request` /
 //! `close`.
 //!
-//! The program makes it with `rust_install.new_device_photo_maker` (the context property
+//! The program makes it (the context property
 //! `devicePhotoMaker`, held by `DevicePhotoHost.qml`); a registered QML type as well.
 //! Its two single-shot timers are the clock's, each tick queued to the main thread and
 //! ignored when the timer was stopped or started again meanwhile (a tick for a deleted maker does nothing).
@@ -89,7 +89,7 @@ pub mod qobject {
         /// `rendered(token, ok)`: the host's answer.
         #[qinvokable]
         fn rendered(self: &DevicePhotoMaker, token: &QString, ok: bool);
-        /// `_timed_out`: the job's time limit ran out.
+        /// `timed_out`: the job's time limit ran out.
         #[qinvokable]
         #[cxx_name = "_timed_out"]
         fn timed_out(self: &DevicePhotoMaker);
@@ -124,7 +124,7 @@ pub trait PhotoHost: PhotoStore + Send + Sync {
     /// (the program's values; a test may set others).
     fn start_delay_ms(&self) -> Option<u64>;
     fn job_timeout_ms(&self) -> Option<u64>;
-    /// `_with_key(on_black, on_white, key)`: the PNG made from the two renders with the key in
+    /// The PNG made from the two renders with the key in
     /// its text chunk; None when either is unreadable.
     fn with_key(&self, on_black: &Path, on_white: &Path, key: &str) -> Option<Vec<u8>>;
 }
@@ -220,7 +220,7 @@ pub fn new_address() -> usize {
     qobject::new_device_photo_maker() as usize
 }
 
-/// The program's `devicePhotoMaker` (`rust_install.new_device_photo_maker`): a new maker, a child
+/// The program's `devicePhotoMaker` (a new maker, a child
 /// of the QObject at `parent`, following the `moduleFilesChanged()` signal of the QObject at
 /// `signal` (the `signal` context property's object) with `check_all`, as long as it lives.
 pub fn new_following(parent: u64, signal: u64) -> usize {

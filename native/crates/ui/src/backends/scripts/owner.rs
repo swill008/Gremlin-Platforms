@@ -2,7 +2,7 @@
 
 //! The Scripts page's script host over the program's scripts owner
 //! ([`gremlin_core::script_list::ScriptList`]): the adapter that gives [`ScriptHost`] its
-//! answers, as `gremlin.ui.rust_install._ScriptsBackend` did over `profile.ScriptManager` and
+//! answers over the script manager and
 //! the loaded `Script` objects (WIRE5-SCRIPTS).
 //!
 //! What the owner cannot know itself comes in through small ports: [`PhysicalLabels`] (the

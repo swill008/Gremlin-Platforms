@@ -9,7 +9,7 @@
 //! `changed`, `panelsChanged`, `favouritesChanged`, `favouritesShownChanged`; the slots.
 //!
 //! What is shared between the windows: `signal.configChanged` (forwarded by
-//! `gremlin_ui.options_config_changed()`) reaches every live model's `_on_config` at once, in
+//! `gremlin_ui.options_config_changed()`) reaches every live model's `on_config` at once, in
 //! the order they were made; the panels / favourites notice of one model reaches every model
 //! at once (`device_map_live.cpp`). A model whose own slot sent `configChanged` takes it at
 //! the end of that slot (its state can't be entered twice), before the slot returns.
@@ -37,7 +37,7 @@ pub mod qobject {
         /// Lists a model (an id above 0) for direct delivery (`device_map_live.cpp`).
         #[cxx_name = "gremlin_ui_options_register"]
         fn options_register(model: &DeviceMapOptions, id: u64);
-        /// `kind` 0: `_on_config`, 1: `panelsChanged`, 2: `favouritesChanged` on the listed
+        /// `kind` 0: `on_config`, 1: `panelsChanged`, 2: `favouritesChanged` on the listed
         /// models in the order they were made, now, stopping before `stop`: 1 when it
         /// stopped there, 0 when every model had it, -1 when this is not the models' thread.
         #[cxx_name = "gremlin_ui_options_deliver"]
@@ -78,7 +78,7 @@ pub mod qobject {
         fn set_pane_group(self: Pin<&mut DeviceMapOptions>, group: QString);
         fn get_styles(self: &DeviceMapOptions) -> QList_QVariant;
 
-        /// `_on_config`: `changed`, and `favouritesShownChanged` when the count moved.
+        /// `on_config`: `changed`, and `favouritesShownChanged` when the count moved.
         #[qinvokable]
         #[cxx_name = "_on_config"]
         fn on_config(self: Pin<&mut DeviceMapOptions>);
@@ -228,7 +228,7 @@ static LIVE: Mutex<Vec<(u64, cxx_qt::CxxQtThread<qobject::DeviceMapOptions>)>> =
 
 /// Rust state behind `DeviceMapOptions`.
 pub struct DeviceMapOptionsRust {
-    /// `_shown`: the favourites count last told.
+    /// `shown`: the favourites count last told.
     shown: i64,
     id: u64,
 }
@@ -310,7 +310,7 @@ fn deliver(kind: i32) {
     });
 }
 
-/// Every live model runs `_on_config`.
+/// Every live model runs `on_config`.
 pub fn config_changed() {
     deliver(0);
 }
@@ -336,7 +336,7 @@ impl qobject::DeviceMapOptions {
         }
     }
 
-    /// `_notifier().<signal>.emit()` from this model's slot: every model in the order they
+    /// Tells the signal of kind `kind` from this model's slot: every model in the order they
     /// were made, this one in its place.
     fn tell(self: Pin<&mut Self>, kind: i32) {
         let id = self.id;
@@ -351,12 +351,12 @@ impl qobject::DeviceMapOptions {
         qobject::options_deliver_after(kind, id);
     }
 
-    /// `_notifier().changed.emit()`.
+    /// Tells `changed` to every model.
     fn tell_panels(self: Pin<&mut Self>) {
         self.tell(1);
     }
 
-    /// `_notifier().favouritesChanged.emit()`.
+    /// Tells `favouritesChanged` to every model.
     fn tell_favourites(self: Pin<&mut Self>) {
         self.tell(2);
     }

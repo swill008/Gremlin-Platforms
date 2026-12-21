@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W8: Export / Import Device's Rust backend (08 S49-S51, S72-S79, S106-S107), the
+//! Export / Import Device's Rust backend (08 S49-S51, S72-S79, S106-S107), the
 //! [`PackBackend`] over `gremlin_core::device_pack` (`PackImport`, `PackExport`,
-//! `ImportUndo`) and the module store. It replaces `rust_install._DevicePackBackend`.
+//! `ImportUndo`) and the module store. It is the whole Export / Import Device backend.
 //!
 //! What it does itself: the marshalling (the window's selection document into a
 //! [`Selection`], an outcome into the program's result dict), the plans and built packs kept by

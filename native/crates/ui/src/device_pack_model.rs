@@ -4,7 +4,7 @@
 //! made by QML (`DevicePackModel {}` in `DialogDevicePack.qml`, `import Gremlin.Backend`). Moved
 //! from the Device Pack slots of `HardwareProfile`; the
 //! rules are in [`crate::device_pack_window`] and the owners they call come from the backend
-//! the app installs (`backends::device_pack::install`, J2-W8). Every QML-facing name is kept.
+//! the app installs (`backends::device_pack::install`). Every QML-facing name is kept.
 //! A slot that fails logs what went wrong and gives QML no value.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
@@ -358,7 +358,7 @@ impl qobject::DevicePackModel {
         })
     }
 
-    /// `_pack_done`, on the Qt thread.
+    /// `pack_done`, on the Qt thread.
     fn finish_export(self: Pin<&mut Self>) {
         self.run("packDone", (), |r| {
             r.pack_done();

@@ -5,7 +5,7 @@
 //!
 //! No Qt. Which modules are listed (the claimed input modules of the registry collapsed to one
 //! per device, the vJoy output modules of the output layer) stays with the module owner:
-//! `gremlin.modules.auto_mapping_tool.input_modules` / `output_modules` (page 03). They
+//! the input and output module lists (page 03). They
 //! read the module registry, the module files and the device list. The lists reach it through
 //! [`AutoMappingBackend`]. What a role shows, and a reload, are here (`tests.rs` checks them
 //! against the golden files).
@@ -69,7 +69,7 @@ pub fn backend() -> Option<Arc<dyn AutoMappingBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// One list (`_SlugListModel`).
+/// One list.
 #[derive(Debug, Clone)]
 pub struct ModuleList {
     kind: Kind,

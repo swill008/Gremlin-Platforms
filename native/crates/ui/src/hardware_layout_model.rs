@@ -15,7 +15,7 @@
 //! the common ones (profile, modes, what can be sent) through the base, this page's own (input
 //! changes, the module store's held changes, device changes, the config) through `_onNotice`;
 //! at once on the Qt thread, queued from any other. A notice that arrives while the page's own step runs is
-//! skipped silently, as the `_writing` / store-writing guards did.
+//! skipped silently, as the writing / store-writing guards did.
 //!
 //! `signal.inputItemChanged.emit(index)` is sent in its place in the page's stream (the page
 //! signal `_emitInputItemChanged`, the index read from a queue the backend filled); this model's
@@ -170,7 +170,7 @@ impl Drop for HardwareLayoutModelRust {
 
 impl cxx_qt::Initialize for qobject::HardwareLayoutModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        // `__init__`: the page over its backend, its first rebuild through the base.
+        // The page over its backend, its first rebuild through the base.
         let Some(makers) = crate::layout_pages::makers() else {
             log::error!("HardwareLayoutModel: no page makers installed");
             return;

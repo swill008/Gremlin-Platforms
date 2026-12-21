@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Save Diagnostics (01 S132), Rust backend (J2-W5): [`RustDiagnosticsBackend`] is
+//! Save Diagnostics (01 S132), Rust backend: [`RustDiagnosticsBackend`] is
 //! [`DiagnosticsBackend`] over the zip owner (`gremlin_os_win::diagnostics`: what a zip holds,
-//! writing it, the failure texts)., which called
-//! `gremlin.diagnostics` (`collect`, `save`, `failure_text`, `desktop_folder`, `default_name`).
+//! writing it, the failure texts), with the desktop folder and the default name.
 //!
 //! What stays a port: the running program's facts (`DiagSource`: logs folder, settings file,
 //! devices, versions, the open profile, window state, recent events, the trace's state) and

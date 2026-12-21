@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W1A: fixing a binding from Search or Health (01 S195, S197), the part both windows
-//! share (`rust_install._SearchBackend` and `_HealthBackend` had the same code): the edits
+//! Fixing a binding from Search or Health (01 S195, S197), the part both windows
+//! share (Search and Health used the same code): the edits
 //! `gremlin_core::binding_edit` makes on the open profile, and the Undo records they keep for
 //! that profile.
 //!
@@ -28,7 +28,7 @@ use gremlin_core::sync::lock;
 use crate::py_value::py_str;
 use crate::search_window::{input_type_name, EditFailure, UndoOutcome, REFUSED_GENERIC};
 
-/// The open profile and its edit environment (`shared_state.current_profile`, `binding_edit`'s
+/// The open profile and its edit environment (the current profile, the binding edit's
 /// view of the program). Implemented by the app.
 pub trait EditHost: Send + Sync {
     /// Which profile is open: a number that changes when another is opened (the profile

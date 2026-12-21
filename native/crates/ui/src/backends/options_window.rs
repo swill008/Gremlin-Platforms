@@ -2,8 +2,7 @@
 
 //! J2 backend of the Options window's list models (01 Options): [`RustOptionsWindowBackend`]
 //! is [`OptionsBackend`] over the settings owner, the option rows, the notice hub and two
-//! ports, as `gremlin.ui.option.OptionsWindowBackend` was over `Configuration`,
-//! `MetaConfigOption` and `process_monitor`. The speech voices are not here: Voice Settings
+//! ports (the configuration, the option metadata and the process monitor). The speech voices are not here: Voice Settings
 //! has its own backend ([`super::voice_settings`]).
 //!
 //! - The sections, groups, titles and shown words are `settings_layout`, ported in
@@ -201,7 +200,7 @@ impl RustOptionsWindowBackend {
         self.config.value(key.0, key.1, key.2)
     }
 
-    /// Every setting that can show in an Options window (`_shown_keys`).
+    /// Every setting that can show in an Options window.
     fn shown_keys(&self) -> BTreeSet<Key> {
         let mut keys: BTreeSet<Key> = self.rows.iter().map(|r| r.key.clone()).collect();
         for section in self.config.sections() {

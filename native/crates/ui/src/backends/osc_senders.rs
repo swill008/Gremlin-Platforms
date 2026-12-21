@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `gremlin/ui/osc_option.add_sender`: adds an address or range to the server's Allowed
+//! Adds an address or range to the server's Allowed
 //! senders in OSC's file. One owner for the Monitor's "Allow this sender" and (wave 3) the
 //! Server section's list.
 
@@ -31,7 +31,7 @@ pub fn add_sender(files: &dyn OscFilesOwner, text: &str) -> OscResult<(bool, Str
     Ok((true, String::new()))
 }
 
-// J2-W3A: the Server section's remove, next to its add.
+// The Server section's remove, next to its add.
 
 /// `remove_sender(entry)`: removes one allow-list entry; `Ok(false)` when it isn't there.
 pub fn remove_sender(files: &dyn OscFilesOwner, entry: &str) -> OscResult<bool> {

@@ -523,7 +523,7 @@ pub fn js_trim(text: &str) -> &str {
 
 /// `main_layout()`: `LAYOUT` plus the registered settings it does not place (under "Other"),
 /// minus settings that are not registered. `available` is every setting that can show, hidden
-/// ones already out (`_shown_keys`).
+/// ones already out.
 pub fn main_layout(available: &std::collections::BTreeSet<Key>) -> Vec<Section> {
     let placed: std::collections::BTreeSet<Key> = LAYOUT
         .iter()

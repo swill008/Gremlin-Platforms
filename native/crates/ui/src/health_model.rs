@@ -246,7 +246,7 @@ impl cxx_qt::Initialize for qobject::HealthModel {
             live.push(self.qt_thread());
         }
         let Some(be) = win::backend() else { return };
-        // `__init__`: follow the program, then show the results.
+        // Follow the program, then show the results.
         let changes = self.as_mut().rust_mut().st.start(be.as_ref());
         self.as_mut().apply(changes);
     }

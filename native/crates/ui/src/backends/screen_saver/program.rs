@@ -10,7 +10,7 @@
 //! start the Device Helper when it is wanted.
 //! - [`RustScreenSaverBackend::shutdown`] (`shutdown`, S9): stop following, clear the hooks, end
 //! the mode. [`RustScreenSaverBackend::stop_helper`] (S11) and
-//! [`RustScreenSaverBackend::recover_at_start`] (S24, `joystick_gremlin._recover_devices`).
+//! [`RustScreenSaverBackend::recover_at_start`] (S24).
 //! - The tray's calls: [`RustScreenSaverBackend::ssm_enabled`],
 //! [`RustScreenSaverBackend::set_ssm_enabled`], [`RustScreenSaverBackend::turn_displays_off_now`].
 //!
@@ -30,7 +30,7 @@ use gremlin_core::sync::lock;
 use super::{Inner, RustScreenSaverBackend};
 use crate::screen_saver_window as w;
 
-/// `EventListener().device_change_event` (the device list changed): what the arrival retry
+/// The device change event (the device list changed): what the arrival retry
 /// follows.
 pub trait ArrivalSource: Send + Sync {
     /// Calls `slot` after each change until [`ArrivalSource::disconnect`]; returns its id.
@@ -46,7 +46,7 @@ pub struct ProgramPorts {
     pub arrival: Arc<dyn ArrivalSource>,
 }
 
-/// The `_following` and `_arrival_signal` state, and the hub the tray's switch tells.
+/// The following and arrival signal state, and the hub the tray's switch tells.
 #[derive(Default)]
 pub struct Follows {
     hub: Option<Arc<dyn NoticeHub>>,
@@ -55,14 +55,14 @@ pub struct Follows {
 }
 
 impl Inner {
-    /// `_settings_changed`: the manager gets the settings and the helper starts when it is now
+    /// `settings_changed`: the manager gets the settings and the helper starts when it is now
     /// wanted (S25).
     fn settings_changed(self: &Arc<Self>) {
         self.apply_saved();
         self.ensure_helper();
     }
 
-    /// `_before_power_off` (S21): the Automatic devices connected now are disabled just before
+    /// `before_power_off` (S21): the Automatic devices connected now are disabled just before
     /// the power-off when the helper runs; `None` when there is nothing to switch off.
     fn before_power_off(&self) -> Option<Arc<dyn PowerOffWait>> {
         let rows = self.saved_devices().unwrap_or_else(|_| {
@@ -103,7 +103,7 @@ impl Inner {
         Some(self.disabler.disable(&devices))
     }
 
-    /// `_value(ENABLED)` as the tray reads it (false when unreadable, logged).
+    /// The Enabled setting as the tray reads it (false when unreadable, logged).
     fn ssm_enabled(&self) -> bool {
         self.truthy(w::ENABLED).unwrap_or_else(|_| {
             log::error!("Screen Saver Mode: the setting could not be read");
@@ -122,7 +122,7 @@ impl RustScreenSaverBackend {
         inner
             .tracer
             .register_snapshot(w::SNAPSHOT_SECTION, move || provider.snapshot_text());
-        // `configChanged` is connected once (`_following`); the slot runs on the main thread
+        // `configChanged` is connected once; the slot runs on the main thread
         // (where the notice is sent).
         let follow_config = lock(&inner.program).config.is_none();
         if follow_config {
@@ -148,7 +148,7 @@ impl RustScreenSaverBackend {
             let weak = Arc::downgrade(inner);
             let id = ports.arrival.connect(Arc::new(move || {
                 if let Some(inner) = weak.upgrade() {
-                    // `_device_arrival`: retry what is still to be enabled (S23).
+                    // Retry what is still to be enabled (S23).
                     inner.disabler.on_device_arrival();
                 }
             }));
@@ -182,13 +182,13 @@ impl RustScreenSaverBackend {
         self.inner.disabler.stop_helper();
     }
 
-    /// `_recover_devices` (S24): the journal's devices not yet enabled are enabled again (the
+    /// Recovery (S24): the journal's devices not yet enabled are enabled again (the
     /// helper starts for it; async).
     pub fn recover_at_start(&self) {
         self.inner.disabler.recover_at_start();
     }
 
-    /// `_settings_changed`.
+    /// `settings_changed`.
     pub fn settings_changed(&self) {
         self.inner.settings_changed();
     }
@@ -232,12 +232,12 @@ impl RustScreenSaverBackend {
         self.inner.manager.turn_off_now();
     }
 
-    /// `_before_power_off` (tests and the hook).
+    /// `before_power_off` (tests and the hook).
     pub fn before_power_off(&self) -> Option<Arc<dyn PowerOffWait>> {
         self.inner.before_power_off()
     }
 
-    /// `_after_input` (S23): the first counted input enables again what the journal lists.
+    /// `after_input` (S23): the first counted input enables again what the journal lists.
     pub fn after_input(&self) {
         self.inner.disabler.enable_pending();
     }

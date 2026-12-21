@@ -10,7 +10,7 @@
 //!
 //! The program's start-up code makes it with `gremlin_ui.new_device_library_model(backend, watch)`;
 //! the backend is that model's own
-//! (`_DeviceLibraryBackend`, one call per method). `deviceNamesChanged` reaches every
+//! (the device library backend, one call per method). `deviceNamesChanged` reaches every
 //! model, a device change only the ones made with `watch` (`device_library_names_changed`,
 //! `device_library_devices_changed`); History's Clear empties every model's Undo steps
 //! (`device_library_history_cleared`). Those arrive queued on the Qt thread.
@@ -431,7 +431,7 @@ fn slot_of(op: &str) -> &str {
     }
 }
 
-/// `_export_dest(url)`; `None` after logging how the slot failed.
+/// `None` after logging how the slot failed.
 fn export_dest(slot: &str, url: &QString) -> Option<String> {
     ops::export_dest(&url.to_string())
         .map_err(|f| raised(slot, &f))
@@ -456,7 +456,7 @@ fn for_each_live(job: impl Fn(Pin<&mut qobject::DeviceLibraryModel>) + Clone + S
 }
 
 /// Every model's Undo steps empty and each says so (History's Clear, any thread:
-/// `_library_history_cleared` and each relay's `steps_cleared`).
+/// library history cleared and each relay's `steps_cleared`).
 pub fn history_cleared() {
     ops::history_cleared();
     for_each_live(|mut model| model.as_mut().steps_changed());

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of Options > Scripts (04 S84-S89, S96): [`RustScriptsBackend`] is
-//! [`ScriptsBackend`] over the script host and two small ports, as
-//! `gremlin.ui.rust_install._ScriptsBackend` was over `profile.ScriptManager`, `user_script`,
-//! `keyboard`, `logical_device` and `InputType`.
+//! [`ScriptsBackend`] over the script host and two small ports (the script manager, user scripts,
+//! keyboard, logical device and input types).
 //!
 //! The scripts, their variables and the manager that adds, removes and renames them are the
 //! script host's ([`ScriptHost`]; the program's is [`owner::OwnerHost`] over
@@ -85,7 +84,7 @@ pub trait ScriptHost: Send + Sync {
     /// `variable.value.label`.
     fn ld_label(&self, var: Handle) -> Res<String>;
     /// The control the variable shows now: its stored uid's control, else the saved type and
-    /// number (`_shown_logical`).
+    /// number.
     fn ld_shown(&self, var: Handle) -> Res<(InputType, i64)>;
     /// Points the variable at the control and stores that control's permanent id.
     fn ld_set(&self, var: Handle, input_type: InputType, input_id: i64) -> Res<()>;
@@ -170,7 +169,7 @@ fn python_uuid(text: &str) -> Res<String> {
     ))
 }
 
-/// `gremlin.ui.util.to_local_path(text)` as the path text `str(Path(...))` gives: a `file:`
+/// A local path from a URL text, as the path text `str(Path(...))` gives: a `file:`
 /// address becomes its local file, anything else is the path as written; nothing is ".".
 pub fn to_local_path(path_or_url: &str) -> String {
     let text = gremlin_core::pytext::strip(path_or_url);

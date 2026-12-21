@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Output tab's Companion setup check, Rust backend (J2-W3A; 09 D-09-OSC-COMPANION, S144):
+//! The Output tab's Companion setup check, Rust backend (09 D-09-OSC-COMPANION, S144):
 //! [`CompanionBackend`] over OSC's file owner, the OSC manager's open state, the port's
 //! holder and the tracer. It checks
 //! OSC's file, whether OSC is open and the port holder.

@@ -154,7 +154,7 @@ pub trait ViewerBackend: Send + Sync {
     /// The vJoy devices the source's wires send to, as (`guid_key` of the device, vJoy
     /// number), in the pairing's order.
     fn watched_vjoy(&self, guid: &str) -> Vec<(String, i64)>;
-    /// Whether the program is running (`event_handler...gremlin_active`).
+    /// Whether the program is running (the program is active).
     fn gremlin_running(&self) -> bool;
     /// The claimed outputs of one vJoy device: ("axis" or "button", number, value).
     fn vjoy_state(&self, vjoy_id: i64) -> Vec<(String, i64, f64)>;
@@ -190,7 +190,7 @@ pub trait ViewerBackend: Send + Sync {
     fn vjoy_held(&self, vjoy_id: i64) -> bool;
     /// What the vJoy output module sent, hats included.
     fn vjoy_hat_state(&self, vjoy_id: i64) -> Vec<live_state::StateEntry>;
-    /// Whether a profile is running (`shared_state.runtime_active`).
+    /// Whether a profile is running (the profile run is active).
     fn runtime_active(&self) -> bool;
     /// `threads.assert_main(what)`: `Some("Type: message")` when it raised (a test's guard).
     fn assert_main(&self, what: &str) -> Option<String>;
@@ -304,7 +304,7 @@ pub fn backend() -> Option<Arc<dyn ViewerBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// `gremlin.modules.ids.guid_key`: lower case with no braces or dashes.
+/// The device id key: lower case with no braces or dashes.
 pub fn guid_key(text: &str) -> String {
     text.trim()
         .trim_matches(|c| c == '{' || c == '}')
