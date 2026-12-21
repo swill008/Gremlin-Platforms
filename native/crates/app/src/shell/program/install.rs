@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! `AppProgram`'s install steps over the built runtime: the main window's context objects,
+//! Save Diagnostics, the device tool windows and what runs once `Main.qml` is up.
+
+use super::start_window::MainBackend;
+use super::AppProgram;
+use crate::runtime::Runtime;
+use crate::shell::start_steps::{self, StartArgs};
+use crate::shell::StartupError;
+use gremlin_core::config::Config;
+use gremlin_core::notices::NoticeHub;
+use gremlin_core::trace;
+use gremlin_ui::backends;
+use gremlin_ui_shim::app_ffi::app_shim;
+use std::path::Path;
+use std::sync::Arc;
+
+impl AppProgram {
+    /// The QML modules Python registered by importing its `@QmlElement` files, and the main
+    /// window's `backend` and `uiState` over the owners (`Backend(engine)` then the context
+    /// properties, `joystick_gremlin.py` steps 58-66); the constructor's last step,
+    /// `profileChanged`, before `Main.qml` loads.
+    pub(super) fn install_main_window(
+        &mut self,
+        engine: usize,
+        config: &Arc<Config>,
+        runtime: &Runtime,
+        profile: Option<Arc<crate::profile_host::ProfileHost>>,
+    ) {
+        let (Some(folders), Some(notices), Some(profile), Some(tester)) = (
+            self.folders.as_ref(),
+            self.notices.clone(),
+            profile,
+            crate::tester_wiring::program(),
+        ) else {
+            return;
+        };
+        // `Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
+        // `Gremlin.Config` and the types Python registered in them, `ModelFactory`.
+        crate::main_window::install_program_types(
+            config,
+            &self.main_window_address,
+            Arc::clone(&notices),
+            tester.link,
+            gremlin_core::file_refs::Places::new(
+                &self.user_profile.to_string_lossy(),
+                &folders.profiles_dir().to_string_lossy(),
+            ),
+        );
+        // MH-OUTDEV: the vJoy selector's port over the engine's output module.
+        if let Some(engine) = runtime.engine() {
+            crate::output_devices::install(engine);
+        }
+        let window = crate::main_window::build(crate::main_window::Inputs {
+            config,
+            folders,
+            notices: Arc::clone(&notices),
+            profile,
+            held: runtime.held().clone(),
+            clock: Arc::clone(&self.clock),
+            devices: runtime.devices(),
+            version: self.version.clone(),
+            exe: &self.exe,
+            root: &self.root,
+        });
+        app_shim::engine_set_context_object(engine, "backend", window.installed.backend);
+        app_shim::engine_set_context_object(engine, "uiState", window.installed.ui_state);
+        // `gremlin.signal.signal`: the hub as a QObject (made by `install_program_types`).
+        app_shim::engine_set_context_object(engine, "signal", gremlin_ui::signal_object::address());
+        // `whatsNew` was made first, in `install_screens`: before the Update model records the
+        // running version (01 S121).
+        // MH-WIN: `windowTrace` and `memoryRelease` before Main.qml loads (its first page loads
+        // are seen); Screen Saver Mode's line of the Save Window State block
+        // (`on, keeping displays off no`).
+        let ssm_text: Option<gremlin_ui::backends::window_trace::ScreenSaverText> =
+            runtime.engine().map(|engine| {
+                let ssm = Arc::clone(engine.screen_saver());
+                Arc::new(move || {
+                    let status = ssm.mode().status();
+                    format!(
+                        "{}, keeping displays off {}",
+                        if status.listening { "on" } else { "off" },
+                        if status.keeping_off { "yes" } else { "no" }
+                    )
+                }) as _
+            });
+        let (release, trace) = crate::main_window::window_trace_objects(engine, ssm_text);
+        // MH-WIN: the three context properties of the window trace, the memory release and the
+        // device photo maker (the maker works over the module files' owner).
+        app_shim::engine_set_context_object(engine, "windowTrace", trace);
+        app_shim::engine_set_context_object(engine, "memoryRelease", release);
+        if let Some((owner, env)) = runtime.pictures() {
+            let maker = crate::main_window::device_photo_maker(owner, env, engine);
+            app_shim::engine_set_context_object(engine, "devicePhotoMaker", maker);
+        }
+        window
+            .installed
+            .call("profile_changed", &serde_json::json!([]));
+        // FG-WATCH: auto-load's foreground watcher, started now when the option is on.
+        self.process_watch = Some(crate::process_watch::wire_program(
+            config,
+            &notices,
+            window.installed.backend,
+        ));
+        self.restart_on_exit = Arc::clone(&window.restart_on_exit);
+        self.main_window = Some(window);
+    }
+
+    /// Save Diagnostics (01 S126-S132, S212, S213): the program's facts and its device exports
+    /// (the Library's pack owners), this PC's names and Desktop, and the tracer for the
+    /// trace-first countdown.
+    pub(super) fn install_diagnostics(
+        &self,
+        runtime: &Runtime,
+        pack_owners: Arc<crate::pack_owners::AppPackOwners>,
+    ) {
+        let (Some(engine), Some(devices), Some(folders)) =
+            (runtime.engine(), runtime.devices(), self.folders.as_ref())
+        else {
+            return;
+        };
+        let source = crate::diag_source::ProgramDiagSource {
+            logs: folders.logs_dir(),
+            settings: self.user_folder.join("configuration.json"),
+            tester: crate::diag_source::tester_dir(Path::new(&folders.data_folder())),
+            modules: self.user_folder.join("modules"),
+            library: folders.library_dir(),
+            devices: Arc::clone(devices),
+            engine: Arc::downgrade(engine),
+            window_state: crate::diag_source::window_state(),
+            version: self.version.clone(),
+            pack_owners,
+        };
+        let targets = Arc::new(crate::trace_targets::ProgramTraceTargets::new(
+            Arc::clone(devices),
+            engine,
+        ));
+        backends::diagnostics::install(Arc::new(
+            backends::diagnostics::RustDiagnosticsBackend::new(
+                Arc::new(source),
+                Arc::new(backends::diagnostics::SystemHost::new(Arc::new(
+                    app_shim::desktop_location,
+                ))),
+                Arc::clone(&self.clock),
+                Arc::new(backends::diagnostics::TracerControl::new(
+                    trace::global().clone(),
+                    targets,
+                )),
+            ),
+        ));
+    }
+
+    /// WIRE-4: Reset Devices + Drivers + HidHide + Update (`tool_hosts`); in test mode over fakes
+    /// that touch no device, driver, HidHide state or network.
+    pub(super) fn install_device_tools(
+        &self,
+        runtime: &Runtime,
+        config: &Arc<Config>,
+        profile: Option<Arc<crate::profile_host::ProfileHost>>,
+        tester: crate::tester_wiring::TesterWiring,
+        hardware: Option<Arc<gremlin_ui::backends::hardware_host::RustHardwareHost>>,
+    ) {
+        let devices = runtime.devices().cloned();
+        let env = crate::tool_hosts::ToolEnv {
+            test_mode: self.test_mode(),
+            config: Arc::clone(config),
+            clock: Arc::clone(&self.clock),
+            folders: match &self.folders {
+                Some(folders) => Arc::clone(folders),
+                None => return,
+            },
+            joysticks: Arc::new(move || {
+                devices
+                    .as_ref()
+                    .map(|d| d.joystick_devices())
+                    .unwrap_or_default()
+            }),
+            version: self.version.clone(),
+            exe_dir: self.exe.parent().map(Path::to_path_buf).unwrap_or_default(),
+            tester,
+            hardware,
+        };
+        let profile = profile.map(|p| p as Arc<dyn crate::tool_hosts::OpenProfile>);
+        match crate::tool_hosts::ToolBackends::build(&env, profile) {
+            Ok(tools) => {
+                tools.install();
+                // `device_change_event`: the two windows list the devices again.
+                if let Some(engine) = runtime.engine() {
+                    engine.follow_device_changes(Arc::new(crate::tool_hosts::devices_changed));
+                }
+            }
+            Err(error) => {
+                ::log::error!(target: "system", "Device tool windows not installed: {error}");
+            }
+        }
+    }
+
+    /// Python's steps once `Main.qml` is up (`process_cmd_args`, the update check, the settings
+    /// and folder notices; the vJoy notice follows in `build_app`): HYBRID-AUDIT G2-G4.
+    pub(super) fn after_main_loaded(
+        &self,
+        config: &Arc<Config>,
+        notices: &Arc<dyn NoticeHub>,
+        args: &StartArgs,
+    ) -> Result<(), StartupError> {
+        let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
+        if backend != 0 {
+            let mut window = MainBackend {
+                backend,
+                window: self
+                    .main_window_address
+                    .load(std::sync::atomic::Ordering::SeqCst),
+            };
+            start_steps::process_cmd_args(
+                args,
+                &self.launch_dir,
+                config,
+                notices.as_ref(),
+                &mut window,
+            )?;
+        }
+        // `update_model.startup(self.updater)`: said after a failed update, then the check when
+        // the user wants one (01 S11); called at once, as Python's was.
+        let updater = self
+            .updater_address
+            .load(std::sync::atomic::Ordering::SeqCst);
+        if updater != 0 && !gremlin_ui::action_editor_models::invoke_json(updater, "startup", &[]) {
+            ::log::error!(target: "system", "Update: the model has no startup call");
+        }
+        if let Some(folders) = self.folders.as_ref() {
+            start_steps::announce_start_notices(config, folders, notices);
+        }
+        Ok(())
+    }
+}

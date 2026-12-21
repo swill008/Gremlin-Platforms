@@ -40,7 +40,9 @@ _GUARDED = {
     "helper/src/runner.rs": 1,  # cmd lines (pnputil, shutdown.exe, installers)
     "os_win/src/device_reset.rs": 1,  # elevated cmd.exe "runas" (pnputil)
     "os_win/src/power_requests.rs": 1,  # elevated cmd.exe "runas" (powercfg)
-    "os_win/src/screen_saver_win.rs": 4,  # helper "runas", raw input, saver, display off
+    "os_win/src/screen_saver_win/helper_seams.rs": 1,  # helper "runas"
+    "os_win/src/screen_saver_win/raw_listener.rs": 1,  # raw input
+    "os_win/src/screen_saver_win/win_api.rs": 2,  # saver, display off
     "os_win/src/launcher.rs": 2,  # CreateProcess, ShellExecuteEx "runas"
     "os_win/src/startup_entry.rs": 1,  # Run key, Windows settings
     "os_win/src/device_watch_win.rs": 2,  # CM_Register_Notification

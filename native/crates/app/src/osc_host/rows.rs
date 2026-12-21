@@ -3,7 +3,12 @@
 //! OSC's input rows (`Row`, `OscRows`: lookup by uid, number and address) and the axis,
 //! encoder and delay maths the host applies to a row's messages.
 
-use super::*;
+use super::MAX_DELAY_MS;
+use gremlin_core::event::InputType;
+use gremlin_core::osc::{self, norm_text, norm_value, Norm, Pattern, Value};
+use gremlin_os_win::osc_manager::OscRow;
+use serde_json::Value as Json;
+use std::collections::{BTreeMap, BTreeSet};
 
 // ---- Rows ------------------------------------------------------------------------------
 
