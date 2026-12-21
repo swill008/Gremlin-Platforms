@@ -124,3 +124,11 @@ Not done: nothing merged into rust-port; nothing pushed; worktrees g-*, h-*, a-c
 - Next: the user's check, then fast-forward plugins/base and rust-port to act/merge, push, CI, release-exe.yml publish=true.
 - After the release: merge the to-do 215 conversion branches act/t215-1..9 (built on act/t215, which adds Ui.actions/Ui.act to test/parity_ui/harness.py) and run the full window suite; to-do 216 (controls still without an action, Screen Saver clear-wait finding).
 - Rules today: status updates are checklists with a percentage bar per group (CLAUDE.md working standard 1).
+
+## 2026-12-20 21:40: next local build installed (21:22); user's check found more; release still unpublished
+
+- The user chose not to publish 2.0.7 alone: "lets build the all the features and fixes we have going on first. after tonight we will then publish it".
+- act/stage (58fcbb665) = everything: 2.0.7 Elite fixes; to-do 215 (tests by action), 216/219 (every control an action or a name, S129; TMP-997 closed), 217, 222 (plugin.vjoyFeeds, sticks behind vJoy S47-S49), 223 (window.set range sliders and decimals, S44); S50 Keybinds Properties; S51 keybinds right-click menu; S52 report banner Dismiss; S43 sentence; 19 new Elite commands (441); spec-line exemption list for two wip commits. One build, one full run (fixes: 8 stale/flaky tests, the Elite narrow-window overflow, DismissibleDialog plain text). Installed 21:22.
+- After the user's check, in progress (branches): act/rclick (right-click keeps the list open and marks the row; own keybinds can be renamed, S50/S51), act/unbound + act/unbui (accepted unbound S53, Browse… S54), act/snapdel (snapshot Delete, local time, file count, S33), act/vjorder (vJoy order folded into Hardware rows, S19; needs Main.qml glue + SNAPDEL's snapshot.delete action after UNB-UI), act/stage2 (pre-merge), act/docs3 (all living documents).
+- Next: glue agent in Main.qml; merge all into act/stage2; one build; rerun affected tests (and the full run if many files changed); reinstall; user check; then fast-forward rust-port/plugins/base, push, CI, release-exe.yml publish=true.
+- Parked: 220 Input Tester control API (study + suggested S130 in todo 220). Test runs: window suite 8 parts gave no gain (536 s vs 527-553 s with 6); unit tests via test/run_tests.py test/unit (26 s).
