@@ -2,15 +2,93 @@
 
 //! What Health and Search know in test mode and in the program: [`TestFacts`] and [`EngineFacts`] over the engine.
 
+use std::cell::{OnceCell, RefCell};
+
+use gremlin_core::usages::{AskOnce, UsageFacts};
+
+use super::engine_parts::vjoy_driver_ids_from;
 use super::osc::{read_osc_doc, OSC_DEFAULT_TARGET};
 use super::*;
 
-/// What Health knows now, in test mode: the fake devices, the output module and the
-/// module files of the user folder.
+/// What Health, Search and the windows know now, for one question or one build: the
+/// devices, the output module and the module files of the user folder. It lists the joysticks,
+/// asks vJoy for its devices and reads each vJoy device's layout at most once, on the first
+/// question that needs them, and keeps them only while it lasts: the next one sees what
+/// changed.
 pub(super) struct TestFacts<'a> {
-    pub(super) engine: &'a Engine,
-    /// The guid keys of the devices plugged in.
-    pub(super) devices: Vec<String>,
+    engine: EngineRef<'a>,
+    joysticks: OnceCell<Vec<DeviceSummary>>,
+    vjoy_ids: OnceCell<Vec<u32>>,
+    vjoy_buttons: RefCell<BTreeMap<u32, u32>>,
+}
+
+/// The engine the facts ask: lent for a build on the engine, or held by the program's facts'
+/// snapshot (which outlives no build).
+enum EngineRef<'a> {
+    Lent(&'a Engine),
+    Held(Arc<Engine>),
+}
+
+impl std::ops::Deref for EngineRef<'_> {
+    type Target = Engine;
+
+    fn deref(&self) -> &Engine {
+        match self {
+            EngineRef::Lent(engine) => engine,
+            EngineRef::Held(engine) => engine,
+        }
+    }
+}
+
+impl<'a> TestFacts<'a> {
+    /// Facts over `engine` that list nothing until a question needs it.
+    pub(super) fn new(engine: &'a Engine) -> TestFacts<'a> {
+        TestFacts::over(EngineRef::Lent(engine))
+    }
+
+    fn over(engine: EngineRef<'a>) -> TestFacts<'a> {
+        TestFacts {
+            engine,
+            joysticks: OnceCell::new(),
+            vjoy_ids: OnceCell::new(),
+            vjoy_buttons: RefCell::new(BTreeMap::new()),
+        }
+    }
+
+    /// One build's facts: the joysticks and the vJoy devices listed once now ("Make the
+    /// device answers for one window build"), each vJoy layout on its first question.
+    fn for_build(engine: EngineRef<'a>) -> TestFacts<'a> {
+        gremlin_core::trace_response::timed("dev.facts_snapshot", || {
+            let facts = TestFacts::over(engine);
+            facts.joysticks();
+            facts.vjoy_ids();
+            facts
+        })
+    }
+
+    /// The joystick driver's list, asked once.
+    fn joysticks(&self) -> &[DeviceSummary] {
+        self.joysticks.get_or_init(|| {
+            gremlin_core::trace_response::timed("dev.joystick_list", || {
+                self.engine.source.devices()
+            })
+        })
+    }
+
+    /// The vJoy driver's device ids, asked once.
+    fn vjoy_ids(&self) -> &[u32] {
+        self.vjoy_ids.get_or_init(|| self.engine.vjoy.ids())
+    }
+
+    /// How many buttons vJoy device `vjoy_id` has, asked once per device.
+    fn vjoy_buttons(&self, vjoy_id: u32) -> u32 {
+        let known = self.vjoy_buttons.borrow().get(&vjoy_id).copied();
+        known.unwrap_or_else(|| {
+            let count = self.engine.vjoy_button_count(vjoy_id);
+            self.vjoy_buttons.borrow_mut().insert(vjoy_id, count);
+            count
+        })
+    }
 }
 
 impl TestFacts<'_> {
@@ -41,24 +119,30 @@ impl TestFacts<'_> {
 
 impl Facts for TestFacts<'_> {
     fn plugged(&self, guid: &str, _name: &str) -> bool {
-        self.devices.contains(&guid_key(guid))
+        let key = guid_key(guid);
+        self.joysticks()
+            .iter()
+            .any(|d| guid_key(&guid_text(&d.device_guid)) == key)
     }
 
     /// The one naming rule's answer (02 S151, [`Engine::device_name`]).
     fn device_name(&self, guid: &str, held: &str) -> String {
-        self.engine.device_name(guid, held)
+        self.engine
+            .device_name_from(guid, held, || self.joysticks())
     }
 
     fn vjoy_off(&self, vjoy_id: u32) -> bool {
-        !self.engine.vjoy.ids().contains(&vjoy_id)
+        !self.vjoy_ids().contains(&vjoy_id)
     }
 
     fn vjoy_claim(&self, vjoy_id: u32) -> Claim {
         self.engine.output.vjoy_claim(vjoy_id)
     }
 
-    fn vjoy_driver_ids(&self, vjoy_id: u32, kind: Kind) -> std::collections::BTreeSet<u32> {
-        self.engine.vjoy_driver_ids(vjoy_id, kind)
+    fn vjoy_driver_ids(&self, vjoy_id: u32, kind: Kind) -> BTreeSet<u32> {
+        vjoy_driver_ids_from(self.vjoy_ids(), vjoy_id, kind, || {
+            self.vjoy_buttons(vjoy_id)
+        })
     }
 
     fn xbox_pad_count(&self) -> u32 {
@@ -119,7 +203,7 @@ impl Facts for TestFacts<'_> {
     }
 }
 
-impl gremlin_core::usages::UsageFacts for TestFacts<'_> {
+impl UsageFacts for TestFacts<'_> {
     fn vjoy_module_name(&self, vjoy_id: u32) -> String {
         self.engine.output.vjoy_module_name(vjoy_id)
     }
@@ -127,9 +211,7 @@ impl gremlin_core::usages::UsageFacts for TestFacts<'_> {
     /// The vendor and product id of a plugged-in device (15 S24, the Search index's rows).
     fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
         let key = guid_key(guid);
-        self.engine
-            .source
-            .devices()
+        self.joysticks()
             .iter()
             .find(|d| guid_key(&guid_text(&d.device_guid)) == key)
             .and_then(|d| {
@@ -163,9 +245,11 @@ impl Engine {
     }
 }
 
-/// The program's facts for Search and Health: [`TestFacts`] over the engine, made afresh for
-/// each question, so what a window shows is what the program is now. With the engine gone
-/// (quitting) every answer is "nothing".
+/// The program's facts for Search, Health and the windows: [`TestFacts`] over the engine, made
+/// afresh for each question, so a live question gets what the program is now. A build asks
+/// through one `usages::AskOnce`, which takes this one's snapshot for the build
+/// ([`UsageFacts::snapshot_for_build`]: the joysticks and the vJoy devices listed once). With
+/// the engine gone (quitting) every answer is "nothing".
 #[cfg_attr(
     not(feature = "qt"),
     allow(
@@ -261,16 +345,31 @@ impl Facts for EngineFacts {
     }
 }
 
-impl gremlin_core::usages::UsageFacts for EngineFacts {
+impl UsageFacts for EngineFacts {
     fn vjoy_module_name(&self, vjoy_id: u32) -> String {
-        self.ask(String::new(), |f| {
-            gremlin_core::usages::UsageFacts::vjoy_module_name(f, vjoy_id)
-        })
+        self.ask(String::new(), |f| UsageFacts::vjoy_module_name(f, vjoy_id))
     }
 
     fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
-        self.ask(None, |f| {
-            gremlin_core::usages::UsageFacts::device_ids(f, guid)
-        })
+        self.ask(None, |f| UsageFacts::device_ids(f, guid))
+    }
+
+    /// One build's facts over the engine (none once it is gone: every answer is "nothing").
+    fn snapshot_for_build(&self) -> Option<Box<dyn UsageFacts + '_>> {
+        let engine = self.0.upgrade()?;
+        Some(Box::new(TestFacts::for_build(EngineRef::Held(engine))))
     }
 }
+
+impl Engine {
+    /// The program's answers for one window, page, card or list build: one snapshot that lists
+    /// the joysticks once, asks vJoy for its devices once and each vJoy device's layout once,
+    /// inside a `usages::AskOnce` that asks every other question once. Make it at the top of
+    /// the build, pass it down and drop it when the build ends; never keep it.
+    pub(crate) fn build_facts(&self) -> AskOnce<'_> {
+        AskOnce::owning(Box::new(TestFacts::for_build(EngineRef::Lent(self))))
+    }
+}
+
+#[cfg(test)]
+mod tests;

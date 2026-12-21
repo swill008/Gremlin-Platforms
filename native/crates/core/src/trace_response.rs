@@ -294,6 +294,17 @@ pub const STEPS: &[Step] = &[
         "Read the stick's own axis positions",
     ),
     step("dev.mapped_rows", D, "List the device's mapped inputs"),
+    step("dev.input_refs", D, "Read what an input's bindings send"),
+    step(
+        "dev.output_modules",
+        D,
+        "Find the output module that drives each vJoy",
+    ),
+    step(
+        "map.usages_batch",
+        M,
+        "Find what every control is mapped to",
+    ),
     // Every other window and page (01 S205): the one owner of each, so a new window or
     // page is timed without anyone remembering it.
     step("window.open", W, "Open a window"),
@@ -333,6 +344,13 @@ pub const STEPS: &[Step] = &[
     step("list.search_index", W, "Build the Search index"),
     step("list.search_open", W, "Index the open profile again"),
     step("list.scripts", W, "List the profile's scripts"),
+    step("list.xbox_page", W, "Build the Xbox page"),
+    step("list.bindings_rows", W, "Build the Device Bindings rows"),
+    step("list.home_cards", W, "Build the Home cards"),
+    step("list.vjoy_picker", W, "List the vJoy devices for a picker"),
+    step("list.hidhide_rows", W, "Build the HidHide rows"),
+    step("list.live_log_load", W, "Load the Live Log's lines"),
+    step("list.live_log_draw", W, "Show the Live Log's lines"),
     // Profiles and files.
     step("profile.load", F, "Load a profile"),
     step(
@@ -372,6 +390,14 @@ pub const STEPS: &[Step] = &[
     step("dev.scan", D, "Scan the devices"),
     step("dev.scan_list", D, "Ask the driver for the joysticks"),
     step("dev.vjoy_list", D, "List the vJoy devices"),
+    step(
+        "dev.facts_snapshot",
+        D,
+        "Make the device answers for one window build",
+    ),
+    step("dev.joystick_list", D, "List the joysticks"),
+    step("dev.vjoy_layout", D, "Read a vJoy device's layout"),
+    step("dev.process_list", D, "List the running programs"),
     step("dev.driver_version", D, "Read a driver's version"),
     step("dev.hidhide_query", D, "Ask HidHide"),
     step("dev.ssm_switch", D, "Screen Saver Mode switches devices"),

@@ -167,6 +167,9 @@ pub struct RowFindings {
 }
 
 /// What the program knows now. The owner of the live state implements it; tests fake it.
+/// A window, page, card or list build asks through one [`crate::usages::AskOnce`] made at
+/// its top, which asks each question once for that build; a question added here needs its
+/// override there (the guard `core/tests/ask_once_covers_facts.rs`).
 pub trait Facts {
     /// The device is there now (`hardware.plugged_in`).
     fn plugged(&self, guid: &str, name: &str) -> bool;

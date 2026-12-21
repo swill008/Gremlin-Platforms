@@ -2,6 +2,8 @@
 
 //! The engine's parts and helpers: what the runtime and the screens ask of it (the open profile, the output module, the rules checks), `shutdown`, the tracer.
 
+use std::borrow::Borrow;
+
 use super::*;
 
 impl Engine {
@@ -393,6 +395,17 @@ impl Engine {
     /// name, the connected device's driver name and `held` are known ("" for any other
     /// device); a text that is no device id is named by itself, as the rule names it.
     pub(crate) fn device_name(&self, guid: &str, held: &str) -> String {
+        self.device_name_from(guid, held, || self.source.devices())
+    }
+
+    /// [`Engine::device_name`] with the joystick driver's list from `joysticks`, asked only
+    /// when the rule needs it (one build's facts hand in the list they made once).
+    pub(super) fn device_name_from<L: Borrow<[DeviceSummary]>>(
+        &self,
+        guid: &str,
+        held: &str,
+        joysticks: impl FnOnce() -> L,
+    ) -> String {
         if let Some(profile) = self.open_profile.get().and_then(Weak::upgrade) {
             return profile.device_name(guid, held);
         }
@@ -403,8 +416,9 @@ impl Engine {
         if let Some(name) = gremlin_core::references::builtin_name(guid) {
             return name.to_owned();
         }
-        self.source
-            .devices()
+        let listed = joysticks();
+        let listed: &[DeviceSummary] = listed.borrow();
+        listed
             .iter()
             .find(|d| norm(&guid_text(&d.device_guid)) == wanted)
             .map_or_else(|| held.trim().to_owned(), device_name)
@@ -505,16 +519,15 @@ impl Engine {
         vjoy_id: u32,
         kind: Kind,
     ) -> std::collections::BTreeSet<u32> {
-        if !self.vjoy.ids().contains(&vjoy_id) {
-            return std::collections::BTreeSet::new();
-        }
-        let count = match kind {
-            Kind::Axis => AXIS_COUNT,
-            Kind::Button => self.vjoy.button_count(vjoy_id),
-            Kind::Hat => HATS,
-            Kind::Key => 0,
-        };
-        (1..=count).collect()
+        vjoy_driver_ids_from(&self.vjoy.ids(), vjoy_id, kind, || {
+            self.vjoy_button_count(vjoy_id)
+        })
+    }
+
+    /// How many buttons vJoy device `vjoy_id` has (the real driver reads the device's layout,
+    /// about ten driver calls).
+    pub(super) fn vjoy_button_count(&self, vjoy_id: u32) -> u32 {
+        gremlin_core::trace_response::timed("dev.vjoy_layout", || self.vjoy.button_count(vjoy_id))
     }
 
     /// The OSC rows' `uid_of(kind, number)` from OSC's module file (None: no file, or no
@@ -557,4 +570,25 @@ impl Engine {
             }
         }
     }
+}
+
+/// `output.vjoy_driver_ids` over the driver's vJoy ids `ids`: 8 axes, the device's buttons
+/// (`buttons`, asked only for a listed device's buttons) and 2 hats; nothing for a vJoy the
+/// driver doesn't list (`vjoy_turned_off`).
+pub(super) fn vjoy_driver_ids_from(
+    ids: &[u32],
+    vjoy_id: u32,
+    kind: Kind,
+    buttons: impl FnOnce() -> u32,
+) -> std::collections::BTreeSet<u32> {
+    if !ids.contains(&vjoy_id) {
+        return std::collections::BTreeSet::new();
+    }
+    let count = match kind {
+        Kind::Axis => AXIS_COUNT,
+        Kind::Button => buttons(),
+        Kind::Hat => HATS,
+        Kind::Key => 0,
+    };
+    (1..=count).collect()
 }

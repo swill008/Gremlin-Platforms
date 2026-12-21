@@ -28,7 +28,7 @@ use crate::profile_xml::{Element, Input, Profile};
 use crate::pytext::casefold;
 use crate::references::{self as refs, IdKey, Reference, Target};
 
-pub(crate) use ask_once::AskOnce;
+pub use ask_once::AskOnce;
 
 /// Group order of the results (`ROLES`).
 pub const ROLES: [&str; 9] = [
@@ -53,6 +53,13 @@ pub trait UsageFacts: Facts {
     /// A device's USB vendor and product id while it is plugged in (None: not plugged in or
     /// not known). The Search index keeps them in its rows as neutral facts (15 S24).
     fn device_ids(&self, _guid: &str) -> Option<(u16, u16)> {
+        None
+    }
+
+    /// Facts made for one build, which [`AskOnce::new`] asks in place of these: a source whose
+    /// every answer reads the program afresh (the program's lists its joysticks for each
+    /// question) hands back one that reads each list once. None (the default): ask these.
+    fn snapshot_for_build(&self) -> Option<Box<dyn UsageFacts + '_>> {
         None
     }
 }
