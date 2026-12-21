@@ -89,7 +89,7 @@ ColumnLayout {
     Repeater {
         model: _root.profiles
         delegate: CheckBox {
-            property string actionId: "library.page.profile"
+            actionId: "library.page.profile"
             required property var modelData
             required property int index
             Layout.fillWidth: true

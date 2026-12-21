@@ -114,7 +114,7 @@ Item {
                 Repeater {
                     model: _page.lib ? _page.lib.partList : []
                     delegate: CheckBox {
-                        property string actionId: "library.page.part"
+                        actionId: "library.page.part"
                         required property var modelData
                         objectName: "librarySettingsPart_" + modelData.key
                         text: modelData.label

@@ -184,7 +184,7 @@ ColumnLayout {
     }
 
     CheckBox {
-        property string actionId: "library.page.create"
+        actionId: "library.page.create"
         onToggled: Window.window.act(actionId, { checked: checked })
         id: _create
         objectName: "libraryBeforeCreate"

@@ -161,7 +161,7 @@ ColumnLayout {
         CheckBox {
             id: _only
             objectName: "libraryOnlyDifferent"
-            property string actionId: "library.compare.onlyDifferent"
+            actionId: "library.compare.onlyDifferent"
             onToggled: Window.window.act(actionId, { checked: checked })
             Layout.columnSpan: _view.narrow ? 2 : 1
             text: "Only what's different"

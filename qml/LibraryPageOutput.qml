@@ -191,7 +191,7 @@ Item {
                 visible: ((_page.other || {}).text || "").length > 0
                 spacing: 0
                 CheckBox {
-                    property string actionId: "library.page.swapOther"
+                    actionId: "library.page.swapOther"
                     id: _swapOther
                     objectName: "libraryOutputSwapOther"
                     Layout.alignment: Qt.AlignTop

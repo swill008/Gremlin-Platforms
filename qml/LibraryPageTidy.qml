@@ -109,7 +109,7 @@ Item {
                 required property int index
                 width: ListView.view.width - Style.dp(14)
                 CheckBox {
-                    property string actionId: "library.page.item"
+                    actionId: "library.page.item"
                     Layout.fillWidth: true
                     text: modelData.label
                     checked: modelData.checked

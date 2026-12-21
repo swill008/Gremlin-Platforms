@@ -112,7 +112,12 @@ deviceMapOptions.pin
 devicePack.chooseFile
 devicePack.closeAll
 devicePack.export
+devicePack.export.device
+devicePack.export.mode
 devicePack.import
+devicePack.import.device
+devicePack.import.row
+devicePack.import.section
 devicePack.openAll
 devicePack.restoreImport
 devicePack.showFolder
@@ -296,6 +301,7 @@ keyboard.addKey
 keyboard.listen.cancel
 library.close
 library.collapseAll
+library.compare.onlyDifferent
 library.copy
 library.delete
 library.editBindings
@@ -307,6 +313,18 @@ library.makeActive
 library.map.larger
 library.openFolder
 library.output
+library.page.back
+library.page.create
+library.page.description
+library.page.edits
+library.page.item
+library.page.madeBy
+library.page.mode
+library.page.name
+library.page.part
+library.page.profile
+library.page.swapOther
+library.page.target
 library.profiles.tickAll
 library.redo
 library.rename
@@ -322,6 +340,8 @@ liveLog.config.clearLog
 liveLog.config.copyAll
 liveLog.debug.clearLog
 liveLog.debug.copyShown
+liveLog.debug.file
+liveLog.debug.level
 liveLog.debug.live
 liveLog.debug.loadWhole
 liveLog.debug.openFolder
@@ -343,6 +363,7 @@ liveLog.trace.keepOn
 liveLog.trace.oscSendTest
 liveLog.trace.oscTestMode
 liveLog.trace.point
+liveLog.trace.show
 liveLog.trace.showFile
 liveLog.trace.switch
 liveLog.trace.toggleOpen
@@ -558,6 +579,7 @@ search.detail.show
 search.example
 search.filter
 search.foldAll
+search.help
 search.hint.apply
 search.listen
 search.lookIn
@@ -646,3 +668,4 @@ xboxSetup.cancel
 xboxSetup.ok
 xboxSetup.openDrivers
 xboxSetup.testDriver
+xboxView.pad.toggle

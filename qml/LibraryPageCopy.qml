@@ -257,7 +257,7 @@ Item {
                 Repeater {
                     model: _page.lib ? _page.lib.partList : []
                     delegate: CheckBox {
-                        property string actionId: "library.page.part"
+                        actionId: "library.page.part"
                         required property var modelData
                         objectName: "libraryCopyPart_" + modelData.key
                         text: modelData.label
@@ -315,7 +315,7 @@ Item {
                             Repeater {
                                 model: _page.modes
                                 delegate: CheckBox {
-                                    property string actionId: "library.page.mode"
+                                    actionId: "library.page.mode"
                                     required property var modelData
                                     required property int index
                                     objectName: "libraryCopyMode:" + modelData.name

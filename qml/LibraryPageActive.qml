@@ -141,21 +141,21 @@ Item {
                         color: Style.fgStrong
                     }
                     RadioButton {
-                        property string actionId: "library.page.edits"
+                        actionId: "library.page.edits"
                         objectName: "libraryEdits_new"
                         text: "Save my edits as a new configuration"
                         checked: _page.edits === "new"
                         onClicked: Window.window.act(actionId, { value: "new" })
                     }
                     RadioButton {
-                        property string actionId: "library.page.edits"
+                        actionId: "library.page.edits"
                         objectName: "libraryEdits_replace"
                         text: "Replace “" + (_page.edited ? _page.edited.title : "") + "” with my edits"
                         checked: _page.edits === "replace"
                         onClicked: Window.window.act(actionId, { value: "replace" })
                     }
                     RadioButton {
-                        property string actionId: "library.page.edits"
+                        actionId: "library.page.edits"
                         objectName: "libraryEdits_drop"
                         text: "Don't save my edits"
                         checked: _page.edits === "drop"
