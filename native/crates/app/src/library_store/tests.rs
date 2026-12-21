@@ -1373,7 +1373,7 @@ fn copy_to_a_stick_that_isnt_plugged_in_writes_its_module_and_bindings_and_undoe
     );
     let zero = "00000000-0000-0000-0000-000000000000";
     assert!(!lower_text(&fix.profile).contains(zero));
-    let undone = with_world(&fix, |world| fix.library.undo_change(world, None));
+    let undone = with_world(&fix, |world| fix.library.undo_change(world, None, false));
     assert!(undone.ok, "{}", undone.error);
     assert_eq!(
         std::fs::read(&module).unwrap(),

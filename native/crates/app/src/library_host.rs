@@ -443,14 +443,21 @@ impl LibraryHost {
     }
 
     /// `library_copy.undo_change` (`last`: the change as `last_change` gave it) and
-    /// `undo_last` (None).
+    /// `undo_last` (None). `anyway`: the user said yes to its question (files saved again
+    /// since the change, S41, question 8 a).
     pub fn undo_change(
         &self,
         world: &StoreWorld<'_>,
         last: Option<&Map<String, Value>>,
+        anyway: bool,
     ) -> OpResult {
         let build = self.build(world);
-        self.copier(world, &build).undo_change(last)
+        let copier = self.copier(world, &build);
+        if anyway {
+            copier.undo_change_anyway(last)
+        } else {
+            copier.undo_change(last)
+        }
     }
 
     /// The profiles of the change `last`, under the names they have now (S41, Redo).

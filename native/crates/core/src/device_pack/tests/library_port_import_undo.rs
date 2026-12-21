@@ -387,7 +387,7 @@ fn what_an_import_made_is_recorded_and_taken_back_unless_it_is_used() {
     let back = PackPort::take_back(&imp, &made, &used);
     assert_eq!(
         back.notes,
-        ["These stay on the Logical Device because actions use them now: Button 7."]
+        ["These stay on the Logical Device because they have actions now: Button 7."]
     );
     assert_eq!(world.rows().len(), 1);
     // Nothing does: it goes.
@@ -405,6 +405,7 @@ fn made_file(folder: &Path, file: &str, before: Option<&[u8]>) -> Made {
         files: vec![MadeFile {
             device: crate::module_folders::dir_id(folder),
             file: file.to_owned(),
+            folder: folder.file_name().unwrap().to_string_lossy().into_owned(),
             before: before.map(<[u8]>::to_vec),
             wrote: crate::fingerprint::sha1_hex(&wrote, 40),
         }],
@@ -444,7 +445,7 @@ fn a_sound_the_change_brought_goes_again_unless_an_action_plays_it() {
     assert!(sound.is_file(), "an action plays it");
     assert_eq!(
         back.notes,
-        ["These stay in their folder because actions use them now: sounds\\beep.wav."]
+        ["These sounds stay because actions play them now: beep.wav."]
     );
     PackPort::take_back(&imp, &made, &BTreeSet::new());
     assert!(!sound.exists());
@@ -453,9 +454,10 @@ fn a_sound_the_change_brought_goes_again_unless_an_action_plays_it() {
     assert!(again.notes.is_empty(), "{again:?}");
 }
 
-/// Fails on the old code: nothing kept the output module an import replaced.
+/// Fails on the old code: nothing kept the output module an import replaced. One saved again
+/// since is named for Undo's question, and goes back after a yes (question 8 a).
 #[test]
-fn a_replaced_output_module_is_put_back_unless_it_was_changed_since() {
+fn a_replaced_output_module_is_put_back_also_after_a_later_save() {
     let dir = Dir::new();
     let (store, _) = store(&dir);
     let folder = dir.0.join("modules").join("vJoy 1");
@@ -510,10 +512,11 @@ fn a_replaced_output_module_is_put_back_unless_it_was_changed_since() {
 
     let made = put();
     fs::write(&module, b"{\"device\":\"vJoy 1\"}").unwrap();
-    let back = PackPort::take_back(&imp, &made, &BTreeSet::new());
-    assert_eq!(fs::read(&module).unwrap(), b"{\"device\":\"vJoy 1\"}");
     assert_eq!(
-        back.notes,
-        ["vJoy 1\\module.json was changed since, so it stays as it is."]
+        PackPort::changed_since(&imp, &made),
+        ["vJoy 1\\module.json"]
     );
+    let back = PackPort::take_back(&imp, &made, &BTreeSet::new());
+    assert!(back.notes.is_empty(), "{back:?}");
+    assert_eq!(fs::read(&module).unwrap(), old);
 }

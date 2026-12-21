@@ -808,6 +808,41 @@ fn an_action_undoes_from_its_autosaves_and_redoes_by_running_again() {
     assert_eq!(host.be.called("undo_change")[1], vec![json!({"change": 2})]);
 }
 
+/// 10 S41 (question 8 a): an Undo that asks first (files saved again since the change) comes
+/// to the window with its question and keeps the step; Undo after a yes passes `true`. Fails
+/// on the old code: there was no `undo_anyway` (this does not compile on it).
+#[test]
+fn an_undo_that_asks_keeps_its_step_and_a_yes_undoes_anyway() {
+    let _serial = serial();
+    let mut host = ready();
+    host.copy();
+    host.pump();
+    host.be.answer(
+        "undo_change",
+        json!({"ok": false, "ask": "Undo the Copy?", "error": "These files changed."}),
+    );
+    host.with(|ops, be| ops.undo(be, false).unwrap());
+    host.pump();
+    let res = host.results_of("undo").last().unwrap().clone();
+    assert_eq!(res["ask"], json!("Undo the Copy?"));
+    assert_eq!(res["error"], json!("These files changed."));
+    assert_eq!(
+        host.ops.borrow().steps.undo_text(),
+        "Undo Copied Saved one to Right stick"
+    );
+    host.be.answer("undo_change", json!({"ok": true}));
+    host.with(|ops, be| ops.undo_anyway(be).unwrap());
+    host.pump();
+    assert_eq!(
+        host.be.called("undo_change")[1],
+        vec![json!({"change": 1}), json!(true)]
+    );
+    assert_eq!(
+        host.ops.borrow().steps.redo_text(),
+        "Redo Copied Saved one to Right stick"
+    );
+}
+
 /// LIB-UNDO-SAVE-AS (10 S41): a Redo runs again in the profiles its Undo changed, under the
 /// names they have now. Fails on the old code: it ran again on the names the window started
 /// with, so a profile saved under another name was missed and a file the change was never in
@@ -916,7 +951,7 @@ fn a_step_takes_its_groups_title_and_nothing_recorded_is_no_step() {
         "Undo Removed Left stick from the Device Library"
     );
     // Undo puts back History's entries, newest first, by id.
-    let out = steps.undo(&be).unwrap();
+    let out = steps.undo(&be, false).unwrap();
     assert_eq!(out["ok"], json!(true));
     assert_eq!(
         be.called("put_back")[0],

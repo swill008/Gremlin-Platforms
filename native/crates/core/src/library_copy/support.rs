@@ -351,6 +351,8 @@ pub struct FakePacks {
     /// What the profiles use of it later.
     pub used: Vec<String>,
     pub taken: Mutex<Vec<(Made, BTreeSet<String>)>>,
+    /// The files of a change saved again since it (Undo asks first).
+    pub changed: Vec<String>,
 }
 
 impl FakePacks {
@@ -381,6 +383,7 @@ impl FakePacks {
             makes: Made::default(),
             used: Vec::new(),
             taken: Mutex::new(Vec::new()),
+            changed: Vec::new(),
         }
     }
     pub fn applied(&self) -> Vec<ApplyCall> {
@@ -460,6 +463,9 @@ impl PackPort for FakePacks {
     }
     fn used_by(&self, _made: &Made, _profile: &ProfileModel) -> BTreeSet<String> {
         self.used.iter().cloned().collect()
+    }
+    fn changed_since(&self, _made: &Made) -> Vec<String> {
+        self.changed.clone()
     }
     fn take_back(&self, made: &Made, used: &BTreeSet<String>) -> TakenBack {
         lock(&self.taken).push((made.clone(), used.clone()));

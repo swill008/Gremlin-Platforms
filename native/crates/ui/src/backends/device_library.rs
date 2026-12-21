@@ -170,7 +170,8 @@ pub trait LibraryOwners: Send + Sync {
     fn plan_active(&self, key: &str, choices: &Choices) -> OpResult;
     /// Make Active; `edits` is "new", "replace", "drop" or "".
     fn make_active(&self, key: &str, choices: &Choices, edits: &str) -> OpResult;
-    fn undo_change(&self, change: Option<&Map<String, Value>>) -> OpResult;
+    /// `anyway`: the user said yes to its question (files saved again since, 10 S41).
+    fn undo_change(&self, change: Option<&Map<String, Value>>, anyway: bool) -> OpResult;
     /// The profiles of the change `last`, under the names they have now (10 S41).
     fn follow_profiles(&self, paths: &[String], last: &Map<String, Value>) -> Vec<String>;
     fn undo_last(&self) -> OpResult;
@@ -650,7 +651,7 @@ impl RustLibraryBackend {
                     Some(Value::Object(m)) => Some(m),
                     _ => None,
                 };
-                Self::done(&o.undo_change(change))
+                Self::done(&o.undo_change(change, flag(args, 1)))
             }
             "follow_profiles" => match args.get(1) {
                 Some(Value::Object(last)) => json!(o.follow_profiles(&texts(args, 0), last)),

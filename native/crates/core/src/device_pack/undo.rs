@@ -14,7 +14,10 @@ use super::*;
 use crate::event::UUID_LOGICAL_DEVICE;
 use crate::file_refs::kept;
 pub(super) use crate::import_undo::drop_empty_sounds;
-use crate::import_undo::{changed_question, is_sound, written_of, PackFiles};
+use crate::import_undo::{
+    changed_question, is_sound, logical_kept_note, osc_kept_note, sounds_kept_note, written_of,
+    PackFiles,
+};
 
 /// `_remove_made_dir` over the Device Pack's store: a device folder an undone (or failed)
 /// import made goes when only its `device.json` and empty sub-folders are left.
@@ -217,16 +220,10 @@ impl ImportUndo {
                     };
                     played = Some(profile.library().iter().flat_map(plays).collect());
                     if !osc_kept.is_empty() {
-                        notes.push(format!(
-                            "These stay on OSC because they have actions now: {}.",
-                            osc_kept.join(", ")
-                        ));
+                        notes.push(osc_kept_note(&osc_kept));
                     }
                     if !kept.is_empty() {
-                        notes.push(format!(
-                            "These stay on the Logical Device because they have actions now: {}.",
-                            kept.join(", ")
-                        ));
+                        notes.push(logical_kept_note(&kept));
                     }
                 }
                 _ => {
@@ -252,10 +249,7 @@ impl ImportUndo {
         }
         if !sounds_kept.is_empty() {
             sounds_kept.reverse();
-            notes.push(format!(
-                "These sounds stay because actions play them now: {}.",
-                sounds_kept.join(", ")
-            ));
+            notes.push(sounds_kept_note(&sounds_kept));
         }
         // The folders the import made go once their files are back; with a file left they stay
         // until the next try.

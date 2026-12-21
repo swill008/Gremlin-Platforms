@@ -502,6 +502,20 @@ ApplicationWindow {
             lib.undo()
         }
     }
+    // S41 (question 8 a): Undo would discard files saved again since the change.
+    function askUndoAnyway(title, question) {
+        Confirm.ask(_lib, {
+            title: title,
+            text: question,
+            action: "Undo",
+            onAccept: function() {
+                if (lib && free) {
+                    justUndid = true
+                    lib.undoAnyway()
+                }
+            }
+        })
+    }
     function redo() {
         if (lib && free && redoText.length) {
             justUndid = false
@@ -567,6 +581,11 @@ ApplicationWindow {
             else if (_lib._reads.indexOf(op) >= 0 || op.indexOf("plan") === 0)
                 return
             _lib._pageResult(op, res.ok === true)
+            // S41: files saved again since the change; nothing changed yet.
+            if (op === "undo" && res.ask) {
+                _lib.askUndoAnyway(res.ask, res.error)
+                return
+            }
             if (!res.ok) {
                 _lib.showMessage(res.error || "That didn't work.", true)
                 return

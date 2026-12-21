@@ -219,6 +219,9 @@ pub struct OpResult {
     pub made: Made,
     /// The Logical Device got or lost inputs.
     pub logical_changed: bool,
+    /// An Undo that asks first (S41, question 8 a): the question's title; `error` is its text
+    /// and nothing changed.
+    pub ask: String,
 }
 
 impl OpResult {
@@ -626,6 +629,8 @@ pub trait PackPort {
     ) -> ApplyAnswer;
     /// What of `made` the profile uses now.
     fn used_by(&self, made: &Made, profile: &ProfileModel) -> BTreeSet<String>;
+    /// The files of `made` saved again since the change: Undo asks first (S41, question 8 a).
+    fn changed_since(&self, made: &Made) -> Vec<String>;
     /// Takes back what a change made (its modes go with the bindings), but for what is `used`.
     fn take_back(&self, made: &Made, used: &BTreeSet<String>) -> TakenBack;
 }

@@ -3,8 +3,10 @@
 //! What a Copy or Make Active made outside the stick (10 S41): Logical Device and OSC inputs, OSC
 //! targets, modes, sounds, an output module it replaced. The change keeps it in `library.json`
 //! (`lastChange`, "detail"), so its Undo can take it back after a restart too. The rules are
-//! Restore Import's (08 S79, `device_pack::ImportUndo`): what is used by now stays. A Make
-//! Active also keeps which configuration was active before it (10 S82).
+//! Restore Import's (08 S79, `device_pack::ImportUndo`): what is used by now stays; its files
+//! go back by the one Undo owner's rules (`files.rs`, `crate::import_undo`; user 2026-12-21,
+//! questions 6 a, 8 a-11 a). A Make Active also keeps which configuration was active before it
+//! (10 S82).
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -12,16 +14,18 @@ use std::path::Path;
 use base64::Engine as _;
 use serde_json::{json, Map, Value};
 
-use crate::device_pack::{has_actions, shown_path, ApplyOutcome, PackStore, PackWorld, WHO};
+use crate::device_pack::{has_actions, ApplyOutcome, PackStore, PackWorld};
 use crate::event::{InputType, UUID_LOGICAL_DEVICE};
 use crate::file_refs::{kept, SOUNDS};
-use crate::fingerprint::sha1_hex;
+use crate::import_undo::{logical_kept_note, mark_of, osc_kept_note};
 use crate::library::Active;
 use crate::library_copy::Edited;
 use crate::module_folders::dir_id;
-use crate::modules::{norm_id, ID_FILE, UUID_OSC};
+use crate::modules::{norm_id, ID_FILE, MODULE_FILE, UUID_OSC};
 use crate::pack_refs::{refs_of, PackRef};
 use crate::profile_model::{actions::et_tostring, ProfileModel};
+
+mod files;
 
 /// The keys of the records in a change's "detail".
 const KEY: &str = "made";
@@ -34,6 +38,8 @@ pub struct MadeFile {
     pub device: String,
     /// Its path in that folder ("sounds/beep.wav").
     pub file: String,
+    /// The folder's name when the change wrote it, for the messages.
+    pub folder: String,
     /// What it held before (None: the change made it).
     pub before: Option<Vec<u8>>,
     /// The mark of what the change wrote, to see a later edit.
@@ -55,6 +61,9 @@ pub struct Made {
     /// Each profile's path ("" while it was never saved) and its new modes, in the order made.
     pub modes: Vec<(String, Vec<String>)>,
     pub files: Vec<MadeFile>,
+    /// The ids of the device folders the change made: Undo removes them once nothing else is
+    /// in them (question 6 a).
+    pub dirs: Vec<String>,
 }
 
 /// The configuration that was active before a change, and what was edited since it was saved.
@@ -203,10 +212,6 @@ fn named(rows: &[Row], uid: &str, kind: &str, number: i64) -> Vec<String> {
         .collect()
 }
 
-fn mark(bytes: &[u8]) -> String {
-    sha1_hex(bytes, 40)
-}
-
 /// The device folder a file is in: the nearest one above it with a `device.json`.
 fn device_folder(path: &Path) -> Option<&Path> {
     path.ancestors()
@@ -228,8 +233,9 @@ impl Made {
         *self == Made::default()
     }
 
-    /// What one import made. `stick`: the folder it went onto, whose module file and images the
-    /// autosave puts back; `profile`: the path of the profile its wires went into.
+    /// What one import made. `stick`: the folder it went onto, whose module file and earlier
+    /// pictures the autosave puts back (a picture it added is recorded: the autosave doesn't
+    /// know it, question 6 a); `profile`: the path of the profile its wires went into.
     pub fn of(out: &ApplyOutcome, stick: &Path, profile: &str) -> Made {
         let mut made = Made::default();
         if let Some(wires) = &out.wires {
@@ -247,15 +253,26 @@ impl Made {
             let Ok(file) = path.strip_prefix(folder) else {
                 continue;
             };
-            if folder == stick && !file.starts_with(SOUNDS) {
+            let autosaved = before.is_some() || file == Path::new(MODULE_FILE);
+            if folder == stick && !file.starts_with(SOUNDS) && autosaved {
                 continue;
             }
             made.files.push(MadeFile {
                 device: dir_id(folder),
                 file: file.to_string_lossy().replace('\\', "/"),
+                folder: folder
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
                 before: before.clone(),
-                wrote: std::fs::read(path).map_or_else(|_| String::new(), |b| mark(&b)),
+                wrote: std::fs::read(path).map_or_else(|_| String::new(), |b| mark_of(&b)),
             });
+        }
+        for dir in &out.made_dirs {
+            let id = dir_id(dir);
+            if !id.is_empty() && !made.dirs.contains(&id) {
+                made.dirs.push(id);
+            }
         }
         made
     }
@@ -271,6 +288,7 @@ impl Made {
         join(&mut self.logical, &other.logical);
         join(&mut self.osc, &other.osc);
         join(&mut self.osc_targets, &other.osc_targets);
+        join(&mut self.dirs, &other.dirs);
         for (path, modes) in &other.modes {
             match self.modes.iter_mut().find(|(p, _)| p == path) {
                 Some((_, held)) => join(held, modes),
@@ -304,7 +322,8 @@ impl Made {
                     .before
                     .as_ref()
                     .map(|b| base64::engine::general_purpose::STANDARD.encode(b));
-                json!({"device": f.device, "file": f.file, "before": before, "wrote": f.wrote})
+                json!({"device": f.device, "file": f.file, "folder": f.folder,
+                       "before": before, "wrote": f.wrote})
             })
             .collect();
         Some(json!({KEY: {
@@ -313,6 +332,7 @@ impl Made {
             "oscTargets": self.osc_targets,
             "modes": modes,
             "files": files,
+            "dirs": self.dirs,
         }}))
     }
 
@@ -344,11 +364,13 @@ impl Made {
                     Some(MadeFile {
                         device: text(f, "device"),
                         file: text(f, "file"),
+                        folder: text(f, "folder"),
                         before,
                         wrote: text(f, "wrote"),
                     })
                 })
                 .collect(),
+            dirs: texts(held, "dirs"),
         }
     }
 
@@ -409,7 +431,9 @@ impl Made {
         used
     }
 
-    /// Takes back everything but the modes (they are the profile's) and what is in `used`.
+    /// Takes back everything but the modes (they are the profile's) and what is in `used`. Its
+    /// files go back by the one Undo owner's rules (`files.rs`); a file saved again since is
+    /// asked about before this runs ([`Made::changed_since`], question 8 a).
     pub fn take_back(
         &self,
         used: &BTreeSet<String>,
@@ -430,7 +454,10 @@ impl Made {
             world.logical_delete(kind, number);
             out.logical = true;
         }
-        say_stays(&mut out.notes, "on the Logical Device", &mut stays);
+        if !stays.is_empty() {
+            out.notes.push(logical_kept_note(&stays));
+            stays.clear();
+        }
         let mut osc = false;
         for uid in &self.osc {
             let Some((_, label)) = world.osc_row_of_uid(uid) else {
@@ -443,7 +470,9 @@ impl Made {
             world.osc_delete(uid);
             osc = true;
         }
-        say_stays(&mut out.notes, "on OSC", &mut stays);
+        if !stays.is_empty() {
+            out.notes.push(osc_kept_note(&stays));
+        }
         for id in self.osc_targets.iter().filter(|id| !used.contains(*id)) {
             world.osc_target_remove(id);
         }
@@ -453,35 +482,7 @@ impl Made {
         ];
         out.notes
             .extend(saved.into_iter().flatten().filter_map(Result::err));
-        for file in self.files.iter().rev() {
-            let Some(path) = store.dir_of_id(&file.device).map(|d| d.join(&file.file)) else {
-                continue;
-            };
-            let now = std::fs::read(&path).ok();
-            if now.is_none() && file.before.is_none() {
-                continue;
-            }
-            if used.contains(&file.id()) {
-                stays.push(shown_path(&path));
-                continue;
-            }
-            if now.is_some_and(|b| mark(&b) != file.wrote) {
-                out.notes.push(format!(
-                    "{} was changed since, so it stays as it is.",
-                    shown_path(&path)
-                ));
-                continue;
-            }
-            let done = match &file.before {
-                None => store.delete_path(&path),
-                Some(bytes) => store.replace(&path, bytes, WHO, true),
-            };
-            if done.is_err() {
-                out.notes
-                    .push(format!("{} couldn't be restored.", shown_path(&path)));
-            }
-        }
-        say_stays(&mut out.notes, "in their folder", &mut stays);
+        self.put_files_back(used, store, &mut out.notes);
         out
     }
 }
@@ -494,14 +495,4 @@ fn control(kind: &str, number: i64) -> String {
         first.map(String::from).unwrap_or_default(),
         chars.as_str()
     )
-}
-
-fn say_stays(notes: &mut Vec<String>, place: &str, names: &mut Vec<String>) {
-    if !names.is_empty() {
-        notes.push(format!(
-            "These stay {place} because actions use them now: {}.",
-            names.join(", ")
-        ));
-        names.clear();
-    }
 }

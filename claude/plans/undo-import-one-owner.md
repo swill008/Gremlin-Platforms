@@ -26,7 +26,7 @@ does not touch Restore Import: the two records are independent.
 
 A third, related copy: the Device Library's Copy / Make Active Undo (`core/src/library_made.rs`,
 10 S41) applies "Restore Import's rules" (what is used by now stays) with its own code. It is
-not an Undo Import and is not in this task; noted for a later look.
+not an Undo Import and is not in this task; noted for a later look. Folded in 2026-12-21 (user, question 6 a; questions 8 a-11 a, branch gf-copyundo): its record stays in `library.json` and becomes a `LastImport` at Undo (`core/src/library_made/files.rs`); it asks first ("Undo the Copy?") about a file saved again since, removes the pictures it added, a folder it made and an emptied `sounds` folder, names a file whose folder is gone, and uses Restore Import's "these stay" sentences; a partial failure still becomes Redo and what is used is still read from every profile of the change (10 S41).
 
 ## Differences the spec may not intend (for the user; not chosen here)
 

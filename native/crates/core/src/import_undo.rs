@@ -12,6 +12,11 @@
 //! The Device Pack's own steps (wires, Logical Device and OSC inputs, sounds still played) are
 //! in `device_pack/undo.rs` (`ImportUndo::undo_import`); Module Setup's are here
 //! ([`ImportUndo::undo_module`]). The app keeps one book and gives it to both windows.
+//!
+//! The Device Library's Undo of a Copy or Make Active (10 S41) puts the files it wrote outside
+//! what the autosave puts back by the same rules (user 2026-12-21, questions 6 a, 8 a-11 a):
+//! its record stays in `library.json` and becomes a [`LastImport`] at Undo
+//! (`library_made/files.rs`).
 
 use std::collections::BTreeMap;
 use std::io;
@@ -89,8 +94,8 @@ impl UndoFiles for ModuleFiles<'_> {
 pub struct LastImport {
     pub files: Vec<Written>,
     pub wires: Option<crate::device_pack::WiresUndo>,
-    /// File path -> what the import left in it (`_written`).
-    pub written: BTreeMap<String, Option<Vec<u8>>>,
+    /// File path -> the mark of what the import left in it ([`mark_of`]; None: no file).
+    pub written: BTreeMap<String, Option<String>>,
     /// Folders the import made, removed by Undo when nothing else is left in them.
     pub dirs: Vec<PathBuf>,
     /// Who the profile was (the caller's token); the wires go back only into the same one.
@@ -117,8 +122,9 @@ impl LastImport {
     }
 
     /// Where a recorded path is now. A device folder renamed since the import is found again
-    /// by the device's id (its `device.json`), and the file by its name inside it. None: the
-    /// device's folder is gone.
+    /// by the device's id (its `device.json`), and the file by its name inside it; a folder at
+    /// the old path counts only while it holds the same id (another device may have taken the
+    /// name since). None: the device's folder is gone.
     pub(crate) fn resolve(&self, files: &dyn UndoFiles, path: &Path) -> Option<PathBuf> {
         let home = self
             .homes
@@ -128,11 +134,12 @@ impl LastImport {
         let Some((folder, key)) = home else {
             return Some(path.to_path_buf());
         };
-        if folder.is_dir() {
-            return Some(path.to_path_buf());
-        }
         if key.is_empty() {
-            return None;
+            return folder.is_dir().then(|| path.to_path_buf());
+        }
+        let same = || crate::module_folders::dir_id(folder).eq_ignore_ascii_case(key.trim());
+        if folder.is_dir() && same() {
+            return Some(path.to_path_buf());
         }
         let now = files.dir_of_id(key)?;
         let rel = path.strip_prefix(folder).ok()?;
@@ -151,10 +158,7 @@ impl LastImport {
     ) {
         let Some(now) = self.resolve(files, path) else {
             if previous.is_some() {
-                notes.push(format!(
-                    "{} couldn't be restored because the device's folder is gone.",
-                    shown_path(path)
-                ));
+                notes.push(folder_gone_note(&shown_path(path)));
             }
             return;
         };
@@ -179,7 +183,7 @@ impl LastImport {
                 continue;
             };
             if let Some(kept) = self.written.get(&key) {
-                if bytes_now(&now) != *kept {
+                if mark_now(&now) != *kept {
                     let shown = shown_path(&now);
                     if !names.contains(&shown) {
                         names.push(shown);
@@ -206,9 +210,43 @@ impl LastImport {
 /// The question asked before an Undo that would lose changes saved since the import (08 Q5).
 /// `step`: the button's name ("Restore Import", "Undo").
 pub(crate) fn changed_question(changed: &[String], step: &str) -> String {
+    changed_after(changed, "the import", step)
+}
+
+/// The same question after another change (`what`: "the copy", 10 S41, question 8 a).
+pub(crate) fn changed_after(changed: &[String], what: &str, step: &str) -> String {
     format!(
-        "These files changed after the import: {}. {step} discards those changes.",
+        "These files changed after {what}: {}. {step} discards those changes.",
         changed.join(", ")
+    )
+}
+
+/// A file that can't go back because its device's folder is gone.
+pub(crate) fn folder_gone_note(shown: &str) -> String {
+    format!("{shown} couldn't be restored because the device's folder is gone.")
+}
+
+/// Logical Device inputs the import made that stay: actions use them now (08 Q21).
+pub(crate) fn logical_kept_note(names: &[String]) -> String {
+    format!(
+        "These stay on the Logical Device because they have actions now: {}.",
+        names.join(", ")
+    )
+}
+
+/// OSC inputs the import made that stay: actions use them now.
+pub(crate) fn osc_kept_note(names: &[String]) -> String {
+    format!(
+        "These stay on OSC because they have actions now: {}.",
+        names.join(", ")
+    )
+}
+
+/// Sounds the import brought that stay: actions play them now.
+pub(crate) fn sounds_kept_note(names: &[String]) -> String {
+    format!(
+        "These sounds stay because actions play them now: {}.",
+        names.join(", ")
     )
 }
 
@@ -227,19 +265,25 @@ pub(crate) fn drop_empty_sounds(path: &Path) {
     }
 }
 
-fn bytes_now(path: &Path) -> Option<Vec<u8>> {
+/// The mark of a file's bytes: a later edit changes it.
+pub(crate) fn mark_of(bytes: &[u8]) -> String {
+    crate::fingerprint::sha1_hex(bytes, 40)
+}
+
+/// The mark of what the file holds now (None: no file).
+fn mark_now(path: &Path) -> Option<String> {
     if path.is_file() {
-        std::fs::read(path).ok()
+        std::fs::read(path).ok().map(|b| mark_of(&b))
     } else {
         None
     }
 }
 
-/// `_written`: what the import left in each file it wrote, to see later edits.
-pub(crate) fn written_of(files: &[Written]) -> BTreeMap<String, Option<Vec<u8>>> {
+/// `_written`: the mark of what the import left in each file it wrote, to see later edits.
+pub(crate) fn written_of(files: &[Written]) -> BTreeMap<String, Option<String>> {
     files
         .iter()
-        .map(|(path, _)| (path.to_string_lossy().into_owned(), bytes_now(path)))
+        .map(|(path, _)| (path.to_string_lossy().into_owned(), mark_now(path)))
         .collect()
 }
 

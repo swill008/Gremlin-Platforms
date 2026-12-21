@@ -211,6 +211,11 @@ impl qobject::DeviceLibraryModel {
         self.step(0, |st, be| started("undo", st.undo(be, false)))
     }
 
+    /// Undo after a yes to its question (10 S41, question 8 a).
+    pub(super) fn undo_anyway(self: Pin<&mut Self>) -> i32 {
+        self.step(0, |st, be| started("undo", st.undo_anyway(be)))
+    }
+
     pub(super) fn redo(self: Pin<&mut Self>) -> i32 {
         self.step(0, |st, be| started("redo", st.undo(be, true)))
     }

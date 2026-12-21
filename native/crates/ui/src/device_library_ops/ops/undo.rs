@@ -4,6 +4,8 @@
 
 use std::sync::{Arc, Mutex};
 
+use serde_json::json;
+
 use super::{Action, Ops};
 use crate::device_library_ops::backend::{has, Backend, Failure};
 use crate::device_library_ops::effects::Effect;
@@ -28,10 +30,15 @@ impl Ops {
             let told = Arc::clone(&put_back);
             let undo_title = format!("Undid {}", action.title);
             let held = Arc::clone(&kept);
-            undo = Some(Arc::new(move |be: &dyn Backend| {
+            undo = Some(Arc::new(move |be: &dyn Backend, anyway: bool| {
                 let change = held.lock().unwrap_or_else(|e| e.into_inner()).clone();
                 let work = if has(be, "undo_change") {
-                    call("undo_change", vec![change])
+                    // A yes to the Undo's question (S41): the files saved since go back too.
+                    let mut args = vec![change];
+                    if anyway {
+                        args.push(json!(true));
+                    }
+                    call("undo_change", args)
                 } else {
                     call("undo_last", vec![])
                 };
@@ -44,7 +51,7 @@ impl Ops {
                 Ok(out)
             }));
             let (redo_title, work) = (action.title.clone(), action.work.clone());
-            redo = Some(Arc::new(move |be: &dyn Backend| {
+            redo = Some(Arc::new(move |be: &dyn Backend, _anyway: bool| {
                 let undone = put_back.lock().unwrap_or_else(|e| e.into_inner()).clone();
                 let again = followed(be, work.clone(), &undone);
                 let out = grouped(be, &redo_title, again).run(be)?;
@@ -63,6 +70,16 @@ impl Ops {
 
     /// `undo` / `redo`: 0 when there is nothing to put back or do again.
     pub fn undo(&mut self, be: &dyn Backend, redo: bool) -> Result<i64, Failure> {
+        self.run_step(be, redo, false)
+    }
+
+    /// Undo after the user said yes to its question (files saved again since the change,
+    /// 10 S41, question 8 a).
+    pub fn undo_anyway(&mut self, be: &dyn Backend) -> Result<i64, Failure> {
+        self.run_step(be, false, true)
+    }
+
+    fn run_step(&mut self, be: &dyn Backend, redo: bool, anyway: bool) -> Result<i64, Failure> {
         let text = if redo {
             self.steps.redo_text()
         } else {
@@ -75,7 +92,7 @@ impl Ops {
         let (op, work) = if redo {
             ("redo", Work::Redo(steps))
         } else {
-            ("undo", Work::Undo(steps))
+            ("undo", Work::Undo(steps, anyway))
         };
         self.start(be, op, work, true, true, &[], "")
     }

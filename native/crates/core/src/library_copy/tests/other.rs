@@ -344,6 +344,55 @@ fn undo_takes_back_what_the_copy_made_outside_the_stick() {
         .all(|a| a.choices.create_logical && a.keep_links));
 }
 
+/// A file the Copy wrote outside the stick that was saved again since is asked about before
+/// Undo changes anything; after a yes it goes back (10 S41, question 8 a). Old code: Undo never
+/// asked (its packs port had no `changed_since`, so this does not compile on it) and left
+/// such a file as it was.
+#[test]
+fn undo_asks_first_when_a_file_was_saved_again_since() {
+    let dir = Dir::new();
+    let lib = library(&dir, &[]);
+    let (mut rig, key) = copy_rig(&lib);
+    rig.packs.makes = Made {
+        logical: parts(&["uid-7"]),
+        ..Made::default()
+    };
+    let profile = write(&dir, "p.xml", XML.as_bytes());
+    let r = rig.copier().copy(
+        &key,
+        "Stick B",
+        B,
+        &parts(&["setup", "bindings"]),
+        std::slice::from_ref(&profile),
+        &parts(&["Default"]),
+        &Choices::default(),
+    );
+    assert!(r.ok, "{}", r.error);
+    rig.packs.makes = Made::default();
+    rig.packs.changed = parts(&["vJoy 1\\module.json"]);
+    let autosaves = rig.build.calls().len();
+
+    let asked = rig.copier().undo_last();
+    assert!(!asked.ok);
+    assert_eq!(asked.ask, "Undo the Copy?");
+    assert_eq!(
+        asked.error,
+        "These files changed after the copy: vJoy 1\\module.json. Undo discards those changes."
+    );
+    assert_eq!(asked.json()["ask"], "Undo the Copy?");
+    // Nothing changed: no autosave, nothing taken back, still an Undo.
+    assert_eq!(rig.build.calls().len(), autosaves);
+    assert!(lock(&rig.packs.taken).is_empty());
+    let undone = lib.last_change().unwrap().get("undone").cloned();
+    assert_ne!(undone, Some(serde_json::json!(true)));
+
+    let r = rig.copier().undo_change_anyway(None);
+    assert!(r.ok, "{}", r.error);
+    assert!(r.ask.is_empty());
+    assert_eq!(lock(&rig.packs.taken).len(), 1);
+    assert_eq!(lib.last_change().unwrap()["undone"], true);
+}
+
 /// No Undo is kept for a Copy that changed nothing, so what it made goes at once.
 #[test]
 fn a_copy_that_fails_leaves_nothing_behind() {
