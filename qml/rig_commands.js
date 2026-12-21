@@ -291,7 +291,10 @@ function list(ed) {
     out.push(_c("ends.toHot", "Leader", "", "Reconnect to This Hotspot"))
     out.push(_c("ends.branch", "Leader", "", "Branch from This End"))
     out.push(_c("ends.clearSpines", "Leader", "", "Clear All Spines"))
-    out.push(_c("leader.deleteSpine", "Leader", "", "Delete Spine"))
+    var deleteSpine = _c("leader.deleteSpine", "Leader", "", "Delete Spine")
+    deleteSpine.destructive = true // asks before it deletes; Undo puts it back (S123)
+    deleteSpine.undoable = true
+    out.push(deleteSpine)
     out.push(_c("ends.deleteLeader", "Leader", "", "Delete Leader"))
     out.push(_c("-", "Leader", "", ""))
     out.push(_c("callout.detach", "Leader", "", "Detach from Chip"))
