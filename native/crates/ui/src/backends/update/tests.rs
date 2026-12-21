@@ -293,6 +293,18 @@ fn a_json_text_or_number_setting_reads_as_its_text() {
         assert_eq!(rig.backend.feed_url(), want, "{raw}");
         assert_eq!(rig.backend.skipped_version(), want, "{raw}");
     }
+    // A float-typed entry reads as Python's `str()` of it, not as its Rust debug form.
+    let entry = |name: &str| {
+        format!("\"{name}\": {{\"data_type\": \"float\", \"value\": 1.5, \"properties\": {{}}, \"expose\": false}}")
+    };
+    let file = format!(
+        "{{\"global\": {{\"internal\": {{{}, {}}}}}}}",
+        entry("update-feed-url"),
+        entry("skipped-update-version"),
+    );
+    let rig = rig_with(true, Some(&file));
+    assert_eq!(rig.backend.feed_url(), "1.5");
+    assert_eq!(rig.backend.skipped_version(), "1.5");
 }
 
 #[test]

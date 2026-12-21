@@ -128,7 +128,9 @@ fn text_of(value: &Value) -> String {
         Value::Int(i) => i.to_string(),
         // A raw JSON value as Python's `str()` says it (a string as itself, a number as its text).
         Value::Json(j) => gremlin_core::py_repr::value_str(j),
-        other => format!("{other:?}"),
+        // A float as Python's `str()` says it (1.5 as "1.5"), a hat by its saved word.
+        Value::Float(f) => gremlin_core::py_repr::float_repr(*f),
+        Value::Hat(h) => h.name().to_owned(),
     }
 }
 
