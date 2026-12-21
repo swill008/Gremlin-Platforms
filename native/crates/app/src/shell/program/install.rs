@@ -184,7 +184,7 @@ impl AppProgram {
         let profile = profile.map(|p| p as Arc<dyn crate::tool_hosts::OpenProfile>);
         match crate::tool_hosts::ToolBackends::build(&env, profile) {
             Ok(tools) => {
-                tools.install();
+                tools.install(runtime.engine().map(|engine| engine.xbox_state()));
                 // `device_change_event`: the two windows list the devices again.
                 if let Some(engine) = runtime.engine() {
                     engine.follow_device_changes(Arc::new(crate::tool_hosts::devices_changed));

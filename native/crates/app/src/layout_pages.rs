@@ -250,6 +250,9 @@ impl gremlin_core::health::Facts for SharedFacts {
     fn xbox_available(&self) -> bool {
         self.0.xbox_available()
     }
+    fn xbox_output_on(&self) -> bool {
+        self.0.xbox_output_on()
+    }
     fn osc_target_ids(&self) -> Vec<String> {
         self.0.osc_target_ids()
     }

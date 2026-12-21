@@ -69,8 +69,15 @@ impl Facts for TestFacts<'_> {
         self.engine.output.xbox_pad_label(pad)
     }
 
+    /// Test mode keeps its fake "available"; the real program answers from the last ViGEmBus
+    /// check (05, fix 2), never asking the driver here.
     fn xbox_available(&self) -> bool {
-        true
+        self.engine.xbox_state.answer(self.engine.test_mode())
+    }
+
+    /// Xbox output (03 S147), as the output module read it.
+    fn xbox_output_on(&self) -> bool {
+        self.engine.output.xbox_output_on()
     }
 
     fn osc_target_ids(&self) -> Vec<String> {
@@ -141,6 +148,18 @@ fn file_accessible(path: &str, modules: &Path) -> bool {
         .is_some_and(|file| !path.is_empty() && file.is_file() && fs::File::open(&file).is_ok())
 }
 
+impl Engine {
+    /// The kept answer to the ViGEmBus check (05, fix 2): the screens' driver checks refresh
+    /// it, and the program reads it at start.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the screens installed by the Qt program (feature qt)")
+    )]
+    pub(crate) fn xbox_state(&self) -> Arc<crate::xbox_wiring::XboxBusState> {
+        Arc::clone(&self.xbox_state)
+    }
+}
+
 /// The program's facts for Search and Health: [`TestFacts`] over the engine, made afresh for
 /// each question, so what a window shows is what the program is now. With the engine gone
 /// (quitting) every answer is "nothing".
@@ -205,6 +224,10 @@ impl Facts for EngineFacts {
 
     fn xbox_available(&self) -> bool {
         self.ask(false, |f| f.xbox_available())
+    }
+
+    fn xbox_output_on(&self) -> bool {
+        self.ask(true, |f| f.xbox_output_on())
     }
 
     fn osc_target_ids(&self) -> Vec<String> {

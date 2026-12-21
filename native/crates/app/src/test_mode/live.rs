@@ -260,7 +260,8 @@ impl Engine {
 
     /// `xbox.pads`: the pads the output module sends to (1 to the highest with its own Xbox
     /// output module; pad 1 always), each with its name, whether it is plugged in now and
-    /// the XInput slot the bus gave it. Never probes the bus and never plugs a pad.
+    /// the XInput slot the bus gave it, and whether Xbox output is on (03 S147). Never probes
+    /// the bus and never plugs a pad.
     pub(crate) fn live_xbox_pads(&self) -> Value {
         let plugged = self.output.plugged_xbox_pads();
         let pads: Vec<Value> = self
@@ -276,7 +277,11 @@ impl Engine {
                 })
             })
             .collect();
-        json!({"count": pads.len(), "pads": pads})
+        json!({
+            "count": pads.len(),
+            "pads": pads,
+            "output": self.output.xbox_output_on(),
+        })
     }
 
     /// `xbox.read`: a pad's last report as the program sent it. A pad not plugged in

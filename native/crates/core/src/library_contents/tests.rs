@@ -384,6 +384,75 @@ fn what_it_needs_is_looked_up_on_this_pc() {
     assert_eq!(state(logical), NeedState::Missing);
 }
 
+use crate::health::Facts;
+
+/// [`facts`] with Xbox output off (03 S147).
+struct XboxOff(Fake);
+
+impl Facts for XboxOff {
+    fn plugged(&self, guid: &str, name: &str) -> bool {
+        self.0.plugged(guid, name)
+    }
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        self.0.device_name(guid, held)
+    }
+    fn vjoy_off(&self, vjoy_id: u32) -> bool {
+        self.0.vjoy_off(vjoy_id)
+    }
+    fn vjoy_claim(&self, vjoy_id: u32) -> crate::modules::Claim {
+        self.0.vjoy_claim(vjoy_id)
+    }
+    fn vjoy_driver_ids(&self, vjoy_id: u32, kind: crate::modules::Kind) -> BTreeSet<u32> {
+        self.0.vjoy_driver_ids(vjoy_id, kind)
+    }
+    fn xbox_pad_count(&self) -> u32 {
+        self.0.xbox_pad_count()
+    }
+    fn xbox_pad_label(&self, pad: u32) -> String {
+        self.0.xbox_pad_label(pad)
+    }
+    fn xbox_available(&self) -> bool {
+        self.0.xbox_available()
+    }
+    fn xbox_output_on(&self) -> bool {
+        false
+    }
+    fn osc_target_ids(&self) -> Vec<String> {
+        self.0.osc_target_ids()
+    }
+    fn osc_output_enabled(&self) -> bool {
+        self.0.osc_output_enabled()
+    }
+    fn osc_input(&self, uid: &str) -> Option<(InputType, i64)> {
+        self.0.osc_input(uid)
+    }
+    fn file_accessible(&self, path: &str) -> bool {
+        self.0.file_accessible(path)
+    }
+    fn logical(&self) -> crate::wiring::LogicalDevice {
+        self.0.logical()
+    }
+    fn key_name(&self, scan_code: u32, extended: bool) -> String {
+        self.0.key_name(scan_code, extended)
+    }
+}
+
+impl UsageFacts for XboxOff {}
+
+/// Device Library: "needs Xbox n" isn't met while Xbox output is off (03 S147). Fails on the
+/// old code: the check read only the driver and the pad count.
+#[test]
+fn a_needed_xbox_pad_is_missing_while_xbox_output_is_off() {
+    assert_eq!(
+        need_state(&Need::Xbox(1), &facts(), &NoWorld),
+        NeedState::Ready
+    );
+    assert_eq!(
+        need_state(&Need::Xbox(1), &XboxOff(facts()), &NoWorld),
+        NeedState::Missing
+    );
+}
+
 #[test]
 fn a_sound_in_the_file_is_held_not_needed() {
     let mut one = setup();

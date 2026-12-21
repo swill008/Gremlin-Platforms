@@ -653,6 +653,8 @@ pub struct Engine {
     vjoy: Arc<dyn VJoyDriver>,
     vjoy_out: VJoyOut,
     xbox: Arc<dyn XboxDriver>,
+    /// The kept answer to the ViGEmBus check over `xbox`, which the facts read (05, fix 2).
+    xbox_state: Arc<crate::xbox_wiring::XboxBusState>,
     sent: Sent,
     /// The key sender the actions write to: its queue and thread over the fake send function.
     keys: SharedKeys,

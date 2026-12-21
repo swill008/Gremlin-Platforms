@@ -118,12 +118,18 @@ impl ToolBackends {
         })
     }
 
-    /// Hands each backend to its window.
+    /// Hands each backend to its window. With the program's ViGEmBus answer (`xbox`), each
+    /// time Drivers reads the drivers it also reads that check again (05, fix 2).
     #[cfg(feature = "qt")]
-    pub(crate) fn install(&self) {
+    pub(crate) fn install(&self, xbox: Option<Arc<crate::xbox_wiring::XboxBusState>>) {
         use gremlin_ui::backends;
         backends::reset_devices::install(&self.reset);
-        backends::drivers::install(&self.drivers);
+        match xbox {
+            Some(state) => gremlin_ui::drivers_window::set_backend(Arc::new(
+                crate::xbox_wiring::FollowDrivers::new(self.drivers.clone(), state),
+            )),
+            None => backends::drivers::install(&self.drivers),
+        }
         backends::hidhide::install(&self.hidhide);
         gremlin_ui::update::set_backend(Arc::clone(&self.update));
     }
