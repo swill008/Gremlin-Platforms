@@ -670,3 +670,15 @@ fn module_damage_is_the_stores_reason_for_that_devices_file() {
     assert_eq!(rules.module_damage("Damaged Stick"), "bad file");
     assert_eq!(rules.module_damage("Good Stick"), "");
 }
+
+/// Pins the page a saved map is stamped with (07 S68): since 2026-12-21 (G13) it is made from
+/// the module store's `PAGE_W`, `PAGE_H` and photo frame and is what the editor reads in QML
+/// (`DeviceMapPage`); the text in the module file stays as it was, whole numbers for the sides.
+#[test]
+fn page_size_is_the_saved_page() {
+    let text = serde_json::to_string(&Value::Object(page_size())).unwrap();
+    assert_eq!(
+        text,
+        r#"{"page":32000,"pageW":32000,"pageH":18000,"photoWell":0.75}"#
+    );
+}

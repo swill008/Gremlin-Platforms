@@ -23,9 +23,8 @@
 //! * The zip's own header fields differ from Python's `zipfile` (creator system and file
 //!   attributes bytes); the entries (names, order, text, deflate) are the same.
 //! * A path is shown as Python's `str(Path)` shows it only as far as `/` becoming `\`.
-//! * Three programs now hold a copy of `write_failure._write_problem` (here, in
-//!   `core/library_build.rs`, in `ui/device_map/hardware.rs`): the crates cannot share a private
-//!   function; one shared owner is a later clean-up.
+//! * Why a file can't be written is `gremlin_core::library_build::write_problem`, the one owner
+//!   the Library and the Device Mapping Editor ask too.
 
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -33,6 +32,7 @@ use std::path::{Path, PathBuf};
 use gremlin_core::clock::Clock;
 use gremlin_core::device_zip::dumps_indent2;
 use gremlin_core::fingerprint::windows_lower;
+use gremlin_core::library_build::write_problem;
 use gremlin_core::os_errors::{os_error_class, os_error_text_paths, os_strerror, OsStyle};
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
@@ -1203,50 +1203,6 @@ pub struct Failure {
     pub os_class: Option<String>,
     /// `str(exc.strerror or exc)`.
     pub reason: String,
-}
-
-/// `write_failure._write_problem(path, fallback)`: why a file could not be written at `path`,
-/// in a few words (probes the folder).
-pub fn write_problem(path: &Path, fallback: &str) -> String {
-    let folder = path.parent().filter(|p| !p.as_os_str().is_empty());
-    if path.as_os_str().is_empty() || !folder.is_none_or(Path::is_dir) {
-        return "the folder doesn't exist".to_owned();
-    }
-    if path.is_dir() {
-        return "a folder has that name".to_owned();
-    }
-    if path.exists() {
-        if let Err(e) = std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(path)
-        {
-            return match os_error_class(&e) {
-                "PermissionError" => "the file is read-only or open in another program".to_owned(),
-                _ => os_strerror(&e, OsStyle::Errno),
-            };
-        }
-    } else {
-        let folder = folder.map_or_else(|| PathBuf::from("."), Path::to_path_buf);
-        let probe = folder.join(format!("gremlin_probe_{}.tmp", std::process::id()));
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&probe)
-        {
-            Ok(file) => {
-                drop(file);
-                let _ = std::fs::remove_file(&probe);
-            }
-            Err(e) => {
-                return match os_error_class(&e) {
-                    "PermissionError" => "the folder is read-only".to_owned(),
-                    _ => os_strerror(&e, OsStyle::Errno),
-                };
-            }
-        }
-    }
-    fallback.to_owned()
 }
 
 /// Which file, which folder and why (as 07 Q19).

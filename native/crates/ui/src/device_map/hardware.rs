@@ -15,6 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use gremlin_core::library_build::write_problem;
+use gremlin_core::module_pictures::{PAGE_H, PAGE_W, PHOTO_FRAME};
 use gremlin_core::os_errors::{os_error_text, OsStyle};
 use gremlin_core::py_repr::value_str;
 use gremlin_core::pyjson::{self, Style};
@@ -38,9 +40,12 @@ pub const DEFAULT_DEVICE: &str = "VKBsim Gladiator EVO R";
 /// `export_failure`'s default fallback.
 pub const PICTURE_FALLBACK: &str = "the image couldn't be written there";
 
-/// `PAGE_SIZE`: the page every position is a fraction of, stamped into a saved map.
+/// `PAGE_SIZE`: the page every position is a fraction of, stamped into a saved map. The one
+/// owner of the page (07 G13): made from the module store's `PAGE_W`, `PAGE_H` and photo frame,
+/// and read by the editor in QML through `DeviceMapPage`. The page sides are whole numbers.
 pub fn page_size() -> Map<String, Value> {
-    json!({"page": 32000, "pageW": 32000, "pageH": 18000, "photoWell": 0.75})
+    let (w, h) = (PAGE_W.round() as i64, PAGE_H.round() as i64);
+    json!({"page": w, "pageW": w, "pageH": h, "photoWell": PHOTO_FRAME.2})
         .as_object()
         .cloned()
         .unwrap_or_default()
@@ -306,47 +311,6 @@ fn strerror(e: &std::io::Error) -> String {
     let text = os_error_text(e, "", OsStyle::WinError);
     text.split_once("] ")
         .map_or_else(|| text.clone(), |(_, rest)| rest.to_owned())
-}
-
-/// `write_failure._write_problem`: why a file could not be written at `path`, in a few words.
-pub fn write_problem(path: &Path, fallback: &str) -> String {
-    // Python's `Path("")` is ".".
-    let path = if path.as_os_str().is_empty() {
-        Path::new(".")
-    } else {
-        path
-    };
-    let folder = match path.parent() {
-        Some(d) if !d.as_os_str().is_empty() => d,
-        _ => Path::new("."),
-    };
-    if !folder.is_dir() {
-        return "the folder doesn't exist".to_owned();
-    }
-    if path.is_dir() {
-        return "a folder has that name".to_owned();
-    }
-    if path.exists() {
-        match fs::OpenOptions::new().read(true).write(true).open(path) {
-            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                return "the file is read-only or open in another program".to_owned();
-            }
-            Err(e) => return strerror(&e),
-            Ok(_) => {}
-        }
-    } else {
-        let probe = folder.join(format!(".gremlin-probe-{}.tmp", std::process::id()));
-        let made = fs::File::create(&probe);
-        let _ = fs::remove_file(&probe);
-        match made {
-            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                return "the folder is read-only".to_owned();
-            }
-            Err(e) => return strerror(&e),
-            Ok(_) => {}
-        }
-    }
-    fallback.to_owned()
 }
 
 /// `write_failure.export_failure`: which file, which folder and why (07 Q19, S80).

@@ -166,6 +166,8 @@ pub mod screen_saver_model; // H13; J2-W5: no Python adapter inside
                             // MAIN-HOSTS: no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod space_key_model; // H23 (Space key filter)
+#[cfg(feature = "qt_base")]
+pub mod device_map_page_model; // 07 G13 (the page for QML)
 
 // H14 (Device Library window); LIB-VIEW: no Python adapter inside, `backends::device_library`
 // H14 (Device Library window)

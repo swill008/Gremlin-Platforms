@@ -5,6 +5,7 @@ import QtQuick
 import QtQml
 import QtQuick.Controls
 import QtQuick.Layouts
+import Gremlin.Backend
 import Gremlin.Style
 import "rig_coords.js" as RigCoords
 import "rig_style.js" as RigStyle
@@ -168,13 +169,14 @@ Item {
     property int tableCol: -1
     property int tableExtra: -1
     property string packWarn: ""
-    // The page and its photo frame as hardware.rs page_size() (07 S68); the
-    // Print and Export window reads the page's shape from here. These two
-    // numbers are the one QML copy (the Rust model does not expose page_size()).
-    // The frame is the middle photoWellFraction of the page.
-    readonly property real worldPageW: 32000
-    readonly property real worldPageH: 18000
-    readonly property real photoWellFraction: 0.75
+    // The page and its photo frame, read from Rust (hardware.rs page_size(),
+    // the one owner, 07 S68, G13); the Print and Export window reads the
+    // page's shape from here. The frame is the middle photoWellFraction of
+    // the page.
+    readonly property DeviceMapPage _page: DeviceMapPage {}
+    readonly property real worldPageW: _page.pageW
+    readonly property real worldPageH: _page.pageH
+    readonly property real photoWellFraction: _page.photoWell
     readonly property real uiRefW: 1600
     readonly property real uiScale: {
         var s = Math.min(width / Math.max(1, worldPageW), height / Math.max(1, worldPageH))

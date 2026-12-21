@@ -48,6 +48,7 @@ use gremlin_core::library_copy::StickPort;
 use gremlin_core::library_swap::SwapStore;
 use gremlin_core::module_file_io::{self, ModuleFileDamaged};
 use gremlin_core::module_folders;
+use gremlin_core::module_pictures;
 use gremlin_core::module_store::doc_bytes;
 use gremlin_core::modules::{
     self, folder_name_for, guid_key, is_output_name, stored_guid_key, DeviceContext, KnownControls,
@@ -60,7 +61,7 @@ use gremlin_core::store_host::StoreHost;
 use gremlin_core::sync::lock;
 use serde_json::{Map, Value};
 
-use pictures::{DEVICE_PHOTO, DEVICE_PHOTO_KEY, PICTURES, RENDER_VERSION};
+use pictures::{DEVICE_PHOTO_KEY, PICTURES, RENDER_VERSION};
 
 /// `dill.UUID_Invalid`.
 const UUID_INVALID: &str = "00000000-0000-0000-0000-000000000000";
@@ -341,13 +342,6 @@ impl LibraryStore {
     /// `store.read_path(path)`: `{}` when missing or damaged.
     pub(crate) fn read(&self, path: &Path) -> Doc {
         self.host.read_path(path)
-    }
-
-    fn trace(&self, function: &str, path: &Path, result: &str) {
-        self.host
-            .store()
-            .hooks()
-            .trace("SAVE", "Module files", function, path, result);
     }
 
     /// `store.is_inside(path)`.

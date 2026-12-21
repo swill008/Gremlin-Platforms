@@ -63,6 +63,7 @@ const QT_FILES: &[&str] = &[
     "src/hardware_profile_model.rs",
     "src/device_photo_model.rs",
     "src/space_key_model.rs",
+    "src/device_map_page_model.rs", // 07 G13: the page for QML
     "src/folder_memory_model.rs",
     "src/input_tester_link_model.rs",
     "src/imported_setup_model.rs", // 03 S153
