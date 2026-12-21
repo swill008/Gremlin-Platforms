@@ -1937,9 +1937,12 @@ ApplicationWindow {
                     ComboBox {
                         id: _kbBox
                         objectName: "eliteKeybinds"
-                        Layout.minimumWidth: Style.dp(300)
-                        Layout.preferredWidth: Math.max(Style.dp(300), _root._kbTextWidth + Style.dp(56))
-                        Layout.maximumWidth: Math.max(Style.dp(300), _root.width * 0.6)
+                        // Takes the space the buttons leave, up to its text, so the row never
+                        // pushes the page wider than the window.
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: Style.dp(120)
+                        Layout.preferredWidth: Style.dp(120)
+                        Layout.maximumWidth: Math.max(Style.dp(300), _root._kbTextWidth + Style.dp(56))
                         ToolTip.visible: hovered && _root._kbTextWidth + Style.dp(56) > width
                         ToolTip.text: currentText
                         popup.width: Math.max(width, _root._kbTextWidth + Style.dp(56))

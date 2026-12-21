@@ -125,6 +125,9 @@ def test_interface_mode_rows_show_name_key_and_controller(rig: Rig) -> None:
     in that order, with a name column that has real width (a 2.0.7 name column was
     8 px wide and the key took its place)."""
     open_real_general(rig)
+    # The banners and Hardware box push the list below the fold: scroll it into view.
+    rig.ui.call("window.scroll", window=ELITE_WINDOW, item="elitePage", by=380)
+    time.sleep(0.5)
     items = on_screen(rig, rig.read(ELITE_WINDOW))
     title = next(
         x
