@@ -35,6 +35,9 @@ import "rig_print_area.js" as RigPrintJs
 import "rig_transform.js" as RigTransform
 import "rig_hotspot.js" as RigHotspot
 import "rig_commands.js" as RigCommands
+import "rig_history.js" as RigHistory
+import "rig_readout.js" as RigReadoutText
+import "rig_repaint.js" as RigRepaint
 
 Item {
     id: _ed
@@ -894,73 +897,9 @@ Item {
         paintLeaders()
     }
 
-    // A drag step: only the dragged items (the selection, and drawings drawn
-    // around them) are drawn again. Tables and their packs move other items
-    // too: those still redraw everything. Letting go makes an undo step,
-    // which redraws everything anyway.
-    function repaintForDrag() {
-        if (dragKind === "tablecell")
-            return repaint()
-        var ids = (selectedIds || []).slice()
-        if (selectedId && ids.indexOf(selectedId) < 0)
-            ids.push(selectedId)
-        var set = {}
-        for (var i = 0; i < ids.length; i++) {
-            var n = nodeAt(ids[i])
-            if (!n || isTable(n) || tablePackOf(n))
-                return repaint()
-            set[n.id] = true
-            // Chips on a picture's snap points follow it (P6a).
-            var socks = socketChipIds(n)
-            for (var si = 0; si < socks.length; si++)
-                set[socks[si]] = true
-        }
-        var list = nodes || []
-        for (var j = 0; j < list.length; j++) {
-            var around = list[j].around || []
-            for (var k = 0; k < around.length; k++) {
-                if (set[around[k]]) {
-                    set[list[j].id] = true
-                    break
-                }
-            }
-        }
-        var same = Object.keys(set).length === Object.keys(liveIds || {}).length
-        for (var key in set) {
-            if (!(liveIds || {})[key])
-                same = false
-        }
-        liveTick++
-        if (!same) {
-            liveIds = set
-            liveLeaderIds = _leadersOn(set)
-            paintLeaders()  // once: the still canvas leaves them out now
-        } else if (_liveLines) {
-            _liveLines.requestPaint()
-        }
-    }
+    function repaintForDrag() { return RigRepaint.repaintForDrag() }
 
-    // The dragged items and those with a leader ending on one of them.
-    function _leadersOn(set) {
-        var out = {}
-        for (var key in set)
-            out[key] = true
-        var list = nodes || []
-        for (var i = 0; i < list.length; i++) {
-            var n = list[i]
-            if (out[n.id] || isDraw(n))
-                continue
-            var ls = leaderList(n)
-            for (var j = 0; j < ls.length; j++) {
-                var ends = [ls[j].from, ls[j].to]
-                for (var e = 0; e < ends.length; e++) {
-                    if (ends[e] && ends[e].id && set[ends[e].id])
-                        out[n.id] = true
-                }
-            }
-        }
-        return out
-    }
+    function _leadersOn(set) { return RigRepaint._leadersOn(set) }
 
     function bump() {
         normalizePlanes()
@@ -975,133 +914,23 @@ Item {
     property bool gestureActive: false
     property string _gestureSnap: ""
 
-    function beginGesture() {
-        if (gestureActive)
-            return
-        // A waiting run of nudges keeps its own step, before the drag's.
-        flushPendingStep()
-        _gestureSnap = snapJson()
-        gestureActive = true
-    }
+    function beginGesture() { return RigHistory.beginGesture() }
 
-    // Ends the gesture: one step if the map changed since beginGesture().
-    // Safe to call when no gesture runs.
-    function endGesture() {
-        if (!gestureActive)
-            return
-        gestureActive = false
-        var changed = snapJson() !== _gestureSnap
-        _gestureSnap = ""
-        if (changed)
-            pushHist()
-    }
+    function endGesture() { return RigHistory.endGesture() }
 
-    // An undo step: the nodes of both planes (pictures, their look and the
-    // background among them), the print area and the ruler guides (07 S57).
-    // View settings (the plane being edited, the faint foreground, the
-    // Background row's eye and Opacity) are not part of it (P1a, P4a).
-    function snapJson() {
-        try {
-            return JSON.stringify({ nodes: nodes || [],
-                                    printArea: printArea,
-                                    guidesX: rulerGuidesX || [], guidesY: rulerGuidesY || [] })
-        } catch (e) {
-            return "[]"
-        }
-    }
+    function snapJson() { return RigHistory.snapJson() }
 
-    function seedHist() {
-        hist = [snapJson()]
-        histAt = 0
-        historyChanged()
-    }
+    function seedHist() { return RigHistory.seedHist() }
 
-    function replaceHistTop() {
-        if (_restoring || !interactive)
-            return
-        flushPendingStep()
-        var cur = hist || []
-        if (histAt < 0 || histAt >= cur.length) {
-            seedHist()
-            return
-        }
-        var next = cur.slice()
-        next[histAt] = snapJson()
-        hist = next
-        historyChanged()
-    }
+    function replaceHistTop() { return RigHistory.replaceHistTop() }
 
-    // The steps made since position at become one (a command that changes
-    // the map in two goes, such as a mirrored copy: S78).
-    function squashHistSince(at) {
-        var cur = hist || []
-        if (at < 0 || histAt <= at + 1 || histAt >= cur.length)
-            return
-        var next = cur.slice(0, at + 1)
-        next.push(cur[histAt])
-        hist = next
-        histAt = next.length - 1
-        historyChanged()
-    }
+    function squashHistSince(at) { return RigHistory.squashHistSince(at) }
 
-    function pushHist() {
-        if (_restoring || !interactive || gestureActive)
-            return
-        // A run still waiting for its pause is its own step, before this
-        // command's: Undo then takes back the command alone (S55).
-        flushPendingStep()
-        _pushSnap(snapJson())
-    }
+    function pushHist() { return RigHistory.pushHist() }
 
-    function _pushSnap(s) {
-        var cur = hist || []
-        if (histAt >= 0 && histAt < cur.length && cur[histAt] === s)
-            return
-        var next = cur.slice(0, histAt + 1)
-        next.push(s)
-        // histCap is the steps back (S56): the start state is kept on top.
-        if (next.length > histCap + 1)
-            next = next.slice(next.length - histCap - 1)
-        hist = next
-        histAt = next.length - 1
-        historyChanged()
-    }
+    function _pushSnap(s) { return RigHistory._pushSnap(s) }
 
-    function applySnap(s) {
-        var doc = null
-        try {
-            doc = JSON.parse(s)
-        } catch (e) {
-            return
-        }
-        var next = Array.isArray(doc) ? doc : (doc.nodes || [])
-        var list = nodes
-        if (!list)
-            return
-        list.splice(0, list.length)
-        for (var i = 0; i < next.length; i++)
-            list.push(next[i])
-        // Adjusted copies follow the look of that step.
-        for (var k = 0; k < list.length; k++) {
-            if (list[k] && list[k].look && isOverlay(list[k]))
-                _queueLookUrl(list[k].id)
-        }
-        if (Array.isArray(doc))
-            return
-        // The print area and guides of that step; the window follows.
-        if (doc.printArea !== undefined
-                && JSON.stringify(doc.printArea) !== JSON.stringify(printArea)) {
-            printArea = doc.printArea
-            printAreaEdited(false)
-        }
-        if (doc.guidesX !== undefined
-                && (JSON.stringify(doc.guidesX) !== JSON.stringify(rulerGuidesX || [])
-                    || JSON.stringify(doc.guidesY || []) !== JSON.stringify(rulerGuidesY || []))) {
-            rulerGuidesX = (doc.guidesX || []).slice()
-            rulerGuidesY = (doc.guidesY || []).slice()
-            rulerGuidesEdited()
-        }
-    }
+    function applySnap(s) { return RigHistory.applySnap(s) }
 
     // Slider changes (a picture's look, the color picker) come many per drag:
     // one undo step once they stop.
@@ -1110,32 +939,11 @@ Item {
     property alias stepPauseMs: _runHist.interval
     readonly property bool stepWaiting: _runHist.running
 
-    // A run of live edits (the color picker) makes one undo step when it
-    // pauses, like a picture's look sliders. Its step is the state after its
-    // latest edit, kept now: a command may change the map before the run's
-    // step goes in.
-    function noteLiveEdit() {
-        if (_restoring || !interactive)
-            return
-        _runSnap = snapJson()
-        _runHist.restart()
-    }
+    function noteLiveEdit() { return RigHistory.noteLiveEdit() }
 
-    // A step still waiting for a pause (nudges, live edits) goes into the
-    // history first, so Undo takes back exactly it.
-    function flushPendingStep() {
-        if (!_runHist.running)
-            return
-        _runHist.stop()
-        _landRun()
-    }
+    function flushPendingStep() { return RigHistory.flushPendingStep() }
 
-    function _landRun() {
-        var s = _runSnap
-        _runSnap = ""
-        if (!_restoring && interactive && s)
-            _pushSnap(s)
-    }
+    function _landRun() { return RigHistory._landRun() }
 
     // The map takes the keys again (arrow nudges) after a click elsewhere,
     // such as a Layers row.
@@ -1143,151 +951,22 @@ Item {
         _pointer.forceActiveFocus()
     }
 
-    function undo() {
-        // Undo during a drag ends the drag first; its step is what goes back.
-        stopGesture()
-        flushPendingStep()
-        if (!canUndo)
-            return
-        histAt = histAt - 1
-        _restoring = true
-        applySnap(hist[histAt])
-        groupEditId = ""
-        selectedMember = -1
-        setSelection([])
-        historyChanged()
-        bump()
-        _restoring = false
-    }
+    function undo() { return RigHistory.undo() }
 
-    function redo() {
-        // Undo during a drag ends the drag first; its step is what goes back.
-        stopGesture()
-        flushPendingStep()
-        if (!canRedo)
-            return
-        histAt = histAt + 1
-        _restoring = true
-        applySnap(hist[histAt])
-        groupEditId = ""
-        selectedMember = -1
-        setSelection([])
-        historyChanged()
-        bump()
-        _restoring = false
-    }
+    function redo() { return RigHistory.redo() }
 
-    // Stops a drag in progress (Undo/Redo or a lost mouse grab): the drag
-    // keeps what it did so far as its one step.
-    function stopGesture() {
-        if (!gestureActive)
-            return
-        if (dragKind === "turn")
-            endTurn()
-        if (dragKind === "groupresize")
-            endGroupResize()
-        dragKind = ""
-        banding = false
-        poolHover = false
-        guideDrag = null
-        clearMoveGuides()
-        endGesture()
-    }
+    function stopGesture() { return RigHistory.stopGesture() }
 
-    // The readout's text for the drag running now (07 S151), or "".
-    function _pctTxt(v) { return (Math.round(v * 1000) / 10).toFixed(1) + " %" }
-    function _signedPct(v) {
-        var t = _pctTxt(Math.abs(v))
-        return (v < -0.0005 ? "−" : "+") + t
-    }
-    function _degTxt(d) { return (Math.round(d * 10) / 10).toFixed(1) + "°" }
+    function _pctTxt(v) { return RigReadoutText._pctTxt(v) }
+    function _signedPct(v) { return RigReadoutText._signedPct(v) }
+    function _degTxt(d) { return RigReadoutText._degTxt(d) }
     // Where an item was at the press, from the gesture's snapshot; parsed
     // once a gesture (kept on a plain object, so no binding follows it).
     property var _readoutCache: ({ key: "", nodes: null })
-    function _gestureStartNode(id) {
-        var c = _readoutCache
-        if (c.key !== _gestureSnap) {
-            c.key = _gestureSnap
-            c.nodes = {}
-            try {
-                var doc = JSON.parse(_gestureSnap)
-                var list = Array.isArray(doc) ? doc : (doc.nodes || [])
-                for (var i = 0; i < list.length; i++)
-                    c.nodes[list[i].id] = list[i]
-            } catch (e) {
-                c.nodes = {}
-            }
-        }
-        return c.nodes[id] || null
-    }
-    function readoutText() {
-        var dk = dragKind
-        if (!dk)
-            return ""
-        var s = spaceRect()
-        if (dk === "turn")
-            return _degTxt(turnAngle)
-        if (dk === "groupresize") {
-            var gb = selectionBounds()
-            return "W " + _pctTxt(gb.w / Math.max(1, s.w)) + "  H " + _pctTxt(gb.h / Math.max(1, s.h))
-        }
-        var n = nodeAt(selectedId)
-        if (!n)
-            return ""
-        if (dk === "draw-rotate")
-            return _degTxt(n.rot || 0)
-        var sizeHandles = ["nw", "ne", "sw", "se", "n", "s", "w", "e"]
-        if (dk.indexOf("draw-") === 0 && sizeHandles.indexOf(dk.slice(5)) >= 0 && isDraw(n) && !isLine(n)) {
-            var g = drawGeom(n)
-            return "W " + _pctTxt(g.w / Math.max(1, s.w)) + "  H " + _pctTxt(g.h / Math.max(1, s.h))
-        }
-        if (dk === "draw" || dk === "chip") {
-            var was = _gestureStartNode(n.id)
-            if (!was)
-                return ""
-            var dx = isDraw(n) ? (n.fx || 0) - (was.fx || 0) : (n.chipFx || 0) - (was.chipFx || 0)
-            var dy = isDraw(n) ? (n.fy || 0) - (was.fy || 0) : (n.chipFy || 0) - (was.chipFy || 0)
-            return "X " + _signedPct(dx) + "  Y " + _signedPct(dy)
-        }
-        return ""
-    }
+    function _gestureStartNode(id) { return RigReadoutText._gestureStartNode(id) }
+    function readoutText() { return RigReadoutText.readoutText() }
 
-    // Esc during a drag (07 S150): everything goes back to how it was at the
-    // press, with no undo step; the selection stays (less items the drag
-    // made, such as Alt-drag copies). The map comes back the way Undo
-    // brings a step back (applySnap). Returns whether a drag was cancelled.
-    function cancelGesture() {
-        if (!gestureActive)
-            return false
-        var snap = _gestureSnap
-        var keep = (selectedIds || []).slice()
-        gestureActive = false
-        _gestureSnap = ""
-        turnStart = null
-        turnAngle = 0
-        groupRz = null
-        cropStart = null
-        dragKind = ""
-        banding = false
-        poolHover = false
-        guideDrag = null
-        clearMoveGuides()
-        if (snap && snapJson() !== snap) {
-            _restoring = true
-            applySnap(snap)
-            var still = []
-            for (var i = 0; i < keep.length; i++) {
-                if (nodeAt(keep[i]))
-                    still.push(keep[i])
-            }
-            setSelection(still)
-            bump()
-            _restoring = false
-        } else {
-            repaint()
-        }
-        return true
-    }
+    function cancelGesture() { return RigHistory.cancelGesture() }
 
     function clearLayout() {
         setSelection([])
