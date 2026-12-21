@@ -508,7 +508,7 @@ fn no_input_and_data_mismatch_lines() {
 fn a_monitor_hold_alone_reads_messages_into_the_monitor_and_the_trace() {
     // OSC-RX (finding 9): the program never called `start_pump` or `poll`, so a received
     // message waited in the listener's queue: no Monitor row, no "in" line. The old program's
-    // listener hands every packet on from the moment it binds (`_from_thread`); here the
+    // listener hands every packet on from the moment it binds (from thread); here the
     // port that opens starts the pump. Nobody polls in this test.
     let fake = fake_with_port0();
     lock(&fake.rows).push(("/gear_toggle".to_owned(), row("u1", "OSC Button 1")));

@@ -28,7 +28,7 @@ fn release_doc(version: &str, asset: Value) -> Value {
     })
 }
 
-// Expected values below come from gremlin.updater / gremlin.util run with
+// Expected values below come from the old updater module / the old util module run with
 // `poetry run python` (2026-12-11).
 
 #[test]
@@ -159,7 +159,7 @@ fn notes_url_table() {
 
 #[test]
 fn release_picks_the_setup_asset() {
-    // test_release_picks_the_setup_asset
+    // Release picks the setup asset
     let r = parse_release(&release_doc("1.0.3", json!({}))).expect("release");
     assert_eq!(r.version, "1.0.3");
     assert_eq!(r.page_url, "https://github.com/x/y/releases/tag/t");
@@ -172,7 +172,7 @@ fn release_picks_the_setup_asset() {
 
 #[test]
 fn release_without_a_verifiable_setup() {
-    // test_release_without_a_verifiable_setup
+    // Release without a verifiable setup
     let changes = [
         json!({"digest": null}),
         json!({"digest": "md5:abc"}),
@@ -207,7 +207,7 @@ fn asset_size_and_digest_forms() {
 
 #[test]
 fn release_without_a_version() {
-    // test_release_without_a_version
+    // Release without a version
     for doc in [
         json!(null),
         json!([]),
@@ -221,7 +221,7 @@ fn release_without_a_version() {
 
 #[test]
 fn local_test_server_is_allowed_for_assets() {
-    // test_local_test_server_is_allowed_for_assets
+    // Local test server is allowed for assets
     let doc = release_doc(
         "1.0.3",
         json!({"browser_download_url": "http://127.0.0.1:8000/s.exe"}),
@@ -333,7 +333,7 @@ impl DirLister for Names {
 
 #[test]
 fn install_kind_by_uninstaller() {
-    // test_install_kind (portable and installed; source is not ported)
+    // Install kind (portable and installed; source is not ported)
     let dir = Path::new("C:/g");
     assert_eq!(install_kind(&Names(vec![]), dir), InstallKind::Portable);
     assert_eq!(
@@ -374,7 +374,7 @@ fn std_lister_sees_real_files() {
 
 #[test]
 fn file_matches_size_and_digest() {
-    // test_file_matches
+    // File matches
     let dir = temp_dir("matches");
     let data = b"gremlin setup";
     let path = dir.join("setup.exe");
@@ -391,7 +391,7 @@ fn file_matches_size_and_digest() {
 
 #[test]
 fn silent_update_restarts_the_program() {
-    // test_silent_update_restarts_the_program
+    // Silent update restarts the program
     let args = setup_arguments(None);
     assert!(args.contains(&"/SILENT".to_string()));
     assert!(args.contains(&"/LAUNCH=1".to_string()));

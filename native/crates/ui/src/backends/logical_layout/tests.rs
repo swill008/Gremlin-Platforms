@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Logical Device page's Rust backend: its store calls against what the old program's
-//! `_LogicalPageBackend` answered (`test/golden_files/logical_page_backend_expected.json`, saved answers
+//! LogicalPageBackend answered (`test/golden_files/logical_page_backend_expected.json`, saved answers
 //! kept by hand), the page's rules over the real rows' owner
 //! (journey j11's random walk), and a race of the page's edits against the Run.
 
@@ -208,7 +208,7 @@ fn golden() -> Value {
     .expect("the golden file reads")
 }
 
-/// `_item_tuple`.
+/// item tuple.
 fn tuple(item: &Item) -> Value {
     json!([
         item.kind.name(),
@@ -590,7 +590,7 @@ mod links_golden {
 }
 
 /// An Assign Hardware link from an OSC input sets the input's `osc_uid` at once, as the old program's
-/// `_add_link` did (`item.osc_uid = osc_uid`), not only when the profile is saved.
+/// add link did (`item.osc_uid = osc_uid`), not only when the profile is saved.
 #[test]
 fn a_link_from_an_osc_input_sets_its_uid_at_once() {
     use gremlin_core::profile_model::{InputKey, LoadContext, ProfileModel};

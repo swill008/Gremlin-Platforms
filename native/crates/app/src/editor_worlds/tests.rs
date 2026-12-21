@@ -193,7 +193,7 @@ fn the_send_osc_and_xbox_editors_follow_the_oscs_cant_send_and_pad_notices() {
     let as_objects: Arc<dyn EditorObjects> = Arc::clone(&objects) as _;
     let ids = follow_open_editors(&notices, open, &as_objects);
     assert_eq!(ids.len(), 3);
-    // A target renamed in OSC Setup: Send OSC's `_targets_changed`, nothing for Map to Xbox.
+    // A target renamed in OSC Setup: Send OSC's targets changed, nothing for Map to Xbox.
     hub.send(Notice::Plain(Topic::OscServerSettingsChanged), Origin::Rust);
     let invoked = objects.invoked();
     assert_eq!(invoked.len(), 1, "{invoked:?}");

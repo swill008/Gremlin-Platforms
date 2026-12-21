@@ -2,7 +2,7 @@
 
 //! The Feedback backend over OSC's file in memory and stand-ins for the Logical Device, the
 //! vJoy driver and the profile's actions. Expected values come from
-//! `rust_install._OscFeedbackBackend` over the real OSC file
+//! the old osc feedback backend over the real OSC file
 //! (saved answers, kept by hand).
 
 use std::sync::Mutex;

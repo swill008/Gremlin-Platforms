@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Against saved answers of the old `gremlin.ui.live_follow` (golden.json, kept by hand).
+//! Against saved answers of the old live follow module (golden.json, kept by hand).
 
 use serde_json::{json, Value};
 

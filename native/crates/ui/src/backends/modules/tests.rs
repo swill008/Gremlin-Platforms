@@ -517,7 +517,7 @@ fn card_of(row: &Value) -> Card {
     }
 }
 
-/// One op of a case, as the generator's `_do` runs it.
+/// One op of a case, as the generator's do runs it.
 fn run_op(rig: &Rig, op: &Value, kept: &mut BTreeMap<String, Value>) -> Value {
     let be = &rig.backend;
     let shown = |text: &str| json!(rig.shown.text(text));

@@ -316,7 +316,7 @@ fn io_text(result: Result<String, WriteError>) -> Value {
     json!(result.unwrap())
 }
 
-/// One op of a case, as the generator's `_do` runs it. `produced` collects what the old program
+/// One op of a case, as the generator's do runs it. `produced` collects what the old program
 /// run recorded for ops whose bytes it made (the background picture written for a key).
 fn run_op(rig: &Rig, world: &PictureWorld<'_>, op: &Value, recorded: &Value) -> Value {
     let shown = |p: &Path| json!(rig.shown.text(&p.to_string_lossy()));

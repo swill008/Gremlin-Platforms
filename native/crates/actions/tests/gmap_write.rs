@@ -4,7 +4,7 @@
 //! write hook of each tag, run on the cases in `testdata/gmap_in/<tag>.xml`, gives the
 //! bytes the old program wrote (`testdata/gmap_out/<tag>.json`, made by
 //! saved answers, kept by hand). A null expectation: the old program leaves
-//! the action out (unfinished, fails to load, or `_to_xml` raises).
+//! the action out (unfinished, fails to load, or to xml raises).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};

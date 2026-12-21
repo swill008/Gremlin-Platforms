@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The export side against the old program (`testdata/export.json`, made by `export_gen.py` from
-//! `gremlin/device_pack.py` over the device folders and the profile of
+//! the old device pack module over the device folders and the profile of
 //! `device_zip/testdata`). Compared: every plan, every `.gmap`'s entry names (the pictures
 //! sorted among themselves: the old program's order is a set's), each entry's text and compression
 //! method, the info, the save results, the traces, the device list and the mode counts.

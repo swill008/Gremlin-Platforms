@@ -805,7 +805,7 @@ fn tiny() -> ProfileModel {
 
 #[test]
 fn release_removes_unused_actions_recursively() {
-    // test_library_remove_unused_recursive.
+    // Library remove-unused, recursive.
     let mut model = tiny();
     let top = model.create_root();
     let middle = model.create_root();
@@ -1207,7 +1207,7 @@ fn the_settings_python_requires_are_required() {
 }
 
 /// R14 (PGP-PARSE-TEXT): a kept copy of an input that can't be read back is refused in the
-/// words and order of the old program's `_check_snapshot` (expat's text for bad XML, every block parsed
+/// words and order of the old program's check snapshot (expat's text for bad XML, every block parsed
 /// before any is checked, a block that is not an `<action>` skipped).
 #[test]
 fn a_kept_copy_that_cannot_be_read_is_refused_as_python_refuses_it() {

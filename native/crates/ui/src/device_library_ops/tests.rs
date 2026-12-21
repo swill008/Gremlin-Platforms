@@ -1149,7 +1149,7 @@ fn a_group_end_that_raises_stops_the_finish_there() {
     host.with(|ops, be| ops.start(be, "remove", work, true, true, &[], "").unwrap());
     host.be.raise.lock().unwrap().insert("end_group".to_owned());
     host.pump();
-    // `_finish` raised at endRemove: busy stays on, no Result, the group is let go.
+    // finish raised at endRemove: busy stays on, no Result, the group is let go.
     assert!(host.ops.borrow().busy());
     assert!(host.results_of("remove").is_empty());
     assert_eq!(host.ops.borrow().group(), "");

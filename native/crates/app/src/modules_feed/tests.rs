@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Home's and Configure Module's live presses (03 S41, G1): the old program's `_home_joy`,
-//! `_joy_spec` and `_input_key` as pure rules, and the whole path from the engine's pump and
+//! Home's and Configure Module's live presses (03 S41, G1): the old program's home joy,
+//! joy spec and input key as pure rules, and the whole path from the engine's pump and
 //! the program bus to the models' notice. The old code passed empty arguments, so none of
 //! these notices existed.
 

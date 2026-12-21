@@ -102,7 +102,7 @@ fn world_over(tag: &str, hooks: Arc<Hooks>, used: Arc<dyn RecorderHooks>) -> Wor
     }
 }
 
-// `_plain(event)`: the editor's view of a queued event, as the old program's `_plain` writes it.
+// `_plain(event)`: the editor's view of a queued event, as the old program's plain writes it.
 #[test]
 fn a_queued_event_is_plain_as_the_editor_reads_it() {
     let event = |t, id, value| Event::new(t, id, STICK, value);
@@ -158,7 +158,7 @@ fn a_queued_event_is_plain_as_the_editor_reads_it() {
     assert_eq!(plain_event(&synthetic)["synthetic"], true);
 }
 
-// `_world`: "label", "logical_uid", "logical_ident", "logical_first", "osc_rows",
+// world: "label", "logical_uid", "logical_ident", "logical_first", "osc_rows",
 // "first_claimed".
 #[test]
 fn the_step_rules_read_labels_the_logical_device_osc_and_the_first_output() {
@@ -262,7 +262,7 @@ fn the_clock_the_settings_and_the_holders() {
     w.kit.finish();
 }
 
-// `_listener`: the joystick listener is the engine's input path; the others are the program's
+// listener: the joystick listener is the engine's input path; the others are the program's
 // hook feeds; a disconnect that finds nothing is ignored.
 #[test]
 fn the_joystick_listener_follows_the_engines_input_path_until_disconnected() {

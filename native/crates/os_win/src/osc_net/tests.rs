@@ -71,7 +71,7 @@ fn message_round_trip_and_reply_target() {
     let decoded = osc::decode_message(&buf[..len]).expect("decode");
     assert_eq!(decoded.address, "/back");
     assert_eq!(decoded.args, vec![Value::Int(2)]);
-    // The Monitor shows what went, to whom (`_note_out`); a refusal isn't noted.
+    // The Monitor shows what went, to whom (note out); a refusal isn't noted.
     let out = l.shared().traffic().recent();
     assert_eq!(out.len(), 1);
     assert_eq!(out[0].direction, crate::osc_traffic::Direction::Out);
@@ -615,7 +615,7 @@ fn row(control: &str, point: &str, detail: &str, warning: bool) -> (String, Stri
 
 #[test]
 fn python_value_texts() {
-    // Values from gremlin.osc.args_text and osc_output._tags/_shown run in the old program.
+    // Values from the old args text module and osc_output._tags/_shown run in the old program.
     assert_eq!(args_text(&[]), "(no values)");
     let args = [
         Value::Double(0.5),
@@ -884,7 +884,7 @@ fn netmask_entries_and_the_bad_entry_warning_read_as_python() {
 
 #[test]
 fn ints_past_31_bits_go_as_64_bit_h_like_python_osc() {
-    // Bytes from python-osc's builder for `int(round(value))` (venv the old program, temporary
+    // Bytes from python-osc's builder for `int(round(value))` (venv, temporary
     // USERPROFILE): the tag is `h` once `bit_length() > 31`, so -2**31 is `h` too.
     let golden: [(f64, &str); 6] = [
         (2_147_483_647.0, "2f6100002c6900007fffffff"),
@@ -935,7 +935,7 @@ fn ints_past_31_bits_go_as_64_bit_h_like_python_osc() {
 
 #[test]
 fn nan_and_infinity_go_the_way_python_sends_them() {
-    // The old program (`osc_output.convert` then python-osc's builder), venv the old program, temporary
+    // The old program (`osc_output.convert` then python-osc's builder), venv, temporary
     // USERPROFILE. Float: the IEEE bytes. Int: NaN falls back to text, infinity raises
     // OverflowError (nothing is sent). Bool: true. Text: `str(value)`.
     let nan = f64::NAN;

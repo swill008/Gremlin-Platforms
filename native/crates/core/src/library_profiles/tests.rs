@@ -227,7 +227,7 @@ fn a_damaged_profile_that_names_the_stick_is_listed_with_its_problem() {
     );
 }
 
-// Mirrors ...::test_profiles_using_sees_the_open_profile_as_it_is_in_memory
+// Profiles using sees the open profile as it is in memory
 #[test]
 fn the_open_profile_is_seen_as_it_is_in_memory() {
     let files = FakeFiles::default();
@@ -338,7 +338,7 @@ fn a_folder_that_cant_be_read_still_lists_the_recent_list() {
     assert_eq!(rows(&found), vec![("recent".to_owned(), false, 23)]);
 }
 
-// Mirrors ...::test_read_profile_reasons_and_shared_logical_device_kept
+// Read profile reasons and shared logical device kept
 #[test]
 fn read_profile_says_why_it_cant_be_read() {
     let files = FakeFiles::default();
@@ -488,7 +488,7 @@ fn background_runs_here_without_a_pump_and_brings_a_panic_back() {
     assert!(!WAITING.with(Cell::get), "the wait ended");
 }
 
-// Mirrors ...::test_batch_changes_each_and_names_the_ones_it_cant
+// Batch changes each and names the ones it cant
 #[test]
 fn batch_changes_each_and_names_the_ones_it_cant() {
     let mut files = FakeFiles::default();
@@ -554,8 +554,8 @@ fn batch_changes_each_and_names_the_ones_it_cant() {
     assert_eq!(*lock(&r.history.saved), vec!["profiles/good.xml"]);
 }
 
-// Mirrors ...::test_a_change_that_raises_leaves_the_file_as_it_was and
-// ...::test_a_refused_change_counts_as_failed (a change that fails answers failed)
+// A change that raises leaves the file as it was and
+// A refused change counts as failed (a change that fails answers failed)
 #[test]
 fn a_refused_change_leaves_files_as_they_were_and_counts_as_failed() {
     let files = FakeFiles::default();
@@ -615,7 +615,7 @@ fn a_refused_change_leaves_files_as_they_were_and_counts_as_failed() {
     let _ = open_text;
 }
 
-// Mirrors ...::test_a_change_that_raises_leaves_the_open_profile_as_it_was
+// A change that raises leaves the open profile as it was
 #[test]
 fn a_change_that_fails_puts_the_open_profile_back() {
     let files = FakeFiles::default();

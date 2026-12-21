@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Tests of [`RustUpdateBackend`] against `test/golden_files/update_backend.json` (saved answers
-//! kept by hand; first recorded from `gremlin.ui.update_model.UpdateBackend`):
+//! kept by hand; first recorded from the old update model module):
 //! the settings over a real settings file in a temporary folder, and `fetch` / `download` over
 //! a scripted server on 127.0.0.1 with an OS-picked port. Nothing here leaves this PC, and no
 //! program is started: the installer goes to a recorder.

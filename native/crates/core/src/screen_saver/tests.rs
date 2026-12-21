@@ -407,7 +407,7 @@ fn wake_env() -> Env {
 // ===== Ports of the rest of the old program's core tests (names kept) =====
 //
 // The old program's `now[0] += x` is `e.adv(x)`; its `clk.note_input(...)` is `e.input.note_input(...)`;
-// its `_trace` capture is `e.lines`, and `caplog` is the process test log (`logged`).
+// its trace capture is `e.lines`, and `caplog` is the process test log (`logged`).
 const PATH: &str = r"C:\Windows\System32\Mystify.scr";
 
 const KB1: u64 = 0x1001;
@@ -458,7 +458,7 @@ fn after(f: impl Fn() + Send + 'static) -> Option<AfterInput> {
     Some(Box::new(f))
 }
 
-/// The old program's `_hooks`: each hook call and the power-offs sent before it.
+/// The old program's hooks: each hook call and the power-offs sent before it.
 fn hooks(e: &Env) -> Arc<Mutex<Vec<String>>> {
     let calls: Arc<Mutex<Vec<String>>> = Arc::default();
     let (b, a) = (calls.clone(), calls.clone());
@@ -481,7 +481,7 @@ type Probe = Arc<dyn Fn() -> bool + Send + Sync>;
 
 type Counts = Arc<Mutex<(usize, usize)>>;
 
-/// The old program's `_Devices`: a fake disabler; each hook call makes a new record.
+/// The old program's Devices: a fake disabler; each hook call makes a new record.
 struct Multi {
     count: usize,
     busy: Mutex<bool>,

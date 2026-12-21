@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Red debug mode's backend over the real tracer and a settings owner over a map. Expected
-//! values come from `rust_install._DebugModeBackend`
+//! values come from the old debug mode backend
 //! (saved answers, kept by hand).
 
 use std::sync::atomic::{AtomicBool, Ordering};

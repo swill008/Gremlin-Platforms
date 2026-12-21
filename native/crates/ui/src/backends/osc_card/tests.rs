@@ -2,7 +2,7 @@
 
 //! The card backend over a real OSC manager (a fake host, 127.0.0.1 and OS-picked ports
 //! only). Expected values follow `OscRuntime.listenInfo` / `osc_listen_json` and the relay
-//! of `rust_install._OscCardBackend`.
+//! of the old osc card backend.
 
 use std::net::UdpSocket;
 use std::time::Duration;

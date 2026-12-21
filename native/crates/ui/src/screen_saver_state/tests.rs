@@ -470,7 +470,7 @@ fn away_status() -> Status {
 
 #[test]
 fn last_time_away_reads_the_trace_and_the_local_time_each_time_the_row_is_read() {
-    // The old program read `trace.recent_lines()` and `_second_of_day` whenever the row was built,
+    // The old program read `trace.recent_lines()` and second of day whenever the row was built,
     // not once per status read.
     let be = Fake::default();
     *be.status.lock().unwrap() = Some(away_status());
@@ -523,7 +523,7 @@ fn a_failed_save_logs_the_slot_and_changes_nothing_else() {
             "setSaverWaitText raised: file: disk full",
         ]
     );
-    // The old program raised before `_changed`: no change call, no signal.
+    // The old program raised before changed: no change call, no signal.
     assert!(!be.calls().contains(&"changed".to_string()));
     assert!(st.take_emits().is_empty());
 }

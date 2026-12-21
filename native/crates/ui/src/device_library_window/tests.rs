@@ -439,7 +439,7 @@ fn the_copy_to_list_has_connected_sticks_first_then_the_unplugged_ones() {
 }
 
 /// A `file:` URL reads as Qt's `QUrl(url).toLocalFile()` (the 45 URLs of the golden file made
-/// by PySide6's `QUrl`, odd forms included): the path is the golden's local file through the
+/// by Qt for Python's `QUrl`, odd forms included): the path is the golden's local file through the
 /// module's own path rules, "." where Qt names no file.
 #[cfg(feature = "qt_base")]
 #[test]

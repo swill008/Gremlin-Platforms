@@ -18,7 +18,7 @@ fn secs(n: u64) -> Duration {
     Duration::from_secs(n)
 }
 
-/// `_process_axis`: the first value only starts the record; a move of more than 0.33 from the
+/// process axis: the first value only starts the record; a move of more than 0.33 from the
 /// last significant value counts and becomes the new reference; 5 s of silence starts anew.
 #[test]
 fn an_axis_counts_after_a_move_of_a_third() {
@@ -42,7 +42,7 @@ fn axes_are_told_apart() {
     assert!(s.should_process(&axis(1, 0.9), secs(2)));
 }
 
-/// `_process_button` (always) and `_process_hat` (unless centred); other types never.
+/// process button (always) and process hat (unless centred); other types never.
 #[test]
 fn buttons_and_hats() {
     let s = Significance::default();

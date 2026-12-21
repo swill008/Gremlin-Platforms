@@ -661,7 +661,7 @@ fn session_blacklist_uses_its_ioctls_and_an_absent_walk_is_empty() {
     assert_eq!(hh.driver_version(), "");
 }
 
-// --- the trace tap (texts of the old program's `_tap`) ---
+// --- the trace tap (texts of the old program's tap) ---
 
 fn traced() -> (ControlHidHide<FakeControl>, FakeControl, Tracer) {
     use gremlin_core::clock::VirtualClock;

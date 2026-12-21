@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `OutputModuleDevices` as QML sees it: made by `ModelFactory` (as `VJoySelector.qml` does),
-//! the properties and signals, `_update_choices`, and the `cantSendChanged` subscription.
+//! the properties and signals, update choices, and the `cantSendChanged` subscription.
 //! The rules themselves are tested against the old program's answers in
 //! `gremlin_core::output_devices`. Off-screen, in a child copy of the test program (Qt
 //! allows one application per process).
@@ -264,7 +264,7 @@ fn the_selector_works_in_qml_off_screen() {
             // An unknown type name is logged and changes nothing (the old program raised).
             "afterBogus=true",
             "log=16",
-            // `_update_choices`: read again, the flagged binding kept as it is.
+            // update choices: read again, the flagged binding kept as it is.
             "choices",
             "val=Stick:⚠ Button 9",
             "again=7",

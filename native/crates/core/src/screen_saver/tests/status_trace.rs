@@ -93,7 +93,7 @@ fn test_status_json_has_pythons_fields() {
         Value::Object(map) => map.keys().cloned().collect(),
         _ => Vec::new(),
     };
-    // dataclasses.asdict(Status()) in gremlin/screen_saver_mode.py, in order.
+    // dataclasses.asdict(Status()) in the old screen saver mode module, in order.
     let want = [
         "enabled",
         "listening",

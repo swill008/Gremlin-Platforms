@@ -9,7 +9,7 @@ use gremlin_core::wiring::ActionFactory;
 
 mod common;
 
-/// Tags the old program uses that have no Rust builder yet. Remove a tag once its builder
+/// Tags that have no Rust builder yet. Remove a tag once its builder
 /// is registered in `register_all`.
 const PENDING: &[&str] = &[];
 

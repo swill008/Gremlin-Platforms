@@ -49,7 +49,7 @@ fn make_buttons(kit: &Kit, count: usize) {
     }
 }
 
-// `_env` "logical_*": the controls, a saved reference resolved by uid, by type and number, and
+// env "logical_*": the controls, a saved reference resolved by uid, by type and number, and
 // the label.
 #[test]
 fn the_logical_device_answers_controls_references_and_labels() {
@@ -98,7 +98,7 @@ fn the_logical_device_answers_controls_references_and_labels() {
     kit.finish();
 }
 
-// `_env` "first_claimed_output", "vjoy_module_name", "joystick_present", "shown_name".
+// env "first_claimed_output", "vjoy_module_name", "joystick_present", "shown_name".
 #[test]
 fn the_output_module_and_the_sticks_answer() {
     let kit = kit("cond-output", |_| {});
@@ -119,7 +119,7 @@ fn the_output_module_and_the_sticks_answer() {
     kit.finish();
 }
 
-// `_env` "has_mapping", "input_name", "ui_string".
+// env "has_mapping", "input_name", "ui_string".
 #[test]
 fn input_names_come_from_the_device_database_port_and_ui_strings_from_the_rules() {
     let kit = kit("cond-names", |_| {});
@@ -142,7 +142,7 @@ fn input_names_come_from_the_device_database_port_and_ui_strings_from_the_rules(
     kit.finish();
 }
 
-// `_env` "key_name": `key_from_code(scan, extended).name`, a KeyboardError for a scan code
+// env "key_name": `key_from_code(scan, extended).name`, a KeyboardError for a scan code
 // that is no scan code.
 #[test]
 fn key_names_come_from_the_programs_one_key_table() {
@@ -163,7 +163,7 @@ fn key_names_come_from_the_programs_one_key_table() {
     kit.finish();
 }
 
-// `_env` "osc_*": a uid wins (one OSC's file lacks is missing, never found again by number).
+// env "osc_*": a uid wins (one OSC's file lacks is missing, never found again by number).
 #[test]
 fn osc_rows_resolve_by_uid_then_by_number() {
     let kit = kit("cond-osc", |_| {});

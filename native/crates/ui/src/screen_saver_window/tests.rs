@@ -532,7 +532,7 @@ fn golden_typed_settings_match_python() {
     }
 }
 
-/// `_store_devices`: saves when the cleaned list differs from the stored one; the shown list
+/// store devices: saves when the cleaned list differs from the stored one; the shown list
 /// is the stored one read again.
 fn store_devices(store: &mut Value, rows: &[DeviceRow], saved: &mut Vec<Value>) -> Vec<DeviceRow> {
     let stored = Value::Array(stored_devices(rows));

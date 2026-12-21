@@ -2,7 +2,7 @@
 
 //! The OSC host driven the way the manager drives it: a fake message through
 //! `OscManager::dispatch` (nothing listens in test mode, 13 S32). Expected values follow the
-//! The old program code named at each test (`_apply` and its helpers).
+//! The old program code named at each test (apply and its helpers).
 
 use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::input_thread::InputThread;
@@ -158,7 +158,7 @@ fn rows_load_with_their_settings_and_numbers() {
     let dead = rows.by_uid("dead").unwrap();
     assert_eq!(dead.deadzone, (-0.2, 0.2));
     assert!(dead.invert);
-    // Buttons and axes are numbered apart, from 1 (`_lowest_free`).
+    // Buttons and axes are numbered apart, from 1 (lowest free).
     assert_eq!(rows.by_uid("fire").unwrap().id, 1);
     assert_eq!(rows.by_uid("hold").unwrap().id, 2);
     assert_eq!(rows.by_uid("throttle").unwrap().id, 1);
@@ -209,7 +209,7 @@ fn a_message_with_no_value_presses_then_releases_after_the_delay() {
     assert!(rig.taken().is_empty(), "the 250 ms wait is not over");
     rig.step(1);
     approx(&rig.taken(), &[press(1, false)]);
-    // The state conditions read follows the events (`_osc_state`).
+    // The state conditions read follows the events (osc state).
     assert!(!rig.host.button_by_number(1));
 }
 
@@ -344,7 +344,7 @@ fn stop_releases_every_held_button_once_and_drops_the_state() {
     assert_eq!(rig.host.held_count(), 3);
     rig.stop();
     // One release per input, however many addresses; the pulse's wait is cancelled
-    // (`_take_held`), and the order is the held keys' (uid, address) order.
+    // (take held), and the order is the held keys' (uid, address) order.
     let mut got = rig.taken();
     got.sort_by_key(|g| g.1);
     let pat = rig.id_of("pat");
@@ -486,7 +486,7 @@ fn a_matched_message_notes_the_live_value_and_the_last_address() {
 
 #[test]
 fn the_json_numbers_load_as_python_reads_them() {
-    // `_deadzone`, `enc_step` and the ranges may be numbers or numeric text.
+    // deadzone, `enc_step` and the ranges may be numbers or numeric text.
     let doc = json!({"inputs": [
         {"uid": "a", "mode": "axis", "label": "/a", "range_min": "-2", "range_max": 2.0,
          "deadzone": [-0.1, "0.3"]}
@@ -549,7 +549,7 @@ fn the_osc_runtime_resolves_uids_and_plays_a_step_as_its_rows_kind() {
 
 #[test]
 fn a_missing_condition_input_is_logged_ten_times_per_run() {
-    // gremlin.trace.log_limited: REPEAT_LIMIT lines, one more with the note, then none;
+    // the old log limited module: REPEAT_LIMIT lines, one more with the note, then none;
     // Run start (trace.osc_reset()) counts anew. A private tracer keeps the count apart.
     let clock = VirtualClock::starting_now();
     let host = AppOscHost::new(
@@ -585,12 +585,12 @@ fn a_missing_condition_input_is_logged_ten_times_per_run() {
     );
 }
 
-// ---- RUST-OSCMGR-THREADS: the old program's main / input thread split (`_from_thread`) ----
+// ---- RUST-OSCMGR-THREADS: the old program's main / input thread split (from thread) ----
 
 const WAIT: Duration = Duration::from_secs(5);
 
 /// A Run started on the input thread, as the engine starts it: each message's inputs part
-/// then runs there (`_route`: `_input_here and _running`).
+/// then runs there (route: `_input_here and _running`).
 fn routed_rig() -> Rig {
     let rig = Rig::new();
     rig.host.set_input_thread(rig.input.clone());
@@ -619,7 +619,7 @@ fn hold_input(input: &InputThread<Event>) -> Arc<gremlin_core::sync::Event> {
     gate
 }
 
-/// The old program applies a routed message on the input thread (`_on_input`), in order with the
+/// The old program applies a routed message on the input thread (on input), in order with the
 /// Run's Stop there: a message that arrives after Stop was queued reaches no input (the
 /// button is refused as not running), so Stop releases nothing it did not see pressed.
 /// Applying it on the receiving thread pressed it before Stop and released it in Stop.
@@ -635,7 +635,7 @@ fn a_message_queued_after_stop_reaches_no_input() {
     assert_eq!(rig.taken(), vec![], "no press, no release");
 }
 
-/// The window's part runs at once on the receiving thread (`_on_main`: live value, quick
+/// The window's part runs at once on the receiving thread (on main: live value, quick
 /// tap, last address), even while the input thread is busy; the event is made on the input
 /// thread, after what was queued there before the message.
 #[test]

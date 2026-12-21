@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Keyboard page's Rust backend: its calls against what the old program's `_KeyboardBackend` answered
+//! The Keyboard page's Rust backend: its calls against what the old program's KeyboardBackend answered
 //! over the real module store and a fake key layout
 //! (`test/golden_files/keyboard_page_backend_expected.json`, saved answers, kept by hand), the page's signals and notes, the page's rules
 //! over the Rust backend (journey j11's random walk, over the real profile questions too) and

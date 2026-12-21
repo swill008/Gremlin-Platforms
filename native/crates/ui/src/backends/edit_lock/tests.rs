@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The edit lock over the Run's scope against `gremlin.binding_summary.editing_locked`
+//! The edit lock over the Run's scope against the old editing locked module
 //! (saved answers, kept by hand), and the lock read while Runs start and
 //! stop on other threads.
 

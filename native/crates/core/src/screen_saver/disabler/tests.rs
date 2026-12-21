@@ -318,7 +318,7 @@ impl Env {
         }
     }
 
-    /// start_helper until on_done (the old program's `_start`). The clock moves on only while the
+    /// start_helper until on_done (the old program's start). The clock moves on only while the
     /// accept thread waits for its stop flag (no connection is coming), so a slow accept
     /// thread on a busy PC never runs into the connect timeout.
     fn start(&self) -> (bool, String) {

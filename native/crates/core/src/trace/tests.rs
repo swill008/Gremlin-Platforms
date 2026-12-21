@@ -52,7 +52,7 @@ fn tuple(l: &Line) -> (&str, &str, &str, &str, bool) {
     (&l.stamp, &l.control, &l.point, &l.detail, l.warning)
 }
 
-/// Lines made by the old program's gremlin/trace.py with the same steps (TZ=UTC, a fixed clock).
+/// Lines made by the old program's trace module with the same steps (TZ=UTC, a fixed clock).
 #[test]
 fn lines_match_the_python_module() {
     let (t, clock, dir) = make("golden");
@@ -635,7 +635,7 @@ fn the_file_appends_rolls_over_and_clears() {
     t.event("again");
     assert!(std::fs::read_to_string(&path)
         .unwrap()
-        // The old program's text mode wrote CR LF on Windows (J2-W5: the Trace tab's golden).
+        // The old program's text mode wrote CR LF on Windows (the Trace tab's golden).
         .ends_with(if cfg!(windows) {
             "EVENT  again\r\n"
         } else {
@@ -706,7 +706,7 @@ fn uuid_text_and_date_lines() {
     assert_eq!(date_line("2026-11-23"), "--- 2026-11-23 ---");
 }
 
-// --- the settings (gremlin/trace.py register_options, _load, _save, keep_on) ---
+// --- the settings (the old trace module register_options, _load, _save, keep_on) ---
 
 fn config_in(dir: &Path, clock: &VirtualClock) -> Arc<Config> {
     std::fs::create_dir_all(dir).unwrap();
@@ -844,7 +844,7 @@ fn ticks_persist_in_config() {
     assert_eq!(text(&config, "hidhide"), "");
 }
 
-/// A saved text that is not JSON stops the read there (the old program's `_load` gives up at the first
+/// A saved text that is not JSON stops the read there (the old program's load gives up at the first
 /// exception); a saved size or rate out of range is the first choice.
 #[test]
 fn a_bad_saved_text_stops_the_read_and_a_bad_number_is_the_default() {

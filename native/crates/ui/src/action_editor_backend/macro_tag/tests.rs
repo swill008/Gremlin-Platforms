@@ -583,7 +583,7 @@ fn osc_events_are_delivered_as_numbers_and_taken_by_token() {
 
 #[test]
 fn the_step_list_calls_note_no_edit_as_python_changed_the_list_unnoted() {
-    // The old program's `_macro_insert` / `_macro_remove` / `_macro_move` only change the list; the
+    // The old program's macro insert / macro remove / macro move only change the list; the
     // editor's own `note_edit` follows.
     let (backend, port, _world, _tag, h) = macro_editor();
     let new = [

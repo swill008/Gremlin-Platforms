@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Xbox page backend against `rust_install._XboxBackend`
+//! The Xbox page backend against the old xbox backend
 //! (saved answers, kept by hand): `devices()` and `bound()` over
 //! profile files under two naming scenarios, the pad snapshot over reports, no profile, the
 //! driver line, the two places the page opens and the notices.

@@ -1074,7 +1074,7 @@ fn threads_calling_together_do_not_lose_the_settings_error_or_a_write() {
 }
 
 /// The program's reading of a `file:` URL is Qt's own `QUrl(url).toLocalFile()`: every URL of the
-/// golden file (made by PySide6's `QUrl`, odd forms included) reads the same through Qt here.
+/// golden file (made by Qt for Python's `QUrl`, odd forms included) reads the same through Qt here.
 #[cfg(feature = "qt_base")]
 #[test]
 fn file_urls_read_as_qt_reads_them() {
