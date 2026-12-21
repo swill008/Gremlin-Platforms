@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 .pragma library
+.import "../../../qml/confirm.js" as ConfirmLib
 
 // Every program-wide command, defined once: its name, shortcut, where it sits
 // in the menus and when it can be used. The menu bar, the shortcuts and the
@@ -407,6 +408,13 @@ function setWindowOpener(fn) {
 // openSince).
 function setQuestions(q) {
     _questions = q || null
+}
+
+// A plugin window's question (01 S140, 13 S123): the program's one confirm box, so a click
+// opens it and action.run's confirm: true answers it. Same options as Confirm.ask; returns
+// the open box, or null when it was answered at once.
+function ask(host, options) {
+    return ConfirmLib.ask(host, options)
 }
 
 function _fold(text) {

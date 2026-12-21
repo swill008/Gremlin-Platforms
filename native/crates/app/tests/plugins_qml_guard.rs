@@ -208,7 +208,7 @@ fn program_object_check_sees_what_it_should() {
 }
 
 /// The pieces of the Elite plugin's window that are their own files (15 G8, U7, S23', S25).
-const ELITE_PIECES: [&str; 10] = [
+const ELITE_PIECES: [&str; 11] = [
     "HardwareSection",
     "CompareView",
     "MissingDevices",
@@ -217,6 +217,7 @@ const ELITE_PIECES: [&str; 10] = [
     "PressPopup",
     "InUseBox",
     "KeybindsProperties",
+    "KeybindsMenu",
     "CommandMenu",
     "ListWheel",
 ];
