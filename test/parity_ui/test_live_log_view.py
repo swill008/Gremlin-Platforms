@@ -33,7 +33,6 @@ LONG = 400
 SHORT = 4
 
 
-
 def _write_logs(program: Program) -> None:
     """A long log and a short one (the program's own system.log is kept)."""
     logs = program.home / "Gremlin Platforms" / "logs"
@@ -66,7 +65,7 @@ def _open_debug(program: Program, ui: Ui) -> list[Item]:
 
 
 def _show_debug(ui: Ui) -> list[Item]:
-    ui.press(TITLE, "Debug")
+    ui.act(TITLE, "liveLog.tab", value="Debug")
     return wtools.wait(ui, TITLE, lambda i: has_text(i, "Clear Log"), "the Debug tab")
 
 
@@ -95,6 +94,7 @@ def _box(items: list[Item], which: int) -> Item:
 def _choose(ui: Ui, which: int, entry: str) -> None:
     """Opens the Log or Show box and picks `entry`."""
     items = wtools.read(ui, TITLE)
+    # real click: the Log and Show boxes have no action
     wtools.click(ui, TITLE, wtools.centre(_box(items, which)))
     menu = wtools.wait(
         ui,
@@ -107,6 +107,7 @@ def _choose(ui: Ui, which: int, entry: str) -> None:
         for r in menu
         if r.get("popup") and r["text"] == entry and r["kind"] == "button"
     )
+    # real click: the menu entry has no action
     wtools.click(ui, TITLE, wtools.centre(row))
     wtools.wait(
         ui,
@@ -188,7 +189,7 @@ def test_the_window_opens_on_the_last_choices(program: Program, ui: Ui) -> None:
     items = wtools.read(ui, TITLE)
     assert _box(items, LOG_BOX)["text"] == "Qt"
     ui.type(TITLE, "searchField", "line")
-    ui.press(TITLE, "Input Monitor")
+    ui.act(TITLE, "liveLog.tab", value="Input Monitor")
     wtools.wait(
         ui,
         TITLE,
@@ -219,7 +220,7 @@ def test_lines_set_while_the_tab_was_hidden_are_drawn(
 ) -> None:
     _open_debug(program, ui)
     _choose(ui, LOG_BOX, "Qt")
-    ui.press(TITLE, "Config")
+    ui.act(TITLE, "liveLog.tab", value="Config")
     ui.close(TITLE)
     # Opens on the Config tab, with the Qt log already chosen: its lines are
     # set while the Debug tab is hidden.
