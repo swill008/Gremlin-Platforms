@@ -19,7 +19,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 _INDEX_REL = "claude/README.md"
 _INDEX = _ROOT / "claude" / "README.md"
 _TICKED = re.compile(r"`([^`\n]+)`")
-_PREFIXES = ("claude/", "qml/", "release-notes/", ".claude/")
+_PREFIXES = ("claude/", "qml/", "release-notes/", ".claude/", "reference/")
 _ROOT_FILE = re.compile(r"^[\w.-]+\.(md|txt|toml|json|yml|yaml)$")
 _OWN_README_FOLDERS = ("claude/plans", "claude/audits", "claude/program-map")
 

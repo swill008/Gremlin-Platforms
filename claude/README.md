@@ -31,7 +31,7 @@ This is the single list of the program's documents. When a document is added, li
 | `claude/plans/` | Plans, contracts and briefs. Its own `claude/plans/README.md` lists them. |
 | `claude/audits/` | Audits and studies. Its own `claude/audits/README.md` lists them. |
 | `release-notes/` | One notes file per release (also shown in the program's What's New window). |
-| `reference/python/` | What is left of the old Python program after its retirement (2026-12-21, user decision; D-RUST-J-PY-SOURCES): `gremlin/drivers.py`, `driver_jobs.py`, `axis_names.py` (read by `test/unit/test_installer_drivers.py`) and the action plugin folders' `__init__.py` (read as text by two Rust tests). Not maintained, not shipped; see its `README.md`. |
+| (removed) reference/python | The leftover of the old Python program was deleted on 2026-12-21 (user decision); kept here as history only. Its files live in git history. |
 
 ## User-facing
 

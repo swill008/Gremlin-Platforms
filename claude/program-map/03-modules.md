@@ -348,11 +348,11 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 - S12. Module files should be re-read when their time or size changes, so every reader sees the last save. [user confirmed 2026-10-06; was code only]
 
 ### B. Claims and the input gate (Run)
-- S13. Only controls an input module claims should reach actions, the viewers and the Auto Mapping Tool; anything not claimed does not exist for the rest of the pipeline. [help: Input modules] [glossary: Claim] [test: rs:core::modules::tests::the_gate_passes_only_what_input_modules_claim]
+- S13. Only controls an input module claims should reach actions, the viewers and the Auto Mapping Tool; anything not claimed does not exist for the rest of the pipeline. [help: Input modules] [glossary: Claim] [test: rs:core::modules::tests::claims::the_gate_passes_only_what_input_modules_claim]
 - S14. A connected stick with no module file should pass nothing. [help: Overview ("An input that is not claimed is ignored")] [code: runtime.py:119-121]
-- S15. OSC and Logical Device events should pass without a claim. [test-plan: P0.7] [test: rs:core::modules::tests::the_gate_passes_only_what_input_modules_claim]
-- S16. A vJoy's own hardware events should never enter the wire, except a vJoy set to be read back as an input (Profile Settings), which passes unfiltered. [test: rs:core::modules::tests::the_gate_passes_only_what_input_modules_claim] [user confirmed 2026-10-06; was code only: the read-back part, runtime.py:98-100]
-- S17. Events from an unknown device should be dropped. [test: rs:core::modules::tests::the_gate_passes_only_what_input_modules_claim]
+- S15. OSC and Logical Device events should pass without a claim. [test-plan: P0.7] [test: rs:core::modules::tests::claims::the_gate_passes_only_what_input_modules_claim]
+- S16. A vJoy's own hardware events should never enter the wire, except a vJoy set to be read back as an input (Profile Settings), which passes unfiltered. [test: rs:core::modules::tests::claims::the_gate_passes_only_what_input_modules_claim] [user confirmed 2026-10-06; was code only: the read-back part, runtime.py:98-100]
+- S17. Events from an unknown device should be dropped. [test: rs:core::modules::tests::claims::the_gate_passes_only_what_input_modules_claim]
 - S18. Claims should reload on a settings change, a profile change and a device plugged in or out, so a stick plugged in during a Run gets its claims. [tracker: DEV11] [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - S19. An old output file bound to a stick should not block the stick at Run, and a stick whose file is an output gets no claim from another file. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - S20. Run, Module Setup and Calibration should use the same file for a stick. [tracker: AU-22, AU-77] [test: none (Python test removed at the J3 gate; Rust tests cover it)]

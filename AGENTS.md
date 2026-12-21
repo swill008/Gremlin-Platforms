@@ -51,9 +51,17 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 # the program with its Qt side, and the Input Tester:
 cargo clippy -p gremlin_app -p gremlin_input_tester --features gremlin_app/qt,gremlin_input_tester/qt --all-targets --locked -- -D warnings
+# the Qt UI crates (the Qt UI code and the C++ shim):
+cargo clippy -p gremlin_ui -p gremlin_ui_shim --features gremlin_ui/qt_base --all-targets --locked -- -D warnings
+# their tests, with Qt's bin folder on PATH (Git Bash form; in PowerShell prepend C:\Qt\6.11.2\msvc2022_64\bin to $env:PATH):
+PATH="/c/Qt/6.11.2/msvc2022_64/bin:$PATH" cargo test -p gremlin_ui -p gremlin_ui_shim --features gremlin_ui/qt_base --locked
+# licences, advisories, banned crates and sources:
+cargo deny --all-features check licenses advisories bans sources
 # the program folder (all four programs, Qt, data, drivers):
 python tools/package_native.py --out dist/gremlin_platforms --pdb-dir dist/pdb
 ```
+
+A change must pass all three clippy lines (workspace, the program with Qt, the Qt UI crates), the tests and `cargo deny`: CI runs every one of them.
 
 `README.md` has the setup steps and `RELEASING.md` the release steps.
 
