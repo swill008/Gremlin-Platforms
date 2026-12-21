@@ -206,6 +206,7 @@ Rectangle {
                 Layout.fillHeight: true
                 contentWidth: availableWidth
                 clip: true
+                ListWheel { target: _scroll.contentItem }  // S44
 
                 ColumnLayout {
                     id: _col

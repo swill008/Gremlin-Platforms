@@ -96,6 +96,7 @@ Item {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: _root._rows
+                ListWheel { target: _list }  // S44
                 ScrollBar.vertical: ScrollBar {}
 
                 delegate: Item {
