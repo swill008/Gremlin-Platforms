@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The tracer: its file, categories, ticks and the lines it writes.
+
 use super::*;
 use crate::clock::VirtualClock;
 use std::sync::atomic::AtomicUsize;

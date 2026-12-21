@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The two ports an import works through: the module store and the Logical Device / OSC files. Moved out of `device_pack.rs`, no change.
+//! The two ports an import works through: the module store and the Logical Device / OSC files.
 
 use crate::event::InputType;
 use crate::profile_model::Controls;

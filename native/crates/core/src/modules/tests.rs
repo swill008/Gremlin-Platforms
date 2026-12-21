@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Module tests: shared helpers for the parts below.
+
 use std::fs;
 use std::path::{Path, PathBuf};
 

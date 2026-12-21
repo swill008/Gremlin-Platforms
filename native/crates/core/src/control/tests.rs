@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The control API: answers against the saved golden, the off switch, log line, panics and waits.
+
 use super::*;
 use crate::clock::{SystemClock, VirtualClock};
 use serde_json::json;
@@ -632,4 +634,15 @@ fn wait_true_reports_settled_on_any_result() {
     let got = api.dispatch("t.number", Some(&json!({"wait": true})));
     assert_eq!(got["result"], json!({"result": 5, "settled": false}));
     assert_eq!(api.dispatch("t.number", None)["result"], 5);
+}
+
+#[test]
+fn requests_follow_python_json_loads() {
+    // json.loads takes big ints and lone surrogates, parse_constant refuses NaN.
+    let refused = crate::pyjson::parse_refusing_constants(r#"{"a": NaN}"#);
+    assert_eq!(refused.unwrap_err(), "NaN is not valid JSON");
+    assert!(crate::pyjson::parse_refusing_constants(
+        r#"{"call": "t.text", "n": 123456789012345678901234567890, "s": "\ud800"}"#
+    )
+    .is_ok());
 }

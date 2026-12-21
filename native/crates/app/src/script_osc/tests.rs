@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 use super::*;
 use crate::osc_host::OscRows;
 use std::net::UdpSocket;

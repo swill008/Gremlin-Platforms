@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Fakes shared by this module's tests and `library_swap`'s.
 
 use super::*;

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Mode inheritance and which binding runs after a mode switch.
+
 use std::collections::HashSet;
 
 use super::{

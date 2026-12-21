@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! [`DiskProfiles`]: the file-only [`ProfilePort`] (saved profiles, no open one).
 
 use super::*;

@@ -82,7 +82,7 @@ pub trait ModulePairingPort: PairingPort {
     }
     /// Whether item `index` has a binding with actions in its mode. Such a binding replaces
     /// the parent mode's for the input, even when it sends nothing to vJoy (the runtime's
-    /// rule, wiring.rs `lookup`).
+    /// rule, wiring/runtime.rs table).
     fn item_has_actions(&self, _index: usize) -> bool {
         true
     }
@@ -348,7 +348,7 @@ fn wired_inputs(port: &dyn ModulePairingPort, guid: &str) -> Result<Vec<Wired>> 
 }
 
 /// The target that counts in a mode whose chain (nearest first) is `chain`: the nearest
-/// mode with its own binding for the input decides, as at run time (wiring.rs `lookup`); a
+/// mode with its own binding for the input decides, as at run time (wiring/runtime.rs table); a
 /// binding that sends nothing (kind "") still replaces the parent's.
 pub fn target_in<'a>(targets: &'a [ModeTarget], chain: &[String]) -> Option<&'a ModeTarget> {
     chain

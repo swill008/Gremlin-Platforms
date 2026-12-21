@@ -682,14 +682,15 @@ const ALL_ITEMS: [&str; 13] = [
 ];
 
 mod golden;
+mod import_core_fixes;
+mod imported_action_refs;
 mod library_port;
+mod library_port_import_undo;
 mod new_device;
 mod pack_reading;
 mod refusals;
 mod same_file;
+mod share_in;
 mod small_pieces;
 mod undo;
 mod window;
-
-#[path = "../xi_fix_x2_tests.rs"]
-mod xi_fix_x2_tests;

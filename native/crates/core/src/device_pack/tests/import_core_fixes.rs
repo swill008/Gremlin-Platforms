@@ -8,7 +8,6 @@
 use std::fs;
 use std::sync::{Arc, Mutex};
 
-use super::tests::{Dir, FakeStore};
 use super::*;
 use crate::clock::VirtualClock;
 use crate::module_store::{ModuleStore, ModuleStoreHooks, NoModuleHistory};

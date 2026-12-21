@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Building the wiring from a profile: unknown actions, children, loops and properties.
+
 use std::cell::RefCell;
 
 use super::{

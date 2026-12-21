@@ -461,5 +461,4 @@ impl PackExport<'_> {
 }
 
 #[cfg(test)]
-#[path = "export_tests.rs"]
 mod tests;

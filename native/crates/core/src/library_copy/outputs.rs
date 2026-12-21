@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Change vJoy Output (10 S30-S33).
 
 use super::*;

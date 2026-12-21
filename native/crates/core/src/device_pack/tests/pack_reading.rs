@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Reading a pack file: what is refused and how the label and pictures come.
+
 use super::*;
 
 // ---- reading a pack (test_device_zip.py, test_library_pack_robust.py) -------------

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Run timers: firing in time order, cancelling and the fire-at-stop ones.
+
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 

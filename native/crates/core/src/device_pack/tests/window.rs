@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! What the import window shows for every piece of a pack.
+
 use super::*;
 use std::fs;
 

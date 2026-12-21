@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Small pieces of the Device Pack: module text, picture names, ids, vJoy names and limits.
+
 use super::*;
 use crate::library_copy::PackPort;
 use crate::profile_model::Controls;

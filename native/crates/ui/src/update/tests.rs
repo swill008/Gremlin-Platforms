@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Update window's state: published state, offline check, offered releases and notes.
+
 use super::*;
 use std::collections::HashMap;
 

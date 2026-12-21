@@ -1031,7 +1031,7 @@ fn the_rows_follow_the_running_mode_with_inheritance() {
     assert_eq!(cross[0].in_type, 3, "the row reads the button's live value");
 }
 
-/// 03 S154 (inheritance as at run time, wiring.rs `lookup`): a child mode's own binding for an
+/// 03 S154 (inheritance as at run time, wiring/runtime.rs table): a child mode's own binding for an
 /// input replaces the parent's even when it sends nothing to vJoy. Button 6 sends to vJoy 1
 /// button 6 in Run; in Extra it is bound to a keyboard key. Old code: the nearest mode with a
 /// Map to vJoy decided, so Extra showed Run's button 6 live, and the row was not dimmed.

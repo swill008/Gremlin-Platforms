@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The wiring trace line and the Input Monitor.
+
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 

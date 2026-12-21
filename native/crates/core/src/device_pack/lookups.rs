@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `PackImport`: its limits, device lookups and the Logical Device / OSC checks before the plan. Moved out of `device_pack.rs`, no change.
+//! `PackImport`: its limits, device lookups and the Logical Device / OSC checks before the plan.
 
 use crate::event::InputType;
 use crate::file_refs::Places;

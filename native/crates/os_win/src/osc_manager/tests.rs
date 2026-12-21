@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The OSC manager: when the port is held, opened and closed.
+
 use super::*;
 use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use std::net::UdpSocket;

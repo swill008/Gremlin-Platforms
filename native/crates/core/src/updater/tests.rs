@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The updater: version tags, newer-release rules, allowed URLs and notes.
+
 use super::*;
 use serde_json::json;
 use std::cell::RefCell;

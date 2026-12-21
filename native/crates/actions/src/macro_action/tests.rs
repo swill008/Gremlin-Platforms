@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Macro action tests: repeat, trigger on release and the hat triggers.
+
 use super::*;
 use std::collections::HashMap;
 use std::time::SystemTime;

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The state table of inputs and the last axis positions of a device.
+
 use super::STICK;
 use crate::event::{Event, HatDirection, InputId, InputType, InputValue};
 use crate::wiring::{ControlId, InputState, InputStateTable};

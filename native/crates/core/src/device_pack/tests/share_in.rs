@@ -7,7 +7,6 @@
 
 use std::fs;
 
-use super::tests::{Dir, FakeStore};
 use super::*;
 use crate::profile_model::LoadContext;
 use crate::stores::PackMembers;

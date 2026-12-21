@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The fake [`HidHide`]: holds state and records every call; no device, no OS. Split out of
-//! `hidhide` (pure move).
+//! The fake [`HidHide`]: holds state and records every call; no device, no OS.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};

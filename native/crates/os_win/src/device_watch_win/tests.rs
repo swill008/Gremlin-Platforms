@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! The watch logic over a fake [`WatchApi`]; no Windows notification is registered.
 
 use std::sync::mpsc;

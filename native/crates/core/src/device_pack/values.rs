@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Python-shaped value helpers (`bool(x)`, `str(x)`, `int(x)`, names and the module text). Moved out of `device_pack.rs`, no change.
+//! Python-shaped value helpers (`bool(x)`, `str(x)`, `int(x)`, names and the module text).
 
 use serde_json::Value;
 

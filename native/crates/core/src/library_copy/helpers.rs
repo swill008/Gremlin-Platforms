@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Small helpers shared by the copy, active, output and undo parts: temp files, labels,
 //! the scans of what a profile names, and the module-file readers.
 

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Import refusals, mode handling and put-back after a failed picture.
+
 use super::*;
 use crate::profile_model::LoadContext;
 use std::fs;

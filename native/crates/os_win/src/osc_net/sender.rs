@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The OSC sender: [`UdpOscSender`] (core's `OscSender` over UDP) and the datagram it builds
-//! from a request. Split out of `osc_net` (pure move).
+//! from a request.
 
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;

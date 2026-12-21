@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Make Active and the edit tracking behind it (10 S81, S82).
 
 use super::*;

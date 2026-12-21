@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Claim reading: clean ids, kinds, keyboard claims and name comparison.
+
 use std::collections::BTreeSet;
 use std::fs;
 

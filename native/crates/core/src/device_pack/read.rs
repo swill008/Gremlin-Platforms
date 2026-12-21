@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Reading a file: the checked controls, the pictures, `read_zip`, the item ids and the device limits. Moved out of `device_pack.rs`, no change.
+//! Reading a file: the checked controls, the pictures, `read_zip`, the item ids and the device limits.
 
 use crate::library_copy::PackIds;
 use crate::modules::guid_key;

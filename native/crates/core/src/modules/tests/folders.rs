@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Finding a stick's module folder by id and by name.
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};

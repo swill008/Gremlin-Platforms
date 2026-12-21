@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `PackImport::merge_module`: the module file after the ticked pieces replace what is here. Moved out of `device_pack.rs`, no change.
+//! `PackImport::merge_module`: the module file after the ticked pieces replace what is here.
 
 use crate::modules::is_output_name;
 use crate::modules::Curve;

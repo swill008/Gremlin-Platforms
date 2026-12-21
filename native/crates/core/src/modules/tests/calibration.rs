@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Calibration read from the input module and older data, and the reload triggers.
+
 use std::fs;
 use std::sync::{Arc, Mutex};
 

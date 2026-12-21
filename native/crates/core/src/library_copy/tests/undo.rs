@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 //! Undo and Redo, also after Save Profile As (10 S41, LIB-UNDO-SAVE-AS).
 
 use super::*;

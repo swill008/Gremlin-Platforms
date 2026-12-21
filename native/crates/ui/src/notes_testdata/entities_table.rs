@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 // The entity table of Python 3.13's html module (saved answers, kept by hand).
 // Do not edit by hand without checking it against that table.
 

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Dispatching an event to the binding of the current mode.
+
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 

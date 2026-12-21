@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Importing a pack as a new device: folder, name, peek and XML error words.
+
 use super::*;
 use std::fs;
 
