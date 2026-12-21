@@ -129,11 +129,12 @@ fn exact_page_matches_python() {
         let (w, h) = size_of(&case["size"]);
         let page = super::exact_page(&source(&case["src"]), w, h);
         let got = page.as_ref().map_or(Value::Null, digest);
-        assert_eq!(got, case["out"], "{case}");
+        assert_eq!(got, case["out"], "exact_page: {case}");
         if let Some(page) = page {
             assert_eq!(
                 super::device_pixel_ratio(&page),
-                case["ratio"].as_f64().expect("r")
+                case["ratio"].as_f64().expect("r"),
+                "exact_page ratio: {case}"
             );
         }
     }
@@ -143,12 +144,12 @@ fn png_bytes_match_python() {
     for case in golden()["png_bytes"].as_array().expect("cases") {
         let got = super::png_bytes(&source(&case["src"])).map(|b| sha_of(&b));
         if case.get("null").is_some() {
-            assert!(got.is_none(), "{case}");
+            assert!(got.is_none(), "png_bytes: {case}");
         } else {
             assert_eq!(
                 got,
                 Some(serde_json::json!({"sha": case["sha"], "len": case["len"]})),
-                "{case}"
+                "png_bytes: {case}"
             );
         }
     }
@@ -162,8 +163,8 @@ fn save_image_matches_python() {
         let path = dir.join("out.bin");
         let _ = std::fs::remove_file(&path);
         let ok = super::save_image(&page, &path, case["kind"].as_str().expect("kind"));
-        assert_eq!(ok, case["ok"].as_bool().expect("ok"), "{case}");
-        assert_eq!(file_sha(&path, false), case["file"], "{case}");
+        assert_eq!(ok, case["ok"].as_bool().expect("ok"), "save_image: {case}");
+        assert_eq!(file_sha(&path, false), case["file"], "save_image: {case}");
     }
 }
 
@@ -181,11 +182,11 @@ fn save_area_matches_python() {
         };
         let _ = std::fs::remove_file(&path);
         let ok = super::save_area(&image, w, h, &path, fmt, &setup_of(&case["setup"]));
-        assert_eq!(ok, case["ok"].as_bool().expect("ok"), "{case}");
+        assert_eq!(ok, case["ok"].as_bool().expect("ok"), "save_area: {case}");
         assert_eq!(
             file_sha(&path, fmt.to_lowercase() == "pdf"),
             case["file"],
-            "{case}"
+            "save_area: {case}"
         );
     }
 }
@@ -199,7 +200,7 @@ fn adjust_photo_matches_python() {
             .map(|v| v.as_f64().expect("n"))
             .collect();
         let got = super::adjust_photo(&source(&case["src"]), look[0], look[1], look[2]);
-        assert_eq!(digest(&got), case["out"], "{case}");
+        assert_eq!(digest(&got), case["out"], "adjust_photo: {case}");
     }
 }
 
@@ -207,28 +208,32 @@ fn matte_and_with_key_match_python() {
     let g = golden();
     let black = super::load_picture(&testdata("matte_black.png"));
     let white = super::load_picture(&testdata("matte_white.png"));
-    assert_eq!(digest(&super::matte(&black, &white)), g["matte"]["out"]);
-    assert_eq!(digest(&super::matte(&white, &black)), g["matte"]["swapped"]);
-    assert_eq!(digest(&super::matte(&black, &black)), g["matte"]["same"]);
+    assert_eq!(
+        digest(&super::matte(&black, &white)),
+        g["matte"]["out"],
+        "matte out"
+    );
+    assert_eq!(
+        digest(&super::matte(&white, &black)),
+        g["matte"]["swapped"],
+        "matte swapped"
+    );
+    assert_eq!(
+        digest(&super::matte(&black, &black)),
+        g["matte"]["same"],
+        "matte same"
+    );
     let b = testdata("matte_black.png");
     let w = testdata("matte_white.png");
-    let key = |_name: &str, other: &Path, k: &str| {
-        super::with_key(&b, other, k).map_or(Value::Null, |d| sha_of(&d))
+    let key = |name: &str, other: &Path, k: &str| {
+        let got = super::with_key(&b, other, k).map_or(Value::Null, |d| sha_of(&d));
+        assert_eq!(got, g["with_key"][name], "with_key {name}");
     };
-    assert_eq!(key("ok", &w, "key-1"), g["with_key"]["ok"]);
-    assert_eq!(key("empty_key", &w, ""), g["with_key"]["empty_key"]);
-    assert_eq!(
-        key("unicode_key", &w, "Kl\u{e9} \u{2603}"),
-        g["with_key"]["unicode_key"]
-    );
-    assert_eq!(
-        key("other_size", &testdata("matte_small.png"), "k"),
-        g["with_key"]["other_size"]
-    );
-    assert_eq!(
-        key("missing", &testdata("nope.png"), "k"),
-        g["with_key"]["missing"]
-    );
+    key("ok", &w, "key-1");
+    key("empty_key", &w, "");
+    key("unicode_key", &w, "Kl\u{e9} \u{2603}");
+    key("other_size", &testdata("matte_small.png"), "k");
+    key("missing", &testdata("nope.png"), "k");
 }
 
 fn colour_of_a_pixel_matches_python() {
@@ -239,7 +244,7 @@ fn colour_of_a_pixel_matches_python() {
             p[0].as_f64().expect("x"),
             p[1].as_f64().expect("y"),
         );
-        assert_eq!(Value::String(got), case["out"], "{case}");
+        assert_eq!(Value::String(got), case["out"], "color_at_image: {case}");
     }
 }
 
@@ -249,7 +254,7 @@ fn local_paths_read_as_pathlib_writes_them() {
         assert_eq!(
             super::windows_path_text(text),
             case["out"].as_str().expect("out"),
-            "{text:?}"
+            "windows_path_text: {text:?}"
         );
     }
 }
@@ -338,15 +343,15 @@ fn clipboard_cases(g: &Value) {
         assert_eq!(
             has_image,
             case["has_image"].as_bool().expect("has"),
-            "{what}"
+            "clipboard {what}"
         );
         assert_eq!(
             read.there,
             case["there"].as_bool().expect("there"),
-            "{what}"
+            "clipboard {what}"
         );
-        assert_eq!(files, want_files, "{what}");
-        assert_eq!(digest(&read.image), case["image"], "{what}");
+        assert_eq!(files, want_files, "clipboard {what}");
+        assert_eq!(digest(&read.image), case["image"], "clipboard {what}");
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -360,15 +365,20 @@ fn window_cases(g: &Value) {
         let p = case["point"].as_array().expect("point");
         let got =
             super::color_at_window(window, p[0].as_f64().expect("x"), p[1].as_f64().expect("y"));
-        assert_eq!(Value::String(got), case["out"], "{case}");
+        assert_eq!(Value::String(got), case["out"], "color_at_window: {case}");
     }
     // The debug frame is shown again after the grab (hidden_frames).
     assert_eq!(
         test_seams::window_frame_opacity(window),
-        w["frame_opacity_after"].as_f64().expect("o")
+        w["frame_opacity_after"].as_f64().expect("o"),
+        "the debug frame's opacity after the grab"
     );
     test_seams::window_free(window);
-    assert_eq!(super::color_at_window(0, 1.0, 1.0), "");
+    assert_eq!(
+        super::color_at_window(0, 1.0, 1.0),
+        "",
+        "color_at_window with no window"
+    );
 }
 
 fn print_cases(g: &Value) {
@@ -388,14 +398,14 @@ fn print_cases(g: &Value) {
             &setup_of(&case["setup"]),
             Some(&path),
         );
-        assert_eq!(ok, case["ok"].as_bool().expect("ok"), "{case}");
+        assert_eq!(ok, case["ok"].as_bool().expect("ok"), "print_area: {case}");
         if case.get("is_pdf").is_some() {
             assert!(
                 std::fs::read(&path).expect("pdf").starts_with(b"%PDF-"),
-                "{case}"
+                "print_area: {case}"
             );
         } else if let Some(file) = case.get("file") {
-            assert_eq!(file_sha(&path, true), *file, "{case}");
+            assert_eq!(file_sha(&path, true), *file, "print_area: {case}");
         }
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -424,7 +434,15 @@ fn the_seams_refuse_any_platform_but_offscreen() {
 /// application exists, and the clipboard and the window need that same thread.
 #[test]
 fn pictures_match_python() {
-    crate::app_ffi::test_app::with_app(run_pictures);
+    let ran = std::panic::catch_unwind(|| crate::app_ffi::test_app::with_app(run_pictures));
+    if ran.is_err() {
+        // The reason is printed above; this adds the processor, which can differ between
+        // this PC and a CI runner.
+        panic!(
+            "pictures_match_python failed on: {}",
+            std::env::var("PROCESSOR_IDENTIFIER").unwrap_or_default()
+        );
+    }
 }
 
 fn run_pictures() {
