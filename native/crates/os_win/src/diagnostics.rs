@@ -4,7 +4,7 @@
 //! device list and the program and Windows versions, and the open profile only when asked for.
 //! The user's name in folder paths becomes `<user>` in everything written, file names
 //! included; the user's folder, the data folder and the Library folder become `<user folder>`,
-//! `<data folder>` and `<library folder>` (user 2026-12-21, question 33 j). Python
+//! `<data folder>` and `<Device Library folder>` (user 2026-12-21, question 33 j). Python
 //! `gremlin/diagnostics.py`.
 //!
 //! [`collect`] runs on the main thread (it asks the program, through [`DiagSource`], for the
@@ -42,11 +42,11 @@ use crate::process_paths::{self, LocalTime};
 mod error;
 pub use error::DiagError;
 
-pub const USER: &str = "<user>";
+pub const USER: &str = "<user name>";
 /// What a folder prefix becomes in the zip's texts (see [`scrub_folders`]).
 pub const USER_FOLDER: &str = "<user folder>";
 pub const DATA_FOLDER: &str = "<data folder>";
-pub const LIBRARY_FOLDER: &str = "<library folder>";
+pub const LIBRARY_FOLDER: &str = "<Device Library folder>";
 /// In a file name: Windows can't make a file with < or > in its name, so the zip's own file
 /// names use this instead.
 pub const USER_IN_NAMES: &str = "(user)";
@@ -904,7 +904,7 @@ fn readme(plan: &Plan, included: &[String]) -> String {
         "Gremlin-Platforms diagnostics".to_owned(),
         format!("Made: {}", plan.made),
         String::new(),
-        "Your user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>."
+        "Your user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <Device Library folder>."
             .to_owned(),
         String::new(),
         "Contents:".to_owned(),

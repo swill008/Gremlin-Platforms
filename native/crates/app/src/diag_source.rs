@@ -168,7 +168,7 @@ pub(crate) struct ProgramDiagSource {
     /// `input_tester_link.tester_dir()`: `<data folder>/tester`.
     pub tester: PathBuf,
     pub modules: PathBuf,
-    /// The Device Library's folder (hidden in the zip's texts as `<library folder>`).
+    /// The Device Library's folder (hidden in the zip's texts as `<Device Library folder>`).
     pub library: PathBuf,
     pub devices: Arc<DeviceList>,
     pub engine: Weak<Engine>,
