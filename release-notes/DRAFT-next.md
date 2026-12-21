@@ -13,7 +13,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Save Diagnostics hides your folders.** The user, data and Library folder paths are replaced in the saved files, and the Save Diagnostics dialog says so.
 
-- **Plugins window lists a typed Elite folder.** When you type an Elite **Bindings folder** and tick **Allow writing to this folder**, it shows under the files the plugin can change.
+- **Plugins window lists a typed Elite folder.** When you type an Elite **Bindings folder** and tick **Allow writing to this folder**, writing works at once, even for a new folder, and the folder shows under the files the plugin can change.
 
 - **Device Mapping Editor pool search finds more.** Searching the pool matches keys, descriptions and what a control does in every mode, shown as one text.
 
@@ -55,6 +55,5 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Screen Saver Mode: two sticks of the same model** keep working after you unplug and replug one.
 
-- **Allow writing to this folder** now works when you tick it together with a new folder.
 
 - **Delete Spine in the menu bar** acts on the spine you right-clicked.

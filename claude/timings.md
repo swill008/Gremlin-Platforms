@@ -3068,3 +3068,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | OSERR-CALLERS-C: device file read, profile save failure, History saved answer (Sonnet, no cargo) | agent fix | 3-8 min | 2 min | 08:32–08:34 |
 | 2026-12-21 | OSERR-CALLERS-D: SSM elevated start, OSC network texts (Sonnet, no cargo) | agent fix | 3-8 min | 1 min | 08:33–08:34 |
 | 2026-12-21 | SCOUT-PYFORM: sweep for Python-style text still shown (Sonnet, read-only) | review | 5-10 min | ~6 min | 08:32–08:38 |
+| 2026-12-21 | OSERR-CALLERS-E: Reset work folder, Save Diagnostics answer, gremlin-ctl, 2 sweep hits (Sonnet, no cargo) | agent fix | 3-8 min | 1 min | 08:36–08:37 |
