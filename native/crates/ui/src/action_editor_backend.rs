@@ -66,7 +66,7 @@ mod rest_tests;
 #[cfg(test)]
 mod shared_vjoy_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod unknown_tests;
 #[cfg(test)]
@@ -139,6 +139,33 @@ pub fn uninstall() {
 /// The installed backend; the lock is released before the caller uses it.
 pub fn installed() -> Option<Arc<RustEditorBackend>> {
     lock(&INSTALLED).clone()
+}
+
+/// A typed call of the editor `handle` on the installed backend
+/// ([`RustEditorBackend::on_editor`]): None when the editor's binding is gone.
+pub fn editor_try<T>(
+    handle: Handle,
+    f: impl FnOnce(&CallCx<'_>) -> Result<T, PyError>,
+) -> Result<Option<T>, PyError> {
+    match installed() {
+        Some(backend) => backend.on_editor(handle, f),
+        None => Err(py_error("RuntimeError", "no action editor backend")),
+    }
+}
+
+/// [`editor_try`] with a failure logged as `<what> raised: <error>`; None after it.
+pub fn editor_call<T>(
+    handle: Handle,
+    what: &str,
+    f: impl FnOnce(&CallCx<'_>) -> Result<T, PyError>,
+) -> Option<T> {
+    match editor_try(handle, f) {
+        Ok(answer) => answer,
+        Err(e) => {
+            log::error!("{what} raised: {e}");
+            None
+        }
+    }
 }
 
 /// One open editor (Python `_Record`).

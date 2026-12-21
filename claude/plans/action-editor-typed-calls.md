@@ -173,7 +173,12 @@ Total: rough guess 10-16 agent-hours, plus one lead batch build per 3-5 groups.
 |---|---|
 | G1 table extras | done (typed: `hat_actions_dropped_by`, `hat_set_button_count`, `mouse_button_names`, `play_sound::keep_sound`; `RustEditorBackend::on_editor`; golden replay through `tests::golden_call`) |
 | G2 Map to Xbox | done (`MapToXboxCalls::target/target_kind/target_choices/set_target/pad_choices/cant_send_text/pad_label`, typed slot `RustEditorBackend::xbox()`; model helpers `py_val`, `py_variant`, `py_setter_then` deleted). One visible difference, on an editor being freed only: a string property read after its binding is gone (or after a logged error) shows "" where the string-named path showed "nan" (the null answer went through the table's float reading) |
-| G3-G13 | not started |
+| G3 Map to Logical Device | done (`MapToLogicalDeviceCalls::identifier/control_picker/picker/identifier_fields/set_identifier`, accessor `logical_device()`; the control picker reads `picker`; `py_object` gone; `editor_call`/`editor_try` moved to `action_editor_backend.rs`; the picker's off-screen QML test now runs over the real backend). Same "" for "nan" note as G2 does not apply (address reads answer 0 as before) |
+| G4+G5+G7 | ED-GROUPB (branch cu-ed-groupb) |
+| G6, G8 | ED-REFCURVE (branch cu-ed-refcurve) |
+| G9 | ED-CONDITION (branch cu-ed-condition) |
+| G10 | ED-MACRO (branch cu-ed-macro) |
+| G11-G13 | EDITORCALLS, after the group branches are merged |
 
 ## 9. Shared shape for parallel group agents (2026-12-21, lead's request)
 

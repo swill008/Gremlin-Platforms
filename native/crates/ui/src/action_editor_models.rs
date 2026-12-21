@@ -4077,8 +4077,8 @@ use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QPointF, QString, QStringList, QVariant};
 use serde_json::{json, Map, Value};
 
-use crate::action_editor_backend::CallCx;
-use crate::action_editor_host::{self as host, Handle, PyError, Sink};
+use crate::action_editor_backend::{editor_call, editor_try};
+use crate::action_editor_host::{self as host, Handle, Sink};
 use crate::action_editors::curve_json::{rc_curve_json, rc_curve_of, rc_deadzone_of};
 use crate::action_editors::response_curve::{PointView, ResponseCurveEditor};
 use crate::action_editors::simple::{self, SimpleEditor, Val};

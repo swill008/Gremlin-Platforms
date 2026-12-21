@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // Included into action_editor_models.rs (`include!`), so the bridge sees its private
-// items: the table-driven (simple.rs) editors' value reading and writing, and the Python call helpers.
+// items: the table-driven (simple.rs) editors' value reading and writing, and the setter and
+// identifier helpers over the typed backend calls.
 
 // ---- table-driven editors (simple.rs) -----------------------------------------------------
 
@@ -242,37 +243,6 @@ fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
     list
 }
 
-/// A typed call of the editor `handle` on the installed backend
-/// ([`on_editor`](crate::action_editor_backend::RustEditorBackend::on_editor)): None when the
-/// editor's binding is gone.
-fn editor_try<T>(
-    handle: Handle,
-    f: impl FnOnce(&CallCx<'_>) -> Result<T, PyError>,
-) -> Result<Option<T>, PyError> {
-    match crate::action_editor_backend::installed() {
-        Some(backend) => backend.on_editor(handle, f),
-        None => Err(PyError {
-            class: "RuntimeError".to_owned(),
-            text: "no action editor backend".to_owned(),
-        }),
-    }
-}
-
-/// [`editor_try`] with a failure logged as `<what> raised: <error>`; None after it.
-fn editor_call<T>(
-    handle: Handle,
-    what: &str,
-    f: impl FnOnce(&CallCx<'_>) -> Result<T, PyError>,
-) -> Option<T> {
-    match editor_try(handle, f) {
-        Ok(answer) => answer,
-        Err(e) => {
-            log::error!("{what} raised: {e}");
-            None
-        }
-    }
-}
-
 /// A setter changed the data: for each of `signals`, the program's notice and then the
 /// signal, as Python's setter emitted them; then `inputItemChanged(row)` when there is a row.
 fn setter_changed(
@@ -297,52 +267,34 @@ fn setter_changed(
     host::finish(handle, what, outcome, &mut QtSink { address });
 }
 
-/// A QObject the editor's Python data side made (`register_tag` function `name`, which gives
-/// its address), as a `QVariant` holding its `QObject*`.
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
-fn py_object(handle: Handle, name: &str, args: Vec<Value>) -> QVariant {
-    let address = host::call(handle, name, name, args)
-        .as_u64()
-        .and_then(|a| usize::try_from(a).ok())
-        .unwrap_or(0);
-    qobject::editor_object_variant(address)
+/// The `QObject*` at `address` as a `QVariant` (0: none).
+fn object_variant(address: Option<u64>) -> QVariant {
+    qobject::editor_object_variant(address.and_then(|a| usize::try_from(a).ok()).unwrap_or(0))
 }
 
 /// Map to Logical Device's `logicalInputIdentifier = identifier`: an identifier on the
 /// Logical Device goes through the table's rule; any other (another device, no type) is
-/// the Python data side's `setIdentifier`, which compares and assigns as the old model did.
+/// the family's `set_identifier`, which compares and assigns as the old model did.
 /// Either way the program's notice, the picker, then the property's signal.
-// Used by the table-driven editors (kept by hand).
-#[allow(dead_code)]
 fn set_logical_identifier(handle: Handle, address: usize, value: &QVariant) {
-    let object = qobject::editor_variant_object(value);
-    let fields = host::call(
-        handle,
-        "identifierFields",
-        "identifierFields",
-        vec![json!(object)],
-    );
-    let Some([whole, kind, id]) = fields.as_array().map(Vec::as_slice) else {
-        // The read raised (logged by the call): the setter stops, as Python's did.
+    let object = u64::try_from(qobject::editor_variant_object(value)).unwrap_or(0);
+    let Some(fields) = editor_call(handle, "identifierFields", |cx| {
+        Ok(cx.backend.logical_device()?.identifier_fields(object))
+    }) else {
+        // The read failed (logged by the call): the setter stops, as Python's did.
         return;
     };
-    if let (Value::Bool(true), Value::String(kind), Some(id)) = (whole, kind, id.as_i64()) {
+    if let Some((kind, id)) = fields {
         simple_call(
             handle,
             address,
             "map_to_logical_device",
             "setLogicalInputIdentifier",
-            &[Val::S(kind.clone()), Val::I(id)],
+            &[Val::S(kind.name().to_owned()), Val::I(id)],
         );
-    } else if host::call(
-        handle,
-        "setIdentifier",
-        "setIdentifier",
-        vec![json!(object)],
-    )
-    .as_bool()
-        == Some(true)
+    } else if editor_call(handle, "setIdentifier", |cx| {
+        cx.backend.logical_device()?.set_identifier(cx, object)
+    }) == Some(true)
     {
         let outcome: Outcome = Outcome {
             effects: vec![

@@ -794,8 +794,9 @@ action_base!(MapToLogicalDeviceModel);
 
 impl qobject::MapToLogicalDeviceModel {
     fn logical_input_identifier_get(&self) -> QVariant {
-        let (h, _a) = (self.handle(), self.rust().address);
-        py_object(h, "logicalInputIdentifier", Vec::new())
+        object_variant(editor_call(self.handle(), "logicalInputIdentifier", |cx| {
+            cx.backend.logical_device()?.identifier(cx)
+        }))
     }
     fn logical_input_identifier_set(self: Pin<&mut Self>, value: &QVariant) {
         let (h, a) = (self.handle(), self.rust().address);
@@ -842,8 +843,9 @@ impl qobject::MapToLogicalDeviceModel {
         );
     }
     fn control_picker_get(&self) -> QVariant {
-        let (h, _a) = (self.handle(), self.rust().address);
-        py_object(h, "controlPicker", Vec::new())
+        object_variant(editor_call(self.handle(), "controlPicker", |cx| {
+            Ok(cx.backend.logical_device()?.control_picker(cx))
+        }))
     }
 }
 // END IMPL MapToLogicalDeviceModel
