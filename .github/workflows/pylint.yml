@@ -32,6 +32,5 @@ jobs:
     - name: Analysing the code with pylint
       run: |
         # The Python that stays: the tests, the tools and the control API
-        # client. The program itself is Rust (native/); reference/python/ is
-        # the little that Rust tests still read and is not checked.
+        # client. The program itself is Rust (native/).
         pylint --init-hook="import sys; sys.path[:0] = ['tools/gremlin_mcp', 'test']" $(git ls-files 'test/*.py' 'tools/*.py') --exit-zero

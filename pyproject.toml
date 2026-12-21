@@ -27,10 +27,7 @@ python-osc = ">=1.8"
 mcp = "^2.3.0"
 
 [tool.pytest.ini_options]
-# reference/python/ holds only what a test still reads (gremlin/drivers.py and
-# its two neighbours for test_installer_drivers.py, the action plugin folders'
-# __init__.py for two Rust tests); the old Python program is retired (2026-12-21).
-pythonpath = [".", "reference/python"]
+pythonpath = ["."]
 addopts = "--import-mode=importlib"
 
 [build-system]
@@ -41,7 +38,7 @@ build-backend = "poetry.core.masonry.api"
 line-length = 88
 indent-width = 4
 target-version = "py313"
-extend-exclude = ["gremlin/user_scripts/", "native/crates/scripting/tests/fixtures/", "test/golden_files/scripts_owner_fixtures/", "resources.py", "reference/python", "dist", "doc"]
+extend-exclude = ["gremlin/user_scripts/", "native/crates/scripting/tests/fixtures/", "test/golden_files/scripts_owner_fixtures/", "resources.py", "dist", "doc"]
 
 [tool.ruff.format]
 quote-style = "double"
