@@ -372,6 +372,7 @@ ColumnLayout {
             }
         }
         LibraryBindings {
+            id: _bindings
             anchors.fill: parent
             visible: _pane.single && _pane.tab === "bindings"
             contents: _pane.contents
@@ -405,6 +406,10 @@ ColumnLayout {
             narrow: _pane.narrow
         }
     }
+
+    // library.compare.onlyDifferent and library.bindings.find (the window declares them).
+    function setOnlyDifferent(on) { _compare.setOnlyDifferent(on) }
+    function setFind(text) { _bindings.setFind(text) }
 
     // | The buttons
 

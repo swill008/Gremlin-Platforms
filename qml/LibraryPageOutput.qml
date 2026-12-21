@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -190,14 +191,14 @@ Item {
                 visible: ((_page.other || {}).text || "").length > 0
                 spacing: 0
                 CheckBox {
-                    noAction: "A value choice read when the page is accepted."
+                    property string actionId: "library.page.swapOther"
                     id: _swapOther
                     objectName: "libraryOutputSwapOther"
                     Layout.alignment: Qt.AlignTop
                     // Read by screen readers; shown by the label beside it.
                     property string label: (_page.other || {}).text || ""
                     Accessible.name: label
-                    onToggled: { _page.dirty = true; _page.replan() }
+                    onToggled: Window.window.act(actionId, { checked: checked })
                 }
                 Label {
                     objectName: "libraryOutputSwapOtherText"
@@ -227,6 +228,17 @@ Item {
                 color: Style.fgMuted
             }
         }
+    }
+
+    // library.page.profile and library.page.swapOther (the window declares them).
+    function profileNames() { return _profiles.names() }
+    function setProfile(name, on) { return _profiles.setChecked(name, on) }
+    function swapOtherShown() { return ((other || {}).text || "").length > 0 }
+    function setSwapOther(on) {
+        _swapOther.checked = on
+        dirty = true
+        replan()
+        return {}
     }
 
     // library.profiles.tickAll (the window declares it, it asks the open page).

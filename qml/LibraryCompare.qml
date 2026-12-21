@@ -7,6 +7,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -30,6 +31,9 @@ ColumnLayout {
     property string _for: ""
 
     spacing: Style.dp(8)
+
+    // library.compare.onlyDifferent: the box's own state.
+    function setOnlyDifferent(on) { _only.checked = on }
 
     onActiveChanged: reload()
     onDetailsChanged: _clear()
@@ -155,9 +159,10 @@ ColumnLayout {
             }
         }
         CheckBox {
-            noAction: "A value choice read when the page is accepted."
             id: _only
             objectName: "libraryOnlyDifferent"
+            property string actionId: "library.compare.onlyDifferent"
+            onToggled: Window.window.act(actionId, { checked: checked })
             Layout.columnSpan: _view.narrow ? 2 : 1
             text: "Only what's different"
             checked: true

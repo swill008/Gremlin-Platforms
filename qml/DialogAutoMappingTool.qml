@@ -264,6 +264,7 @@ ApplicationWindow {
 
             ComboBox {
                 id: _modeSelector
+                objectName: "autoMappingMode"
 
                 readonly property ModeListModel _modes:
                     ModelFactory.create("ModeListModel", _modeSelector, {})

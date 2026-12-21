@@ -3775,6 +3775,7 @@ ApplicationWindow {
             }
             TextField {
                 id: _styleName
+                objectName: "editorStyleName"
                 Layout.fillWidth: true
                 placeholderText: "Style name, e.g. Weapons, red"
                 onAccepted: _styleSave.clicked()
@@ -3855,6 +3856,7 @@ ApplicationWindow {
             }
             TextField {
                 id: _templateName
+                objectName: "editorTemplateName"
                 Layout.fillWidth: true
                 placeholderText: "Template name"
                 onAccepted: _templateSave.clicked()
@@ -6026,6 +6028,7 @@ ApplicationWindow {
                 // and press Enter.
                 TextField {
                     id: _hexField
+                    objectName: "editorColorHex"
                     Layout.fillWidth: true
                     text: _editorWin._toHex(_colorPop.live)
                     font.family: Style.monoFont

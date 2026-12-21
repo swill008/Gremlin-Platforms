@@ -364,6 +364,7 @@ ApplicationWindow {
 
             ComboBox {
                 id: _moduleSelection
+                objectName: "calibrationModule"
 
                 model: _modules
                 textRole: "name"
@@ -626,6 +627,7 @@ ApplicationWindow {
                         FieldCaption { text: "Lowest" }
                         CalibrationSpinBox {
                             id: _sbLow
+                            objectName: "calibrationLow" + index
 
                             value: low
                             from: -32768
@@ -646,6 +648,7 @@ ApplicationWindow {
                         FieldCaption { text: "Center from" }
                         CalibrationSpinBox {
                             id: _sbCLow
+                            objectName: "calibrationCenterLow" + index
 
                             visible: model.withCenter
                             value: centerLow
@@ -665,6 +668,7 @@ ApplicationWindow {
                         FieldCaption { text: "Center to" }
                         CalibrationSpinBox {
                             id: _sbCHigh
+                            objectName: "calibrationCenterHigh" + index
 
                             visible: model.withCenter
                             value: centerHigh
@@ -685,6 +689,7 @@ ApplicationWindow {
                         FieldCaption { text: "Highest" }
                         CalibrationSpinBox {
                             id: _sbHigh
+                            objectName: "calibrationHigh" + index
 
                             value: high
                             from: _sbCHigh.value

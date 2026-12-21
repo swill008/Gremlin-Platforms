@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -44,6 +45,24 @@ Item {
     }
     function accept() {
         lib.tidy(ticked.map(i => i.key))
+    }
+    // library.page.item (the window declares it): a line's tick, by its shown text.
+    function itemNames() { return items.map(i => i.label) }
+    function setItem(label, on) {
+        var want = String(label).trim().toLowerCase()
+        var hits = []
+        for (var i = 0; i < items.length; i++)
+            if (items[i].label.toLowerCase() === want)
+                hits.push(i)
+        if (hits.length === 0)
+            return { error: "No line called '" + label + "'.", code: "not_found" }
+        if (hits.length > 1)
+            return { error: hits.length + " lines are called '" + label + "'.", code: "bad_args" }
+        var list = items.slice()
+        list[hits[0]] = Object.assign({}, list[hits[0]], { checked: on })
+        items = list
+        dirty = true
+        return {}
     }
     function sizeText(n) {
         if (n < 1024 * 1024)
@@ -90,16 +109,11 @@ Item {
                 required property int index
                 width: ListView.view.width - Style.dp(14)
                 CheckBox {
-                    noAction: "A value choice read when the page is accepted."
+                    property string actionId: "library.page.item"
                     Layout.fillWidth: true
                     text: modelData.label
                     checked: modelData.checked
-                    onToggled: {
-                        var list = _page.items.slice()
-                        list[index] = Object.assign({}, list[index], { checked: checked })
-                        _page.items = list
-                        _page.dirty = true
-                    }
+                    onToggled: Window.window.act(actionId, { item: modelData.label, checked: checked })
                 }
                 Label { text: _page.sizeText(modelData.bytes || 0); font.pixelSize: Style.dp(12); color: Style.fgMuted }
             }

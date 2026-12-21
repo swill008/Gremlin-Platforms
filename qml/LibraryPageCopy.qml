@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -99,6 +100,47 @@ Item {
         // The open profile always, ticked (S23, D-10-PROFILES).
         profileTicket = lib.profilesUsing(guids, true)
     }
+
+    // The window's actions for this page (library.page.target / part / mode / profile / create).
+    function targetNames() { return sticks.map(s => s.label) }
+    function setTarget(label) {
+        var want = String(label).trim().toLowerCase()
+        var at = targetNames().findIndex(n => n.toLowerCase() === want)
+        if (at < 0)
+            return { error: "No stick called '" + label + "'.", code: "not_found" }
+        _to.currentIndex = at
+        dirty = true
+        askProfiles()
+        return {}
+    }
+    function setPart(key, on) {
+        if (holds.indexOf(key) < 0)
+            return { error: "This configuration doesn't hold that part.", code: "refused" }
+        var p = Object.assign({}, parts)
+        p[key] = on
+        parts = p
+        dirty = true
+        replan()
+        return {}
+    }
+    function modeNames() { return modes.map(m => m.name) }
+    function setMode(name, on) {
+        var at = modes.findIndex(m => m.name === name)
+        if (at < 0)
+            return { error: "No mode called '" + name + "'.", code: "not_found" }
+        var scroll = _modeScroll.contentY
+        var list = modes.slice()
+        list[at] = Object.assign({}, list[at], { checked: on })
+        modes = list
+        dirty = true
+        keepModeScroll(scroll)
+        replan()
+        return {}
+    }
+    function profileNames() { return _profiles.names() }
+    function setProfile(name, on) { return _profiles.setChecked(name, on) }
+    function createShown() { return _before.missing.length > 0 }
+    function setCreate(on) { _before.setCreate(on); return {} }
 
     function chosenParts() {
         var out = []
@@ -196,7 +238,8 @@ Item {
                     objectName: "libraryCopyTo"
                     Layout.fillWidth: true
                     model: _page.sticks.map(s => s.label)
-                    onActivated: { _page.dirty = true; _page.askProfiles() }
+                    property string actionId: "library.page.target"
+                    onActivated: (i) => Window.window.act(actionId, { value: model[i] })
                 }
             }
             Label {
@@ -214,19 +257,13 @@ Item {
                 Repeater {
                     model: _page.lib ? _page.lib.partList : []
                     delegate: CheckBox {
-                        noAction: "A value choice read when the page is accepted."
+                        property string actionId: "library.page.part"
                         required property var modelData
                         objectName: "libraryCopyPart_" + modelData.key
                         text: modelData.label
                         enabled: _page.holds.indexOf(modelData.key) >= 0
                         checked: (_page.parts || {})[modelData.key] === true
-                        onToggled: {
-                            var p = Object.assign({}, _page.parts)
-                            p[modelData.key] = checked
-                            _page.parts = p
-                            _page.dirty = true
-                            _page.replan()
-                        }
+                        onToggled: Window.window.act(actionId, { part: modelData.label, checked: checked })
                     }
                 }
             }
@@ -278,7 +315,7 @@ Item {
                             Repeater {
                                 model: _page.modes
                                 delegate: CheckBox {
-                                    noAction: "A value choice read when the page is accepted."
+                                    property string actionId: "library.page.mode"
                                     required property var modelData
                                     required property int index
                                     objectName: "libraryCopyMode:" + modelData.name
@@ -297,15 +334,7 @@ Item {
                                         else if (y + height > _modeScroll.contentY + _modeScroll.height)
                                             _modeScroll.contentY = y + height - _modeScroll.height
                                     }
-                                    onToggled: {
-                                        var at = _modeScroll.contentY
-                                        var list = _page.modes.slice()
-                                        list[index] = Object.assign({}, list[index], { checked: checked })
-                                        _page.modes = list
-                                        _page.dirty = true
-                                        _page.keepModeScroll(at)
-                                        _page.replan()
-                                    }
+                                    onToggled: Window.window.act(actionId, { mode: modelData.name, checked: checked })
                                 }
                             }
                         }

@@ -455,6 +455,77 @@ ApplicationWindow {
         say("", false)
     }
 
+    // The names the actions use (13 S124): what the lists show.
+    function exportModeNames() {
+        var out = []
+        for (var m = 0; m < exportModes.length; ++m)
+            out.push(String(exportModes[m].name))
+        return out
+    }
+    function setExportMode(name, on) {
+        exportTicks[name] = on
+        exportRev = exportRev + 1
+        // The size is of what the ticked modes write.
+        refreshSize()
+        showExportState(false)
+    }
+    function deviceLabels() {
+        var out = []
+        for (var i = 0; i < _deviceModel.count; ++i)
+            out.push(String(_deviceModel.get(i).label || _deviceModel.get(i).name || ""))
+        return out
+    }
+    function deviceRowOf(label) {
+        var all = deviceLabels()
+        return all.indexOf(String(label))
+    }
+    function sectionTitles() {
+        var out = []
+        for (var s = 0; s < sections.length; ++s)
+            out.push(String((sections[s] && sections[s].title) || ""))
+        return out
+    }
+    function itemNames() {
+        var out = []
+        for (var s = 0; s < sections.length; ++s) {
+            var items = (sections[s] && sections[s].items) || []
+            for (var i = 0; i < items.length; ++i)
+                out.push(itemName(sections[s], items[i]))
+        }
+        return out
+    }
+    function itemName(section, item) {
+        return String(section.title || "") + " / " + String(item.title || "")
+    }
+    function setSectionNamed(title, on) {
+        for (var s = 0; s < sections.length; ++s) {
+            if (String((sections[s] && sections[s].title) || "") === title) {
+                setGroup(sections[s], on)
+                return true
+            }
+        }
+        return false
+    }
+    function setItemNamed(name, on) {
+        for (var s = 0; s < sections.length; ++s) {
+            var items = (sections[s] && sections[s].items) || []
+            for (var i = 0; i < items.length; ++i) {
+                if (itemName(sections[s], items[i]) === name) {
+                    checks[items[i].id] = on
+                    tickRev = tickRev + 1
+                    return true
+                }
+            }
+        }
+        return false
+    }
+    // The import box's pick, by click or by action.
+    function chooseImportDevice(index) {
+        var row = _deviceModel.get(index)
+        _saveAs.text = row.name || ""
+        importGuid = String(row.guid || "")
+    }
+
     function groupState(section) {
         var items = section.items || []
         var on = 0
@@ -988,6 +1059,40 @@ ApplicationWindow {
                  function() { setAll(true) }),
             _act("devicePack.closeAll", "Close All", function() { return sections.length > 0 }, "Open a file first.",
                  function() { setAll(false) }),
+            { id: "devicePack.export.device", text: "Device",
+              args: [{ name: "value", type: "choice", required: true, about: "The device to export, as the box lists it.",
+                       choices: function() { return deviceLabels() } }],
+              enabled: function() { return mode === "export" }, reason: function() { return "Open the Export tab first." },
+              run: function(a) { _exportDevice.currentIndex = deviceRowOf(a.value); return {} } },
+            { id: "devicePack.export.mode", text: "Actions in these modes",
+              args: [{ name: "row", type: "choice", required: true, about: "The mode, as the tick shows it.",
+                       choices: function() { return exportModeNames() } },
+                     { name: "checked", type: "bool", required: true, about: "True to put that mode's actions in the file." }],
+              enabled: function() { return exportModes.length > 0 }, reason: function() { return "Choose a device with modes first." },
+              run: function(a) { setExportMode(String(a.row), a.checked); return {} } },
+            { id: "devicePack.import.device", text: "Put it on",
+              args: [{ name: "value", type: "choice", required: true, about: "The device that gets the changes, as the box lists it.",
+                       choices: function() { return deviceLabels() } }],
+              enabled: function() { return importTarget === "existing" },
+              reason: function() { return "Choose 'Onto an existing device' first." },
+              run: function(a) {
+                  var row = deviceRowOf(a.value)
+                  _importDevice.currentIndex = row
+                  chooseImportDevice(row)
+                  return {}
+              } },
+            { id: "devicePack.import.section", text: "Tick a section",
+              args: [{ name: "row", type: "choice", required: true, about: "The section's shown title.",
+                       choices: function() { return sectionTitles() } },
+                     { name: "checked", type: "bool", required: true, about: "True to include every row in it." }],
+              enabled: function() { return sections.length > 0 }, reason: function() { return "Open a file first." },
+              run: function(a) { setSectionNamed(String(a.row), a.checked); return {} } },
+            { id: "devicePack.import.row", text: "Tick a row",
+              args: [{ name: "row", type: "choice", required: true, about: "The row, as \"<section> / <row>\".",
+                       choices: function() { return itemNames() } },
+                     { name: "checked", type: "bool", required: true, about: "True to include that row." }],
+              enabled: function() { return sections.length > 0 }, reason: function() { return "Open a file first." },
+              run: function(a) { setItemNamed(String(a.row), a.checked); return {} } },
             { id: "devicePack.toggleFold", text: "Open or close", args: [{ name: "row", type: "string", required: true,
                 about: "The section's or row's key, as the list shows it." }],
               enabled: always, reason: function() { return "" },
@@ -1202,16 +1307,17 @@ ApplicationWindow {
     }
 
     component PackMark: CheckBox {
-        noAction: "A tick that chooses what goes in the file."
+        actionId: "devicePack.import.section"
         property var section
         tristate: true
         checkState: {
             var rev = _win.tickRev
             return _win.groupState(section)
         }
+        // A tristate box asks here for its next state; the action does the ticking.
         nextCheckState: function() {
             var turnOn = _win.groupState(section) !== Qt.Checked
-            _win.setGroup(section, turnOn)
+            _win.act(actionId, { row: String((section || {}).title || ""), checked: turnOn })
             return turnOn ? Qt.Checked : Qt.Unchecked
         }
     }
@@ -1263,11 +1369,14 @@ ApplicationWindow {
                 spacing: Style.dp(10)
                 ComboBox {
                     id: _exportDevice
+                    objectName: "packExportDevice"
                     Layout.fillWidth: true
                     model: _deviceModel
                     // The name, marked "(file damaged)" when its module file
                     // can't be read (08 S106).
                     textRole: "label"
+                    property string actionId: "devicePack.export.device"
+                    onActivated: _win.act(actionId, { value: currentText })
                     onCurrentIndexChanged: {
                         if (!_win._reloading)
                             refreshExport()
@@ -1374,7 +1483,7 @@ ApplicationWindow {
                                     Repeater {
                                         model: exportModes
                                         delegate: CheckBox {
-                                            noAction: "A tick that chooses what goes in the file."
+                                            actionId: "devicePack.export.mode"
                                             required property var modelData
                                             objectName: "exportMode:" + modelData.name
                                             text: modelData.name + " (" + modelData.count + ")"
@@ -1382,13 +1491,7 @@ ApplicationWindow {
                                                 var rev = _win.exportRev
                                                 return _win.exportTicks[modelData.name] === true
                                             }
-                                            onToggled: {
-                                                _win.exportTicks[modelData.name] = checked
-                                                _win.exportRev = _win.exportRev + 1
-                                                // The size is of what the ticked modes write.
-                                                _win.refreshSize()
-                                                _win.showExportState(false)
-                                            }
+                                            onToggled: _win.act(actionId, { row: String(modelData.name), checked: checked })
                                         }
                                     }
                                 }
@@ -1575,11 +1678,8 @@ ApplicationWindow {
                         // below is the device's own name.
                         textRole: "label"
                         displayText: currentIndex < 0 ? "(the name typed below)" : currentText
-                        onActivated: (index) => {
-                            var row = _deviceModel.get(index)
-                            _saveAs.text = row.name || ""
-                            _win.importGuid = String(row.guid || "")
-                        }
+                        property string actionId: "devicePack.import.device"
+                        onActivated: (index) => _win.act(actionId, { value: currentText })
                     }
                 }
                 TextField {
@@ -1706,12 +1806,14 @@ ApplicationWindow {
                                         visible: modelData.kind === "output"
                                         Layout.fillWidth: true
                                         placeholderText: "Output name on this machine"
+                                        objectName: "packOutputTarget_" + (modelData.id || "")
                                         Component.onCompleted: text = _win.targets[modelData.id] || modelData.target || ""
                                         onTextEdited: _win.targets[modelData.id] = text
                                     }
                                     Repeater {
                                         id: itemRows
                                         property string sectionId: modelData.id || ""
+                                        property string sectionTitle: modelData.title || ""
                                         model: modelData.items || []
                                         delegate: ColumnLayout {
                                             required property var modelData
@@ -1731,15 +1833,14 @@ ApplicationWindow {
                                                     anchors.rightMargin: Style.dp(8)
                                                     spacing: Style.dp(6)
                                                     CheckBox {
-                                                        noAction: "A tick that chooses what goes in the file."
+                                                        actionId: "devicePack.import.row"
                                                         checked: {
                                                             var rev = _win.tickRev
                                                             return _win.checks[modelData.id] === true
                                                         }
-                                                        onToggled: {
-                                                            _win.checks[modelData.id] = checked
-                                                            _win.tickRev = _win.tickRev + 1
-                                                        }
+                                                        onToggled: _win.act(actionId, {
+                                                            row: itemRows.sectionTitle + " / " + (modelData.title || ""),
+                                                            checked: checked })
                                                     }
                                                     Item {
                                                         Layout.fillWidth: true

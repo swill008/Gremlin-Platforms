@@ -283,7 +283,8 @@ ColumnLayout {
             implicitContentWidthPolicy: ComboBox.WidestText
             model: ["All", "Warnings"]
             currentIndex: _root.view.warningsOnly ? 1 : 0
-            onActivated: _root.view.warningsOnly = currentIndex === 1
+            property string actionId: "liveLog.trace.show"
+            onActivated: _root.runAction(actionId, {value: currentText})
         }
 
         Button {

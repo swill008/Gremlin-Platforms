@@ -114,17 +114,12 @@ Item {
                 Repeater {
                     model: _page.lib ? _page.lib.partList : []
                     delegate: CheckBox {
-                        noAction: "A value choice read when the page is accepted."
+                        property string actionId: "library.page.part"
                         required property var modelData
                         objectName: "librarySettingsPart_" + modelData.key
                         text: modelData.label
                         checked: (_page.parts || {})[modelData.key] === true
-                        onToggled: {
-                            var p = Object.assign({}, _page.parts)
-                            p[modelData.key] = checked
-                            _page.parts = p
-                            _page.dirty = true
-                        }
+                        onToggled: Window.window.act(actionId, { part: modelData.label, checked: checked })
                     }
                 }
             }
@@ -153,6 +148,15 @@ Item {
                 color: Style.fgMuted
             }
         }
+    }
+
+    // library.page.part (the window declares it): a default Copy and Swap tick.
+    function setPart(key, on) {
+        var p = Object.assign({}, parts)
+        p[key] = on
+        parts = p
+        dirty = true
+        return {}
     }
 
     // The page's own action (13 S119), taken away when the page unloads.

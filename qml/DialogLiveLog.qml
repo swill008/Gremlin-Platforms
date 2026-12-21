@@ -100,6 +100,31 @@ ApplicationWindow {
                 _debug.clear()
             })
     }
+    // The Log and Show boxes: a click and the actions share these.
+    function _fileNames() {
+        var out = []
+        var m = _file.model
+        for (var i = 0; i < m.length; ++i)
+            out.push(String(m[i].text))
+        return out
+    }
+    function _chooseFile(text) {
+        var m = _file.model
+        for (var i = 0; i < m.length; ++i) {
+            if (String(m[i].text) === text) {
+                _file.currentIndex = i
+                _debug.file = m[i].value
+                _debugView.toEnd()
+                return
+            }
+        }
+    }
+    function _chooseLevel(text) {
+        var i = _level.find(text)
+        if (i >= 0)
+            _level.currentIndex = i
+        _debug.level = text
+    }
     function _declare() {
         var self = _win
         var tabs = ["Config", "Debug", "Input Monitor", "Trace"]
@@ -118,6 +143,18 @@ ApplicationWindow {
             { id: "liveLog.debug.startEmpty", text: qsTr("Start empty"), args: boolArg("True to clear the view when Live starts."),
               checked: () => self._debug.startEmpty,
               run: (a) => { self._debug.startEmpty = a.checked } },
+            { id: "liveLog.debug.file", text: qsTr("Log"),
+              args: [ { name: "value", type: "choice", required: true, about: "Which log to show, as the Log box lists it.",
+                        choices: () => self._fileNames() } ],
+              run: (a) => { self._chooseFile(String(a.value)) } },
+            { id: "liveLog.debug.level", text: qsTr("Show"),
+              args: [ { name: "value", type: "choice", required: true, about: "Which lines to show, as the Show box lists it.",
+                        choices: () => ["All", "Info", "Warning", "Error"] } ],
+              run: (a) => { self._chooseLevel(String(a.value)) } },
+            { id: "liveLog.trace.show", text: qsTr("Show"),
+              args: [ { name: "value", type: "choice", required: true, about: "All lines or only warnings.",
+                        choices: () => ["All", "Warnings"] } ],
+              run: (a) => { self._trace.warningsOnly = String(a.value) === "Warnings" } },
             { id: "liveLog.debug.showFile", text: qsTr("Show Log File"),
               enabled: () => self._debug.session && !self._debug.live,
               reason: () => qsTr("Only after Live has stopped."),
@@ -564,6 +601,7 @@ ApplicationWindow {
                     }
                     ComboBox {
                         id: _file
+                        objectName: "liveLogFile"
                         textRole: "text"
                         valueRole: "value"
                         implicitContentWidthPolicy: ComboBox.WidestText
@@ -586,10 +624,8 @@ ApplicationWindow {
                                 { text: "Qt", value: "qt" }
                             ]
                         onModelChanged: currentIndex = indexOfValue(_debug.file)
-                        onActivated: {
-                            _debug.file = currentValue
-                            _debugView.toEnd()
-                        }
+                        property string actionId: "liveLog.debug.file"
+                        onActivated: Commands.runOwn(_win._acts, actionId, {value: currentText})
                     }
 
                     Label {
@@ -598,9 +634,11 @@ ApplicationWindow {
                     }
                     ComboBox {
                         id: _level
+                        objectName: "liveLogLevel"
                         implicitContentWidthPolicy: ComboBox.WidestText
                         model: ["All", "Info", "Warning", "Error"]
-                        onActivated: _debug.level = currentText
+                        property string actionId: "liveLog.debug.level"
+                        onActivated: Commands.runOwn(_win._acts, actionId, {value: currentText})
                     }
 
                     // The shared search box (01 S141); only the shown tab's

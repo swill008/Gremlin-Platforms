@@ -11,6 +11,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -37,6 +38,9 @@ ColumnLayout {
     signal outputsPicked()
 
     spacing: Style.dp(8)
+
+    // library.page.create: the tick (shown only while inputs are missing).
+    function setCreate(on) { _create.checked = on }
 
     function reset() {
         plan = null
@@ -180,7 +184,8 @@ ColumnLayout {
     }
 
     CheckBox {
-        noAction: "A value choice read when the page is accepted."
+        property string actionId: "library.page.create"
+        onToggled: Window.window.act(actionId, { checked: checked })
         id: _create
         objectName: "libraryBeforeCreate"
         visible: _root.missing.length > 0

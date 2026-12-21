@@ -580,6 +580,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 - SHARE-DEVICES (2026-12-18): Rust tests in `core/src/file_refs.rs`, `core/src/pack_refs/tests.rs`, `core/src/device_pack/tests.rs`, `core/src/share_file.rs`, `core/src/image_details.rs`; the two-PC test `test/parity_ui/test_share_devices.py` (a stick made by the test, every route, button presses out of vJoy, sounds, links, plug in later, Undo).
 
 - Auto Mapping Tool run (2026-12-20, S97, S140, S119): `rs:core::history_profile::tests::` (one group entry, no repeat at Save, an input edited after the run, Undo puts back every input once), `ui::backends::auto_mapping::tests::the_output_list_has_every_vjoy_also_one_with_no_module`, `actions::auto_mapping_golden::a_vjoy_with_no_module_gets_its_module_and_the_run_is_recorded`, `test/parity_ui/test_auto_mapping_undo.py`.
+- G216-PACK (Device Pack, to-do 216, S119-S123; branch act/g216-pack, lands after 2.0.7): new actions `devicePack.export.device`, `devicePack.export.mode`, `devicePack.import.device`, `devicePack.import.section`, `devicePack.import.row` (the export-mode ticks, the import-list section and row ticks and the two device boxes; the ticks' clicks call them through `_win.act`); `test/parity_ui/test_actions_216_pack.py` runs each through `action.run` and reads the same result a click gives; each fails on the 2.0.7 build (`not_found`).
 
 ## 12. Review (user, 2026-10-06)
 

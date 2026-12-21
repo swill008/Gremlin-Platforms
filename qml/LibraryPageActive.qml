@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -39,6 +40,17 @@ Item {
     onRevisionChanged: replan()
     onRunningChanged: replan()
     onActiveChanged: if (active) replan()
+
+    // library.page.edits, library.page.create (the window declares them).
+    function setEdits(what) {
+        if (["new", "replace", "drop"].indexOf(what) < 0)
+            return { error: "'" + what + "' isn't new, replace or drop.", code: "bad_args" }
+        edits = what
+        dirty = true
+        return {}
+    }
+    function createShown() { return _before.missing.length > 0 }
+    function setCreate(on) { _before.setCreate(on); return {} }
 
     // d: the window's details of a configuration.
     function openFor(d) {
@@ -129,25 +141,25 @@ Item {
                         color: Style.fgStrong
                     }
                     RadioButton {
-                        noAction: "A value choice read when the page is accepted."
+                        property string actionId: "library.page.edits"
                         objectName: "libraryEdits_new"
                         text: "Save my edits as a new configuration"
                         checked: _page.edits === "new"
-                        onClicked: { _page.edits = "new"; _page.dirty = true }
+                        onClicked: Window.window.act(actionId, { value: "new" })
                     }
                     RadioButton {
-                        noAction: "A value choice read when the page is accepted."
+                        property string actionId: "library.page.edits"
                         objectName: "libraryEdits_replace"
                         text: "Replace “" + (_page.edited ? _page.edited.title : "") + "” with my edits"
                         checked: _page.edits === "replace"
-                        onClicked: { _page.edits = "replace"; _page.dirty = true }
+                        onClicked: Window.window.act(actionId, { value: "replace" })
                     }
                     RadioButton {
-                        noAction: "A value choice read when the page is accepted."
+                        property string actionId: "library.page.edits"
                         objectName: "libraryEdits_drop"
                         text: "Don't save my edits"
                         checked: _page.edits === "drop"
-                        onClicked: { _page.edits = "drop"; _page.dirty = true }
+                        onClicked: Window.window.act(actionId, { value: "drop" })
                     }
                 }
             }
