@@ -142,6 +142,11 @@ impl Store {
         self.items.iter().find(|e| e.id == id)
     }
 
+    /// The store's folder (kept files and index).
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
     /// The kept file of an entry.
     pub fn file_path(&self, entry: &Entry) -> PathBuf {
         self.dir.join(&entry.file)
