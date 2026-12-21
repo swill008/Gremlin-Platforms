@@ -37,6 +37,7 @@ pub(crate) struct AskOnce<'a> {
     pads: Told<u32, String>,
     pad_count: Told<(), u32>,
     xbox: Told<(), bool>,
+    xbox_on: Told<(), bool>,
     targets: Told<(), Vec<String>>,
     osc_on: Told<(), bool>,
     osc_inputs: Told<String, Option<(InputType, i64)>>,
@@ -56,6 +57,7 @@ impl<'a> AskOnce<'a> {
             pads: Told::default(),
             pad_count: Told::default(),
             xbox: Told::default(),
+            xbox_on: Told::default(),
             targets: Told::default(),
             osc_on: Told::default(),
             osc_inputs: Told::default(),
@@ -92,6 +94,9 @@ impl Facts for AskOnce<'_> {
     }
     fn xbox_available(&self) -> bool {
         once(&self.xbox, (), || self.facts.xbox_available())
+    }
+    fn xbox_output_on(&self) -> bool {
+        once(&self.xbox_on, (), || self.facts.xbox_output_on())
     }
     fn osc_target_ids(&self) -> Vec<String> {
         once(&self.targets, (), || self.facts.osc_target_ids())
