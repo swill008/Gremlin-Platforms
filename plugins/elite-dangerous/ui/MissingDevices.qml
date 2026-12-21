@@ -426,6 +426,14 @@ Rectangle {
                         }
                     }
                     Label {
+                        objectName: "eliteMissingStaleWhy"
+                        visible: !!(_root.check && _root.check.stale && _root.check.logModified)
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Style.fgMuted
+                        text: qsTr("Elite only writes this report when it rejects keybinds, and doesn't clear it afterwards. Nothing newer means it has loaded them since.")
+                    }
+                    Label {
                         objectName: "eliteMissingNoReport"
                         visible: _root._log.length === 0
                         Layout.fillWidth: true

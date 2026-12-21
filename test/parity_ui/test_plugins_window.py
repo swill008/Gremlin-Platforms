@@ -33,6 +33,7 @@ example plugin on in one test is what the next one starts from.
 
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import re
@@ -1075,5 +1076,88 @@ def test_missing_devices_not_found_message(rig: Rig) -> None:
         assert has_text(
             items, "Plug it in, or use Hardware to move its binds to another device."
         ), texts(items)
+    finally:
+        wtools.key(rig.ui, ELITE_WINDOW, "Escape")
+
+
+# --- 15 S43: the older-report sentence -----------------------------------------
+
+STALE_WHY = (
+    "Elite only writes this report when it rejects keybinds, and doesn't clear it "
+    "afterwards. Nothing newer means it has loaded them since."
+)
+
+
+def _report_older_than_keybinds(rig: Rig, log_offset_s: float) -> Path:
+    """Copies the fake Elite files to a NEW folder, sets the keybinds files to 10 min
+    ago and the log's time to `log_offset_s` from the keybinds (negative: older), then
+    points Elite at it. Times are set on the temp copy with os.utime."""
+    _LOG_FOLDERS.append(1)
+    folder = rig.base / f"elite-stale-{len(_LOG_FOLDERS)}" / "Bindings"
+    folder.mkdir(parents=True)
+    for name in ELITE_FILES:
+        shutil.copyfile(FIXTURES / name, folder / name)
+    keybinds_at = time.time() - 600
+    for name in ELITE_FILES:
+        os.utime(folder / name, (keybinds_at, keybinds_at))
+    log = folder / "BindingLoadingErrors.log"
+    log.write_text("Missing devices: GamePad\n", encoding="utf-8")
+    log_at = keybinds_at + log_offset_s
+    os.utime(log, (log_at, log_at))
+    use_folder(rig, folder)
+    return log
+
+
+def _open_details_and_read(rig: Rig, log: Path) -> list[Item]:
+    rig.wait(
+        ELITE_WINDOW,
+        lambda i: named(i, "eliteMissingDetails") is not None,
+        "the Details button",
+    )
+    rig.ui.act(ELITE_WINDOW, EA + "missing.details")
+    # The folder was just switched: wait until the box shows THIS folder's report time.
+    stamp = datetime.datetime.fromtimestamp(log.stat().st_mtime)
+    shown = f"{stamp.day} {stamp:%b %Y, %H:%M}"
+    return rig.wait(
+        ELITE_WINDOW,
+        lambda i: named(i, "eliteMissingClose") is not None
+        and (named(i, "eliteMissingLogTime") or {}).get("text") == shown,
+        "the Missing devices box with the report's time",
+    )
+
+
+def test_an_older_report_says_elite_only_writes_it_on_rejects(rig: Rig) -> None:
+    """15 S43: a report older than the keybinds is labelled, and the box adds the grey
+    line about Elite writing the report only when it rejects keybinds. Failed on the old
+    build: the box had no such line."""
+    rig.ui.close_all()
+    elite_ready(rig)
+    set_elite_folder(rig)
+    log = _report_older_than_keybinds(rig, -3600)
+    try:
+        items = _open_details_and_read(rig, log)
+        stale = named(items, "eliteMissingStale")
+        assert stale is not None and stale.get("visible") is not False, texts(items)
+        why = named(items, "eliteMissingStaleWhy")
+        assert why is not None and why.get("text") == STALE_WHY, texts(items)
+    finally:
+        wtools.key(rig.ui, ELITE_WINDOW, "Escape")
+
+
+def test_a_report_not_older_than_the_keybinds_has_no_such_line(rig: Rig) -> None:
+    """15 S43: the line is shown only with the "older" label; a report not older than
+    the keybinds gets neither. Passes on both builds; it guards against showing the line
+    by default."""
+    rig.ui.close_all()
+    elite_ready(rig)
+    set_elite_folder(rig)
+    log = _report_older_than_keybinds(rig, 60)
+    try:
+        items = _open_details_and_read(rig, log)
+        why = named(items, "eliteMissingStaleWhy")
+        assert why is None or why.get("visible") is False, texts(items)
+        assert not has_text(items, STALE_WHY), texts(items)
+        stale = named(items, "eliteMissingStale")
+        assert stale is None or stale.get("visible") is False, texts(items)
     finally:
         wtools.key(rig.ui, ELITE_WINDOW, "Escape")
