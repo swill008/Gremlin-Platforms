@@ -1360,7 +1360,7 @@ fn wrong_type_text_is_pythons() {
         (
             "Bool",
             "list",
-            "The setting needs a yes/no value but got a list.",
+            "The setting needs a yes/no value but got a list of values.",
         ),
         (
             "Bool",
@@ -1385,7 +1385,7 @@ fn wrong_type_text_is_pythons() {
         (
             "Bool",
             "path",
-            "The setting needs a yes/no value but got text.",
+            "The setting needs a yes/no value but got a file or folder path.",
         ),
         (
             "Bool",
@@ -1405,7 +1405,7 @@ fn wrong_type_text_is_pythons() {
         (
             "Int",
             "list",
-            "The setting needs a whole number but got a list.",
+            "The setting needs a whole number but got a list of values.",
         ),
         (
             "Int",
@@ -1425,7 +1425,7 @@ fn wrong_type_text_is_pythons() {
         (
             "Int",
             "path",
-            "The setting needs a whole number but got text.",
+            "The setting needs a whole number but got a file or folder path.",
         ),
         (
             "Int",
@@ -1450,7 +1450,7 @@ fn wrong_type_text_is_pythons() {
         (
             "Float",
             "list",
-            "The setting needs a number but got a list.",
+            "The setting needs a number but got a list of values.",
         ),
         (
             "Float",
@@ -1470,7 +1470,7 @@ fn wrong_type_text_is_pythons() {
         (
             "Float",
             "path",
-            "The setting needs a number but got text.",
+            "The setting needs a number but got a file or folder path.",
         ),
         (
             "Float",
@@ -1480,52 +1480,52 @@ fn wrong_type_text_is_pythons() {
         (
             "List",
             "int",
-            "The setting needs a list but got a whole number.",
+            "The setting needs a list of values but got a whole number.",
         ),
         (
             "List",
             "float",
-            "The setting needs a list but got a number.",
+            "The setting needs a list of values but got a number.",
         ),
         (
             "List",
             "bool",
-            "The setting needs a list but got a yes/no value.",
+            "The setting needs a list of values but got a yes/no value.",
         ),
         (
             "List",
             "str",
-            "The setting needs a list but got text.",
+            "The setting needs a list of values but got text.",
         ),
         (
             "List",
             "dict",
-            "The setting needs a list but got a table of values.",
+            "The setting needs a list of values but got a table of values.",
         ),
         (
             "List",
             "none",
-            "The setting needs a list but got nothing.",
+            "The setting needs a list of values but got nothing.",
         ),
         (
             "List",
             "bigint",
-            "The setting needs a list but got a whole number.",
+            "The setting needs a list of values but got a whole number.",
         ),
         (
             "List",
             "nan",
-            "The setting needs a list but got a number.",
+            "The setting needs a list of values but got a number.",
         ),
         (
             "List",
             "path",
-            "The setting needs a list but got text.",
+            "The setting needs a list of values but got a file or folder path.",
         ),
         (
             "List",
             "hat",
-            "The setting needs a list but got a direction.",
+            "The setting needs a list of values but got a direction.",
         ),
         (
             "String",
@@ -1545,7 +1545,7 @@ fn wrong_type_text_is_pythons() {
         (
             "String",
             "list",
-            "The setting needs text but got a list.",
+            "The setting needs text but got a list of values.",
         ),
         (
             "String",
@@ -1570,7 +1570,7 @@ fn wrong_type_text_is_pythons() {
         (
             "String",
             "path",
-            "The setting needs text but got text.",
+            "The setting needs text but got a file or folder path.",
         ),
         (
             "String",
@@ -1580,52 +1580,52 @@ fn wrong_type_text_is_pythons() {
         (
             "Selection",
             "int",
-            "The setting needs text but got a whole number.",
+            "The setting needs one of its choices but got a whole number.",
         ),
         (
             "Selection",
             "float",
-            "The setting needs text but got a number.",
+            "The setting needs one of its choices but got a number.",
         ),
         (
             "Selection",
             "bool",
-            "The setting needs text but got a yes/no value.",
+            "The setting needs one of its choices but got a yes/no value.",
         ),
         (
             "Selection",
             "list",
-            "The setting needs text but got a list.",
+            "The setting needs one of its choices but got a list of values.",
         ),
         (
             "Selection",
             "dict",
-            "The setting needs text but got a table of values.",
+            "The setting needs one of its choices but got a table of values.",
         ),
         (
             "Selection",
             "none",
-            "The setting needs text but got nothing.",
+            "The setting needs one of its choices but got nothing.",
         ),
         (
             "Selection",
             "bigint",
-            "The setting needs text but got a whole number.",
+            "The setting needs one of its choices but got a whole number.",
         ),
         (
             "Selection",
             "nan",
-            "The setting needs text but got a number.",
+            "The setting needs one of its choices but got a number.",
         ),
         (
             "Selection",
             "path",
-            "The setting needs text but got text.",
+            "The setting needs one of its choices but got a file or folder path.",
         ),
         (
             "Selection",
             "hat",
-            "The setting needs text but got a direction.",
+            "The setting needs one of its choices but got a direction.",
         ),
         (
             "HatDirection",
@@ -1650,7 +1650,7 @@ fn wrong_type_text_is_pythons() {
         (
             "HatDirection",
             "list",
-            "The setting needs a direction but got a list.",
+            "The setting needs a direction but got a list of values.",
         ),
         (
             "HatDirection",
@@ -1675,57 +1675,57 @@ fn wrong_type_text_is_pythons() {
         (
             "HatDirection",
             "path",
-            "The setting needs a direction but got text.",
+            "The setting needs a direction but got a file or folder path.",
         ),
         (
             "Path",
             "int",
-            "The setting needs text but got a whole number.",
+            "The setting needs a file or folder path but got a whole number.",
         ),
         (
             "Path",
             "float",
-            "The setting needs text but got a number.",
+            "The setting needs a file or folder path but got a number.",
         ),
         (
             "Path",
             "bool",
-            "The setting needs text but got a yes/no value.",
+            "The setting needs a file or folder path but got a yes/no value.",
         ),
         (
             "Path",
             "str",
-            "The setting needs text but got text.",
+            "The setting needs a file or folder path but got text.",
         ),
         (
             "Path",
             "list",
-            "The setting needs text but got a list.",
+            "The setting needs a file or folder path but got a list of values.",
         ),
         (
             "Path",
             "dict",
-            "The setting needs text but got a table of values.",
+            "The setting needs a file or folder path but got a table of values.",
         ),
         (
             "Path",
             "none",
-            "The setting needs text but got nothing.",
+            "The setting needs a file or folder path but got nothing.",
         ),
         (
             "Path",
             "bigint",
-            "The setting needs text but got a whole number.",
+            "The setting needs a file or folder path but got a whole number.",
         ),
         (
             "Path",
             "nan",
-            "The setting needs text but got a number.",
+            "The setting needs a file or folder path but got a number.",
         ),
         (
             "Path",
             "hat",
-            "The setting needs text but got a direction.",
+            "The setting needs a file or folder path but got a direction.",
         ),
         (
             "Dict",
@@ -1750,7 +1750,7 @@ fn wrong_type_text_is_pythons() {
         (
             "Dict",
             "list",
-            "The setting needs a table of values but got a list.",
+            "The setting needs a table of values but got a list of values.",
         ),
         (
             "Dict",
@@ -1770,7 +1770,7 @@ fn wrong_type_text_is_pythons() {
         (
             "Dict",
             "path",
-            "The setting needs a table of values but got text.",
+            "The setting needs a table of values but got a file or folder path.",
         ),
         (
             "Dict",

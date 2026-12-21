@@ -52,11 +52,12 @@ impl Value {
     }
 
     /// What kind of value this is, in the plain words an error shows (questions 13 a / 22 a):
-    /// yes/no, whole number, number, text, list. Held NaN / big ints count as the float / int
+    /// yes/no, whole number, number, text, path, list. Held NaN / big ints count as the float / int
     /// Python reads them as.
     pub(super) fn kind_phrase(&self) -> &'static str {
         match self {
-            Self::Text(_) | Self::Path(_) => "text",
+            Self::Text(_) => "text",
+            Self::Path(_) => "a file or folder path",
             Self::Int(_) => "a whole number",
             Self::Float(_) => "a number",
             Self::Bool(_) => "a yes/no value",
@@ -69,7 +70,7 @@ impl Value {
                 Json::String(_) if pyjson::json_float(j).is_some() => "a number",
                 Json::String(s) if pyjson::held_literal(s).is_some() => "a whole number",
                 Json::String(_) => "text",
-                Json::Array(_) => "a list",
+                Json::Array(_) => "a list of values",
                 Json::Object(_) => "a table of values",
             },
         }

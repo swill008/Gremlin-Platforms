@@ -74,13 +74,27 @@ impl PropertyType {
     /// (questions 13 a / 22 a).
     pub(super) fn kind_phrase(self) -> &'static str {
         match self {
-            Self::Bool => "a yes/no value",
+            Self::String => "text",
             Self::Int => "a whole number",
             Self::Float => "a number",
-            Self::List => "a list",
-            Self::Dict => "a table of values",
+            Self::Bool => "a yes/no value",
+            Self::AxisValue => "an axis value",
+            Self::IntRange => "a range of whole numbers",
+            Self::FloatRange => "a range of numbers",
+            Self::AxisRange => "an axis range",
+            Self::InputType => "an input type",
+            Self::KeyboardKey => "a key",
+            Self::MouseInput => "a mouse input",
+            Self::Uuid => "an identifier",
+            Self::AxisMode => "an axis mode",
             Self::HatDirection => "a direction",
-            _ => "text",
+            Self::List => "a list of values",
+            Self::Selection => "one of its choices",
+            Self::ActivationMode => "an activation mode",
+            Self::Point2D => "a point",
+            Self::ScriptVariableType => "a plugin variable type",
+            Self::Path => "a file or folder path",
+            Self::Dict => "a table of values",
         }
     }
 

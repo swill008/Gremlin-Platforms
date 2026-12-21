@@ -50,3 +50,56 @@ fn set_refusals_are_plain_words() {
     }
     let _ = std::fs::remove_file(path);
 }
+
+/// Fails on the old code: every kind but a handful fell into `_ => "text"`, so a String
+/// setting given a Path said "needs text but got text".
+#[test]
+fn no_two_kinds_share_the_same_words() {
+    let names = [
+        "string",
+        "int",
+        "float",
+        "bool",
+        "axis_value",
+        "int_range",
+        "float_range",
+        "axis_range",
+        "input_type",
+        "keyboard_key",
+        "mouse_input",
+        "uuid",
+        "axis_mode",
+        "hat_direction",
+        "list",
+        "selection",
+        "activation-mode",
+        "point2d",
+        "plugin_variable_type",
+        "path",
+        "dict",
+    ];
+    let mut words: Vec<&str> = names
+        .iter()
+        .map(|n| PropertyType::from_name(n).expect(n).kind_phrase())
+        .collect();
+    let all = words.len();
+    words.sort_unstable();
+    words.dedup();
+    assert_eq!(words.len(), all, "two setting types share the same words");
+
+    let mut values = vec![
+        Value::Text(String::new()).kind_phrase(),
+        Value::path("x").kind_phrase(),
+        Value::Int(1).kind_phrase(),
+        Value::Float(1.5).kind_phrase(),
+        Value::Bool(true).kind_phrase(),
+        Value::Hat(HatDirection::North).kind_phrase(),
+        Value::Json(Json::Null).kind_phrase(),
+        Value::Json(json!([])).kind_phrase(),
+        Value::Json(json!({})).kind_phrase(),
+    ];
+    let all = values.len();
+    values.sort_unstable();
+    values.dedup();
+    assert_eq!(values.len(), all, "two value kinds share the same words");
+}

@@ -606,3 +606,14 @@ fn a_held_open_module_file_is_busy_and_then_readable() {
     drop(held);
     assert_eq!(damage_state(&path), DamageState::default());
 }
+
+/// A file that vanishes between the `is_file` check and the read (a Library Move or Delete)
+/// reads as missing: not damaged, not busy, so no Start Fresh is offered. Fails on the old
+/// code, which said "it can't be read ([Errno 2] ...)".
+#[test]
+fn a_file_that_vanished_before_the_read_is_missing_not_damaged() {
+    let temp = Temp::new("vanished");
+    let gone = temp.0.join("gone.json");
+    assert_eq!(read_text(&gone).unwrap_err(), DamageState::default());
+    assert_eq!(damage_state(&gone), DamageState::default());
+}

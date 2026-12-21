@@ -104,13 +104,20 @@ pub fn disk_busy(error: &io::Error) -> bool {
 }
 
 /// The file's text as Python reads it, or the words for why it can't (and whether it is busy).
+/// A file that vanished since the `is_file` check (a Library Move or Delete) reads as missing:
+/// the default state, not damaged and not busy.
 fn read_text(path: &Path) -> Result<String, DamageState> {
-    let bytes = fs::read(path).map_err(|e| DamageState {
-        reason: format!(
-            "it can't be read ({})",
-            os_error_text(&e, &path_arg(path), OsStyle::Errno)
-        ),
-        busy: disk_busy(&e),
+    let bytes = fs::read(path).map_err(|e| {
+        if e.kind() == io::ErrorKind::NotFound {
+            return DamageState::default();
+        }
+        DamageState {
+            reason: format!(
+                "it can't be read ({})",
+                os_error_text(&e, &path_arg(path), OsStyle::Errno)
+            ),
+            busy: disk_busy(&e),
+        }
     })?;
     if let Some(text) = utf8_error_text(&bytes) {
         return Err(DamageState {
@@ -189,6 +196,8 @@ fn load_for_update_steps(path: &Path) -> Result<Map<String, Value>, ModuleFileDa
     }
     match damage_and_doc(path) {
         (Some(doc), _) => Ok(doc),
+        // Vanished since the check above: no file yet.
+        (None, state) if state.reason.is_empty() => Ok(Map::new()),
         (None, state) => Err(ModuleFileDamaged::new(path, &state.reason)),
     }
 }
