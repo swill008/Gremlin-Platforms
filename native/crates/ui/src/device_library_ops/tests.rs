@@ -1180,12 +1180,12 @@ fn a_responsive_scope_that_raises() {
         .lock()
         .unwrap()
         .insert("responsive_enter".to_owned());
-    // A change: on_main stops before the work (busy stays on, as in the old program).
+    // A change: on_main stops before the work (busy stays on).
     host.copy();
     host.pump();
     assert!(host.be.called("copy").is_empty());
     assert!(host.ops.borrow().busy());
-    // A plan: the scope's raise is the plan's failure (the old program's try caught it).
+    // A plan: the scope's raise is the plan's failure (the plan catches it).
     let mut planned = ready();
     planned
         .be

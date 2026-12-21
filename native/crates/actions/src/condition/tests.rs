@@ -775,7 +775,7 @@ fn a_raised_test_ends_the_binding_and_runs_neither_list() {
     let table = InputStateTable::new();
     table.set_connected(STICK, true);
     let (mut w, _) = setup(&p, &table);
-    // The old program's exception is logged by the event handler; the loop goes on.
+    // An error is logged by the event handler; the loop goes on.
     w.process_event(button(STICK, 1, true));
     w.process_event(button(STICK, 1, false));
     assert!(seen().is_empty());

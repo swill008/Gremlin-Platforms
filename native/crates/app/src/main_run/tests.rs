@@ -217,7 +217,7 @@ fn a_run_that_fails_tells_its_error() {
     );
     let (ok, error) = w.waits.wait_started(mark, WAIT).unwrap();
     assert!(!ok && !error.is_empty());
-    // And the box the old program showed: "The profile couldn't start." with the error.
+    // And the box shown: "The profile couldn't start." with the error.
     assert_eq!(
         *lock(&w.shown),
         [("The profile couldn't start.".to_owned(), error)]

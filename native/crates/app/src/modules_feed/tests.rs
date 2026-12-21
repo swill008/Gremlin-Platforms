@@ -68,7 +68,7 @@ fn home_is_told_the_events_device_kind_and_hardware_id() {
         .1,
         "hat"
     );
-    // A kind no claim covers is a button; a key has no number (the old program's `int(tuple)` raised).
+    // A kind no claim covers is a button; a key has no number.
     assert_eq!(
         home_joy(&joy(InputType::Mouse, 1, InputValue::Button(true))).1,
         "button"

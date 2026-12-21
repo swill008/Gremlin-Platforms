@@ -336,7 +336,7 @@ fn snapshot(win: &SearchWindow, be: &Fake, refused: &[Value]) -> Value {
     let rows: Vec<Value> = (0..win.row_count() as i64)
         .map(|i| {
             let mut plain = win.plain(i);
-            // The old program's headings had no matched letters (01 S159, gripe 42).
+            // Headings have no matched letters (01 S159, gripe 42).
             if plain["rowKind"] != "result" {
                 plain.remove("highlights");
             }
