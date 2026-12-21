@@ -7,7 +7,7 @@ use super::devices::{automatic_rows, DeviceRow};
 use super::options::HELPER_MESSAGE;
 use super::parse::parse_minutes;
 
-/// What a typed whole number does to a clamped setting (`_set_clamped`, `setDevicesWaitS`).
+/// What a typed whole number does to a clamped setting (`setDevicesWaitS` and the like).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Typed {
     /// The clamped value differs from the saved one: trace it, save it, `_changed()`.
@@ -16,7 +16,7 @@ pub enum Typed {
     Reshow,
 }
 
-/// `_set_clamped`: `trace` has one `{}` for the value ("Movement needed: {} %").
+/// `trace` has one `{}` for the value ("Movement needed: {} %").
 pub fn set_clamped(typed: i64, low: i64, high: i64, saved: i64, trace: &str) -> Typed {
     let value = typed.max(low).min(high);
     if value != saved {
@@ -39,7 +39,7 @@ pub fn hold_controller_trace(on: bool) -> String {
     format!("Hold off while a game controller is in use: {}", on_off(on))
 }
 
-/// What a typed wait does (`_set_wait`).
+/// What a typed wait does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WaitTyped {
     /// Not a time: nothing changes, the setter returns false.
@@ -50,7 +50,7 @@ pub enum WaitTyped {
     Save(i64),
 }
 
-/// `_set_wait`.
+/// Reads the typed wait in minutes: invalid, save a new value, or unchanged.
 pub fn set_wait(text: &str, saved_s: i64) -> WaitTyped {
     match parse_minutes(text) {
         None => WaitTyped::Invalid,
@@ -93,7 +93,7 @@ pub fn helper_message(starting: bool, wanted: bool, state: Result<(&str, bool), 
     }
 }
 
-/// `_helper_done`: `(log level, log text, trace text)`; a refusal stops further starts until
+/// `(log level, log text, trace text)`; a refusal stops further starts until
 /// Try again. `ok` true is logged at info.
 pub fn helper_done_texts(ok: bool, error: &str) -> (&'static str, String, String) {
     if ok {

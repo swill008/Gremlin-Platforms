@@ -145,7 +145,7 @@ pub struct WindowPlacementRust;
 
 impl cxx_qt::Initialize for qobject::WindowPlacement {
     fn initialize(self: std::pin::Pin<&mut Self>) {
-        // `__init__` registers the settings.
+        // The start registers the settings.
         if let Some(be) = rules::backend() {
             be.ensure();
         }

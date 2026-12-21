@@ -227,7 +227,7 @@ impl qobject::SensitivityWindowModel {
         qobject::sensitivity_object(self.rust().layout)
     }
 
-    /// `_set_layout`: the page model; the backend follows its pane notices.
+    /// The page model; the backend follows its pane notices.
     pub(super) unsafe fn set_layout_to(mut self: Pin<&mut Self>, value: *mut qobject::QObject) {
         let address = value as usize;
         if address == self.rust().layout {

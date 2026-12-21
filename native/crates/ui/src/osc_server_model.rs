@@ -167,7 +167,7 @@ static LIVE: Mutex<Live> = Mutex::new(Vec::new());
 
 thread_local! {
     /// The models in the middle of a step on this thread, outermost first. A step calls into
-    /// the program, whose signal handlers run inside the call: the notice for the model that made
+    /// the program, whose notice handlers run inside the call: the notice for the model that made
     /// the call waits in [`PENDING`], and that model runs it right after the call.
     static MIDSTEP: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
     static PENDING: RefCell<Vec<win::Notice>> = const { RefCell::new(Vec::new()) };

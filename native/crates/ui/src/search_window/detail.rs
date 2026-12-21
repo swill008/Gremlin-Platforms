@@ -23,7 +23,7 @@ impl SearchWindow {
         info
     }
 
-    /// `_mode_chain`: the row's mode and the modes it inherits from (open profile only).
+    /// The row's mode and the modes it inherits from (open profile only).
     fn mode_chain(be: &dyn SearchBackend, row: &WindowRow) -> Vec<String> {
         let mut chain = vec![row.mode.clone()];
         if row.source == "open" {

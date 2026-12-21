@@ -144,7 +144,7 @@ pub struct Outcome {
     pub await_back: &'static str,
 }
 
-/// The result colour of an outcome (`_kind`).
+/// The result colour of an outcome.
 fn kind_of(outcome: &str) -> &'static str {
     match outcome {
         "ok" => "ok",
@@ -153,7 +153,7 @@ fn kind_of(outcome: &str) -> &'static str {
     }
 }
 
-/// What a result's row waits for (`_await_back`): a restart waits for the device to go and
+/// What a result's row waits for: a restart waits for the device to go and
 /// come back; a reset that was not back in time waits for it to be plugged in again.
 fn await_of(outcome: &str, back_after: Option<f64>) -> &'static str {
     if outcome == "restart" {
@@ -472,7 +472,7 @@ mod tests {
         ]
     }
 
-    /// Fake `gremlin.device_reset`: a plugged list, the hidden ids it marks, canned reset
+    /// Fake device reset: a plugged list, the hidden ids it marks, canned reset
     /// results.
     struct Fake {
         plugged: Mutex<Vec<String>>,

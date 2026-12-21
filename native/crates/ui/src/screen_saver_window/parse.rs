@@ -23,7 +23,7 @@ pub(super) fn text_of(row: &Map<String, Value>, key: &str) -> String {
     }
 }
 
-/// `_float`: `float(value or 0.0)`, 0.0 when it isn't a number.
+/// `float(value or 0.0)`, 0.0 when it isn't a number.
 pub(super) fn py_float(v: &Value) -> f64 {
     if !py_truthy(v) {
         return 0.0;
@@ -36,7 +36,7 @@ pub(super) fn py_float(v: &Value) -> f64 {
     }
 }
 
-/// `_saved_int`: a saved whole number, clamped; an unreadable one is the default.
+/// A saved whole number, clamped; an unreadable one is the default.
 pub fn saved_int(value: &Value, default: i64, low: i64, high: i64) -> i64 {
     let v = if py_truthy(value) {
         py_int(value)
@@ -114,7 +114,7 @@ pub fn duration_text(seconds: f64) -> String {
     }
 }
 
-/// `_minutes_text`: a typed wait as its box shows it, in minutes; "" when none.
+/// A typed wait as its box shows it, in minutes; "" when none.
 pub fn minutes_text(seconds: i64) -> String {
     if seconds == 0 {
         return String::new();
@@ -126,7 +126,7 @@ pub fn minutes_text(seconds: i64) -> String {
     }
 }
 
-/// `_parse_minutes`: seconds for a typed time in minutes ("10", "10 min", "2.5"); 0 for ""
+/// Seconds for a typed time in minutes ("10", "10 min", "2.5"); 0 for ""
 /// (cleared); `None` for text that isn't a time.
 pub fn parse_minutes(text: &str) -> Option<i64> {
     let lowered = py_strip(text).to_lowercase();

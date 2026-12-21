@@ -678,7 +678,7 @@ mod tests {
         );
     }
 
-    /// `whats_new.read_notes` (`gremlin/whats_new.py:65-73` before the port): the warning
+    /// `whats_new.read_notes` : the warning
     /// says in plain words that the file can't be read or is not valid text.
     #[test]
     fn an_unreadable_notes_file_warns_in_plain_words() {

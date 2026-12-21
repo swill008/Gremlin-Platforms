@@ -87,12 +87,12 @@ pub fn photo_name(suffix: &str) -> String {
     format!("photo{}", photo_ext(suffix))
 }
 
-/// An input card takes Add / Change / Remove Image (`_takes_image`).
+/// An input card takes Add / Change / Remove Image.
 pub fn takes_image(row: &Card) -> bool {
     row.direction == "source" && row.slug != "logical"
 }
 
-/// The Device Mapping Editor's keys of a module file's map (`_MAP_KEYS`).
+/// The Device Mapping Editor's keys of a module file's map.
 pub const MAP_KEYS: [&str; 1] = ["nodes"];
 
 /// `map_parts`: the map parts of the module file's document as one string, "" when the file is
@@ -114,7 +114,7 @@ pub fn map_parts(doc: Option<&Value>) -> String {
     pyjson::dumps(&Value::Object(parts), &Style::DEFAULT.sorted())
 }
 
-/// The stored defaults of a card's page Appearance (`_DEFAULT_VIEW`).
+/// The stored defaults of a card's page Appearance.
 pub fn default_view() -> Value {
     json!({
         "layout": "pads_meters_grid",
@@ -160,11 +160,11 @@ pub use steps::*;
 /// focus, the hidden names and the Undo / Redo steps).
 #[derive(Debug, Default)]
 pub struct Home {
-    /// The cards showing now (`_rows`); the model replaces them at each reload.
+    /// The cards showing now; the model replaces them at each reload.
     pub rows: Vec<Card>,
-    /// `_focus`.
+    /// The card that has the focus.
     pub focus: String,
-    /// `_hidden_names`: slug to the name a hidden card shows.
+    /// Slug to the name a hidden card shows.
     pub hidden_names: BTreeMap<String, String>,
     undo_steps: Vec<Step>,
     redo_steps: Vec<Step>,
@@ -172,7 +172,7 @@ pub struct Home {
     divider_before: Option<Map<String, Value>>,
     steps_profile: Option<u64>,
     effects: Vec<Effect>,
-    /// `_last`: each card's last input line, (friendly, hardware).
+    /// Each card's last input line, (friendly, hardware).
     last: BTreeMap<String, (String, String)>,
 }
 

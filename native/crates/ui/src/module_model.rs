@@ -9,7 +9,7 @@
 //! What stays behind the backend ([`ModulesBackend`]): the options and the Home divider, the module
 //! store (reads, Save, Delete Device, Start Fresh, imports, pictures), hardware and vJoy reads, the
 //! keyboard tables, OSC's rows, the text box focus check, the claim caches of the last-input line
-//! and the `_plog` lines (formatted here as quoted-text reprs, for the log's format).
+//! and the log lines (formatted here as quoted-text reprs, for the log's format).
 //!
 //! Order: a slot runs its rules, then their effects in order. Where a slot reads the list in the
 //! middle of a slot after a reload (`dropSlugBefore`, `deleteDevice`) the effects run there too.
@@ -57,7 +57,7 @@ pub mod qobject {
         /// raised there).
         #[cxx_name = "gremlin_ui_modules_throw"]
         fn modules_throw(model: &ModuleListModel);
-        /// A text box of this program has the keyboard focus (`_typing_in_a_text_box`).
+        /// A text box of this program has the keyboard focus.
         #[cxx_name = "gremlin_ui_modules_typing"]
         fn modules_typing() -> bool;
         #[cxx_name = "gremlin_ui_modules_deliver"]
@@ -299,7 +299,7 @@ pub mod qobject {
             device_name: &QString,
         ) -> QString;
         /// Test seam (not for QML): the Undo and Redo steps' labels, oldest first, as
-        /// `{undo: [...], redo: [...]}` (`_undo_steps` / `_redo_steps`).
+        /// `{undo: [...], redo: [...]}`.
         #[qinvokable]
         #[cxx_name = "_stepLabels"]
         fn step_labels(self: &ModuleListModel) -> QVariant;

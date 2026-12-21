@@ -8,7 +8,7 @@ use super::*;
 /// What a slot asks the model to do, in the order they are asked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
-    /// `self._reload()`.
+    /// Reloads the card list.
     Reload,
     /// `self.panesChanged.emit()`.
     PanesChanged,
@@ -16,7 +16,7 @@ pub enum Effect {
     ConfigChanged,
     /// `self.stepsChanged.emit()`.
     StepsChanged,
-    /// `self._set_card_photo(slug)`.
+    /// Sets the photo of the card `slug`.
     SetCardPhoto(String),
     /// `persist_log(line)`: the whole line.
     PersistLog(String),
@@ -76,7 +76,7 @@ pub struct Step {
     pub redo: Map<String, Value>,
 }
 
-/// The layout options as the model reads them (`_hidden_slugs` and the like).
+/// The layout options as the model reads them (the hidden slugs and the like).
 pub fn hidden_slugs(st: &dyn Status) -> BTreeSet<String> {
     slug_set(&text_or_empty(&st.value(CFG_HIDDEN)))
 }
@@ -155,12 +155,12 @@ pub(super) fn set_hidden(st: &dyn Status, slugs: &BTreeSet<String>) {
     st.write(CFG_HIDDEN, Value::String(pack_slug_set(slugs)));
 }
 
-/// `_set_kept_stubs`.
+/// Saves the set of kept stub cards.
 pub fn set_kept_stubs(st: &dyn Status, slugs: &BTreeSet<String>) {
     st.write(CFG_KEPT_STUBS, Value::String(pack_slug_set(slugs)));
 }
 
-/// `_remember_stub`.
+/// Adds a slug to the kept stub cards (an empty slug is ignored).
 pub fn remember_stub(st: &dyn Status, slug: &str) {
     if slug.is_empty() {
         return;
@@ -173,7 +173,7 @@ pub fn remember_stub(st: &dyn Status, slug: &str) {
     set_kept_stubs(st, &kept);
 }
 
-/// `_set_order`.
+/// Saves the card order as a comma-separated list of slugs.
 pub fn set_order(st: &dyn Status, slugs: &[String]) {
     st.write(CFG_ORDER, Value::String(slugs.join(",")));
 }
@@ -188,7 +188,7 @@ pub fn reset_all_card_sizes(st: &dyn Status) -> Vec<Effect> {
     vec![Effect::ConfigChanged]
 }
 
-/// `_carry_renamed_layout`, read and written through the options.
+/// A renamed stick's layout carried over, read and written through the options.
 pub fn carry_renamed(st: &dyn Status, renamed: &[(String, String)]) {
     if renamed.is_empty() {
         return;

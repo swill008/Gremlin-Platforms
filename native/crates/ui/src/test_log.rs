@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! One log capture for every test in this crate (J2-W3A). `log::set_logger` works once per
+//! One log capture for every test in this crate. `log::set_logger` works once per
 //! process, so two test modules with their own capture would starve each other: the second
 //! one's `set_logger` is refused and its lines never arrive.
 

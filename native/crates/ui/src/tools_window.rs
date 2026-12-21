@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 /// What `Tools` needs from the program (the Tools backend).
 pub trait ToolsBackend: Send + Sync {
-    /// `shared_state.current_profile is not None`.
+    /// A profile is open.
     fn profile_open(&self) -> bool;
     /// `AutoMappingTool(profile).generate_module_mappings(...)`: the feedback text, or the
     /// `Type: text` of the exception it raised.

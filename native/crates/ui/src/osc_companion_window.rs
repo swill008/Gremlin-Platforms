@@ -3,7 +3,7 @@
 //! The Output tab's Companion setup check (09 D-09-OSC-COMPANION): `run()` makes
 //! the check's lines, writes them to Trace's Setup area and tells the page.
 //!
-//! No Qt. The check itself (`gremlin.osc_companion_check`: OSC's file, the runtime, the
+//! No Qt. The check itself (the companion check: OSC's file, the runtime, the
 //! port's holder) and the trace lines stay with their owners; the model reaches them
 //! through [`CompanionBackend`]. A line is `{label, ok, warn, fix}`.
 

@@ -3,7 +3,7 @@
 //! QML-TYPES: what the OSC models' QML types read, without Qt: the program's OSC rows
 //! ([`OscDevice`]), the OSC runtime's Listen ([`OscManager`]) and the clipboard, installed once
 //! by the app ([`install`]); and the model's rules that need no Qt object
-//! (`read_import_text`, `learned_settings`, `_ordered`).
+//! (`read_import_text`, `learned_settings`).
 //! The Qt objects are `osc_device_model_qt` (`OscDeviceManagementModel`, `OscBulkCapture`).
 
 use std::path::Path;
@@ -65,7 +65,7 @@ fn stat_why(err: &std::io::Error) -> String {
 }
 
 /// `OSError.strerror` for a failed `open()` or `read()`: the C library's text for the
-/// `errno` it made of the Windows error (`_dosmaperr`), e.g. "Permission denied".
+/// `errno` it made of the Windows error, e.g. "Permission denied".
 fn crt_why(err: &std::io::Error) -> String {
     let Some(code) = err.raw_os_error() else {
         return err.to_string();

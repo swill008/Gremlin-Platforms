@@ -48,7 +48,7 @@ impl Item {
     }
 }
 
-/// `_plain`: a label as shown: mnemonic marks off, one line ("" for no text).
+/// A label as shown: mnemonic marks off, one line ("" for no text).
 pub fn plain(text: Option<&str>) -> String {
     let Some(text) = text else {
         return String::new();
@@ -80,7 +80,7 @@ impl Kind {
     }
 }
 
-/// `_kind`.
+/// The control-API kind of an item (button, check, text, field and so on), if it has one.
 pub fn kind(item: &Item) -> Option<Kind> {
     if item.is(class::BUTTON) {
         return Some(if item.checkable {
@@ -120,12 +120,12 @@ pub fn walk(root: &Item) -> Vec<(&Item, Vec<&Item>)> {
     out
 }
 
-/// `_spin_box`: the spin box (the parent) whose number field this is.
+/// The spin box (the parent) whose number field this is.
 fn spin_box<'a>(up: &[&'a Item]) -> Option<&'a Item> {
     up.last().copied().filter(|p| p.is(class::SPIN_BOX))
 }
 
-/// `_name`: the objectName; a spin box's number field goes by its spin box's name, or the
+/// The objectName; a spin box's number field goes by its spin box's name, or the
 /// name of the item that holds the Loader that loads the spin box.
 pub fn name(item: &Item, up: &[&Item]) -> String {
     if !item.object_name.is_empty() {
@@ -148,7 +148,7 @@ pub fn name(item: &Item, up: &[&Item]) -> String {
     }
 }
 
-/// `_text_inside`: the item's text, or the first shown text inside it.
+/// The item's text, or the first shown text inside it.
 pub fn text_inside(item: &Item) -> String {
     let own = plain(item.text.as_deref());
     if !own.is_empty() {
@@ -239,12 +239,12 @@ fn err(text: String, code: &'static str) -> CallError {
     CallError { text, code }
 }
 
-/// `_q`: a name as messages quote it.
+/// A name as messages quote it.
 pub fn q(name: &str) -> String {
     format!("'{name}'")
 }
 
-/// `_pick`: the one shown item of `kinds` named `wanted` (objectName first, then its text;
+/// The one shown item of `kinds` named `wanted` (objectName first, then its text;
 /// a field: its placeholder text), any case; its id.
 pub fn pick(
     root: &Item,
@@ -303,14 +303,14 @@ pub struct Win {
     pub visible: bool,
 }
 
-/// `_windows`: the QML windows whose title is not blank.
+/// The QML windows whose title is not blank.
 pub fn titled(all: Vec<Win>) -> Vec<Win> {
     all.into_iter()
         .filter(|w| !pytext::strip(&w.title).is_empty())
         .collect()
 }
 
-/// `_names`: every way a window may be named, casefolded.
+/// Every way a window may be named, casefolded.
 fn names(title: &str, program: &str) -> Vec<String> {
     let title = pytext::strip(title);
     let unsaved = pytext::strip(title.strip_prefix("* ").unwrap_or(title));
@@ -361,7 +361,7 @@ pub fn find_window(windows: &[Win], wanted: &str, program: &str) -> Result<usize
     }
 }
 
-/// `_kept`: whether the field shows `text` (a spin box's field: the same number, however it
+/// Whether the field shows `text` (a spin box's field: the same number, however it
 /// formats it).
 pub fn kept(shown: Option<&str>, text: &str, in_spin_box: bool) -> bool {
     let shown = plain(shown);

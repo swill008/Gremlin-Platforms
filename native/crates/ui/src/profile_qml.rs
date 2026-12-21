@@ -58,7 +58,7 @@ pub const TYPE_NAMES: [&str; 12] = [
 /// What the models need from the rest of the program.
 pub trait ProfilePort: Send + Sync {
     /// Runs `f` over the open profile; false when none is open (Python
-    /// `shared_state.current_profile is None`: tests and tools only).
+    /// no open profile: tests and tools only).
     fn with_profile(&self, f: &mut dyn FnMut(&mut ProfileModel)) -> bool;
     /// Sends a notice through the hub, as a Rust owner.
     fn send(&self, notice: Notice);
@@ -68,9 +68,9 @@ pub trait ProfilePort: Send + Sync {
     fn options_macro_delay(&self) -> f64;
     /// Every vJoy device with its axis ids, by vJoy id (`output.vjoy_axes()`, sorted).
     fn vjoy_axes(&self) -> Vec<(i64, Vec<i64>)>;
-    /// `ModeManager().rename_mode(old, new)`: the running mode stack follows a rename.
+    /// Renames a mode (old, new): the running mode stack follows a rename.
     fn rename_running_mode(&self, old: &str, new: &str);
-    /// `ModeManager().drop_mode(name)`: the running mode stack lets go of a deleted mode.
+    /// Drops a mode (name): the running mode stack lets go of a deleted mode.
     fn drop_running_mode(&self, name: &str);
     /// `_follow_editor(old, new)`: the main window's mode follows a renamed or deleted mode
     /// (when it shows `old` and `new` is not empty; nothing without a main window).
