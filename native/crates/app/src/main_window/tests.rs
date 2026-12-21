@@ -285,6 +285,17 @@ fn a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavio
     w.finish();
 }
 
+/// A profile that isn't XML reads as "not XML" (so the "could not start" details say "unreadable
+/// file", 20 a #2), and a disk error as the profile's data, not a program error. Fails on the
+/// old code: both were `MainError::Internal` ("internal").
+#[test]
+fn a_broken_or_unreadable_profile_is_not_a_program_error() {
+    use gremlin_core::profile_model::ProfileLoadError;
+    assert_eq!(issue(ProfileLoadError::NotXml("x".into())).what(), "not XML");
+    assert_eq!(issue(ProfileLoadError::Disk("x".into())).what(), "profile data");
+    assert_eq!(issue(ProfileLoadError::Other("x".into())).what(), "internal");
+}
+
 /// PLG-RUNNING: the Run's start/stop hook tells the plugins' windows (`RunningChanged`), so a
 /// plugin window's `profileRunning` signals. Fails on the old code: the hook only told the live
 /// device states, so no `RunningChanged` was ever sent.

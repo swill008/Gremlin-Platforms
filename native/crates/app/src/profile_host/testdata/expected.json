@@ -1582,7 +1582,7 @@
       "load",
       "bad_version.xml"
      ],
-     "answer": "A setting isn't a number: 'x' is not a whole number",
+     "answer": "A setting isn't a number: 'x' isn't a whole number",
      "events": [
       [
        "trace",
@@ -1600,7 +1600,7 @@
       "load",
       "bad_vjoy_input.xml"
      ],
-     "answer": "A setting isn't a number: 'x' is not a whole number",
+     "answer": "A setting isn't a number: 'x' isn't a whole number",
      "events": [
       [
        "trace",

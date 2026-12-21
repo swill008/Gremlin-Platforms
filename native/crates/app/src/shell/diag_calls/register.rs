@@ -276,7 +276,7 @@ fn register_waiting(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
                  program's data folder, diagnostics subfolder, never over an existing file. No \
                  profile unless include_profile with confirm: true (it is the open profile as \
                  it is now, unsaved changes included). The Windows user name is replaced by \
-                 <user name>, and the user's folder, the data folder and the Library folder by \
+                 <user name>, and the user's folder, the data folder and the Device Library folder by \
                  <user folder>, <data folder> and <Device Library folder>; nothing else is removed \
                  (settings and logs may hold file names).",
             )

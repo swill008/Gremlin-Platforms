@@ -160,7 +160,7 @@ pub(super) fn support_bundle(
             "files": files,
             "profile_included": profile_included,
             "profile": if profile_included { json!("open, with unsaved changes") } else { Value::Null },
-            "scrubbed": "The Windows user name is replaced by <user name>, and the user's folder, the data folder and the Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed.",
+            "scrubbed": "The Windows user name is replaced by <user name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed.",
             "text": text,
         })),
         Some((false, text)) => Err(CallError::failed(text)),

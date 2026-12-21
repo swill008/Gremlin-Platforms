@@ -2,8 +2,8 @@
 
 //! Help > Save Diagnostics (01 S132): one zip with the program's logs, its settings, the
 //! device list and the program and Windows versions, and the open profile only when asked for.
-//! The user's name in folder paths becomes `<user>` in everything written, file names
-//! included; the user's folder, the data folder and the Library folder become `<user folder>`,
+//! The user's name in folder paths becomes `<user name>` in everything written, file names
+//! included; the user's folder, the data folder and the Device Library folder become `<user folder>`,
 //! `<data folder>` and `<Device Library folder>` (user 2026-12-21, question 33 j).
 //!
 //! [`collect`] runs on the main thread (it asks the program, through [`DiagSource`], for the
@@ -229,7 +229,7 @@ fn replace_name(
     out
 }
 
-/// text with the user's name in folder paths replaced by `<user>`: the name as a whole folder
+/// text with the user's name in folder paths replaced by `<user name>`: the name as a whole folder
 /// in a path, after a slash or backslash, up to the next one, a quote, a space, `:;,)]>` or the
 /// end of the line.
 pub fn scrub(text: &str, names: &[String]) -> String {
@@ -903,7 +903,7 @@ fn readme(plan: &Plan, included: &[String]) -> String {
         "Gremlin-Platforms diagnostics".to_owned(),
         format!("Made: {}", plan.made),
         String::new(),
-        "Your user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <Device Library folder>."
+        "Your user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Device Library folder are replaced by <user folder>, <data folder> and <Device Library folder>."
             .to_owned(),
         String::new(),
         "Contents:".to_owned(),
