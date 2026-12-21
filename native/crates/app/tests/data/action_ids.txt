@@ -381,10 +381,8 @@ layers.unlockAll
 layout.copyFrom
 layout.mirror
 layout.reset
-leader.convertSpine
 leader.curveAll
 leader.curveSegment
-leader.deleteSpine
 leader.weight
 library.bindings.find
 library.clearSetup
