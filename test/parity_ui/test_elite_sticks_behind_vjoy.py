@@ -96,8 +96,13 @@ def test_without_feeds_the_choices_do_not_claim_anything(hardware: list[str]) ->
             assert "\u2190" not in c or "your" in c, c
 
 
-def test_without_missing_sticks_the_box_is_as_before(rig: Rig) -> None:
+def test_without_missing_sticks_the_box_is_as_before(
+    rig: Rig,  # noqa: F811
+    hardware: list[str],
+) -> None:
     """S48: no stick card and no "present" line when nothing is known to be missing."""
+    # `hardware` opens the Elite window on this file's keybinds, whatever ran before.
+    del hardware
     items = rig.read(ELITE_WINDOW)
     assert named(items, "eliteMissingStickCard_0") is None
     assert named(items, "eliteMissingPresent") is None

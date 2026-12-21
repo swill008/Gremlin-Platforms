@@ -112,6 +112,10 @@ def _open_axis_editor(program: Program, ui: Ui, profile: str) -> str:
     path.write_text(
         (PROFILES / profile).read_text(encoding="utf-8-sig"), encoding="utf-8"
     )
+    if program.call("state").get("unsaved"):
+        # A test run before left the open profile changed: keep it, as the program
+        # asks before another profile is loaded.
+        program.call("profile.save")
     program.call("profile.load", path=str(path))
     program.call("command.run", id="view.home")
     main = ch.main_title(program)

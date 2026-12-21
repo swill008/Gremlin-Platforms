@@ -44,13 +44,25 @@ def combo(items: list[Item]) -> str:
     """The Keybinds drop-down's shown text (the box itself reads empty; its text follows)."""
     for n, x in enumerate(items):
         if x.get("name") == "eliteKeybinds":
-            return str(x.get("text") or (items[n + 1].get("text") if n + 1 < len(items) else ""))
+            return str(
+                x.get("text")
+                or (items[n + 1].get("text") if n + 1 < len(items) else "")
+            )
     return ""
 
 
 def ensure_imported(rig: Rig) -> None:
-    """The real keybinds imported once (the window ends on them)."""
+    """The real keybinds imported once and chosen (the window ends on them)."""
     if "name" in STATE:
+        # Imported already; a test run before may have closed the window or chosen
+        # your own keybinds, so open it and pick the imported ones again.
+        if ELITE_WINDOW not in rig.ui.titles():
+            from .test_plugins_window import elite_ready
+
+            elite_ready(rig)
+        close_box(rig)
+        if "(imported)" not in combo(rig.read(ELITE_WINDOW)):
+            choose_imported(rig)
         return
     open_real_general(rig)
     folder = rig.base / "Downloads"
@@ -108,7 +120,9 @@ def choose_imported(rig: Rig) -> None:
 def open_box(rig: Rig) -> list[Item]:
     rig.ui.press(ELITE_WINDOW, "eliteKeybindsPropertiesButton")
     return rig.wait(
-        ELITE_WINDOW, lambda i: named(i, "eliteKeybindsName") is not None, "the Properties box"
+        ELITE_WINDOW,
+        lambda i: named(i, "eliteKeybindsName") is not None,
+        "the Properties box",
     )
 
 
@@ -139,15 +153,29 @@ def test_properties_shows_the_counts_and_devices(rig: Rig) -> None:
     assert any(re.fullmatch(r"\d+; \d+ of them bound", x) for x in t), t
     assert any(x.endswith(".binds") for x in t), t
     imported = str(named(items, "eliteKeybindsImported")["text"])
-    assert re.match(r"\d{1,2} \w{3} \d{4}, \d\d:\d\d, from Downloads", imported), imported
-    devices = [x for x in items if str(x.get("name", "")).startswith("eliteKeybindsDevice_")]
-    counts = [x for x in items if str(x.get("name", "")).startswith("eliteKeybindsDeviceCount_")]
+    assert re.match(r"\d{1,2} \w{3} \d{4}, \d\d:\d\d, from Downloads", imported), (
+        imported
+    )
+    devices = [
+        x for x in items if str(x.get("name", "")).startswith("eliteKeybindsDevice_")
+    ]
+    counts = [
+        x
+        for x in items
+        if str(x.get("name", "")).startswith("eliteKeybindsDeviceCount_")
+    ]
     assert len(counts) >= 3, t
     assert all(re.fullmatch(r"none|\d+ commands?", str(c["text"])) for c in counts), t
-    assert "none" in [c["text"] for c in counts], "an unused Xbox-style controller shows none"
+    assert "none" in [c["text"] for c in counts], (
+        "an unused Xbox-style controller shows none"
+    )
     assert "Xbox-style controller" in t, t
     assert devices
-    assert (named(items, "eliteKeybindsActive") or {}).get("text", "").startswith("Not active in Elite"), t
+    assert (
+        (named(items, "eliteKeybindsActive") or {})
+        .get("text", "")
+        .startswith("Not active in Elite")
+    ), t
     assert named(items, "eliteKeybindsName")["text"] == ""
     close_box(rig)
 
@@ -188,11 +216,16 @@ def test_your_own_keybinds_can_be_named_and_cleared(rig: Rig) -> None:
     items = open_box(rig)
     name = named(items, "eliteKeybindsName")
     assert name["text"] == "Your keybinds", name
-    assert named(items, "eliteKeybindsImported") is None or not named(items, "eliteKeybindsImported")["visible"]
+    assert (
+        named(items, "eliteKeybindsImported") is None
+        or not named(items, "eliteKeybindsImported")["visible"]
+    )
     assert str(named(items, "eliteKeybindsActive")["text"]) == "Active in Elite."
     rig.ui.type(ELITE_WINDOW, "eliteKeybindsName", "My ship")
     wtools.key(rig.ui, ELITE_WINDOW, "Return", "eliteKeybindsName")
-    wait_until("the own name in the drop-down", lambda: f"My ship{suffix}" in dropdown(rig))
+    wait_until(
+        "the own name in the drop-down", lambda: f"My ship{suffix}" in dropdown(rig)
+    )
     assert own not in dropdown(rig)
     close_box(rig)
     reopen(rig)
@@ -211,7 +244,9 @@ def test_properties_and_rename_through_the_control_api(rig: Rig) -> None:
     ids = [a["id"] for a in rig.ui.actions(ELITE_WINDOW)]
     assert PROPS in ids and RENAME in ids, ids
     rig.ui.act(ELITE_WINDOW, PROPS)
-    rig.wait(ELITE_WINDOW, lambda i: named(i, "eliteKeybindsName") is not None, "the box")
+    rig.wait(
+        ELITE_WINDOW, lambda i: named(i, "eliteKeybindsName") is not None, "the box"
+    )
     close_box(rig)
     rig.ui.act(ELITE_WINDOW, RENAME, name="Via action")
     want = f"Via action ({STATE['name']}, imported)"
