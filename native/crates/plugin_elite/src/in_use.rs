@@ -140,7 +140,8 @@ pub(crate) fn sign_of_slot(
 }
 
 /// Can two commands of these areas be active together? General is heard everywhere, so it
-/// overlaps every area; an empty area means "any". Used by "Already used" and the conflict list.
+/// overlaps every area; an empty area means "any". Used by "Already used" (the conflict list has
+/// its own rule, `conflicts::situation`, S34).
 pub(crate) fn overlap(a: &str, b: &str) -> bool {
     a.is_empty() || b.is_empty() || a == b || a == "general" || b == "general"
 }
