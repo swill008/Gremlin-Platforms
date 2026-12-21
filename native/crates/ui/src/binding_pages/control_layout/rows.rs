@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The rows' vocabulary: [`Raise`] and [`Res`] (an error a slot raises), the parent and group keys,
+//! the input kinds and their texts, [`Item`], [`InputKey`], [`GroupCount`] and [`Row`] with its
+//! roles (`get`, `set`, `to_json`).
+
+use gremlin_core::event::InputType;
+use gremlin_core::pytext;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+
+use super::events::Event;
+
 /// Qt's `UserRole`.
 pub const USER_ROLE: i32 = 0x0100;
 

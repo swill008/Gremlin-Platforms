@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-fn index_of(rows: &[Value], row_id: &str) -> Option<usize> {
+//! [`OscPage`]'s implementations of [`ProfileAccess`] and [`Page`] for the shared engine.
+
+use gremlin_core::event::InputType;
+use gremlin_core::modules::UUID_OSC;
+use serde_json::{json, Value};
+
+use super::backend::{extra_defaults, OscBackend, TYPE_ORDER};
+use super::page::OscPage;
+use super::text::{filtering, is_axis_input, live_fields};
+use crate::binding_pages::control_layout::{
+    group_key, parent_key, Event, Filter, Item, Page, ProfileAccess, Res, Row, RowChange,
+};
+
+pub(super) fn index_of(rows: &[Value], row_id: &str) -> Option<usize> {
     rows.iter().position(|r| r["id"].as_str() == Some(row_id))
 }
 
@@ -16,7 +29,7 @@ impl<B: OscBackend> Page for OscPage<B> {
         self.b.event(event);
     }
     fn device_guid(&self) -> String {
-        OSC_DEVICE_UUID.to_owned()
+        UUID_OSC.to_owned()
     }
     fn identifier(&self, kind: InputType, id: i64) -> String {
         self.b.uid_of(kind, id).unwrap_or_default()
@@ -143,7 +156,12 @@ impl<B: OscBackend> Page for OscPage<B> {
                 _ => return false,
             }
         }
-        super::control_layout::default_visible_parent(filter, item, extra_count, action_count)
+        crate::binding_pages::control_layout::default_visible_parent(
+            filter,
+            item,
+            extra_count,
+            action_count,
+        )
     }
     fn sort_system_label(&self) -> String {
         "Sort by Address".into()

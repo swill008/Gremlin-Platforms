@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// The device key (12 S43; `gremlin/device_key.py`) -------------------------------------------
+//! The remembered Devices list (12 S43): the device key, cleaning, merging after Refresh Devices,
+//! the "Not found" texts and the device choices.
+
+use gremlin_core::py_repr::value_str as py_str;
+use gremlin_core::pytime::datetime_fromisoformat;
+use serde_json::{json, Value};
+use std::collections::{HashMap, HashSet};
+
+use super::options::{AUTOMATIC, MANUAL};
+use super::parse::{py_float, text_of, LocalTime};
+use super::{py_strip, py_truthy};
 
 /// Maker, model, interface (MI) and collection (Col) of a Windows id, "" for each one absent.
 #[derive(Debug, Clone, PartialEq, Eq)]

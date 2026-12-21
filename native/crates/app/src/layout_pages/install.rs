@@ -24,7 +24,7 @@ use gremlin_ui::backends::logical_layout::{self, LogicalPageEnv, LogicalPagePart
 use gremlin_ui::backends::osc_feedback::StatefulActions;
 use gremlin_ui::backends::osc_layout::{self, Notices, OscPageParts};
 use gremlin_ui::binding_pages::osc_layout::OscNotice;
-use gremlin_ui::binding_pages::osc_layout::OSC_DEVICE_UUID;
+use gremlin_core::modules::UUID_OSC;
 use gremlin_ui::binding_pages::qt_base::EventQueue;
 use gremlin_ui::control_layout_model::deliver_notice;
 use gremlin_ui::layout_pages::{
@@ -180,7 +180,7 @@ impl LayoutPageMakers for AppPageMakers {
     }
 
     fn osc(&self, queue: EventQueue, notices: Notices) -> OscMade {
-        let (profile, host) = self.profile(OSC_DEVICE_UUID);
+        let (profile, host) = self.profile(UUID_OSC);
         let parts = OscPageParts {
             device: Arc::clone(&self.osc),
             files: Arc::clone(&self.osc_files),

@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Python value rules (the saved settings are JSON values) ---------------------------------
+//! The saved values' rules (the settings are JSON values): clamped integers, durations and minutes
+//! text, and [`LocalTime`].
 
 use gremlin_core::json_value::to_int as py_int;
-use gremlin_core::py_repr::format_g as fmt_g;
-use gremlin_core::py_repr::value_str as py_str;
+use gremlin_core::py_repr::{format_g as fmt_g, value_str as py_str};
+use gremlin_core::pyfloat::python_float;
+use serde_json::{Map, Value};
 
-pub use gremlin_core::json_value::truthy as py_truthy;
-pub use gremlin_core::pytext::strip as py_strip;
+use super::options::{
+    CONTROLLER_HOLD_DEFAULT, CONTROLLER_HOLD_MAX, CONTROLLER_HOLD_MIN, CONTROLLER_MOVEMENT_DEFAULT,
+    CONTROLLER_MOVEMENT_MAX, CONTROLLER_MOVEMENT_MIN, DEVICES_WAIT_DEFAULT, DEVICES_WAIT_MAX,
+    DEVICES_WAIT_MIN, MAX_WAIT_MIN, MAX_WAIT_S,
+};
+use super::{py_strip, py_truthy};
 
 /// `str(row.get(key, "") or "")`.
-fn text_of(row: &Map<String, Value>, key: &str) -> String {
+pub(super) fn text_of(row: &Map<String, Value>, key: &str) -> String {
     match row.get(key) {
         Some(v) if py_truthy(v) => py_str(v),
         _ => String::new(),
@@ -18,7 +24,7 @@ fn text_of(row: &Map<String, Value>, key: &str) -> String {
 }
 
 /// `_float`: `float(value or 0.0)`, 0.0 when it isn't a number.
-fn py_float(v: &Value) -> f64 {
+pub(super) fn py_float(v: &Value) -> f64 {
     if !py_truthy(v) {
         return 0.0;
     }

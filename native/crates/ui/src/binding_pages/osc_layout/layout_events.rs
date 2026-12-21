@@ -1,20 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-/// `OSC_DEVICE_UUID`.
-pub const OSC_DEVICE_UUID: &str = "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70";
+//! The engine's side of the OSC page: its notices and the slots that follow live values and look
+//! rows up.
 
-use super::control_layout::ControlLayout;
+use gremlin_core::json_value::truthy_opt as truthy;
 
-// --- The page's notices and slots.
+use super::backend::{OscBackend, OscEvent, OscInput, OscNotice, LIVE_ROLES};
+use super::page::OscPage;
+use super::text::{follows_press, live_fields};
+use crate::binding_pages::control_layout::{ControlLayout, Res};
 
 impl<B: OscBackend> ControlLayout<OscPage<B>> {
     /// `_row_of_key`.
-    fn row_of_key(&self, key: &str) -> Option<OscInput> {
+    pub(super) fn row_of_key(&self, key: &str) -> Option<OscInput> {
         let item = self.item_for(key);
         self.page.osc_row(item.as_ref())
     }
 
-    fn rows_for(&self, keys: &[String]) -> Vec<OscInput> {
+    pub(super) fn rows_for(&self, keys: &[String]) -> Vec<OscInput> {
         let mut found: Vec<OscInput> = Vec::new();
         for key in keys {
             if let Some(row) = self.row_of_key(key) {
@@ -27,7 +30,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
     }
 
     /// `_feedback_step`: lets one feedback edit (or its Undo) through while running.
-    fn feedback_step<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+    pub(super) fn feedback_step<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         self.page.fb_unlocked = true;
         self.page.fb_writing = true;
         let out = f(self);
@@ -39,7 +42,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
     // --- Notices.
 
     /// Runs the handlers of the notices a call into the program caused, in order (nested).
-    fn drain_notices(&mut self) {
+    pub(super) fn drain_notices(&mut self) {
         loop {
             let notices = self.page.b.take_notices();
             if notices.is_empty() {

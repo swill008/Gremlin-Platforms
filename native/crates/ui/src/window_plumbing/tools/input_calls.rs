@@ -1,8 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-use gremlin_core::json_value::truthy;
+//! `window.key`, `window.click`, `window.drag`, `window.resize` and `window.set`, and the details
+//! of `window.read`.
 
-fn key_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+use gremlin_core::pytext;
+use serde_json::{json, Value};
+
+use super::keys::{button_bit, fmt_num, parse_keys, target_of};
+use super::seam::{done, find, item_at, point_of, text_arg, tree_of, Done, Seam};
+use super::tree::{detail_rows, label};
+use super::{bad, class, err, DRAG_STEPS, FRESH_GAP_MS, STEP_GAP_MS};
+use crate::window_plumbing::windows as cw;
+use crate::window_plumbing::windows::{CallError, Item};
+
+pub(super) fn key_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.key", program)?;
     let keys = parse_keys(args.get("keys").and_then(Value::as_str).unwrap_or(""))?;
     if let Some(name) = args.get("item").and_then(Value::as_str) {
@@ -33,7 +44,7 @@ fn key_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallEr
     done(json!({"keys": names, "focused": focused}), Some(log))
 }
 
-fn click_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn click_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.click", program)?;
     let target = target_of(args.get("at").unwrap_or(&Value::Null), "window.click", "at")?;
     let button = button_bit(args.get("button").unwrap_or(&Value::Null))?;
@@ -57,7 +68,7 @@ fn click_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, Call
     )
 }
 
-fn fmt_json(n: f64) -> Value {
+pub(super) fn fmt_json(n: f64) -> Value {
     if n.fract() == 0.0 && n.abs() < 1e15 {
         json!(n as i64)
     } else {
@@ -65,7 +76,7 @@ fn fmt_json(n: f64) -> Value {
     }
 }
 
-fn drag_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn drag_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.drag", program)?;
     let from = target_of(
         args.get("from").unwrap_or(&Value::Null),
@@ -103,7 +114,7 @@ fn size_arg(args: &Value, key: &str) -> Result<i32, CallError> {
     }
 }
 
-fn resize_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn resize_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.resize", program)?;
     let (w, h) = (size_arg(args, "width")?, size_arg(args, "height")?);
     let (width, height) = seam.resize(win.ptr, w, h).ok_or_else(|| {
@@ -130,7 +141,7 @@ pub fn set_kind(item: &Item) -> Option<i32> {
     .map(|(_, k)| k)
 }
 
-fn value_text(v: &Value) -> String {
+pub(super) fn value_text(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
         Value::Number(n) => n.as_f64().map_or_else(|| n.to_string(), fmt_num),
@@ -151,7 +162,7 @@ fn range_pair(v: &Value) -> Option<(f64, f64)> {
     }
 }
 
-fn set_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn set_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.set", program)?;
     let name = text_arg(args, "item", "window.set")?;
     let value = match args.get("value") {
@@ -228,7 +239,7 @@ fn set_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallEr
     done(json!({"value": now}), Some(log))
 }
 
-fn read_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn read_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.read", program)?;
     let tree = tree_of(seam, &win)?;
     let focused = seam

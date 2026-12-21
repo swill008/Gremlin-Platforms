@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The action pane (open, commit, discard, end) and the properties the page reads (Undo and Redo
+//! state, titles, labels, groups).
+
+use serde_json::{json, Value};
+
+use super::events::{Event, Link, Step};
+use super::rows::{InputKey, Item, Res};
+use super::state::ControlLayout;
+use super::traits::Page;
+
 impl<P: Page> ControlLayout<P> {
     // --- The action pane.
 

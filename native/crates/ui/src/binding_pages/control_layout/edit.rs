@@ -1,5 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The slots that change the layout: groups, names, moving, sorting, deleting, the filters and the
+//! selection.
+
+use gremlin_core::pytext;
+use serde_json::{json, Value};
+
+use super::events::{Event, Link};
+use super::rows::{input_type_value, InputKey, Item, Res};
+use super::rows_build::item_for;
+use super::state::ControlLayout;
+use super::traits::Page;
+
 impl<P: Page> ControlLayout<P> {
     // --- Slots.
 

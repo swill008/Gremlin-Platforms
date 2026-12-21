@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// The saved Wake PC list (S28-S33) ------------------------------------------------------------
+//! The Wake PC list (S28-S33): cleaning, merging, ticking, the "in use now" highlight and the wake
+//! steps ([`WakeState`]).
+
+use gremlin_core::pytext::casefold;
+use serde_json::{json, Value};
+use std::collections::{HashMap, HashSet};
+
+use super::options::{how_note, HOW_CLICK, HOW_KEY, HOW_UNTICK, HOW_YOU, IN_USE_S, KINDS};
+use super::parse::text_of;
+use super::py_strip;
 
 /// A Wake PC row.
 #[derive(Debug, Clone, PartialEq)]

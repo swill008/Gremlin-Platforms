@@ -1,4 +1,7 @@
-// ---- ModuleListModel ---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-3.0-only
+
+// Included into `module_model.rs` (`include!`), so the cxx-qt bridge sees its private names.
+// Owns `ModuleListModel` (Main.qml): Home's status cards, with their reload and refresh timers.
 
 /// Rust state behind `ModuleListModel`.
 pub struct ModuleListModelRust {

@@ -7,6 +7,8 @@ use std::cell::RefCell;
 use serde_json::{json, Value};
 
 use super::*;
+use crate::window_plumbing::windows as cw;
+use crate::window_plumbing::windows::CallError;
 
 /// A fake window: an item tree as the C++ walk gives it; the seam records what was sent.
 struct Fake {

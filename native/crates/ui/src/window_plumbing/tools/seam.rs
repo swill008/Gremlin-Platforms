@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// ---- The seam and the calls ------------------------------------------------------------------
+//! The [`Seam`] (what the Qt side answers), [`WinInfo`], [`Done`] and the helpers every call uses
+//! to find a window, read its tree and turn an item or point into a position.
+
+use gremlin_core::pytext;
+use serde_json::Value;
+
+use super::keys::{fmt_num, point_text, KeyPress, Target};
+use super::tree::{label, pick_any, Tree};
+use super::{bad, err};
+use crate::window_plumbing::windows as cw;
+use crate::window_plumbing::windows::CallError;
 
 /// One of the program's QQuickWindows.
 #[derive(Clone, Debug, PartialEq)]
@@ -83,18 +93,23 @@ pub struct Done {
     pub log: Option<String>,
 }
 
-fn done(result: Value, log: Option<String>) -> Result<Done, CallError> {
+pub(super) fn done(result: Value, log: Option<String>) -> Result<Done, CallError> {
     Ok(Done { result, log })
 }
 
-fn text_arg<'a>(args: &'a Value, key: &str, call: &str) -> Result<&'a str, CallError> {
+pub(super) fn text_arg<'a>(args: &'a Value, key: &str, call: &str) -> Result<&'a str, CallError> {
     match args.get(key) {
         Some(Value::String(s)) if !pytext::strip(s).is_empty() => Ok(s),
         _ => Err(bad(format!("{call} needs {key}."))),
     }
 }
 
-fn find(seam: &dyn Seam, args: &Value, call: &str, program: &str) -> Result<WinInfo, CallError> {
+pub(super) fn find(
+    seam: &dyn Seam,
+    args: &Value,
+    call: &str,
+    program: &str,
+) -> Result<WinInfo, CallError> {
     let wanted = text_arg(args, "window", call)?;
     let all = seam.windows();
     let wins: Vec<cw::Win> = all
@@ -110,7 +125,7 @@ fn find(seam: &dyn Seam, args: &Value, call: &str, program: &str) -> Result<WinI
     Ok(all[i].clone())
 }
 
-fn tree_of(seam: &dyn Seam, win: &WinInfo) -> Result<Tree, CallError> {
+pub(super) fn tree_of(seam: &dyn Seam, win: &WinInfo) -> Result<Tree, CallError> {
     seam.items(win.ptr).ok_or_else(|| {
         err(
             format!("{} closed before the call.", cw::q(&win.title)),
@@ -120,7 +135,7 @@ fn tree_of(seam: &dyn Seam, win: &WinInfo) -> Result<Tree, CallError> {
 }
 
 /// A shown, turned-on item by name: (id, its label, its centre).
-fn item_at(
+pub(super) fn item_at(
     seam: &dyn Seam,
     win: &WinInfo,
     name: &str,
@@ -154,7 +169,7 @@ fn item_at(
 }
 
 /// A target as a point inside the window, and how answers name it.
-fn point_of(
+pub(super) fn point_of(
     seam: &dyn Seam,
     win: &WinInfo,
     target: &Target,

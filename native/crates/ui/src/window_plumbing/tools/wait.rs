@@ -1,6 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// ---- window.wait: what one look at the window decides ------------------------------------------
+//! `window.wait`: what one look at the window decides.
+
+use gremlin_core::pytext;
+use serde_json::{json, Value};
+
+use super::find_scroll::{match_indexes, match_row};
+use super::popup_calls::opt_text;
+use super::seam::{find, text_arg, Seam};
+use super::tree::{kind_text, Tree};
+use super::{bad, class, err};
+use crate::window_plumbing::windows as cw;
+use crate::window_plumbing::windows::CallError;
 
 /// The longest `window.wait` and its default.
 pub const WAIT_MAX_MS: i64 = 30_000;
@@ -25,17 +36,17 @@ pub fn wait_timeout_ms(args: &Value) -> Result<u64, CallError> {
 /// around it (real-time sleeps between looks, one main-thread hop per look) is the app's.
 #[derive(Debug)]
 pub struct Waiter {
-    window: String,
-    program: String,
-    item: Option<String>,
-    text: Option<String>,
-    popup: Option<String>,
-    enabled: Option<bool>,
-    gone: bool,
+    pub(super) window: String,
+    pub(super) program: String,
+    pub(super) item: Option<String>,
+    pub(super) text: Option<String>,
+    pub(super) popup: Option<String>,
+    pub(super) enabled: Option<bool>,
+    pub(super) gone: bool,
     stable: bool,
     seen: bool,
     prev: Option<Tree>,
-    last: Vec<String>,
+    pub(super) last: Vec<String>,
 }
 
 impl Waiter {

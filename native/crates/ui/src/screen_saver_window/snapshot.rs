@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// The state snapshot (trace.register_snapshot, 01 trace) -------------------------------------
+//! The state snapshot the trace registers (01 trace).
+
+use super::devices::DeviceRow;
+use super::parse::duration_text;
+use super::typed::on_off;
+use super::wake::WakeRow;
 
 /// What `snapshot_lines` reads.
 pub struct Snapshot<'a> {

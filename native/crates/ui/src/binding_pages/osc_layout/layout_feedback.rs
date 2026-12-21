@@ -1,5 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The OSC page's Feedback rows: each edit is a page Undo step and works while running.
+
+use gremlin_core::json_value::truthy_opt as truthy;
+use serde_json::{json, Value};
+
+use super::backend::OscBackend;
+use super::page::OscPage;
+use super::page_trait::index_of;
+use super::text::{feedback_id, feedback_key, text_of};
+use crate::binding_pages::control_layout::{ControlLayout, Raise, Res};
+use crate::osc_feedback_window as fw;
+
 impl<B: OscBackend> ControlLayout<OscPage<B>> {
     // --- Feedback rows (S153-S156): each edit is a page Undo step and works while running.
 
@@ -118,7 +130,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         Ok(key)
     }
 
-    fn edit_row(
+    pub(super) fn edit_row(
         &mut self,
         key: &str,
         label: &str,

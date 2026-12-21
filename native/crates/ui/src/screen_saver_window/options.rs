@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Setting names (section "global", group "screen-saver-mode") ---------------------------
+//! Setting names (section "global", group "screen-saver-mode"), limits, fixed texts and the option
+//! rows.
+
+use serde_json::{json, Value};
 
 pub const SECTION: &str = "global";
 pub const GROUP: &str = "screen-saver-mode";
@@ -51,7 +54,7 @@ pub const HOW_CLICK: &str = "click";
 pub const HOW_YOU: &str = "you";
 pub const HOW_UNTICK: &str = "untick";
 pub const NOT_CONNECTED: &str = "not connected";
-const KINDS: [&str; 2] = ["keyboard", "mouse"];
+pub(super) const KINDS: [&str; 2] = ["keyboard", "mouse"];
 pub const HELPER_MESSAGE: &str = "Devices can't be disabled: the helper isn't running";
 /// The longest wait that can be typed (minutes) and stored (seconds).
 pub const MAX_WAIT_MIN: f64 = 999.0;
@@ -81,7 +84,7 @@ pub fn how_note(how: &str) -> &'static str {
     }
 }
 
-fn kind_word(kind: &str) -> &'static str {
+pub(super) fn kind_word(kind: &str) -> &'static str {
     match kind {
         "DRIVER" => "driver",
         "SERVICE" => "service",

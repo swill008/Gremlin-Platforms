@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// ---- window.open, close, press, type, screenshot and the plain read (13 S18, S25-S29) ---------
+//! `window.open` ([`Command`], [`Commands`]), `window.close`, `window.press`, `window.type`,
+//! `window.screenshot`, the plain `window.read`, `test.clipboard` and `test.fire_timers` (13 S18,
+//! S25-S29, S45).
+
+use gremlin_core::pytext;
+use serde_json::{json, Map, Value};
+
+use super::input_calls::value_text;
+use super::popup_calls::opt_text;
+use super::seam::{done, find, text_arg, tree_of, Done, Seam};
+use super::tree::{label, pick_any};
+use super::{bad, err, NOT_OFFSCREEN};
+use crate::window_plumbing::windows as cw;
+use crate::window_plumbing::windows::{CallError, Item, Kind};
 
 /// A main window menu command as `window.open` needs it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,7 +67,7 @@ pub fn open_call(commands: &dyn Commands, args: &Value) -> Result<Done, CallErro
     )
 }
 
-fn close_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn close_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.close", program)?;
     if win.main {
         return Err(err(
@@ -78,12 +91,12 @@ fn close_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, Call
 }
 
 /// The tree's item `id`: its ancestors, whether it sits in a spin box.
-fn in_spin_box(up: &[&Item]) -> bool {
+pub(super) fn in_spin_box(up: &[&Item]) -> bool {
     up.last()
         .is_some_and(|p| p.classes & cw::class::SPIN_BOX != 0)
 }
 
-fn press_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn press_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.press", program)?;
     let tree = tree_of(seam, &win)?;
     let wanted = text_arg(args, "button", "window.press")?;
@@ -120,7 +133,7 @@ fn press_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, Call
     )
 }
 
-fn type_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn type_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.type", program)?;
     let tree = tree_of(seam, &win)?;
     let wanted = text_arg(args, "field", "window.type")?;
@@ -180,7 +193,11 @@ fn type_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallE
     )
 }
 
-fn screenshot_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn screenshot_call(
+    seam: &dyn Seam,
+    args: &Value,
+    program: &str,
+) -> Result<Done, CallError> {
     let win = find(seam, args, "window.screenshot", program)?;
     let path = text_arg(args, "path", "window.screenshot")?;
     if !std::path::Path::new(path).is_absolute() {
@@ -259,7 +276,11 @@ fn screenshot_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done,
 }
 
 /// `window.read` without details: the shown text, buttons, checks and fields.
-fn read_plain_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn read_plain_call(
+    seam: &dyn Seam,
+    args: &Value,
+    program: &str,
+) -> Result<Done, CallError> {
     let win = find(seam, args, "window.read", program)?;
     let rows: Vec<Value> = seam
         .items(win.ptr)
@@ -288,7 +309,7 @@ fn read_plain_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done,
     done(json!({"title": win.title, "items": rows}), None)
 }
 
-fn clipboard_call(seam: &dyn Seam, args: &Value) -> Result<Done, CallError> {
+pub(super) fn clipboard_call(seam: &dyn Seam, args: &Value) -> Result<Done, CallError> {
     // QT TEST PLATFORM rule: the platform first, before any clipboard step.
     if seam.platform() != "offscreen" {
         return Err(err(NOT_OFFSCREEN.into(), "refused"));
@@ -308,7 +329,11 @@ fn clipboard_call(seam: &dyn Seam, args: &Value) -> Result<Done, CallError> {
     done(json!({"text": text}), None)
 }
 
-fn fire_timers_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+pub(super) fn fire_timers_call(
+    seam: &dyn Seam,
+    args: &Value,
+    program: &str,
+) -> Result<Done, CallError> {
     let win = find(seam, args, "test.fire_timers", program)?;
     let name = args.get("timer").and_then(Value::as_str).unwrap_or("");
     let fired = seam

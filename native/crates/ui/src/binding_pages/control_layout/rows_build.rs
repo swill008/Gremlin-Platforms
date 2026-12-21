@@ -1,9 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! Building the rows: groups, parents, child rows, counts and publishing the list (`rebuild`), and
+//! the free functions that look an input up (`item_for`, `default_child_rows`, `take_own_items`).
+
+use gremlin_core::event::InputType;
+use gremlin_core::pytext;
+use serde_json::Value;
+
+use super::events::{Event, Link, RowChange};
+use super::rows::{
+    action_types, binding_targets, group_key, invalid_type_log, kind_word, parent_cant_text,
+    parent_key, parse_parent_with, GroupCount, Item, Row, TYPE_ORDER, USER_ROLE,
+};
+use super::state::{ControlLayout, Details, Entry};
+use super::traits::Page;
+
 impl<P: Page> ControlLayout<P> {
     // --- Rows.
 
-    fn other_modes(&self) -> Vec<String> {
+    pub(super) fn other_modes(&self) -> Vec<String> {
         if !self.page.has_profile() {
             return Vec::new();
         }
@@ -282,4 +297,72 @@ impl<P: Page> ControlLayout<P> {
     pub fn item_for(&self, key: &str) -> Option<Item> {
         item_for(&self.page, key)
     }
+}
+
+/// `_item_for`.
+pub fn item_for<P: Page + ?Sized>(page: &P, key: &str) -> Option<Item> {
+    let (kind, id) = parse_parent_with(key, || page.event(&invalid_type_log()))?;
+    let ident = page.identifier(kind, id);
+    if !page.exists(&ident) {
+        return None;
+    }
+    page.item(&ident)
+}
+
+/// `_child_rows` of the shared base.
+pub fn default_child_rows<P: Page + ?Sized>(page: &P, item: &Item, mode: &str) -> Vec<Row> {
+    let mut rows = Vec::new();
+    if !page.has_profile() {
+        return rows;
+    }
+    let real = page.real_item(item, mode);
+    let key = parent_key(item.kind, item.id);
+    let group = group_key(item.group.as_deref());
+    for (index, label, dest) in page.sequences(real.as_ref()) {
+        let mut row = Row::new(&page.extra_defaults());
+        row.row_kind = "child".into();
+        row.key = format!("child:{}:{}:{}", kind_word(item.kind), item.id, index);
+        row.title = if label.is_empty() {
+            "Action".into()
+        } else {
+            label
+        };
+        row.subtitle = dest;
+        row.parent_key = key.clone();
+        row.group_key = group.clone();
+        row.group_name = item.group_str().to_owned();
+        row.system_name = item.system_name.clone();
+        row.sequence_index = index as i64;
+        rows.push(row);
+    }
+    rows
+}
+
+/// `(buttons, axes, hats)` of some parents (`_counts`).
+pub(super) fn counts(items: &[&Item]) -> (i64, i64, i64) {
+    let n = |k: InputType| items.iter().filter(|i| i.kind == k).count() as i64;
+    (
+        n(InputType::JoystickButton),
+        n(InputType::JoystickAxis),
+        n(InputType::JoystickHat),
+    )
+}
+
+/// `_take_own_items`.
+pub fn take_own_items<P: Page + ?Sized>(page: &mut P, kind: InputType, id: i64) -> Vec<Link> {
+    if !page.has_profile() {
+        return Vec::new();
+    }
+    let mut taken = Vec::new();
+    let mut doomed = Vec::new();
+    for key in page.device_inputs() {
+        if key.kind == kind && key.id == id {
+            taken.push(Link::input(key.clone(), page.snapshot(&key), None));
+            doomed.push(key);
+        }
+    }
+    if !doomed.is_empty() {
+        page.drop_inputs(&doomed);
+    }
+    taken
 }

@@ -69,7 +69,7 @@ fn random_walk_osc_over_the_real_layout_profile() {
         || {
             let world = TestWorld::from_xml(&xml);
             let rig = Rig::walking();
-            let backend = rig.backend_over(world.profile(OSC_DEVICE_UUID));
+            let backend = rig.backend_over(world.profile(UUID_OSC));
             ControlLayout::new(OscPage::new(backend))
         },
         |m, rng| {

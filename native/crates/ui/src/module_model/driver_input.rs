@@ -1,4 +1,8 @@
-// ---- DriverInputModel --------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-3.0-only
+
+// Included into `module_model.rs` (`include!`), so the cxx-qt bridge sees its private names.
+// Owns `DriverInputModel` (DialogConfigureModule.qml): Configure Module's input list, its driver
+// events and Undo.
 
 /// Rust state behind `DriverInputModel`.
 pub struct DriverInputModelRust {

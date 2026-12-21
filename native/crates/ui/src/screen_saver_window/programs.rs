@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Refresh Programs, Refresh System, Ignore (S13, S14, S17) -------------------------------------
+//! Refresh Programs, Refresh System and Ignore (S13, S14, S17): program rows, request results and
+//! the lists.
+
+use serde_json::{json, Value};
+
+use super::options::{kind_word, KIND_PROCESS, PROGRAMS, SYSTEM};
+use super::py_strip;
+use super::typed::{message_shown, on_off};
 
 /// What `power_requests` gives for a request (`ProgramRequest`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Typed settings -------------------------------------------------------------------------------
+//! Typed settings: what a typed whole number or wait does to a clamped setting, the helper messages
+//! and the trace and log lines of each step.
+
+use super::devices::{automatic_rows, DeviceRow};
+use super::options::HELPER_MESSAGE;
+use super::parse::parse_minutes;
 
 /// What a typed whole number does to a clamped setting (`_set_clamped`, `setDevicesWaitS`).
 #[derive(Debug, Clone, PartialEq, Eq)]
