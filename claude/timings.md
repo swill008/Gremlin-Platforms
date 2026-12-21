@@ -3069,3 +3069,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | OSERR-CALLERS-D: SSM elevated start, OSC network texts (Sonnet, no cargo) | agent fix | 3-8 min | 1 min | 08:33–08:34 |
 | 2026-12-21 | SCOUT-PYFORM: sweep for Python-style text still shown (Sonnet, read-only) | review | 5-10 min | ~6 min | 08:32–08:38 |
 | 2026-12-21 | OSERR-CALLERS-E: Reset work folder, Save Diagnostics answer, gremlin-ctl, 2 sweep hits (Sonnet, no cargo) | agent fix | 3-8 min | 1 min | 08:36–08:37 |
+| 2026-12-21 | OSERR-HELPER: plain_reason owner + 7 tests + review fixes (Sonnet, core cargo) | agent feature | 3-8 min | 16 min | 08:22–08:38 |
+| 2026-12-21 | FIX-APPTESTS: 3 app failures (2 goldens re-recorded after Copy Undo, 1 test race) (Sonnet, cargo) | agent fix | ~10 min | 9 min (6 min first build) | 08:29–08:38 |
+| 2026-12-21 | COMMENTS-UI-A round 1: regex pass, 342 lines, 830 left (Sonnet) | agent docs | ~12 min | 2 min | 08:37–08:39 |
+| 2026-12-21 | Lead: merge 8 branches into act/stage2, 5 conflicts settled by script | lead merge | — | ~4 min | 08:38–08:42 |
