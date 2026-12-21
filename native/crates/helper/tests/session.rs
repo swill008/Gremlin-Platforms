@@ -276,6 +276,64 @@ fn a_fake_parent_check_ends_the_loop_after_a_few_looks() {
     assert_eq!(looks.get(), 4);
 }
 
+/// Hands the serve loop a fixed list of receive results, then "closed"; keeps what it sent.
+struct ScriptedLink {
+    incoming: std::sync::Mutex<std::collections::VecDeque<Result<Frame, PipeError>>>,
+    sent: std::sync::Mutex<Vec<Frame>>,
+}
+
+impl Link for ScriptedLink {
+    fn recv(&self, _timeout: Duration) -> Result<Frame, PipeError> {
+        self.incoming
+            .lock()
+            .unwrap()
+            .pop_front()
+            .unwrap_or_else(|| Err(PipeError::new(PipeErrorCode::Closed, "closed")))
+    }
+    fn send(&self, frame: &Frame) -> Result<(), PipeError> {
+        self.sent.lock().unwrap().push(frame.clone());
+        Ok(())
+    }
+    fn close(&self) {}
+}
+
+/// 12 helper protocol: a frame over the size limit (the pipe's `TooLarge`) gets "bad request",
+/// like a frame that is not JSON (`BadFrame`), and the session goes on to the next request.
+#[test]
+fn an_oversize_or_unreadable_frame_gets_bad_request_and_the_session_goes_on() {
+    let link = ScriptedLink {
+        incoming: std::sync::Mutex::new(
+            [
+                Err(PipeError::new(PipeErrorCode::TooLarge, "frame too large")),
+                Err(PipeError::new(PipeErrorCode::BadFrame, "frame is not JSON")),
+                Ok(frame(json!({"op": "quit"}))),
+            ]
+            .into(),
+        ),
+        sent: std::sync::Mutex::default(),
+    };
+    let devices = FakeDevices::default();
+    let end = serve(
+        &link,
+        std::path::Path::new("none"),
+        &devices,
+        &|| true,
+        Duration::from_millis(1),
+    );
+    assert_eq!(end, End::Quit);
+    let bad = json!({"ok": false, "results": {}, "error": "bad request"});
+    let sent: Vec<Value> = link
+        .sent
+        .lock()
+        .unwrap()
+        .iter()
+        .cloned()
+        .map(Value::Object)
+        .collect();
+    assert_eq!(sent, vec![bad.clone(), bad, json!({"ok": true, "results": {}})]);
+    assert!(devices.calls().is_empty());
+}
+
 #[test]
 fn start_up_exit_codes() {
     let dir = temp_dir("exit");

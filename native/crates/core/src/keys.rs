@@ -456,6 +456,29 @@ mod tests {
         }
     }
 
+    /// UP-F13-F24 (02): F13-F24 carry their real set-1 scan codes (0x64-0x6E, then 0x76 for
+    /// F24), not their virtual key codes (0x7C-0x87), so a sent or recorded F13-F24 is that
+    /// key and no other.
+    #[test]
+    fn f13_to_f24_have_their_real_scan_codes() {
+        let tables = KeyTables::new();
+        let scans = [
+            0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x6E, 0x76,
+        ];
+        for (n, scan) in (13..=24).zip(scans) {
+            let table_name = format!("f{n}");
+            let key = tables
+                .static_keys()
+                .find(|(name, _)| *name == table_name)
+                .map(|(_, key)| key)
+                .unwrap_or_else(|| panic!("{table_name} is in the table"));
+            assert_eq!(key.name(), format!("F{n}"));
+            assert_eq!(key.scan_code(), scan, "F{n} scan code");
+            assert!(!key.is_extended(), "F{n} is not extended");
+            assert_eq!(key.virtual_code(), 0x7C + (n - 13), "F{n} virtual key");
+        }
+    }
+
     /// `modifier_keys()` after every lookup ran.
     #[test]
     fn modifier_keys_match_python() {

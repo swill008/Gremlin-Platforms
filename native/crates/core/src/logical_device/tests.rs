@@ -593,6 +593,91 @@ fn a_logical_device_edit_moves_the_open_profiles_edit_count() {
     take_logs();
 }
 
+// -- 06 S78: the cap, the lowest free number, the numeric sort -----------------------------
+
+fn bare_rows() -> LogicalRows {
+    LogicalRows::new(counting_ids(), LogicalValues::default())
+}
+
+fn ids_of(rows: &LogicalRows) -> Vec<i64> {
+    rows.ordered().iter().map(|r| r.id).collect()
+}
+
+/// 06 S78: one "add" makes at most 180 controls; a count past it, or below 0, is clamped.
+#[test]
+fn adding_controls_stops_at_180_at_once() {
+    let mut rows = bare_rows();
+    let made = rows
+        .create_many(InputType::JoystickButton, 500, "", "")
+        .unwrap();
+    assert_eq!(made.len(), 180);
+    assert_eq!(rows.count_of(InputType::JoystickButton), 180);
+    assert_eq!(made.last().map(|r| r.id), Some(180));
+    assert!(rows
+        .create_many(InputType::JoystickAxis, -3, "", "")
+        .unwrap()
+        .is_empty());
+    take_logs();
+}
+
+/// 06 S78: after a delete, the next control takes the lowest free number (not the highest
+/// plus one), and a control brought in with a number already taken (Device Pack) also gets
+/// the lowest free number.
+#[test]
+fn a_new_control_takes_the_lowest_free_number() {
+    let mut rows = bare_rows();
+    rows.create_many(InputType::JoystickButton, 5, "", "")
+        .unwrap();
+    rows.delete(Ref::Label("Button 2")).unwrap();
+    rows.delete(Ref::Label("Button 4")).unwrap();
+    let next = rows
+        .create(InputType::JoystickButton, None, None, "", "", None)
+        .unwrap();
+    assert_eq!((next.id, next.label.as_str()), (2, "Button 2"));
+    let brought = rows
+        .create(InputType::JoystickButton, Some(5), None, "", "", Some("pack-uid"))
+        .unwrap();
+    assert_eq!(brought.id, 4, "a taken number gives way to the lowest free one");
+    // Numbers are per type: the first axis is Axis 1 however many buttons there are.
+    let axis = rows
+        .create(InputType::JoystickAxis, None, None, "", "", None)
+        .unwrap();
+    assert_eq!(axis.id, 1);
+    take_logs();
+}
+
+/// 06 S78: sorting compares names by number, so "Button 2" comes before "Button 10" (a text
+/// sort would put 10, 11 and 12 between 1 and 2), and the same holds for the user's names.
+#[test]
+fn sorting_by_name_puts_button_2_before_button_10() {
+    let mut rows = bare_rows();
+    rows.create_many(InputType::JoystickButton, 12, "", "")
+        .unwrap();
+    // Reverse the order: each control moved to the end, 12 first.
+    for id in (1..=12).rev() {
+        rows.place(Ref::Label(&format!("Button {id}")), "", None)
+            .unwrap();
+    }
+    assert_eq!(ids_of(&rows), (1..=12).rev().collect::<Vec<_>>());
+    rows.sort_within("user");
+    assert_eq!(ids_of(&rows), (1..=12).collect::<Vec<_>>());
+
+    // The user's names sort by their numbers too, whatever the control's own number.
+    let mut named = bare_rows();
+    named
+        .create_many(InputType::JoystickButton, 2, "", "")
+        .unwrap();
+    named
+        .set_user_label(Ref::Label("Button 1"), "Flap 10")
+        .unwrap();
+    named
+        .set_user_label(Ref::Label("Button 2"), "Flap 2")
+        .unwrap();
+    named.sort_within("user");
+    assert_eq!(ids_of(&named), vec![2, 1]);
+    take_logs();
+}
+
 // -- races ---------------------------------------------------------------------------------
 
 /// The Run's threads write values and read the device while the page edits the rows: every

@@ -744,3 +744,28 @@ fn reset_rows_match_python() {
         assert_eq!(row.pid, w["pid"].as_i64().expect("pid"));
     }
 }
+
+/// 02 S79: with Start Automatically on and no HidHide driver, the start writes one HidHide
+/// line to the system log sink at WARNING (not INFO, not silent), changes no setting and
+/// asks the driver nothing more than whether it is there.
+#[test]
+fn a_missing_driver_at_start_is_a_warning_in_the_log() {
+    let (settings, env) = fresh(&one("global|general|hidhide-on-start", Value::from(true)));
+    let driver = FakeDriver::from_spec(&serde_json::json!({ "present": false }));
+    let before = config_json(&settings);
+    Setup::new(&settings, &driver, &env)
+        .apply_on_start()
+        .expect("a missing driver is not a failure");
+    assert_eq!(
+        *env.log.borrow(),
+        vec![(
+            "WARNING".to_owned(),
+            "start skipped, driver not present".to_owned()
+        )]
+    );
+    assert_eq!(config_json(&settings), before);
+    assert_eq!(
+        *driver.calls.lock().expect("lock"),
+        vec![serde_json::json!(["driver_present"])]
+    );
+}
