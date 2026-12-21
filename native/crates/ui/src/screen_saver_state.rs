@@ -2,8 +2,7 @@
 
 //! Tools > Screen Saver Mode, the window's state (12 S1-S43): what `ScreenSaverModeModel`
 //! (`screen_saver_model.rs`) holds between calls and what each QML call does to it, over the
-//! rules in [`crate::screen_saver_window`]. Moved from the Python model's methods
-//! (`gremlin/ui/screen_saver_mode_model.py`, `ScreenSaverModeModel`); no Qt, so the races are
+//! rules in [`crate::screen_saver_window`]. No Qt, so the races are
 //! tested here with a fake backend.
 //!
 //! Everything the window reads or changes outside itself goes through [`ScreenSaverBackend`]:
@@ -29,14 +28,14 @@ use crate::screen_saver_window::{
 };
 
 /// What the window needs from the program (one call each).
-/// Methods that can fail log as the Python model did and return the fallback named.
+/// Methods that can fail log and return the fallback named.
 pub trait ScreenSaverBackend: Send + Sync {
     /// `_ensure_options()` and `register_snapshot()` (a new window).
     fn setup(&self);
     /// `_value(name)`: a saved setting (`Null` when it can't be read).
     fn value(&self, name: &str) -> Value;
     /// `_set(name, value)`; `Err("<what>: <detail>")` (a [`error::ScreenSaverError`]'s text)
-    /// when it raised. A Python slot that raised let PySide print the traceback and went no
+    /// when it raised. A slot that raised let Qt print the traceback and went no
     /// further; the Rust slot logs `<slot> raised: <what>: <detail>` and goes no further
     /// (RUST-H8-SLOT-RAISE).
     fn set(&self, name: &str, value: &Value) -> Result<(), String>;
@@ -191,7 +190,7 @@ impl Job {
         }
     }
 
-    /// What Python's `_start` failure hands to the take step ("couldn't start").
+    /// What a failed start hands to the take step ("couldn't start").
     pub fn no_start(&self) -> Done {
         match self {
             Job::Devices(_) => {
@@ -488,8 +487,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// The flag a devices check reads to stop early (any program thread's stop sets it, as
-    /// Python's `_stop_work` did).
+    /// The flag a devices check reads to stop early (any program thread's stop sets it).
     pub fn stop_flag(&self) -> Arc<AtomicBool> {
         self.stop.clone()
     }

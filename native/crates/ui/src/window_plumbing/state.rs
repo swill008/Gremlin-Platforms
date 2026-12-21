@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What is known about the main window (01 S175-S178; moved from `gremlin/window_state.py`):
+//! What is known about the main window (01 S175-S178):
 //! the plain store the window taps fill, the window event lines ([`WindowState::note`],
 //! [`WindowState::warn`]) and the values kept for the Not responding dump
 //! ([`WindowState::last_known`]). No Qt: the UI side registers the reader that builds the Save
 //! Window State text. Any thread; nothing here starts a thread, waits or fails.
 //!
-//! Python kept one module-level store; [`global`] is the program's one. The lines go to the
+//! There is one store; [`global`] is the program's one. The lines go to the
 //! program's tracer: the recent events always, a WINDOW line while the Window row is on.
 
 use std::collections::BTreeMap;

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `UIState` (H25 part b): the current device, input, mode, tab and room of the main window
-//! (QML context property `backend.uiState`). Moved from `gremlin/ui/backend.py`; the rules are
-//! [`crate::main_window::ui_state::UiStateRules`]. Made by Python (`gremlin/ui/ui_state.py`)
-//! with the Backend as its parent. Python's two signals (device change event, profile changed)
+//! (QML context property `backend.uiState`). The rules are
+//! [`crate::main_window::ui_state::UiStateRules`]. Made by the program
+//! with the Backend as its parent. The two signals (device change event, profile changed)
 //! reach every live model through `gremlin_ui.ui_state_deliver(kind)`, now in the sender's
-//! thread (queued from another), as the Python connections did.
+//! thread (queued from another).
 //!
 //! The identifier objects the pages hand in are kept as guarded pointers (C++ handles): the
 //! rules compare their three parts (read from the identifier's `fields` property) and the
 //! getter gives back the very object. With none set for the device a new parentless identifier
-//! the QML engine frees is made per read, as Python's new `InputIdentifier()` was.
+//! the QML engine frees is made per read.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -97,10 +97,10 @@ pub mod qobject {
         fn set_current_tab(self: Pin<&mut UIState>, tab: &QString);
         #[qinvokable]
         fn set_current_room(self: Pin<&mut UIState>, room: &QString);
-        /// Python's `signal.deviceChangeEvent`.
+        /// `signal.deviceChangeEvent`.
         #[qinvokable]
         fn device_change(self: Pin<&mut UIState>);
-        /// Python's `signal.profileChanged`: `_device_change`, then `clearKeyboardInput`.
+        /// `signal.profileChanged`: `_device_change`, then `clearKeyboardInput`.
         #[qinvokable]
         fn profile_changed(self: Pin<&mut UIState>);
     }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MAIN-HOSTS (`qt_base`): the QML types the Rust program registers under the URIs
-//! Python's `@QmlElement` classes used (`Gremlin.UI`, `Gremlin.Device`, `Gremlin.Config`,
+//! `@QmlElement` classes used (`Gremlin.UI`, `Gremlin.Device`, `Gremlin.Config`,
 //! `Gremlin.Profile`'s 12 types from `profile_qml_model`), and
-//! `ModelFactory` (`gremlin/ui/model_factory.py`). Only the app calls [`install`].
+//! `ModelFactory`. Only the app calls [`install`].
 //!
 //! `ModelFactory.create("Type", parent, {props})` (a C++ singleton, `program_types.cpp`,
 //! `include/gremlin_ui_model_factory.h`) makes any type that put itself in the factory's list
@@ -45,7 +45,7 @@ mod ffi {
         /// name not in the factory's list.
         #[cxx_name = "gremlin_ui_factory_make"]
         fn factory_make(name: &QString, parent: usize) -> usize;
-        /// Python's `repr(text)` of a `str`.
+        /// `repr(text)` of a `str`.
         #[cxx_name = "gremlin_ui_py_repr"]
         fn py_repr(text: &QString) -> QString;
         /// An error on the "system" log.

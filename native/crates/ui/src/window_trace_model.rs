@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MH-WIN (`qt_base`): the QML context properties `memoryRelease` (01 S199) and
-//! `windowTrace` (01 S175-S178), moved from `gremlin/ui/memory_release.py` and
-//! `gremlin/ui/window_trace.py`. The rules are [`crate::window_plumbing::trace`]; the taps and
+//! `windowTrace` (01 S175-S178). The rules are [`crate::window_plumbing::trace`]; the taps and
 //! timers are Qt's (`src/window_trace.cpp`); what each needs from the program is a host trait
 //! ([`MemoryReleaseHost`], [`WindowTraceHost`]), set once: the program's is
 //! `backends::window_trace` (the window state store and the tracer).
@@ -85,7 +84,7 @@ pub mod ffi {
     extern "RustQt" {
         /// The QML context property `memoryRelease` (01 S199): `request()` after a page
         /// unloads or a window closes. One per engine, a child of it, with one single-shot
-        /// timer that each request restarts (`gremlin/ui/memory_release.py` MemoryRelease).
+        /// timer that each request restarts.
         #[qobject]
         type MemoryRelease = super::MemoryReleaseRust;
 
@@ -105,7 +104,7 @@ pub mod ffi {
     extern "RustQt" {
         /// The QML context property `windowTrace` (01 S175-S178): `page()` from
         /// PageLoader.qml, `saveWindowState()` from Debug > Save Window State; the other
-        /// slots are the C++ taps' (`gremlin/ui/window_trace.py` WindowTrace).
+        /// slots are the C++ taps'.
         #[qobject]
         type WindowTrace = super::WindowTraceRust;
 
@@ -174,7 +173,7 @@ pub mod ffi {
     }
 
     extern "Rust" {
-        /// The memory release's garbage collection of the host's own (Python's `gc.collect()`;
+        /// The memory release's garbage collection of the host's own (`gc.collect()`;
         /// none in the Rust program), between the JavaScript collection and the cache trim.
         #[cxx_name = "gremlin_ui_mr_py_collect"]
         fn py_collect();
@@ -192,12 +191,12 @@ pub mod ffi {
 
 /// What the memory release needs from the program besides Qt.
 pub trait MemoryReleaseHost: Send + Sync {
-    /// The host's own garbage collection (Python's `gc.collect()`).
+    /// The host's own garbage collection (`gc.collect()`).
     fn collect(&self);
     /// A Window trace step for "Main window" (`window_state.note("Main window", text)`).
     fn note(&self, text: &str);
     /// The window or the engine (`type_name`) was gone when the tray memory release came to
-    /// work on it (Python: PySide refused its deleted object, to `sys.excepthook`).
+    /// work on it (the program's error hook reports it).
     fn deleted(&self, type_name: &str);
 }
 
@@ -229,7 +228,7 @@ pub trait WindowTraceHost: Send + Sync {
     fn log_warning(&self, text: &str);
     /// `trace.window(control, text)`: a WINDOW line while the Window row is on.
     fn trace_window(&self, control: &str, text: &str);
-    /// The error text reading the main window after it was destroyed (Python: PySide's
+    /// The error text reading the main window after it was destroyed (Qt's
     /// "already deleted").
     fn window_gone_text(&self) -> String;
 }

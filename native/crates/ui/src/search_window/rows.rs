@@ -10,7 +10,7 @@ use serde_json::{json, Map, Value};
 
 use super::{py_str, quoted, ROLES, ROW_FIELDS};
 
-/// One result row's facts: every field of Python's `SearchRow` the window shows (the health
+/// One result row's facts: every field of `SearchRow` the window shows (the health
 /// fields are Health's, 01 S196). `input_id` and `target_keys` keep the JSON shape Python's
 /// `_qml` gives them (a key as `[scan, extended]`, a target as a list).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -58,7 +58,7 @@ fn texts_of(map: &Map<String, Value>, name: &str) -> Vec<String> {
 }
 
 impl WindowRow {
-    /// A row from the JSON of Python's `SearchRow` (tuples as lists, the kinds as a list).
+    /// A row from the JSON of `SearchRow` (tuples as lists, the kinds as a list).
     pub fn from_json(value: &Value) -> Option<WindowRow> {
         let map = value.as_object()?;
         let mut kinds = texts_of(map, "kinds");

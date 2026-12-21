@@ -3,11 +3,10 @@
 //! The Options window's list models, made by QML (`import Gremlin.Backend`):
 //! `ConfigSectionModel`, `ConfigGroupModel` (made by its section model), `ConfigEntryModel`
 //! (made by its group model), `ActionSequenceOrdering`, `ProfileAutoLoadingModel`
-//! and `ProcessListModel`. Moved from `gremlin/ui/option.py` and
-//! `gremlin/ui/util.py` under the same QML names and roles; the rules are in
+//! and `ProcessListModel`. The rules are in
 //! [`crate::options_window`]. The nested models are made in C++
 //! (`src/options_window.cpp`) with the model above as their Qt parent, so Qt frees them with
-//! it, as the Python models did.
+//! it.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -316,7 +315,7 @@ fn row_of(row: i32) -> Option<usize> {
     usize::try_from(row).ok()
 }
 
-/// A Python value as the `QVariant` QML reads (what PySide6 made of it).
+/// A value as the `QVariant` QML reads.
 fn variant_of(value: &Value) -> QVariant {
     match value {
         Value::None => QVariant::default(),
@@ -615,7 +614,7 @@ impl qobject::ConfigEntryModel {
         if role != EntryRole::Value.id() {
             return false;
         }
-        // Python raised for a setting that is not stored: nothing changes.
+        // the call raised for a setting that is not stored: nothing changes.
         let Some(done) = b.set_entry(&key, value_of(value)) else {
             return false;
         };
@@ -791,7 +790,7 @@ impl qobject::ProfileAutoLoadingModel {
             AUTO_ENABLED => entry.2 = value.value::<bool>().unwrap_or(false),
             _ => return false,
         }
-        // As the Python model: the views read the row again themselves, no dataChanged.
+        // As the model: the views read the row again themselves, no dataChanged.
         b.set_auto_loading(&rows);
         true
     }

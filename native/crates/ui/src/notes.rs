@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Release notes Markdown to the small safe HTML the Update window (01 S133) and the What's
-//! New window (01 S203) show. Moved from `gremlin/updater.py` (`safe_notes`, `whats_new`,
-//! `_inline_html`, `_section_html`, `notes_html`); Python's `updater.notes_html` calls
+//! New window (01 S203) show. The program calls
 //! [`notes_html`] through the `gremlin_ui` module. The patterns are Python `re` patterns,
 //! run by `fancy-regex` for the same lookaround and backtracking results. No Qt.
 
@@ -444,7 +443,7 @@ pub fn notes_html(entries: &[(String, String)]) -> String {
 #[cfg(test)]
 mod tests {
     //! Expected values are the outputs of the Python functions this module replaces
-    //! (`gremlin/updater.py` before the move), recorded 2026-12-11.
+    //! recorded 2026-12-11.
     use super::*;
 
     fn one(version: &str, body: &str) -> String {

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `OscFeedbackModel`: the Feedback section of OSC's Module Setup (09 D-09-OSC-FEEDBACK),
-//! made by QML (`OscFeedbackModel {}`, `import Gremlin.Backend`). Moved from
-//! `gremlin/ui/osc_feedback_model.py`; the rules are in [`crate::osc_feedback_window`]. OSC's
+//! made by QML (`OscFeedbackModel {}`, `import Gremlin.Backend`). The rules are in [`crate::osc_feedback_window`]. OSC's
 //! file and the other owners are behind the backend; the program's
 //! `oscFeedbackChanged`, `oscServerSettingsChanged`, `oscDeviceReloaded` and
 //! `logicalDeviceModified` notices reach every live model through
@@ -211,7 +210,7 @@ pub fn reload_all() {
     }
 }
 
-/// Python's `logicalDeviceModified`: the Logical Device names come from memory, so the page is
+/// `logicalDeviceModified`: the Logical Device names come from memory, so the page is
 /// told its choices may have changed.
 pub fn logical_all() {
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
@@ -235,7 +234,7 @@ impl cxx_qt::Initialize for qobject::OscFeedbackModel {
     }
 }
 
-/// A value from QML as Python's `str()` and `bool()` of it.
+/// A value from QML as `str()` and `bool()` of it.
 fn arg_of(v: &QVariant) -> Arg {
     match v.type_name() {
         "bool" => Arg::flag(v.value_or_default::<bool>()),

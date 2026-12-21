@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The OSC Monitor's list and the Home OSC card's line, and the Add window's Listening text
-//! (09 S138 D-09-OSC-MONITOR, D-09-OSC-CARD-LINE, D-09-OSC-FILE point 4). Moved from
-//! `gremlin/ui/osc_monitor_model.py`, `osc_card_status.py` and `osc_settings_info.py`.
+//! (09 S138 D-09-OSC-MONITOR, D-09-OSC-CARD-LINE, D-09-OSC-FILE point 4).
 //!
 //! No Qt. The traffic itself (the last 200 messages, its listeners), the OSC runtime (holding
 //! OSC's port open, the listen state), the Allowed senders file and the trace stay with
-//! their owners in Python until the OSC core is the program's (stage H/J); these rules reach
+//! their owners; these rules reach
 //! them through [`MonitorBackend`], [`CardBackend`] and [`InfoBackend`].
 //!
 //! Entries cross as JSON (`Entry::from_json`): `{"seq", "time", "utc_offset", "direction",
@@ -244,7 +243,7 @@ pub fn add_settings(entry: &Entry) -> Value {
     settings
 }
 
-/// What the Monitor needs from its owners in Python.
+/// What the Monitor needs from its owners.
 pub trait MonitorBackend: Send + Sync {
     /// `osc_traffic.recent()`: the messages kept, oldest first.
     fn recent(&self) -> Vec<Entry>;
@@ -708,7 +707,7 @@ impl CardStatus {
     }
 }
 
-/// What the card needs from the OSC runtime in Python.
+/// What the card needs from the OSC runtime.
 pub trait CardBackend: Send + Sync {
     /// `OscRuntime().listenInfo()`.
     fn listen_info(&self) -> ListenInfo;
@@ -785,7 +784,7 @@ pub fn summary(s: &Settings) -> String {
     )
 }
 
-/// What the Add window needs from OSC's file in Python.
+/// What the Add window needs from OSC's file.
 pub trait InfoBackend: Send + Sync {
     /// `read_server()` and `read_targets()`.
     fn settings(&self) -> Settings;

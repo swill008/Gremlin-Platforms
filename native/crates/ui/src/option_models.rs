@@ -2,8 +2,7 @@
 
 //! The rules behind the Options window's small setting rows (01 Options): the UI scale
 //! slider, the Windows scaling check box, the input highlight speed and the diagnostic
-//! log level. Moved from `gremlin/ui/{ui_scale_option,windows_scale_option,
-//! highlight_option,log_option}.py`. The settings themselves live in Python's
+//! log level. The settings themselves live in
 //! `Configuration` (the program's live configuration), so reading and writing them, and
 //! applying a log level to the loggers, come through an [`OptionBackend`]
 //! installed once (`set_option_backend`). No Qt.
@@ -51,18 +50,18 @@ pub fn set_backend(backend: Arc<dyn OptionBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The installed backend, `None` before Python installs one.
+/// The installed backend, `None` before the program installs one.
 pub fn backend() -> Option<Arc<dyn OptionBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// A scale clamped to the slider's range (Python `clamp_scale`).
+/// A scale clamped to the slider's range.
 pub fn clamp_scale(value: i32) -> i32 {
     value.clamp(SCALE_MIN, SCALE_MAX)
 }
 
 /// A highlight speed as one of [`SPEEDS`]: trimmed, title-cased; anything else, and
-/// empty, is [`SPEED_DEFAULT`] (Python `normalize_speed`).
+/// empty, is [`SPEED_DEFAULT`].
 pub fn normalize_speed(value: &str) -> &'static str {
     let text = value.trim();
     SPEEDS

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Home's saved option strings and the small rules they use: Python's own text and number
+//! Home's saved option strings and the small rules they use: text and number
 //! rules, the hidden / order / stack / size options, and carrying a renamed card's layout.
 
 use super::*;
@@ -30,7 +30,7 @@ pub(super) fn squeeze(text: &str) -> String {
 }
 
 /// Python `int(text)` for a str, of any size (the core reader): white space around, a sign,
-/// digits of any script with single underscores between them. `None` where Python raises
+/// digits of any script with single underscores between them. `None` where the call raises
 /// `ValueError`.
 pub fn py_int(text: &str) -> Option<PyInt> {
     PyInt::parse(text)

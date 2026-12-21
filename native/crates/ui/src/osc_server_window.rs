@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! OSC's Module Setup "Server" section (09 S96, S97, S160, D-09-OSC-FILE, D-09-OSC-OUTPUT,
-//! D-09-OSC-DISCOVERY, D-09-OSC-COMPANION; moved from `OscServerModel` in
-//! `gremlin/ui/osc_option.py`): checks every setting and target, keeps the state the page
+//! D-09-OSC-DISCOVERY, D-09-OSC-COMPANION): checks every setting and target, keeps the state the page
 //! shows and the message line.
 //!
 //! No Qt. OSC's file (read and write, with the "OSC file could not be saved" log and trace
@@ -180,7 +179,7 @@ pub enum Notice {
     Found,
 }
 
-/// What the page needs from OSC's file, discovery and the PC (Python).
+/// What the page needs from OSC's file, discovery and the PC.
 pub trait ServerBackend: Send + Sync {
     /// The notices that came in during the last call (Python ran its handlers inside the
     /// call; the model runs them right after it, before anything else).
@@ -348,7 +347,7 @@ impl Server {
         }
     }
 
-    /// `setValue(key, value)`; `value` as Python's `str()` of it and as `bool()` of it.
+    /// `setValue(key, value)`; `value` as `str()` of it and as `bool()` of it.
     pub fn set_value(
         &mut self,
         be: &dyn ServerBackend,

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Xbox page's rules (06; moved from `gremlin/ui/xbox_device_model.py`, `xbox_output_list.py`,
-//! `xbox_viewer.py` and `xbox_maps.py`): the ViGEmBus check line, the Output View's list (one
+//! The Xbox page's rules (06): the ViGEmBus check line, the Output View's list (one
 //! parent row per pad control, one child row per bound source), the pad sections, the chip rows
 //! of one pad and the live values of a pad. No Qt and no timers: a model calls these and owns
 //! the timers (50 ms live poll, the axis repaint step), the signals.
@@ -168,7 +167,7 @@ pub fn set_backend(backend: std::sync::Arc<dyn XboxBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The installed backend, `None` before Python installs one.
+/// The installed backend, `None` before the program installs one.
 pub fn backend() -> Option<std::sync::Arc<dyn XboxBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }

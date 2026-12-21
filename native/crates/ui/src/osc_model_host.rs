@@ -3,7 +3,7 @@
 //! QML-TYPES: what the OSC models' QML types read, without Qt: the program's OSC rows
 //! ([`OscDevice`]), the OSC runtime's Listen ([`OscManager`]) and the clipboard, installed once
 //! by the app ([`install`]); and the model's rules that need no Qt object
-//! (`gremlin/ui/osc_device_model.py`: `read_import_text`, `learned_settings`, `_ordered`).
+//! (`read_import_text`, `learned_settings`, `_ordered`).
 //! The Qt objects are `osc_device_model_qt` (`OscDeviceManagementModel`, `OscBulkCapture`).
 
 use std::path::Path;
@@ -50,7 +50,7 @@ pub fn install(host: OscModelHost) {
 /// `IMPORT_TEXT_MAX`.
 pub const IMPORT_TEXT_MAX: u64 = 1024 * 1024;
 
-/// Python's `OSError.strerror` for a failed `os.path.getsize`: on Windows `os.stat` fails with
+/// `OSError.strerror` for a failed `os.path.getsize`: on Windows `os.stat` fails with
 /// a Windows error, whose message Python keeps without its closing full stop
 /// ("The system cannot find the file specified").
 fn stat_why(err: &std::io::Error) -> String {
@@ -64,7 +64,7 @@ fn stat_why(err: &std::io::Error) -> String {
         .to_owned()
 }
 
-/// Python's `OSError.strerror` for a failed `open()` or `read()`: the C library's text for the
+/// `OSError.strerror` for a failed `open()` or `read()`: the C library's text for the
 /// `errno` it made of the Windows error (`_dosmaperr`), e.g. "Permission denied".
 fn crt_why(err: &std::io::Error) -> String {
     let Some(code) = err.raw_os_error() else {

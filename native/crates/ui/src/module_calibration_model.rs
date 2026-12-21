@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `CalibrationModuleModel`: the Calibration window's drop-down of sticks (03), made by QML
-//! (`CalibrationModuleModel {}` in `DialogCalibration.qml`, `import Gremlin.Backend`). Moved
-//! from `gremlin/ui/module_calibration.py`; the rules are in [`crate::calibration`]. One row
-//! per connected stick with an input module; Python's `device_change_event`, forwarded by
+//! (`CalibrationModuleModel {}` in `DialogCalibration.qml`, `import Gremlin.Backend`). The rules
+//! are in [`crate::calibration`]. One row per connected stick with an input module; the
+//! program's device change event, forwarded by
 //! `gremlin_ui.calibration_devices_changed()`, makes every live model list the sticks again.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;

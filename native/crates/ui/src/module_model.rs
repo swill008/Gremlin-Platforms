@@ -3,17 +3,15 @@
 //! Home's status cards and Configure Module's input list (03), made by QML with
 //! `import Gremlin.Backend`: `ModuleListModel {}` (Main.qml), `DriverInputModel {}`
 //! (DialogConfigureModule.qml), `ModuleFileWatch {}` (DialogDeviceMappingEditor.qml) and
-//! `CardSizes {}` (OptionStatusCards.qml). Moved from `gremlin/ui/module_model.py`; the rules
-//! are in [`crate::module_window`] and [`crate::driver_input_window`]. Every QML-facing name
-//! is kept.
+//! `CardSizes {}` (OptionStatusCards.qml). The rules are in [`crate::module_window`] and
+//! [`crate::driver_input_window`].
 //!
-//! What stays behind the backend ([`ModulesBackend`], Python's `_ModulesBackend` in
-//! `gremlin/ui/rust_install.py`): the options and the Home divider, the module store (reads,
+//! What stays behind the backend ([`ModulesBackend`]): the options and the Home divider, the module store (reads,
 //! Save, Delete Device, Start Fresh, imports, pictures), hardware and vJoy reads, the
 //! keyboard tables, OSC's rows, the text box focus check, the claim caches of the last-input
-//! line and the `_plog` lines (formatted here with Python's repr).
+//! line and the `_plog` lines (formatted here as Python reprs, for the log's format).
 //!
-//! Order: a slot runs its rules, then their effects in order. Where Python read the list in
+//! Order: a slot runs its rules, then their effects in order. Where a slot reads the list in
 //! the middle of a slot after a reload (`dropSlugBefore`, `deleteDevice`) the effects run
 //! there too. the program's notices (`signal.configChanged` and the rest) reach every model at once
 //! through the C++ registry (`module_model_live.cpp`); one that comes while a model's rules
@@ -301,7 +299,7 @@ pub mod qobject {
             device_name: &QString,
         ) -> QString;
         /// Test seam (not for QML): the Undo and Redo steps' labels, oldest first, as
-        /// `{undo: [...], redo: [...]}` (Python's `_undo_steps` / `_redo_steps`).
+        /// `{undo: [...], redo: [...]}` (`_undo_steps` / `_redo_steps`).
         #[qinvokable]
         #[cxx_name = "_stepLabels"]
         fn step_labels(self: &ModuleListModel) -> QVariant;

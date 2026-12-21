@@ -109,7 +109,7 @@ impl qobject::ModuleListModel {
         let waiting = self.as_mut().rust_mut().gate.release();
         let effects = self.as_mut().rust_mut().home.take_effects();
         // Record and replay: each notice at the point among the effects where it came,
-        // where Python's nested handler ran.
+        // where a nested handler ran.
         for step in interleave(effects, waiting) {
             match step {
                 Step::Effect(effect) => self.as_mut().run(vec![effect]),
@@ -648,7 +648,7 @@ impl qobject::ModuleListModel {
 
     /// `cardWidth` / `cardHeight`: `int(_sizes().get(slug, (0, 0))[i])` through a Qt `int`
     /// result. A saved size past 32 bits can't be a Qt `int`: it is logged and the QML call
-    /// fails, as in PySide's conversion.
+    /// fails.
     fn card_side(&self, slug: &str, width: bool) -> i32 {
         let Some(be) = backend() else { return 0 };
         let Some((w, h)) = mw::sizes(be.status()).get(slug) else {

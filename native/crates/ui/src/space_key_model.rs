@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `DeviceMapSpaceKey`: whether Space is held down, for Space + left-drag panning in Edit (07
-//! S14); `DialogDeviceMappingEditor.qml` (`import Gremlin.Backend`). Moved from
-//! `gremlin/ui/device_map_options.py`, the same name and signal (`heldChanged`). The rule is
+//! S14); `DialogDeviceMappingEditor.qml` (`import Gremlin.Backend`). The name and signal are `heldChanged`. The rule is
 //! [`crate::device_map::space_key`]; the application-wide key filter is `src/space_key.cpp`
 //! (installed when the model is made, owned by it), which calls `_onEvent` with each key press
 //! or release and each application deactivation. It only watches: no event is accepted.
-//! `heldChanged` is sent from `_onEvent` once the new value is stored, as Python's was.
+//! `heldChanged` is sent from `_onEvent` once the new value is stored.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

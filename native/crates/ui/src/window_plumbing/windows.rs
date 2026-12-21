@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The control API's window calls' rules (13 S18, S25-S29; moved from
-//! `gremlin/ui/control_windows.py`): how a window and an item are named, what `window.read`
+//! The control API's window calls' rules (13 S18, S25-S29): how a window and an item are named, what `window.read`
 //! lists, which item a name picks, and the error texts. No Qt: the windows and the shown
 //! item tree come in as plain values ([`Win`], [`Item`]) from `src/window_plumbing.cpp`,
 //! which also does the clicks, typing, closing and pictures.
@@ -167,7 +166,7 @@ pub fn text_inside(item: &Item) -> String {
 }
 
 /// One `window.read` row: kind, name, text, enabled, then checked (a check) or
-/// placeholder (a field), as Python's dict was ordered.
+/// placeholder (a field), in order.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row {
     pub kind: Kind,

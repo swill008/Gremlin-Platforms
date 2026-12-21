@@ -12,7 +12,7 @@
 #include <functional>
 #include <vector>
 
-// Every signal of `gremlin/signal.py`, in its order: P no argument, N one int, S one text,
+// Every signal of the notice hub, in its order: P no argument, N one int, S one text,
 // T two texts.
 #define GREMLIN_SIGNALS(P, N, S, T)                                                           \
     P(reloadCurrentInputItem)                                                                 \
@@ -80,7 +80,7 @@ const std::vector<Entry>& entries()
 GremlinSignal::GremlinSignal(QObject* parent) : QObject(parent)
 {
     // The forwarders are the first slot of each signal (connected here, before anyone else
-    // can connect), called on the emitting thread, as `gremlin/signal.py` connected its own.
+    // can connect), called on the emitting thread.
     const auto direct = Qt::DirectConnection;
 #define GREMLIN_P(n) \
     connect(this, &GremlinSignal::n, this, [this] { forward(#n, 0, QString(), QString()); }, \

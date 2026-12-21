@@ -321,7 +321,7 @@ pub fn unclaimed_tip(lines: &[String]) -> String {
 }
 
 /// `_card_status`: damaged, a vJoy another program holds (`in_use_elsewhere` is asked only
-/// for a vJoy card, as Python asked), or what the card is.
+/// for a vJoy card), or what the card is.
 pub fn card_status(row: &Card, in_use_elsewhere: &dyn Fn(i64) -> bool) -> String {
     if !row.damaged.is_empty() {
         return DAMAGED_STATUS.to_string();

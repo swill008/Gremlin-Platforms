@@ -2,9 +2,9 @@
 
 //! `ResetDevicesModel`: the Reset Devices window's rows, ticks and results (02, D-02-RESET-
 //! DEVICES), made by QML (`ResetDevicesModel {}` in `DialogResetDevices.qml`, `import
-//! Gremlin.Backend`). Moved from `gremlin/ui/device_reset_model.py`; the rules are in
+//! Gremlin.Backend`). The rules are in
 //! [`crate::reset_devices`]. While the window is open the rows follow plug and unplug:
-//! Python's `device_change_event`, forwarded by `gremlin_ui.reset_devices_changed()`, makes
+//! The program's device change event, forwarded by `gremlin_ui.reset_devices_changed()`, makes
 //! every model that follows (loaded and not detached) list the devices again. The reset
 //! itself runs on a `gremlin_core::threads` worker (it waits a bounded time: 60 s for
 //! Windows, 10 s a device) and its results come back to the Qt thread.
@@ -288,7 +288,7 @@ impl qobject::ResetDevicesModel {
 }
 
 /// Tells every live model that follows the devices that they may have changed (called by
-/// Python's `device_change_event`; any thread).
+/// `device_change_event`; any thread).
 pub fn devices_changed() {
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     live.retain(|handle| {

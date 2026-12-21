@@ -27,7 +27,7 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     /// The module file's document for the Output Configuration view (traced; {} when missing
     /// or damaged).
     fn view_doc(&self, name: &str, guid: &str) -> Map<String, Value>;
-    /// `saveViewConfig`'s write; the path written, `None` where Python returned False.
+    /// `saveViewConfig`'s write; the path written, `None` where the backend returned false.
     fn save_view(&self, name: &str, guid: &str, incoming: &str) -> Option<String>;
     /// The card's claim friendly name for an input (`_source_claim` cache, `claim_friendly`).
     fn source_friendly(
@@ -95,7 +95,7 @@ pub fn set_backend(backend: Arc<dyn ModulesBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The backend, cloned out so no lock is held across a Python call.
+/// The backend, cloned out so no lock is held across a backend call.
 pub fn backend() -> Option<Arc<dyn ModulesBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
