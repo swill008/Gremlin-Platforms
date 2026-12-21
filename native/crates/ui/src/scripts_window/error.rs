@@ -5,8 +5,8 @@
 //! screen (the `loadError` role is a script's own load error text, not one of these).
 //!
 //! Replaced the Python-style `PyError` (a class name such as `KeyError` and its text) on
-//! 2026-12-21 (user, question 13 a). The scripts owner's own errors still name a Python class
-//! (`PyFail`); [`ScriptsError::of_class`] turns one into the variant for what happened.
+//! 2026-12-21 (user, question 13 a). The scripts owner's own error (`ScriptError`) is turned
+//! into the matching variant.
 
 use std::fmt;
 
@@ -64,21 +64,6 @@ impl ScriptsError {
             ScriptsError::ProfileData(_) => "profile data",
             ScriptsError::Keyboard(_) => "keyboard",
             ScriptsError::Internal(_) => "internal",
-        }
-    }
-
-    /// The scripts owner's error by the Python class it still names.
-    pub(crate) fn of_class(class: &str, text: String) -> Self {
-        match class {
-            "KeyError" => ScriptsError::NotFound(text),
-            "TypeError" => ScriptsError::WrongType(text),
-            "ValueError" => ScriptsError::BadValue(text),
-            "IndexError" => ScriptsError::OutOfRange(text),
-            "AttributeError" => ScriptsError::NoSuchPart(text),
-            "GremlinError" => ScriptsError::Refused(text),
-            "ProfileError" => ScriptsError::ProfileData(text),
-            "KeyboardError" => ScriptsError::Keyboard(text),
-            _ => ScriptsError::Internal(text),
         }
     }
 

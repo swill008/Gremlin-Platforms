@@ -199,23 +199,15 @@ pub enum Ref<'a> {
 /// What an edit raised.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RowsError {
-    /// `GremlinError` (logged when made).
+    /// The program refused the step (logged when made).
     Gremlin(RowError),
-    /// `KeyError`: an identifier that isn't there; its `repr`.
+    /// An identifier that isn't there; its `repr`.
     Key(String),
 }
 
 impl RowsError {
     fn gremlin(text: String) -> Self {
         Self::Gremlin(RowError::new(text))
-    }
-
-    /// The Python exception's class name.
-    pub fn class_name(&self) -> &'static str {
-        match self {
-            Self::Gremlin(_) => "GremlinError",
-            Self::Key(_) => "KeyError",
-        }
     }
 
     /// The text the program shows (`GremlinError.value`, the key's repr).

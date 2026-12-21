@@ -404,7 +404,7 @@ fn the_open_profiles_inputs_and_their_refs_reach_the_pairing_port() {
         "only a Map's target is read"
     );
     let error = r.owners.item_refs(9999).unwrap_err().to_string();
-    assert_eq!(error, "IndexError: list index out of range");
+    assert_eq!(error, "out of range: no such item");
 }
 
 #[test]

@@ -228,9 +228,9 @@ fn claim_json(claim: &Claim) -> Json {
     doc
 }
 
-fn raised(class: &str, text: &str) -> GremlinError {
-    // UNLOGGED: `class` is a Python builtin exception (IndexError, TypeError...), not a GremlinError.
-    GremlinError::Gremlin(ErrorText::unlogged(format!("{class}: {text}")))
+fn out_of_range(text: &str) -> GremlinError {
+    // UNLOGGED: a step asked for a row that isn't there; the caller logs it as its slot's error.
+    GremlinError::Gremlin(ErrorText::unlogged(format!("out of range: {text}")))
 }
 
 /// `_Rules.items`: an input as the port reads it: its `InputType` value and `int(input_id)`
@@ -366,7 +366,7 @@ impl PairingPort for AppViewerOwners {
         let item = lock(&self.items)
             .get(index)
             .cloned()
-            .ok_or_else(|| raised("IndexError", "list index out of range"))?;
+            .ok_or_else(|| out_of_range("no such item"))?;
         let refs = self
             .profile
             .with_open(|model| item_usages_alone(model.document(), &*self.facts, &item));

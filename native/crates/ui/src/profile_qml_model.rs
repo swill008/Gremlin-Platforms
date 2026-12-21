@@ -544,7 +544,7 @@ fn port() -> Option<Arc<dyn ProfilePort>> {
     rules::port()
 }
 
-/// Logs a slot's failure as `<slot> raised: <class>: <text>` (RUST-H8-SLOT-RAISE).
+/// Logs a slot's failure as `<slot> raised: <what>: <detail>` (RUST-H8-SLOT-RAISE).
 fn raised(slot: &str, e: &SlotError) {
     log::error!(target: "system", "{slot} raised: {e}");
 }

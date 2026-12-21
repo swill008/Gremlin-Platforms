@@ -338,9 +338,9 @@ fn script_value_json(value: &ScriptValue) -> Value {
     }
 }
 
-/// A Python-side failure as the API says it.
-fn py_fail(e: &gremlin_core::script_list::PyFail) -> CallError {
-    bad(format!("{}: {}", e.class, e.text))
+/// A Scripts page failure as the API says it.
+fn script_fail(e: &gremlin_core::script_list::ScriptError) -> CallError {
+    bad(e.to_string())
 }
 
 fn variable_json(list: &gremlin_core::script_list::ScriptList, handle: Handle) -> Value {
@@ -648,7 +648,7 @@ fn scripts_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError>
                     let _ = list.set_value(h, old);
                 }
             }
-            return Err(py_fail(&e));
+            return Err(script_fail(&e));
         }
         let after = list.value(handle).ok();
         changed.push(json!({
@@ -684,7 +684,7 @@ fn scripts_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError>
                     .ok_or_else(|| format!("The script has no variable '{name}' any more."))?;
                 player
                     .set_value(handle, value)
-                    .map_err(|e| format!("{}: {}", e.class, e.text))?;
+                    .map_err(|e| e.to_string())?;
             }
             Ok(())
         },
@@ -726,7 +726,7 @@ fn scripts_rename(
         ));
     }
     list.rename_script(&view.path, &view.name, &new)
-        .map_err(|e| py_fail(&e))?;
+        .map_err(|e| script_fail(&e))?;
     if script_named(list, &view.path, &new).is_err() {
         return Err(CallError::failed("The script was not renamed."));
     }
@@ -744,7 +744,7 @@ fn scripts_rename(
             };
             player
                 .rename_script(&path, from, to)
-                .map_err(|e| format!("{}: {}", e.class, e.text))?;
+                .map_err(|e| e.to_string())?;
             script_named(&player, &path, to).map(|_| ())
         },
     );
@@ -775,7 +775,7 @@ fn scripts_add(
     }
     let profile = scripts_edit_check(w)?;
     let before = script_names(list);
-    list.add_script(path).map_err(|e| py_fail(&e))?;
+    list.add_script(path).map_err(|e| script_fail(&e))?;
     let added = script_names(list).into_iter().find(|n| !before.contains(n));
     let Some((added_path, added_name)) = added else {
         return Err(CallError::failed("The script was not added."));
@@ -788,7 +788,7 @@ fn scripts_add(
         profile,
         format!("Add the script '{added_name}'"),
         move |back| {
-            let fail = |e: gremlin_core::script_list::PyFail| format!("{}: {}", e.class, e.text);
+            let fail = |e: gremlin_core::script_list::ScriptError| e.to_string();
             if back {
                 script_named(&player, &file, &name)?;
                 return player.remove_script(&file, &name).map_err(fail);
@@ -838,7 +838,7 @@ fn scripts_remove(
     )?;
     scripts_edit_check(w)?;
     list.remove_script(&view.path, &view.name)
-        .map_err(|e| py_fail(&e))?;
+        .map_err(|e| script_fail(&e))?;
     // Not journalled (S111): a removal has no Undo, and the answer says so.
     w.open.announce();
     ::log::info!(target: "system", "API: script '{}' removed", view.name);

@@ -100,10 +100,7 @@ impl BindingTree {
         if edit_refused(port) {
             return Ok(Vec::new());
         }
-        let index = usize::try_from(sidx).map_err(|_| SlotError {
-            class: "KeyError",
-            text: sidx.to_string(),
-        })?;
+        let index = usize::try_from(sidx).map_err(|_| SlotError::NotFound(sidx.to_string()))?;
         let tree = &mut self.tree;
         with_open(port, |m| tree.remove_action(m, index, true, true))
             .unwrap_or(Ok(()))
@@ -142,10 +139,7 @@ impl BindingTree {
     pub fn is_last_in_container(&self, sidx: usize) -> Result<bool, SlotError> {
         self.tree
             .is_last_in_container(sidx)
-            .map_err(|text| SlotError {
-                class: "AttributeError",
-                text,
-            })
+            .map_err(SlotError::NoSuchPart)
     }
 }
 

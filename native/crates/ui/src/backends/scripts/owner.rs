@@ -14,7 +14,7 @@ use std::sync::Arc;
 use gremlin_core::event::InputType;
 use gremlin_core::keys::Key;
 use gremlin_core::references::IdKey;
-use gremlin_core::script_list::{Class, PyFail, ScriptList, Value};
+use gremlin_core::script_list::{Class, ScriptError, ScriptList, Value};
 
 use super::{KeyLookup, ScriptHost, ScriptRow};
 use crate::main_window::device::{DeviceFacts, InputIdentifier};
@@ -73,9 +73,18 @@ impl OwnerHost {
     }
 }
 
-/// The scripts owner's error, by the Python class it still names.
-fn fail(f: PyFail) -> ScriptsError {
-    ScriptsError::of_class(&f.class, f.text)
+/// The scripts owner's error, as the variant for what happened.
+fn fail(f: ScriptError) -> ScriptsError {
+    match f {
+        ScriptError::NotFound(t) => ScriptsError::NotFound(t),
+        ScriptError::WrongType(t) => ScriptsError::WrongType(t),
+        ScriptError::BadValue(t) => ScriptsError::BadValue(t),
+        ScriptError::OutOfRange(t) => ScriptsError::OutOfRange(t),
+        ScriptError::NoSuchPart(t) => ScriptsError::NoSuchPart(t),
+        ScriptError::Refused(t) => ScriptsError::Refused(t),
+        ScriptError::ProfileData(t) => ScriptsError::ProfileData(t),
+        ScriptError::Keyboard(t) => ScriptsError::Keyboard(t),
+    }
 }
 
 /// A main window device fact's error, by what happened.
@@ -360,7 +369,7 @@ mod tests {
         assert_eq!(names[0], "BoolVariableModel");
         assert_eq!(names[4], "LogicalDeviceModel");
         assert_eq!(names[10], "VirtualInputVariableModel");
-        let error = fail(PyFail::new("KeyError", "k"));
+        let error = fail(ScriptError::NotFound("k".to_owned()));
         assert_eq!(error, ScriptsError::NotFound("k".to_owned()));
     }
 }
