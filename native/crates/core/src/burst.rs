@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J1-D1: `gremlin.notice.BurstNotice` and `NoticeTimer` (D-01-OWNER-NOTICES): a fact's owner
+//! J1-D1: The burst notice and its timer (D-01-OWNER-NOTICES): a fact's owner
 //! announces it once per burst of changes, on the main thread, on the event loop's next turn
 //! (a zero-length single-shot timer, which runs after the events already posted, not in
 //! their order). Any thread may ask; without an application the notice is sent at once.

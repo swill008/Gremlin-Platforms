@@ -6,7 +6,7 @@ use super::undo::remove_made_dir;
 use super::*;
 use crate::imported_setup::{Mark, IMPORT_MARK};
 
-/// Who `device_zip.import_device` names in History (`_WHO`).
+/// Who `device_zip.import_device` names in History.
 const IMPORT_WHO: &str = "Device Export";
 
 /// What `import_device` writes besides the folder (`pieces["module"]`).
@@ -78,7 +78,7 @@ fn guid_like(text: &str) -> bool {
     plain.len() == 32 && plain.chars().all(|c| c.is_ascii_hexdigit())
 }
 
-/// `_new_target`'s answer: the name and id of the new device.
+/// The new-device target's answer: the name and id of the new device.
 type NewTarget = (String, String);
 
 impl<'a> PackImport<'a> {
@@ -288,7 +288,7 @@ impl<'a> PackImport<'a> {
         self.store.dirs_changed();
     }
 
-    /// `_new_target`: the "As a new device" target: (name, id); the file's device unless
+    /// The "As a new device" target: (name, id); the file's device unless
     /// `target_name` / the selection's `target_guid` name another (its id is the file's:
     /// the wires come along even when the device isn't connected).
     fn new_target(

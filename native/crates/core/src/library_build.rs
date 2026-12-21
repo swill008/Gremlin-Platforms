@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! [`BuildPort`] over the Device Library and the `.gmap` build chain: the glue
-//! the old Device Library had in `autosave`, `save_setup`, `_keep` and `current_pack`, and
-//! Save Configuration to Library (S75). The first half of `_keep` (build and read back each
+//! the old Device Library had in `autosave`, `save_setup`, the keep and `current_pack`, and
+//! Save Configuration to Library (S75). The first half of the keep (build and read back each
 //! pack) is [`device_zip::keep_drafts`]; the second half (write, read back, list, limit) is
 //! [`Library::keep_setups`]. Nothing here touches the disk itself.
 //!
@@ -33,7 +33,7 @@ pub struct LibraryBuild<'a> {
 }
 
 impl LibraryBuild<'_> {
-    /// `_keep` (the part autosaves and the user's saves share): drafts, then the list.
+    /// The keep (the part autosaves and the user's saves share): drafts, then the list.
     fn keep(
         &self,
         name: &str,
@@ -317,7 +317,7 @@ pub struct Exported {
     pub size_text: String,
 }
 
-/// `_export_name` (S60) for a name as typed: ".gmap" is added to it, never in place of what
+/// The export name (S60) for a name as typed: ".gmap" is added to it, never in place of what
 /// follows a dot ("Throttle v2.1" is "Throttle v2.1.gmap"); a name that ends in ".gmap" in any
 /// case stays. The one rule Export in the window and in the Library both use.
 pub fn gmap_name(typed: &str) -> String {
@@ -332,7 +332,7 @@ pub fn gmap_name(typed: &str) -> String {
     }
 }
 
-/// `_export_name` (S60): `dest` ending in ".gmap"; added when it is missing.
+/// The export name (S60): `dest` ending in ".gmap"; added when it is missing.
 pub fn export_name(dest: &Path) -> PathBuf {
     let name = dest
         .file_name()

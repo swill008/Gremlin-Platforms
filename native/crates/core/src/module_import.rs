@@ -206,7 +206,7 @@ fn is_osc_uid(raw: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-/// `_filter_friendly`: the names of the controls that were kept.
+/// The names of the controls that were kept.
 fn filter_friendly(
     friendly: &Map<String, Value>,
     buttons: &BTreeSet<i64>,

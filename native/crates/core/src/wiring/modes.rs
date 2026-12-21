@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 // ---- Modes -----------------------------------------------------------------------------
 
-/// One entry of the mode stack (`mode_manager.Mode`); equal when all three fields are.
+/// One entry of the mode stack (the old mode entry); equal when all three fields are.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Mode {
     pub name: String,
@@ -25,7 +25,7 @@ impl Mode {
     }
 }
 
-/// A Cycle action's modes and its position in them (`mode_manager.ModeSequence`).
+/// A Cycle action's modes and its position in them (the old mode sequence).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ModeSequence {
     pub modes: Vec<String>,
@@ -69,7 +69,7 @@ impl ModeSequence {
         Some(self.modes[idx].clone())
     }
 
-    /// Where the sequence is (`_current_index`; None before the first step).
+    /// Where the sequence is (None before the first step).
     pub fn position(&self) -> Option<usize> {
         self.current_index
     }
@@ -100,7 +100,7 @@ pub enum ResolutionMode {
     Newest,
 }
 
-/// The mode history (`mode_manager.ModeManager`). Each change returns true when the old program
+/// The mode history (the old mode manager). Each change returns true when the old program
 /// emits `mode_changed`.
 #[derive(Clone, Debug)]
 pub struct ModeStack {

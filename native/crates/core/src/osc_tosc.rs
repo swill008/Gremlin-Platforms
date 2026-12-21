@@ -128,7 +128,7 @@ fn unreadable(error: &std::io::Error, shown: &str) -> ToscRefused {
     ))
 }
 
-/// `_UNSAFE`: `<!` then DOCTYPE or ENTITY (any case, spaces allowed between).
+/// Unsafe markup: `<!` then DOCTYPE or ENTITY (any case, spaces allowed between).
 fn has_dtd(data: &[u8]) -> bool {
     let mut at = 0;
     while let Some(i) = data[at..].windows(2).position(|w| w == b"<!") {

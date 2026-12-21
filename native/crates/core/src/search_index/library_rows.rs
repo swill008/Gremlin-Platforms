@@ -23,7 +23,7 @@ fn uuid5_url(name: &str) -> String {
     normalize_uuid(&hex::encode(bytes))
 }
 
-/// `_setup_uid`: a configuration's device id, or one made from its name.
+/// A configuration's device id, or one made from its name.
 pub fn setup_uid(guid: &str, name: &str) -> String {
     // `uuid.UUID(text)`: braces, "urn:" / "uuid:" and hyphens are dropped.
     let text = guid.trim().trim_matches(['{', '}']);
@@ -36,7 +36,7 @@ pub fn setup_uid(guid: &str, name: &str) -> String {
     }
 }
 
-/// `_setup_profile`: a configuration's wires as a profile that is never opened, filled
+/// A configuration's wires as a profile that is never opened, filled
 /// through the Library's own path (`add_inputs`, as a Device Pack import does).
 pub fn setup_profile(wires: &Value, uid: &str) -> Result<ProfileModel, String> {
     let text = |block: &Value| match block {
@@ -68,7 +68,7 @@ pub fn setup_profile(wires: &Value, uid: &str) -> Result<ProfileModel, String> {
     Ok(made)
 }
 
-/// `device_library.setup_wires`: a configuration's wires (`{}` when it holds none), or why
+/// A configuration's wires (`{}` when it holds none), or why
 /// they can't be read, in the old program's words.
 fn setup_wires(library: &Library, key: &str) -> Result<Value, String> {
     let bytes = match library.pack_read(key) {
@@ -86,7 +86,7 @@ fn setup_wires(library: &Library, key: &str) -> Result<Value, String> {
     pack_wires(&bytes)
 }
 
-/// `_read_pack`'s reason for a pack file that can't be opened.
+/// The pack reader's reason for a pack file that can't be opened.
 pub(super) fn missing_pack_text(e: &std::io::Error, path: &str) -> String {
     format!(
         "It couldn't be read ({}).",
@@ -94,9 +94,9 @@ pub(super) fn missing_pack_text(e: &std::io::Error, path: &str) -> String {
     )
 }
 
-/// `device_library._read_pack(data)["wires"]` (`{}` when it holds none), or why the pack
+/// The wires of a pack (`{}` when it holds none), or why the pack
 /// can't be read, in the old program's words and order: the zip, its size, gmap.json, the parts
-/// `_gmap_parts` reads (module.json, wires.json, the outputs), then `testzip`.
+/// The part reader reads (module.json, wires.json, the outputs), then `testzip`.
 pub fn pack_wires(data: &[u8]) -> Result<Value, String> {
     use std::io::Read;
     let cant = |why: &str| format!("It couldn't be read ({why}).");

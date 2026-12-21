@@ -46,7 +46,7 @@ pub struct MonitorAction {
 
 /// What the Input Monitor shows for a binding: a profile binding's own actions (its root's
 /// children, `root_action.get_actions()[0]`), or nothing of its own (an axis or hat used as a
-/// button, has no `_binding`: it reads as a script).
+/// button, has no binding: it reads as a script).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MonitorBinding {
     Script,

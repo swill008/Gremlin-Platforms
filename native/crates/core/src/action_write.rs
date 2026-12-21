@@ -27,7 +27,7 @@ pub fn all_properties<'a>(action: &'a Element, name: &str) -> Vec<&'a Element> {
         .collect()
 }
 
-/// `_process_property` up to the conversion: the property must exist, have a `<value>`
+/// What the old property writer did, up to the conversion: the property must exist, have a `<value>`
 /// and a `type` among `kinds`. The inner `None` is a value with no text (`v_node.text`
 /// is None).
 pub fn raw_value(property: Option<&Element>, kinds: &[&str]) -> Option<Option<String>> {

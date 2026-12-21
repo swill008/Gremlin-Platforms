@@ -6,8 +6,8 @@
 //! values) is ignored, and so is an address an input already answers (counted, and shown as
 //! "skipped" by the window).
 //!
-//! [`BulkCapture`] is the page-only state the model kept (`_bulk_settings`, `_bulk_mode`,
-//! `_last_bulk_addr`, `_last_bulk_time`, `_bulk_skipped`); [`OscDevice::bulk_learned`] is
+//! [`BulkCapture`] is the page-only state the model kept (the bulk settings, mode,
+//! last address, last time and skipped count); [`OscDevice::bulk_learned`] is
 //! `on_bulk_learned`. The Listen itself (`OscRuntime().listen_bulk(owner=model)`, one message
 //! per packet, only for the window that started it) is the manager's
 //! (`gremlin_os_win::osc_manager::OscManager::listen_bulk`); the model that owns this state
@@ -27,7 +27,7 @@ use crate::py_repr::format_g;
 use crate::pytext;
 use crate::trace::{OscArea, OscOpts};
 
-/// `_DEBOUNCE_S`.
+/// The debounce time in seconds.
 pub const DEBOUNCE_S: f64 = 0.3;
 
 /// What one message heard by Bulk capture came to.

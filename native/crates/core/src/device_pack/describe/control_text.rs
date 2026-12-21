@@ -26,7 +26,7 @@ pub(crate) fn base_name(kind: &str, number: &str, numbered: bool) -> String {
     }
 }
 
-/// The labels of the view settings (`_VIEW_WORDS`), in the order the window shows them.
+/// The labels of the view settings, in the order the window shows them.
 const VIEW_LABELS: [(&str, &str); 16] = [
     ("layout", "Layout"),
     ("showPads", "Show pads"),
@@ -46,7 +46,6 @@ const VIEW_LABELS: [(&str, &str); 16] = [
     ("padBY", "Pad B vertical axis"),
 ];
 
-/// `_control_name`.
 fn control_name(kind: &str, number: i64, names: &Doc, numbered: bool) -> String {
     let label = control_friendly(names, kind, number);
     let base = base_name(kind, &number.to_string(), numbered);
@@ -57,7 +56,7 @@ fn control_name(kind: &str, number: i64, names: &Doc, numbered: bool) -> String 
     }
 }
 
-/// `_control_lines`, with the Keyboard's keys by name in the order they were chosen
+/// The control lines, with the Keyboard's keys by name in the order they were chosen
 /// (D-XI-FIXES 10).
 pub(in crate::device_pack) fn control_lines(
     doc: &Doc,
@@ -91,7 +90,6 @@ pub(in crate::device_pack) fn control_lines(
     lines
 }
 
-/// `_name_lines`.
 pub(super) fn name_lines(doc: &Doc, key_label: &dyn Fn(&str) -> String) -> Vec<String> {
     let names = friendly_names(doc);
     let claim = dict_of(doc.get("claim"));
@@ -156,7 +154,6 @@ pub(crate) fn calibration_text(value: &Value) -> String {
     }
 }
 
-/// `_calibration_lines`.
 pub(super) fn calibration_lines(doc: &Doc) -> Vec<String> {
     let Some(raw) = doc.get("calibration").and_then(Value::as_object) else {
         return Vec::new();
@@ -186,7 +183,6 @@ pub(super) fn calibration_lines(doc: &Doc) -> Vec<String> {
     lines
 }
 
-/// `_view_lines`.
 pub(crate) fn view_lines(doc: &Doc) -> Vec<String> {
     let Some(view) = doc.get("view").and_then(Value::as_object) else {
         return Vec::new();
@@ -220,7 +216,6 @@ pub(crate) fn view_lines(doc: &Doc) -> Vec<String> {
     lines
 }
 
-/// `_chip_lines`.
 pub(super) fn chip_lines(doc: &Doc) -> Vec<String> {
     let mut lines = Vec::new();
     let Some(nodes) = doc.get("nodes").and_then(Value::as_array) else {
@@ -286,7 +281,6 @@ pub(in crate::device_pack) fn zoom_text(value: &Value) -> String {
     }
 }
 
-/// `_map_view_lines`.
 pub(super) fn map_view_lines(doc: &Doc) -> Vec<String> {
     let ui = ui_of(doc);
     if !MAP_VIEW_KEYS.iter().any(|k| ui.contains_key(*k)) {
@@ -302,7 +296,6 @@ pub(super) fn map_view_lines(doc: &Doc) -> Vec<String> {
     lines
 }
 
-/// `_print_lines`.
 pub(super) fn print_lines(doc: &Doc) -> Vec<String> {
     let ui = ui_of(doc);
     if !PRINT_KEYS.iter().any(|k| ui.contains_key(*k)) {
@@ -318,7 +311,6 @@ pub(super) fn print_lines(doc: &Doc) -> Vec<String> {
     lines
 }
 
-/// `_layout_input`.
 pub(super) fn layout_input(key: &str, names: &Doc, numbered: bool) -> String {
     let (kind, raw) = match key.split_once(':') {
         Some((k, r)) => (k, r),

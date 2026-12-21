@@ -308,7 +308,7 @@ fn unlink_like_windows(path: &Path, dir: bool) -> std::io::Result<()> {
     }
 }
 
-/// `shutil.rmtree(path)` of Python 3.13 on Windows (`_rmtree_unsafe`), and its first error as
+/// `shutil.rmtree(path)` of Python 3.13 on Windows, and its first error as
 /// `str(exc)`: the folder is walked bottom up (`os.walk(topdown=False)`, a symlink counts as a
 /// file); in each folder the sub-folders go first (`os.rmdir`), then its files (`os.unlink`),
 /// last the folder itself. A name already gone is skipped. The first other failure ends it, so

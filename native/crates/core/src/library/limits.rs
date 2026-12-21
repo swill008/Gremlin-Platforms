@@ -26,7 +26,7 @@ impl Library {
         })
     }
 
-    /// `_apply_limits`: keeps the newest N autosaves per stick (S19); the
+    /// Keeps the newest N autosaves per stick (S19); the
     /// user's own configurations, `keep_keys`, those a change going on needs, the active one and
     /// what the last change's Undo needs (its autosaves, the one that was active before it, the
     /// newest earlier contents of a replaced one) stay. The removed setups' files (relative).

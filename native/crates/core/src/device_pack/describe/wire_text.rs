@@ -61,7 +61,7 @@ pub(in crate::device_pack) fn wire_lines(
         .collect()
 }
 
-/// `_groups_lines`: the Device Bindings layout (CF-Q1): its groups and their inputs.
+/// The Device Bindings layout (CF-Q1): its groups and their inputs.
 pub(crate) fn groups_lines(doc: &Doc) -> Vec<String> {
     let Some(raw) = doc.get(LAYOUT_KEY).filter(|v| v.is_object()) else {
         return Vec::new();
@@ -109,7 +109,6 @@ pub(crate) fn groups_lines(doc: &Doc) -> Vec<String> {
     lines
 }
 
-/// `_logical_lines`.
 pub(crate) fn logical_lines(doc: &Doc) -> Vec<String> {
     let Some(layout) = doc.get(LOGICAL_KEY).and_then(Value::as_object) else {
         return Vec::new();
@@ -137,7 +136,6 @@ pub(crate) fn logical_lines(doc: &Doc) -> Vec<String> {
     lines
 }
 
-/// `_osc_lines`.
 pub(crate) fn osc_lines(doc: &Doc) -> Vec<String> {
     let inputs = doc.get("inputs").and_then(Value::as_array);
     let server = doc.get("server").and_then(Value::as_object);

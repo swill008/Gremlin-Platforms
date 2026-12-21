@@ -118,7 +118,7 @@ impl State {
         }
     }
 
-    /// `_assemble`: the snapshot from the parts; the open profile's rows stand in for its
+    /// The snapshot from the parts; the open profile's rows stand in for its
     /// file's.
     pub(super) fn assemble(&mut self) {
         let hidden = if self.open_key.is_empty() {

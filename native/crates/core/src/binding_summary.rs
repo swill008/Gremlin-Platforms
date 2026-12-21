@@ -330,7 +330,7 @@ fn kind(action: &Element) -> Option<&'static str> {
     }
 }
 
-/// The tested input of a Precision condition (`_button_test`).
+/// The tested input of a Precision condition.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tested {
     /// "button" or "key".

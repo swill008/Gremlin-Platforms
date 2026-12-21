@@ -178,7 +178,7 @@ pub fn is_end_value(current: InputValue, inverted: bool) -> bool {
     }
 }
 
-/// `AbstractFunctor._should_execute` and `_awaiting_end`: whether an action runs for a
+/// Whether an action runs for a
 /// value, and whether it is waiting for the ending event (06 S38, S38a).
 #[derive(Clone, Copy, Debug)]
 pub struct Activation {
@@ -285,7 +285,7 @@ pub enum Request {
     ReleaseTemporary(String),
     /// A cycle through these modes from the current one (a one-off sequence).
     CycleModes(Vec<String>),
-    /// A Cycle change through the action's own sequence (`ModeManager.cycle(sequence)`).
+    /// A Cycle change through the action's own sequence (the mode history's cycle).
     Cycle(SharedModeSequence),
     Pause,
     Resume,

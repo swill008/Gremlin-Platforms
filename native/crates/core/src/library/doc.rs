@@ -66,7 +66,7 @@ pub(super) fn setups_mut(rec: &mut Value) -> &mut Vec<Value> {
     }
 }
 
-/// `_find_setup`: `(device index, setup index)`.
+/// `(device index, setup index)`.
 pub(super) fn find_setup(doc: &Map<String, Value>, key: &str) -> Option<(usize, usize)> {
     for (d, rec) in devices_of(doc).iter().enumerate() {
         for (s, setup) in setups_of(rec).iter().enumerate() {
@@ -78,14 +78,14 @@ pub(super) fn find_setup(doc: &Map<String, Value>, key: &str) -> Option<(usize, 
     None
 }
 
-/// `_find_record`: the device's index.
+/// The device's index.
 pub(super) fn find_record(doc: &Map<String, Value>, key: &str) -> Option<usize> {
     devices_of(doc)
         .iter()
         .position(|r| r.get("key").and_then(Value::as_str) == Some(key))
 }
 
-/// `_match`: the record for a device by id, else by name (S7). The device of a device file is
+/// The record for a device by id, else by name (S7). The device of a device file is
 /// a stick only by its id, never by its name (S70).
 pub(super) fn match_record(records: &[Value], name: &str, guid: &str) -> Option<usize> {
     let want = stored_guid_key(guid);
@@ -249,7 +249,7 @@ pub(super) fn copy_fields(to: &mut Map<String, Value>, from: &Value, keys: &[&st
     }
 }
 
-/// `_newest_first`: newest first; kept in the same second, the later one first.
+/// Newest first; kept in the same second, the later one first.
 pub(super) fn newest_first(setups: &[Value]) -> Vec<&Value> {
     let mut order: Vec<(usize, &Value)> = setups.iter().enumerate().collect();
     order.sort_by_key(|a| (st(a.1, "created"), a.0));
@@ -352,8 +352,8 @@ pub(super) fn parse_iso(text: &str) -> Option<PrimitiveDateTime> {
     Some(PrimitiveDateTime::new(date, at))
 }
 
-/// `_write_pack`'s file work (on a program thread through [`Library::write_pack`]): writes
-/// the pack, reads it back (and `entry`'s bytes: `_same_entry`), removes it when it doesn't
+/// The pack write's file work (on a program thread through [`Library::write_pack`]): writes
+/// the pack, reads it back (and `entry`'s bytes: the same-entry check), removes it when it doesn't
 /// read back; "" or why it failed.
 pub(super) fn write_and_read_back(
     fs: &dyn LibraryFs,
@@ -392,7 +392,7 @@ pub(super) fn inside(rel: &str) -> bool {
     !rel.split(['/', '\\']).any(|p| p == "..")
 }
 
-/// `_own_dirs`: the device folders the Library made, lower case.
+/// The device folders the Library made, lower case.
 pub(super) fn own_dirs(doc: &Map<String, Value>) -> HashSet<String> {
     let mut found = HashSet::new();
     for rec in devices_of(doc) {

@@ -468,7 +468,7 @@ pub fn clean_server(raw: Option<&Json>) -> OscResult<Doc> {
     Ok(out)
 }
 
-/// Fixed: the "Default" target keeps one id everywhere (`_ORIGIN`).
+/// Fixed: the "Default" target keeps one id everywhere.
 const ORIGIN: [u8; 16] = [
     0x0b, 0x8e, 0x6a, 0x52, 0x3f, 0x4d, 0x4c, 0x1e, 0xa7, 0xd9, 0x91, 0xc2, 0xf5, 0xe8, 0x3b, 0x47,
 ];

@@ -380,7 +380,7 @@ impl Library {
 
     // ---- keeping configurations (S12, S16-S20) ----
 
-    /// `_unique_pack`: a new file in the device's Library folder, relative.
+    /// A new file in the device's Library folder, relative.
     pub(super) fn unique_pack(&self, device_name: &str, setup_name: &str) -> String {
         let base = file_name(device_name);
         let setup_name = if setup_name.is_empty() {
@@ -399,7 +399,7 @@ impl Library {
     }
 
     /// `_bg("write device file", _write_pack, dest, data, entry)`: writes the pack and reads
-    /// it back (and `entry`'s bytes, when given: `_same_entry`); "" or why it failed. Inside
+    /// it back (and `entry`'s bytes, when given); "" or why it failed. Inside
     /// the Device Library's changes the file work runs on a program thread while the window
     /// keeps repainting (10 section 6), so callers never hold the Library's lock here: a
     /// repaint or timer that reads the list on this thread would wait for it (LIB-BG-PACKS).

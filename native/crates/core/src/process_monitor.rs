@@ -100,7 +100,7 @@ impl ProcessMonitor {
     }
 }
 
-/// `_update`: the loop.
+/// The loop.
 fn watch(source: &dyn ForegroundSource, sink: &Sink, period: Duration, stop: &Event) {
     let mut last: Option<u32> = None;
     while !stop.is_set() {

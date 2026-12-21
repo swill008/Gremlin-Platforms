@@ -25,7 +25,7 @@ impl SearchIndex {
         }
     }
 
-    // ---- following the open profile (`_follow_program`) ----
+    // ---- following the open profile ----
 
     /// A profile, binding, action, mode or can't-send notice: the open profile's rows are
     /// rebuilt [`FOLLOW_DELAY`] after the last one, on a timer thread, from the holder.

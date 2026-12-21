@@ -14,7 +14,7 @@ use super::wire_text::groups_lines;
 /// `module_text(doc, parts)`: a module file (or only its changed parts) in the words of the
 /// pack's rows, for History's Before and After (08 Q13): "Checked controls", "Button 3 -
 /// Fire", not raw JSON. `shown`: the parts to show (`None` or empty: all). `key_label` names a
-/// Keyboard key from its id (`_key_label`).
+/// Keyboard key from its id.
 pub fn history_module_text(
     doc: &Doc,
     shown: Option<&[String]>,

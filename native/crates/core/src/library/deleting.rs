@@ -32,7 +32,7 @@ impl Library {
         }
     }
 
-    /// `_delete`: one History entry (`with _LOCK, _action():`).
+    /// One History entry.
     pub(super) fn delete_inner(&self, key: &str, setups_only: bool) -> LibResult {
         self.changing("", false, || self.delete_now(key, setups_only, None))
     }

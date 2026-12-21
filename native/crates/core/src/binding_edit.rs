@@ -336,7 +336,7 @@ fn children_of(action: &Element) -> Vec<(String, String)> {
 /// One action found by the walk: `(id, parent id, its container, path)`.
 type Found = (String, Option<String>, String, Vec<String>);
 
-/// Every action and everything inside it, depth first, as `gremlin.usages` walks (the
+/// Every action and everything inside it, depth first, as the usages owner walks (the
 /// root's name is not in its children's paths).
 struct Walk<'a> {
     model: &'a ProfileModel,
@@ -390,7 +390,7 @@ fn item_of(model: &ProfileModel, row: &RowRef) -> Result<InputKey, String> {
     Err(String::new())
 }
 
-/// What `_locate` found: the input, the binding's index and its root, the action, its
+/// What the lookup found: the input, the binding's index and its root, the action, its
 /// parent (None: the action is the root) and the parent's container.
 struct Located {
     key: InputKey,
@@ -740,7 +740,7 @@ fn is_property(node: &Node, names: &[&str]) -> bool {
 }
 
 /// Writes the three Map to vJoy values and the settings of the new type as the old
-/// `_to_xml` did: device, input, type, then an axis' mode and scaling or a button's
+/// The old XML writer did: device, input, type, then an axis' mode and scaling or a button's
 /// "inverted"; settings the action already holds are kept, the rest start at the
 /// defaults.
 fn set_vjoy_target(
