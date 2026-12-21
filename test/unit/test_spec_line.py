@@ -20,17 +20,44 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[2]
 _THIS = "test/unit/test_spec_line.py"
 _PROGRAM = (
-    "gremlin/", "qml/", "action_plugins/", "dill/", "vigem/", "vjoy/", "theme/",
-    "native/", "plugins/",
+    "gremlin/",
+    "qml/",
+    "action_plugins/",
+    "dill/",
+    "vigem/",
+    "vjoy/",
+    "theme/",
+    "native/",
+    "plugins/",
 )
 _PROGRAM_FILES = ("joystick_gremlin.py", "input_tester.py")
 _SPEC = re.compile(r"^Spec:\s*\S", re.MULTILINE)
 
+# Commits allowed without a Spec line, each with the reason (user, 2026-12-20:
+# "ok" to a documented exemption instead of rewriting history). Only
+# intermediate snapshots inside a batch whose later commits carry the Spec
+# line belong here; a test below checks every listed commit exists.
+_EXEMPT = {
+    "b8d6fe1a713a8f5b0acf62a2aa8d5b89f5586993": (
+        "intermediate snapshot inside batch act/v216-plug (to-do 216, value "
+        "boxes); its final commit 2d87416d7 carries Spec: 13-control-api S129"
+    ),
+    "fe50ce722bb6482fcd242306f4912900cc1e1afd": (
+        "intermediate snapshot inside batch act/menusep (to-do 216/S51, menu "
+        "separators); its final commit a93fff75e carries Spec: 15-plugins S51"
+    ),
+}
+
 
 def _git(*args: str) -> str:
     done = subprocess.run(
-        ["git", *args], cwd=_ROOT, capture_output=True, text=True,
-        encoding="utf-8", errors="replace", timeout=300,
+        ["git", *args],
+        cwd=_ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=300,
     )
     if done.returncode != 0:
         pytest.skip(f"git {args[0]} failed: {done.stderr.strip()}")
@@ -38,9 +65,7 @@ def _git(*args: str) -> str:
 
 
 def _touches_program(paths: list[str]) -> bool:
-    return any(
-        p.startswith(_PROGRAM) or p in _PROGRAM_FILES for p in paths if p
-    )
+    return any(p.startswith(_PROGRAM) or p in _PROGRAM_FILES for p in paths if p)
 
 
 def _commits_since_added() -> list[tuple[str, str, list[str]]]:
@@ -51,7 +76,10 @@ def _commits_since_added() -> list[tuple[str, str, list[str]]]:
         return []  # not committed yet: nothing to check
     base = added[-1]
     out = _git(
-        "log", "--reverse", "--format=%x1e%H%x1f%B%x1f", "--name-only",
+        "log",
+        "--reverse",
+        "--format=%x1e%H%x1f%B%x1f",
+        "--name-only",
         f"{base}..HEAD",
     )
     commits = []
@@ -59,9 +87,7 @@ def _commits_since_added() -> list[tuple[str, str, list[str]]]:
         if not record.strip():
             continue
         sha, message, files = (record.split("\x1f") + ["", ""])[:3]
-        commits.append(
-            (sha.strip(), message, [f.strip() for f in files.splitlines()])
-        )
+        commits.append((sha.strip(), message, [f.strip() for f in files.splitlines()]))
     return commits
 
 
@@ -72,7 +98,7 @@ def test_program_commits_name_their_spec() -> None:
     missing = [
         f"{sha[:8]} {message.strip().splitlines()[0] if message.strip() else ''}"
         for sha, message, paths in _commits_since_added()
-        if _touches_program(paths) and not _SPEC.search(message)
+        if _touches_program(paths) and not _SPEC.search(message) and sha not in _EXEMPT
     ]
     assert not missing, (
         "Commits that change program code need a 'Spec: <page> <refs>' line "
@@ -92,3 +118,19 @@ def test_the_rule_reads_spec_lines() -> None:
     assert _touches_program(["native/crates/core/src/lib.rs"])
     assert _touches_program(["native/Cargo.lock"])
     assert not _touches_program(["claude/todo.md", "test/unit/x.py"])
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
+def test_every_exempt_commit_exists() -> None:
+    """An exemption names a real commit; a typo or a rewritten history fails."""
+    if not (_ROOT / ".git").exists():
+        pytest.skip("not a git checkout")
+    for sha, reason in _EXEMPT.items():
+        assert reason.strip(), sha
+        done = subprocess.run(
+            ["git", "cat-file", "-e", f"{sha}^{{commit}}"],
+            cwd=_ROOT,
+            capture_output=True,
+            timeout=60,
+        )
+        assert done.returncode == 0, f"exempt commit {sha[:8]} not found"
