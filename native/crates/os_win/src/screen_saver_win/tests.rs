@@ -2,8 +2,34 @@
 
 //! Screen Saver Mode on Windows: device path parsing and the HID collection tests.
 
+use super::consts::{
+    GUID_CONSOLE_DISPLAY_STATE, GUID_VIDEO_IDLE, GUID_VIDEO_SUBGROUP, PBT_POWERSETTINGCHANGE,
+    POWER_WINDOW, THREAD_NAME,
+};
+use super::registry::{timeout_seconds, RegData};
+use super::window::{listen, timer_ms};
 use super::*;
+use crate::pipe;
+use crate::sendinput::OWN_KEY_MARK;
 use gremlin_core::clock::SystemClock;
+use gremlin_core::screen_saver::device_disable::{DISABLED, ENABLED, NOT_PRESENT};
+use gremlin_core::screen_saver::disabler::{
+    helper_command, ArrivalFn, DeviceWatch, DisablerSeams, HelperListener, HelperProcess,
+    LaunchError,
+};
+use gremlin_core::screen_saver::{InputClock, RESET_KEYBOARD, RESET_MOUSE};
+use gremlin_core::sync::{lock, Event};
+use gremlin_core::threads;
+use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use windows::core::GUID;
+use windows::Win32::Foundation::HANDLE;
+use windows::Win32::System::Power::POWERBROADCAST_SETTING;
+use windows::Win32::UI::Input::{
+    RAWINPUT, RAWINPUTHEADER, RIM_TYPEHID, RIM_TYPEKEYBOARD, RIM_TYPEMOUSE,
+};
 
 #[test]
 fn instance_id_from_raw_paths() {

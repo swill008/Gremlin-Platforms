@@ -12,6 +12,15 @@ use gremlin_os_win::osc_net::Received;
 use serde_json::json;
 
 use super::*;
+use gremlin_core::event::{Event, InputId, InputType, InputValue};
+use gremlin_core::modules::UUID_OSC;
+use gremlin_core::osc::Value;
+use gremlin_core::sync::lock;
+use gremlin_os_win::osc_manager::OscHost;
+use serde_json::Value as Json;
+use std::net::SocketAddr;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 const FILE: &str = r#"{"inputs": [
  {"uid": "fire", "type": "button", "label": "/fire"},

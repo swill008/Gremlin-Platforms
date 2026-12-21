@@ -604,7 +604,13 @@ fn the_saved_hidhide_setup_applies_at_start_but_not_off_screen() {
 /// each one, and the Update model's `startup`.
 #[test]
 fn the_programs_start_calls_each_step() {
-    let program = include_str!("../program.rs");
+    // The start order lives in `program.rs`; `after_main_loaded` (the command line, the update
+    // check and the notices) is in `program/install.rs`.
+    let program = [
+        include_str!("../program.rs"),
+        include_str!("../program/install.rs"),
+    ]
+    .concat();
     for call in [
         "start_steps::register_settings(",
         "start_steps::tidy_settings(",

@@ -62,7 +62,7 @@ const FOLLOWERS: [(&str, usize, &str); 6] = [
         "Device Bindings, vJoy Viewer and the output views: the sight in input_viewer.cpp",
     ),
     (
-        "shell/program.rs",
+        "shell/program/screens.rs",
         1,
         "the Xbox page: the sight in xbox_live.cpp",
     ),

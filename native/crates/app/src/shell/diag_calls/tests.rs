@@ -8,12 +8,19 @@ use std::collections::HashMap;
 use std::fs;
 
 use gremlin_core::clock::{Clock, SystemClock};
-use gremlin_core::control::timeout_error;
-use gremlin_core::sync::Event;
+use gremlin_core::control::{timeout_error, ControlApi};
+use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads::stop_on;
 use gremlin_core::trace_response::Part;
+use gremlin_ui::diagnostics_window::Plan;
 use gremlin_ui::trace_window::Device;
+use gremlin_ui::update::StatusSnapshot;
+use serde_json::json;
+use std::sync::Mutex;
 
+use super::bundle::{reserve_new, zip_files};
+use super::latency::{measure, LatencyPort};
+use super::ports::{HealthPort, InputBeat, UpdateFacts, UpdatesPort};
 use super::*;
 
 const STICK: &str = "11111111-2222-3333-4444-555555555555";
