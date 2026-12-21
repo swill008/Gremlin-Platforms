@@ -965,14 +965,36 @@ impl qobject::ModuleListModel {
     }
 
     fn undo_last_import(self: Pin<&mut Self>, guid: &QString, device_name: &QString) -> QString {
-        let message = self.store_text(
-            "undo_last_import",
-            &[&device_name.to_string(), &guid.to_string()],
-        );
+        self.undo_import_by("undo_last_import", guid, device_name)
+    }
+
+    fn undo_last_import_anyway(
+        self: Pin<&mut Self>,
+        guid: &QString,
+        device_name: &QString,
+    ) -> QString {
+        self.undo_import_by("undo_last_import_anyway", guid, device_name)
+    }
+
+    /// The Undo of "Import from" through the store slot `slot`; a done one reads the list again.
+    fn undo_import_by(
+        self: Pin<&mut Self>,
+        slot: &str,
+        guid: &QString,
+        device_name: &QString,
+    ) -> QString {
+        let message = self.store_text(slot, &[&device_name.to_string(), &guid.to_string()]);
         if message.starts_with("Undone") {
             self.after_store_change();
         }
         qs(&message)
+    }
+
+    fn import_undo_question(&self, guid: &QString, device_name: &QString) -> QString {
+        qs(&self.store_text(
+            "import_undo_question",
+            &[&device_name.to_string(), &guid.to_string()],
+        ))
     }
 
     fn delete_preview(&self, device_name: &QString, guid: &QString) -> QString {

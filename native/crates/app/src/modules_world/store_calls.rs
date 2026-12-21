@@ -8,11 +8,12 @@
 //! Library's automatic copy (`LibraryHost::autosave`), the open profile and History.
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::activity_log;
 use gremlin_core::device_pack::{PackImport, PackStore};
 use gremlin_core::history::History;
+use gremlin_core::import_undo::ImportUndo;
 use gremlin_core::module_import::{
     import_choices, move_aside, resolve_import_source, ImportEnv, ModuleImport,
 };
@@ -33,7 +34,7 @@ pub(crate) struct StoreParts {
     pub(crate) library: Arc<LibraryStore>,
     pub(crate) host: Arc<LibraryHost>,
     pub(crate) history: Arc<History>,
-    /// The Undo of "Import from", one per device and window.
+    /// "Import from" and its Undo, one per device and window.
     pub(crate) imports: ModuleImport,
 }
 
@@ -49,6 +50,13 @@ impl StoreParts {
             history,
             imports: ModuleImport::new(),
         }
+    }
+
+    /// The Undo records go in the program's one Undo Import book (08 gap #22), the one
+    /// Export / Import Device's Restore Import keeps its record in.
+    pub(crate) fn sharing_import_undo(mut self, undo: Arc<Mutex<ImportUndo>>) -> Self {
+        self.imports = ModuleImport::sharing(undo);
+        self
     }
 }
 
@@ -226,7 +234,17 @@ impl ProgramModulesWorld {
                 parts.imports.drop_undo(arg(0), arg(1), IMPORT_WINDOW);
                 Value::Null
             }
+            "import_undo_question" => {
+                json!(parts
+                    .imports
+                    .undo_question(env, arg(0), arg(1), IMPORT_WINDOW))
+            }
             "undo_last_import" => json!(parts.imports.undo(env, arg(0), arg(1), IMPORT_WINDOW)),
+            "undo_last_import_anyway" => {
+                json!(parts
+                    .imports
+                    .undo_anyway(env, arg(0), arg(1), IMPORT_WINDOW))
+            }
             "delete_preview" => json!(delete::delete_preview(&delete_world, arg(0), arg(1))),
             "delete_device" => {
                 let collapsed = arg(0).split_whitespace().collect::<Vec<_>>().join(" ");

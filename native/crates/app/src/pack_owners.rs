@@ -12,10 +12,11 @@
 )]
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::device_pack::{ExportWorld, PackStore, PackWorld};
 use gremlin_core::device_zip::GmapEnv;
+use gremlin_core::import_undo::ImportUndo;
 use gremlin_core::library_build::{DiskExport, ExportPort};
 use gremlin_ui::backends::device_pack::{Changed, OpenProfile, PackOwners};
 use serde_json::{Map, Value};
@@ -45,6 +46,9 @@ pub struct AppPackOwners {
     /// The program's own folder: pictures it ships (`_install_root`).
     install_root: PathBuf,
     os: Arc<dyn PackOs>,
+    /// The program's one Undo Import book (08 gap #22): Restore Import's slot and Module
+    /// Setup's ("Import from", given to the module store's slots by `import_undo`).
+    import_undo: Arc<Mutex<ImportUndo>>,
 }
 
 impl AppPackOwners {
@@ -66,6 +70,7 @@ impl AppPackOwners {
             export_dir,
             install_root,
             os,
+            import_undo: Arc::default(),
         }
     }
 }
@@ -112,6 +117,9 @@ impl ExportWorld for AppPackOwners {
 }
 
 impl PackOwners for AppPackOwners {
+    fn import_undo(&self) -> Arc<Mutex<ImportUndo>> {
+        Arc::clone(&self.import_undo)
+    }
     fn store(&self) -> &dyn PackStore {
         &*self.store
     }

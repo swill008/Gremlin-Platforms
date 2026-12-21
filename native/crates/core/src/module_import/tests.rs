@@ -569,3 +569,7 @@ fn the_copied_sentence_counts_each_kind() {
         "Copied 1 button, 1 axis, 1 hat, and 1 key."
     );
 }
+
+/// 08 gap #22 (user 2026-12-21, questions 35-38 a): Module Setup's Undo by Restore Import's
+/// file rules.
+mod undo_rules;

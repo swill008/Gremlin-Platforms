@@ -1,7 +1,6 @@
 # Undo Import: one owner (page 08 gap #22, user decision 2026-12-21 question 33 e)
 
-Status: design written 2026-12-21 (agent GF-UNDO); waiting for the user's answers to the
-differences below before the build. Nothing is built yet.
+Status: design written 2026-12-21 (agent GF-UNDO); the user answered 2026-12-21 ("all approved as recommended", questions 35-39 a: Module Setup's Undo takes Restore Import's file rules for differences 1-4; difference 5: one Undo per window, as today). BUILT 2026-12-21 on branch gf-undo (not yet compiled or run); the build follows the design, with Restore Import's own steps left in `device_pack/undo.rs` as an `impl ImportUndo` block (no `import_undo/pack.rs`) and the file half in `import_undo.rs` itself.
 
 ## What there is today (read from the code, act/stage2 at 4322b97f6)
 
