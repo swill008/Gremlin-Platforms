@@ -105,7 +105,24 @@ fn escape(text: &str, quote: bool) -> String {
     out
 }
 
-include!("notes_testdata/entities_table.rs");
+include!("notes_data/charrefs.rs");
+
+/// `html.entities.html5`, sorted by name (names keep their `;`), read once from
+/// `notes_data/entities.tsv`: one `name<TAB>code points` line per entity, the code points
+/// in hex and separated by spaces (some entities are two characters).
+static NAMED: LazyLock<Vec<(&'static str, String)>> = LazyLock::new(|| {
+    include_str!("notes_data/entities.tsv")
+        .lines()
+        .filter_map(|line| {
+            let (name, points) = line.split_once('\t')?;
+            let value = points
+                .split(' ')
+                .filter_map(|hex| u32::from_str_radix(hex, 16).ok().and_then(char::from_u32))
+                .collect();
+            Some((name, value))
+        })
+        .collect()
+});
 
 /// Python `html.unescape` (3.13): numeric references (with its invalid-charref table, the
 /// surrogate and out-of-range replacement and the dropped invalid code points) and the full
@@ -189,10 +206,11 @@ fn numeric(value: u32) -> String {
 }
 
 fn named(name: &str) -> Option<&'static str> {
-    NAMED
+    let table: &'static [(&'static str, String)] = &NAMED;
+    table
         .binary_search_by_key(&name, |(key, _)| *key)
         .ok()
-        .map(|at| NAMED[at].1)
+        .map(|at| table[at].1.as_str())
 }
 
 /// The longest proper prefix of `name` (at least 2 characters) that is a table name, with
@@ -431,6 +449,41 @@ mod tests {
 
     fn one(version: &str, body: &str) -> String {
         notes_html(&[(version.to_owned(), body.to_owned())])
+    }
+
+    #[test]
+    fn the_entity_table_reads_whole_and_in_order() {
+        assert_eq!(NAMED.len(), 2231);
+        assert!(NAMED.windows(2).all(|pair| pair[0].0 < pair[1].0));
+        assert_eq!(
+            include_str!("notes_data/entities.tsv").lines().count(),
+            NAMED.len()
+        );
+    }
+
+    #[test]
+    fn entities_keep_their_exact_values() {
+        // (name, value) pairs of Python 3.13 `html.entities.html5`.
+        let spot: [(&str, &str); 14] = [
+            ("AElig", "\u{c6}"),
+            ("AMP;", "&"),
+            ("Afr;", "\u{1d504}"),
+            ("NewLine;", "\n"),
+            ("Tab;", "\t"),
+            ("lt;", "<"),
+            ("quot", "\""),
+            ("NotEqualTilde;", "\u{2242}\u{338}"),
+            ("ThickSpace;", "\u{205f}\u{200a}"),
+            ("bne;", "=\u{20e5}"),
+            ("fjlig;", "fj"),
+            ("ngE;", "\u{2267}\u{338}"),
+            ("nvlt;", "<\u{20d2}"),
+            ("zwnj;", "\u{200c}"),
+        ];
+        for (name, value) in spot {
+            assert_eq!(named(name), Some(value), "{name}");
+        }
+        assert_eq!(named("nosuchentity;"), None);
     }
 
     #[test]
