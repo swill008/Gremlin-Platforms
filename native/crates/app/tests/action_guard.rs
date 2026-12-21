@@ -1038,8 +1038,6 @@ const WIDE_ALLOWED: &[&str] = &[
     "action_plugins/map_to_mouse/MapToMouseAction.qml|FloatSpinBox|2",
     "action_plugins/map_to_mouse/MapToMouseAction.qml|SpinBox|2",
     "action_plugins/merge_axis/MergeAxisAction.qml|standardButtons|1",
-    "plugins/elite-dangerous/ui/Main.qml|ComboBox|1",
-    "plugins/elite-dangerous/ui/Main.qml|HelpMark|4",
     "qml/DialogConfigureModule.qml|standardButtons|1",
     "qml/DialogDevicePack.qml|standardButtons|1",
     "qml/LabelValueComboBox.qml|OptionDelegate|1",

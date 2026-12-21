@@ -23,6 +23,8 @@ Item {
 
     // One to three short sentences.
     property string text: ""
+    // Why this has no action of its own (13 S127): a use sets it, e.g. noAction: "Only shows help".
+    property string noAction: ""
     // A popup's content in place of the tip (see above), and its width.
     property Component richContent: null
     property real popupWidth: Style.dp(440)

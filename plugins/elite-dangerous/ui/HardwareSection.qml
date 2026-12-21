@@ -32,9 +32,10 @@ ColumnLayout {
     property var myDevices: []
     property bool own: false
     property var picks: ({})
-    // true when the program told us what feeds each vJoy (plugin.vjoyFeeds, 15 S47); the
-    // vJoy choices then say which sticks feed them (S49). Without it they show only the number.
-    property bool feedsKnown: false
+    // What plugin.vjoyFeeds gave (15 S47), or null; the vJoy choices then say which sticks feed
+    // them (S49). Without it they show only the number.
+    property var feeds: null
+    readonly property bool feedsKnown: !!feeds
     // The line Show in Hardware points at (-1: none), and where a line sits in this section.
     property int highlightRow: -1
     function rowY(index) {
@@ -71,14 +72,15 @@ ColumnLayout {
         return dev.vjoyId > 0 ? dev.vjoyId : ordinal
     }
 
-    // {number: [stick names]} from the vJoy lines of `devices` (plugin `hardware`: `feedsFrom`).
+    // {vJoy number: [stick names]} from feeds.outputs (each output: vjoy, feeds[{deviceName}]).
     function _feedsByNumber() {
         var out = ({})
-        var lines = devices || []
-        for (var i = 0; i < lines.length; i++) {
-            var m = /^vJoy (\d+)$/.exec(String(lines[i].name))
-            if (lines[i].kind === "vjoy" && m && lines[i].feedsFrom)
-                out[parseInt(m[1])] = Array.prototype.slice.call(lines[i].feedsFrom)
+        var outputs = (feeds && feeds.outputs) ? Array.prototype.slice.call(feeds.outputs) : []
+        for (var i = 0; i < outputs.length; i++) {
+            var list = out[outputs[i].vjoy] || (out[outputs[i].vjoy] = [])
+            var fs = Array.prototype.slice.call(outputs[i].feeds || [])
+            for (var j = 0; j < fs.length; j++)
+                if (list.indexOf(fs[j].deviceName) < 0) list.push(fs[j].deviceName)
         }
         return out
     }
