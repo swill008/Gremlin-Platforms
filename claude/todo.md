@@ -8,10 +8,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 |---|---|
 | OPEN | 14 |
 | PARTLY | 3 |
-| HANDS-ON | 6 |
+| HANDS-ON | 7 |
 | PLANNED | 19 |
 | PARKED | 10 |
-| Total | 52 |
+| Total | 53 |
 
 ## Open concerns
 
@@ -92,6 +92,21 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Voice Settings (01 S202 rows, 05 S182, 09 S181-S193, 14 voice rows) and the Device Map Options sub-options Press to find / Filter the pool (07, near line 72), built 2026-12-13 (NF-BUILD). Only the Kokoro download and playback is recorded as tried. User, 2026-12-14: "Ill test the voice settings later. put on the to do". When tested, the lead clears the "live check pending" marks on those pages.
     Proof: claude/audits/2026-12-14-prerelease-map-check.md lists the pages still marked "live check pending".
     Kept: only the user can test the voices by ear (user's choice, 2026-12-14).
+
+225. HANDS-ON (checked 2026-12-21) **HANDS-ON-CHECKLIST** One list of every gap the 2026-12-21 gap audit left for a check on the user's own PC, grouped by window or area; each line names the program-map page and the gap id (section 10 of that page says "on the hands-on checklist (todo 225)").
+    Work down it and tell me what you saw; each result closes its gap. Everything here is built and tested only with fake sticks, fake Windows answers or off-screen windows.
+    Main window and tray: 01 tray after a monitor reconnect (real tray window); 01 WINDOW-BLANK-AFTER-WINDOWS-SHOW (window blank after the displays were powered off); 01 START-MINIMIZED-NESTED-HIDE (Start minimized); 03 AU-56 and 07 AU-56 (Save Module, Save All and the Device Mapping Editor cut off at 200 % on a small screen); 03 #44 (tray memory release frees the large card pictures); 04 #0 (Options > This profile pages seen live); 04 four [U] checks (HELP-BUG, SAFE-4, MACRO-DELAY, WORKFLOW-HANDS-ON; Macro Default Delay, vJoy switch and initial values).
+    Drivers and setup: 01 DRV-1 (driver setup in the installer, real drivers); 06 DRV-2 (Tools > Drivers, the HidHide two-half update); 12 DRV-3 (the helper's driver jobs); 14 RUST-PKG-PYD-DLLS (the end build runs from its folder).
+    Devices and input: 02 SWITCHED-ON-LIVE (Switched on with real buttons); 02 G13 (HidHide device list timing); 02 B5 (default profile choice); 02 APP5/APP13 (OSC listener port, parked); 02 DILL2-HANDS-ON (button 128, hat 4, plug and unplug); 02 DX-HANDS-ON (a real Xbox pad changing layout, Reset Devices list on real plug and unplug); 02 RESET-HANDS-ON (the Windows prompt on Reset Devices); 02 IT-HANDS-ON, IT-RESTART-HANDS-ON, TW-HANDS-ON (Input Tester with HidHide Block and Allow, Restart Input Tester, twin pads matched by device path); 14 HANG-FIX (the 07:33 hang does not return); 14 J1-I-MDNS-UNMEASURED (OSC discovery on the real network).
+    Sensitivity and Response Curve: 05 AXIS-SENSITIVITY-LIVE (real sticks); 05 RESPONSE-CURVE-END-POINTS-STOP (drag all the end points, with Window trace on).
+    Run and outputs: 06 KEEPALIVE-OPTION (vJoy keep-alive on and off); 06 TRACE-ADDITIONS-06 (the keep-alive and last-write trace lines).
+    Device Mapping Editor: 07 G54 (handles, pointers, readout, Alt+drag copy, crop keys, side skew, several-item resize at several UI scales); 07 G56 (the link button's icon); 07 G59 (readout beside the pointer during drags); 07 G63 (Alt+drag copy of chips packed in a table); 07 G65 (the device's background picture on Home cards, Module Setup, HidHide, Xbox page, Device Library, Export and Import previews).
+    Screen Saver Mode: 12 SSM-MAIN-THREAD-PAUSE (the window stays responsive while the displays are kept off); 12 SSM-HELPER-EDGE-UNTRIED (recovery after a kill, retry for an unplugged device); 12 SSM-TV-FIX-UNTRIED (the TV connected); 12 SSM-WAKE-PC-UNTRIED (the Wake PC tab on real rows); 12 SSM-PARENT-IN-USE-UNTRIED (in use now lights up); 12 SSM-HARDWARE (the two countdown actions, elevated Refresh Programs and Ignore this program); 12 SSM-SERVICE-UNTESTED (a [SERVICE] power request); 12 SSM-BATCH3-UNCONFIRMED (friendly device name and foreground program name); 12 SSM-WAKE-CAUSE (displays kept off); 12 CONTROLLER-HOLD-LIVE (with the sticks); 14 RUST-SSMWIN-LIVE (a real raw input press, a wake by a ticked device, AC/DC switch).
+    Device Library: 10 gripe batches 2 to 4 (what was not verified on the real program: gripes 54, 36, 37, 55, 56, 67, the message bar height, the Undo and Redo gap).
+    Auto Mapping: 14 RUST-AUTOMAP-MAPPER (one run against the real Qt program).
+    Plugins (Elite Dangerous, in the game): 15 PLG-INGAME (a binding Gremlin made, vJoy button, hat and half axis, modifier keys, vJoy Order, Make Active and Rebind writing Elite's files); 15 PLG-STICK-NAMES (one Rebind on a stick, Elite's stick naming); 15 PLG-ELITE-REWRITE (Elite rewriting or dropping a patched keybinds file); 15 PLG-BINDLOG-WORDING (the wording of Elite's BindingLoadingErrors.log lines).
+    Control API: 13 CTL-TEST-MODE-VERSION (state and hello report the installed version).
+    Kept: only the user can run these on the real PC, sticks, screens and game (user, 2026-12-21, question 33 l: one hands-on checklist).
 
 ## Planned features and ideas (need the user's decisions)
 
