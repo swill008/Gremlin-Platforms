@@ -155,7 +155,10 @@ fn your_own_keybinds_can_be_named_and_cleared_and_unknown_ones_cannot() {
         let list = call(p, "keybinds", json!({}));
         let items = result(&list)["items"].as_array().unwrap().clone();
         let g = items.iter().find(|i| i["id"] == json!("game")).unwrap();
-        (g["friendlyName"].clone(), props(p, "game")["friendlyName"].clone())
+        (
+            g["friendlyName"].clone(),
+            props(p, "game")["friendlyName"].clone(),
+        )
     };
     for id in ["game", "active", ""] {
         let r = call(
@@ -174,7 +177,11 @@ fn your_own_keybinds_can_be_named_and_cleared_and_unknown_ones_cannot() {
         json!({"interface": 1, "dataFolder": data.to_string_lossy(), "testMode": true, "programVersion": "0.0.0"}),
     ));
     assert_eq!(game(&mut q), (json!("My ship"), json!("My ship")));
-    result(&call(&mut q, "set_friendly_name", json!({"keybinds": "game", "name": ""})));
+    result(&call(
+        &mut q,
+        "set_friendly_name",
+        json!({"keybinds": "game", "name": ""}),
+    ));
     assert_eq!(game(&mut q), (json!(""), json!("")));
     // Delete stays refused for your own keybinds.
     let r = call(&mut q, "delete_keybinds", json!({"id": "game"}));
