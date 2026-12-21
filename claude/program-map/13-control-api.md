@@ -21,6 +21,7 @@ Code. It is off until the user switches it on in Options.
 
 ## 2. Files
 
+- Size split (2026-12-21, SP-UI1; Spec: none, pure move, no behaviour change): `native/crates/ui/src/window_plumbing/tools.rs` (now 334 lines: `class`, constants, `call`, `qt`, tests) pulls its parts in with `include!` from `native/crates/ui/src/window_plumbing/tools/`: `tree.rs`, `keys.rs`, `seam.rs`, `input_calls.rs`, `window_calls.rs`, `popup_calls.rs`, `find_scroll.rs`, `wait.rs`, `errors.rs`. One module, all paths unchanged.
 - **Reference (2026-12-20):** `claude/control-api-reference.md`, every call with its arguments, answer, example and the spec lines that name it, made by `tools/control_api_reference.py` (new) from the program's own `help` list saved in `claude/control-api-help.json` (`--refresh` reads it again from a test-mode copy, so the `test.*` calls are in it). Never edited by hand; refreshed before every release. Guard: `test/unit/test_control_api_reference.py`.
 
 Built 2026-11-23 in d5eeae3b and the fixes after it (`claude/plans/control-api-contract.md`; names checked at 4958bd60).
