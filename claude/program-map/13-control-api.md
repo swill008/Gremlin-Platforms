@@ -294,6 +294,7 @@ Control API batch 1 (2026-12-19, D-CONTROL-API-1; user: "add all of them, next b
 
 ## 10. Known gaps
 
+- WINDOW-SPEED (open 2026-12-21, being fixed in the window-speed batch; audit `claude/audits/2026-12-21-window-speed/README.md`): control API `state` and `broken_count_of` ask the raw facts with no `AskOnce` (untimed). Fix: one snapshot per `state` call (`build_facts()`); the answer is unchanged.
 - CTL-DEVINFO-NOT-READY (2026-12-20, fixed): `qml/DialogDeviceInformation.qml` never called `Commands.openWindow`, so `action.list` answered not_ready forever; it now registers (S119) with no actions and lists an empty list. Every other window QML already registers (checked 2026-12-20); `tools.drivers` still fails test_every_window_opens on a QML error (`WindowDrivers.qml:361` DialogDriverPrompt, `Window.window` only supports Items), a separate gap. Test: `test/parity_ui/test_every_window_opens.py[tools.deviceInfo]` (failed on the old code).
 Batch 1 (2026-12-19, D-CONTROL-API-1; the studies' unverified points, each to be settled at the batch build or the live check):
 - ~~CTL-B1-MAIN-DROP~~ (closed 2026-12-21 (gap audit): `app/src/shell/window_calls.rs:746` test `a_hop_the_main_thread_had_not_started_is_dropped` (fails on the old code)) (2026-12-19, open; study-core R5): the Qt main-thread runner in `window_calls.rs` may still run a job that was posted but not started when its caller gave up, against S28; `program.exit` and every write call must not run late. Prove with a test before relying on it; fix at the shared runner if it fails. [unverified]

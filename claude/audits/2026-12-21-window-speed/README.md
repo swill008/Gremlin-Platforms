@@ -25,4 +25,4 @@ Untimed open paths: Home cards, HidHide reload, the vJoy picker, the Xbox window
 
 ## Status
 - vJoy Viewer: VIEWER-SPEED fixing (read once per build), 2026-12-21.
-- The rest: waiting for the user's choice.
+- The rest: approved 2026-12-21 ("approve as recommended", option a; decision D-WINDOW-SPEED-OWNER, program map 01 section 12). Being fixed in the window-speed batch: one per-build snapshot (`AskOnce` / `Engine::build_facts()`) for the Device Mapping Editor, Xbox page, Device Bindings page, Home cards, vJoy picker, HidHide, control API state; Live Log load added to the batch for timing. Gaps: WINDOW-SPEED in the section 10 of pages 01, 02, 03, 07 and 13.

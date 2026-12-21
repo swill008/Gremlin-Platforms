@@ -120,6 +120,8 @@ An action is native code in `native/crates/actions` (one file per action) plus i
 
 The program lives in the Cargo workspace `native/`. A pure move uses `Spec: none (no behaviour change)`.
 
+- A window, page, card or list build asks the device facts through one per-build snapshot (`AskOnce` / `build_facts()`), never per row; live values ask directly. Guard tests enforce it.
+
 ### Workspace
 
 - `native/Cargo.toml` (workspace, `[workspace.lints]`, shared dependency versions),
