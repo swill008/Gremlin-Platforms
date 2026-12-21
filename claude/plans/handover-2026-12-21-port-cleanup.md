@@ -160,3 +160,20 @@ E:/RustBuild/act-stage2-deploy (the -v11 deploy folder is a side copy for checks
 random-order window run (GREMLIN_TEST_PART_LIMIT=2400, fresh temp USERPROFILE) -> Python CI
 mirror job -> rebuild installer if code changed -> install -> push. Any failure: no
 install, no push, write the status here and in the chat.
+
+## 13:35 state (read first after a compaction)
+
+End sequence done except the CI result. After the 12:30 state: FIX-ORDER (7 tests), Elite
+Hardware row anchors fix (32cfdd899), FIX-ORDER2 (axis editor: Device Pack left the stick
+claiming buttons only), FIX-ORDER3 (Elite banner timing race), HANG-CHECK (no hang; the
+Xbox card left selected; log stamps are run-relative, not clock times). Final random-order
+window run seed 13: 445 passed, 0 failed. Unit 1315 passed, behaviour 214 passed, lint 0 new
+(ruff baseline 610 -> 591).
+Installed 13:31 (user answer 1 a): dist/Gremlin-Platforms-R2-2.0.7-Setup.exe silent, exit 0
+in 7 s; started via Explorer 13:31:50 (gremlin_platforms pid 5136); profile loaded, no log
+errors. Data backup E:\RustBuild\backup-2026-12-21-end (787 files, 335 MB, identical).
+Pushed 13:33 (user answer 2 a): CI only runs on rust-port / Gremlin-Platforms, so act/stage2
+HEAD was fast-forwarded onto origin rust-port (aa889ccc1..8708f7789); act/stage2 itself is
+not on the remote. CI run 50881698743. No release, no tag, Gremlin-Platforms untouched.
+Open for the user: to-do 226 (Output Module Setup with the Xbox card selected opens
+nothing); the gremlin MCP tool fails to load in this session ("No module named 'gremlin'").

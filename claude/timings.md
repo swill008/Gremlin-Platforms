@@ -3182,3 +3182,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | FIX-ORDER3: Elite banner test timing race (Sonnet) | agent fix | ~20 min | 7 min | 13:01–13:08 |
 | 2026-12-21 | Random-order window run (seed 11): 444 passed, 1 failed (Output Module Setup after a 3-min Elite test) | window suite | ~11 min | 11 min | 13:01–13:12 |
 | 2026-12-21 | HANG-CHECK: seed-11 Output Module Setup failure: no hang (log stamps are run-relative), Xbox card left selected; test fixed (Opus) | agent investigation + fix | rough guess 25 min | 6 min | 13:13–13:19 |
+| 2026-12-21 | Final random-order window run (seed 13): 445 passed, 0 failed | window suite | ~11 min | 11 min | 13:19–13:30 |
+| 2026-12-21 | Installer rebuilt (manifest 46 passed), data backup (787 files, 335 MB), silent install 7 s, start via Explorer, log check | installer and install | 3-6 min | 2 min | 13:30–13:32 |
+| 2026-12-21 | Push act/stage2 to origin rust-port (fast-forward aa889ccc1..8708f7789, 754 commits); CI run 50881698743 started | push | - | 1 min | 13:33 |
