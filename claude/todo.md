@@ -9,9 +9,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 14 |
 | PARTLY | 3 |
 | HANDS-ON | 6 |
-| PLANNED | 12 |
+| PLANNED | 13 |
 | PARKED | 10 |
-| Total | 45 |
+| Total | 46 |
 
 ## Open concerns
 
@@ -162,6 +162,8 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 215. PLANNED (checked 2026-12-20) **TESTS-BY-ACTION** Convert the window tests from clicks to actions: 54 files under test/parity_ui and test/behaviour press or click controls by name (383 calls) instead of running the action list (action.run), so they depend on screen layout (today's "click the card picture" test faults). Start with the Output View, Home cards and Device Library tests; one agent per group of files, then one window run.
     Kept: the user's choice, 2026-12-20 ("convert the tests after this release").
+216. PLANNED (checked 2026-12-20) **ACTION-GAPS** Controls that still have no action, so a test must click them (found by the to-do 215 conversion agents): the Device Library row select; the Discard button of the "Save changes?" box (main window and Module Setup); the Device Pack export-mode and import-section ticks and its device drop-down; the Live Log's Log and Show boxes; Help's search "?" mark; the example-slow plugin's sleepButton. Also not pinned in action_ids.txt: library.page.accept and library.page.cancel. The window audit's rule (actionId or noAction) did not catch these, so check why.
+    Kept: found while converting the tests; to-do 214 asked for an action for every button ("clicks should not be needed").
 
 ## Parked (the user's choice)
 
