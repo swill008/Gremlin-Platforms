@@ -342,7 +342,10 @@ fn replay(scenario: &Json) -> Vec<Json> {
             }),
             "notify" => call("notify", &[], &|| owner.notify().map(|()| Json::Null)),
             "drop_cache" => {
-                owner.drop_cache();
+                // The names are read again from the settings next time.
+                let mut snapshot = owner.snapshot();
+                snapshot.cache = None;
+                owner.restore(snapshot);
                 push(json!(["op", "drop_cache"]));
             }
             other => panic!("unknown op {other}"),

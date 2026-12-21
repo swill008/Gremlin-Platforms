@@ -36,8 +36,6 @@ pub mod qobject {
         include!("gremlin_ui_device.h");
         include!("gremlin_ui_ui_state.h");
 
-        #[cxx_name = "gremlin_ui_new_device"]
-        fn new_device(parent: usize) -> *mut Device;
         #[cxx_name = "gremlin_ui_device_register"]
         fn device_register(device: &Device);
         #[cxx_name = "gremlin_ui_device_deliver"]
@@ -351,11 +349,6 @@ impl qobject::Device {
         };
         qobject::dev_kept_variant(handle)
     }
-}
-
-/// A new `Device` as a `QObject*` address, owned by the QObject at `parent` (0: none).
-pub fn new_address(parent: usize) -> usize {
-    qobject::new_device(parent) as usize
 }
 
 /// Python's signal `kind` (0 device change event, 1 profile changed, 2 input item changed).

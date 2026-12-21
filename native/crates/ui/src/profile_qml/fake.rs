@@ -90,7 +90,7 @@ pub fn load(name: &str) -> ProfileModel {
 
 /// A notice as the golden file writes it (`notice:<name>` + its arguments as JSON).
 pub fn notice_line(notice: &Notice) -> String {
-    let name = notice.topic().python_name();
+    let name = notice.topic().name();
     let args = match notice {
         Notice::Plain(_) => return format!("notice:{name}"),
         Notice::InputItemChanged(i) | Notice::SetInputIndex(i) => serde_json::json!([i]),

@@ -71,7 +71,6 @@ pub fn real_core(gremlin_dir: Option<&str>, exe: &Path, root: &Path) -> TesterCo
         exe: exe.display().to_string(),
         exe_dir,
         cwd: std::env::current_dir().unwrap_or_default(),
-        from_source: false,
     };
     TesterCore::new(gremlin_dir, deps)
 }

@@ -90,7 +90,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 | Data | Where | Who writes | Who else may change it |
 |---|---|---|---|
 | History queue, writer thread, groups, read cache, kept-this-session pictures | `core::history::History::shared` (J1-F2) | `record`, `write_now`, the queued jobs, `close` through `gremlin.history` | Nobody else. `_closing` and `_pruned` stay as the facade's flags (Python passes them in). |
-| Last pictures per module file | `core::history_modules::ModuleHistory` (J1-F2) | its jobs on History's writer; `before_change_with` on the saving thread | Nobody; one lock |
+| Last pictures per module file | `core::history_modules::ModuleHistory` (J1-F2) | its jobs on History's writer; `before_change` on the saving thread (`before_change_with` removed 2026-12-21, no caller) | Nobody; one lock |
 | Settings view `_history_view` (last saved user-facing settings) | `Configuration` | `reload`, `_record_history` | Nobody |
 | `_saved_snapshot` (last loaded/saved profile text, the "before" of the next save) | `Profile` | `from_xml`, `to_xml` | Owned by Profile |
 | History window rows `_all`, `_rows`, `_filter`, `_search`; the change `detail()` last read, row for row, and its change blocks | Rust `history_window.rs` (list rules, stage H S12) behind the cxx-qt `HistoryModel` (`history_model.rs`) | the window | Nobody D-TESTLIST-1 (2026-10-11): also the waiting new changes (`newCount`) and the open groups (`toggleGroup`); restore entries are kept but not listed. |

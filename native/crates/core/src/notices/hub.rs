@@ -179,7 +179,7 @@ impl Shared {
         if let Err(payload) = panic::catch_unwind(AssertUnwindSafe(|| handler(notice))) {
             log::error!(
                 "notice {} handler raised: panic: {}",
-                topic.python_name(),
+                topic.name(),
                 crate::log::panic_text(payload.as_ref())
             );
         }

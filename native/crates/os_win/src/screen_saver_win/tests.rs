@@ -538,7 +538,7 @@ fn device_status_of_an_absent_device_is_not_present() {
 
 #[test]
 fn real_seams_command_is_the_helper_exe() {
-    let seams = RealDisablerSeams::with_program(HelperProgram::Exe(r"C:\Program".into()));
+    let seams = RealDisablerSeams::with_helper_dir(r"C:\Program".into());
     let (file, params) =
         seams.helper_command("ab", std::path::Path::new("J"), std::path::Path::new("K"));
     assert_eq!(file, r"C:\Program\Gremlin Device Helper.exe");
@@ -657,7 +657,7 @@ fn helper_starts_pings_and_quits_over_a_real_loopback_pipe() {
     let dir = std::env::temp_dir().join(format!("gremlin_ssm_pipe_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let seams = Arc::new(LoopSeams {
-        real: RealDisablerSeams::with_program(HelperProgram::Exe(dir.clone())),
+        real: RealDisablerSeams::with_helper_dir(dir.clone()),
         quits: Arc::default(),
         pings: Arc::default(),
     });

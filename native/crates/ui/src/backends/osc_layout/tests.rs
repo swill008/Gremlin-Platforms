@@ -130,7 +130,7 @@ impl NoticeHub for RecHub {
     fn unsubscribe(&self, _: SubscriptionId) {}
     fn send(&self, notice: Notice, _origin: Origin) {
         let shown = match &notice {
-            Notice::Plain(topic) => json!([topic.python_name()]),
+            Notice::Plain(topic) => json!([topic.name()]),
             Notice::ShowError { message, details } => json!(["showError", message, details]),
             Notice::ShowNotification { title, text } => {
                 json!(["showNotification", title, text])

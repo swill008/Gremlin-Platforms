@@ -1844,13 +1844,12 @@
     "version": "2.0.0-test",
     "windows": "Windows-11-10.0.26200-SP0",
     "python": "3.13.15",
-    "frozen": false,
+    "frozen": true,
     "windowsBuild": "10.0.26200",
     "windowsEdition": "Professional",
-    "pyside": "6.11.0",
     "qt": "6.11.0"
    },
-   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\",\n  \"pyside\": \"6.11.0\",\n  \"qt\": \"6.11.0\"\n}"
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": true,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\",\n  \"qt\": \"6.11.0\"\n}"
   },
   {
    "label": "no_windows_version",
@@ -1862,11 +1861,10 @@
     "version": "2.0.0-test",
     "windows": "Windows-11-10.0.26200-SP0",
     "python": "3.13.15",
-    "frozen": false,
-    "pyside": "6.11.0",
+    "frozen": true,
     "qt": "6.11.0"
    },
-   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"pyside\": \"6.11.0\",\n  \"qt\": \"6.11.0\"\n}"
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": true,\n  \"qt\": \"6.11.0\"\n}"
   },
   {
    "label": "no_edition",
@@ -1878,28 +1876,11 @@
     "version": "2.0.0-test",
     "windows": "Windows-11-10.0.26200-SP0",
     "python": "3.13.15",
-    "frozen": false,
+    "frozen": true,
     "windowsBuild": "10.0.26200",
-    "pyside": "6.11.0",
     "qt": "6.11.0"
    },
-   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"windowsBuild\": \"10.0.26200\",\n  \"pyside\": \"6.11.0\",\n  \"qt\": \"6.11.0\"\n}"
-  },
-  {
-   "label": "no_pyside",
-   "opts": {
-    "pyside": false
-   },
-   "result": {
-    "program": "Gremlin-Platforms R2",
-    "version": "2.0.0-test",
-    "windows": "Windows-11-10.0.26200-SP0",
-    "python": "3.13.15",
-    "frozen": false,
-    "windowsBuild": "10.0.26200",
-    "windowsEdition": "Professional"
-   },
-   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\"\n}"
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": true,\n  \"windowsBuild\": \"10.0.26200\",\n  \"qt\": \"6.11.0\"\n}"
   },
   {
    "label": "no_qt",
@@ -1911,30 +1892,11 @@
     "version": "2.0.0-test",
     "windows": "Windows-11-10.0.26200-SP0",
     "python": "3.13.15",
-    "frozen": false,
-    "windowsBuild": "10.0.26200",
-    "windowsEdition": "Professional",
-    "pyside": "6.11.0"
-   },
-   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\",\n  \"pyside\": \"6.11.0\"\n}"
-  },
-  {
-   "label": "frozen",
-   "opts": {
-    "frozen": true
-   },
-   "result": {
-    "program": "Gremlin-Platforms R2",
-    "version": "2.0.0-test",
-    "windows": "Windows-11-10.0.26200-SP0",
-    "python": "3.13.15",
     "frozen": true,
     "windowsBuild": "10.0.26200",
-    "windowsEdition": "Professional",
-    "pyside": "6.11.0",
-    "qt": "6.11.0"
+    "windowsEdition": "Professional"
    },
-   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": true,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\",\n  \"pyside\": \"6.11.0\",\n  \"qt\": \"6.11.0\"\n}"
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": true,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\"\n}"
   },
   {
    "label": "non_ascii",
@@ -1946,13 +1908,12 @@
     "version": "R2 ä 1.2.3",
     "windows": "Windows-11-10.0.26200-SP0",
     "python": "3.13.15",
-    "frozen": false,
+    "frozen": true,
     "windowsBuild": "10.0.26200",
     "windowsEdition": "Professional",
-    "pyside": "6.11.0",
     "qt": "6.11.0"
    },
-   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"R2 \\u00e4 1.2.3\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\",\n  \"pyside\": \"6.11.0\",\n  \"qt\": \"6.11.0\"\n}"
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"R2 \\u00e4 1.2.3\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": true,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\",\n  \"qt\": \"6.11.0\"\n}"
   }
  ],
  "devices": [

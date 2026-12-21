@@ -106,7 +106,7 @@ impl Events {
                 Delivery::Direct,
                 Arc::new(move |notice: &Notice| {
                     if let Some(ring) = ring.upgrade() {
-                        ring.push(notice.topic().python_name(), notice_data(notice));
+                        ring.push(notice.topic().name(), notice_data(notice));
                     }
                 }),
             );
@@ -301,7 +301,7 @@ mod tests {
         let ring = Events::new(Arc::new(SystemClock), 100);
         ring.follow(&hub);
         for topic in Topic::EVENTS {
-            send_event(hub.as_ref(), topic, &json!({"id": topic.python_name()}));
+            send_event(hub.as_ref(), topic, &json!({"id": topic.name()}));
         }
         let got = ring.since(0, None, 100);
         let kinds: Vec<&str> = got["events"]
@@ -310,7 +310,7 @@ mod tests {
             .iter()
             .map(|e| e["kind"].as_str().unwrap())
             .collect();
-        let wanted: Vec<&str> = Topic::EVENTS.iter().map(|t| t.python_name()).collect();
+        let wanted: Vec<&str> = Topic::EVENTS.iter().map(|t| t.name()).collect();
         assert_eq!(kinds, wanted);
         assert_eq!(got["events"][0]["data"], json!({"id": "runStarted"}));
         // Devices and windows: only what changed is told.

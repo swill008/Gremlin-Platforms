@@ -20,7 +20,7 @@ use serde_json::Value as Json;
 
 use crate::burst::{Burst, Turns};
 use crate::dest_text::{int_of, DestFacts, PyRaise};
-use crate::device_aliases::{id_upper, python_uuid};
+use crate::device_aliases::python_uuid;
 use crate::error::Result;
 use crate::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 
@@ -204,11 +204,6 @@ pub fn device_name(port: &dyn PairingPort, guid: &str) -> String {
             hardware
         }
     }
-}
-
-/// The id of a device as the lower-case dashed text (`str(uid)`), for the facade.
-pub fn upper_id(text: &str) -> Option<String> {
-    id_upper(text)
 }
 
 #[cfg(test)]

@@ -76,7 +76,7 @@ impl NoticeHub for FakeHub {
     fn unsubscribe(&self, _: SubscriptionId) {}
     fn send(&self, notice: Notice, _origin: Origin) {
         let text = match &notice {
-            Notice::Plain(topic) => topic.python_name().to_owned(),
+            Notice::Plain(topic) => topic.name().to_owned(),
             Notice::ShowNotification { title, text } => format!("showNotification {title}: {text}"),
             other => format!("{other:?}"),
         };

@@ -188,32 +188,34 @@ impl cxx_qt::Initialize for qobject::OscMonitorModel {
 }
 
 thread_local! {
-    /// Models in the middle of a call into the program (they can't be entered again at once).
-    static IN_PYTHON: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    /// Models in the middle of a call to the monitor backend (they can't be entered again at
+    /// once).
+    static IN_BACKEND_CALL: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
-/// Marks the current thread as inside a call into the program until dropped.
-struct InPython;
+/// Marks the current thread as inside a model's call to the monitor backend until dropped:
+/// a message noted meanwhile is queued, not delivered into the busy model.
+struct InBackendCall;
 
-impl InPython {
-    fn enter() -> InPython {
-        IN_PYTHON.with(|n| n.set(n.get() + 1));
-        InPython
+impl InBackendCall {
+    fn enter() -> InBackendCall {
+        IN_BACKEND_CALL.with(|n| n.set(n.get() + 1));
+        InBackendCall
     }
 }
 
-impl Drop for InPython {
+impl Drop for InBackendCall {
     fn drop(&mut self) {
-        IN_PYTHON.with(|n| n.set(n.get() - 1));
+        IN_BACKEND_CALL.with(|n| n.set(n.get() - 1));
     }
 }
 
 /// The traffic log noted a message (Python's listener): on the Qt thread every active model
 /// takes it in the call, as the Python model did; from another thread, or while a model is
-/// in the middle of a call into the program (it can't be entered twice), it is queued to every
+/// in the middle of a backend call (it can't be entered twice), it is queued to every
 /// model and arrives at the end of the current step.
 pub fn note(entry: &Entry, json: &str) {
-    if IN_PYTHON.with(std::cell::Cell::get) == 0
+    if IN_BACKEND_CALL.with(std::cell::Cell::get) == 0
         && qobject::osc_monitor_deliver(&QString::from(json))
     {
         return;
@@ -326,7 +328,7 @@ impl qobject::OscMonitorModel {
 
     /// `_set_active`: on, the messages kept so far show and the port is held open.
     fn set_active(mut self: Pin<&mut Self>, on: bool) {
-        let _py = InPython::enter();
+        let _call = InBackendCall::enter();
         let backend = win::monitor_backend();
         let changed = self.as_mut().rust_mut().st.set_active(on, || {
             backend.as_ref().map(|b| b.recent()).unwrap_or_default()
@@ -361,7 +363,7 @@ impl qobject::OscMonitorModel {
     }
 
     fn clear(mut self: Pin<&mut Self>) {
-        let _py = InPython::enter();
+        let _call = InBackendCall::enter();
         if let Some(be) = win::monitor_backend() {
             be.clear();
         }
@@ -374,7 +376,7 @@ impl qobject::OscMonitorModel {
     }
 
     fn allow_sender(&self, host: &QString) -> QString {
-        let _py = InPython::enter();
+        let _call = InBackendCall::enter();
         let why = win::monitor_backend().map(|b| b.allow_sender(&host.to_string()));
         QString::from(why.unwrap_or_default().as_str())
     }
@@ -386,7 +388,7 @@ impl qobject::OscMonitorModel {
         }
         let address = entry.address.clone();
         let Some(steps) = self.as_mut().rust_mut().st.note(entry) else {
-            let _py = InPython::enter();
+            let _call = InBackendCall::enter();
             if let Some(be) = win::monitor_backend() {
                 be.paused_note(&address);
             }

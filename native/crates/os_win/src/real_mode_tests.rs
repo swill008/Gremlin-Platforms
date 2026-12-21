@@ -7,7 +7,7 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
+use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::real_mode::{self, REFUSED_TEXT};
 use gremlin_core::screen_saver::disabler::{DisablerSeams, LaunchError};
 use gremlin_core::screen_saver::WindowsApi;
@@ -66,16 +66,6 @@ fn the_network_beyond_loopback_refuses() {
     // 192.0.2.1 is reserved for documentation (TEST-NET-1): never a real host.
     let answer = client.fetch("http://192.0.2.1/", Duration::from_millis(200));
     assert_eq!(answer, Err(REFUSED_TEXT.to_owned()));
-}
-
-#[test]
-fn run_bounded_starts_nothing() {
-    // Even a missing guard would only run `cmd /c echo` (harmless); a refusal is None.
-    let command = ["cmd".to_owned(), "/c".to_owned(), "echo x".to_owned()];
-    assert_eq!(
-        crate::instance_win::run_bounded(&command, Duration::from_secs(5), &SystemClock),
-        None
-    );
 }
 
 #[test]

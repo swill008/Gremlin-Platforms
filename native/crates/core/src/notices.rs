@@ -5,7 +5,7 @@
 //! is J1 group B's (`notices/hub.rs`, `notices/tests.rs`). Changing a topic, a payload or a
 //! delivery rule here is a contract change for the lead (claude/plans/rust-port-j0-contract.md).
 //!
-//! Topics keep the Python signal names ([`Topic::python_name`]), so QML's
+//! Topics keep the Python signal names ([`Topic::name`]), so QML's
 //! `signal.<name>` handlers map one to one. Payloads are the Python signal's arguments
 //! in order. Delivery follows Qt's connection types as the Python program used them: the
 //! `Signal` object lives on the main thread, so a slot of a main-thread object ran at once
@@ -156,8 +156,9 @@ impl Topic {
         Topic::PluginNotice,
     ];
 
-    /// The Python signal's name (the QML `signal.<name>` handler).
-    pub fn python_name(self) -> &'static str {
+    /// The topic's name: the QML `signal.<name>` handler and the control API's event name
+    /// (the names the Python signals had).
+    pub fn name(self) -> &'static str {
         match self {
             Topic::ReloadCurrentInputItem => "reloadCurrentInputItem",
             Topic::InputItemChanged => "inputItemChanged",
@@ -200,30 +201,15 @@ impl Topic {
         }
     }
 
-    /// The topic of a Python signal name (a QML `signal` topic; the program events are not
+    /// The topic of a [`Topic::name`] (a QML `signal` topic; the program events are not
     /// signals).
-    pub fn from_python_name(name: &str) -> Option<Topic> {
-        Topic::ALL.into_iter().find(|t| t.python_name() == name)
+    pub fn from_name(name: &str) -> Option<Topic> {
+        Topic::ALL.into_iter().find(|t| t.name() == name)
     }
 
     /// Whether the topic is a program event ([`Topic::EVENTS`]).
     pub fn is_event(self) -> bool {
         Topic::EVENTS.contains(&self)
-    }
-
-    /// The one owner allowed to send this topic (the writer-order rule of
-    /// `gremlin/signal.py`'s comments), or `None` where any owner may send it. Named by the
-    /// Python module until its Rust owner lands; the hub rejects nothing on this, it is the
-    /// contract the J1 owners and their tests keep.
-    pub fn sole_sender(self) -> Option<&'static str> {
-        match self {
-            Topic::CantSendChanged => Some("gremlin.modules.output"),
-            Topic::BindingsChanged => Some("gremlin.pairing"),
-            Topic::DeviceNamesChanged => Some("gremlin.device_aliases"),
-            Topic::ModuleFilesChanged => Some("gremlin.modules.store"),
-            Topic::XboxPadsChanged => Some("gremlin.modules.output.set_xbox_pad_count"),
-            _ => None,
-        }
     }
 }
 
@@ -350,16 +336,16 @@ mod contract_tests {
     use super::*;
 
     #[test]
-    fn python_names_are_unique_and_round_trip() {
+    fn names_are_unique_and_round_trip() {
         let mut seen = std::collections::HashSet::new();
         for topic in Topic::ALL {
-            assert!(seen.insert(topic.python_name()), "{topic:?}");
-            assert_eq!(Topic::from_python_name(topic.python_name()), Some(topic));
+            assert!(seen.insert(topic.name()), "{topic:?}");
+            assert_eq!(Topic::from_name(topic.name()), Some(topic));
         }
-        assert_eq!(Topic::from_python_name("noSuchSignal"), None);
+        assert_eq!(Topic::from_name("noSuchSignal"), None);
         // The program events: own names, not QML signals, not plain (13 S62).
         for topic in Topic::EVENTS {
-            assert!(seen.insert(topic.python_name()), "{topic:?}");
+            assert!(seen.insert(topic.name()), "{topic:?}");
             assert!(topic.is_event() && !Topic::ALL.contains(&topic));
             assert!(!Notice::is_plain(topic));
             let event = Notice::Event {
@@ -372,7 +358,7 @@ mod contract_tests {
 
     #[test]
     fn go_to_binding_is_a_text_topic_named_go_to_binding_at() {
-        assert_eq!(Topic::GoToBinding.python_name(), "goToBindingAt");
+        assert_eq!(Topic::GoToBinding.name(), "goToBindingAt");
         assert!(!Notice::is_plain(Topic::GoToBinding));
         assert_eq!(Notice::GoToBinding("{}".into()).topic(), Topic::GoToBinding);
     }

@@ -253,7 +253,7 @@ fn replay(scenario: &Json) -> Vec<Json> {
             "emit" => {
                 let name = op[1].as_str().unwrap();
                 events.lock().unwrap().push(json!(["op", "emit", name]));
-                let topic = Topic::from_python_name(name).unwrap();
+                let topic = Topic::from_name(name).unwrap();
                 let notice = match topic {
                     Topic::InputItemChanged => Notice::InputItemChanged(0),
                     Topic::ModeDeleted => Notice::ModeDeleted(String::new()),

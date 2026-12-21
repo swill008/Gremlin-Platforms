@@ -212,13 +212,7 @@ impl FakeWindows {
 
 impl DisablerSeams for FakeWindows {
     fn helper_command(&self, pipe: &str, journal: &Path, key: &Path) -> (String, String) {
-        helper_command(
-            &HelperProgram::Exe(PathBuf::from(r"C:\Program")),
-            pipe,
-            journal,
-            key,
-            4000,
-        )
+        helper_command(Path::new(r"C:\Program"), pipe, journal, key, 4000)
     }
 
     fn launch(&self, file: &str, parameters: &str) -> Result<Arc<dyn HelperProcess>, LaunchError> {
@@ -538,30 +532,19 @@ fn test_recover_refused_leaves_journal_and_says_so() {
 }
 
 #[test]
-fn test_helper_command_from_source_runs_the_script() {
-    let program = HelperProgram::Script {
-        python: PathBuf::from(r"C:\Python\python.exe"),
-        script: PathBuf::from(r"C:\src\gremlin_device_helper.py"),
-    };
-    let (file, params) = helper_command(&program, "ab", Path::new("J"), Path::new("K"), 1234);
-    assert_eq!(file, r"C:\Python\python.exe");
-    assert!(params.contains(HELPER_SCRIPT));
-    assert!(params.contains("--parent 1234"));
-    assert_eq!(
-        params,
-        r#""C:\src\gremlin_device_helper.py" --pipe "ab" --journal "J" --key "K" --parent 1234"#
+fn test_helper_command_uses_the_exe() {
+    let (file, params) = helper_command(
+        Path::new(r"C:\Program"),
+        "ab",
+        Path::new("J"),
+        Path::new("K"),
+        1,
     );
-}
-
-#[test]
-fn test_helper_command_frozen_uses_the_exe() {
-    let program = HelperProgram::Exe(PathBuf::from(r"C:\Program"));
-    let (file, params) = helper_command(&program, "ab", Path::new("J"), Path::new("K"), 1);
     assert_eq!(
         Path::new(&file).file_name().and_then(|f| f.to_str()),
         Some(HELPER_EXE)
     );
-    assert!(!params.contains(HELPER_SCRIPT));
+    assert_eq!(params, r#"--pipe "ab" --journal "J" --key "K" --parent 1"#);
 }
 
 #[test]
@@ -621,20 +604,6 @@ fn test_a_failed_handshake_from_the_helper_is_reported() {
         error,
         "The helper didn't connect (the helper hung up (code: closed))."
     );
-}
-
-#[test]
-fn test_launched_venv_python_has_no_pid_to_check() {
-    let venv = r"C:\venv\Scripts\python.exe";
-    assert!(!connects_itself(venv, false, venv, r"C:\Python\python.exe"));
-    assert!(connects_itself(
-        r"C:\Program\Gremlin Device Helper.exe",
-        false,
-        venv,
-        r"C:\Python\python.exe"
-    ));
-    assert!(connects_itself(venv, false, venv, venv));
-    assert!(connects_itself(venv, true, venv, r"C:\Python\python.exe"));
 }
 
 // The job thread: the queue, the merge and the arrival retries ----------------------

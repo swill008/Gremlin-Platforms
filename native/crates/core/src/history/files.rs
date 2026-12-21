@@ -27,28 +27,16 @@ const SWAP_WAITS: [Duration; 4] = [
     Duration::from_millis(400),
 ];
 
-/// Which file a path names (`os.stat`'s `st_ino`, `st_dev`); the OS layer gives it.
-pub type IdentityFn = fn(&Path) -> Option<(u128, u64)>;
-
 /// The History folder.
 pub struct FolderFiles {
     folder: PathBuf,
-    identity: Option<IdentityFn>,
 }
 
 impl FolderFiles {
     pub fn new(folder: impl Into<PathBuf>) -> Self {
         FolderFiles {
             folder: folder.into(),
-            identity: None,
         }
-    }
-
-    /// The store tells a file replaced under its name by `identity` (the read cache).
-    #[must_use]
-    pub fn with_identity(mut self, identity: IdentityFn) -> Self {
-        self.identity = Some(identity);
-        self
     }
 
     fn area_path(&self, area: &str) -> PathBuf {
@@ -300,11 +288,6 @@ impl HistoryFiles for FolderFiles {
 
     fn make_files_folder(&self) {
         let _ = std::fs::create_dir_all(self.files_dir());
-    }
-
-    fn area_identity(&self, area: &str) -> Option<(u128, u64)> {
-        let identity = self.identity?;
-        identity(&self.area_path(area))
     }
 }
 

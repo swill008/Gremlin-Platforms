@@ -157,12 +157,6 @@ pub trait HistoryFiles: Send + Sync {
     }
     /// `files_folder()`: the kept-files folder made (before a copy is kept).
     fn make_files_folder(&self) {}
-    /// Which file the area file is (`st_ino`, `st_dev`): a file replaced under its name is
-    /// read again from its start (`_lines`). `None`: not known (every read counts as the
-    /// same file, as before).
-    fn area_identity(&self, _area: &str) -> Option<(u128, u64)> {
-        None
-    }
 }
 
 mod files;
@@ -306,8 +300,7 @@ struct Queue {
 
 /// What `_lines` knows of one area's file: the entries read, up to `offset`.
 struct Read {
-    /// (`st_ino`, `st_dev`), then (`st_mtime_ns`, `st_size`): Python's `stat` tuple.
-    identity: Option<(u128, u64)>,
+    /// (`st_mtime_ns`, `st_size`).
     stat: (u128, u64),
     offset: usize,
     tail: Vec<u8>,

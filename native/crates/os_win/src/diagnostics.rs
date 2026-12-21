@@ -301,11 +301,9 @@ pub struct VersionFacts {
     pub windows: String,
     /// The interpreter's version (Python's `sys.version.split()[0]`; the Rust program has none).
     pub python: String,
-    pub frozen: bool,
     /// "10.0.26200"; shown when known.
     pub windows_build: Option<String>,
     pub windows_edition: Option<String>,
-    pub pyside: Option<String>,
     pub qt: Option<String>,
 }
 
@@ -334,11 +332,11 @@ pub fn versions(facts: &VersionFacts) -> Value {
     out.insert("version".into(), json!(facts.version));
     out.insert("windows".into(), json!(facts.windows));
     out.insert("python".into(), json!(facts.python));
-    out.insert("frozen".into(), json!(facts.frozen));
+    // Always the built program; the key stays in the saved file as it was.
+    out.insert("frozen".into(), json!(true));
     for (key, value) in [
         ("windowsBuild", &facts.windows_build),
         ("windowsEdition", &facts.windows_edition),
-        ("pyside", &facts.pyside),
         ("qt", &facts.qt),
     ] {
         if let Some(value) = value {

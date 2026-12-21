@@ -25,7 +25,7 @@ impl NoticeHub for Said {
         self.0
             .lock()
             .unwrap()
-            .push(notice.topic().python_name().to_owned());
+            .push(notice.topic().name().to_owned());
     }
 }
 

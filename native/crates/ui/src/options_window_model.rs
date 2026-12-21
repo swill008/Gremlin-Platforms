@@ -42,20 +42,6 @@ pub mod qobject {
         #[cxx_name = "gremlin_ui_entry_variant"]
         fn entry_variant(parent: &ConfigGroupModel) -> QVariant;
 
-        /// New parentless models, made in C++; the caller owns them.
-        #[cxx_name = "gremlin_ui_new_config_section_model"]
-        fn new_config_section_model() -> *mut ConfigSectionModel;
-        #[cxx_name = "gremlin_ui_new_config_group_model"]
-        fn new_config_group_model() -> *mut ConfigGroupModel;
-        #[cxx_name = "gremlin_ui_new_config_entry_model"]
-        fn new_config_entry_model() -> *mut ConfigEntryModel;
-        #[cxx_name = "gremlin_ui_new_action_sequence_ordering"]
-        fn new_action_sequence_ordering() -> *mut ActionSequenceOrdering;
-        #[cxx_name = "gremlin_ui_new_profile_auto_loading_model"]
-        fn new_profile_auto_loading_model() -> *mut ProfileAutoLoadingModel;
-        #[cxx_name = "gremlin_ui_new_process_list_model"]
-        fn new_process_list_model() -> *mut ProcessListModel;
-
         /// `layoutAboutToBeChanged()` and `layoutChanged()` with their default arguments.
         #[cxx_name = "gremlin_ui_layout_about_to_change"]
         fn layout_about_to_change(model: Pin<&mut ActionSequenceOrdering>);
@@ -884,51 +870,4 @@ impl qobject::ProcessListModel {
         self.as_mut().rust_mut().processes = sorted_processes();
         self.as_mut().end_reset_model();
     }
-}
-
-// ---- making models for Python ------------------------------------------------------------
-
-/// A new parentless `ConfigSectionModel`; its `QObject*` address (the caller owns it).
-pub fn new_section_address() -> usize {
-    qobject::new_config_section_model() as usize
-}
-
-/// A new parentless `ConfigGroupModel` for `section` (the display groups given, or the
-/// stored groups of the section); its `QObject*` address.
-pub fn new_group_address(section: &str, groups: Option<Vec<DisplayGroup>>) -> usize {
-    PENDING_GROUP.with(|p| {
-        *p.borrow_mut() = Some(GroupSpec {
-            section: section.to_string(),
-            groups,
-        });
-    });
-    qobject::new_config_group_model() as usize
-}
-
-/// A new parentless `ConfigEntryModel` for a group (exactly `keys` when given); its
-/// `QObject*` address.
-pub fn new_entry_address(section: &str, group: &str, keys: Option<Vec<Key>>) -> usize {
-    PENDING_ENTRY.with(|p| {
-        *p.borrow_mut() = Some(EntrySpec {
-            section: section.to_string(),
-            group: group.to_string(),
-            keys,
-        });
-    });
-    qobject::new_config_entry_model() as usize
-}
-
-/// A new parentless `ActionSequenceOrdering`; its `QObject*` address.
-pub fn new_ordering_address() -> usize {
-    qobject::new_action_sequence_ordering() as usize
-}
-
-/// A new parentless `ProfileAutoLoadingModel`; its `QObject*` address.
-pub fn new_auto_loading_address() -> usize {
-    qobject::new_profile_auto_loading_model() as usize
-}
-
-/// A new parentless `ProcessListModel`; its `QObject*` address.
-pub fn new_process_list_address() -> usize {
-    qobject::new_process_list_model() as usize
 }

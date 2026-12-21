@@ -35,7 +35,6 @@ pub const FOLLOW_HOLD_S: f64 = 1.0;
 const DENIED_TEXT: &str = "access denied (5): refused, HidHide is hiding it from this program";
 const PLAIN_LOG_NOTE: &str = "This log is kept in this window only, because the tester wasn't opened from Gremlin-Platforms.";
 const TESTER_LOG_LIMIT: &str = "1 MB";
-pub const SOURCE_NOTE: &str = "Running from source: HidHide sees python.exe, the same as Gremlin-Platforms — use the built tester (tools/build_input_tester.py) to test hiding.";
 
 fn stale_text(what: &str, time: &str) -> String {
     format!(
@@ -90,8 +89,6 @@ pub struct Deps {
     pub exe: String,
     pub exe_dir: PathBuf,
     pub cwd: PathBuf,
-    /// Running from source (the Python tester); the Rust exe never is.
-    pub from_source: bool,
 }
 
 /// `--gremlin-dir` when it names an existing folder by full path, else `None` (plain
@@ -102,14 +99,10 @@ pub fn valid_gremlin_dir(value: Option<&str>) -> Option<PathBuf> {
     (path.is_absolute() && path.is_dir()).then_some(path)
 }
 
-/// The program with the same arguments: the exe when built, the script after the
-/// interpreter when from source.
-pub fn restart_args(argv: &[String], exe: &str, from_source: bool) -> Vec<String> {
+/// The program with the same arguments: the exe, then the arguments after the program path.
+pub fn restart_args(argv: &[String], exe: &str) -> Vec<String> {
     let args = argv.get(1..).unwrap_or_default();
     let mut out = vec![exe.to_owned()];
-    if from_source {
-        out.push(argv.first().cloned().unwrap_or_default());
-    }
     out.extend(args.iter().cloned());
     out
 }
@@ -947,7 +940,7 @@ impl TesterCore {
 
     /// Starts the same program with the same arguments, then quits.
     pub fn restart_tester(&mut self) {
-        let args = restart_args(&self.deps.argv, &self.deps.exe, self.deps.from_source);
+        let args = restart_args(&self.deps.argv, &self.deps.exe);
         self.log_line(&format!("Restarting: {}", args.join(" ")), false);
         if let Err(error) = (self.deps.starter)(&args) {
             self.log_line(&format!("The tester couldn't restart: {error}"), true);
@@ -1040,11 +1033,7 @@ impl TesterCore {
     }
 
     fn context(&self) -> String {
-        if self.deps.from_source {
-            format!("{} {SOURCE_NOTE}", self.verdict.context)
-        } else {
-            self.verdict.context.clone()
-        }
+        self.verdict.context.clone()
     }
 
     pub fn context_line(&self) -> String {

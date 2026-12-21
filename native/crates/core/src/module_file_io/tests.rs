@@ -81,8 +81,13 @@ impl Clock for Waits {
     }
 }
 
+/// The golden file's `newline`: `null`, `""` or text.
 fn newline_of(v: &Value) -> Newline<'_> {
-    Newline::from_python(v.as_str())
+    match v.as_str() {
+        None => Newline::System,
+        Some("") => Newline::Keep,
+        Some(text) => Newline::Custom(text),
+    }
 }
 
 #[test]

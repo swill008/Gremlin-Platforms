@@ -10,9 +10,6 @@
 class ControlLayoutModel;
 
 
-// A new parentless ControlLayoutModel; the caller owns it.
-ControlLayoutModel* gremlin_ui_new_control_layout_model();
-
 // Emits the argument-less signal `name` of the model (or its subclass) directly; false when
 // it has none.
 bool gremlin_ui_layout_emit(ControlLayoutModel& model, const QString& name);

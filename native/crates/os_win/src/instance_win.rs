@@ -3,22 +3,21 @@
 //! The shell's Windows calls: the instance lock file, the second-copy scan, closing another
 //! copy, Windows message boxes and the emergency exit (Python `joystick_gremlin.py`
 //! `acquire_instance_lock`, `_this_process_tree`, `_process_image_name`, `_gremlin_windows`,
-//! `_command_line_process_ids`, `_lock_owner_pid`, `_terminate_other_gremlin`,
-//! `_message_box`, `_end_at_once`; decision D-RUST-J-SECOND-COPY: ported as is).
+//! `_lock_owner_pid`, `_terminate_other_gremlin`, `_message_box`, `_end_at_once`; decision
+//! D-RUST-J-SECOND-COPY: ported as is; the retired Python program is no longer looked for,
+//! 01 decision 2026-12-21).
 //!
-//! * [`InstanceLock`] is Qt's `QLockFile` on Windows (the file `gremlin.lock`): the file is
-//!   created with `CREATE_NEW` and a share mode that lets others only read it, so while the
-//!   handle is open nobody else can create, write or delete it. The content is Qt's
-//!   (`pid`, application name, host name, boot id, one per line), so a copy built with Qt's
-//!   own `QLockFile` reads our lock and the other way round. A leftover file whose process
+//! * [`InstanceLock`] works as Qt's `QLockFile` on Windows (the file `gremlin.lock`): the
+//!   file is created with `CREATE_NEW` and a share mode that lets others only read it, so
+//!   while the handle is open nobody else can create, write or delete it. The content keeps
+//!   Qt's layout (`pid`, application name, host name, boot id, one per line), the format the
+//!   old Python program wrote; only this program reads it now. A leftover file whose process
 //!   is gone (or runs under another name: the id was reused), or that is older than the stale
-//!   time, is removed and the lock taken (the same rules, checked against PySide6's
-//!   `QLockFile` by `test/golden_files/make_shell_expected.py`).
-//! * The scan functions read the process list (ToolHelp), the image names
-//!   (`QueryFullProcessImageNameW`) and the top-level windows (`EnumWindows`). The only thing
-//!   ToolHelp cannot give is another process's command line, which tells a Python that runs
-//!   `joystick_gremlin.py` from any other Python; that one case keeps Python's PowerShell
-//!   query ([`command_line_process_ids`]), bounded by 4 s as in Python.
+//!   time, is removed and the lock taken (the rules were checked against PySide6's
+//!   `QLockFile`; the golden cases are in `test/golden_files/shell_expected.json`).
+//! * The scan functions read the process list (ToolHelp: [`gremlin_process_ids`] finds every
+//!   `gremlin_platforms.exe`), the image names (`QueryFullProcessImageNameW`) and the
+//!   top-level windows (`EnumWindows`).
 //! * Nothing here asks the user: the dialogs' words and the off-screen rule are the shell's
 //!   (`app::shell::dialogs`). [`message_box`] shows whatever it is given.
 
@@ -56,14 +55,12 @@ pub const LOCK_WAIT: Duration = Duration::from_millis(100);
 /// The Qt lock's first sleep between tries (it doubles up to 5 s).
 const FIRST_SLEEP: Duration = Duration::from_millis(100);
 const MAX_SLEEP: Duration = Duration::from_millis(5_000);
-/// The most the process-list query for Python copies may take (Python `timeout=4`).
-pub const COMMAND_LINE_LIMIT: Duration = Duration::from_secs(4);
 /// How long `taskkill` may take (Python `timeout=3`).
 pub const TASKKILL_LIMIT: Duration = Duration::from_secs(3);
 /// How long closing other copies waits afterwards (Python `clock.sleep(0.4)`).
 pub const AFTER_TERMINATE: Duration = Duration::from_millis(400);
-/// The executable names that are this program, installed build first.
-pub const GREMLIN_EXE_NAMES: [&str; 2] = ["gremlin_platforms.exe", "joystick_gremlin.exe"];
+/// The executable name of this program, in lower case.
+pub const GREMLIN_EXE_NAME: &str = "gremlin_platforms.exe";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const POLL: Duration = Duration::from_millis(25);
 
@@ -172,7 +169,7 @@ enum Attempt {
     Refused,
 }
 
-/// The lock on `gremlin.lock` (Python `QtCore.QLockFile`, `setStaleLockTime(30000)`).
+/// The lock on `gremlin.lock` (as Qt's `QLockFile` with `setStaleLockTime(30000)`).
 /// Dropping it unlocks, as `unlock` does.
 #[derive(Debug)]
 pub struct InstanceLock {
@@ -367,12 +364,11 @@ pub fn this_process_tree() -> BTreeSet<u32> {
     tree
 }
 
-/// Process id to parent process id, for every process (ToolHelp snapshot).
-pub fn process_parents() -> BTreeMap<u32, u32> {
-    let mut parents = BTreeMap::new();
+/// Calls `visit` with every process in a ToolHelp snapshot (none when it can't be taken).
+fn each_process(mut visit: impl FnMut(&PROCESSENTRY32W)) {
     // SAFETY: a snapshot of the process list; the handle is closed below.
     let Ok(snapshot) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else {
-        return parents;
+        return;
     };
     let mut entry = PROCESSENTRY32W {
         dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
@@ -381,13 +377,38 @@ pub fn process_parents() -> BTreeMap<u32, u32> {
     // SAFETY: `snapshot` is open and `entry.dwSize` is set.
     let mut more = unsafe { Process32FirstW(snapshot, &mut entry) }.is_ok();
     while more {
-        parents.insert(entry.th32ProcessID, entry.th32ParentProcessID);
+        visit(&entry);
         // SAFETY: as above.
         more = unsafe { Process32NextW(snapshot, &mut entry) }.is_ok();
     }
     // SAFETY: `snapshot` came from the call above and is closed once.
     let _ = unsafe { CloseHandle(snapshot) };
+}
+
+/// Process id to parent process id, for every process (ToolHelp snapshot).
+pub fn process_parents() -> BTreeMap<u32, u32> {
+    let mut parents = BTreeMap::new();
+    each_process(|entry| {
+        parents.insert(entry.th32ProcessID, entry.th32ParentProcessID);
+    });
     parents
+}
+
+/// Every process whose program file is [`GREMLIN_EXE_NAME`] (any case), windows or not.
+pub fn gremlin_process_ids() -> BTreeSet<u32> {
+    let mut pids = BTreeSet::new();
+    each_process(|entry| {
+        let len = entry
+            .szExeFile
+            .iter()
+            .position(|&c| c == 0)
+            .unwrap_or(entry.szExeFile.len());
+        let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
+        if name.eq_ignore_ascii_case(GREMLIN_EXE_NAME) {
+            pids.insert(entry.th32ProcessID);
+        }
+    });
+    pids
 }
 
 /// The full path of a process's program, None when it can't be opened.
@@ -496,53 +517,13 @@ pub fn gremlin_windows(
     scan.found
 }
 
-// ---- the Python copies' command lines ---------------------------------------------------
-
-/// The PowerShell query of Python `_command_line_process_ids`: the processes that are one of
-/// the program's executables, or a Python running `joystick_gremlin.py`.
-pub fn command_line_query() -> Vec<String> {
-    let exe_match = GREMLIN_EXE_NAMES
-        .iter()
-        .map(|name| format!("$_.Name -eq '{name}'"))
-        .collect::<Vec<_>>()
-        .join(" -or ");
-    let script = format!(
-        "Get-CimInstance Win32_Process | Where-Object {{ {exe_match} -or \
-         (($_.Name -eq 'python.exe' -or $_.Name -eq 'pythonw.exe') -and \
-         $_.CommandLine -and ($_.CommandLine -match 'joystick_gremlin\\.py'))\
-         }} | ForEach-Object {{ $_.ProcessId }}"
-    );
-    vec![
-        "powershell".to_owned(),
-        "-NoProfile".to_owned(),
-        "-Command".to_owned(),
-        script,
-    ]
-}
-
-/// Process ids from the query's output: the lines that are digits only.
-pub fn parse_pids(output: &str) -> BTreeSet<u32> {
-    output
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && l.chars().all(|c| c.is_ascii_digit()))
-        .filter_map(|l| l.parse().ok())
-        .collect()
-}
+// ---- running a helper command ------------------------------------------------------------
 
 /// Runs a command with no window, its output in a temporary file, for at most `limit` on
 /// `clock`; None when it can't start or takes longer (it is ended then).
 ///
-/// Refused (None, nothing started) unless the real program enabled real mode: it starts any
-/// program it is given (SAFETY-REAL-MODE).
-pub fn run_bounded(command: &[String], limit: Duration, clock: &dyn Clock) -> Option<String> {
-    if gremlin_core::real_mode::refused() {
-        return None;
-    }
-    run_bounded_unchecked(command, limit, clock)
-}
-
-/// [`run_bounded`] without the real-mode check: its own tests run harmless commands through it.
+/// No real-mode check here: its one caller, [`terminate_processes`], checks first
+/// (SAFETY-REAL-MODE), and its own tests run harmless commands through it.
 fn run_bounded_unchecked(command: &[String], limit: Duration, clock: &dyn Clock) -> Option<String> {
     use std::os::windows::process::CommandExt;
     let (program, args) = command.split_first()?;
@@ -586,14 +567,6 @@ fn run_bounded_unchecked(command: &[String], limit: Duration, clock: &dyn Clock)
     };
     let _ = std::fs::remove_file(&out_path);
     result.map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-}
-
-/// Python `_command_line_process_ids` with the real PowerShell. Empty when the query fails
-/// or takes over [`COMMAND_LINE_LIMIT`].
-pub fn command_line_process_ids(clock: &dyn Clock) -> BTreeSet<u32> {
-    run_bounded(&command_line_query(), COMMAND_LINE_LIMIT, clock)
-        .map(|text| parse_pids(&text))
-        .unwrap_or_default()
 }
 
 // ---- closing another copy ------------------------------------------------------------------

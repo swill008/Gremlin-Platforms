@@ -653,11 +653,7 @@ fn race_a_handler_sending_while_another_thread_sends_does_not_deadlock() {
 fn every_topic_reaches_its_own_subscribers_only() {
     let (main, hub, seen) = setup();
     for topic in Topic::ALL {
-        hub.subscribe(
-            topic,
-            Delivery::Auto,
-            recorder(&seen, &main, topic.python_name()),
-        );
+        hub.subscribe(topic, Delivery::Auto, recorder(&seen, &main, topic.name()));
     }
     for topic in Topic::ALL {
         seen.clear();
@@ -682,7 +678,7 @@ fn every_topic_reaches_its_own_subscribers_only() {
             other => plain(other),
         };
         hub.send(notice.clone(), Origin::Rust);
-        assert_eq!(seen.labels(), [topic.python_name()]);
+        assert_eq!(seen.labels(), [topic.name()]);
         assert_eq!(seen.rows()[0].2, notice);
     }
 }

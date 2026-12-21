@@ -6,8 +6,7 @@
 //!
 //! Made by QML (`HardwareProfile {}`, `import Gremlin.Backend`: the Device Mapping Editor,
 //! the Device Map card, Module Setup, the Device Library's option page and the device photo's
-//! hidden renderer); Python code that needs one (Module Setup's photo, the HidHide page's
-//! photos) makes it with `gremlin_ui.new_hardware_profile()`. Every QML-facing name is kept.
+//! hidden renderer). Every QML-facing name is kept.
 //!
 //! What it works through: the module store (`update_path` /
 //! `commit_edit` calling back into the Rust change under the store's own lock), the settings
@@ -51,9 +50,6 @@ pub mod qobject {
         #[cxx_name = "gremlin_ui_hp_emit_bool_text"]
         fn hp_emit_bool_text(id: u64, name: &QString, flag: bool, text: &QString) -> bool;
 
-        /// A new model for Python (`gremlin_ui.new_hardware_profile`), owned by the caller.
-        #[cxx_name = "gremlin_ui_new_hardware_profile"]
-        fn new_hardware_profile() -> *mut HardwareProfile;
         /// Lists a model (an id above 0) for the signals sent at the point Python sent them.
         #[cxx_name = "gremlin_ui_hp_register"]
         fn hp_register(model: &HardwareProfile, id: u64);
@@ -489,11 +485,6 @@ impl cxx_qt::Initialize for qobject::HardwareProfile {
             .unwrap_or_else(|e| e.into_inner())
             .push(self.qt_thread());
     }
-}
-
-/// A new model for Python (not a QML type until slice c).
-pub fn new_address() -> usize {
-    qobject::new_hardware_profile() as usize
 }
 
 /// The clipboard changed: every live model runs `_clipboard_changed`, at once, in the order

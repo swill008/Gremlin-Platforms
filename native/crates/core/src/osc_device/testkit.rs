@@ -48,7 +48,7 @@ pub fn take_logs() -> Vec<String> {
 /// What the golden shows of a notice.
 fn notice_json(notice: &Notice) -> Value {
     match notice {
-        Notice::Plain(topic) => json!([topic.python_name()]),
+        Notice::Plain(topic) => json!([topic.name()]),
         Notice::ShowError { message, details } => json!(["showError", message, details]),
         Notice::ShowNotification { title, text } => json!(["showNotification", title, text]),
         other => json!([format!("{other:?}")]),

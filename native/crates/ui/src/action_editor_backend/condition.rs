@@ -744,7 +744,7 @@ impl ConditionCalls {
             });
             return Ok(Value::Null);
         }
-        let topic = Topic::from_python_name(name).ok_or_else(|| {
+        let topic = Topic::from_name(name).ok_or_else(|| {
             py_error(
                 "AttributeError",
                 format!("'Signal' object has no attribute '{name}'"),

@@ -47,9 +47,6 @@ void gremlin_ui_hp_register(const HardwareProfile& model, uint64_t id);
 bool gremlin_ui_hp_emit(uint64_t id, const QString& name);
 bool gremlin_ui_hp_emit_text(uint64_t id, const QString& name, const QString& text);
 
-// A new HardwareProfile (gremlin_ui.new_hardware_profile), owned by the caller.
-HardwareProfile* gremlin_ui_new_hardware_profile();
-
 class QImage;
 
 // A picture's raw pixels: width, height, bytes per line and format (four little-endian

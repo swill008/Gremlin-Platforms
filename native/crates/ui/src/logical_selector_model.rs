@@ -33,8 +33,6 @@ pub mod qobject {
         include!("gremlin_ui_registry.h");
         include!("gremlin_ui_ui_state.h");
 
-        #[cxx_name = "gremlin_ui_new_logical_selector"]
-        fn new_logical_selector(parent: usize) -> *mut LogicalDeviceSelectorModel;
         #[cxx_name = "gremlin_ui_registry_deliver"]
         fn registry_deliver(cls: i32, slot: i32);
         #[cxx_name = "gremlin_ui_registry_axis_event"]
@@ -287,11 +285,6 @@ impl qobject::LogicalDeviceSelectorModel {
         // The rules queued their own reset signals; only the others are sent.
         self.flush();
     }
-}
-
-/// A new model as a `QObject*` address, owned by the QObject at `parent` (0: none).
-pub fn new_address(parent: usize) -> usize {
-    qobject::new_logical_selector(parent) as usize
 }
 
 /// Python's signal for the live objects of `cls`: slot 0 `refreshModel` (selectors, class 1),
