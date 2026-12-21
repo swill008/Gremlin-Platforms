@@ -273,7 +273,8 @@ type FamilyGolden =
     fn(&RustEditorBackend, Handle, &str, &[Value]) -> Option<Result<Value, PyError>>;
 
 /// The families whose recorded names are typed calls in their own module.
-const FAMILY_GOLDEN: [FamilyGolden; 8] = [
+const FAMILY_GOLDEN: [FamilyGolden; 9] = [
+    macro_tag::golden,
     map_to_logical_device::golden,
     map_to_keyboard::golden,
     send_osc::golden,

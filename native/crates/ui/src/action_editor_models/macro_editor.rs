@@ -33,7 +33,10 @@ use cxx_qt_lib::{
 };
 use serde_json::{json, Map, Value};
 
-use super::{emit, json_of, list_of, qobject, Behavior};
+use super::{editor_call, emit, json_of, list_of, qobject, Behavior};
+use crate::action_editor_backend::macro_tag::{
+    MacroInit, MacroSettings, MacroWorld, NewStep, RecordSettings,
+};
 use crate::action_editor_host::{self as host, Handle, Sink};
 use crate::action_editors::r#macro::{
     step_value, Clocks, Event, EventKind, Hat, It, Key, Kind, MacroEditor, Mb, Mode, OscRow, Prop,
@@ -145,10 +148,9 @@ fn step_json(s: &Step) -> Map<String, Value> {
     m
 }
 
-/// A step as `step_read` gives it: `{"tag": ..., "f": {attribute: value}}`.
-fn step_of(v: &Value) -> Option<Step> {
-    let kind = Kind::from_tag(v.get("tag")?.as_str()?)?;
-    let f = v.get("f")?;
+/// A step as `step_read` gives it: its tag and its fields.
+fn step_of(tag: &str, f: &Map<String, Value>) -> Option<Step> {
+    let kind = Kind::from_tag(tag)?;
     let g = |k: &str| f.get(k).unwrap_or(&Value::Null);
     let uid = |k: &str| g(k).as_str().map(str::to_owned);
     Some(match kind {
@@ -274,31 +276,30 @@ fn events_of(list: &QList<QVariant>) -> Vec<Event> {
 
 // ---- what the rules read from outside --------------------------------------------------------
 
-/// The rules' [`World`] read from Python at the moment the rule asks (`macro_world`); a
-/// key lookup's error is remembered, since Python logged it already.
+/// The rules' [`World`] read from the backend at the moment the rule asks; a key lookup's
+/// error is remembered, since it was logged already.
 pub(super) struct PyWorld {
     handle: Handle,
-    /// Whose `key_from_code` a key lookup uses: the recorder's ("record") or the step
-    /// model's ("step").
-    keys: &'static str,
     key_error: RefCell<Option<String>>,
 }
 
 impl PyWorld {
-    fn new(handle: Handle, keys: &'static str) -> Self {
+    fn new(handle: Handle) -> Self {
         PyWorld {
             handle,
-            keys,
             key_error: RefCell::new(None),
         }
     }
 
-    fn ask(&self, what: &str, mut args: Vec<Value>) -> Value {
-        args.insert(0, json!(what));
-        host::call(self.handle, what, "macro_world", args)
+    /// The Macro world's answer (`what` names it in a logged failure); None after a failure.
+    fn ask<T>(&self, what: &str, f: impl FnOnce(&dyn MacroWorld) -> T) -> Option<T> {
+        editor_call(self.handle, what, |cx| {
+            let tag = cx.backend.macro_tag()?;
+            Ok(f(tag.world()))
+        })
     }
 
-    /// The outcome without the log lines Python wrote itself during a failed key lookup.
+    /// The outcome without the log lines written already during a failed key lookup.
     fn drop_logged<T>(&self, mut outcome: Outcome<T>) -> Outcome<T> {
         if let Some(message) = self.key_error.borrow().as_ref() {
             outcome
@@ -311,63 +312,59 @@ impl PyWorld {
 
 impl World for PyWorld {
     fn joystick_label(&self, guid: &str, input_type: It, input_id: i64) -> String {
-        self.ask(
-            "label",
-            vec![json!(guid), json!(input_type.short()), json!(input_id)],
-        )
-        .as_str()
+        self.ask("label", |w| {
+            w.joystick_label(guid, input_type.short(), input_id)
+        })
         .unwrap_or_default()
-        .to_owned()
     }
 
     fn logical_uid(&self, input_type: It, input_id: i64) -> Option<String> {
-        self.ask(
-            "logical_uid",
-            vec![json!(input_type.short()), json!(input_id)],
-        )
-        .as_str()
-        .map(str::to_owned)
+        self.ask("logical_uid", |w| {
+            w.logical_uid(input_type.short(), input_id)
+        })
+        .flatten()
     }
 
     fn logical_ident(&self, uid: &str) -> Option<(It, i64)> {
-        let v = self.ask("logical_ident", vec![json!(uid)]);
-        Some((it_of(v.get(0)?)?, v.get(1)?.as_i64()?))
+        let (t, id) = self
+            .ask("logical_ident", |w| w.logical_ident(uid))
+            .flatten()?;
+        Some((It::from_text(&t).ok()?, id))
     }
 
     fn logical_first(&self) -> Option<(It, i64, Pv)> {
-        let v = self.ask("logical_first", Vec::new());
-        Some((it_of(v.get(0)?)?, v.get(1)?.as_i64()?, pv_of(v.get(2)?)?))
+        let (t, id, value) = self.ask("logical_first", |w| w.logical_first()).flatten()?;
+        Some((It::from_text(&t).ok()?, id, pv_of(&value)?))
     }
 
     fn osc_rows(&self) -> Vec<OscRow> {
-        let v = self.ask("osc_rows", Vec::new());
-        v.as_array()
-            .map(|rows| {
-                rows.iter()
-                    .filter_map(|r| {
-                        Some(OscRow {
-                            uid: r.get(0)?.as_str()?.to_owned(),
-                            label: r.get(1)?.as_str()?.to_owned(),
-                            input_type: it_of(r.get(2)?)?,
-                        })
-                    })
-                    .collect()
-            })
+        self.ask("osc_rows", |w| w.osc_rows())
             .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(uid, label, t)| {
+                Some(OscRow {
+                    uid,
+                    label,
+                    input_type: It::from_text(&t).ok()?,
+                })
+            })
+            .collect()
     }
 
     fn first_claimed(&self) -> Option<(i64, It, i64)> {
-        let v = self.ask("first_claimed", Vec::new());
-        Some((v.get(0)?.as_i64()?, it_of(v.get(1)?)?, v.get(2)?.as_i64()?))
+        let (vjoy, t, id) = self.ask("first_claimed", |w| w.first_claimed()).flatten()?;
+        Some((vjoy, It::from_text(&t).ok()?, id))
     }
 
     fn key(&self, scan: u32, ext: bool) -> Result<Key, String> {
-        let v = self.ask("key", vec![json!(self.keys), json!(scan), json!(ext)]);
-        if let Some(message) = v.get("error").and_then(Value::as_str) {
-            *self.key_error.borrow_mut() = Some(message.to_owned());
-            return Err(message.to_owned());
+        match self.ask("key", |w| w.key(scan, ext)) {
+            Some(Ok(name)) => Ok(Key { name, scan, ext }),
+            Some(Err(message)) => {
+                *self.key_error.borrow_mut() = Some(message.clone());
+                Err(message)
+            }
+            None => Err("no key".to_owned()),
         }
-        key_of(&v).ok_or_else(|| "no key".to_owned())
     }
 }
 
@@ -377,27 +374,32 @@ pub(super) struct PyClocks {
     handle: Handle,
 }
 
+impl PyClocks {
+    fn ask<T>(&self, f: impl FnOnce(&dyn MacroWorld) -> T) -> Option<T> {
+        editor_call(self.handle, "clock", |cx| {
+            let tag = cx.backend.macro_tag()?;
+            Ok(f(tag.world()))
+        })
+    }
+}
+
 impl Clocks for PyClocks {
     fn monotonic(&mut self) -> f64 {
-        host::call(
-            self.handle,
-            "clock",
-            "macro_clock",
-            vec![json!("monotonic")],
-        )
-        .as_f64()
-        .unwrap_or(0.0)
+        self.ask(|w| w.clock_monotonic())
+            .map_or(0.0, finite_or_zero)
     }
 
     fn monotonic_ns(&mut self) -> i64 {
-        host::call(
-            self.handle,
-            "clock",
-            "macro_clock",
-            vec![json!("monotonic_ns")],
-        )
-        .as_i64()
-        .unwrap_or(0)
+        self.ask(|w| w.clock_monotonic_ns()).unwrap_or(0)
+    }
+}
+
+/// A number as it came through JSON before (a value that is not finite read as nothing).
+fn finite_or_zero(f: f64) -> f64 {
+    if f.is_finite() {
+        f
+    } else {
+        0.0
     }
 }
 
@@ -442,13 +444,15 @@ impl Drop for MacroModelRust {
         }
         // Found by the Rust port (05 section 10): Python's model, deleted while recording,
         // kept the input highlighting held for ever. The hold goes with the editor.
-        host::call(
-            self.handle,
-            "Macro",
-            "highlight.release",
-            vec![json!(editor.holder())],
-        );
-        host::call(self.handle, "Macro", "macro_orphaned", Vec::new());
+        let holder = editor.holder().to_owned();
+        editor_call(self.handle, "Macro", |cx| {
+            cx.backend.macro_tag()?.world().highlight(false, &holder);
+            Ok(())
+        });
+        editor_call(self.handle, "Macro", |cx| {
+            cx.backend.macro_tag()?.orphaned(cx);
+            Ok(())
+        });
         // The thread's map may be gone already at exit.
         let _ = ORPHANS.try_with(|map| map.borrow_mut().insert(self.handle, editor));
     }
@@ -463,13 +467,13 @@ const LIST_DELETED: &str = "libshiboken: Internal C++ object (ActionListModel) a
 /// a pause not timed): that error's text. None: nothing was to be recorded.
 pub fn macro_orphan_record(handle: Handle, kind: &str, args: &Value) -> Option<String> {
     let mut editor = ORPHANS.with(|map| map.borrow_mut().remove(&handle))?;
-    let data = macro_data(&host::call(handle, "recordEvent", "macro_read", Vec::new()));
+    let data = read_settings(handle, "recordEvent");
     let steps = data.as_ref().map_or(0, |d| d.steps);
     if let Some(d) = &data {
         editor.adopt(vec![Step::pause(0.0); d.steps], d.repeat, d.flags);
     }
     let last = editor.last_event_ns();
-    let world = PyWorld::new(handle, "record");
+    let world = PyWorld::new(handle);
     let mut clocks = PyClocks { handle };
     let outcome = match kind {
         "osc" => {
@@ -485,15 +489,13 @@ pub fn macro_orphan_record(handle: Handle, kind: &str, args: &Value) -> Option<S
                 .to_owned();
             let value = args.get(2).and_then(Value::as_f64).unwrap_or(0.0);
             if osc_kind == "axis" {
-                let v = host::call(handle, "recordOsc", "macro_config", Vec::new());
-                editor.set_record_config(record_config(&v));
+                editor.set_record_config(record_config(handle, "recordOsc"));
             }
             Some(editor.record_osc_with(&uid, &osc_kind, value, &mut clocks))
         }
         _ => event_of(args).map(|event| {
             if matches!(event.kind, EventKind::Axis { .. }) {
-                let v = host::call(handle, "recordEvent", "macro_config", Vec::new());
-                editor.set_record_config(record_config(&v));
+                editor.set_record_config(record_config(handle, "recordEvent"));
             }
             editor.record_event_with(&event, &mut clocks, &world)
         }),
@@ -522,7 +524,7 @@ pub fn macro_orphan_record(handle: Handle, kind: &str, args: &Value) -> Option<S
 
 /// The Macro model's effects: its own signals, the step list's changes and the program's
 /// notices (`config.set`, `highlight.*`, `listener.*`, `mouse_hook.*`, `osc.*`,
-/// `showNotification`: the backend runs them by name).
+/// `showNotification`: Macro's backend calls).
 struct MacroSink {
     model: usize,
     list: usize,
@@ -555,33 +557,64 @@ impl Sink for MacroSink {
             }
             "list.actionAdded" => emit(self.list, "actionAdded"),
             _ => {
-                host::call(handle, name, name, vec![json!(arg)]);
+                editor_call(handle, name, |cx| {
+                    let tag = cx.backend.macro_tag()?;
+                    match name {
+                        "config.set" => tag.config_set(arg),
+                        "showNotification" => tag.show_notification(cx, arg),
+                        "highlight.hold" | "highlight.release" => {
+                            tag.world().highlight(name == "highlight.hold", arg);
+                            Ok(())
+                        }
+                        "listener.connect" | "listener.disconnect" => {
+                            tag.listener(cx, name == "listener.connect", arg)
+                        }
+                        "mouse_hook.acquire" | "mouse_hook.release" => {
+                            tag.world().mouse_hook(name == "mouse_hook.acquire");
+                            Ok(())
+                        }
+                        "osc.add_recorder" | "osc.remove_recorder" => {
+                            tag.osc_recorder(cx, name == "osc.add_recorder");
+                            Ok(())
+                        }
+                        other => {
+                            log::error!("no Macro backend line {other}");
+                            Ok(())
+                        }
+                    }
+                });
             }
         }
     }
 }
 
-/// The macro's settings as `macro_read` gives them: repeat mode, count, delay, the two
-/// flags and the number of steps.
+/// The macro's settings as the rules take them: repeat mode, count, delay, the two flags
+/// and the number of steps.
 pub(super) struct MacroData {
     repeat: (Repeat, i64, f64),
     flags: (bool, bool),
     steps: usize,
 }
 
-fn macro_data(v: &Value) -> Option<MacroData> {
+/// The macro's settings for the rules; None for a repeat mode they don't have, or a delay
+/// that is not a finite number (as when it came through JSON).
+fn macro_data(s: &MacroSettings) -> Option<MacroData> {
     Some(MacroData {
         repeat: (
-            Repeat::from_member(v.get("repeat_mode")?.as_str()?)?,
-            v.get("count")?.as_i64()?,
-            v.get("delay")?.as_f64()?,
+            Repeat::from_member(s.repeat_mode)?,
+            s.count,
+            s.delay.is_finite().then_some(s.delay)?,
         ),
-        flags: (
-            v.get("is_exclusive")?.as_bool()?,
-            v.get("is_preemptive")?.as_bool()?,
-        ),
-        steps: usize::try_from(v.get("steps")?.as_u64()?).ok()?,
+        flags: (s.exclusive, s.preemptive),
+        steps: s.steps,
     })
+}
+
+/// The macro's settings now (`what` names a logged failure); None after a failure.
+fn read_settings(handle: Handle, what: &str) -> Option<MacroData> {
+    editor_call(handle, what, |cx| cx.backend.macro_tag()?.read(cx))
+        .as_ref()
+        .and_then(macro_data)
 }
 
 fn macro_fields(ed: &MacroEditor) -> Map<String, Value> {
@@ -604,26 +637,35 @@ fn macro_fields(ed: &MacroEditor) -> Map<String, Value> {
 
 /// The record settings as the model was made with them (`macro_init`).
 fn new_editor(handle: Handle) -> MacroEditor {
-    let v = host::call(handle, "Macro", "macro_init", Vec::new());
-    let events = v
-        .get("events")
-        .and_then(Value::as_array)
-        .map(|l| l.iter().filter_map(it_of).collect())
-        .unwrap_or_default();
+    let init: MacroInit =
+        editor_call(handle, "Macro", |cx| Ok(cx.backend.macro_tag()?.init(cx))).unwrap_or_default();
+    let events = init
+        .events
+        .iter()
+        .filter_map(|t| It::from_text(t).ok())
+        .collect();
     MacroEditor::new(
         Vec::new(),
         events,
-        v.get("timings").and_then(Value::as_bool).unwrap_or(false),
-        record_config(&v),
-        v.get("holder").and_then(Value::as_str).unwrap_or_default(),
+        init.timings,
+        config_of(init.settings),
+        &init.holder,
     )
 }
 
-fn record_config(v: &Value) -> RecordConfig {
+fn config_of(s: RecordSettings) -> RecordConfig {
     RecordConfig {
-        min_change: v.get("min_change").and_then(Value::as_f64).unwrap_or(0.0),
-        min_interval: v.get("min_interval").and_then(Value::as_f64).unwrap_or(0.0),
+        min_change: finite_or_zero(s.min_change),
+        min_interval: finite_or_zero(s.min_interval),
     }
+}
+
+/// The recording thresholds now (`macro_config`; zero after a logged failure).
+fn record_config(handle: Handle, what: &str) -> RecordConfig {
+    let settings = editor_call(handle, what, |cx| {
+        Ok(cx.backend.macro_tag()?.record_settings())
+    });
+    config_of(settings.unwrap_or_default())
 }
 
 impl qobject::MacroModel {
@@ -663,7 +705,7 @@ impl qobject::MacroModel {
     /// A read of the rules on the data as it is now (`default` without them).
     pub(super) fn read<T>(&self, default: T, f: impl FnOnce(&MacroEditor, &MacroData) -> T) -> T {
         let handle = self.handle();
-        let Some(data) = macro_data(&host::call(handle, "Macro", "macro_read", Vec::new())) else {
+        let Some(data) = read_settings(handle, "Macro") else {
             return default;
         };
         let Some(mut ed) = self.take_editor("Macro") else {
@@ -681,12 +723,11 @@ impl qobject::MacroModel {
         &self,
         slot: &str,
         made: Made,
-        keys: &'static str,
         f: impl FnOnce(&mut MacroEditor, &PyWorld, &mut PyClocks) -> Outcome,
     ) {
         let handle = self.handle();
         let list = self.list();
-        let Some(data) = macro_data(&host::call(handle, slot, "macro_read", Vec::new())) else {
+        let Some(data) = read_settings(handle, slot) else {
             return;
         };
         let Some(mut ed) = self.take_editor(slot) else {
@@ -695,7 +736,7 @@ impl qobject::MacroModel {
         // The rules only count, move and append steps here: their contents stay in Python.
         ed.adopt(vec![Step::pause(0.0); data.steps], data.repeat, data.flags);
         let before = macro_fields(&ed);
-        let world = PyWorld::new(handle, keys);
+        let world = PyWorld::new(handle);
         let mut clocks = PyClocks { handle };
         let outcome = world.drop_logged(f(&mut ed, &world, &mut clocks));
         let fields = changed_fields(&before, &macro_fields(&ed));
@@ -708,40 +749,35 @@ impl qobject::MacroModel {
         if grew {
             for step in &ed.steps()[data.steps..] {
                 new_steps.push(match (made, step.kind) {
-                    (Made::Recorded(_), Kind::Pause) => {
-                        json!({ "make": "pause", "duration": num(step.duration) })
-                    }
-                    (Made::Recorded(token), _) => json!({ "make": "recorded", "token": token }),
-                    (Made::Create, kind) => json!({
-                        "make": "create",
-                        "tag": kind.tag(),
-                        "f": Value::Object(step_json(step)),
-                    }),
+                    (Made::Recorded(_), Kind::Pause) => NewStep::Pause {
+                        duration: step.duration,
+                    },
+                    // The backend's tokens count up from 1: 0 is no queued event.
+                    (Made::Recorded(token), _) => NewStep::Recorded {
+                        token: u64::try_from(token).unwrap_or(0),
+                    },
+                    (Made::Create, kind) => NewStep::Create {
+                        tag: kind.tag().to_owned(),
+                        fields: step_json(step),
+                    },
                 });
             }
         }
         let expected = edits_noted(&outcome.effects);
         self.put_editor(ed);
         if !fields.is_empty() || !new_steps.is_empty() || expected > 0 {
-            host::call(
-                handle,
-                slot,
-                "macro_write",
-                vec![
-                    Value::Object(fields),
-                    Value::Array(new_steps),
-                    json!(expected),
-                ],
-            );
+            editor_call(handle, slot, |cx| {
+                cx.backend
+                    .macro_tag()?
+                    .write(cx, &fields, &new_steps, expected)
+            });
         }
         let (_, model) = self.at();
         host::finish(handle, slot, outcome, &mut MacroSink { model, list });
     }
 
     pub(super) fn set_prop(&self, name: &str, value: Prop) {
-        self.run(name, Made::Create, "step", |ed, _w, _c| {
-            ed.set_prop(name, value)
-        });
+        self.run(name, Made::Create, |ed, _w, _c| ed.set_prop(name, value));
     }
 
     pub(super) fn actions_get(&self) -> QVariant {
@@ -869,32 +905,32 @@ impl qobject::MacroModel {
 
     pub(super) fn add_action(self: Pin<&mut Self>, a0: &QString) {
         let name = a0.to_string();
-        self.run("addAction", Made::Create, "step", |ed, w, _c| {
+        self.run("addAction", Made::Create, |ed, w, _c| {
             ed.add_action(&name, w)
         });
     }
 
     pub(super) fn remove_step(self: Pin<&mut Self>, a0: i32) {
-        self.run("removeStep", Made::Create, "step", |ed, _w, _c| {
+        self.run("removeStep", Made::Create, |ed, _w, _c| {
             ed.remove_step(i64::from(a0))
         });
     }
 
     pub(super) fn drop_callback(self: Pin<&mut Self>, a0: i32, a1: i32, a2: &QString) {
         let mode = a2.to_string();
-        self.run("dropCallback", Made::Create, "step", |ed, _w, _c| {
+        self.run("dropCallback", Made::Create, |ed, _w, _c| {
             ed.drop_callback(i64::from(a0), i64::from(a1), &mode)
         });
     }
 
     pub(super) fn start_recording(self: Pin<&mut Self>) {
-        self.run("startRecording", Made::Create, "record", |ed, w, _c| {
+        self.run("startRecording", Made::Create, |ed, w, _c| {
             ed.start_recording(w)
         });
     }
 
     pub(super) fn stop_recording(self: Pin<&mut Self>) {
-        self.run("stopRecording", Made::Create, "record", |ed, _w, _c| {
+        self.run("stopRecording", Made::Create, |ed, _w, _c| {
             ed.stop_recording()
         });
     }
@@ -904,19 +940,13 @@ impl qobject::MacroModel {
             return;
         };
         let handle = self.handle();
-        self.run(
-            "recordEvent",
-            Made::Recorded(token),
-            "record",
-            |ed, w, c| {
-                if matches!(event.kind, EventKind::Axis { .. }) {
-                    // A new axis's tracker reads the settings as they are then.
-                    let v = host::call(handle, "recordEvent", "macro_config", Vec::new());
-                    ed.set_record_config(record_config(&v));
-                }
-                ed.record_event_with(&event, c, w)
-            },
-        );
+        self.run("recordEvent", Made::Recorded(token), |ed, w, c| {
+            if matches!(event.kind, EventKind::Axis { .. }) {
+                // A new axis's tracker reads the settings as they are then.
+                ed.set_record_config(record_config(handle, "recordEvent"));
+            }
+            ed.record_event_with(&event, c, w)
+        });
     }
 
     pub(super) fn record_osc(
@@ -928,10 +958,9 @@ impl qobject::MacroModel {
     ) {
         let (uid, kind) = (uid.to_string(), kind.to_string());
         let handle = self.handle();
-        self.run("recordOsc", Made::Recorded(token), "record", |ed, _w, c| {
+        self.run("recordOsc", Made::Recorded(token), |ed, _w, c| {
             if kind == "axis" {
-                let v = host::call(handle, "recordOsc", "macro_config", Vec::new());
-                ed.set_record_config(record_config(&v));
+                ed.set_record_config(record_config(handle, "recordOsc"));
             }
             ed.record_osc_with(&uid, &kind, value, c)
         });
@@ -952,11 +981,9 @@ const ROLE_MODEL_DATA: i32 = 0x0100 + 1;
 const ROLE_ACTION_TYPE: i32 = 0x0100 + 2;
 
 /// A new step model for the step `key` of the kind `tag`, a child of the list.
-fn new_step(list: usize, handle: Handle, key: &Value) -> Option<(usize, String)> {
-    let number = key.get(0)?.as_u64()?;
-    let tag = key.get(1)?.as_str()?.to_owned();
-    let address = qobject::new_macro_step(list, handle, number, &QString::from(tag.as_str()));
-    Some((address, tag))
+fn new_step(list: usize, handle: Handle, (key, tag): (u64, String)) -> (usize, String) {
+    let address = qobject::new_macro_step(list, handle, key, &QString::from(tag.as_str()));
+    (address, tag)
 }
 
 impl qobject::MacroStepList {
@@ -964,15 +991,12 @@ impl qobject::MacroStepList {
         self.as_mut().rust_mut().handle = handle;
         self.as_mut().rust_mut().address = address;
         // As ActionListModel.__init__: a model for every step there is.
-        let keys = host::call(handle, "actions", "macro_steps", Vec::new());
+        let keys = editor_call(handle, "actions", |cx| cx.backend.macro_tag()?.steps(cx));
         let rows: Vec<(usize, String)> = keys
-            .as_array()
-            .map(|l| {
-                l.iter()
-                    .filter_map(|k| new_step(address, handle, k))
-                    .collect()
-            })
-            .unwrap_or_default();
+            .unwrap_or_default()
+            .into_iter()
+            .map(|k| new_step(address, handle, k))
+            .collect();
         self.as_mut().rust_mut().rows = rows;
     }
 
@@ -1010,8 +1034,10 @@ impl qobject::MacroStepList {
         match op.to_string().as_str() {
             "insert" => {
                 self.as_mut().begin_insert_rows(&root, a, a);
-                let key = host::call(handle, "append", "macro_insert", vec![json!(a)]);
-                if let Some(made) = new_step(address, handle, &key) {
+                let key = editor_call(handle, "append", |cx| {
+                    cx.backend.macro_tag()?.insert(cx, i64::from(a))
+                });
+                if let Some(made) = key.map(|k| new_step(address, handle, k)) {
                     let at = row.min(self.rust().rows.len());
                     self.as_mut().rust_mut().rows.insert(at, made);
                 }
@@ -1022,7 +1048,9 @@ impl qobject::MacroStepList {
                     return;
                 }
                 self.as_mut().begin_remove_rows(&root, a, a);
-                host::call(handle, "remove", "macro_remove", vec![json!(a)]);
+                editor_call(handle, "remove", |cx| {
+                    cx.backend.macro_tag()?.remove(cx, i64::from(a))
+                });
                 // The step model stays (a child of the list), as Python's wrapper did.
                 self.as_mut().rust_mut().rows.remove(row);
                 self.as_mut().end_remove_rows();
@@ -1033,12 +1061,11 @@ impl qobject::MacroStepList {
                 {
                     return;
                 }
-                host::call(
-                    handle,
-                    "move_from_to",
-                    "macro_move",
-                    vec![json!(a), json!(b)],
-                );
+                editor_call(handle, "move_from_to", |cx| {
+                    cx.backend
+                        .macro_tag()?
+                        .move_step(cx, i64::from(a), i64::from(b))
+                });
                 let item = self.as_mut().rust_mut().rows.remove(row);
                 let at = usize::try_from(if b > a { b - 1 } else { b }).unwrap_or(0);
                 let at = at.min(self.rust().rows.len());
@@ -1087,16 +1114,18 @@ impl Sink for StepSink {
     }
 }
 
-/// An `InputIdentifier` for the Logical Device's control, made by Python (`macro_ident`), a
-/// child of the step model.
+/// An `InputIdentifier` for the Logical Device's control, made by the Macro world
+/// (`macro_ident`), a child of the step model.
 fn ident_variant(handle: Handle, step: usize, t: It, id: Option<i64>) -> QVariant {
-    let made = host::call(
-        handle,
-        "logicalInputIdentifier",
-        "macro_ident",
-        vec![json!(step), json!(t.short()), id_json(id)],
-    );
-    usize::try_from(made.as_u64().unwrap_or(0))
+    let made = editor_call(handle, "logicalInputIdentifier", |cx| {
+        let parent = u64::try_from(step).unwrap_or(0);
+        Ok(cx
+            .backend
+            .macro_tag()?
+            .world()
+            .identifier_make(parent, t.short(), id))
+    });
+    usize::try_from(made.unwrap_or(0))
         .ok()
         .filter(|a| *a != 0)
         .map_or_else(QVariant::default, qobject::editor_object_variant)
@@ -1122,20 +1151,18 @@ impl qobject::MacroStep {
 
     /// The step as it is now.
     pub(super) fn step(&self, what: &str) -> Option<Step> {
-        let v = host::call(
-            self.rust().handle,
-            what,
-            "step_read",
-            vec![json!(self.rust().key)],
-        );
-        step_of(&v)
+        let key = self.rust().key;
+        let (tag, fields) = editor_call(self.rust().handle, what, |cx| {
+            cx.backend.macro_tag()?.step_read(cx, key)
+        })?;
+        step_of(&tag, &fields)
     }
 
     /// The property `name` of the step model (a raise is logged; None then, or when the
     /// kind has no such property).
     pub(super) fn value(&self, name: &str) -> Option<Sv> {
         let step = self.step(name)?;
-        let world = PyWorld::new(self.rust().handle, "step");
+        let world = PyWorld::new(self.rust().handle);
         match step_value(&step, name, &world)? {
             Ok(v) => Some(v),
             Err(e) => {
@@ -1187,7 +1214,7 @@ impl qobject::MacroStep {
             },
             "",
         );
-        let world = PyWorld::new(handle, "step");
+        let world = PyWorld::new(handle);
         let outcome = world.drop_logged(f(&mut ed, &world));
         let fields = ed
             .steps()
@@ -1197,16 +1224,12 @@ impl qobject::MacroStep {
         let expected = edits_noted(&outcome.effects);
         let changed = !fields.is_empty() || expected > 0;
         if changed {
-            host::call(
-                handle,
-                slot,
-                "step_write",
-                vec![
-                    json!(self.rust().key),
-                    Value::Object(fields),
-                    json!(expected),
-                ],
-            );
+            let key = self.rust().key;
+            editor_call(handle, slot, |cx| {
+                cx.backend
+                    .macro_tag()?
+                    .step_write(cx, key, &fields, expected)
+            });
         }
         let mut sink = StepSink {
             address: self.address(),
@@ -1272,16 +1295,12 @@ impl qobject::MacroStep {
 
     pub(super) fn logical_input_identifier_set(self: Pin<&mut Self>, value: &QVariant) {
         let address = qobject::editor_variant_object(value);
-        let fields = host::call(
-            self.rust().handle,
-            "logicalInputIdentifier",
-            "ident_fields",
-            vec![json!(address)],
-        );
-        let (Some(t), Some(id)) = (
-            fields.get(0).and_then(it_of),
-            fields.get(1).and_then(Value::as_i64),
-        ) else {
+        let fields = editor_call(self.rust().handle, "logicalInputIdentifier", |cx| {
+            let address = u64::try_from(address).unwrap_or(0);
+            Ok(cx.backend.macro_tag()?.ident_fields(address))
+        })
+        .flatten();
+        let Some((t, id)) = fields.and_then(|(t, id)| Some((It::from_text(&t).ok()?, id))) else {
             host::log_raise(
                 "logicalInputIdentifier",
                 &SlotError::new("AttributeError", "not an InputIdentifier"),

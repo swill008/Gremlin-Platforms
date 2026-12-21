@@ -5,8 +5,7 @@
 use super::*;
 
 fn round_trip(step: &Step) -> Step {
-    let v = json!({ "tag": step.kind.tag(), "f": Value::Object(step_json(step)) });
-    step_of(&v).expect("a step back")
+    step_of(step.kind.tag(), &step_json(step)).expect("a step back")
 }
 
 #[test]
@@ -115,12 +114,19 @@ fn the_edit_count_is_the_rules_edit_noted_lines() {
 
 #[test]
 fn the_macro_settings_read_back() {
-    let data = macro_data(&json!({
-        "repeat_mode": "Count", "count": 3, "delay": 0.25,
-        "is_exclusive": true, "is_preemptive": false, "steps": 4,
-    }))
-    .unwrap();
+    let mut settings = MacroSettings {
+        repeat_mode: "Count",
+        count: 3,
+        delay: 0.25,
+        exclusive: true,
+        preemptive: false,
+        steps: 4,
+    };
+    let data = macro_data(&settings).unwrap();
     assert_eq!(data.repeat, (Repeat::Count, 3, 0.25));
     assert_eq!(data.flags, (true, false));
     assert_eq!(data.steps, 4);
+    // A delay that is not a number reads as no settings, as it did through JSON.
+    settings.delay = f64::NAN;
+    assert!(macro_data(&settings).is_none());
 }
