@@ -17,7 +17,7 @@ _QML = Path(__file__).resolve().parents[2] / "qml"
 # tick and no tags (the user: "no tags in Layers and Chips").
 _USES = {
     ("ControlFindBar.qml", "_findText"): "main",
-    ("DialogDeviceMappingEditor.qml", "_poolFind"): None,
+    ("DeviceMapChipsSide.qml", "_poolFind"): None,
     ("DialogHistory.qml", "_search"): "history",
     ("DialogLiveLog.qml", "_debugFind"): "liveLog",
     ("DialogLiveLog.qml", "_monitorFind"): "liveLog",

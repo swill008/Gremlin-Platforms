@@ -27,6 +27,9 @@ import pytest
 
 _ROOT = pathlib.Path(__file__).parents[2]
 _WINDOW = _ROOT / "qml" / "DialogDeviceMappingEditor.qml"
+# The menu bar is its own file; the window's keys are in the window and its parts.
+_MENU_BAR = _ROOT / "qml" / "DeviceMapMenuBar.qml"
+_WINDOW_PARTS = [_WINDOW, _MENU_BAR, _ROOT / "qml" / "DeviceMapStatusBar.qml"]
 _COMMANDS = _ROOT / "qml" / "rig_commands.js"
 
 # The spec's keys, menu by menu (07 S133, S134, S135). "→"/"←" are written
@@ -163,7 +166,7 @@ _TOKEN = re.compile(
 def _menu_bar() -> list[dict]:
     """The menu bar's items in order: {menu, path, text, hint}; path is the
     submenu titles below the top menu."""
-    source = _WINDOW.read_text(encoding="utf-8")
+    source = _MENU_BAR.read_text(encoding="utf-8")
     start = source.index("ThemedMenuBar {")
     stack: list[dict] = []
     items: list[dict] = []
@@ -195,7 +198,7 @@ def _menu_bar() -> list[dict]:
 
 
 def _menu_titles() -> list[str]:
-    source = _WINDOW.read_text(encoding="utf-8")
+    source = _MENU_BAR.read_text(encoding="utf-8")
     start = source.index("ThemedMenuBar {")
     stack: list[dict] = []
     titles: list[str] = []
@@ -241,7 +244,7 @@ def _commands() -> dict[str, dict]:
 
 def _window_sequences() -> set[str]:
     """Every key a Shortcut in the window has (sequence or sequences)."""
-    source = _WINDOW.read_text(encoding="utf-8")
+    source = "\n".join(f.read_text(encoding="utf-8") for f in _WINDOW_PARTS)
     keys = set(re.findall(r'\bsequence:\s*"((?:[^"\\]|\\.)*)"', source))
     for group in re.findall(r"\bsequences:\s*\[([^\]]*)\]", source):
         keys.update(

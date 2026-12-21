@@ -20,7 +20,10 @@ _REMAINING = {
     "qml/ListAppearancePanel.qml": 12,
     "qml/OutputModuleView.qml": 5,
     # Overlays on the device photo and the colour picker's fixed palette.
-    "qml/DialogDeviceMappingEditor.qml": 37,
+    "qml/DialogDeviceMappingEditor.qml": 3,
+    # Split out of DialogDeviceMappingEditor.qml with their colours.
+    "qml/DeviceMapChipsSide.qml": 6,
+    "qml/DeviceMapColorPopup.qml": 28,
     # Counted since .js files are scanned too; older than the scan.
     "qml/helpers.js": 4,
     # Drawn on the device photo, which looks the same in both modes. The

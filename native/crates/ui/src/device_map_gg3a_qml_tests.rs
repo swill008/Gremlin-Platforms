@@ -25,6 +25,15 @@ fn editor() -> String {
     include_str!("../../../../qml/DialogDeviceMappingEditor.qml").replace("\r\n", "\n")
 }
 
+/// The editor's menu bar and status line, split out of the window (to-do 224).
+fn menu_bar() -> String {
+    include_str!("../../../../qml/DeviceMapMenuBar.qml").replace("\r\n", "\n")
+}
+
+fn status_bar() -> String {
+    include_str!("../../../../qml/DeviceMapStatusBar.qml").replace("\r\n", "\n")
+}
+
 fn hit_js() -> String {
     include_str!("../../../../qml/rig_hit.js").replace("\r\n", "\n")
 }
@@ -426,7 +435,7 @@ fn the_message_sits_in_the_status_bar() {
         !ed.contains("id: _messageLine"),
         "no message line above the map"
     );
-    let bar = block(&ed, "id: _statusLine", "ToolBar {");
+    let bar = block(&status_bar(), "id: _statusLine", "ToolBar {");
     assert!(
         bar.contains("objectName: \"dmeStatusMessage\""),
         "the message is a label of the status bar"
@@ -523,8 +532,7 @@ fn a_ticked_menu_row_keeps_its_key() {
 /// The Edit menu greys what cannot be used (it was hidden), and a greyed submenu stays too.
 #[test]
 fn the_edit_menu_greys_instead_of_hiding() {
-    let ed = editor();
-    let menu = block(&ed, "objectName: \"dmeMenuEdit\"", "ThemedMenu {");
+    let menu = block(&menu_bar(), "objectName: \"dmeMenuEdit\"", "ThemedMenu {");
     let head = &menu[..menu.find("beforeShow").expect("its beforeShow")];
     assert!(head.contains("compact: false"), "Edit is not compact");
     let theme =

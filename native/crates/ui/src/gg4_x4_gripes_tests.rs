@@ -6,6 +6,8 @@
 const LIBRARY: &str = include_str!("../../../../qml/WindowDeviceLibrary.qml");
 const SAVE_PAGE: &str = include_str!("../../../../qml/LibraryPageSave.qml");
 const EDITOR: &str = include_str!("../../../../qml/DialogDeviceMappingEditor.qml");
+// The editor's status line, split out of the window (to-do 224).
+const STATUS_BAR: &str = include_str!("../../../../qml/DeviceMapStatusBar.qml");
 const HOME: &str = include_str!("../../../../qml/StatusPage.qml");
 const CARD: &str = include_str!("../../../../qml/StatusCard.qml");
 const SEARCH: &str = include_str!("../../../../qml/DialogSearch.qml");
@@ -40,7 +42,7 @@ fn gripe_74_the_menu_open_keeps_a_selection() {
 #[test]
 fn gripe_71_a_cut_status_message_shows_its_whole_text_as_a_tooltip() {
     let label = span(
-        EDITOR,
+        STATUS_BAR,
         "objectName: \"dmeStatusMessage\"",
         "objectName: \"dmeStatusUndo\"",
     );
