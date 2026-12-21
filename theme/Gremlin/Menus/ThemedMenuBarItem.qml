@@ -11,6 +11,9 @@ import Gremlin.Style
 T.MenuBarItem {
     id: control
 
+    // S120-S123: a heading only opens its menu; each row carries its own action.
+    property string noAction: "Only opens its menu; each row has its own action."
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
