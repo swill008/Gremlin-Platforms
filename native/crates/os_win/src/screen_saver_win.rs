@@ -70,6 +70,10 @@ use windows::Win32::System::Registry::{
     RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_READ, REG_DWORD,
     REG_EXPAND_SZ, REG_SZ, REG_VALUE_TYPE,
 };
+use windows::Win32::System::RemoteDesktop::{
+    WTSFreeMemory, WTSQuerySessionInformationW, WTSINFOEXW, WTSSessionInfoEx,
+    WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTS_SESSIONSTATE_LOCK,
+};
 use windows::Win32::System::StationsAndDesktops::{
     CloseDesktop, GetUserObjectInformationW, OpenInputDesktop, DESKTOP_CONTROL_FLAGS,
     DESKTOP_READOBJECTS, UOI_NAME,
@@ -401,6 +405,78 @@ pub fn power_off_message(hwnd: usize) -> Result<(usize, u32, usize, isize), Stri
         return Err("no listener window to send the power-off to".into());
     }
     Ok((hwnd, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_OFF))
+}
+
+/// 12 S11 / SSM-UAC-HOLD: the workstation is locked. The ordinary desktop ("Default") is
+/// never locked. Any other input desktop, or one that cannot be opened (the secure desktop
+/// shows both the lock screen and a User Account Control prompt), is locked only when the
+/// session's own lock state says so; when that state can't be read, treat it as locked.
+pub fn desktop_means_locked(
+    desktop_name: Option<&str>,
+    session_locked: impl FnOnce() -> Option<bool>,
+) -> bool {
+    if desktop_name.is_some_and(|n| n.eq_ignore_ascii_case("default")) {
+        return false;
+    }
+    session_locked().unwrap_or(true)
+}
+
+/// The name of the desktop that receives input; None when it can't be opened or read.
+fn input_desktop_name() -> Option<String> {
+    // SAFETY: opens the input desktop with read access; closed below.
+    let desktop =
+        unsafe { OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_READOBJECTS) }.ok()?;
+    let mut name = [0u16; 256];
+    let mut needed = 0u32;
+    // SAFETY: `name` holds the bytes the call is told; `desktop` is open.
+    let got = unsafe {
+        GetUserObjectInformationW(
+            HANDLE(desktop.0),
+            UOI_NAME,
+            Some(name.as_mut_ptr().cast::<c_void>()),
+            std::mem::size_of_val(&name) as u32,
+            Some(&mut needed),
+        )
+    };
+    // SAFETY: `desktop` came from OpenInputDesktop and is closed once.
+    let _ = unsafe { CloseDesktop(desktop) };
+    got.ok()?;
+    Some(from_wide(&name))
+}
+
+/// Whether this session is locked, from Windows' own session state (the lock screen, not a
+/// User Account Control prompt); None when the state can't be read.
+fn session_lock_state() -> Option<bool> {
+    let mut buffer = PWSTR::null();
+    let mut bytes = 0u32;
+    // SAFETY: the call allocates `buffer` and reports its size; freed below.
+    let asked = unsafe {
+        WTSQuerySessionInformationW(
+            Some(WTS_CURRENT_SERVER_HANDLE),
+            WTS_CURRENT_SESSION,
+            WTSSessionInfoEx,
+            &mut buffer,
+            &mut bytes,
+        )
+    };
+    asked.ok()?;
+    let locked = if (bytes as usize) >= std::mem::size_of::<WTSINFOEXW>() && !buffer.is_null() {
+        // SAFETY: the buffer holds a WTSINFOEXW of at least that many bytes (checked above);
+        // read unaligned in case the allocation is not aligned for it.
+        let info = unsafe { std::ptr::read_unaligned(buffer.0.cast::<WTSINFOEXW>()) };
+        if info.Level == 1 {
+            // SAFETY: Level 1 means the Level1 member of the union is the one filled.
+            let flags = unsafe { info.Data.WTSInfoExLevel1.SessionFlags };
+            Some(flags == WTS_SESSIONSTATE_LOCK as i32)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    // SAFETY: `buffer` was allocated by the call above and is freed once.
+    unsafe { WTSFreeMemory(buffer.0.cast::<c_void>()) };
+    locked
 }
 
 /// SSM2: the window in front is the program's own (by process id; 0 = none in front).
@@ -1199,27 +1275,7 @@ impl WindowsApi for WinApi {
     }
 
     fn locked(&self) -> bool {
-        // SAFETY: opens the input desktop with read access; closed below.
-        let Ok(desktop) =
-            (unsafe { OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_READOBJECTS) })
-        else {
-            return true;
-        };
-        let mut name = [0u16; 256];
-        let mut needed = 0u32;
-        // SAFETY: `name` holds the bytes the call is told; `desktop` is open.
-        let got = unsafe {
-            GetUserObjectInformationW(
-                HANDLE(desktop.0),
-                UOI_NAME,
-                Some(name.as_mut_ptr().cast::<c_void>()),
-                std::mem::size_of_val(&name) as u32,
-                Some(&mut needed),
-            )
-        };
-        // SAFETY: `desktop` came from OpenInputDesktop and is closed once.
-        let _ = unsafe { CloseDesktop(desktop) };
-        got.is_ok() && !from_wide(&name).eq_ignore_ascii_case("default")
+        desktop_means_locked(input_desktop_name().as_deref(), session_lock_state)
     }
 
     fn start_screen_saver(&self, path: &str) -> Result<bool, String> {

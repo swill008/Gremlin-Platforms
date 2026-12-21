@@ -696,3 +696,23 @@ fn helper_starts_pings_and_quits_over_a_real_loopback_pipe() {
     assert_eq!(seams.quits.load(Ordering::SeqCst), 1);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn uac_prompt_while_unlocked_does_not_hold() {
+    // The secure desktop cannot be opened (or is named Winlogon) for a UAC prompt too;
+    // the session says it is not locked, so nothing is held.
+    assert!(!desktop_means_locked(None, || Some(false)));
+    assert!(!desktop_means_locked(Some("Winlogon"), || Some(false)));
+}
+
+#[test]
+fn lock_screen_holds_and_default_desktop_never_does() {
+    assert!(desktop_means_locked(Some("Winlogon"), || Some(true)));
+    assert!(desktop_means_locked(None, || Some(true)));
+    // The ordinary desktop does not even ask the session.
+    assert!(!desktop_means_locked(Some("Default"), || panic!("not asked")));
+    assert!(!desktop_means_locked(Some("default"), || Some(true)));
+    // Unreadable session state on a secure desktop: treated as locked, as before.
+    assert!(desktop_means_locked(Some("Winlogon"), || None));
+    assert!(desktop_means_locked(None, || None));
+}

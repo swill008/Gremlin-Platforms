@@ -6,7 +6,8 @@
 //! A button press, a hat off centre, or an axis moving by at least Movement needed within
 //! one second on a physical controller counts as use; the hold lasts Hold for after the last
 //! use. Where an axis rests never counts, only change. Gremlin's own vJoy and Xbox outputs
-//! and the Devices-tab devices (matched by vendor and product id) never count. The slot runs
+//! and the Devices-tab devices (matched by device instance; by vendor and product id only
+//! when the device's instance can't be read) never count. The slot runs
 //! on the driver's thread: one lock, no logging per event.
 
 use std::collections::{HashMap, HashSet};
@@ -23,12 +24,16 @@ pub const HOLD_MIN_S: i64 = 60;
 pub const HOLD_MAX_S: i64 = 3600;
 pub const WINDOW_S: f64 = 1.0;
 
-/// What the driver says about a device: (name, vendor id, product id, Gremlin's own output).
+/// What the driver says about a device: (name, vendor id, product id, HID instance id,
+/// Gremlin's own output).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ControllerInfo {
     pub name: String,
     pub vendor_id: u16,
     pub product_id: u16,
+    /// The device's own HID instance id, upper case ("" when it can't be read): two sticks of
+    /// one model share the ids above and differ here.
+    pub instance_id: String,
     /// vJoy or a ViGEm Xbox pad.
     pub own: bool,
 }
@@ -56,7 +61,7 @@ pub type Describe = Box<dyn Fn(&str) -> Option<ControllerInfo> + Send + Sync>;
 /// The calls Screen Saver Mode makes on the tracker (a fake in its tests).
 pub trait ControllerTracker: Send + Sync {
     fn configure(&self, movement_pct: i64, hold_s: i64);
-    /// Devices-tab instance ids; their `VID_`/`PID_` pairs never count.
+    /// Devices-tab instance ids; those devices never count (12 S7b).
     fn set_ignored(&self, windows_ids: &[String]);
     /// (held, the device's name).
     fn in_use(&self) -> (bool, String);
@@ -103,12 +108,28 @@ pub fn vid_pid(windows_id: &str) -> Option<(u16, u16)> {
 struct State {
     movement_pct: i64,
     hold_s: i64,
-    ignored: HashSet<(u16, u16)>,
+    /// The Devices-tab instance ids, upper case.
+    ignored: HashSet<String>,
+    /// Their (vendor, product) pairs, used only for a device whose instance can't be read.
+    ignored_pairs: HashSet<(u16, u16)>,
     anchors: HashMap<(String, u32), (f64, f64)>,
     last_use: Option<f64>,
     last_name: String,
     devices: HashMap<String, Option<ControllerInfo>>,
     attached: bool,
+}
+
+impl State {
+    /// A Devices-tab device (12 S7b): by its instance; a device whose instance can't be read
+    /// falls back to its vendor and product id.
+    fn is_ignored(&self, info: &ControllerInfo) -> bool {
+        if info.instance_id.is_empty() {
+            self.ignored_pairs
+                .contains(&(info.vendor_id, info.product_id))
+        } else {
+            self.ignored.contains(&info.instance_id.to_ascii_uppercase())
+        }
+    }
 }
 
 /// When a physical game controller was last used, and which one.
@@ -189,11 +210,7 @@ impl ControllerActivity {
         let Some(info) = self.device(device) else {
             return;
         };
-        if info.own
-            || lock(&self.state)
-                .ignored
-                .contains(&(info.vendor_id, info.product_id))
-        {
+        if info.own || lock(&self.state).is_ignored(&info) {
             return;
         }
         match event {
@@ -222,8 +239,9 @@ impl ControllerTracker for ControllerActivity {
     }
 
     fn set_ignored(&self, windows_ids: &[String]) {
-        let pairs: HashSet<(u16, u16)> = windows_ids.iter().filter_map(|w| vid_pid(w)).collect();
-        lock(&self.state).ignored = pairs;
+        let mut st = lock(&self.state);
+        st.ignored = windows_ids.iter().map(|w| w.to_ascii_uppercase()).collect();
+        st.ignored_pairs = windows_ids.iter().filter_map(|w| vid_pid(w)).collect();
     }
 
     fn in_use(&self) -> (bool, String) {
@@ -269,12 +287,14 @@ mod tests {
                 name: "Stick".into(),
                 vendor_id: 0x044F,
                 product_id: 0xB10A,
+                instance_id: String::new(),
                 own: false,
             }),
             "vjoy" => Some(ControllerInfo {
                 name: "vJoy Device".into(),
                 vendor_id: 0x1234,
                 product_id: 0xBEAD,
+                instance_id: String::new(),
                 own: true,
             }),
             _ => None,
@@ -354,6 +374,34 @@ mod tests {
         assert!(a.in_use().0);
     }
 
+    /// Two sticks of one model (same vendor and product id): only the Devices-tab one is
+    /// ignored (33h, CONTROLLER-HOLD-TWIN-IDS). Fails on the old code, which matched the
+    /// pair only and so ignored the second stick too.
+    #[test]
+    fn a_twin_of_a_listed_stick_still_holds() {
+        let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000));
+        let describe: Describe = Box::new(|id: &str| {
+            let instance = match id {
+                "listed" => "HID\\VID_044F&PID_B10A\\7&AAA&0&0000",
+                "twin" => "HID\\VID_044F&PID_B10A\\7&BBB&0&0000",
+                _ => return None,
+            };
+            Some(ControllerInfo {
+                name: "Stick".into(),
+                vendor_id: 0x044F,
+                product_id: 0xB10A,
+                instance_id: instance.into(),
+                own: false,
+            })
+        });
+        let a = ControllerActivity::new(Arc::new(clock), describe);
+        a.set_ignored(&["hid\\vid_044f&pid_b10a\\7&aaa&0&0000".into()]);
+        a.on_event("listed", ControllerEvent::Button { pressed: true });
+        assert!(!a.in_use().0, "the listed stick never holds");
+        a.on_event("twin", ControllerEvent::Button { pressed: true });
+        assert!(a.in_use().0, "its twin is not listed, so it holds");
+    }
+
     #[test]
     fn button_release_and_centred_hat_never_count() {
         let (a, _c) = make();
@@ -395,6 +443,7 @@ mod tests {
                     name: "Pad".into(),
                     vendor_id: 1,
                     product_id: 2,
+                    instance_id: String::new(),
                     own: false,
                 });
             }
@@ -403,12 +452,14 @@ mod tests {
                     name: "pJoy Pro".into(),
                     vendor_id: 0x5678,
                     product_id: 0xFACE,
+                    instance_id: String::new(),
                     own: false,
                 }),
                 "vjoy" => Some(ControllerInfo {
                     name: "vJoy Device".into(),
                     vendor_id: 0x1234,
                     product_id: 0xBEAD,
+                    instance_id: String::new(),
                     own: true,
                 }),
                 _ => None,
