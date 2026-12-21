@@ -97,7 +97,7 @@ pub(super) fn input_desktop_name() -> Option<String> {
 
 /// Whether this session is locked, from Windows' own session state (the lock screen, not a
 /// User Account Control prompt); None when the state can't be read.
-fn session_lock_state() -> Option<bool> {
+pub(super) fn session_lock_state() -> Option<bool> {
     let mut buffer = PWSTR::null();
     let mut bytes = 0u32;
     // SAFETY: the call allocates `buffer` and reports its size; freed below.
@@ -183,7 +183,7 @@ pub(super) fn foreground_program_name() -> String {
     full.rsplit(['\\', '/']).next().unwrap_or("").to_owned()
 }
 
-fn spi_screen_saver_running() -> bool {
+pub(super) fn spi_screen_saver_running() -> bool {
     let mut running = 0i32;
     // SAFETY: SPI_GETSCREENSAVERRUNNING writes one BOOL to `running`.
     let ok = unsafe {

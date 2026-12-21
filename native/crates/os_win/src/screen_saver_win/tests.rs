@@ -7,17 +7,16 @@ use super::consts::{
     POWER_WINDOW, THREAD_NAME,
 };
 use super::registry::{timeout_seconds, RegData};
-use super::window::{listen, timer_ms};
+use super::window::timer_ms;
 use super::*;
 use crate::pipe;
 use crate::sendinput::OWN_KEY_MARK;
 use gremlin_core::clock::SystemClock;
 use gremlin_core::screen_saver::device_disable::{DISABLED, ENABLED, NOT_PRESENT};
 use gremlin_core::screen_saver::disabler::{
-    helper_command, ArrivalFn, DeviceWatch, DisablerSeams, HelperListener, HelperProcess,
-    LaunchError,
+    ArrivalFn, DeviceWatch, DisablerSeams, HelperListener, HelperProcess, LaunchError,
 };
-use gremlin_core::screen_saver::{InputClock, RESET_KEYBOARD, RESET_MOUSE};
+use gremlin_core::screen_saver::{InputClock, Listener, WindowsApi, RESET_KEYBOARD, RESET_MOUSE};
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads;
 use std::ffi::c_void;

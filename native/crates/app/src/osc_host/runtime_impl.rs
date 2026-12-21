@@ -10,7 +10,7 @@ use gremlin_core::trace::{OscArea, OscOpts};
 impl AppOscHost {
     /// The bounded log line for a Condition's missing OSC input (`trace.log_limited`): 10
     /// per input per Run, then one with the note, then none until Run start.
-    fn condition_missing_line(&self, uid: &str) -> Option<String> {
+    pub(super) fn condition_missing_line(&self, uid: &str) -> Option<String> {
         let text =
             format!("Condition: OSC input {uid} is missing; the condition runs neither branch.");
         self.tracer

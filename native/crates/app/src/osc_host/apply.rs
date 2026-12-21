@@ -3,7 +3,7 @@
 //! `_apply`: one message on one input, and the live notes it leaves.
 
 use super::rows::{scale_axis, shape_axis, text_of, Row, NO_VALUE};
-use super::{AppOscHost, Inner, Last, Live, Out};
+use super::{g, AppOscHost, Inner, Last, Live, Out};
 use gremlin_core::event::InputType;
 use gremlin_core::osc::{self, Value};
 

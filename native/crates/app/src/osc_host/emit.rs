@@ -3,7 +3,7 @@
 //! What a call made, sent after its lock: the events, the recorders and the trace lines.
 
 use super::rows::Row;
-use super::{AppOscHost, Inner, Out, Recorded, Recorder, Sink};
+use super::{g, AppOscHost, Inner, Out, Recorded, Recorder, Sink};
 use gremlin_core::event::{Event, InputId, InputValue};
 use gremlin_core::modules::UUID_OSC;
 use gremlin_core::sync::lock;

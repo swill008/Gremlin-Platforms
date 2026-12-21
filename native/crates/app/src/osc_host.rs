@@ -44,7 +44,7 @@ mod runtime_impl;
 
 pub use self::profile::{profile_uses_osc, refresh_osc_items};
 pub(crate) use self::rows::g;
-pub use self::rows::{OscRows, Row};
+pub use self::rows::OscRows;
 
 use self::rows::Key;
 use gremlin_core::clock::Clock;

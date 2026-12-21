@@ -760,7 +760,7 @@ fn the_bundle_file_list_names_the_exports_and_pictures_too() {
         screenshots: vec![("Main".to_owned(), Ok(vec![4]))],
         ..Default::default()
     });
-    let files = super::zip_files(&plan);
+    let files = zip_files(&plan);
     assert!(files.contains(&"versions.json".to_owned()), "{files:?}");
     assert!(
         files.contains(&"exports/Stick.gmap".to_owned()),

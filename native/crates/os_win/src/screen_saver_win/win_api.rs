@@ -13,7 +13,8 @@ use super::raw_input::{raw_device_path, raw_input_device_list};
 use super::registry::{desktop_value, timeout_seconds, RegData};
 use super::session::{
     desktop_means_locked, foreground_is_own_pid, foreground_pid, foreground_program_name,
-    input_desktop_name, power_off_message, screen_saver_runs,
+    input_desktop_name, power_off_message, screen_saver_runs, session_lock_state,
+    spi_screen_saver_running,
 };
 use super::text::expand_vars;
 use gremlin_core::screen_saver::WindowsApi;

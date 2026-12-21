@@ -4,7 +4,6 @@
 
 use super::devnodes::device_status;
 use super::text::wide;
-use super::window::listen;
 use crate::pipe;
 use gremlin_core::screen_saver::disabler::{
     helper_command, ArrivalFn, DeviceWatch, DisablerSeams, HelperConnection, HelperListener,

@@ -3,7 +3,7 @@
 //! Encoder inputs: acceleration, ticks and pulses.
 
 use super::rows::{accel_factor, encoder_turn, shape_axis, Key, Row};
-use super::{AppOscHost, Inner, Out, ENC_ACCEL_MAX, ENC_ACCEL_WINDOW_S, MAX_ENC_TICKS};
+use super::{g, AppOscHost, Inner, Out, ENC_ACCEL_MAX, ENC_ACCEL_WINDOW_S, MAX_ENC_TICKS};
 use gremlin_core::osc::{self, Value};
 use gremlin_core::trace::OscArea;
 
