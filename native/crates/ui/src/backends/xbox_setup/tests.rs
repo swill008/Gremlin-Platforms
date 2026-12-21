@@ -259,7 +259,7 @@ fn pad_names_match_output_xbox_pad_name() {
 fn turning_pads_on_makes_the_missing_modules_in_one_history_step() {
     let m = made(&["Xbox 360 Controller"]);
     listen(&m);
-    m.backend.set_pad_count(3);
+    m.backend.apply_setup(3, true);
     assert_eq!(
         m.events.all(),
         [
@@ -276,9 +276,50 @@ fn turning_pads_on_makes_the_missing_modules_in_one_history_step() {
 }
 
 #[test]
+fn turning_xbox_output_off_writes_pad_1s_module_in_the_same_history_step() {
+    let m = made(&["Xbox 360 Controller", "Xbox 360 2"]);
+    listen(&m);
+    assert!(m.backend.output_on());
+    m.backend.apply_setup(2, false);
+    assert_eq!(
+        m.events.all(),
+        [
+            "refresh",
+            "begin Xbox output: Off (modules)",
+            "make Xbox 360 Controller as Xbox Setup (report true)",
+            "end token",
+            "refresh",
+            "xboxPadsChanged",
+        ]
+    );
+    assert!(!m.backend.output_on());
+    assert_eq!(m.backend.pad_count(), 2);
+    let file = m
+        .modules
+        .folder
+        .join("Xbox 360 Controller")
+        .join(MODULE_FILE);
+    let text = std::fs::read_to_string(file).expect("pad 1 module");
+    assert!(text.contains("\"output_enabled\":false"), "{text}");
+    // Both at once: one group, both changes, the title names both.
+    m.backend.apply_setup(3, true);
+    let all = m.events.all();
+    assert!(all.contains(&"begin Xbox pads: 3, output On (modules)".to_owned()));
+    assert!(m.backend.output_on());
+}
+
+#[test]
+fn turning_the_switch_off_makes_pad_1s_module_when_missing() {
+    let m = made(&[]);
+    m.backend.apply_setup(1, false);
+    assert!(!m.backend.output_on());
+    assert_eq!(m.modules.names(), ["Xbox 360 Controller"]);
+}
+
+#[test]
 fn a_pad_that_has_a_module_is_not_made_again() {
     let m = made(&["Xbox 360 Controller", "Xbox 360 3"]);
-    m.backend.set_pad_count(3);
+    m.backend.apply_setup(3, true);
     // Only pad 2 was missing.
     let made: Vec<String> = m
         .events
@@ -298,7 +339,7 @@ fn turning_pads_off_deletes_the_modules_above_with_their_guid() {
         "Xbox 360 4",
     ]);
     listen(&m);
-    m.backend.set_pad_count(2);
+    m.backend.apply_setup(2, true);
     assert_eq!(
         m.events.all(),
         [
@@ -317,9 +358,9 @@ fn turning_pads_off_deletes_the_modules_above_with_their_guid() {
 #[test]
 fn the_count_is_clamped_to_one_to_four() {
     let m = made(&["Xbox 360 Controller"]);
-    m.backend.set_pad_count(9);
+    m.backend.apply_setup(9, true);
     assert_eq!(m.backend.pad_count(), 4);
-    m.backend.set_pad_count(-3);
+    m.backend.apply_setup(-3, true);
     assert_eq!(m.backend.pad_count(), 1);
     assert_eq!(m.modules.names(), ["Xbox 360 Controller"]);
 }
@@ -335,7 +376,7 @@ fn a_delete_that_fails_is_logged_and_the_rest_goes_on() {
     );
     let m = made_with(modules, events, Vec::new());
     listen(&m);
-    m.backend.set_pad_count(1);
+    m.backend.apply_setup(1, true);
     // The failure is a warning only: the step still ends, refreshes and tells the screens.
     let all = m.events.all();
     assert_eq!(
@@ -351,7 +392,7 @@ fn a_make_that_fails_ends_the_step_and_tells_no_one() {
         FakeModules::with_failures(&["Xbox 360 Controller"], &events, Some("disk full"), None);
     let m = made_with(modules, events, Vec::new());
     listen(&m);
-    m.backend.set_pad_count(3);
+    m.backend.apply_setup(3, true);
     // The old program's exception left `finally: end_group` and skipped `refresh()` and the notice.
     assert_eq!(
         m.events.all(),
@@ -417,10 +458,10 @@ fn the_model_hears_each_pads_notice_once_and_not_after_unsubscribing() {
     let m = made(&["Xbox 360 Controller"]);
     let sink = Arc::new(CountSink(AtomicUsize::new(0)));
     let id = follow(m.hub.as_ref(), sink.clone());
-    m.backend.set_pad_count(2);
+    m.backend.apply_setup(2, true);
     assert_eq!(sink.0.load(Ordering::SeqCst), 1);
     m.hub.unsubscribe(id);
-    m.backend.set_pad_count(3);
+    m.backend.apply_setup(3, true);
     assert_eq!(sink.0.load(Ordering::SeqCst), 1);
 }
 

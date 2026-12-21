@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Xbox Setup window's Rust backend (06, D-XBOX-PADS), the [`PadBackend`] over
-//! the output module's Xbox pads. It covers three
-//! calls (`output.xbox_pad_count`, `output.set_xbox_pad_count`,
-//! `output.xbox_bindings_on_pads`), line by line:
+//! the output module's Xbox pads. It covers the calls (`output.xbox_pad_count`,
+//! `output.set_xbox_pad_count`, `output.xbox_bindings_on_pads`) and the **Xbox output** switch
+//! (03 S147), line by line:
 //!
 //! - the count is the highest pad that has its own Xbox output module, 1 when none
 //!   (`xbox_pad_count`);
 //! - turning pads 1 to `n` on makes the missing "Xbox 360 N" modules, deletes the Xbox
 //!   modules above `n` (bindings to them are kept), in one History step, then reads the
 //!   output modules again and sends `xboxPadsChanged` (`set_xbox_pad_count`);
+//! - the switch is the key `output_enabled` in pad 1's module (made when missing, on when
+//!   absent), written in the same History step as the count (`apply_setup`);
 //! - the question before pads are turned off lists every Map to Xbox in the open profile
 //!   that sends to those pads (`xbox_bindings_on_pads`).
 //!
@@ -23,7 +25,10 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use gremlin_core::modules::{is_gremlin_xbox_name, read_modules, xbox_pad_of, MODULE_FILE};
+use gremlin_core::modules::{
+    is_gremlin_xbox_name, read_modules, xbox_output_enabled, xbox_pad_of, MODULE_FILE,
+    XBOX_OUTPUT_KEY,
+};
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use gremlin_core::owners::{Doc, HistoryOwner, ModuleStoreOwner};
 use gremlin_core::references::Target;
@@ -49,6 +54,16 @@ pub fn pad_name(pad: i32) -> String {
         "Xbox 360 Controller".to_owned()
     } else {
         format!("Xbox 360 {pad}")
+    }
+}
+
+/// The History group's title (03 S142): the count, the switch, or both.
+fn group_title(count: i32, count_changed: bool, on: bool, output_changed: bool) -> String {
+    let state = if on { "On" } else { "Off" };
+    match (count_changed, output_changed) {
+        (false, true) => format!("Xbox output: {state}"),
+        (true, true) => format!("Xbox pads: {count}, output {state}"),
+        _ => format!("Xbox pads: {count}"),
     }
 }
 
@@ -114,6 +129,32 @@ impl RustPadBackend {
             .map_err(|e| e.to_string())
     }
 
+    /// Writes the **Xbox output** switch into pad 1's module (made when missing), through the
+    /// module store's owner like [`Self::make_module`]. Nothing is written when it already
+    /// says `on`.
+    fn write_output(&self, on: bool) -> Result<(), String> {
+        let name = pad_name(1);
+        let dir = self
+            .store
+            .ensure_device_dir(&name, "")
+            .map_err(|e| gremlin_core::os_errors::plain_error_reason(&e))?;
+        let mut change = |doc: &mut Doc| {
+            doc.entry("kind")
+                .or_insert_with(|| "control.hardware".into());
+            doc.entry("device").or_insert_with(|| name.clone().into());
+            doc.entry("direction").or_insert_with(|| "dest".into());
+            if doc.get(XBOX_OUTPUT_KEY).and_then(|v| v.as_bool()) == Some(on) {
+                return false;
+            }
+            doc.insert(XBOX_OUTPUT_KEY.to_owned(), on.into());
+            true
+        };
+        self.store
+            .update_path(&dir.join(MODULE_FILE), &mut change, WHO, true)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
     /// The Xbox output modules by pad (`output.xbox_modules()`: the first of a pad wins).
     fn by_pad(&self) -> BTreeMap<i32, (String, String)> {
         let mut found = BTreeMap::new();
@@ -163,13 +204,24 @@ impl PadBackend for RustPadBackend {
             .max(1)
     }
 
-    fn set_pad_count(&self, n: i32) {
+    fn output_on(&self) -> bool {
+        xbox_output_enabled(&self.folder)
+    }
+
+    fn apply_setup(&self, n: i32, output_on: bool) {
         let count = n.clamp(1, MAX_PADS);
+        let count_changed = count != self.pad_count();
+        let output_changed = output_on != self.output_on();
+        let title = group_title(count, count_changed, output_on, output_changed);
         (self.refresh)();
-        let token = self
-            .history
-            .begin_group(&format!("Xbox pads: {count}"), "modules", None);
-        let done = self.make_and_delete(count);
+        let token = self.history.begin_group(&title, "modules", None);
+        let done = self.make_and_delete(count).and_then(|()| {
+            if output_changed {
+                self.write_output(output_on)
+            } else {
+                Ok(())
+            }
+        });
         self.history.end_group(&token);
         match done {
             Ok(()) => {
@@ -178,7 +230,7 @@ impl PadBackend for RustPadBackend {
                     .send(Notice::Plain(Topic::XboxPadsChanged), Origin::Rust);
             }
             Err(why) => {
-                log::error!("Xbox Setup: apply {n} failed: {why}");
+                log::error!("Xbox Setup: apply {n} (output {output_on}) failed: {why}");
             }
         }
     }

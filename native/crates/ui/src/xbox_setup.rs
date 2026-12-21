@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Xbox Setup (D-XBOX-PADS, 06): how many Xbox pads the program sends to. The window's rules are
+//! Xbox Setup (D-XBOX-PADS, 06): whether the program sends to Xbox pads and how many. The window's rules are
 //! here: the pad range, the clamp when applying, which pads a lower count turns off. The output
 //! module's data (the pad count, setting it, the Map to Xbox bindings on pads) comes through a
 //! [`PadBackend`] installed once (`set_xbox_backend`). No Qt.
@@ -14,8 +14,12 @@ pub const MAX_PADS: i32 = 4;
 pub trait PadBackend: Send + Sync {
     /// Xbox pads that are on (`output.xbox_pad_count`), 1 to [`MAX_PADS`].
     fn pad_count(&self) -> i32;
-    /// Turn pads 1 to `n` on (`output.set_xbox_pad_count`).
-    fn set_pad_count(&self, n: i32);
+    /// Whether the program sends to Xbox pads at all (the **Xbox output** switch, 03 S147;
+    /// on when never set).
+    fn output_on(&self) -> bool;
+    /// OK: turn pads 1 to `n` on and the switch to `output_on`, as one History group
+    /// (03 S142).
+    fn apply_setup(&self, n: i32, output_on: bool);
     /// Map to Xbox bindings (any mode) that send to these pads
     /// (`output.xbox_bindings_on_pads`).
     fn bindings_on_pads(&self, pads: &[i32]) -> Vec<String>;
@@ -48,13 +52,18 @@ pub fn bindings_outside(n: i32) -> Vec<String> {
     }
 }
 
-/// Apply `n` pads, clamped to 1..=[`MAX_PADS`]; nothing happens when the count is already
-/// that.
-pub fn apply(n: i32) {
+/// The **Xbox output** switch; on with no backend.
+pub fn output_on() -> bool {
+    backend().is_none_or(|b| b.output_on())
+}
+
+/// Apply `n` pads, clamped to 1..=[`MAX_PADS`], and the switch `on`; nothing happens when
+/// both are already that.
+pub fn apply(n: i32, on: bool) {
     let n = n.clamp(1, MAX_PADS);
     if let Some(b) = backend() {
-        if n != b.pad_count() {
-            b.set_pad_count(n);
+        if n != b.pad_count() || on != b.output_on() {
+            b.apply_setup(n, on);
         }
     }
 }
@@ -62,7 +71,7 @@ pub fn apply(n: i32) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicI32, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
     use std::sync::MutexGuard;
 
     /// The backend is process-wide: tests that install one take turns.
@@ -70,7 +79,8 @@ mod tests {
 
     struct Fake {
         count: AtomicI32,
-        set: Mutex<Vec<i32>>,
+        output: AtomicBool,
+        set: Mutex<Vec<(i32, bool)>>,
         asked: Mutex<Vec<Vec<i32>>>,
     }
 
@@ -78,9 +88,13 @@ mod tests {
         fn pad_count(&self) -> i32 {
             self.count.load(Ordering::SeqCst)
         }
-        fn set_pad_count(&self, n: i32) {
-            self.set.lock().unwrap().push(n);
+        fn output_on(&self) -> bool {
+            self.output.load(Ordering::SeqCst)
+        }
+        fn apply_setup(&self, n: i32, output_on: bool) {
+            self.set.lock().unwrap().push((n, output_on));
             self.count.store(n, Ordering::SeqCst);
+            self.output.store(output_on, Ordering::SeqCst);
         }
         fn bindings_on_pads(&self, pads: &[i32]) -> Vec<String> {
             self.asked.lock().unwrap().push(pads.to_vec());
@@ -92,6 +106,7 @@ mod tests {
         let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
         let fake = Arc::new(Fake {
             count: AtomicI32::new(count),
+            output: AtomicBool::new(true),
             set: Mutex::default(),
             asked: Mutex::default(),
         });
@@ -121,12 +136,25 @@ mod tests {
     #[test]
     fn applies_clamped_and_only_on_change() {
         let (fake, _turn) = install(2);
-        apply(2);
+        apply(2, true);
         assert!(fake.set.lock().unwrap().is_empty());
-        apply(9);
-        assert_eq!(*fake.set.lock().unwrap(), vec![4]);
-        apply(-3);
-        assert_eq!(*fake.set.lock().unwrap(), vec![4, 1]);
+        apply(9, true);
+        assert_eq!(*fake.set.lock().unwrap(), vec![(4, true)]);
+        apply(-3, true);
+        assert_eq!(*fake.set.lock().unwrap(), vec![(4, true), (1, true)]);
         assert_eq!(pad_count(), 1);
+    }
+
+    #[test]
+    fn apply_with_only_the_switch_changed_still_applies() {
+        let (fake, _turn) = install(2);
+        apply(2, false);
+        assert_eq!(*fake.set.lock().unwrap(), vec![(2, false)]);
+        assert!(!output_on());
+        // Same count, same switch: nothing more.
+        apply(2, false);
+        assert_eq!(fake.set.lock().unwrap().len(), 1);
+        apply(2, true);
+        assert_eq!(*fake.set.lock().unwrap(), vec![(2, false), (2, true)]);
     }
 }
