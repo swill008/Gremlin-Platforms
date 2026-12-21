@@ -168,4 +168,16 @@ impl ImportEnv for LibraryStore {
             .hooks()
             .trace(action, who, function, path, result);
     }
+
+    fn dir_of_id(&self, key: &str) -> Option<PathBuf> {
+        PackStore::dir_of_id(self, key)
+    }
+
+    fn dirs_changed(&self) {
+        PackStore::dirs_changed(self);
+    }
+
+    fn folder_gone(&self, key: &str) {
+        PackStore::folder_gone(self, key);
+    }
 }

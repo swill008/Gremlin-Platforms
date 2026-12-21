@@ -277,6 +277,20 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "undoLastImport"]
         fn undo_last_import_any(self: Pin<&mut ModuleListModel>) -> QString;
+        /// The Undo after its question was answered (08 Q5 for "Import from", question 37 a).
+        #[qinvokable]
+        fn undo_last_import_anyway(
+            self: Pin<&mut ModuleListModel>,
+            guid: &QString,
+            device_name: &QString,
+        ) -> QString;
+        /// What Undo asks first (files saved since the import), "" when nothing.
+        #[qinvokable]
+        fn import_undo_question(
+            self: &ModuleListModel,
+            guid: &QString,
+            device_name: &QString,
+        ) -> QString;
         #[qinvokable]
         fn delete_preview(self: &ModuleListModel, device_name: &QString, guid: &QString)
             -> QString;

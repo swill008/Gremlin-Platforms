@@ -266,11 +266,14 @@ pub(crate) fn install_modules(
     // module store, the Device Library's automatic copy and History.
     let world = match (library, runtime.history()) {
         (Some(library), Some(history)) => {
-            world.with_store(crate::modules_world::store_calls::StoreParts::new(
-                Arc::clone(&library.store),
-                Arc::clone(&library.host),
-                Arc::clone(&history.history),
-            ))
+            world.with_store(
+                crate::modules_world::store_calls::StoreParts::new(
+                    Arc::clone(&library.store),
+                    Arc::clone(&library.host),
+                    Arc::clone(&history.history),
+                )
+                .sharing_import_undo(device_pack::PackOwners::import_undo(&*library.pack_owners)),
+            )
         }
         _ => world,
     };

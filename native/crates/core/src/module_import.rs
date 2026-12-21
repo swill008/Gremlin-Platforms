@@ -3,25 +3,25 @@
 //! Module Setup's "Import from" and Start Fresh (`gremlin/modules/store.py`: `import_choices`,
 //! `resolve_import_source`, `file_direction`, `filter_nodes`, `prepare_imported_doc`,
 //! `import_file`, `can_undo_file_import`, `drop_file_import_undo`, `undo_file_import`,
-//! `unique_archive`, `move_aside`): the module store's import and undo half, one owner
-//! ([`ModuleImport`], which keeps the Undo records, 03 S59). What the program owns (the
-//! module store's writer, the folders, the connected devices) is reached through
-//! [`ImportEnv`]. GAP-IMPORT: the store's import and undo half.
+//! `unique_archive`, `move_aside`): the module store's import and undo half ([`ModuleImport`],
+//! 03 S59). Its Undo records are kept by the one Undo Import owner, [`crate::import_undo`]
+//! (08 gap #22). What the program owns (the module store's writer, the folders, the connected
+//! devices) is reached through [`ImportEnv`]. GAP-IMPORT: the store's import and undo half.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use serde_json::{Map, Value};
 
 use crate::dest_text::claim_ids;
 use crate::device_class::{can_kind, Can};
+use crate::device_pack::Written;
+use crate::import_undo::{ImportUndo, ModuleFiles, ModuleUndone};
 use crate::module_file_io;
-use crate::module_pictures::{local_path, module_file_in};
-use crate::modules::{
-    module_direction, plain_slug, stored_guid_key, Direction, MODULE_FILE, RESERVED,
-};
+use crate::module_pictures::{local_path, module_file_in, PICTURES};
+use crate::modules::{module_direction, Direction, MODULE_FILE, RESERVED};
 use crate::owners::Doc;
 use crate::pyfloat::python_int;
 use crate::pyjson::{dumps, Style};
@@ -82,6 +82,15 @@ pub trait ImportEnv {
     fn move_aside_path(&self, path: &Path, stamp: &str) -> io::Result<PathBuf>;
     /// `registry.trace(action, window, function, path, result)`.
     fn trace(&self, action: &str, who: &str, function: &str, path: &Path, result: &str);
+    /// The device folder with this id now (its `device.json`): Undo finds a folder renamed
+    /// since the import (08 gap #22, question 38 a). None: not known.
+    fn dir_of_id(&self, _key: &str) -> Option<PathBuf> {
+        None
+    }
+    /// The device folders changed (Undo removed a folder the import made).
+    fn dirs_changed(&self) {}
+    /// The folder of the device with this id is gone (Undo removed it).
+    fn folder_gone(&self, _key: &str) {}
 }
 
 // ---- pure rules ---------------------------------------------------------------------------
@@ -582,107 +591,120 @@ pub fn move_aside(
 
 // ---- the Undo of "Import from" -------------------------------------------------------------
 
-/// One Undo record: where the file went, what was there before, and when.
-#[derive(Debug, Clone)]
-struct UndoRecord {
-    dest: PathBuf,
-    previous: Option<Vec<u8>>,
-    at: u64,
-}
-
-#[derive(Default)]
-struct UndoBook {
-    records: BTreeMap<(String, String), UndoRecord>,
-    serial: u64,
-}
-
-/// The module store's import and undo half: the Undo of "Import from", one per device and
-/// window (03 S59, GL-087).
+/// The module store's import and undo half: "Import from" and its Undo, one per device and
+/// window (03 S59, GL-087), kept in the one Undo Import book (08 gap #22) the app shares with
+/// Export / Import Device.
 #[derive(Default)]
 pub struct ModuleImport {
-    book: Mutex<UndoBook>,
+    undo: Arc<Mutex<ImportUndo>>,
 }
 
-/// `_undo_key(device_name, guid, window)`.
-fn undo_key(device_name: &str, guid: &str, window: &str) -> (String, String) {
-    let stored = stored_guid_key(guid);
-    let device = if stored.is_empty() {
-        format!("name:{}", plain_slug(device_name))
-    } else {
-        stored
-    };
-    (device, window.to_owned())
+/// The files of the device's `pictures` folder.
+fn pictures_in(folder: &Path) -> BTreeSet<PathBuf> {
+    std::fs::read_dir(folder.join(PICTURES))
+        .map(|entries| {
+            entries
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_file())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 impl ModuleImport {
+    /// With a book of its own.
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// `_undo_record`: the key of the Undo record asked for: this device's in this window, or,
-    /// with no device named, the latest one.
-    fn record_key(
-        book: &UndoBook,
-        device_name: &str,
-        guid: &str,
-        window: &str,
-    ) -> Option<(String, String)> {
-        if !device_name.is_empty() || !guid.is_empty() {
-            let key = undo_key(device_name, guid, window);
-            return book.records.contains_key(&key).then_some(key);
-        }
-        book.records
-            .iter()
-            .max_by_key(|(_, r)| r.at)
-            .map(|(k, _)| k.clone())
+    /// Keeping its records in the program's one Undo Import book.
+    pub fn sharing(undo: Arc<Mutex<ImportUndo>>) -> Self {
+        Self { undo }
     }
 
     /// `can_undo_file_import`: this device's last "Import from" in this window can be undone
     /// (with no device named: any).
     pub fn can_undo(&self, device_name: &str, guid: &str, window: &str) -> bool {
-        let book = lock(&self.book);
-        Self::record_key(&book, device_name, guid, window).is_some()
+        lock(&self.undo).can_undo_module(device_name, guid, window)
     }
 
     /// `drop_file_import_undo`: the import stays: its Undo is dropped. With no device named,
     /// every one is.
     pub fn drop_undo(&self, device_name: &str, guid: &str, window: &str) {
-        let mut book = lock(&self.book);
-        if device_name.is_empty() && guid.is_empty() {
-            book.records.clear();
-            return;
-        }
-        book.records.remove(&undo_key(device_name, guid, window));
+        lock(&self.undo).drop_module_undo(device_name, guid, window);
     }
 
-    /// `undo_file_import`: puts this device's previous file back (or removes the new one)
-    /// (03 S59, 08 S85). The chosen file is not touched. What happened, in words.
-    pub fn undo(&self, env: &dyn ImportEnv, device_name: &str, guid: &str, window: &str) -> String {
-        let (key, record) = {
-            let book = lock(&self.book);
-            match Self::record_key(&book, device_name, guid, window) {
-                Some(key) => {
-                    let record = book.records.get(&key).cloned();
-                    (key, record)
-                }
-                None => (undo_key(device_name, guid, window), None),
-            }
+    /// The question Undo asks first when files of the import were saved again since (08 Q5,
+    /// question 37 a); "" when there is none.
+    pub fn undo_question(
+        &self,
+        env: &dyn ImportEnv,
+        device_name: &str,
+        guid: &str,
+        window: &str,
+    ) -> String {
+        let found = lock(&self.undo).module_record(device_name, guid, window);
+        let Some((_, record)) = found else {
+            return String::new();
         };
-        let Some(record) = record else {
+        let changed = record.changed_since(&ModuleFiles(env));
+        if changed.is_empty() {
+            String::new()
+        } else {
+            crate::import_undo::changed_question(&changed, "Undo")
+        }
+    }
+
+    /// `undo_file_import`: puts this device's previous file back (or removes the new one),
+    /// removes the pictures the import copied in and a folder it made (03 S59, 08 S85, by
+    /// Restore Import's rules, questions 35-38 a). Files saved again since the import are
+    /// asked about first: the question comes back and nothing changes. The chosen file is not
+    /// touched. What happened, in words.
+    pub fn undo(&self, env: &dyn ImportEnv, device_name: &str, guid: &str, window: &str) -> String {
+        self.undo_with(env, device_name, guid, window, false)
+    }
+
+    /// [`undo`](Self::undo) after the question was answered: files saved since go back too.
+    pub fn undo_anyway(
+        &self,
+        env: &dyn ImportEnv,
+        device_name: &str,
+        guid: &str,
+        window: &str,
+    ) -> String {
+        self.undo_with(env, device_name, guid, window, true)
+    }
+
+    fn undo_with(
+        &self,
+        env: &dyn ImportEnv,
+        device_name: &str,
+        guid: &str,
+        window: &str,
+        force: bool,
+    ) -> String {
+        // The files are put back without the book held.
+        let found = lock(&self.undo).module_record(device_name, guid, window);
+        let Some((key, record)) = found else {
             return "There's nothing to undo.".to_owned();
         };
-        let note = match &record.previous {
-            None => match env.delete_path(&record.dest, "Configure Module") {
-                Ok(()) => "The new module file was removed.",
-                Err(_) => return UNDO_FAILED.to_owned(),
-            },
-            Some(bytes) => match env.replace(&record.dest, bytes, "Configure Module", true) {
-                Ok(()) => "The previous module file was put back.",
-                Err(_) => return UNDO_FAILED.to_owned(),
-            },
-        };
-        lock(&self.book).records.remove(&key);
-        format!("Undone. {note}")
+        match ImportUndo::undo_module(&record, &ModuleFiles(env), force) {
+            ModuleUndone::Nothing => "There's nothing to undo.".to_owned(),
+            ModuleUndone::Ask(question) => question,
+            ModuleUndone::Failed => UNDO_FAILED.to_owned(),
+            ModuleUndone::Done { was_new, notes } => {
+                lock(&self.undo).forget_module(&key);
+                let note = if was_new {
+                    "The new module file was removed."
+                } else {
+                    "The previous module file was put back."
+                };
+                let mut lines = vec![format!("Undone. {note}")];
+                lines.extend(notes);
+                lines.join("\n")
+            }
+        }
     }
 
     /// `import_file(device_name, guid, file_name, direction, window)`: copies another device's
@@ -782,9 +804,13 @@ impl ModuleImport {
             &previous_background,
         );
         const NOT_WRITTEN: &str = "The module file couldn't be written.";
+        // A folder the import makes goes with its Undo (question 36 a).
+        let expected = env.device_dir(name, guid);
+        let existed = expected.is_dir();
         let Ok(folder) = env.ensure_device_dir(name, guid) else {
             return NOT_WRITTEN.to_owned();
         };
+        let made_dir = (!existed && same_path(&folder, &expected)).then(|| folder.clone());
         let dest = module_file_in(&folder);
         // Only the file's foreground brings pictures; the background's are this device's own
         // already.
@@ -802,6 +828,8 @@ impl ModuleImport {
             .named_refs(&Value::Object(imported))
             .into_iter()
             .collect();
+        // The pictures copied in go with the Undo (question 35 a): a copy is always a new file.
+        let pictures_before = pictures_in(&folder);
         let moved = if chips.is_empty() {
             BTreeMap::new()
         } else {
@@ -869,17 +897,13 @@ impl ModuleImport {
                     .push("The previous file couldn't be saved in the imported folder.".to_owned()),
             }
         }
-        let mut book = lock(&self.book);
-        book.serial += 1;
-        let at = book.serial;
-        book.records.insert(
-            undo_key(name, guid, window),
-            UndoRecord {
-                dest,
-                previous: previous_bytes,
-                at,
-            },
+        let mut files: Vec<Written> = vec![(dest, previous_bytes)];
+        files.extend(
+            pictures_in(&folder)
+                .difference(&pictures_before)
+                .map(|picture| (picture.clone(), None)),
         );
+        lock(&self.undo).record_module(name, guid, window, files, made_dir);
         lines.join("\n")
     }
 }

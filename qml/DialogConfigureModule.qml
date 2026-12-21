@@ -543,10 +543,24 @@ ApplicationWindow {
     }
 
     function undoImport() {
+        if (!moduleModel)
+            return
+        // A file saved again since the import (08 Q5, question 37 a): ask first.
+        var question = moduleModel.importUndoQuestion(deviceGuid, deviceName)
+        if (question.length) {
+            _importUndoGate.confirmThen("Undo the Import?", question, "Undo",
+                                        function() { _undoImportNow(true) }, null, true)
+            return
+        }
+        _undoImportNow(false)
+    }
+
+    function _undoImportNow(anyway) {
         _importUndoOffered = false
         if (!moduleModel)
             return
-        var message = moduleModel.undoLastImport(deviceGuid, deviceName)
+        var message = anyway ? moduleModel.undoLastImportAnyway(deviceGuid, deviceName)
+                             : moduleModel.undoLastImport(deviceGuid, deviceName)
         var ok = message.indexOf("Undone") === 0
         refreshModuleFileLabel()
         if (ok)
@@ -1008,6 +1022,9 @@ ApplicationWindow {
             applyPendingFile()
         }
     }
+
+    // Undo of an import whose files were saved again since: asks first (question 37 a).
+    DismissibleDialog { id: _importUndoGate }
 
     DismissibleDialog {
         id: _saveGate

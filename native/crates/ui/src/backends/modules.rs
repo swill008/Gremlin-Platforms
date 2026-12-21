@@ -142,7 +142,8 @@ pub trait ModulesWorld: Send + Sync {
     /// `resolve_import_source`, `can_undo_file_import`, `drop_file_import_undo`,
     /// `undo_file_import`, `move_aside`, `hardware_profile.delete_preview`,
     /// `delete_device` and `delete_module_file`: `module_file_names`, `import_module_file`,
-    /// `import_can_undo`, `drop_import_undo`, `undo_last_import`, `delete_preview`,
+    /// `import_can_undo`, `drop_import_undo`, `import_undo_question`, `undo_last_import`,
+    /// `undo_last_import_anyway`, `delete_preview`,
     /// `delete_device`, `start_fresh`, `delete_module_file`. `Value::Null` for any other.
     fn store_call(&self, name: &str, args: &[&str]) -> Value;
 }

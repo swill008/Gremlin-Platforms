@@ -211,15 +211,21 @@ pub(crate) use read::vjoy_number;
 pub use read::{item_ids, read_zip, too_new, wires_problem, Pictures};
 pub(crate) use refs::member_kind;
 pub use refs::{normalize_layout, safe_picture_name};
-pub use undo::{has_actions, ImportUndo, LastImport, UndoOutcome};
+pub use undo::{has_actions, UndoOutcome};
 pub use values::module_text;
 pub(crate) use values::path_name;
 pub use world::{KnownDevice, LiveDevice, NoWorld, OscIdent, PackStore, PackWorld};
 
+// The records and the file rules are the one Undo Import owner's (08 gap #22).
+pub use crate::import_undo::{ImportUndo, LastImport};
+
+// The wires part of a record (`LastImport::wires`).
+pub(crate) use plan::WiresUndo;
+
 use plan::{
     input_xml, is_osc_block, key_of, match_modes, mode_or_default, move_library, moved_blocks,
     osc_uid_of_block, output_clash, output_moves, roots_of, set_osc_ref, tree_get, tree_of,
-    InputBack, Plan, Tree, WiresUndo,
+    InputBack, Plan, Tree,
 };
 use read::{
     checked_ids, checked_keys, claim_ids, controls_of, device_limits, error_text, friendly_kind,

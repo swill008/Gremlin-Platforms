@@ -1,107 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Undo Import (`gremlin/device_pack.py`: `_last_import`, `can_undo_import`,
-//! `add_to_last_import`, `drop_import_undo`, `changed_since_import`, `undo_import`,
-//! `_remove_made_dir`, `_logical_has_actions`, `_osc_has_actions`).
+//! Restore Import's own steps (`gremlin/device_pack.py`: `undo_import`,
+//! `_logical_has_actions`, `_osc_has_actions`): the wires, the Logical Device and OSC inputs
+//! and OSC targets the import made, the sounds still played. The record and the file rules
+//! are the one Undo Import owner's, [`crate::import_undo`] (08 gap #22, question 33 e).
 //!
-//! Python keeps the last import in a module global; here [`ImportUndo`] holds it and the
-//! app keeps one. The profile Python compares by identity (`profile is current_profile`)
-//! is compared by a token the caller chooses when it records the import and passes again
-//! when it undoes it.
+//! The profile Python compares by identity (`profile is current_profile`) is compared by a
+//! token the caller chooses when it records the import and passes again when it undoes it.
 
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::*;
 use crate::event::UUID_LOGICAL_DEVICE;
-use crate::file_refs::{kept, SOUNDS};
+use crate::file_refs::kept;
+pub(super) use crate::import_undo::drop_empty_sounds;
+use crate::import_undo::{changed_question, is_sound, written_of, PackFiles};
 
-/// The last import: the files it replaced (with their previous bytes, None for a new
-/// file), what it wrote in them (`written`: a file changed since is asked about, 08 Q5),
-/// the wires, and the folders it made.
-#[derive(Debug, Clone, Default)]
-pub struct LastImport {
-    pub files: Vec<Written>,
-    pub wires: Option<WiresUndo>,
-    /// File path -> what the import left in it (`_written`).
-    pub written: BTreeMap<String, Option<Vec<u8>>>,
-    /// Folders the import made, removed by Undo when nothing else is left in them.
-    pub dirs: Vec<PathBuf>,
-    /// Who the profile was (the caller's token); the wires go back only into the same one.
-    pub profile_token: String,
-    /// Each device folder the files are in with the device's id (its `device.json`): a folder
-    /// renamed since the import is found again by that id, not by its old path.
-    pub homes: Vec<(PathBuf, String)>,
-}
-
-impl LastImport {
-    /// Where a recorded path is now. A device folder renamed since the import is found again
-    /// by the device's id (its `device.json`), and the file by its name inside it. None: the
-    /// device's folder is gone.
-    fn resolve(&self, store: &dyn PackStore, path: &Path) -> Option<PathBuf> {
-        let home = self
-            .homes
-            .iter()
-            .filter(|(folder, _)| path.starts_with(folder))
-            .max_by_key(|(folder, _)| folder.as_os_str().len());
-        let Some((folder, key)) = home else {
-            return Some(path.to_path_buf());
-        };
-        if folder.is_dir() {
-            return Some(path.to_path_buf());
-        }
-        if key.is_empty() {
-            return None;
-        }
-        let now = store.dir_of_id(key)?;
-        let rel = path.strip_prefix(folder).ok()?;
-        Some(now.join(rel))
-    }
-
-    /// Puts one file back as it was before the import (through the store: History shows a
-    /// removal once it went through; the old bytes go back as they were, also over a file
-    /// damaged since). What could not be put back goes to `failed` and is said in `notes`.
-    fn put_file_back(
-        &self,
-        store: &dyn PackStore,
-        (path, previous): &Written,
-        notes: &mut Vec<String>,
-        failed: &mut Vec<Written>,
-    ) {
-        let Some(now) = self.resolve(store, path) else {
-            if previous.is_some() {
-                notes.push(format!(
-                    "{} couldn't be restored because the device's folder is gone.",
-                    shown_path(path)
-                ));
-            }
-            return;
-        };
-        let done = match previous {
-            None => store.delete_path(&now),
-            Some(bytes) => store.replace(&now, bytes, WHO, true),
-        };
-        if done.is_err() {
-            notes.push(format!("{} couldn't be restored.", shown_path(&now)));
-            failed.push((path.clone(), previous.clone()));
-        }
-        drop_empty_sounds(&now);
-    }
-}
-
-/// Whether the file is in a device's `sounds` folder.
-fn is_sound(path: &Path) -> bool {
-    path.parent()
-        .and_then(Path::file_name)
-        .is_some_and(|folder| folder == SOUNDS)
-}
-
-/// Removes the `sounds` folder this file was in, when nothing is left in it.
-pub(super) fn drop_empty_sounds(path: &Path) {
-    if let Some(folder) = path.parent().filter(|_| is_sound(path)) {
-        // Windows removes only an empty folder.
-        let _ = std::fs::remove_dir(folder);
-    }
+/// `_remove_made_dir` over the Device Pack's store: a device folder an undone (or failed)
+/// import made goes when only its `device.json` and empty sub-folders are left.
+pub fn remove_made_dir(store: &dyn PackStore, folder: &Path) {
+    crate::import_undo::remove_made_dir(&PackFiles(store), folder);
 }
 
 /// Whether one of these actions (their `refs_of`) plays the kept sound at `file`.
@@ -133,101 +51,6 @@ pub struct UndoOutcome {
     pub incomplete: bool,
 }
 
-/// `_last_import` and the functions around it.
-#[derive(Debug, Clone, Default)]
-pub struct ImportUndo {
-    last: Option<LastImport>,
-}
-
-fn bytes_now(path: &Path) -> Option<Vec<u8>> {
-    if path.is_file() {
-        std::fs::read(path).ok()
-    } else {
-        None
-    }
-}
-
-/// `_written`: what the import left in each file it wrote, to see later edits.
-fn written_of(files: &[Written]) -> BTreeMap<String, Option<Vec<u8>>> {
-    files
-        .iter()
-        .map(|(path, _)| (path.to_string_lossy().into_owned(), bytes_now(path)))
-        .collect()
-}
-
-/// The device folder a file is in (the nearest folder above it with a `device.json`) and the
-/// id that file holds.
-fn home_of(path: &Path) -> Option<(PathBuf, String)> {
-    let mut at = path.parent();
-    while let Some(folder) = at {
-        let id_file = folder.join(crate::modules::ID_FILE);
-        if id_file.is_file() {
-            let key = std::fs::read(&id_file)
-                .ok()
-                .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-                .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_owned))
-                .unwrap_or_default();
-            return Some((folder.to_path_buf(), key));
-        }
-        at = folder.parent();
-    }
-    None
-}
-
-/// The homes of these files and folders, each folder once.
-fn homes_of(paths: impl IntoIterator<Item = PathBuf>, into: &mut Vec<(PathBuf, String)>) {
-    for path in paths {
-        let found = if path.join(crate::modules::ID_FILE).is_file() {
-            home_of(&path.join("x"))
-        } else {
-            home_of(&path)
-        };
-        if let Some(home) = found {
-            if !into.iter().any(|(f, _)| *f == home.0) {
-                into.push(home);
-            }
-        }
-    }
-}
-
-fn files_paths(files: &[Written]) -> Vec<PathBuf> {
-    files.iter().map(|(p, _)| p.clone()).collect()
-}
-
-/// `_remove_made_dir`: removes a device folder an undone import made, when only its
-/// `device.json` and empty sub-folders are left.
-pub fn remove_made_dir(store: &dyn PackStore, folder: &Path) {
-    if !folder.is_dir() {
-        return;
-    }
-    if has_other_file(folder, &folder.join("device.json")) {
-        return;
-    }
-    let key = crate::module_folders::dir_id(folder);
-    let _ = std::fs::remove_dir_all(folder);
-    store.dirs_changed();
-    if !key.is_empty() && !folder.is_dir() {
-        store.folder_gone(&key);
-    }
-}
-
-fn has_other_file(folder: &Path, keep: &Path) -> bool {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return false;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            if has_other_file(&path, keep) {
-                return true;
-            }
-        } else if path != keep {
-            return true;
-        }
-    }
-    false
-}
-
 /// The profile's input (type, number) on a device has actions
 /// (`_logical_has_actions`, `_osc_has_actions`: Restore Import keeps it then, 08 Q21; also
 /// `ui.osc_device_model.has_actions`, which an OSC input's type change asks).
@@ -242,82 +65,6 @@ pub fn has_actions(profile: &ProfileModel, device: &str, kind: InputType, number
 }
 
 impl ImportUndo {
-    pub fn new() -> ImportUndo {
-        ImportUndo::default()
-    }
-
-    /// `can_undo_import`.
-    pub fn can_undo(&self) -> bool {
-        self.last.is_some()
-    }
-
-    /// The record, for tests and the app's own checks.
-    pub fn last(&self) -> Option<&LastImport> {
-        self.last.as_ref()
-    }
-
-    /// `drop_import_undo`: keeps the last import; Restore Import is no longer offered.
-    pub fn drop_import_undo(&mut self) {
-        self.last = None;
-    }
-
-    /// `apply_zip`'s `record_undo=True` tail: a new import keeps the one before it for
-    /// good (only an import that changed something is recorded: the caller does not call
-    /// this for a failed one, which leaves the last one undoable).
-    pub fn record(&mut self, files: Vec<Written>, wires: Option<WiresUndo>, profile_token: &str) {
-        self.drop_import_undo();
-        let written = written_of(&files);
-        let mut homes = Vec::new();
-        homes_of(files_paths(&files), &mut homes);
-        self.last = Some(LastImport {
-            files,
-            wires,
-            written,
-            dirs: Vec::new(),
-            profile_token: profile_token.to_owned(),
-            homes,
-        });
-    }
-
-    /// `add_to_last_import`: makes files written before the last import part of its Undo
-    /// Import step; `made_dir`: the folder that import made.
-    pub fn add_to_last_import(&mut self, files: &[Written], made_dir: Option<&Path>) {
-        let last = self.last.get_or_insert_with(LastImport::default);
-        let mut all: Vec<Written> = files.to_vec();
-        all.extend(std::mem::take(&mut last.files));
-        last.written = written_of(&all);
-        homes_of(files_paths(&all), &mut last.homes);
-        last.files = all;
-        if let Some(dir) = made_dir {
-            last.dirs.push(dir.to_path_buf());
-            homes_of([dir.to_path_buf()], &mut last.homes);
-        }
-    }
-
-    /// `changed_since_import`: files of the last import saved again since (the Device
-    /// Mapping Editor, Module Setup); Restore Import would lose those changes (08 Q5).
-    pub fn changed_since_import(&self, store: &dyn PackStore) -> Vec<String> {
-        let Some(last) = &self.last else {
-            return Vec::new();
-        };
-        let mut names: Vec<String> = Vec::new();
-        for (path, _) in &last.files {
-            let key = path.to_string_lossy().into_owned();
-            let Some(now) = last.resolve(store, path) else {
-                continue;
-            };
-            if let Some(kept) = last.written.get(&key) {
-                if bytes_now(&now) != *kept {
-                    let shown = shown_path(&now);
-                    if !names.contains(&shown) {
-                        names.push(shown);
-                    }
-                }
-            }
-        }
-        names
-    }
-
     /// `undo_import(force)`: puts back what the last import replaced. A file changed
     /// since the import is asked about first (08 Q5, GL-031): `ask` and nothing changes;
     /// `force` puts it back anyway. `profile`: the open profile and its token.
@@ -346,11 +93,7 @@ impl ImportUndo {
             return UndoOutcome {
                 ok: false,
                 ask: true,
-                error: format!(
-                    "These files changed after the import: {}. Restore Import discards those \
-                     changes.",
-                    changed.join(", ")
-                ),
+                error: changed_question(&changed, "Restore Import"),
                 changed,
                 ..UndoOutcome::default()
             };
@@ -361,6 +104,7 @@ impl ImportUndo {
                 ..UndoOutcome::default()
             };
         };
+        let files_out = PackFiles(store);
         let mut notes: Vec<String> = Vec::new();
         // What could not be put back stays in the record, so Restore Import can be tried again.
         let mut failed_files: Vec<Written> = Vec::new();
@@ -368,7 +112,7 @@ impl ImportUndo {
         let (sounds, files): (Vec<&Written>, Vec<&Written>) =
             record.files.iter().partition(|(path, _)| is_sound(path));
         for file in files.into_iter().rev() {
-            record.put_file_back(store, file, &mut notes, &mut failed_files);
+            record.put_file_back(&files_out, file, &mut notes, &mut failed_files);
         }
         // The sounds the open profile plays (None: the import's profile isn't open).
         let mut played: Option<Vec<String>> = Some(Vec::new());
@@ -499,12 +243,12 @@ impl ImportUndo {
             let Some(played) = &played else {
                 continue;
             };
-            let now = record.resolve(store, &file.0);
+            let now = record.resolve(&files_out, &file.0);
             if now.is_some_and(|now| is_played(store, played, &now)) {
                 sounds_kept.push(file_name_of(&file.0));
                 continue;
             }
-            record.put_file_back(store, file, &mut notes, &mut failed_files);
+            record.put_file_back(&files_out, file, &mut notes, &mut failed_files);
         }
         if !sounds_kept.is_empty() {
             sounds_kept.reverse();
@@ -516,14 +260,7 @@ impl ImportUndo {
         // The folders the import made go once their files are back; with a file left they stay
         // until the next try.
         if failed_files.is_empty() {
-            for folder in &record.dirs {
-                if let Some(now) = record
-                    .resolve(store, &folder.join("x"))
-                    .map(|p| p.parent().map(Path::to_path_buf).unwrap_or_default())
-                {
-                    remove_made_dir(store, &now);
-                }
-            }
+            record.remove_made_dirs(&files_out);
         }
         if osc_changed {
             // OSC's file after the Device Pack changed its rows.

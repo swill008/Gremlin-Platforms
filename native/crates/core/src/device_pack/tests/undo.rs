@@ -563,3 +563,93 @@ fn a_pack_that_cannot_be_described_says_why() {
         "This file can't be read. Check that it's the right file and try again."
     );
 }
+
+/// 08 gap #22 (user 2026-12-21, questions 33 e, 37 a, 39 a): Module Setup's "Import from" and
+/// Export / Import Device keep their Undo in one book, each window in its own slot. A Module
+/// Setup import and then a Device Pack import onto the same device: Module Setup's Undo stays
+/// offered but asks first while the pack's file is there (nothing is overwritten silently);
+/// Restore Import undoes the pack import only (the module file holds what Module Setup wrote);
+/// then Module Setup's Undo puts its own previous file back. (Old code: the two were separate
+/// owners, `ModuleImport` and `ImportUndo`, and the book had no Module Setup slots, so this
+/// does not compile on it; its Undo overwrote the pack's file without asking.)
+#[test]
+fn one_book_keeps_module_setups_undo_beside_restore_import() {
+    use crate::import_undo::{ModuleUndone, PackFiles};
+    let g = golden!("und1");
+    let want: Value = serde_json::from_str(g.json).unwrap();
+    let dir = Dir::new();
+    for (rel, bytes) in b64(&want["files_before"]) {
+        let path = dir.0.join(&rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
+    let store = FakeStore::new(&dir.0);
+    let world = FakeWorld::default();
+    let (_n, next) = counter();
+    let mut profile = load_profile(g.input, next.clone());
+    let importer = PackImport {
+        store: &store,
+        world: &world,
+        new_id: &next,
+        places: Places::default(),
+    };
+    let module = store.module_file("Right stick", "");
+    let original = fs::read(&module).unwrap();
+    // Module Setup's "Import from" onto Right stick (what it wrote: still a module file).
+    let mut from_module_setup = original.clone();
+    from_module_setup.push(b' ');
+    fs::write(&module, &from_module_setup).unwrap();
+    let mut undo = ImportUndo::new();
+    undo.record_module(
+        "Right stick",
+        "",
+        "Configure Module",
+        vec![(module.clone(), Some(original.clone()))],
+        None,
+    );
+    // Then Export / Import Device onto the same device.
+    let (out, can) = importer.apply_recorded(
+        &mut undo,
+        "profile-1",
+        g.pack,
+        "Right stick",
+        &selection_for(&ALL_ITEMS, &[]),
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok && can, "{}", out.error);
+    assert!(undo.can_undo());
+    assert!(undo.can_undo_module("Right stick", "", "Configure Module"));
+    let after_pack = fs::read(&module).unwrap();
+    assert_ne!(after_pack, from_module_setup);
+    // Module Setup's Undo asks first: the pack wrote the file since.
+    let (key, record) = undo
+        .module_record("Right stick", "", "Configure Module")
+        .unwrap();
+    assert_eq!(
+        ImportUndo::undo_module(&record, &PackFiles(&store), false),
+        ModuleUndone::Ask(format!(
+            "These files changed after the import: {}. Undo discards those changes.",
+            shown_path(&module)
+        ))
+    );
+    assert_eq!(fs::read(&module).unwrap(), after_pack);
+    // Restore Import undoes the pack import only.
+    let restored = undo.undo_import(false, &store, &world, Some(("profile-1", &mut profile)));
+    assert!(restored.ok, "{}", restored.error);
+    assert!(!undo.can_undo());
+    assert_eq!(fs::read(&module).unwrap(), from_module_setup);
+    assert!(undo.can_undo_module("Right stick", "", "Configure Module"));
+    // Module Setup's Undo now puts its own previous file back, without a question.
+    assert_eq!(
+        ImportUndo::undo_module(&record, &PackFiles(&store), false),
+        ModuleUndone::Done {
+            was_new: false,
+            notes: Vec::new()
+        }
+    );
+    undo.forget_module(&key);
+    assert_eq!(fs::read(&module).unwrap(), original);
+    assert!(!undo.can_undo_module("", "", "Configure Module"));
+}
