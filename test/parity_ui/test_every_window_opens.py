@@ -84,6 +84,12 @@ WINDOW_COMMANDS = [
     "help.about",
 ]
 
+# Commands that act on the selected Home card: the card picked first, as a user
+# does. Tools > Output Module Setup opens nothing while the Xbox card is the
+# selected one (03 S39, `openConfigureModule` refuses Xbox), and the xboxView
+# page test leaves it selected (seed 11 order, 2026-12-21).
+SELECT_FIRST = {"tools.configureOutput": "vJoy 1"}
+
 # Window-opening commands not opened here, each with its reason.
 SKIPPED = {
     "tools.inputTester": (
@@ -273,6 +279,10 @@ def test_the_window_opens_and_loads(
     program: Program, ui: Ui, stick: str, command: str
 ) -> None:
     alive(program)
+    if command in SELECT_FIRST:
+        main = ch.main_title(program)
+        ui.call("action.list", window=main, page="home")
+        ui.act(main, "home.card.select", row=SELECT_FIRST[command])
     since = len(whole_output(program))
     before = shown(ui)
     title = open_by_command(program, ui, command, before)
