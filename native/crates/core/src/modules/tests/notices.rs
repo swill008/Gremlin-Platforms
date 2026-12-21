@@ -368,7 +368,7 @@ fn a_linear_axis_write_opens_a_device_only_for_a_claimed_axis() {
 }
 
 // A device held when the option is turned on arms its
-// keep-alive at its next write (the old program re-arms on every open call).
+// keep-alive at its next write (an open call re-arms it every time).
 #[test]
 fn the_option_turned_on_mid_run_arms_at_the_next_write() {
     let mut r = rig("keep-mid");

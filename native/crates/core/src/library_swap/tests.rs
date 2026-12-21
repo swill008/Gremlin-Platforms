@@ -287,7 +287,7 @@ fn swap_exchanges_parts_and_bindings_as_python_does() {
         .iter()
         .all(|c| c.trigger == "swap" && c.profiles == vec![path.clone()]));
     assert_eq!(r.autosaves.len(), 2);
-    // The module files, the pictures and the profile are the old program's.
+    // The module files, the pictures and the profile are the recorded ones.
     assert_eq!(as_json(&rig.store.read("Left stick")), as_json(LEFT_OUT));
     assert_eq!(as_json(&rig.store.read("Right stick")), as_json(RIGHT_OUT));
     assert_eq!(

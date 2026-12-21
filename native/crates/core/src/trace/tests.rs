@@ -727,7 +727,7 @@ fn text(config: &Config, name: &str) -> String {
     }
 }
 
-/// `register_options`: every trace setting, with the old program's types, initial values and ranges.
+/// `register_options`: every trace setting, with its type, initial value and range.
 #[test]
 fn every_trace_setting_is_registered_as_python_does() {
     let (t, clock, dir) = make("opts");
@@ -778,7 +778,7 @@ fn every_trace_setting_is_registered_as_python_does() {
     );
 }
 
-/// Every change is saved, in the old program's
+/// Every change is saved as
 /// `json.dumps(sort_keys=True)` text, and a fresh start reads it back.
 #[test]
 fn ticks_persist_in_config() {
@@ -844,8 +844,8 @@ fn ticks_persist_in_config() {
     assert_eq!(text(&config, "hidhide"), "");
 }
 
-/// A saved text that is not JSON stops the read there (the old program's load gives up at the first
-/// exception); a saved size or rate out of range is the first choice.
+/// A saved text that is not JSON stops the read there (the load gives up at the first
+/// error); a saved size or rate out of range is the first choice.
 #[test]
 fn a_bad_saved_text_stops_the_read_and_a_bad_number_is_the_default() {
     let (t, clock, dir) = make("bad");

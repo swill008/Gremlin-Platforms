@@ -301,7 +301,7 @@ fn a_twin_never_writes_its_numbers_into_the_other_sticks_folder() {
 }
 
 /// R9 (J1-E): a folder that can't be removed gives the text `shutil.rmtree` gives, naming
-/// the inner file that failed, and leaves what the old program leaves (a read-only file and a file
+/// the inner file that failed, and leaves what `rmtree` leaves (a read-only file and a file
 /// held open are refused; the files of folders walked before are gone).
 #[test]
 fn a_failed_folder_delete_names_the_inner_file_as_rmtree_does() {

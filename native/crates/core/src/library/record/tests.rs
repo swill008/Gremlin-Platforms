@@ -175,7 +175,7 @@ fn quiet_changes_and_changes_that_changed_nothing_write_no_entry() {
         fs.write("D/y.gmap", b"y").unwrap();
         fs.remove_file("D/y.gmap").unwrap();
     }
-    // No action open: nothing is noted (the old program's note file with no current).
+    // No action open: nothing is noted (there is no current action to note against).
     fs.write("D/z.gmap", b"z").unwrap();
     assert!(titles(&rec).is_empty());
 }

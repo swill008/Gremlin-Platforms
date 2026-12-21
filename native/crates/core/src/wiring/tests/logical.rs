@@ -100,7 +100,7 @@ pub(super) fn kept(ld: &LogicalDevice) -> Vec<(InputType, u32)> {
 }
 
 /// ERR-G1 (D-14-ERRORS-LOG-WHEN-MADE): a refused Logical Device row's `GremlinError` writes
-/// exactly one ERROR line with the old program's text (the hand-written copy is gone, the made text
+/// exactly one ERROR line with the made text (the hand-written copy is gone, the made text
 /// logs it). A second copy would make this two.
 #[test]
 fn a_refused_logical_row_logs_its_error_once() {

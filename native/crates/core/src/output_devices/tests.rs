@@ -158,7 +158,7 @@ fn every_step_sends_and_answers_as_python_does() {
 /// into its copy. The old program's run (the real `VJoySelector.qml` over `OutputModuleDevices`,
 /// `initialize(1, behaviour, 3)`) answered `selectionChanged(1, "button", 3)` for a button
 /// behaviour and `(1, "axis", 3)` for an axis one, with vJoy 1 claiming axes 1-4 and buttons
-/// 1-32. Matches the old program.
+/// 1-32. This is the recorded answer.
 #[test]
 fn the_picker_answers_the_saved_output_in_the_panes_behaviour_as_python_does() {
     let module = json!({

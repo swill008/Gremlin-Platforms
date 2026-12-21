@@ -107,7 +107,7 @@ fn left_keys(profile: &ProfileModel) -> Vec<InputKey> {
         .collect()
 }
 
-/// The change the old program's generator makes: every LEFT input moves to OTHER.
+/// The change the recorded run made: every LEFT input moves to OTHER.
 fn move_left(profile: &mut ProfileModel, _open: bool) -> BatchAnswer {
     let keys = left_keys(profile);
     let with_actions = profile.move_inputs(&keys, LEFT_ID, OTHER_ID);
@@ -462,7 +462,7 @@ fn inside_responsive_saved_profiles_file_work_runs_while_the_event_loop_turns() 
         "the event loop didn't turn while the file steps ran"
     );
 
-    // Outside responsive() the step runs where it is called (as the old program's background()).
+    // Outside responsive() the step runs where it is called (as a plain background call does).
     lock(&files.ran_on).clear();
     release.set();
     assert!(profiles.read_profile("profiles/good.xml").is_ok());
@@ -735,7 +735,7 @@ fn one_batch_edit_saves_the_bytes_python_saves() {
         Arc::new(OpenSlot::new(None)),
         history.clone(),
     );
-    // Rows as the old program lists them (the damaged file is left out).
+    // Rows as the recorded answer lists them (the damaged file is left out).
     let found = profiles.profiles_using(&guids(&[LEFT_ID]), false);
     let want: Vec<(String, bool, i64)> = expected["rows"]
         .as_array()

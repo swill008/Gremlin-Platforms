@@ -91,7 +91,7 @@ impl ModuleStoreOwner for Mem {
         _report: bool,
     ) -> Result<bool> {
         if self.fail.load(Ordering::SeqCst) {
-            // UNLOGGED: a fake store failing as the old program's OSError does.
+            // UNLOGGED: a fake store failing with an OS error.
             return Err(GremlinError::Gremlin(crate::error::ErrorText::unlogged(
                 "disk full",
             )));

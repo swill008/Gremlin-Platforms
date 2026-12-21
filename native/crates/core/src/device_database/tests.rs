@@ -139,7 +139,7 @@ fn the_shipped_file_loads_from_disk_and_a_missing_one_is_empty() {
     assert!(database.get_mapping(1, 1).is_none());
     let missing = DeviceDatabase::load_file(&shipped.with_file_name("nothing_here.json"));
     assert_eq!(missing, DeviceDatabase::empty());
-    // A folder is not a file: empty, as the old program's isfile check.
+    // A folder is not a file: empty, as an is-file check says.
     assert_eq!(
         DeviceDatabase::load_file(shipped.parent().unwrap()),
         DeviceDatabase::empty()
