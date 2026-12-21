@@ -44,7 +44,6 @@ LEAST_LIST = 180  # Style.dp(180)
 TOPIC_ROW_MAX = 26  # Style.dp(26)
 
 
-
 @pytest.fixture(scope="module")
 def program(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
     """The program with Qt's binding-removal notes on (they are what the
@@ -86,7 +85,7 @@ def _default_width(ui: Ui) -> None:
     """The list at its default width (the kept width of an earlier test is
     put back by the double click, as a person would)."""
     if hv.pane_width(hv.current(ui)) != DEFAULT_LIST:
-        wtools.click(ui, hv.TITLE, "helpListHandle", count=2)
+        ui.act(hv.TITLE, "help.listWidth.reset")
         _pane_is(ui, DEFAULT_LIST, "the default list width")
 
 
@@ -97,7 +96,7 @@ def _open(ui: Ui, size: tuple[int, int] = hv.WIDE) -> list[Item]:
 
 
 def _collapse_all(ui: Ui) -> list[Item]:
-    ui.press(hv.TITLE, "collapseAll")
+    ui.act(hv.TITLE, "help.collapseAll")
     return wtools.wait(
         ui,
         hv.TITLE,
@@ -163,6 +162,7 @@ def test_width_is_kept_on_reopen_and_double_click_resets(ui: Ui) -> None:
     ui.open("help.guide", hv.TITLE)
     wtools.resize(ui, hv.TITLE, *hv.WIDE)
     _pane_is(ui, kept, "the kept list width after Help opened again")
+    # real click: the double click on the handle is what is tested
     wtools.click(ui, hv.TITLE, "helpListHandle", count=2)
     _pane_is(ui, DEFAULT_LIST, "the default list width after a double click")
 
@@ -187,7 +187,7 @@ def test_expand_all_and_collapse_all(ui: Ui) -> None:
     items = _open(ui, hv.TALL)
     assert wtools.named_all(items, "expandAll"), "no Expand all"
     assert wtools.named_all(items, "collapseAll"), "no Collapse all"
-    ui.press(hv.TITLE, "expandAll")
+    ui.act(hv.TITLE, "help.expandAll")
     expanded = wtools.wait(
         ui,
         hv.TITLE,
@@ -221,6 +221,7 @@ def test_clicking_a_chapter_heading_toggles_it(ui: Ui) -> None:
     assert len(heads) == 11
     chapter = hv.chapters(collapsed)[1][0]
     at = wtools.centre(heads[1])
+    # real click: a heading click is what is tested
     wtools.click(ui, hv.TITLE, at)
     opened = wtools.wait(
         ui,
@@ -247,7 +248,7 @@ def test_opening_a_topic_unfolds_its_chapter(ui: Ui) -> None:
         i for i in wtools.named_all(collapsed, "relatedLink") if "Logical" in i["text"]
     )
     target = str(link["text"])
-    wtools.click(ui, hv.TITLE, wtools.centre(link))
+    ui.act(hv.TITLE, "help.topic.show", row=target)
     shown = wtools.wait(
         ui,
         hv.TITLE,

@@ -92,6 +92,7 @@ def _close_in_order(ui: Ui, *titles: str) -> None:
 
 def _help_menu(ui: Ui, window: str) -> list[str]:
     """The texts of the window's Help menu, opened and read."""
+    # real click: opening the menu is what is read
     ui.press(window, "Help")
     ui.wait_for(window, stable=True)
     shown = ui.popup_texts()
@@ -128,6 +129,7 @@ def test_related_topics_open_topics(ui: Ui) -> None:
     links = wtools.named_all(items, "relatedLink")
     assert links, "no Related topics link shown"
     target = str(links[0]["text"])
+    # real click: a click on the link is what is tested
     wtools.click(ui, hv.TITLE, wtools.centre(links[0]))
     wtools.wait(
         ui,
@@ -158,11 +160,11 @@ def test_library_f1_shows_its_chapter_and_view_full_help_widens(ui: Ui) -> None:
     assert (
         abs((full["y"] + full["height"] / 2) - (every["y"] + every["height"] / 2)) < 12
     )
-    ui.press(LIBRARY_HELP, "viewFullHelp")
+    ui.act(LIBRARY_HELP, "help.viewFull")
     whole = _whole_book(ui)
     # The chapter alone is fewer topics than the whole book unfolded.
     wtools.resize(ui, hv.TITLE, 1000, 3000)
-    ui.press(hv.TITLE, "expandAll")
+    ui.act(hv.TITLE, "help.expandAll")
     expanded = wtools.wait(
         ui,
         hv.TITLE,
@@ -171,7 +173,7 @@ def test_library_f1_shows_its_chapter_and_view_full_help_widens(ui: Ui) -> None:
     )
     assert 0 < chapter_topics < len(hv.topics(expanded))
     assert len(hv.topics(whole)) < len(hv.topics(expanded))
-    ui.press(hv.TITLE, "viewChapterOnly")
+    ui.act(hv.TITLE, "help.viewChapterOnly")
     _only(ui, LIBRARY)
     _close_in_order(ui, LIBRARY_HELP, LIBRARY)
 

@@ -49,7 +49,7 @@ def _save_to(program: Program, ui: Ui, path: pathlib.Path) -> str:
     """Answers the next file dialog with `path`, presses Save... and returns
     the result line the window shows."""
     program.call("test.answer_dialog", path=str(path))
-    ui.press(TITLE, "Save\u2026")
+    ui.act(TITLE, "diagnostics.save")
     items = wtools.wait(
         ui, TITLE, lambda i: bool(_result_text(i)), "the Save Diagnostics result"
     )
@@ -71,7 +71,7 @@ def test_the_command_is_in_the_help_menu_list(program: Program) -> None:
 
 def test_the_debug_tab_has_the_button(ui: Ui) -> None:
     ui.open("debug.liveLog", LOG)
-    ui.press(LOG, "Debug")
+    ui.act(LOG, "liveLog.tab", value="Debug")
     items = wtools.wait(
         ui,
         LOG,
@@ -135,7 +135,12 @@ def test_ticking_a_part_changes_the_total(ui: Ui) -> None:
         for i in wtools.read(ui, TITLE)
         if str(i.get("text", "")).startswith("About ")
     )
-    ui.press(TITLE, "Logs (with the trace when there is one)")
+    ui.act(
+        TITLE,
+        "diagnostics.part",
+        row="Logs (with the trace when there is one)",
+        checked=False,
+    )
     after = wtools.wait(
         ui,
         TITLE,
@@ -153,13 +158,13 @@ def test_debug_button_opens_it_and_saves_the_zip(
     program: Program, ui: Ui, tmp_path: pathlib.Path
 ) -> None:
     ui.open("debug.liveLog", LOG)
-    ui.press(LOG, "Debug")
+    ui.act(LOG, "liveLog.tab", value="Debug")
     wtools.wait(
         ui, LOG, lambda i: has_text(i, "Save Diagnostics\u2026"), "the Debug tab"
     )
-    ui.press(LOG, "Save Diagnostics\u2026")
+    ui.act(LOG, "liveLog.debug.saveDiagnostics")
     wtools.wait(ui, TITLE, lambda i: has_text(i, "The open profile"), "it")
-    ui.press(TITLE, "The open profile")
+    ui.act(TITLE, "diagnostics.part", row="The open profile", checked=True)
     dest = tmp_path / "diag.zip"
     shown = _save_to(program, ui, dest)
     assert shown == f"{SAVED}{dest}."
