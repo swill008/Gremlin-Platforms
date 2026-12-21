@@ -122,7 +122,7 @@ pub enum OscEvent {
     FollowInput(String),
 }
 
-/// A notice of the program that came in while a call into Python ran (Python ran its handler
+/// A notice of the program that came in while a call into the program ran (Python ran its handler
 /// inside that call, nested in the page's step).
 #[derive(Debug, Clone, PartialEq)]
 pub enum OscNotice {
@@ -140,7 +140,7 @@ pub enum OscNotice {
 
 /// What the OSC page needs from the program (each call one Python owner's function).
 pub trait OscBackend: ProfileAccess {
-    /// The notices that came in during the last call into Python, oldest first (the page
+    /// The notices that came in during the last call into the program, oldest first (the page
     /// runs their handlers right after the call, nested in its step, as Python did).
     fn take_notices(&self) -> Vec<OscNotice> {
         Vec::new()

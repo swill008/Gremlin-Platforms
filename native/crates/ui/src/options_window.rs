@@ -142,7 +142,7 @@ impl EntryRole {
     }
 }
 
-/// What the models need from the Python side.
+/// What the models need from the program's side.
 pub trait OptionsBackend: Send + Sync {
     /// The sections the window lists (`main_layout()`).
     fn sections(&self) -> Vec<Section>;
@@ -188,7 +188,7 @@ pub type AutoLoad = (String, String, bool);
 
 static BACKEND: Mutex<Option<Arc<dyn OptionsBackend>>> = Mutex::new(None);
 
-/// Installs the Python side (at start-up); replaces an earlier one.
+/// Installs the program's side (at start-up); replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn OptionsBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }

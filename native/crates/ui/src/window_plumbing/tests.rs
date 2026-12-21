@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against the real Python modules (golden.json, written by
-//! `testdata/gen_golden.py` over the frozen copies in `testdata/`).
+//! The rules against the real Python modules (golden.json, saved answers, kept by hand; first recorded over the old copies in `testdata/`).
 
 use serde_json::Value;
 

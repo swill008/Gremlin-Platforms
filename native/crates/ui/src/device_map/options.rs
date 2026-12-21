@@ -2,8 +2,8 @@
 
 //! The Device Mapping Editor's options (`gremlin/ui/device_map_options.py`): the option table,
 //! the favourites, the side panels, the saved styles and the slot rules of `DeviceMapOptions`,
-//! over the settings ([`Settings`]): Python's `Configuration` through the model's backend in
-//! the app (one owner of `configuration.json` until stage J), a core [`Config`] in the tests. Python raises where a setting is missing or the wrong
+//! over the settings ([`Settings`]): the program's `Configuration` through the model's backend in
+//! the app, a core [`Config`] in the tests. A slot raises where a setting is missing or the wrong
 //! type; here that is an `Err(String)` the model turns into the same raise
 //! (RUST-H8-SLOT-RAISE): `KeyError` for an unknown name (`Raise::Key`), the settings' own
 //! text otherwise (`Raise::Gremlin`).

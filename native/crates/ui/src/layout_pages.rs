@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The four binding pages' makers (J3 WIRE-PAGES): a model made by QML asks the program for its
+//! The four binding pages' makers (WIRE-PAGES): a model made by QML asks the program for its
 //! page's backend here. The program installs one [`LayoutPageMakers`] at start (the app's
 //! `layout_pages::install_program`); each call builds one backend for one new model on the
 //! main thread, over the owners the program holds, with the page's own profile questions

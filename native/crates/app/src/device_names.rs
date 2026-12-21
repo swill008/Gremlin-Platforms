@@ -8,7 +8,7 @@
 //! The pages' own ports (`LayoutWorld::input_name`, the Hardware page's `DeviceFacts.names`,
 //! the viewer's `ViewerOwners::input_name`, `binding_summary::InputName`) are answered by
 //! [`AppInputNames::input_name`]; the ones that also need other owners are listed on page 14
-//! (DEV-DB) for the switch (J3).
+//! (DEV-DB).
 
 #![cfg_attr(
     not(any(test, feature = "qt")),

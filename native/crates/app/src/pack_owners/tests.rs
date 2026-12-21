@@ -3,7 +3,7 @@
 //! Export / Import Device's Rust backend over the app's real owners (the module store on a
 //! temporary modules folder, the open profile owner), replayed against what Python's own
 //! backend class answered for the same layout and calls
-//! (`test/golden_files/make_pack_backend_expected.py`, `pack_backend_expected.json`): the
+//! (`pack_backend_expected.json`, saved answers kept by hand): the
 //! reads, an export both ways, a describe and a preview, an import with its Restore Import,
 //! an import as a new device and the refusals, each with the files it leaves (sha1). The
 //! packs Python made are what the import side reads; the packs Rust made are checked by size.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Pack slots against `testdata/golden.json`, made by `gen_golden.py` from the real
+//! The Device Pack slots against `testdata/golden.json`, saved answers, kept by hand from the real
 //! Python slots of `gremlin/ui/hardware_profile.py` over fakes: for each scenario the owner
 //! calls (names and arguments, in order), the returned text (or the raised exception), and
 //! the log lines and signals (in order) must be the same.

@@ -1180,7 +1180,7 @@ mod tests {
         assert!(list.reset(9).is_empty());
     }
 
-    /// 03 S105 (was test_calibration_unsaved.py): a changed limit shows as
+    /// 03 S105: a changed limit shows as
     /// unsaved, and back at the saved values it is not unsaved.
     #[test]
     fn a_changed_limit_is_unsaved_and_back_at_the_saved_values_is_not() {

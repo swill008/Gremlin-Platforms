@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The one call that installs the four binding pages (J3 WIRE-PAGES): [`install_program`].
+//! The one call that installs the four binding pages (WIRE-PAGES): [`install_program`].
 
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};

@@ -10,9 +10,8 @@
 //! Live log feed runs, or tracing is on), and [`normalize_level`] reads the saved level the
 //! way `gremlin.log_level.normalize_level` does.
 //!
-//! Stays with Python until stage J, behind [`DiagnosticsEnv`]: `gremlin.diagnostics` (what a
-//! diagnostics zip holds), `gremlin.threads` and the Python log lines around a failed collect
-//! or start. Not here: adding the frame to every program window (`_Installer`, a QQmlComponent
+//! Behind [`DiagnosticsEnv`] (the program's owners implement it): what a diagnostics zip
+//! holds, the threads and the log lines around a failed collect or start. Not here: adding the frame to every program window (`_Installer`, a QQmlComponent
 //! made per QML engine and parented to each window's content item) needs the QML shims of
 //! stage H; see the contract in the H16 report.
 

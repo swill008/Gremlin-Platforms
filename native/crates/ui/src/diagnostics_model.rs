@@ -8,8 +8,8 @@
 //! window closed while the zip was written, the result is dropped (Python caught the
 //! RuntimeError of the deleted object the same way).
 //!
-//! Stays Python's until stage J, behind [`DiagnosticsBackend`]: `gremlin.diagnostics` (what
-//! a zip holds, where the Desktop is, the failure text) and `gremlin.ui.util.to_local_path`.
+//! Behind [`DiagnosticsBackend`] (the program's owners implement it): what a zip holds,
+//! where the Desktop is, the failure text, and the local path of a picked URL.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -111,7 +111,7 @@ pub use crate::diagnostics_window::{DiagnosticsBackend, Plan};
 
 static BACKEND: Mutex<Option<Arc<dyn DiagnosticsBackend>>> = Mutex::new(None);
 
-/// Installs the Python side; replaces an earlier one.
+/// Installs the program's side; replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn DiagnosticsBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }

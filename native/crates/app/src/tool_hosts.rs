@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3-BACKEND-WIRING group 4 (WIRE-4): the program's side of the Reset Devices, Drivers,
+//! BACKEND-WIRING group 4 (WIRE-4): the program's side of the Reset Devices, Drivers,
 //! HidHide and Update windows. Each window's backend lives in `gremlin_ui::backends`; this
 //! module builds it over the Rust owners (the HidHide driver client, `os_win`, the helper
 //! crate's driver facts, the settings, the data folders, the trace and the system log) and, in

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS (J3): the main window's `backend` over the Rust owners. [`RustBackendLink`] is the
-//! `Backend` object's [`BackendLink`] (and makes the [`BackendHost`] its rules call), as
-//! `gremlin/ui/backend_host.py` and the constructor and connected slots of
-//! `gremlin/ui/backend.py` were over Python's owners. [`RustFacts`] is the device models'
+//! MAIN-HOSTS: the main window's `backend` over the Rust owners. [`RustBackendLink`] is the
+//! `Backend` object's [`BackendLink`] (and makes the [`BackendHost`] its rules call): the
+//! constructor and connected slots of the main window's `Backend`. [`RustFacts`] is the device models'
 //! [`MainWindowFacts`].
 //!
 //! The owners come in through ports the app implements: [`ProfilePort`] (the open profile and

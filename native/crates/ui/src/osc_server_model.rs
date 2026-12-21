@@ -226,7 +226,7 @@ fn fan_out(notice: win::Notice, which: impl Fn(u64) -> bool) {
     }
 }
 
-/// A notice from Python. While a model is in a call into Python it takes the notice right
+/// A notice from the program. While a model is in a call into the program it takes the notice right
 /// after the call and the others hear it around that (`notice_start`, `notice_done`); with
 /// no model mid-step every model takes it now.
 fn notify(notice: win::Notice) {

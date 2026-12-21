@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Against the real Python `gremlin.ui.live_follow` (golden.json, `testdata/gen_golden.py`).
+//! Against saved answers of the old `gremlin.ui.live_follow` (golden.json, kept by hand).
 
 use serde_json::{json, Value};
 

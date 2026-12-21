@@ -464,7 +464,7 @@ impl PlaneStore for RustHardwareHost {
     }
 }
 
-/// What the app calls at J3: the Device Mapping Editor's models work through this host
+/// What the app calls at start-up: the Device Mapping Editor's models work through this host
 /// (`set_hardware_profile_backend`'s replacement).
 pub fn install(host: Arc<RustHardwareHost>) {
     set_host(host);

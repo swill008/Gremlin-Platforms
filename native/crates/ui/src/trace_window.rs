@@ -9,8 +9,7 @@
 //! and the model's own signals, all returned as [`Event`]s for the model layer to deliver at
 //! the end of the step.
 //!
-//! What stays with Python until stage J, behind [`TraceEnv`]: the trace owner (`gremlin.trace`,
-//! whose core is already in `gremlin_core::trace` but still runs inside the Python process), the
+//! What the program's owners supply, behind [`TraceEnv`]: the trace owner (`gremlin_core::trace`), the
 //! connected devices and where each control goes in the open profile
 //! (`gremlin.trace_targets`), and the opening of the trace file in the shell.
 

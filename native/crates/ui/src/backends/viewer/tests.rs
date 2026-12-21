@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The vJoy Viewer's backend over fakes: the lists answer what the frozen Python modules
+//! The vJoy Viewer's backend over fakes: the lists answer what the old Python modules
 //! gave in each world of `test/golden_files/module_pairing_expected.json` (the rules are
 //! tested in `gremlin_core::module_pairing`; here the rows reach the window as it reads
 //! them), the claimed lists keep what they read until dropped, and the input thread's events

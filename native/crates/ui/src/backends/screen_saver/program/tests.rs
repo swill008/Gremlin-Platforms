@@ -5,8 +5,8 @@
 //! the device change signal and the HID device list. Nothing here turns a display off, starts
 //! the screen saver, reads a real device or starts the elevated helper.
 //!
-//! The golden (`test/golden_files/ssm_start_expected.json`, `make_ssm_start_expected.py`) is the
-//! Python model over the same fakes, replayed step by step: the same calls in the same order.
+//! The golden (`test/golden_files/ssm_start_expected.json`, saved answers kept by hand) is the
+//! old model over the same fakes, replayed step by step: the same calls in the same order.
 //! The races: a device change while `start` runs, `configChanged` while the mode's device hook
 //! runs under its lock (a wake), and quit while the helper starts (the real disabler).
 

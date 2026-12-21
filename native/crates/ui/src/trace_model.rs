@@ -328,7 +328,7 @@ const LINE_ROLES: [&str; 5] = ["time", "control", "point", "detail", "warning"];
 
 static BACKEND: Mutex<Option<Arc<dyn TraceEnv>>> = Mutex::new(None);
 
-/// Installs the trace owner's Python side; replaces an earlier one.
+/// Installs the trace owner's program side; replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn TraceEnv>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }

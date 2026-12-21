@@ -13,7 +13,7 @@ class UIState;
 // A new UIState owned by the QObject at `parent` (0: none).
 UIState* gremlin_ui_new_ui_state(std::size_t parent);
 
-// Lists a UIState so Python's signals reach it now.
+// Lists a UIState so the program's signals reach it now.
 void gremlin_ui_ui_state_register(const UIState& state);
 
 // Calls the slot for `kind` (0 device change event, 1 profile changed) on every listed UIState,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 (feature `qt`): what the Device Mapping Editor's pairing reads of the program
+//! Feature `qt`: what the Device Mapping Editor's pairing reads of the program
 //! (`gremlin_ui::backends::device_map_pairing::DeviceMapWorld`): the open profile, the device
 //! list, the Output module's claims and the module store's file names. Python:
 //! `rust_install._DeviceMapBackend` over `gremlin.pairing`, `store` and `hardware_profile`.

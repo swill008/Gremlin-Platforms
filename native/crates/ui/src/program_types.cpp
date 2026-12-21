@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The program's QML types under Python's URIs and ModelFactory (src/program_types.rs).
+// The program's QML types under the program's URIs and ModelFactory (src/program_types.rs).
 #include "gremlin_ui_program_types.h"
 #include "gremlin_ui_model_factory.h"
 #include "gremlin_ui/src/program_types.cxxqt.h"

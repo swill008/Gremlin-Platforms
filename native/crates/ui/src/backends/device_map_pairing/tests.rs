@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Map pairing backend against `rust_install._DeviceMapBackend.items_for_guid`
-//! (`test/golden_files/make_device_map_pairing_expected.py`), and the reads that go through
+//! (saved answers, kept by hand), and the reads that go through
 //! the module files' owner and the program's world.
 
 use std::path::{Path, PathBuf};

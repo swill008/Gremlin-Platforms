@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Sensitivity backend held to `testdata/expected.json` (what today's Python
-//! `_SensitivityBackend` answered, asked of the page and logged, step by step; see
-//! `test/golden_files/make_sensitivity_backend_expected.py`).
+//! `_SensitivityBackend` answered, asked of the page and logged, step by step; saved answers kept by hand).
 //!
 //! All 59 steps run through the backend: the reads, the open pane, the Precision button, the
 //! Advanced curves' editors, trace, and the 10 writes (`save_write`, `remove_write`), whose
@@ -415,7 +414,7 @@ fn the_golden_replays_over_the_backend() {
     assert_eq!(compared, 59);
 }
 
-/// CHECK-BC finding C (J3-SMOKE2): saving the Sensitivity window again makes new pieces (the
+/// CHECK-BC finding C (SMOKE2): saving the Sensitivity window again makes new pieces (the
 /// action the axis had is replaced), so an Axis Sensitivity the user labelled "Label sens
 /// <23>" comes back as "Normal" under a new id. Python does the same (`_new_piece` labels
 /// the new action "Normal"; Python's run: label "Label sens <23>" and id 0c7ad942 before,

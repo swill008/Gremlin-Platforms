@@ -17,7 +17,7 @@
 //! The device hooks run on the main thread under the mode's lock (the core's rule): they read
 //! the settings and the HID list and queue a disabler job, and never call the mode.
 //!
-//! Golden: `test/golden_files/ssm_start_expected.json` (`make_ssm_start_expected.py`, the Python
+//! Golden: `test/golden_files/ssm_start_expected.json` (saved answers, kept by hand: the old
 //! model over recording fakes), replayed by `program/tests.rs`.
 
 use std::collections::HashMap;

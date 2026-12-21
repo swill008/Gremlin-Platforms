@@ -54,7 +54,7 @@ impl EditLockBackend for RustEditLockBackend {
     }
 }
 
-/// The program's wiring (J3): the lock the QML pages make follows this backend. Installing
+/// The program's wiring: the lock the QML pages make follows this backend. Installing
 /// again replaces the first.
 pub fn install(backend: Arc<RustEditLockBackend>) {
     set_backend(backend);

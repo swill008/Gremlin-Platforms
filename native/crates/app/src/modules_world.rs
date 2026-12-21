@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 (feature `qt`): what Home's cards and Configure Module's list ask of the program
+//! Feature `qt`: what Home's cards and Configure Module's list ask of the program
 //! (`gremlin_ui::backends::modules::ModulesWorld`): the device list and its names, the open
 //! profile's wires, the Output module, the OSC and keyboard tables and the program's own seams
 //! (the activity log, the settings notice, the error dialog). Python:

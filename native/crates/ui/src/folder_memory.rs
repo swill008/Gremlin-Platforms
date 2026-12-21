@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS (J3): the last folder used for each kind of file (`gremlin/ui/folder_memory.py`,
+//! MAIN-HOSTS: the last folder used for each kind of file (`gremlin/ui/folder_memory.py`,
 //! 01 S143, D-01-SHARED-PIECES) as Qt-free rules. Every file and folder chooser
 //! (`qml/FilePicker.qml`) opens where the user last picked that kind of file; the map of kind
 //! to local folder is the setting global/internal/last-folders, through a [`FolderStore`].

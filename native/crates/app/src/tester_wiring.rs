@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 (feature `qt`): the Input Tester's link and the HidHide watch over the program. One
+//! Feature `qt`: the Input Tester's link and the HidHide watch over the program. One
 //! [`TesterLink`] (`gremlin_os_win::input_tester_link`) and one [`HidHideWatch`]
 //! (`gremlin_drivers::hidhide_watch`) over one HidHide driver, made once by [`build`]; the
 //! HidHide window, the Reset Devices report and the setup talk to the same link and driver.

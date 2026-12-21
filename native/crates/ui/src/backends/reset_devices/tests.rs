@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests of [`RustResetBackend`] against `test/golden_files/reset_devices_backend.json`
-//! (made by today's Python, `make_reset_devices_backend.py`, from
-//! `rust_install._ResetDevicesBackend`) with a fake clock, presence, runner, process list and
+//! (saved answers, kept by hand) with a fake clock, presence, runner, process list and
 //! log. Nothing here lists, resets or elevates a real device.
 
 use std::collections::HashMap;

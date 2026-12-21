@@ -8,10 +8,10 @@
 //!
 //! What this file holds is the rule over the owners: the module store and its pictures
 //! ([`ModulePicturesOwner`], the one writer), the settings ([`ConfigOwner`]: the `display` /
-//! `status` card layout options) and the clock. What no Rust owner holds yet (the devices
+//! `status` card layout options) and the clock. What no single owner holds (the devices
 //! and their photos, the open profile's wires, the output module's claims and vJoy reads,
 //! the keyboard and OSC tables, the Logical Device file's place, the store's import and undo
-//! half) is the port [`ModulesWorld`]: the app implements it at J3, the tests use fakes.
+//! half) is the port [`ModulesWorld`]: the app implements it, the tests use fakes.
 
 use std::collections::{BTreeMap, HashMap};
 use std::io;
@@ -784,7 +784,7 @@ pub trait ModulesSink: Send + Sync {
 }
 
 /// Installs the Rust backend as the module models' (replaces an earlier one); the app calls
-/// it once at start-up, before any QML loads (`install_modules` in the Python program). The
+/// it once at start-up, before any QML loads. The
 /// notices are followed with [`RustModulesBackend::follow`]; the app's sink calls
 /// `module_model::notice(class, kind, "", "", 0.0, false)`.
 pub fn install(backend: Arc<RustModulesBackend>) {

@@ -11,7 +11,7 @@ class KeyboardLayoutModel;
 void gremlin_ui_keyboard_register(const KeyboardLayoutModel& model);
 
 // Calls the model slot for `kind` (0 key press or release, 1 unsaved layout dropped or
-// replaced) on every listed model, now, as a Python signal handler ran. False (nothing
+// replaced) on every listed model, now, as a signal handler ran. False (nothing
 // called) when the calling thread is not the models' thread.
 bool gremlin_ui_keyboard_deliver(int32_t kind, int64_t ident, bool pressed, bool synthetic);
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MH-OUTDEV (J3): `OutputModuleDevices` (`gremlin/ui/output_modules.py`), the vJoy
+//! MH-OUTDEV: `OutputModuleDevices` (`gremlin/ui/output_modules.py`), the vJoy
 //! selector's model (`VJoySelector.qml`), registered in `Gremlin.Device` by `program_types`
 //! and made by `ModelFactory` only (Python's `FACTORY_ONLY`). The rules are
 //! [`gremlin_core::output_devices`]; this file holds the Qt object, the installed

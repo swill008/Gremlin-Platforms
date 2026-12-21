@@ -15,7 +15,7 @@
 //! (`RunError::Blocked`), and no test here touches a device.
 //!
 //! Python's `device_change_event` that makes the open windows list again is
-//! `reset_devices_model::devices_changed()`; the app calls it from its device watch (J3).
+//! `reset_devices_model::devices_changed()`; the app calls it from its device watch.
 
 use std::collections::HashMap;
 use std::sync::Arc;

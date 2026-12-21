@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The engine against the real Python `ControlLayoutModel` (golden.json, made by
-//! `testdata/gen_golden.py`): every scripted step must give the same return value or raise,
+//! The engine against saved answers of the old Python `ControlLayoutModel` (golden.json, saved answers, kept by hand): every scripted step must give the same return value or raise,
 //! the same signals, notifications, log lines and backend calls in the same order, and the
 //! same properties and rows.
 

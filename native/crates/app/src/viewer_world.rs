@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 (feature `qt`): what the vJoy Viewer's lists ask of the program and no other owner
+//! Feature `qt`: what the vJoy Viewer's lists ask of the program and no other owner
 //! answers ([`ViewerWorld`]): the device names' owner, the device list's shown names, the
 //! input names of a known stick, the Run state and the main-thread check.
 

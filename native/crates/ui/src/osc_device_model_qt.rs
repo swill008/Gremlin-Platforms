@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! QML-TYPES (J3): `OscDeviceManagementModel` (`gremlin/ui/osc_device_model.py`) and
+//! QML-TYPES: `OscDeviceManagementModel` (`gremlin/ui/osc_device_model.py`) and
 //! `OscBulkCapture` (`gremlin/ui/osc_bulk.py`), registered in `Gremlin.Device` by
 //! `program_types` and made by `ModelFactory` only. The OSC page's Add, Import, Listen and
 //! Bulk capture windows call them (`OscPage.qml`, `OscAddDialog.qml`, `OscImportDialog.qml`,

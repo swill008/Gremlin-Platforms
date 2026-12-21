@@ -14,7 +14,7 @@
 //! start and stop; the owner is `core::log_feed::LiveFeed`), [`InputMonitorFeed`]
 //! (`gremlin/input_monitor.py`; the owner is `core::input_monitor::InputMonitor`),
 //! [`LogHandlers`] (the open log files by logger name; [`OpenLogFiles`] over `LogFile`s) and
-//! the running-profile check. The app passes them in at J3 (gap J2W5-FEED-OWNER, closed).
+//! the running-profile check. The app passes them in.
 //!
 //! Differences from Python: none known. The three remembered choices and Start empty are
 //! settings the option registry registers at start (Python registered them on first use,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The control API's option, trace, log, dialog and tray calls against Python's answers
-//! (`test/golden_files/make_ctl_option_answers.py`) and its rules.
+//! (saved answers, kept by hand) and its rules.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};

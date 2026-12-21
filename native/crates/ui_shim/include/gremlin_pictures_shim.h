@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The Device Mapping Editor's Qt picture work (stage J1 group H), ported from
-// gremlin/ui/hardware_profile.py, gremlin/ui/device_photo.py and gremlin/ui/util.py
-// (see src/pictures_ffi.rs for the Python each function matches).
+// The Device Mapping Editor's Qt picture work (stage J1 group H), first ported from
+// the old gremlin/ui/hardware_profile.py, device_photo.py and util.py
+// (see src/pictures_ffi.rs for what each function does).
 #pragma once
 #include <QtCore/QString>
 #include <QtGui/QImage>

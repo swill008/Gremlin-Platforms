@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: `testdata/photo_golden.json` was made by running the real
-//! `gremlin/ui/device_photo.py` (`testdata/gen_photo.py`) over a fake module store, fake timers
+//! `gremlin/ui/device_photo.py` (saved answers, kept by hand) over a fake module store, fake timers
 //! and a token counter. Every step's effects (render requests and timer starts and stops) and
 //! store calls (log lines, notices) must be the same here, and so must the files left.
 

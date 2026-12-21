@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Feedback section of OSC's Module Setup (09 D-09-OSC-FEEDBACK, D-09-OSC-COMPANION,
-//! S149-S158; moved from `OscFeedbackModel` in `gremlin/ui/osc_feedback_model.py`, frozen
-//! copy in `testdata/`): the feedback switches and the feedback rows, checked, then written
+//! S149-S158; moved from `OscFeedbackModel` in `gremlin/ui/osc_feedback_model.py`): the feedback switches and the feedback rows, checked, then written
 //! at once.
 //!
 //! No Qt. OSC's file, the OSC address checker, the vJoy list, the Logical Device and the
@@ -237,7 +236,7 @@ pub fn entry(row: &Map<String, Value>) -> Value {
     })
 }
 
-/// A notice Python's signals sent while a call into Python was running (its nested handlers).
+/// A notice the program's signals sent while a call into the program was running (its nested handlers).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Notice {
     /// `oscFeedbackChanged` / `oscServerSettingsChanged` / `oscDeviceReloaded`: read OSC's

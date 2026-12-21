@@ -5,12 +5,11 @@
 //! model per variable (`BoolVariableModel` ... `VirtualInputVariableModel`).
 //!
 //! No Qt. The scripts, their variables and the manager that adds, removes and renames them
-//! stay with the Python owner (`profile.ScriptManager`, `user_script`) until the script host
-//! owns them; the window reaches them through [`ScriptsBackend`], one handle per variable
-//! ([`Handle`]). What lives here is what the Python models decided: which signal goes out
+//! stay with their owner (the script host); the window reaches them through [`ScriptsBackend`], one handle per variable
+//! ([`Handle`]). What lives here is what the old models decided: which signal goes out
 //! after which write, that a value is only written when it differs, the "Record" label, the
 //! missing OSC entry shown last, the Esc-held (empty) events, and which errors pass through.
-//! Errors are Python's: [`PyError`] carries the exception class and its text, unchanged.
+//! Errors keep their Python form: [`PyError`] carries the exception class and its text, unchanged.
 
 use std::fmt;
 use std::sync::{Arc, Mutex};

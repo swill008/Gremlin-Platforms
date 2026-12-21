@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Logical Device page's Rust backend: its store calls against what Python's
-//! `_LogicalPageBackend` answered (`test/golden_files/logical_page_backend_expected.json`, made
-//! by `make_logical_page_backend_expected.py`), the page's rules over the real rows' owner
+//! `_LogicalPageBackend` answered (`test/golden_files/logical_page_backend_expected.json`, saved answers
+//! kept by hand), the page's rules over the real rows' owner
 //! (journey j11's random walk), and a race of the page's edits against the Run.
 
 use std::cell::RefCell;

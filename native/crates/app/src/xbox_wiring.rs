@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3-BACKEND-WIRING group 3 (WIRE-3): the program's side of the Xbox page, Xbox Setup and the
+//! BACKEND-WIRING group 3 (WIRE-3): the program's side of the Xbox page, Xbox Setup and the
 //! Auto Mapping Tool lists. The three Rust backends (`gremlin_ui::backends::{xbox_page,
 //! xbox_setup, auto_mapping}`) read the program through small ports; this file implements them
 //! over the Rust owners and installs them:

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page against the real Python `HardwareLayoutModel` and its store
-//! (golden.json, made by `testdata/gen_golden.py`): the device and its claimed inputs, the layout,
+//! The Device Bindings page against saved answers of the old Python `HardwareLayoutModel` and its store
+//! (golden.json, saved answers, kept by hand): the device and its claimed inputs, the layout,
 //! the Type and Output filters, Delete with the pane open, the announcements, step by step.
 
 use std::cell::RefCell;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Parity with Python `gremlin/device_helpers.py` `JoystickInputSignificant`
-//! (J3 checklist item 3). Golden: `test/golden_files/parity2_expected.json`
-//! (`make_parity2_expected.py` plays each script through the Python class with a fake clock).
+//! Golden: `test/golden_files/parity2_expected.json`
+//! (saved answers, kept by hand: each script played through the old class with a fake clock).
 
 use gremlin_core::event::InputId;
 

@@ -427,7 +427,7 @@ impl Reporter for ProgramReporter {
     }
 }
 
-/// The J3 install line's one call (`shell/program.rs`, on the window thread, after the program
+/// The install line's one call (`shell/program.rs`, on the window thread, after the program
 /// clock and the settings exist): makes the watchdog over the program's reporter and applies the
 /// option. The caller then (1) keeps the returned watchdog, (2) calls `beat()` from a repeating
 /// window-thread timer every [`BEAT`], (3) calls `apply(&config)` on every settings change and
@@ -438,7 +438,7 @@ pub fn install(clock: Arc<dyn Clock>, config: &Config) -> Watchdog {
     watchdog
 }
 
-/// The watchdog as the program runs it (J3, WATCHDOG-WIRE): [`install`], the window thread's
+/// The watchdog as the program runs it (WATCHDOG-WIRE): [`install`], the window thread's
 /// beat every [`BEAT`], [`Watchdog::apply`] on every settings change, the input thread's
 /// heartbeat, and the stop at quit.
 pub struct Wired {

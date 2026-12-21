@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against the real Python `SensitivityWindowModel` (golden.json, written by
-//! `testdata/gen_golden.py` over a fake page): every property after every scripted call,
+//! The rules against saved answers of the old Python `SensitivityWindowModel` (golden.json, saved answers, kept by hand; first recorded over a fake page): every property after every scripted call,
 //! the signals counted, the trace lines, and the Basic-to-Bezier curve maths bit for bit.
 
 use super::*;

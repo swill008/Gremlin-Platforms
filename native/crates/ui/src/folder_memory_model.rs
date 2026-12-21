@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS (J3): `FolderMemory` (`gremlin/ui/folder_memory.py`), registered in
+//! MAIN-HOSTS: `FolderMemory` (`gremlin/ui/folder_memory.py`), registered in
 //! `Gremlin.UI` by `program_types` and made by `ModelFactory` only. QML:
 //! `lastFolder(kind)` -> folder URL or "", `remember(kind, url)`, `kinds()`. The rules are
 //! [`crate::folder_memory`]; Qt's URL handling is here.

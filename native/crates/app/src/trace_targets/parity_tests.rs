@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `gremlin/trace_targets.py` `targets` (J3 checklist item 3). Golden:
-//! `test/golden_files/parity2_expected.json` (`make_parity2_expected.py` runs the Python
+//! Parity with Python `gremlin/trace_targets.py` `targets`. Golden:
+//! `test/golden_files/parity2_expected.json` (saved answers, kept by hand: the old
 //! function over fake profile objects and the real `usages.walk_actions`; `dest_label` is
 //! faked to the action's own label, since its text is covered by `dest_text`'s golden).
 //! The same profile is written as XML here and read by `targets_in`.

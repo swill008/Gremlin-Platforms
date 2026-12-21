@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS (J3, `qt_base`): the QML types the Rust program registers under the URIs
+//! MAIN-HOSTS (`qt_base`): the QML types the Rust program registers under the URIs
 //! Python's `@QmlElement` classes used (`Gremlin.UI`, `Gremlin.Device`, `Gremlin.Config`,
 //! `Gremlin.Profile`'s 12 types from `profile_qml_model`), and
 //! `ModelFactory` (`gremlin/ui/model_factory.py`). Only the app calls [`install`].

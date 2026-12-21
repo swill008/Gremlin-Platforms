@@ -3,7 +3,7 @@
 //! `Backend` (H25 part b): the main window's context property `backend`, as a Rust QObject.
 //! Moved from `gremlin/ui/backend.py`; the rules are [`crate::main_window::backend::BackendRules`]
 //! (golden-tested against the Python class) and everything the rules call out to is the object's
-//! [`BackendLink`] (MAIN-HOSTS, J3): the Rust program's (`backends::main_backend`, over the
+//! [`BackendLink`] (MAIN-HOSTS): the Rust program's (`backends::main_backend`, over the
 //! owners).
 //!
 //! Every slot takes `&self`: the rules and this object's state are `Cell`/`RefCell` fields held

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// MH-WIN (J3): the unused-QML-memory release and the window trace, their Qt parts; defined in
+// MH-WIN: the unused-QML-memory release and the window trace, their Qt parts; defined in
 // src/window_trace.cpp, called from src/window_trace_model.rs. Objects cross as addresses.
 // Main (Qt) thread only.
 #pragma once

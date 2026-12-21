@@ -5,7 +5,7 @@
 //! over the module store ([`LibraryStore`]: `PackStore`, `PackWorld`, `GmapEnv`), the open
 //! profile ([`ProfileHost`]), the disk (`DiskExport`) and the few things only the running
 //! program does ([`PackOs`]: the autosave, the folder window, the signals, the activity
-//! log). Permanent: the J3 assembly builds one over the real owners.
+//! log). Permanent: the program's assembly builds one over the real owners.
 #![cfg_attr(
     not(any(test, feature = "qt")),
     allow(dead_code, reason = "built by the Qt program (feature qt)")

@@ -260,7 +260,7 @@ fn role_names() -> QHash<QHashPair_i32_QByteArray> {
     roles
 }
 
-/// The Python object that reads the open profile ([`Pairing`]); None before it is set.
+/// The object that reads the open profile ([`Pairing`]); None before it is set.
 static PAIRING: Mutex<Option<Arc<dyn Pairing + Send + Sync>>> = Mutex::new(None);
 
 /// Sets what the models read the open profile through (`gremlin_ui.set_device_map_backend`).

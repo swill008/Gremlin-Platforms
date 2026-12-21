@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The whole program over the shell (J3, feature `qt`): [`AppProgram`] is the shell's
+//! The whole program over the shell (feature `qt`): [`AppProgram`] is the shell's
 //! [`Program`] over the real Qt application, the QML engine, the owners and the runtime, in
 //! Python `main()`'s order (`shell::startup::run`; `claude/plans/rust-port-j3-assembly.md`
 //! section 3). Test mode (D-RUST-J-TESTMODE) is this same program over the fakes: the runtime
@@ -328,7 +328,7 @@ impl AppProgram {
         self.mode == Mode::Test
     }
 
-    /// The runtime: test mode over the fakes; normal mode's real drivers are not built yet.
+    /// The runtime: test mode over the fakes; normal mode over the real drivers.
     fn build_runtime(
         &self,
         config: &Arc<Config>,
@@ -532,7 +532,7 @@ impl AppProgram {
     }
 
     /// The screens' Rust backends (Python `install_defaults`), before any QML loads. Each one
-    /// joins as J3 step 3 reaches it (`claude/plans/rust-port-j3-assembly.md` section 4).
+    /// is installed here, in order (`claude/plans/rust-port-j3-assembly.md` section 4).
     fn install_screens(
         &self,
         runtime: &Runtime,

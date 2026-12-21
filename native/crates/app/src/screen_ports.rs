@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the Calibration, OSC Server and OSC Feedback screens ask of the program (J3
-//! BACKEND-WIRING group 6): their ports over the engine, the module files' owner, OSC's file
+//! What the Calibration, OSC Server and OSC Feedback screens ask of the program (BACKEND-WIRING
+//! group 6): their ports over the engine, the module files' owner, OSC's file
 //! owner, the notice hub and the Qt clipboard, and the one call that installs the three
 //! backends ([`install`]). Python: `rust_install._CalibrationBackend`, `_OscServerBackend`
 //! and `_OscFeedbackBackend` over `gremlin.modules.*`, `osc_discovery` and `action_state`.

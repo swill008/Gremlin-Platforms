@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Qt probe against `testdata/expected.json`, made by
-//! `test/golden_files/make_qt_probe_expected.py` from the real Python store (`picture_size`
+//! The Qt probe against `testdata/expected.json`, saved answers, kept by hand from the old Python store (`picture_size`
 //! and `device_photo_key` over Qt 6.11.2's `QImageReader`). The cases are pictures of every
 //! format Qt reads, PNG text chunks of all three kinds, and broken files.
 //!

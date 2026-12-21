@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Drivers window's rules (06 S185-S188), against a fake backend and a `VirtualClock`.
-//! They mirror `test/unit/test_drivers_model.py` and the end-to-end flows of
-//! `test/unit/test_drivers_e2e.py`: no real registry, vJoyConfig, elevation or Windows
+//! They hold the old model's rules and end-to-end flows: no real registry, vJoyConfig, elevation or Windows
 //! restart is touched; the job, results and pending files are real files in a temp folder.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

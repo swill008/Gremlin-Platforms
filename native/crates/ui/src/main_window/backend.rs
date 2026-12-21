@@ -19,7 +19,7 @@
 //! state; the profile itself, its XML files, the recovery copies, the Library and the
 //! Configuration are the host's.
 //!
-//! What stays Python until stage J (part b contract, in the report): the constructor (config,
+//! What the program's owners hold (part b contract, in the report): the constructor (config,
 //! Logical Device and OSC files, process monitor, recovery timer, health), the connected slots
 //! (`_profile_change_handler` runs on `profileChanged`: mode reset, user scripts, the Scripts
 //! models; `_device_change`, `_on_mode_changed`, `_on_run_started`/`stopped` are connected to the

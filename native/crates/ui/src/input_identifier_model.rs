@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `InputIdentifier` (H25 part b): the identifier of one input item, a QObject QML names (`signal
-//! x(InputIdentifier identifier)`) and Python code makes, reads and hands around. Moved from
-//! `gremlin/ui/device.py`; the rules are [`crate::main_window::device::InputIdentifier`].
+//! x(InputIdentifier identifier)`) and the program's code makes, reads and hands around. The
+//! rules are [`crate::main_window::device::InputIdentifier`].
 //!
-//! Python code does not read Python attributes (a Rust-made QObject wrapped by shiboken has
-//! none): it reads the Qt property `fields` (and `label`, `isValid`, `linearIndex`) through
-//! `gremlin/ui/input_identifier.py`. `fields` is a list of five texts: the device id ("" for
+//! The Qt property `fields` (and `label`, `isValid`, `linearIndex`) carry the identifier's parts.
+//! `fields` is a list of five texts: the device id ("" for
 //! none), the input type ("axis", "button", "hat", "key"... or ""), "none" / "num" / "key" for
 //! the number's form, the number (or the scan code) and "1" when the key is extended. Writing
 //! it sets all three parts and sends `changed` once, as `AxisView.show` did.
 //!
 //! The label reads the device's shown name, so `changed` is also sent to every identifier when
-//! Python's `signal.deviceNamesChanged` fires (`gremlin_ui.identifiers_names_changed()`, a
-//! direct call in the sender's thread, as the Python connection was).
+//! the program's `deviceNamesChanged` notice fires ([`names_changed`], a
+//! direct call in the sender's thread).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

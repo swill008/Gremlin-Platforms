@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The vJoy Viewer's rules against what the real Python models answered (`testdata/golden.json`,
-//! written by `testdata/gen_golden.py` from `frozen_module_pairing.py` and `frozen_pair_live.py`
-//! over fakes), and the rules Python's tests pinned.
+//! The vJoy Viewer's rules against what the old Python models answered (`testdata/golden.json`,
+//! saved answers, kept by hand), and the rules Python's tests pinned.
 
 use super::*;
 use serde_json::Value;

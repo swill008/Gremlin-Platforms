@@ -4,8 +4,8 @@
 //! `gremlin/input_tester_link.py`): where the tester exe is (beside the program, as the
 //! installed Python program finds it), the user data folder, the local time from the program
 //! clock, and the real launcher that starts the tester and raises its window (it refuses under
-//! any test run). The three calls into other owners are ports the switch (J3) passes
-//! ([`HostPorts`]); the facts `expected.json` is built from are a `Sources` the switch builds
+//! any test run). The three calls into other owners are ports the program's assembly passes
+//! ([`HostPorts`]); the facts `expected.json` is built from are a `Sources` the program's assembly builds
 //! over the HidHide setup, the device list, the profile's targets and the Xbox pads.
 
 use std::path::{Path, PathBuf};

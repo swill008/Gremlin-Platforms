@@ -188,11 +188,11 @@ impl cxx_qt::Initialize for qobject::OscMonitorModel {
 }
 
 thread_local! {
-    /// Models in the middle of a call into Python (they can't be entered again at once).
+    /// Models in the middle of a call into the program (they can't be entered again at once).
     static IN_PYTHON: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
-/// Marks the current thread as inside a call into Python until dropped.
+/// Marks the current thread as inside a call into the program until dropped.
 struct InPython;
 
 impl InPython {
@@ -210,7 +210,7 @@ impl Drop for InPython {
 
 /// The traffic log noted a message (Python's listener): on the Qt thread every active model
 /// takes it in the call, as the Python model did; from another thread, or while a model is
-/// in the middle of a call into Python (it can't be entered twice), it is queued to every
+/// in the middle of a call into the program (it can't be entered twice), it is queued to every
 /// model and arrives at the end of the current step.
 pub fn note(entry: &Entry, json: &str) {
     if IN_PYTHON.with(std::cell::Cell::get) == 0

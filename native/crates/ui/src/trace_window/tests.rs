@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Trace tab rules against golden.json: what the real Python models
-//! (`testdata/frozen_trace_model.py`, a copy of `gremlin/ui/trace_model.py`) did for the same
-//! scripted scenarios over a fake `gremlin.trace` (`testdata/gen_golden.py` rewrites the file).
+//! The Trace tab rules against golden.json: what the old Python models
+//! (`gremlin/ui/trace_model.py`) did for the same
+//! scripted scenarios over a fake `gremlin.trace` (the file is kept by hand).
 //!
 //! NOTE: golden.json was EXTENDED BY HAND for the Response Times row (gripe 16): the "response"
 //! tree rows and the "Response Times" point were added to the expected tree and Points lists
-//! without running `gen_golden.py`, because the frozen Python model has no such row. Running the
-//! generator again would drop them; add them to the generator first.
+//! because the old Python model had no such row. golden.json is kept by hand.
 
 use super::*;
 use gremlin_core::references::control_word;

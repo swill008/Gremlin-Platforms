@@ -2,7 +2,7 @@
 
 //! QML-TYPES guard: every type the QML files make or name is a type the Rust program has.
 //! A missing one failed at a click (`DialogDeviceMappingEditor.qml: DeviceNames is not a
-//! type`, found in the first J3 build); here it fails a test. No Qt needed: it
+//! type`, found in the first program build); here it fails a test. No Qt needed: it
 //! reads the QML files and this crate's sources.
 //!
 //! 1. Every `ModelFactory.create("Name", ...)` has `factory_register("Name", ...)` (or is one

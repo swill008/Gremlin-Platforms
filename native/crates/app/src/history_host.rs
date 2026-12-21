@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3-ASM: the app's host of Tools > History (`core::history::HistoryHost`): everything the
+//! The app's host of Tools > History (`core::history::HistoryHost`): everything the
 //! History owner asks of the rest of the program. Each method is the Rust twin of the Python
 //! it names: `gremlin/history_restore.py` (`_restore_input`, `_restore_module`,
 //! `_restore_settings`, `_changed_everywhere`, `_plugin_name`), `gremlin/device_pack.py`

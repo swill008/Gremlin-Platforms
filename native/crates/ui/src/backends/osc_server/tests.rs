@@ -2,7 +2,7 @@
 
 //! The Server section's backend over a fake OSC file, a fake discovery and the in-memory
 //! tracer. Expected values come from `rust_install._OscServerBackend` over the real OSC file
-//! (`test/golden_files/make_osc_server_backend_expected.py`).
+//! (saved answers, kept by hand).
 
 use std::path::PathBuf;
 use std::sync::Mutex;

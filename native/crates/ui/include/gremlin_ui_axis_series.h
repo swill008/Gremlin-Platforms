@@ -12,7 +12,7 @@ class DeviceAxisSeries;
 
 DeviceAxisSeries* gremlin_ui_new_axis_series(std::size_t parent);
 
-// Lists a series for Python's signals.
+// Lists a series for the program's signals.
 void gremlin_ui_registry_add_series(const DeviceAxisSeries& object);
 
 // A failed property read (see gremlin_ui_registry_raise).

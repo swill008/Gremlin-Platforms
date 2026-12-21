@@ -208,7 +208,7 @@ impl Pairing for RustDeviceMapPairing {
     }
 }
 
-/// The program's wiring (J3): the mapped-control models read through this. Installing again
+/// The program's wiring: the mapped-control models read through this. Installing again
 /// replaces the first.
 #[cfg(feature = "qt_base")]
 pub fn install(pairing: Arc<RustDeviceMapPairing>) {

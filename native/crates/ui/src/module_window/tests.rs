@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The status card rules against `testdata/golden.json`, which `testdata/gen_golden.py` wrote
+//! The status card rules against `testdata/golden.json`, kept by hand
 //! by running the real `gremlin/ui/module_model.py` (over fakes for the option store, the
 //! Home divider, the module store, the wires and the can't-send bindings). Every case there is
 //! replayed here and must come out the same, including the order of the model's calls.

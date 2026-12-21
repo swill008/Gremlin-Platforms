@@ -203,7 +203,7 @@ pub fn inline_reads() -> bool {
     INLINE_READS.load(Ordering::SeqCst)
 }
 
-/// Installs Python's side (at start-up); replaces an earlier one.
+/// Installs the program's side (at start-up); replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn DriversBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }

@@ -276,7 +276,7 @@ pub(crate) struct Runtime {
     device_error: Option<String>,
     /// Test mode's engine (fakes, the test clock, the control calls).
     engine: Option<Arc<Engine>>,
-    /// The control API's calls (the shell adds the window calls, J3).
+    /// The control API's calls (the shell adds the window calls).
     api: Option<Arc<ControlApi>>,
     /// OSC's own file (J1-E `OscFiles`).
     osc_files: Option<Arc<OscFiles>>,

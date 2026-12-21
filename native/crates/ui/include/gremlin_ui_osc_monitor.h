@@ -13,7 +13,7 @@ class OscCardStatus;
 void gremlin_ui_osc_monitor_register(const OscMonitorModel& model);
 void gremlin_ui_osc_card_register(const OscCardStatus& model);
 
-// Calls the model slot on every listed model, now, as a Python listener or signal handler
+// Calls the model slot on every listed model, now, as a listener or signal handler
 // ran. False (nothing called) when the calling thread is not the models' thread.
 bool gremlin_ui_osc_monitor_deliver(const QString& entry_json);
 // kind 0: the runtime's listen state changed; kind 1: a message arrived (its card text).

@@ -408,7 +408,7 @@ impl<P: ProfileAccess> LogicalBackend for RustLogicalBackend<P> {
     }
 }
 
-/// What the program gives the Logical Device page (made once at start, J3).
+/// What the program gives the Logical Device page (made once at start).
 pub struct LogicalPageParts {
     /// The Logical Device rows' owner (the program's one, `app::program_owners`).
     pub rows: Arc<LogicalDeviceRows>,
@@ -423,7 +423,7 @@ pub struct LogicalPageParts {
 
 /// The backend of one new `LogicalLayoutModel` (what `logical_python::make` does over
 /// Python): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`),
-/// `queue` the model's event queue. At J3 `logical_layout_model.rs` builds its page as
+/// `queue` the model's event queue. `logical_layout_model.rs` builds its page as
 /// `LogicalPage::new(install(..))` and feeds it the hub's `logicalDeviceModified` /
 /// `logicalDeviceReloaded` and the input events, as `_LogicalRelay` did.
 pub fn install<P: ProfileAccess>(

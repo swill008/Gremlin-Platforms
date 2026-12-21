@@ -8,7 +8,7 @@
 //! Refresh Programs / Refresh System rows and the Ignore outcome, the helper messages and the
 //! trace and log lines of each step. No Qt, no Windows calls, no settings store.
 //!
-//! What stays behind the window's backend (Python until the model moves): the settings store
+//! What stays behind the window's backend (the program's owners): the settings store
 //! (`config.Configuration` reads and writes, `signal.configChanged`), the core manager calls
 //! (`status()`, `apply`, `start_test`, `set_wake_devices` ...), the device disabler and its
 //! helper, `hid_report_scan.scan/present`, `power_requests.list_requests/split/set_ignored`,

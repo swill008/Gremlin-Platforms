@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Delivery of Python's notices and the input module feed to the vJoy Viewer's models
+// Delivery of the program's notices and the input module feed to the vJoy Viewer's models
 // (src/input_viewer_model.rs); defined in src/input_viewer.cpp.
 #pragma once
 
@@ -35,7 +35,7 @@ void gremlin_ui_viewer_notice(int32_t notice);
 
 // One input module event for every PairLiveThrottle. `identifier` is the input's number as
 // text ("" when it has none); `pressed` is -1 when unreadable, else 0 or 1; `hat` is "pair",
-// "pair_bad", "neutral" or "other" with its two numbers. `queued` (Python's queued
+// "pair_bad", "neutral" or "other" with its two numbers. `queued` (the queued
 // connection, the program's mode) always posts it to the model's thread; otherwise it is a
 // direct call on that thread and queued from another one.
 void gremlin_ui_viewer_event(const QString& device_key, const QString& kind,

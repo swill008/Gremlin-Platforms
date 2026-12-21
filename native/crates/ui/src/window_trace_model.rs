@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MH-WIN (J3, `qt_base`): the QML context properties `memoryRelease` (01 S199) and
+//! MH-WIN (`qt_base`): the QML context properties `memoryRelease` (01 S199) and
 //! `windowTrace` (01 S175-S178), moved from `gremlin/ui/memory_release.py` and
 //! `gremlin/ui/window_trace.py`. The rules are [`crate::window_plumbing::trace`]; the taps and
 //! timers are Qt's (`src/window_trace.cpp`); what each needs from the program is a host trait

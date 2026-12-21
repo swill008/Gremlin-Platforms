@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Save Diagnostics and red debug mode rules against golden.json: what the real Python
-//! models (`testdata/frozen_*.py`, copies of `gremlin/ui/diagnostics.py` and `debug_mode.py`)
-//! did over fakes (`testdata/gen_golden.py` rewrites the file).
+//! The Save Diagnostics and red debug mode rules against golden.json: what the old Python
+//! models (`gremlin/ui/diagnostics.py` and `debug_mode.py`)
+//! did over fakes (the file is kept by hand).
 
 use super::*;
 use serde_json::{json, Value};

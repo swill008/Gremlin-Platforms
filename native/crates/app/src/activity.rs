@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! When the activity log's waiting lines reach `logs.txt` (J3; Python `gremlin/activity_log.py`
+//! When the activity log's waiting lines reach `logs.txt` (Python `gremlin/activity_log.py`
 //! `start`, `_write_buffer` and its `deferred_write.schedule("activity-log", hold=True)`): the
 //! file is made empty at start (lines made while starting are kept) and its start line added;
 //! after that the waiting lines are appended in one write about a second after the last one

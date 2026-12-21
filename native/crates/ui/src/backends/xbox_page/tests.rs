@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Xbox page backend against `rust_install._XboxBackend`
-//! (`test/golden_files/make_xbox_page_backend_expected.py`): `devices()` and `bound()` over
+//! (saved answers, kept by hand): `devices()` and `bound()` over
 //! profile files under two naming scenarios, the pad snapshot over reports, no profile, the
 //! driver line, the two places the page opens and the notices.
 

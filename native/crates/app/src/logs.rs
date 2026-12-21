@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's three log files (J3; Python `joystick_gremlin.configure_loggers`):
+//! The program's three log files (Python `joystick_gremlin.configure_loggers`):
 //! `system.log` and `user.log` (rotated at 1 MB, one backup) and `event.log` (new each
 //! session) in the logs folder, each with Python's line format. The loggers' levels, the
 //! Diagnostic logs level and the Live feed are `core::log_feed` (`LiveFeed`, J2W5-FEED-OWNER):

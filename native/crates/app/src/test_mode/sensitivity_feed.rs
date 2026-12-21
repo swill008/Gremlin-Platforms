@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the Sensitivity window reads of the engine's input cache (J3 PACK-SENS piece F):
+//! What the Sensitivity window reads of the engine's input cache (PACK-SENS piece F):
 //! `input_cache.Joystick.devices[...].axis(id)` with its `seen` flag, behind the input
 //! module's claim.
 

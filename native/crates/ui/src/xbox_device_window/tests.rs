@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests: `testdata/golden.json` is what the real Python models answered over fakes
-//! (`testdata/gen_golden.py`); every case is replayed through the Rust rules.
+//! Golden tests: `testdata/golden.json` is what the old Python models answered over fakes
+//! (saved answers, kept by hand); every case is replayed through the Rust rules.
 
 use super::*;
 use std::sync::OnceLock;

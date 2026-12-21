@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 (feature `qt`): the screens that need the program's History and Library owners, and the
+//! Feature `qt`: the screens that need the program's History and Library owners, and the
 //! two small ones that need only the engine: History, Device Library, Export / Import Device,
 //! What's New and the pages' edit lock. Each `install_*` is one block of
 //! `shell/program.rs`'s `install_screens`.
@@ -173,7 +173,7 @@ impl gremlin_ui::backends::modules::ModulesSink for ModelNotices {
     }
 }
 
-/// The Device Mapping Editor's `HardwareProfile` host and what follows its notices (J3, TMP-319
+/// The Device Mapping Editor's `HardwareProfile` host and what follows its notices (TMP-319
 /// ends here): the Rust host over the program's module store, the pictures Qt makes and the
 /// program's `HardwareWorld`. Home's cards ask it for their photos. None when a part of the
 /// program is missing (the start has failed).

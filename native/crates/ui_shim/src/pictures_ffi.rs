@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Mapping Editor's Qt picture work (stage J1 group H, gap H23-QT-PICTURES), ported
-//! from Python behind a bridge to `src/{pictures,print,clipboard,window_grab}.cpp`. Each
-//! function names the Python it matches (`gremlin/ui/hardware_profile.py` unless said).
+//! The Device Mapping Editor's Qt picture work (stage J1 group H, gap H23-QT-PICTURES), a bridge
+//! to `src/{pictures,print,clipboard,window_grab}.cpp`, first ported from Python. Each
+//! function names the old Python it matches (`gremlin/ui/hardware_profile.py` unless said).
 //!
-//! Pictures cross as `cxx_qt_lib::QImage` (pixel format kept). Nothing here is wired to a
-//! screen yet: the models in the `ui` crate still call the Python functions.
+//! Pictures cross as `cxx_qt_lib::QImage` (pixel format kept). The models in the `ui` crate
+//! (the Device Mapping Editor's host) call these functions.
 //!
 //! What stays with the caller: reading the Print & Export settings (`_setup`: JSON, Python
 //! truthiness, the key `"paper"` resolved to a paper name or `""` for "fit", `"margin"` to

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Tests of [`RustHidHideBackend`]: what the Python class added to the owners, against
-//! `test/golden_files/hidhide_backend.json` (made by today's Python,
-//! `make_hidhide_backend.py`, from `rust_install._HidHideBackend`), and the calls that go
+//! `test/golden_files/hidhide_backend.json` (saved answers, kept by hand), and the calls that go
 //! straight to an owner against fakes of the owner's traits. Nothing here talks to the
 //! HidHide driver, lists real devices, starts the Input Tester or opens a program.
 

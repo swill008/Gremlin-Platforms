@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS (J3, feature `qt`): the main window's `backend` and `uiState` over the app's
+//! MAIN-HOSTS (feature `qt`): the main window's `backend` and `uiState` over the app's
 //! owners. [`build`] makes the open profile's owner ([`ProfileHost`], Python `Backend.__init__`'s
 //! `Profile()` and `ProfileRecovery()`), implements the ports `gremlin_ui::backends::main_backend`
 //! asks for, and installs the two objects (`main_backend::install`); the shell sets them as the
@@ -9,7 +9,7 @@
 //! The Run, the modes and input highlighting are `main_run::MainRun` over the engine; Health's
 //! count and the can't-send list are `main_health`'s; the device facts are `main_facts`'.
 //! The Auto Mapping Tool's mapper is `gremlin_core::auto_mapping` over the open profile, put in
-//! the Tools dialog's slot by `mapper_wiring` (J3 MAPPER); nothing in this file answers a `TODO`.
+//! the Tools dialog's slot by `mapper_wiring` (MAPPER); nothing in this file answers a `TODO`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};

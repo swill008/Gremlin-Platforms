@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 WIRE-PAGES: the program's side of the four binding pages (Device Bindings, Keyboard,
+//! WIRE-PAGES: the program's side of the four binding pages (Device Bindings, Keyboard,
 //! Logical Device, OSC). The backends (`gremlin_ui::backends::{hardware_layout,
 //! keyboard_layout, logical_layout, osc_layout}`) read the program through small ports; this
 //! file implements them over the Rust owners. [`install::install_program`] makes the one

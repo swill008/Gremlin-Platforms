@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Parity with Python `gremlin/process_monitor.py` `list_current_processes`
-//! (J3 checklist item 3). Golden: `test/golden_files/parity2_expected.json`
-//! (`make_parity2_expected.py` calls the Python function with a fake process list and
-//! records its result: `os.path.normpath`, `\` to `/`, `sorted(set(...))`).
+//! Golden: `test/golden_files/parity2_expected.json`
+//! (saved answers, kept by hand: the old function's result for a fake process list: `os.path.normpath`, `\` to `/`, `sorted(set(...))`).
 //!
 //! Not covered: `ProcessMonitor` (the foreground-window loop and `QueryFullProcessImageNameW`
 //! need the OS; its path rule is the same normalisation) and the WMI read itself.

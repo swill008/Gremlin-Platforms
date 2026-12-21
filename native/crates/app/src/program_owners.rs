@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3: the program's single instances of the owners the binding pages, Scripts, the Viewer,
+//! The program's single instances of the owners the binding pages, Scripts, the Viewer,
 //! Feedback, the Device Library and the Device Mapping Editor wait on, made once by [`build`]
 //! over what the runtime already holds (the module store, OSC's file owner, the notice hub, the
 //! engine):

@@ -31,7 +31,7 @@ pub mod qobject {
         type QString = cxx_qt_lib::QString;
         include!("gremlin_ui_device_map.h");
 
-        /// A new maker for Python, owned by the caller.
+        /// A new maker, owned by the caller.
         #[cxx_name = "gremlin_ui_new_device_photo_maker"]
         fn new_device_photo_maker() -> *mut DevicePhotoMaker;
         /// Lists a maker (an id above 0); the last listed is the running one (`want`).

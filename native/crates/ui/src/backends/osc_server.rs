@@ -340,7 +340,7 @@ impl ServerBackend for RustOscServerBackend {
     }
 }
 
-/// The program's wiring (J3): installs the backend and tells every live model on the hub's
+/// The program's wiring: installs the backend and tells every live model on the hub's
 /// notices. `clipboard` is the Qt clipboard (`QGuiApplication`), made by the app.
 #[cfg(feature = "qt_base")]
 pub fn install(

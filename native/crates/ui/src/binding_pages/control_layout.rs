@@ -10,7 +10,7 @@
 //! the rows ask (what Python reads through `shared_state.current_profile`). The engine is
 //! [`ControlLayout`]; its slots return `Result`: an `Err(Raise)` is where Python's slot
 //! *raises* (RUST-H8-SLOT-RAISE: the model logs `ERROR: <slot> raised: <Kind>: <message>`
-//! and returns the slot's default). Everything the engine tells the outside (Python's signals,
+//! and returns the slot's default). Everything the engine tells the outside (the program's signals,
 //! row changes, notifications, log lines) goes through [`Page::event`], in Python's order, so
 //! one stream shows the order of signals and backend calls together.
 //!

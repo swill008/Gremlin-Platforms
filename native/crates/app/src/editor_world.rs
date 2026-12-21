@@ -5,7 +5,7 @@
 //! worlds of the families whose owners are here (Send OSC, Map to Xbox), the feedback facts,
 //! and [`install`], which registers every family's calls and installs the backend.
 //!
-//! What no owner here answers yet is a trait the switch (J3) passes: [`EditorUi`] (the Qt
+//! What no owner here answers yet is a trait the program's assembly passes: [`EditorUi`] (the Qt
 //! timer, the tree's editor objects), [`OutputClaims`] (`output.first_claimed_output`) and
 //! the Qt-object worlds of the Condition, Macro, Response Curve, Reference, Merge Axis and
 //! Map to Logical Device editors (`FamilyWorlds`).

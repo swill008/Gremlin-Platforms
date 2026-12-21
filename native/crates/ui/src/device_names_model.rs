@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! QML-TYPES (J3): `DeviceNames` (`gremlin/ui/device_names.py`), the shown name of a device
+//! QML-TYPES: `DeviceNames` (`gremlin/ui/device_names.py`), the shown name of a device
 //! for QML (`DialogDeviceMappingEditor.qml`), registered in `Gremlin.Device` by
 //! `program_types` and made by `ModelFactory` only. `display(key, default)` is the alias the
 //! user gave, else `default`; `changed` is the one "shown name changed" notice

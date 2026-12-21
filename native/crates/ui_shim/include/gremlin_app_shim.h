@@ -57,7 +57,7 @@ void message_handler_remove();
 // `qInfo()` with this text, through the installed handler.
 void qt_info(rust::Str text);
 
-// The QML engine (J3): a QQmlApplicationEngine with these import paths, `style_qml` as the
+// The QML engine: a QQmlApplicationEngine with these import paths, `style_qml` as the
 // `Gremlin.Style` singleton ("" skips it) and `QDir` search paths given as "prefix=folder". Its
 // address, or 0 without an application.
 std::size_t engine_create(const rust::Vec<rust::String>& import_paths, rust::Str style_qml,

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Tests of [`RustDriversBackend`]: the vJoyConfig reads against
-//! `test/golden_files/drivers_backend.json` (made by today's Python,
-//! `make_drivers_backend.py`, from `rust_install._DriversBackend`) over a scripted command
+//! `test/golden_files/drivers_backend.json` (saved answers, kept by hand) over a scripted command
 //! runner; the installed versions over a fake registry; the guards. Nothing here runs
 //! vJoyConfig, starts the helper or restarts Windows.
 

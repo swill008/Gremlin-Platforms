@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Delivery of Python's notices and the input module feed to the Xbox page's models
+// Delivery of the program's notices and the input module feed to the Xbox page's models
 // (src/xbox_device_model.rs); defined in src/xbox_live.cpp.
 #pragma once
 
@@ -25,7 +25,7 @@ bool gremlin_ui_xbox_live_seen(const XboxPadLive& model);
 void gremlin_ui_xbox_notice(int32_t notice);
 
 // One input module event for every XboxPadLive (`identifier` is the input's number as text,
-// empty when it has none): `queued` (Python's queued connection, the
+// empty when it has none): `queued` (the queued connection, the
 // program's mode) always posts it to the model's thread; otherwise it is a direct call on
 // that thread and queued from another one (Qt's automatic connection).
 void gremlin_ui_xbox_event(const QString& guid, const QString& identifier,

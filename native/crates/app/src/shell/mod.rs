@@ -120,7 +120,7 @@ pub(crate) const THREADS_LIMIT: Duration = Duration::from_secs(2);
 pub(crate) const FAILED_START_THREADS_LIMIT: Duration = Duration::from_secs(1);
 
 /// Every step the shell takes in the program's own parts, in the order `main()` takes them.
-/// J3 implements it over the real owners; the shell's tests implement it with a recorder.
+/// The program (`AppProgram`) implements it over the real owners; the shell's tests implement it with a recorder.
 /// The method names are the steps of the spec (S3-S24 of `rust-port-stage-j.md` 2b).
 pub(crate) trait Program: ShellOs {
     /// The second-copy lock (a file lock; None when this copy runs without it).

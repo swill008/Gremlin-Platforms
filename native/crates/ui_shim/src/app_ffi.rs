@@ -67,7 +67,7 @@ pub mod app_shim {
         fn message_handler_remove();
         /// `qInfo()` with this text.
         fn qt_info(text: &str);
-        /// J3: a QML engine with these import paths, `style_qml` as the `Gremlin.Style`
+        /// A QML engine with these import paths, `style_qml` as the `Gremlin.Style`
         /// singleton ("" skips it) and the `QDir` search paths ("prefix=folder"); its address,
         /// 0 without an application.
         fn engine_create(

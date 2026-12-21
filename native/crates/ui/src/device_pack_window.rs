@@ -12,7 +12,7 @@
 //! the destination rule, the default selection of a plain import, the order of the owner
 //! calls, the exporting flag and its signals, the error texts, and what is logged. Where
 //! Python raises, the slot returns [`SlotRaise`] with the exception's text; the model layer
-//! turns it into what PySide6 does (a message on the Python log; the QML call yields
+//! turns it into what a failing QML slot does (a message on the log; the QML call yields
 //! `undefined`) (RUST-H8-SLOT-RAISE).
 //!
 //! The owners behind [`PackBackend`] are not here: the device store, the Device Pack
@@ -23,7 +23,7 @@
 //! # Contract for the cxx-qt model (part b)
 //!
 //! One QObject `DevicePackModel` (QML name `HardwareProfile` while the Device Mapping
-//! Editor's model is still Python: the Device Pack slots move out of it, so the QML window
+//! Editor's model is `HardwareProfile`: the Device Pack slots live apart from it, so the QML window
 //! `DialogDevicePack.qml` gets its own `ModelFactory.create("DevicePackModel", ...)`;
 //! the QML changes `_hw` to that object, nothing else in the window changes). It owns a
 //! `DevicePackRules<RealBackend>`. Slots, all `QString` in and out, same names and
@@ -41,8 +41,8 @@
 //!   become the signals in that order; `LogException(text, why)` becomes
 //!   `logging.getLogger("system").exception(text)` (error level, then the exception line
 //!   `why`, as the traceback ends).
-//! - A slot returning `Err(SlotRaise(text))` is Python's uncaught exception: log it the way
-//!   PySide6 does for a failing slot (the model layer's `RUST-H8-SLOT-RAISE` handler) and
+//! - A slot returning `Err(SlotRaise(text))` is an uncaught exception: log it the way
+//!   a failing slot is logged (the model layer's `RUST-H8-SLOT-RAISE` handler) and
 //!   return an empty string / `false` / nothing. No result text is invented.
 //! - `exportPackAsync`: `PackBackend::start_export(plan, dest)` starts a program thread
 //!   (`gremlin_core::threads`) that runs `write_pack(plan, dest)`, then calls

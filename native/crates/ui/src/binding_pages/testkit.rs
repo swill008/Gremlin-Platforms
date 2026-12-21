@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Fakes the pages' golden tests share: a layout store and profile that behave as the fakes in
-//! `control_layout/testdata/gen_golden.py` do, and log every call in the same words.
+//! Fakes the pages' golden tests share: a layout store and profile that behave as the fakes behind
+//! `control_layout/testdata/golden.json` did, and log every call in the same words.
 
 use std::cell::RefCell;
 use std::rc::Rc;

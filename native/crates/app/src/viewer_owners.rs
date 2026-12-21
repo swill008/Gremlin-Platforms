@@ -2,7 +2,7 @@
 
 //! LIB-VIEW app side: what the vJoy Viewer's and the Device Mapping Editor's Rust backend
 //! (`gremlin_ui::backends::viewer`, `gremlin_core::module_pairing`, `gremlin_core::pairing`)
-//! reads from the program (permanent adapter; the J3 assembly builds one over the real
+//! reads from the program (permanent adapter; the program's assembly builds one over the real
 //! owners and calls [`install_program`]).
 //!
 //! [`AppViewerOwners`] implements the four ports the backend takes:
@@ -19,7 +19,7 @@
 //!   device, their refs (`gremlin_core::usages::item_usages_alone` over the program's facts)
 //!   and each input's own name.
 //!
-//! What has no Rust owner in the app yet comes through [`ViewerWorld`]: device aliases and
+//! What the app has no single owner for comes through [`ViewerWorld`]: device aliases and
 //! the device list's shown names, OSC's input uids, the device database's input names, the
 //! event listener's Run state and the main-thread check.
 
@@ -52,10 +52,8 @@ use crate::profile_host::ProfileHost;
 use crate::runtime::devices::{DeviceInfo, DeviceList, NOTE_OWN_PAD};
 use crate::store_env::Devices;
 
-/// What the Viewer's lists need and the app has no Rust owner for yet: each method names the
-/// Python function it answers and the owner that takes it over (the J3 assembly implements
-/// it over those owners). Nothing here is temporary: a screen's port that the real owner
-/// satisfies later still has this shape.
+/// What the Viewer's lists need and the app has no single owner for: the program's assembly
+/// implements it over the owners it has. Nothing here is temporary.
 pub(crate) trait ViewerWorld: Send + Sync {
     /// The last position (-1..1) each axis of a device was seen at, by axis number: the input
     /// state the program keeps from every driver event.
@@ -831,7 +829,7 @@ impl ViewerOwners for AppViewerOwners {
     }
 }
 
-/// What J3 calls once at start-up, before any QML loads: the Viewer and the Device Mapping
+/// What the program's start calls once, before any QML loads: the Viewer and the Device Mapping
 /// Editor's lists read the program through `owners`.
 pub(crate) fn install_program(owners: Arc<AppViewerOwners>) -> Arc<RustViewerBackend> {
     install(owners)

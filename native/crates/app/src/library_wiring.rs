@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3: the Device Library's owners over the running program (feature `qt`), built once: the
+//! The Device Library's owners over the running program (feature `qt`), built once: the
 //! module store's port set ([`LibraryStore`], over [`ProgramOutside`]: the device list, the
 //! open profile, the device names, the Output module and the Logical Device / OSC files),
 //! the Library's owner ([`LibraryHost`]), and the owners the Device Library window and

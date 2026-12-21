@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The drivers the engine runs on (J3; D-RUST-J-TESTMODE: one program): the clock, the
+//! The drivers the engine runs on (D-RUST-J-TESTMODE: one program): the clock, the
 //! joystick driver, vJoy and the Xbox bus. Test mode hands in the fakes (and keeps them for
 //! the `test.*` calls, 13 S32-S37); normal mode hands in the real drivers, loaded by full
 //! path. The engine builds the same runtime over either.

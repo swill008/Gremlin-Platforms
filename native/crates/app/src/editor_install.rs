@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The action editors over the running program (J3 WIRE-ACT; Python `rust_install`'s
+//! The action editors over the running program (WIRE-ACT; Python `rust_install`'s
 //! `install_action_editors`): [`install_program`] makes the program's one profile port
 //! ([`AppProfileQmlPort`]), the input feed, the editors' sources and inputs from the
 //! runtime's owners, registers every family's calls (`editor_worlds::install_editors`) and

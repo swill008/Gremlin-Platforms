@@ -2,7 +2,7 @@
 
 //! The Device Bindings page's Rust backend: its calls against what Python's `_HardwareBackend`
 //! answered over the real module store (`test/golden_files/hardware_page_backend_expected.json`,
-//! made by `make_hardware_page_backend_expected.py`), the notes over the open profile, the
+//! saved answers, kept by hand), the notes over the open profile, the
 //! page's rules over the Rust backend (journey j11's random walk) and two races: a device
 //! plugged and unplugged during page edits, and a save during an edit.
 

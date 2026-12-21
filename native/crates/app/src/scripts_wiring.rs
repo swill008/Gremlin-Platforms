@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 WIRE-SCRIPTS: the program's side of Options > Scripts and of a script's OSC. One
+//! WIRE-SCRIPTS: the program's side of Options > Scripts and of a script's OSC. One
 //! [`ScriptList`] (the open profile's scripts and their variables, Python `profile.ScriptManager`
 //! and `user_script.Script`) over the program's one `ProfileHost`, the scripts crate's loader,
 //! the Logical Device's rows, OSC's rows and the program's key table; the Scripts page's

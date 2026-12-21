@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: the steps in `testdata/options_golden.json` were run through the real
-//! `gremlin/ui/device_map_options.py` (`testdata/gen_options.py`); every step's result, raise
+//! `gremlin/ui/device_map_options.py` (saved answers, kept by hand); every step's result, raise
 //! and changed settings must be the same here.
 
 use std::collections::BTreeMap;

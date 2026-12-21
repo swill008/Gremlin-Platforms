@@ -304,8 +304,8 @@ fn user_folder() -> Option<PathBuf> {
 
 fn run(args: &[String], test_env: Option<&str>) -> ExitCode {
     let test = test_mode::requested(args, test_env);
-    // J3: with the Qt side built, the whole program (test mode = the same program over fakes)
-    // with Python's three logs.
+    // With the Qt side built: the whole program (test mode = the same program over fakes)
+    // with the program's three logs.
     #[cfg(feature = "qt")]
     {
         log::install_panic_hook(None);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tests of [`RustWhatsNewBackend`] against `test/golden_files/whats_new_backend.json` (made
-//! by the Python program, `make_whats_new_backend.py`, from `rust_install.new_whats_new_model`).
+//! Tests of [`RustWhatsNewBackend`] against `test/golden_files/whats_new_backend.json` (saved
+//! answers, kept by hand).
 //! Each case's "show" (the switch **Show What's New after an update**, `null` when it is not
 //! registered) and "banner_last_run" (what the banner is decided from), and the two last cases,
 //! were added by hand for 01 S204 (D-WN-CHANGELOG): Python has no such switch.

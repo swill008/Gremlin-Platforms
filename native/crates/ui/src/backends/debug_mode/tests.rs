@@ -2,7 +2,7 @@
 
 //! Red debug mode's backend over the real tracer and a settings owner over a map. Expected
 //! values come from `rust_install._DebugModeBackend`
-//! (`test/golden_files/make_debug_mode_expected.py`).
+//! (saved answers, kept by hand).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};

@@ -8,7 +8,7 @@
 //!
 //! - The sections, groups, titles and shown words are `gremlin/settings_layout.py`, ported in
 //!   [`layout`]; its golden is `test/golden_files/options_backend.json`, made from Python's
-//!   own answers (`make_options_backend.py`).
+//!   own answers (saved answers, kept by hand).
 //! - The settings: [`ConfigOwner`] (`core::config::Config` in the program).
 //! - The rows that are not stored settings (`MetaConfigOption`): [`RowOption`], given by
 //!   J1-F's option registry.

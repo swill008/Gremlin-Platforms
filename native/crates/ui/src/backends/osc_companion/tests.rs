@@ -2,7 +2,7 @@
 
 //! The Companion check backend over OSC's file in memory. Expected values come from
 //! `rust_install._OscCompanionBackend` over the real OSC file
-//! (`test/golden_files/make_osc_companion_backend_expected.py`).
+//! (saved answers, kept by hand).
 
 use std::sync::Mutex;
 

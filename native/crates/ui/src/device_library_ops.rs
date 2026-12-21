@@ -1581,8 +1581,7 @@ pub fn refresh_stale(host: &mut dyn Host) {
 /// connected it. When it arrives from inside a step that has the state borrowed (an owner
 /// that sends `deviceNamesChanged` while the model calls it, as a rename does), it can't run
 /// there: the step holds the only `&mut` to the state, and a second one would alias it. It
-/// runs at the end of that step instead, before the step's signals go out
-/// (`test_device_library_rust_parity.py::test_a_rename_that_tells_names_changed_refreshes_at_its_end`).
+/// runs at the end of that step instead, before the step's signals go out.
 pub fn refresh(host: &mut dyn Host) {
     if host.ops().try_borrow_mut().is_err() {
         host.refresh_later().set(true);

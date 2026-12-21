@@ -7,8 +7,8 @@
 //! The rules are `gremlin_core::module_pairing` (the source modules with vJoy wires, a
 //! module's wired inputs, the Device Mapping Editor's list) and `gremlin_core::pairing` (which
 //! vJoy devices a source sends to); this file turns their rows into the window's and keeps
-//! what a claimed list read of a device until that list is dropped. What no Rust owner
-//! has yet comes through [`ViewerOwners`]: the vJoy output module's state and holds, the
+//! what a claimed list read of a device until that list is dropped. What no single owner
+//! holds comes through [`ViewerOwners`]: the vJoy output module's state and holds, the
 //! device list and its input names, the open profile's descriptions, the running program.
 
 use std::collections::{HashMap, HashSet};

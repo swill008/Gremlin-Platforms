@@ -5,7 +5,7 @@
 //! `import Gremlin.Backend`). Moved from `gremlin/ui/auto_mapping_tool_modules.py`; the rules are
 //! in [`crate::auto_mapping_tool_window`]. Every QML-facing name is kept: the roles `name`,
 //! `slug`, `guid` and `vjoyId`, the property `count` with `countChanged`, and the slot `reload`.
-//! Python's notices (`profileChanged`, `configChanged`, `moduleFilesChanged`, the device change
+//! the program's notices (`profileChanged`, `configChanged`, `moduleFilesChanged`, the device change
 //! event), forwarded through `gremlin_ui.auto_mapping_tool_changed()`, make every live list
 //! read again, one reset each.
 
@@ -250,7 +250,7 @@ impl qobject::AutoMappingToolOutputModel {
     }
 }
 
-/// Python's notices (any of them): every live list reads again, on the main thread.
+/// the program's notices (any of them): every live list reads again, on the main thread.
 pub fn changed() {
     let mut live = LIVE_INPUT.lock().unwrap_or_else(|e| e.into_inner());
     live.retain(|handle| handle.queue(|model| model.reload()).is_ok());

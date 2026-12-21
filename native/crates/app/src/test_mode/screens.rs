@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the Calibration, OSC Server and OSC Feedback screens ask of the engine (J3
-//! BACKEND-WIRING group 6): the connected sticks and their axes, the saved curves read again,
+//! What the Calibration, OSC Server and OSC Feedback screens ask of the engine (BACKEND-WIRING
+//! group 6): the connected sticks and their axes, the saved curves read again,
 //! the live feed of joystick events, the vJoy devices, the Logical Device's controls and the
 //! open profile's stateful actions. The adapters in `crate::screen_ports` call these.
 

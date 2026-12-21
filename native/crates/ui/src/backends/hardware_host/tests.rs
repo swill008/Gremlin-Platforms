@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Mapping Editor's host against the Python program's own backend
-//! (`test/golden_files/make_hardware_host_expected.py`: `rust_install._ProfileHardwareBackend`
+//! The Device Mapping Editor's host against saved answers
+//! (kept by hand; first recorded from `rust_install._ProfileHardwareBackend`
 //! over a temporary modules folder). The cases without Qt run here over a fake picture port;
 //! the Qt cases (the look cache, the models' pictures, the area export, the clipboard) run in
 //! a child copy of this test program on Qt's off-screen platform, asserted before any picture,

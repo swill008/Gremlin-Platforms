@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `Device`'s resets stay balanced (MODEL-RESET). The J3 smoke run's `qt.log` held "beginResetModel
+//! `Device`'s resets stay balanced (MODEL-RESET). A smoke run's `qt.log` held "beginResetModel
 //! called on Device(...) without calling endResetModel first": a `guid` change whose facts raised
 //! (not a `ValueError`) left its reset open, and the next change began another. Off-screen, in a
 //! child copy of the test program (Qt allows one application per process); Qt's messages are

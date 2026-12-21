@@ -477,7 +477,7 @@ impl Engine {
         self.output.vjoy_module_objects()
     }
 
-    /// OSC's port manager (the OSC screens follow it, J3).
+    /// OSC's port manager (the OSC screens follow it).
     #[cfg_attr(
         not(feature = "qt"),
         allow(dead_code, reason = "the OSC screens (feature qt)")
@@ -538,7 +538,7 @@ impl Engine {
 
     /// OSC's module file was written, replaced or restored (Python's oscFeedbackChanged,
     /// oscServerSettingsChanged, oscDeviceReloaded): Feedback reads its rows and settings
-    /// again, mid-Run too (09 S155). Any thread; OSC's file owner calls it (J3).
+    /// again, mid-Run too (09 S155). Any thread; OSC's file owner calls it.
     pub fn osc_file_changed(&self) {
         self.live_osc.refresh_routes();
         self.feedback.file_changed();

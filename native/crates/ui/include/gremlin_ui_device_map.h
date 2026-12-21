@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Direct delivery of "what drives what changed" (Python's signal.bindingsChanged) to the
+// Direct delivery of "what drives what changed" (the program's `bindingsChanged` signal) to the
 // mapped-control models (src/mapped_model.rs); defined in src/device_map_live.cpp.
 #pragma once
 
@@ -47,7 +47,7 @@ void gremlin_ui_hp_register(const HardwareProfile& model, uint64_t id);
 bool gremlin_ui_hp_emit(uint64_t id, const QString& name);
 bool gremlin_ui_hp_emit_text(uint64_t id, const QString& name, const QString& text);
 
-// A new HardwareProfile for Python (gremlin_ui.new_hardware_profile), owned by the caller.
+// A new HardwareProfile (gremlin_ui.new_hardware_profile), owned by the caller.
 HardwareProfile* gremlin_ui_new_hardware_profile();
 
 class QImage;
@@ -70,7 +70,7 @@ QVariant gremlin_ui_plain_variant(const QVariant& value);
 
 class DevicePhotoMaker;
 
-// The device photo makers (src/device_photo_model.rs): a new one for Python; the list the
+// The device photo makers (src/device_photo_model.rs): a new one; the list the
 // last of which is the running one (device_photo.want); its signals sent now; `request` on
 // the running maker (false when none).
 DevicePhotoMaker* gremlin_ui_new_device_photo_maker();
@@ -80,7 +80,7 @@ bool gremlin_ui_photo_render_wanted(uint64_t id, const QString& token, const QSt
                                     const QString& pictures, int32_t side, const QString& out);
 bool gremlin_ui_photo_host_ready_changed(uint64_t id);
 bool gremlin_ui_photo_want(const QString& name, const QString& guid);
-// MH-WIN (J3): the maker at `maker` becomes a child of the QObject at `parent` (0: none) and
+// MH-WIN: the maker at `maker` becomes a child of the QObject at `parent` (0: none) and
 // follows the `moduleFilesChanged()` signal of the QObject at `signal` with `check_all()`, a
 // meta-method connection that ends with the maker (device_photo.py's `signal.moduleFilesChanged`).
 void gremlin_ui_photo_follow(uint64_t maker, uint64_t parent, uint64_t signal);

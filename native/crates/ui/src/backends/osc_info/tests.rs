@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Add window's Listening text over a fake OSC file owner. Expected texts are the
-//! Python ones (`test_osc_settings_info.py`, `OscSettingsInfo.summary`).
+//! old program's (`OscSettingsInfo.summary`).
 
 use gremlin_core::osc_files::OscError;
 use gremlin_core::sync::lock;
