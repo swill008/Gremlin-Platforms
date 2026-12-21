@@ -30,7 +30,7 @@ _USES = {
     ("OscMonitorPanel.qml", "_filter"): "oscMonitor",
     ("RigLayersPanel.qml", "_search"): None,
     ("ShortcutList.qml", "_search"): "mappingEditor",
-    ("WindowDeviceLibrary.qml", "_search"): "library",
+    ("LibraryListPane.qml", "_search"): "library",
 }
 
 

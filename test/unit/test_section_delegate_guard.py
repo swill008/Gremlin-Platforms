@@ -127,7 +127,7 @@ def test_scan_finds_the_known_section_delegates() -> None:
         for p in _qml_files()
         if "section.delegate" in p.read_text(encoding="utf-8", errors="replace")
     }
-    assert {"Main.qml", "DialogHistory.qml", "WindowDeviceLibrary.qml"} <= found
+    assert {"Main.qml", "DialogHistory.qml", "LibraryListPane.qml"} <= found
 
 
 def test_checker_flags_an_undeferred_handler(tmp_path: Path) -> None:

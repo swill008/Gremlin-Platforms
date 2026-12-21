@@ -31,6 +31,22 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../../../qml/WindowDeviceLibrary.qml"),
     ),
     (
+        "LibraryMenuBar.qml",
+        include_str!("../../../../qml/LibraryMenuBar.qml"),
+    ),
+    (
+        "LibraryListPane.qml",
+        include_str!("../../../../qml/LibraryListPane.qml"),
+    ),
+    (
+        "LibraryDetailsPane.qml",
+        include_str!("../../../../qml/LibraryDetailsPane.qml"),
+    ),
+    (
+        "LibraryStatusBar.qml",
+        include_str!("../../../../qml/LibraryStatusBar.qml"),
+    ),
+    (
         "PrintExportWindow.qml",
         include_str!("../../../../qml/PrintExportWindow.qml"),
     ),
