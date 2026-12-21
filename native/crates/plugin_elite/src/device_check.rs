@@ -24,6 +24,19 @@ const MAX_LOG_BYTES: u64 = 256 * 1024;
 /// Most log lines returned.
 const MAX_LOG_LINES: usize = 200;
 
+/// How much older the log may be than the keybinds file before it counts as out of date.
+const STALE_TOLERANCE_SECS: u64 = 2;
+
+/// A file's modified time in whole seconds since 1970; None when it can't be read.
+fn modified_secs(path: &Path) -> Option<u64> {
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .map(|d| d.as_secs())
+}
+
 /// One device of the keybinds with the commands that use it.
 struct Used {
     device: String,
@@ -38,7 +51,15 @@ impl Used {
 }
 
 /// `device_check {keybinds?, devices}` -> `{missing:[{key, name, kind, vid, pid, commands,
-/// perArea}], unknown:[...same rows], log:[{raw, plain, kind, params}], logPresent, text}`.
+/// perArea}], unknown:[...same rows], missingNow:[{raw, kind, kindText, matched, count, examples,
+/// row, sentence, used_now, name, commands, perArea}] (the current check, most commands first),
+/// log:[{raw, plain, kind, params}], logPresent, logModified, keybindsModified, stale,
+/// notFoundRows:[raw], text}`.
+///
+/// `logModified` and `keybindsModified` are whole seconds since 1970 (null when there is no log or
+/// no keybinds file); `keybindsModified` is the newest of the files the keybinds read. `stale` is
+/// true when the log is more than 2 s older than that (JACoB's rule). `notFoundRows` are the
+/// devices the log names that the keybinds still use: the only ones offered for Show in Hardware.
 pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
     let ctx = plugin.ctx()?;
     let folder = settings::bindings_folder(&ctx);
@@ -100,6 +121,7 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
     }
 
     let mut missing: Vec<Value> = Vec::new();
+    let mut missing_now: Vec<Value> = Vec::new();
     let mut unknown: Vec<Value> = Vec::new();
     let mut parts: Vec<String> = Vec::new();
     for u in &used {
@@ -109,15 +131,44 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
             Some(false) => {
                 parts.push(format!("{} ({})", name_of(kind, u, &order), count_text(u)));
                 missing.push(row_of(kind, u, &order, &mappings));
+                let mut entry = ctx_log.describe(&u.device);
+                entry["name"] = json!(name_of(kind, u, &order));
+                entry["commands"] = json!(u.commands());
+                entry["perArea"] = row_of(kind, u, &order, &mappings)["perArea"].clone();
+                missing_now.push(entry);
             }
             None => unknown.push(row_of(kind, u, &order, &mappings)),
         }
     }
     missing.sort_by_key(|r| std::cmp::Reverse(r["commands"].as_u64().unwrap_or(0)));
+    missing_now.sort_by_key(|r| std::cmp::Reverse(r["commands"].as_u64().unwrap_or(0)));
 
     let (log_present, log) = match folder.as_deref() {
         Some(f) => read_log(f, &ctx_log),
         None => (false, Vec::new()),
+    };
+    let mut not_found_rows: Vec<String> = Vec::new();
+    for line in &log {
+        for d in line["params"].as_array().into_iter().flatten() {
+            if d["used_now"].as_bool() == Some(true) {
+                if let Some(r) = d["row"].as_str() {
+                    if !not_found_rows.iter().any(|x| x == r) {
+                        not_found_rows.push(r.to_string());
+                    }
+                }
+            }
+        }
+    }
+    let log_modified = folder
+        .as_deref()
+        .and_then(|f| modified_secs(&f.join(LOG_FILE)));
+    let keybinds_modified = (0..AREAS.len())
+        .filter_map(|i| plugin.area_file(&set, i).ok())
+        .filter_map(|f| modified_secs(&f))
+        .max();
+    let stale = match (log_modified, keybinds_modified) {
+        (Some(l), Some(k)) => k > l + STALE_TOLERANCE_SECS,
+        _ => false,
     };
     let text = if parts.is_empty() {
         String::new()
@@ -129,9 +180,14 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
     };
     Ok(json!({
         "missing": missing,
+        "missingNow": missing_now,
         "unknown": unknown,
         "log": log,
         "logPresent": log_present,
+        "logModified": log_modified,
+        "keybindsModified": keybinds_modified,
+        "stale": stale,
+        "notFoundRows": not_found_rows,
         "text": text,
     }))
 }
@@ -315,8 +371,9 @@ impl LogCtx {
             .unwrap_or_default();
         let count = names.len();
         let examples: Vec<&String> = names.into_iter().take(3).collect();
+        let used_now = count > 0;
         let used = match count {
-            0 => "no commands use it".to_string(),
+            0 => "your keybinds no longer use it".to_string(),
             1 => format!("1 command uses it (e.g. {})", examples[0]),
             n => {
                 let list = examples
@@ -330,7 +387,8 @@ impl LogCtx {
         json!({
             "raw": raw, "kind": kind.as_str(), "kindText": kind_text,
             "matched": matched, "count": count, "examples": examples,
-            "row": raw, "sentence": format!("{who}: {used}."),
+            "row": raw, "used_now": used_now,
+            "sentence": if used_now { format!("{who}: {used}.") } else { format!("{kind_text}: {used}.") },
         })
     }
 }
@@ -377,12 +435,15 @@ fn plain_line(raw: &str, ctx: &LogCtx) -> Value {
             .iter()
             .filter_map(|d| d["sentence"].as_str())
             .collect();
+        let any_used = devices.iter().any(|d| d["used_now"] == json!(true));
+        let advice = if any_used {
+            " Plug it in, or use Hardware to move its binds to another device."
+        } else {
+            ""
+        };
         return json!({
             "raw": raw, "kind": "missing_devices", "params": devices,
-            "plain": format!(
-                "Elite did not find: {} Plug it in, or use Hardware to move its binds to another device.",
-                who.join(" ")
-            ),
+            "plain": format!("Elite did not find: {}{advice}", who.join(" ")),
         });
     }
     json!({"raw": raw, "kind": "other", "params": [], "plain": raw})

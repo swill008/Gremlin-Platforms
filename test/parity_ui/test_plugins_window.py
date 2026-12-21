@@ -1059,12 +1059,22 @@ def test_missing_devices_not_found_message(rig: Rig) -> None:
         rig.ui.press(ELITE_WINDOW, "eliteMissingDetails")
         items = rig.wait(
             ELITE_WINDOW,
-            lambda i: named(i, "eliteNotFoundText_0_0") is not None,
-            "the not-found line",
+            lambda i: named(i, "eliteNotFoundText_0") is not None,
+            "the not-found card",
         )
-        line = str(named(items, "eliteNotFoundText_0_0")["text"])
-        assert "an Xbox-style controller" in line, line
-        button = named(items, "eliteShowInHardware_0_0")
+        # The log's GamePad is not used by the fixture keybinds: a plain bullet, no button.
+        # The card is the device the fixture keybinds use that is not plugged in now.
+        items = rig.wait(
+            ELITE_WINDOW,
+            lambda i: has_text(i, "An Xbox-style controller was missing."),
+            "the log line in plain words",
+        )
+        assert has_text(items, "Your keybinds no longer use it."), texts(items)
+        assert has_text(
+            items, "Elite won't load these keybinds until these are plugged in or moved."
+        ), texts(items)
+        assert has_text(items, "Why this matters"), texts(items)
+        button = named(items, "eliteShowInHardware_0")
         assert button is not None, texts(items)
         assert button["text"] == "Show in Hardware", button
         assert has_text(

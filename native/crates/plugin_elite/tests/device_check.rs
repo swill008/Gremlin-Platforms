@@ -259,3 +259,116 @@ fn a_missing_stick_with_no_matching_device_says_not_connected_now() {
         "{plain}"
     );
 }
+
+// The next four fail on the old code: it returned no `missingNow`, `stale`, `logModified`,
+// `keybindsModified`, `notFoundRows` or `used_now`, and wrote "no commands use it" for a device
+// the keybinds no longer use.
+
+use std::time::{Duration, UNIX_EPOCH};
+
+const T0: u64 = 1_700_000_000;
+
+fn set_time(path: &std::path::Path, secs: u64) {
+    let f = fs::File::options().write(true).open(path).unwrap();
+    f.set_modified(UNIX_EPOCH + Duration::from_secs(secs))
+        .unwrap();
+}
+
+/// The user's real keybinds (no GamePad in it) and its real load report, in a fake Bindings folder.
+fn real_setup(name: &str, log_at: u64, binds_at: u64) -> Plugin {
+    let (mut p, bindings, _) = started(name, &[]);
+    let real = fixture("real_bindings");
+    for f in ["StartPreset.4.start", "Custom.4.2.binds", LOG] {
+        fs::copy(real.join(f), bindings.join(f)).unwrap();
+    }
+    set_time(&bindings.join("Custom.4.2.binds"), binds_at);
+    set_time(&bindings.join("StartPreset.4.start"), binds_at);
+    set_time(&bindings.join(LOG), log_at);
+    with_game(&mut p, &bindings, &[]);
+    p
+}
+
+const LOG: &str = "BindingLoadingErrors.log";
+
+use common::fixture;
+
+#[test]
+fn a_stale_log_naming_a_device_the_keybinds_no_longer_use_says_so_and_offers_no_row() {
+    // Fails on old code: no `stale`, no `used_now`, sentence said "no commands use it".
+    let mut p = real_setup("dc_stale_real", T0, T0 + 3600);
+    let reply = call(&mut p, "device_check", json!({"devices": []}));
+    let r = result(&reply);
+    assert_eq!(r["stale"], json!(true), "{r}");
+    assert_eq!(r["logModified"], json!(T0));
+    assert_eq!(r["keybindsModified"], json!(T0 + 3600));
+    let d = &r["log"][3]["params"][0];
+    assert_eq!(d["raw"], json!("GamePad"));
+    assert_eq!(d["used_now"], json!(false));
+    assert_eq!(
+        d["sentence"],
+        json!("an Xbox-style controller: your keybinds no longer use it.")
+    );
+    assert!(r["notFoundRows"].as_array().unwrap().is_empty(), "{r}");
+    assert!(!r["log"][3]["plain"]
+        .as_str()
+        .unwrap()
+        .contains("Plug it in"));
+    assert!(r["missingNow"].as_array().unwrap().is_empty(), "{r}");
+}
+
+#[test]
+fn a_log_not_older_than_the_keybinds_is_not_stale() {
+    // Fails on old code: no `stale` field. One second older is inside the 2 s tolerance.
+    let mut p = real_setup("dc_fresh_real", T0 + 3599, T0 + 3600);
+    let reply = call(&mut p, "device_check", json!({"devices": []}));
+    assert_eq!(result(&reply)["stale"], json!(false));
+    let mut q = real_setup("dc_newer_real", T0 + 7200, T0 + 3600);
+    let reply = call(&mut q, "device_check", json!({"devices": []}));
+    assert_eq!(result(&reply)["stale"], json!(false));
+}
+
+#[test]
+fn a_current_log_naming_a_used_device_is_offered_for_show_in_hardware() {
+    // Fails on old code: no `used_now` or `notFoundRows`.
+    let rows = [
+        ("YawLeftButton", "GamePad", 0, "Joy_1"),
+        ("UI_Up", "GamePad", 0, "Joy_3"),
+    ];
+    let (mut p, bindings) = setup("dc_used_now", &rows);
+    fs::write(bindings.join(LOG), "Missing devices: GamePad\n").unwrap();
+    let reply = call(&mut p, "device_check", json!({"devices": []}));
+    let r = result(&reply);
+    assert_eq!(r["log"][0]["params"][0]["used_now"], json!(true));
+    assert_eq!(r["notFoundRows"], json!(["GamePad"]));
+}
+
+#[test]
+fn the_current_check_lists_a_used_device_that_is_not_plugged_in_with_count_and_examples() {
+    // Fails on old code: no `missingNow` list (only the bare `missing` rows).
+    let rows = [
+        ("YawLeftButton", STICK, 0, "Joy_1"),
+        ("YawRightButton", STICK, 0, "Joy_2"),
+        ("UI_Up", STICK, 0, "Joy_3"),
+        ("UI_Down", STICK, 0, "Joy_4"),
+        ("YawToRollButton", "Keyboard", 0, "Key_A"),
+    ];
+    let (mut p, _) = setup("dc_missing_now", &rows);
+    let reply = call(&mut p, "device_check", json!({"devices": [other_stick()]}));
+    let r = result(&reply);
+    let now = r["missingNow"].as_array().unwrap();
+    assert_eq!(now.len(), 1, "{r}");
+    let d = &now[0];
+    assert_eq!(d["raw"], json!(STICK));
+    assert_eq!(d["kind"], json!("stick"));
+    assert_eq!(d["kindText"], json!("a joystick"));
+    assert_eq!(d["count"], json!(4));
+    assert_eq!(d["commands"], json!(4));
+    assert_eq!(d["examples"].as_array().unwrap().len(), 3);
+    assert_eq!(d["row"], json!(STICK));
+    assert_eq!(d["used_now"], json!(true));
+    assert_eq!(d["name"], json!("Thrust Master Warthog Joystick"));
+    assert!(d["sentence"]
+        .as_str()
+        .unwrap()
+        .contains("4 commands use it"));
+}

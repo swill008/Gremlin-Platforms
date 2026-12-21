@@ -25,6 +25,10 @@ pub struct Settings {
     pub watch: bool,
     /// The commands tab the window last used ("general", "ship", ...); "" = none yet.
     pub last_tab: String,
+    /// The commands list's name, keyboard and controller column widths in dp (0 = the column's own width).
+    pub columns: [u32; 3],
+    /// The commands list's height in dp (0 = the usual height).
+    pub list_height: u32,
 }
 
 impl Default for Settings {
@@ -34,8 +38,24 @@ impl Default for Settings {
             game_folder: None,
             watch: true,
             last_tab: String::new(),
+            columns: [0; 3],
+            list_height: 0,
         }
     }
+}
+
+/// The widest column or tallest list kept, in dp.
+const MAX_DP: u64 = 4000;
+
+/// Three column widths from a JSON list; anything else is 0 (the column's own width).
+fn columns_of(v: Option<&Value>) -> [u32; 3] {
+    let mut out = [0u32; 3];
+    if let Some(list) = v.and_then(Value::as_array) {
+        for (slot, item) in out.iter_mut().zip(list) {
+            *slot = item.as_u64().map_or(0, |n| n.min(MAX_DP) as u32);
+        }
+    }
+    out
 }
 
 /// The longest `lastTab` kept.
@@ -77,6 +97,11 @@ impl Settings {
                 .filter(|t| tab_ok(t))
                 .unwrap_or("")
                 .to_string(),
+            columns: columns_of(root.get("columns")),
+            list_height: root
+                .get("listHeight")
+                .and_then(Value::as_u64)
+                .map_or(0, |v| v.min(MAX_DP) as u32),
         }
     }
 
@@ -87,6 +112,8 @@ impl Settings {
             "gameFolder": self.game_folder.as_ref().map(|p| p.to_string_lossy().to_string()),
             "watch": self.watch,
             "lastTab": self.last_tab,
+            "columns": self.columns,
+            "listHeight": self.list_height,
         }))
         .map_err(|e| e.to_string())?;
         write_atomic(&data.join(FILE_NAME), &text)
@@ -286,6 +313,7 @@ pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
     let check = bindings_check(folder.as_deref());
     let stored = ctx.stored();
     let (watch, last_tab) = (stored.watch, stored.last_tab);
+    let (columns, list_height) = (stored.columns, stored.list_height);
     let typed = stored.game_folder;
     let (detected, from) = match game_folder::find(effective(ctx, machine)) {
         Some((p, from)) => (path_text(&p), from),
@@ -304,6 +332,8 @@ pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
         "gameFound": game_found,
         "watch": watch,
         "lastTab": last_tab,
+        "columns": columns,
+        "listHeight": list_height,
     })
 }
 
@@ -367,10 +397,26 @@ fn apply_window_keys(stored: &mut Settings, args: &Value) -> Result<(), Settings
             .ok_or_else(|| serr("bad_value", "lastTab must be a short tab name."))?;
         stored.last_tab = tab.to_string();
     }
+    if let Some(v) = args.get("columns") {
+        let list = v
+            .as_array()
+            .filter(|a| a.len() == 3 && a.iter().all(|n| n.as_u64().is_some_and(|n| n <= MAX_DP)))
+            .ok_or_else(|| serr("bad_value", "columns must be three widths."))?;
+        for (slot, n) in stored.columns.iter_mut().zip(list) {
+            *slot = n.as_u64().unwrap_or(0) as u32;
+        }
+    }
+    if let Some(v) = args.get("listHeight") {
+        let h = v
+            .as_u64()
+            .filter(|n| *n <= MAX_DP)
+            .ok_or_else(|| serr("bad_value", "listHeight must be a height."))?;
+        stored.list_height = h as u32;
+    }
     Ok(())
 }
 
-/// `save_settings {watch?, lastTab?}`: keeps only those two keys, touching no folder and
+/// `save_settings {watch?, lastTab?, columns?, listHeight?}`: keeps only those two keys, touching no folder and
 /// reading nothing again (the window calls it on every tab change). Replies with the kept
 /// `{watch, lastTab}`. Errors: `bad_value`, `save_failed`.
 pub fn save_settings(ctx: &Ctx, args: &Value) -> Result<Value, SettingsError> {
@@ -382,7 +428,8 @@ pub fn save_settings(ctx: &Ctx, args: &Value) -> Result<Value, SettingsError> {
             format!("The settings could not be saved ({e})."),
         )
     })?;
-    Ok(json!({"watch": stored.watch, "lastTab": stored.last_tab}))
+    Ok(json!({"watch": stored.watch, "lastTab": stored.last_tab,
+        "columns": stored.columns, "listHeight": stored.list_height}))
 }
 
 /// True when `path` is inside `root` (both resolved, so `..` and links don't fool it).
