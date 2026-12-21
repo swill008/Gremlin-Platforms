@@ -839,6 +839,20 @@ ApplicationWindow {
         return _tabModel.map(function (t) { return t.name })
     }
 
+    // Show in Hardware: scroll to the Hardware line of the device named `row` and mark it.
+    function _showDeviceInHardware(row) {
+        var devs = _hardware.devices || []
+        var at = -1
+        for (var i = 0; i < devs.length && at < 0; i++)
+            if (devs[i].name === row) at = i
+        for (var j = 0; j < devs.length && at < 0; j++)
+            if (String(devs[j].name).indexOf(row) >= 0 || row.indexOf(devs[j].name) >= 0) at = j
+        _hardwareBox.highlightRow = at
+        if (at < 0) return
+        var y = _hardwareBox.mapToItem(_scroll.contentItem, 0, 0).y + _hardwareBox.rowY(at)
+        _scroll.contentItem.contentY = Math.max(0, y - Style.dp(80))
+    }
+
     function _rowArg(about, choices) {
         return [{ name: "row", type: "choice", required: true, about: about, choices: choices }]
     }
@@ -1021,6 +1035,9 @@ ApplicationWindow {
             { id: P + "findUses.close", text: qsTr("Close"), run: function () { _findUses.close() } },
             { id: P + "missing.details", text: qsTr("Details…"), run: function () { _missingBox.showDetails() } },
             { id: P + "missing.close", text: qsTr("Close"), run: function () { _missingBox.hideDetails() } },
+            { id: P + "missing.showInHardware", text: qsTr("Show in Hardware"),
+              args: _rowArg(qsTr("The not-found device's Elite name."), function () { return _missingBox.notFoundRows() }),
+              run: function (a) { _missingBox.showInHardware(a.row) } },
             { id: P + "hardware.reset", text: qsTr("Reset to Default"),
               enabled: function () { return _hardwareBox.offDefault },
               reason: function () { return qsTr("The hardware is already at its default.") },
@@ -1640,6 +1657,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     missing: _root._missing.missing || []
                     log: _root._missing.log || []
+                    onShowInHardware: function (row) { _root._showDeviceInHardware(row) }
                 }
                 Label {
                     visible: _root._note.length > 0

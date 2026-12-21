@@ -32,6 +32,12 @@ ColumnLayout {
     property var myDevices: []
     property bool own: false
     property var picks: ({})
+    // The line Show in Hardware points at (-1: none), and where a line sits in this section.
+    property int highlightRow: -1
+    function rowY(index) {
+        var it = _rows.itemAt(index)
+        return it ? it.mapToItem(_root, 0, 0).y : 0
+    }
     signal swapChosen(string key, var swap)
     signal resetToDefault()
     signal apply()
@@ -136,6 +142,7 @@ ColumnLayout {
     }
 
     Repeater {
+        id: _rows
         model: _root.devices
         delegate: RowLayout {
             id: _line
@@ -143,6 +150,13 @@ ColumnLayout {
             required property int index
             objectName: "eliteHardwareRow_" + index
             Layout.fillWidth: true
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -Style.dp(4)
+                z: -1
+                visible: _root.highlightRow === _line.index
+                color: Style.bgSelected
+            }
             spacing: Style.dp(12)
 
             Label {
