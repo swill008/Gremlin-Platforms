@@ -56,14 +56,18 @@ use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory};
 use gremlin_core::module_file_io;
 use gremlin_core::notices::hub::hold_back;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
+#[cfg(test)]
+use gremlin_core::profile_model::ItemRef;
 use gremlin_core::profile_model::{
-    normalize_uuid, ActionDefaults, ActionRules, CreateEnv, InputKey, ItemRef, LoadContext,
-    OscLookup, OutsideEdits, ProfileModel,
+    normalize_uuid, ActionDefaults, ActionRules, CreateEnv, InputKey, LoadContext, OscLookup,
+    OutsideEdits, ProfileModel,
 };
 use gremlin_core::profile_xml::Element;
 use gremlin_core::recovery::{Offer, ProfileRecovery, RecoveryTimer, INTERVAL};
 use gremlin_core::references::{self as refs, IdKey};
-use gremlin_core::search_index::{self, FactsLabels};
+use gremlin_core::search_index;
+#[cfg(test)]
+use gremlin_core::search_index::FactsLabels;
 use gremlin_core::sync::lock;
 use gremlin_core::usages::{self, UsageFacts};
 
@@ -675,6 +679,7 @@ impl ProfileHost {
     }
 
     /// `new_profile.load_warnings`: what to say once the profile read opens.
+    #[cfg(test)]
     pub fn pending_warnings(&self) -> Vec<String> {
         self.with_slots(|slots| {
             slots
@@ -692,6 +697,7 @@ impl ProfileHost {
 
     /// Reads `path` and opens it (`create_pending`, `read_pending`, `adopt_pending`): the
     /// load warnings, or why it couldn't (the open profile stays).
+    #[cfg(test)]
     pub fn load(&self, path: &Path) -> Result<Vec<String>, LoadIssue> {
         self.create_pending();
         let read = self.read_pending(path);
@@ -921,6 +927,7 @@ impl ProfileHost {
     }
 
     /// A new action of type `tag` in the open profile (`library.create`); its id.
+    #[cfg(test)]
     pub fn create_action(
         &self,
         tag: &str,
@@ -1226,6 +1233,7 @@ impl HostEditEnv {
     }
 
     /// Search's labels (`search_query.Labels`) over the program's facts.
+    #[cfg(test)]
     pub fn labels(&self) -> FactsLabels<'_> {
         FactsLabels(self.facts.as_ref())
     }

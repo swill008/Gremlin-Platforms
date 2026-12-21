@@ -501,8 +501,9 @@ pub struct OscListener {
     handle: ThreadHandle,
     queue: Arc<Queue>,
     log: Arc<LimitedLog>,
+    #[cfg_attr(not(test), allow(dead_code, reason = "counted for the tests to read"))]
     malformed: Arc<AtomicU64>,
-    dropped: Arc<AtomicU64>,
+    #[cfg_attr(not(test), allow(dead_code, reason = "counted for the tests to read"))]
     blocked: Arc<AtomicU64>,
     allow: Arc<Mutex<AllowList>>,
     shared: OscShared,
@@ -527,6 +528,7 @@ impl OscListener {
     }
 
     /// Starts from the module file's server settings (host, port, allowed senders).
+    #[cfg(test)]
     pub fn start_with(settings: &OscServerSettings, shared: OscShared) -> io::Result<Self> {
         let allow = AllowList::parse(&settings.allow_senders);
         Self::start_inner(&settings.host, settings.port, shared, allow, None)
@@ -552,7 +554,6 @@ impl OscListener {
         let queue = Arc::new(Queue::default());
         let limited = Arc::new(LimitedLog::default());
         let malformed = Arc::new(AtomicU64::new(0));
-        let dropped = Arc::new(AtomicU64::new(0));
         let blocked = Arc::new(AtomicU64::new(0));
         let allow = Arc::new(Mutex::new(allow));
         let ctx = ReceiveContext {
@@ -562,7 +563,6 @@ impl OscListener {
             queue: Arc::clone(&queue),
             log: Arc::clone(&limited),
             malformed: Arc::clone(&malformed),
-            dropped: Arc::clone(&dropped),
             shared: shared.clone(),
             tracer,
         };
@@ -580,7 +580,6 @@ impl OscListener {
             queue,
             log: limited,
             malformed,
-            dropped,
             blocked,
             allow,
             shared,
@@ -593,6 +592,7 @@ impl OscListener {
     }
 
     /// Messages refused because the sender is not on the allowed list.
+    #[cfg(test)]
     pub fn blocked_count(&self) -> u64 {
         self.blocked.load(Ordering::Relaxed)
     }
@@ -623,13 +623,9 @@ impl OscListener {
     }
 
     /// Datagrams that were not OSC, since the start.
+    #[cfg(test)]
     pub fn malformed_count(&self) -> u64 {
         self.malformed.load(Ordering::Relaxed)
-    }
-
-    /// Messages dropped because the queue was full.
-    pub fn dropped_count(&self) -> u64 {
-        self.dropped.load(Ordering::Relaxed)
     }
 
     /// A new Run: the malformed-packet log counts start again.
@@ -668,7 +664,6 @@ struct ReceiveContext {
     queue: Arc<Queue>,
     log: Arc<LimitedLog>,
     malformed: Arc<AtomicU64>,
-    dropped: Arc<AtomicU64>,
     blocked: Arc<AtomicU64>,
     allow: Arc<Mutex<AllowList>>,
     shared: OscShared,
@@ -756,9 +751,7 @@ fn handle_datagram(data: &[u8], peer: SocketAddr, ctx: &ReceiveContext) {
                     peer,
                     time: timed.time,
                 };
-                if !ctx.queue.push(item) {
-                    ctx.dropped.fetch_add(1, Ordering::Relaxed);
-                }
+                ctx.queue.push(item);
             }
         }
         Err(error) => {

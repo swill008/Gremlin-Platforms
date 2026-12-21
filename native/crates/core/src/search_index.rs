@@ -1110,11 +1110,13 @@ impl SearchIndex {
     }
 
     /// `callback()` after the rows change; it may be called on a program thread.
+    #[cfg(test)]
     pub fn set_on_change(&self, callback: Option<Callback>) {
         lock(&self.callbacks).on_change = callback;
     }
 
     /// Drops the `set_on_change` callback if it is still `callback`.
+    #[cfg(test)]
     pub fn clear_on_change(&self, callback: &Callback) {
         let mut callbacks = lock(&self.callbacks);
         if callbacks

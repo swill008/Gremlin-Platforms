@@ -22,7 +22,9 @@ use gremlin_core::error::GremlinError;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::py_repr::value_str;
-use gremlin_core::pyfloat::{python_float, python_int};
+use gremlin_core::pyfloat::python_float;
+#[cfg(test)]
+use gremlin_core::pyfloat::python_int;
 use gremlin_core::pytext;
 
 use crate::diagnostics_window::normalize_level;
@@ -212,6 +214,7 @@ impl RustOptionBackend {
 
     /// History's Restore of the UI scale (`ui_scale_option._put_back`): false when the
     /// saved text is not a whole number.
+    #[cfg(test)]
     pub fn put_back_ui_scale(&self, value: &str) -> bool {
         let Some(scale) = python_int(value) else {
             return false;
@@ -221,6 +224,7 @@ impl RustOptionBackend {
     }
 
     /// History's Restore of the log level (`log_option._put_back`).
+    #[cfg(test)]
     pub fn put_back_log_level(&self, value: &str) -> bool {
         self.set_log_level(value);
         true

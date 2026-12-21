@@ -146,6 +146,7 @@ impl VoiceSettings {
     }
 
     /// The stored voice text ("<engine>:<id>", or "" for the engine's default).
+    #[cfg(test)]
     pub fn stored_voice(&self) -> String {
         if self.voice.is_empty() {
             String::new()

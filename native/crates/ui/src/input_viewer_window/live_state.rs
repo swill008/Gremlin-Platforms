@@ -648,7 +648,3 @@ pub fn on_event(
 pub fn flush_pending(st: &Mutex<LiveState>) -> bool {
     lock(st).flush_active
 }
-
-pub fn poll_pending(st: &Mutex<LiveState>) -> bool {
-    lock(st).poll_active
-}

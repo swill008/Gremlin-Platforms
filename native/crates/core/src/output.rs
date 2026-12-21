@@ -644,6 +644,7 @@ impl HostRecorder {
     }
 
     /// What `send` answers.
+    #[cfg(test)]
     pub fn set_osc_sent(&self, sent: bool) {
         lock(&self.state).osc_sent = sent;
     }

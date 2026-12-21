@@ -146,6 +146,7 @@ impl InputModules {
     }
 
     /// Forgets which axes have had a value (the input state was built new).
+    #[cfg(test)]
     pub fn forget_seen(&self) {
         lock(&self.seen).clear();
     }

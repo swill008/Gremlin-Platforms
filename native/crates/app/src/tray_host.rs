@@ -102,7 +102,10 @@ impl TrayHost {
     }
 
     /// The tray this host serves (its address), 0 before it connected.
-    #[cfg_attr(not(feature = "qt"), allow(dead_code, reason = "the Qt program (J3)"))]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "used by the Qt program (feature qt)")
+    )]
     pub(crate) fn tray(&self) -> u64 {
         self.tray.load(Ordering::SeqCst)
     }

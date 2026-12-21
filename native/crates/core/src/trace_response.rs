@@ -1027,26 +1027,31 @@ impl Tracer {
     }
 
     /// [`Response::poster_tick`] on this tracer.
+    #[cfg(test)]
     pub fn response_poster_tick(&self) {
         self.response().poster_tick();
     }
 
     /// [`Response::poster_sample`] on this tracer.
+    #[cfg(test)]
     pub fn response_poster_sample(&self, sampler: &dyn Sampler) {
         self.response().poster_sample(self, sampler);
     }
 
     /// [`Response::exit_freeze`] on this tracer.
+    #[cfg(test)]
     pub fn response_exit_freeze(&self) {
         self.response().exit_freeze(self);
     }
 
     /// The samples of the freeze that is going on (see [`pending_freeze_text`]).
+    #[cfg(test)]
     pub fn response_pending_freeze(&self) -> Vec<String> {
         self.response().pending_freeze_lines()
     }
 
     /// [`Response::main_beat`] on this tracer.
+    #[cfg(test)]
     pub fn response_beat(&self) {
         self.response().main_beat(self);
     }

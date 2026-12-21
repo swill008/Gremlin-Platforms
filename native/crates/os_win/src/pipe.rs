@@ -25,11 +25,12 @@ use windows::Win32::Foundation::{
     ERROR_PIPE_CONNECTED, ERROR_PIPE_NOT_CONNECTED, ERROR_SEM_TIMEOUT, GENERIC_READ, GENERIC_WRITE,
     HANDLE, HLOCAL, WAIT_EVENT, WAIT_OBJECT_0, WAIT_TIMEOUT, WIN32_ERROR,
 };
+#[cfg(test)]
+use windows::Win32::Security::Authorization::GetNamedSecurityInfoW;
 use windows::Win32::Security::Authorization::{
     ConvertSecurityDescriptorToStringSecurityDescriptorW, ConvertSidToStringSidW,
-    ConvertStringSecurityDescriptorToSecurityDescriptorW, ConvertStringSidToSidW,
-    GetNamedSecurityInfoW, GetSecurityInfo, SetNamedSecurityInfoW, SDDL_REVISION_1, SE_FILE_OBJECT,
-    SE_KERNEL_OBJECT,
+    ConvertStringSecurityDescriptorToSecurityDescriptorW, ConvertStringSidToSidW, GetSecurityInfo,
+    SetNamedSecurityInfoW, SDDL_REVISION_1, SE_FILE_OBJECT, SE_KERNEL_OBJECT,
 };
 use windows::Win32::Security::{
     GetSecurityDescriptorDacl, GetTokenInformation, TokenUser, ACL, DACL_SECURITY_INFORMATION,
@@ -350,6 +351,7 @@ pub fn create_private_dir(path: &Path, sddl: &str) -> Result<(), PipeError> {
 
 /// The DACL of a file or folder as the OS holds it (SDDL text), read back with
 /// GetNamedSecurityInfoW. Tests use it to check who may open a folder.
+#[cfg(test)]
 pub fn path_dacl_sddl(path: &Path) -> Result<String, PipeError> {
     let target = path.as_os_str().to_string_lossy().into_owned();
     let mut psd = PSECURITY_DESCRIPTOR::default();

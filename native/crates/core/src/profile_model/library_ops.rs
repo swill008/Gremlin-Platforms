@@ -1011,6 +1011,7 @@ impl ProfileModel {
 
     /// Registers something outside the model that [`change`](Self::change) must put back:
     /// `guard` takes a snapshot (the Logical Device's rows, OSC's rows) and gives the undo.
+    #[cfg(test)]
     pub fn add_change_guard(&mut self, guard: impl Fn() -> ChangeUndo + Send + 'static) {
         self.change_guards.push(Box::new(guard));
     }
@@ -1112,6 +1113,7 @@ impl ProfileModel {
     /// Python `Library.drop_invalid_actions`: removes unfinished children from every library
     /// action, drafts and unused ones included. A save uses
     /// [`prune_for_save`](Self::prune_for_save) instead.
+    #[cfg(test)]
     pub fn drop_invalid_actions(&mut self) {
         self.note_edit();
         self.drop_invalid(true);

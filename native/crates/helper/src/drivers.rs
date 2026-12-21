@@ -1232,11 +1232,6 @@ fn jobs_value(jobs: &[Job]) -> Value {
     json!({"version": 1, "jobs": list})
 }
 
-/// Writes the job file the helper reads (`drivers.write_jobs`).
-pub fn write_jobs(path: &Path, jobs: &[Job]) -> std::io::Result<()> {
-    atomic_write_json(path, &jobs_value(jobs))
-}
-
 /// `<app>\drivers\pending.json`: the HidHide update's second half waits here.
 pub fn pending_path(app: &Path) -> PathBuf {
     app.join("drivers").join("pending.json")
@@ -1257,17 +1252,6 @@ pub fn write_pending(app: &Path, data: &Value) -> Result<(), PyOsError> {
 
 pub fn clear_pending(app: &Path) -> Result<(), PyOsError> {
     unlink_missing_ok(&pending_path(app))
-}
-
-/// `%SystemRoot%\System32\drivers\ViGEmBus.sys` (`drivers.vigembus_sys_path`).
-pub fn vigembus_sys_path() -> String {
-    let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_owned());
-    Path::new(&root)
-        .join("System32")
-        .join("drivers")
-        .join("ViGEmBus.sys")
-        .to_string_lossy()
-        .into_owned()
 }
 
 /// A fake registry for tests: values by (lower-case path, name) and file versions.

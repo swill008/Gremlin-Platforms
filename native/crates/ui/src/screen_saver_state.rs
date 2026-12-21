@@ -16,7 +16,9 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::screen_saver::{LastAway, Status};
+#[cfg(test)]
+use gremlin_core::screen_saver::LastAway;
+use gremlin_core::screen_saver::Status;
 use serde_json::Value;
 
 use crate::screen_saver_window::{
@@ -1035,6 +1037,7 @@ pub fn clock_text(now: &LocalTime) -> String {
 
 /// The status as the Python backend hands it (`dataclasses.asdict` of the core's `Status`,
 /// read field by field with Python's defaults; `last_away` only when it is a dict).
+#[cfg(test)]
 pub fn status_from_json(v: &Value) -> Option<Status> {
     let o = v.as_object()?;
     let f = |k: &str| o.get(k).and_then(Value::as_f64).unwrap_or(0.0);

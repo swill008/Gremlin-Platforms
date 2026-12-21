@@ -490,16 +490,6 @@ fn uid_text(row: &OscRow) -> String {
 }
 
 impl OscDevice {
-    /// `find_duplicate(address, settings, skip_uid)`.
-    pub fn find_duplicate(
-        &self,
-        address: &str,
-        settings: &Map<String, Value>,
-        skip_uid: &str,
-    ) -> Option<OscRow> {
-        self.with_rows(|rows| find_duplicate(rows, address, settings, skip_uid))
-    }
-
     /// What stops these settings from becoming a new input, "" when nothing does (the Add
     /// window asks it before it closes).
     pub fn new_input_problem(&self, settings: &Map<String, Value>) -> String {

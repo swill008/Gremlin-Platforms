@@ -81,6 +81,7 @@ impl UdpOscSender {
     }
 
     /// Why the last `send` refused; None when it went or failed on the wire.
+    #[cfg(test)]
     pub fn last_refusal(&self) -> Option<&str> {
         self.last_refusal.as_deref()
     }

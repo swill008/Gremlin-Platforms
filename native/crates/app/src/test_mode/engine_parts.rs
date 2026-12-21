@@ -311,7 +311,7 @@ impl Engine {
     /// The owner of which controls a device has (03 S151) over this engine's devices and folder.
     #[cfg_attr(
         not(feature = "qt"),
-        allow(dead_code, reason = "the windows' worlds (J3)")
+        allow(dead_code, reason = "used by the windows' worlds (feature qt)")
     )]
     pub(crate) fn device_controls(
         self: &Arc<Self>,
@@ -339,7 +339,7 @@ impl Engine {
     /// list has as outputs, ascending.
     #[cfg_attr(
         not(any(test, feature = "qt")),
-        allow(dead_code, reason = "the editors' worlds (J3)")
+        allow(dead_code, reason = "used by the editors' worlds (feature qt)")
     )]
     pub(crate) fn output_vjoy_ids(&self) -> Vec<u32> {
         let mut ids = self.vjoy.ids();
@@ -351,7 +351,7 @@ impl Engine {
     /// held open while any recorder is registered.
     #[cfg_attr(
         not(any(test, feature = "qt")),
-        allow(dead_code, reason = "the editors' worlds (J3)")
+        allow(dead_code, reason = "used by the editors' worlds (feature qt)")
     )]
     pub(crate) fn add_osc_recorder(&self, recorder: crate::osc_host::Recorder) -> u64 {
         let id = self.osc.add_recorder(recorder);
@@ -363,7 +363,7 @@ impl Engine {
     /// `OscRuntime().remove_recorder`: the port is let go with the last recorder.
     #[cfg_attr(
         not(any(test, feature = "qt")),
-        allow(dead_code, reason = "the editors' worlds (J3)")
+        allow(dead_code, reason = "used by the editors' worlds (feature qt)")
     )]
     pub(crate) fn remove_osc_recorder(&self, id: u64) {
         self.osc.remove_recorder(id);
@@ -489,7 +489,10 @@ impl Engine {
     /// `output.vjoy_modules()`: the vJoy output modules (vJoy number, name, claim), read fresh.
     #[cfg_attr(
         not(any(test, feature = "qt")),
-        allow(dead_code, reason = "the editors' worlds and the screens (J3)")
+        allow(
+            dead_code,
+            reason = "used by the editors' worlds and the screens (feature qt)"
+        )
     )]
     pub(crate) fn vjoy_module_claims(&self) -> Vec<(u32, String, Claim)> {
         self.output.vjoy_module_claims()
