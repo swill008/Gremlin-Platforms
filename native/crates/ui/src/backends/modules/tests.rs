@@ -9,20 +9,31 @@
 //! Undo during a save, and a reader while an image is replaced.
 
 use std::collections::BTreeMap;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::Duration;
 
 use gremlin_core::clock::VirtualClock;
+use gremlin_core::module_file_io::ModuleFileDamaged;
+use gremlin_core::module_pictures::{ModulePicturesOwner, PictureSrc};
 use gremlin_core::module_store::ModuleHistoryPort;
-use gremlin_core::modules::{DeviceContext, RESERVED};
-use gremlin_core::notices::{Notice, Origin};
+use gremlin_core::modules::{self, Claim, DeviceContext, Kind, RESERVED};
+use gremlin_core::notices::{Notice, Origin, Topic};
 use gremlin_core::store_host::{StoreEnv, StoreHost};
 use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
 
+use super::helpers::{encode_files, file_name};
 use super::*;
 use crate::backends::test_support::{hub, FakeConfig};
+use crate::driver_input_window::{DeviceInfo, Key, OscItem};
+use crate::module_window::{
+    CantSend, Card, Cards, PhysicalDevice, Status, VJoyDevice, VJoyUse, Wire,
+};
+use crate::modules_backend::ModulesBackend;
 
 type Events = Arc<Mutex<Vec<Value>>>;
 
