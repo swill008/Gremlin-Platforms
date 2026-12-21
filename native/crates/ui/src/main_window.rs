@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! H25: the main window's models (`gremlin/ui/device.py`, `gremlin/ui/backend.py`) as
+//! H25: the main window's device and backend models as
 //! Qt-free rules (the Qt objects over them are in `main_window/`'s part b).
 //!
 //! - [`device`]: `InputIdentifier`, `DeviceListModel`, `Device` (the per-device input list
@@ -37,7 +37,7 @@ pub fn py_index(len: usize, row: i64) -> Option<usize> {
     (0..len).contains(&at).then_some(at as usize)
 }
 
-/// `int(text, 16)` of Python for ASCII text: optional spaces, a sign, a `0x` prefix, digits
+/// The old program's `int(text, 16)` rule for ASCII text: optional spaces, a sign, a `0x` prefix, digits
 /// with single underscores between them (or right after the prefix). `None` is no
 /// number. Only what `uuid.UUID(text)` can reach (32 characters) needs the value.
 fn py_int_hex(text: &str) -> Option<u128> {
@@ -87,7 +87,7 @@ fn py_int_hex(text: &str) -> Option<u128> {
     (!negative || value == 0).then_some(value)
 }
 
-/// `str(uuid.UUID(text))` (lower case with dashes). Python 3.13 `uuid.UUID(hex)`: the text
+/// `str(uuid.UUID(text))` (lower case with dashes). The old program's `uuid.UUID(hex)` rule: the text
 /// loses every "urn:" and "uuid:", is stripped of braces at both ends and of all dashes,
 /// must then be 32 characters, and is read with `int(text, 16)` into 128 bits. Anything else
 /// is "not a valid device id".

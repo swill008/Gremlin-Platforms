@@ -33,7 +33,7 @@ impl Home {
         &self,
         st: &dyn Status,
     ) -> (BTreeMap<String, Vec<String>>, BTreeSet<String>) {
-        // Python builds `groups` first (a repeated leader overwrites) and takes `stacked`
+        // `groups` is built first (a repeated leader overwrites) and takes `stacked`
         // from what is left in it, so cards of an overwritten stack are not stacked.
         let mut groups = BTreeMap::new();
         for g in self.stacks(st) {

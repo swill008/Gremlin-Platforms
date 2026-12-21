@@ -11,8 +11,8 @@ use serde_json::{json, Map, Value};
 use super::{py_str, quoted, ROLES, ROW_FIELDS};
 
 /// One result row's facts: every field of `SearchRow` the window shows (the health
-/// fields are Health's, 01 S196). `input_id` and `target_keys` keep the JSON shape Python's
-/// `_qml` gives them (a key as `[scan, extended]`, a target as a list).
+/// fields are Health's, 01 S196). `input_id` and `target_keys` keep the JSON shape `_qml`
+/// gives them (a key as `[scan, extended]`, a target as a list).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct WindowRow {
     pub source: String,

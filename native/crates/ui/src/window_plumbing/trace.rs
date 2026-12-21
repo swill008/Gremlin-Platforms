@@ -132,7 +132,7 @@ pub fn remembered(win: &WindowRead) -> Vec<(&'static str, RememberValue)> {
     ]
 }
 
-/// A remembered value: a bool (None for Python's None) or a text.
+/// A remembered value: a bool (None for no value) or a text.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RememberValue {
     Bool(Option<bool>),

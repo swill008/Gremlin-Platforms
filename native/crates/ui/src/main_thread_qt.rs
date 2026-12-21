@@ -45,8 +45,8 @@ mod ffi {
     }
 }
 
-/// Leaving a text box (01 S134, Python `leave_text.LeaveTextFilter`, installed by
-/// `JoystickGremlinApp`): Esc or a press outside the text box being typed in takes the focus
+/// Leaving a text box (01 S134, the app-wide text-box focus filter, installed by
+/// the app): Esc or a press outside the text box being typed in takes the focus
 /// off it, keeping what was typed. Installed once on the running application, which owns it;
 /// call on the main thread after the application exists.
 pub fn install_leave_text() {

@@ -56,7 +56,7 @@ use cxx_qt_lib::{QMap, QMapPair_QString_QVariant, QString};
 
 use crate::tools_window as win;
 
-/// Rust state behind `Tools` (none: the program's state is Python's).
+/// Rust state behind `Tools` (none: the program's state is the backend's).
 #[derive(Default)]
 pub struct ToolsRust;
 

@@ -145,7 +145,7 @@ static LIVE: Mutex<Live> = Mutex::new(Vec::new());
 
 thread_local! {
     /// The models in the middle of a step on this thread, outermost first. A step calls into
-    /// Python, whose signal handlers run inside the call: the notice for the model that made
+    /// the program, whose signal handlers run inside the call: the notice for the model that made
     /// the call waits in [`PENDING`], and that model runs it right after the call.
     static MIDSTEP: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
     static PENDING: RefCell<Vec<win::Notice>> = const { RefCell::new(Vec::new()) };
@@ -199,7 +199,7 @@ fn fan_out(which: impl Fn(u64) -> bool) {
     }
 }
 
-/// Python's feedback, server-settings and device-reload notices. While a model is in a call
+/// The program's feedback, server-settings and device-reload notices. While a model is in a call
 /// into the program it takes the notice right after the call and the others hear it around that
 /// (`notice_start`, `notice_done`); with no model mid-step every model takes it now.
 pub fn reload_all() {
@@ -425,7 +425,7 @@ impl qobject::OscFeedbackModel {
         out
     }
 
-    /// As [`with`](Self::with) for a slot that can raise where Python's did: the slot ends,
+    /// As [`with`](Self::with) for a slot that can raise where the program's did: the slot ends,
     /// the state stays, and the raise is logged as `<slot> raised: <what>: <detail>`
     /// (RUST-H8-SLOT-RAISE).
     fn with_raise<T: Default>(

@@ -11,7 +11,7 @@
 //! Entries cross as JSON (`Entry::from_json`): `{"seq", "time", "utc_offset", "direction",
 //! "address", "args": [[tag, ...]...], "peer", "matched": []}`. An argument is `["b", bool]`,
 //! `["i", int]` (64 bit), `["f", "<repr of the float>"]`, `["s", text]`, `["y", length,
-//! float-of-the-bytes or null]` or `["o", str(value)]` (any other Python value).
+//! float-of-the-bytes or null]` or `["o", str(value)]` (any other value).
 
 use std::sync::{Arc, Mutex};
 
@@ -52,16 +52,16 @@ pub fn role_id(name: &str) -> Option<i32> {
         .map(|i| USER_ROLE + 1 + i as i32)
 }
 
-/// One message value, as the Python entry holds it.
+/// One message value, as the entry holds it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Arg {
     Bool(bool),
     Int(i64),
     Float(f64),
     Str(String),
-    /// A bytes value: its length and `float(value)` when Python can make one.
+    /// A bytes value: its length and `float(value)` when one can be made.
     Bytes(usize, Option<f64>),
-    /// Any other Python value, as `str(value)`.
+    /// Any other value, as `str(value)`.
     Other(String),
 }
 
@@ -137,12 +137,12 @@ pub fn values_text(args: &[Arg]) -> String {
     args.iter().map(value_text).collect::<Vec<_>>().join(", ")
 }
 
-/// `time_text`: "HH:MM:SS.mmm" in local time (the offset is Python's own).
+/// `time_text`: "HH:MM:SS.mmm" in local time (the offset is the stored one).
 pub fn time_text(stamp: f64, utc_offset: i64) -> String {
     let whole = stamp.floor();
     let local = whole as i64 + utc_offset;
     let day = local.rem_euclid(86_400);
-    // Python: `int((stamp % 1) * 1000)`; `%` keeps the sign of the divisor, so it is the
+    // The old program's `int((stamp % 1) * 1000)` rule: `%` keeps the sign of the divisor, so it is the
     // fraction above the floor.
     let millis = ((stamp - whole) * 1000.0) as i64;
     format!(

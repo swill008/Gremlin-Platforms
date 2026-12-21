@@ -52,7 +52,7 @@ pub struct GroupRow {
 /// A value that crosses between the program and the models (a setting, its text, its properties).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum Value {
-    /// Python `None`.
+    /// No value (`None`).
     #[default]
     None,
     /// A switch.
@@ -65,7 +65,7 @@ pub enum Value {
     Text(String),
     /// A list.
     List(Vec<Value>),
-    /// A mapping, in the order Python gave it.
+    /// A mapping, in the order it was given.
     Map(Vec<(String, Value)>),
 }
 
@@ -132,7 +132,7 @@ impl EntryRole {
             .find(|r| r.id() == id)
     }
 
-    /// The role's name (what the Python data function is asked for).
+    /// The role's name (what the data function is asked for).
     pub fn name(self) -> &'static str {
         EntryRole::ALL
             .iter()
@@ -315,7 +315,7 @@ pub fn moved(rows: &[(String, bool)], source: i32, target: i32) -> Option<Vec<(S
     let source = usize::try_from(source).ok().filter(|s| *s < rows.len())?;
     let mut out = rows.to_vec();
     let item = out.remove(source);
-    // Python list.insert: a negative index counts from the end, a large one appends.
+    // Like `list.insert`: a negative index counts from the end, a large one appends.
     let at = if target < 0 {
         usize::try_from(out.len() as i64 + i64::from(target)).unwrap_or(0)
     } else {

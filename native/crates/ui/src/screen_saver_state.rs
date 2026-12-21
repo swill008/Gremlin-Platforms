@@ -140,7 +140,7 @@ pub enum Job {
 }
 
 impl Job {
-    /// The program thread's name, as Python's.
+    /// The program thread's name.
     pub fn thread_name(&self) -> String {
         match self {
             Job::Devices(_) => "Screen Saver Mode devices".into(),
@@ -540,7 +540,7 @@ impl ScreenSaverState {
     ) -> T {
         let live = Self::live(be);
         // Last time away reads the trace's lines and the local time each time its row is
-        // built (Python read them then), so the view holds the reads, not their results.
+        // built (they are read then), so the view holds the reads, not their results.
         let lines = || be.trace_lines();
         let seconds = |t| be.second_of_day(t);
         let view = self.view_of(&live, &lines, &seconds);
@@ -945,7 +945,7 @@ impl ScreenSaverState {
     ) {
         *self.scanning(which) = false;
         if let RequestsResult::Raised(error) = &result {
-            // Python built the rows here, after the thread, and the slot raised: nothing
+            // The rows are built here, after the thread, and the slot raised: nothing
             // else was shown or sent (RUST-H8-SLOT-RAISE).
             be.log("error", &format!("_take_requests raised: {error}"));
             return;
@@ -1036,8 +1036,8 @@ pub fn clock_text(now: &LocalTime) -> String {
     format!("{:02}:{:02}", now.hour, now.minute)
 }
 
-/// The status as the Python backend hands it (`dataclasses.asdict` of the core's `Status`,
-/// read field by field with Python's defaults; `last_away` only when it is a dict).
+/// The status as the backend hands it (`dataclasses.asdict` of the core's `Status`,
+/// read field by field with defaults; `last_away` only when it is a dict).
 #[cfg(test)]
 pub fn status_from_json(v: &Value) -> Option<Status> {
     let o = v.as_object()?;
@@ -1100,12 +1100,12 @@ pub fn status_from_json(v: &Value) -> Option<Status> {
     })
 }
 
-/// `str(name)` of a QML argument, stripped where Python stripped it.
+/// `str(name)` of a QML argument, stripped where the old program stripped it.
 pub fn stripped(text: &str) -> &str {
     py_strip(text)
 }
 
-/// The Python slot that saved the setting `name` (the name in a "<slot> raised" log line).
+/// The slot that saved the setting `name` (the name in a "<slot> raised" log line).
 fn slot_of(name: &str) -> &'static str {
     match name {
         w::ENABLED => "setEnabled",

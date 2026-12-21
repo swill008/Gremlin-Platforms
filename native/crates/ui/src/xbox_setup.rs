@@ -23,7 +23,7 @@ pub trait PadBackend: Send + Sync {
 
 static BACKEND: Mutex<Option<Arc<dyn PadBackend>>> = Mutex::new(None);
 
-/// Installs the output module's side (Python at start-up); replaces an earlier one.
+/// Installs the output module's side (the program at start-up); replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn PadBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }

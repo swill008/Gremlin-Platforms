@@ -351,7 +351,7 @@ pub fn new_address(parent: usize) -> usize {
     qobject::new_ui_state(parent) as usize
 }
 
-/// Python's signal `kind` (0 device change event, 1 profile changed).
+/// The signal `kind` (0 device change event, 1 profile changed).
 pub fn deliver(kind: i32) {
     qobject::ui_state_deliver(kind);
 }

@@ -8,7 +8,7 @@
 //! the notice that makes every live object read its list again (`signal.cantSendChanged`,
 //! D-05-CANT-SEND-LIVE).
 //!
-//! Difference from Python: the notice reaches an object through the Qt event loop (a queued
+//! The notice reaches an object through the Qt event loop (a queued
 //! call), not at once on the sending thread; the list is read again when the main thread
 //! is next free.
 
@@ -218,8 +218,8 @@ impl qobject::OutputModuleDevices {
     }
 
     fn valid_types_set(self: Pin<&mut Self>, value: &QList<QVariant>) {
-        // A value that isn't a text is refused as an unknown type name (Python's
-        // `item.lower()` raised).
+        // A value that isn't a text is refused as an unknown type name (the type name's
+        // `lower()` is refused).
         let names: Vec<String> = value
             .iter()
             .map(|v| {

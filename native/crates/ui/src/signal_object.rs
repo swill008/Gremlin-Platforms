@@ -64,7 +64,7 @@ thread_local! {
     static FORWARDING: Cell<Option<Topic>> = const { Cell::new(None) };
 }
 
-/// A notice from the arguments of a signal (the ones its Python signal takes; the others are
+/// A notice from the arguments of a signal (the ones its signal takes; the others are
 /// ignored). `inputItemChanged` and `setInputIndex` take `number`; the text signals `a`, and
 /// `b` for the second.
 pub fn notice_of(topic: Topic, number: i32, a: &str, b: &str) -> Notice {

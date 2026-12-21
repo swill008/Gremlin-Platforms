@@ -51,7 +51,7 @@ pub fn install(host: OscModelHost) {
 pub const IMPORT_TEXT_MAX: u64 = 1024 * 1024;
 
 /// `OSError.strerror` for a failed `os.path.getsize`: on Windows `os.stat` fails with
-/// a Windows error, whose message Python keeps without its closing full stop
+/// a Windows error, whose message is kept without its closing full stop
 /// ("The system cannot find the file specified").
 fn stat_why(err: &std::io::Error) -> String {
     // Rust shows the same Windows message as "<text>. (os error N)".
@@ -86,7 +86,7 @@ fn crt_why(err: &std::io::Error) -> String {
 }
 
 /// `read_import_text(path_or_url)`: (text, error) for a .txt file picked in Import (S22,
-/// S162). The words of a file that can't be read are Python's: the size check's Windows
+/// S162). The words of a file that can't be read are the old program's: the size check's Windows
 /// message ([`stat_why`]) or the open/read's C library text ([`crt_why`]).
 pub fn read_import_text(path_or_url: &str) -> (String, String) {
     let path = gremlin_core::module_pictures::local_path(path_or_url);
@@ -102,7 +102,7 @@ pub fn read_import_text(path_or_url: &str) -> (String, String) {
         Ok(_) => {}
     }
     match std::fs::read(Path::new(&path)) {
-        // Python's text mode: invalid bytes replaced, newlines read as "\n".
+        // Text mode: invalid bytes replaced, newlines read as "\n".
         Ok(bytes) => (
             String::from_utf8_lossy(&bytes)
                 .replace("\r\n", "\n")

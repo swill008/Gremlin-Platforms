@@ -134,7 +134,7 @@ impl SearchWindow {
             }
         }
         let mut words: Vec<String> = words.into_iter().collect();
-        // Python's sort is stable over a set (hash order for equal keys); here equal keys
+        // A set has no order for equal keys; here equal keys
         // stay in text order.
         words.sort_by_cached_key(|w| casefold(w));
         words

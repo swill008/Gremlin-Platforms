@@ -139,7 +139,7 @@ use crate::window_placement::{self as rules, BackendStore, Host, Margins, Placem
 use crate::window_placement::{Screen, Window};
 use qobject::QObject;
 
-/// Rust state behind `WindowPlacement` (none: the settings are Python's).
+/// Rust state behind `WindowPlacement` (none: the settings are the backend's).
 #[derive(Default)]
 pub struct WindowPlacementRust;
 

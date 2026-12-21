@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 use crate::driver_input_window::{DeviceInfo, Key, OscItem};
 use crate::module_window::{Cards, Status};
 
-/// What the module models ask of the rest of the program (Python today).
+/// What the module models ask of the rest of the program.
 pub trait ModulesBackend: Status + Cards + Send + Sync {
     fn status(&self) -> &dyn Status;
     fn cards(&self) -> &dyn Cards;
@@ -69,7 +69,7 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     fn osc_items(&self) -> Vec<OscItem>;
     fn keyboard_listed(&self) -> Vec<Key>;
     fn key_from_code(&self, scan: i64, extended: bool) -> Option<Key>;
-    /// The keys as Python's set of them iterates.
+    /// The keys in the order a set of them iterates.
     fn set_order(&self, keys: &[i64]) -> Vec<i64>;
     fn typing_in_a_text_box(&self) -> bool;
     /// `_same_device`: `Some(guid)` (the loaded device's id, or a re-plugged stick's new one).

@@ -127,7 +127,7 @@ pub fn log_level() -> String {
     backend().map_or_else(String::new, |b| b.log_level())
 }
 
-/// Applies and saves a log level (Python normalizes the name).
+/// Applies and saves a log level (the name is normalized).
 pub fn set_log_level(value: &str) {
     if let Some(b) = backend() {
         b.set_log_level(value);

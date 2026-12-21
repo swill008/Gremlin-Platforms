@@ -93,7 +93,7 @@ pub struct Screen {
 pub trait Store {
     /// `_ensure()`: registers the settings (every call).
     fn ensure(&self);
-    /// `cfg.value(...)` of a key, as the value Python holds.
+    /// `cfg.value(...)` of a key, as the value held.
     fn get(&self, key: &str) -> Value;
     /// `cfg.set(...)`.
     fn set(&self, key: &str, value: Value);
@@ -177,9 +177,9 @@ fn dumps_sorted(value: &Value) -> String {
     pyjson::dumps(value, &Style::DEFAULT.sorted())
 }
 
-// ---- Python's value rules ----------------------------------------------------------------
+// ---- The old program's value rules ----------------------------------------------------------------
 
-/// `int(v)`: `None` when Python refuses the value (a wrong kind or a bad number).
+/// `int(v)`: `None` when the value is refused (a wrong kind or a bad number).
 fn py_int_of(v: &Value) -> Option<i64> {
     match v {
         Value::Bool(b) => Some(i64::from(*b)),

@@ -60,7 +60,7 @@ pub struct Entry {
     pub back_after: Option<f64>,
 }
 
-/// What Reset Devices needs from Python's device work.
+/// What Reset Devices needs from the program's device work.
 pub trait ResetBackend: Send + Sync {
     /// The plugged-in USB game controllers (`device_reset.list_devices`, with the open
     /// profile's device names); `None` when they cannot be read (logged by the backend).
@@ -177,7 +177,7 @@ impl From<&Entry> for Outcome {
 }
 
 /// The worker's job: resets the devices through the backend. A failure shows on every
-/// device as `failed: <text>` (Python `startReset`'s `work`).
+/// device as `failed: <text>` (`startReset`'s `work`).
 pub fn run_reset(backend: &dyn ResetBackend, devices: &[Device]) -> Vec<Outcome> {
     match backend.reset(devices) {
         Ok(done) => done.iter().map(Outcome::from).collect(),
@@ -270,7 +270,7 @@ impl ResetWindow {
             return;
         };
         // Keyed by upper-case usb id, in listing order; a repeated id keeps its first
-        // place and the last device (a Python dict).
+        // place and the last device (a map).
         let mut fresh: Vec<(String, Device)> = Vec::new();
         for d in devices {
             let key = d.usb_id.to_uppercase();
@@ -724,7 +724,7 @@ mod tests {
     #[test]
     fn a_not_back_result_for_a_device_still_there_waits_for_it_to_return() {
         // "ok" with no back time while the device is already listed again: the next change
-        // reads it as back (Python: awaitBack == "notback").
+        // reads it as back (`awaitBack == "notback"`).
         let fake = Fake::new(&[STICK_USB, PEDAL_USB]);
         let mut w = open(&fake, &[STICK_HID]);
         w.start_reset();

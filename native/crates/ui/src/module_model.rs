@@ -9,7 +9,7 @@
 //! What stays behind the backend ([`ModulesBackend`]): the options and the Home divider, the module store (reads,
 //! Save, Delete Device, Start Fresh, imports, pictures), hardware and vJoy reads, the
 //! keyboard tables, OSC's rows, the text box focus check, the claim caches of the last-input
-//! line and the `_plog` lines (formatted here as Python reprs, for the log's format).
+//! line and the `_plog` lines (formatted here as quoted-text reprs, for the log's format).
 //!
 //! Order: a slot runs its rules, then their effects in order. Where a slot reads the list in
 //! the middle of a slot after a reload (`dropSlugBefore`, `deleteDevice`) the effects run
@@ -53,8 +53,8 @@ pub mod qobject {
         fn register_watch(model: &ModuleFileWatch, id: u64);
         #[cxx_name = "gremlin_ui_modules_clear"]
         fn modules_clear();
-        /// Throws a JavaScript error into the QML call running this model's slot (Python's
-        /// slot raised there).
+        /// Throws a JavaScript error into the QML call running this model's slot (the slot
+        /// raised there).
         #[cxx_name = "gremlin_ui_modules_throw"]
         fn modules_throw(model: &ModuleListModel);
         /// A text box of this program has the keyboard focus (`_typing_in_a_text_box`).
@@ -568,7 +568,7 @@ static LIVE_HOME: Live<qobject::ModuleListModel> = Mutex::new(Vec::new());
 static LIVE_INPUT: Live<qobject::DriverInputModel> = Mutex::new(Vec::new());
 static LIVE_WATCH: Live<qobject::ModuleFileWatch> = Mutex::new(Vec::new());
 
-/// A notice from Python: (kind, a, b, n).
+/// A notice from the program: (kind, a, b, n).
 #[derive(Debug, Clone)]
 pub struct Notice {
     kind: String,
@@ -583,7 +583,7 @@ pub fn typing_in_a_text_box() -> bool {
     qobject::modules_typing()
 }
 
-/// Delivers a Python notice to every live model of `cls` (0 Home, 1 Configure Module list,
+/// Delivers a program notice to every live model of `cls` (0 Home, 1 Configure Module list,
 /// 2 module file watch): at once on the models' thread unless `queued`, else queued to it.
 pub fn notice(cls: i32, kind: &str, a: &str, b: &str, n: f64, queued: bool) {
     let (qk, qa, qb) = (QString::from(kind), QString::from(a), QString::from(b));
@@ -701,7 +701,7 @@ fn roles_list(roles: &[i32]) -> QList<i32> {
     list
 }
 
-/// `_plog(action, **parts)`: parts are already Python reprs.
+/// `_plog(action, **parts)`: parts are already reprs.
 fn plog(be: &dyn ModulesBackend, action: &str, parts: &[(&str, String)]) {
     let detail: Vec<String> = parts.iter().map(|(k, v)| format!("{k}={v}")).collect();
     be.plog(&format!("Persist {action} {}", detail.join(" ")));
@@ -731,8 +731,8 @@ pub fn save_input_json(input: &din::SaveInput) -> Value {
 
 pub use crate::driver_input_window::save_input_of;
 
-/// `saveClaim`'s `change(doc)` for Python's store write: the document after the Save and
-/// whether an output's photo must still be set (`store.set_device_photo`, Python's).
+/// `saveClaim`'s `change(doc)` for the store write: the document after the Save and
+/// whether an output's photo must still be set (`store.set_device_photo`).
 pub fn apply_claim_json(doc: &Value, input: &Value, params: &Value) -> (Value, bool) {
     let mut doc = doc.as_object().cloned().unwrap_or_default();
     let p = din::SaveParams {

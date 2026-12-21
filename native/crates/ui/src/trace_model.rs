@@ -8,7 +8,7 @@
 //!
 //! Each step's [`Event`]s are delivered in order: the list changes become the
 //! models' begin/end and `dataChanged` calls (each list model keeps the rows Qt was last
-//! told, so a view reading it between two calls sees what Python's showed), then `changed`
+//! told, so a view reading it between two calls sees what the rules' list showed), then `changed`
 //! and `linesAdded`. `trace.on_change` reaches `TraceSwitch.changed` and
 //! `TraceView._switched` through `GremlinUiNotifier` ([`crate::debug_mode_model`]): at once
 //! on the Qt thread, queued from another thread.
@@ -363,7 +363,7 @@ fn row_of(index: &QModelIndex, count: usize) -> Option<usize> {
 }
 
 /// Applies a list change to the rows Qt was told (`shown`), taking new rows from `rows`
-/// (the rules' rows after the step), the way Python's model changed its own list.
+/// (the rules' rows after the step), the way the rules' own list changed.
 fn apply_rows<T: Clone>(shown: &mut Vec<T>, op: &ModelOp, rows: &[T]) {
     match *op {
         ModelOp::Remove { first, last } => {
@@ -582,7 +582,7 @@ impl qobject::TraceView {
         self.deliver();
     }
 
-    /// Emits the step's events in Python's order. The events and the rows they refer to are
+    /// Emits the step's events in the rules' order. The events and the rows they refer to are
     /// taken first, so a QML handler that calls back in starts a step of its own.
     fn deliver(mut self: Pin<&mut Self>) {
         let (events, tree_rows, line_rows) = {

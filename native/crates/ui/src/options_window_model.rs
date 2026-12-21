@@ -343,7 +343,7 @@ fn variant_of(value: &Value) -> QVariant {
     }
 }
 
-/// The value QML wrote, as Python gets it (a switch's bool, a field's text, a slider's
+/// The value QML wrote, as the program gets it (a switch's bool, a field's text, a slider's
 /// number).
 fn value_of(variant: &QVariant) -> Value {
     match variant.type_name() {

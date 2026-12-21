@@ -479,7 +479,7 @@ fn state_text(host: &dyn WindowTraceHost) -> String {
     let recent = host.recent_lines();
     let recent_max = host.recent_max();
     if gone {
-        // Python: win.x() refused its deleted window inside its try; the window, tray, pages,
+        // `win.x()` refuses a deleted window inside its try; the window, tray, pages,
         // displays and Screen Saver Mode lines were not written.
         let inputs = StateInputs {
             recent,
@@ -532,7 +532,7 @@ impl ffi::WindowTrace {
         let (name, what) = (String::from(name), String::from(what));
         host.set_page(&name, &what);
         let win = match window_now() {
-            // Python: win.isVisible() raised; its except dropped the line.
+            // `win.isVisible()` raised; its except drops the line.
             WinNow::Gone => return,
             now => now.read(),
         };
@@ -664,7 +664,7 @@ fn active_changed_now() {
         return;
     };
     let win = match window_now() {
-        // Python: win.isActive() raised first; nothing else ran.
+        // `win.isActive()` raises first; nothing else ran.
         WinNow::Gone => return,
         now => now.read(),
     };
@@ -694,7 +694,7 @@ fn active_line_now() {
         return;
     };
     let now = host.monotonic();
-    // Python reset the count and the time, then raised on the gone window.
+    // The count and the time are reset, then the gone window raises.
     let text = wt().gate.line(now, win.as_ref().is_some_and(|w| w.active));
     if win.is_some() {
         wt_note(host.as_ref(), trace::MAIN, &text, false);

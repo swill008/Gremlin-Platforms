@@ -113,7 +113,7 @@ impl Seam for QtSeam {
         // The reply goes first; the click runs on Qt's main thread once it is back there.
         crate::main_thread_qt::QtMainThread.post(Box::new(move || {
             if !ffi::click_held(held) {
-                // Python's wrapper raised a shiboken warning here (no traceback, 2026-12-12).
+                // The item is gone: logged as a warning, no traceback.
                 ::log::warn!(target: "system", "API press: the item was gone before the click.");
             }
         }));

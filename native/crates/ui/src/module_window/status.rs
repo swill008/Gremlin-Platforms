@@ -5,7 +5,7 @@
 
 use super::*;
 
-/// What a slot asks the model to do, in Python's order.
+/// What a slot asks the model to do, in the order they are asked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
     /// `self._reload()`.

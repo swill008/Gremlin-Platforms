@@ -31,7 +31,7 @@ pub enum Event {
     Found,
     PcAddresses,
     /// Not a signal: the model's own handler for this notice comes next, so the models made
-    /// before it hear the notice first (Python ran every model's handler in the order they
+    /// before it hear the notice first (every model's handler runs in the order they
     /// were made, the writer's nested among them).
     NoticeStart(Notice),
     /// Not a signal: the model's own handler for this notice is done, so the models made
@@ -181,7 +181,7 @@ pub enum Notice {
 
 /// What the page needs from OSC's file, discovery and the PC.
 pub trait ServerBackend: Send + Sync {
-    /// The notices that came in during the last call (Python ran its handlers inside the
+    /// The notices that came in during the last call (the program runs its handlers inside the
     /// call; the model runs them right after it, before anything else).
     fn take_notices(&self) -> Vec<Notice> {
         Vec::new()
@@ -282,7 +282,7 @@ impl Server {
             .unwrap_or(Value::Null)
     }
 
-    /// Python truthiness of a setting.
+    /// The old program's truthiness rule for a setting.
     pub fn flag(&self, key: &str) -> bool {
         match self.get(key) {
             Value::Bool(b) => b,
@@ -326,7 +326,7 @@ impl Server {
         vec![Event::Changed]
     }
 
-    /// The handlers Python ran inside the call that just ended, in their order.
+    /// The handlers that ran inside the call that just ended, in their order.
     pub fn drain(&mut self, be: &dyn ServerBackend, out: &mut Vec<Event>) {
         for notice in be.take_notices() {
             out.push(Event::NoticeStart(notice));

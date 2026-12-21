@@ -90,7 +90,7 @@ impl Ticks {
     }
 }
 
-/// What the Trace tab needs from Python (`gremlin.trace`, `gremlin.trace_targets`).
+/// What the Trace tab needs from the program (`gremlin.trace`, `gremlin.trace_targets`).
 pub trait TraceEnv: Send + Sync {
     fn enabled(&self) -> bool;
     fn set_enabled(&self, on: bool);
@@ -156,7 +156,7 @@ pub enum ModelOp {
     Reset,
 }
 
-/// What the model layer delivers after a step, in Python's order.
+/// What the model layer delivers after a step, in the rules' order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
     Changed,

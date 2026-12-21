@@ -8,7 +8,7 @@
 //! `ModelFactory.create("Type", parent, {props})` (a C++ singleton, `program_types.cpp`,
 //! `include/gremlin_ui_model_factory.h`) makes any type that put itself in the factory's list
 //! ([`factory_register`]: each type's own module, at install), with `parent` as its Qt parent,
-//! then sets the props in the literal's order, with Python's error texts.
+//! then sets the props in the literal's order, with the error texts the old program gave.
 //!
 //! The types' hosts are installed once ([`Hosts`]). The same call links the `signal` context
 //! property to the hub (`signal_object`) and starts the crate's Qt resources.

@@ -29,20 +29,20 @@ pub(super) fn squeeze(text: &str) -> String {
     py_split(text).join(" ")
 }
 
-/// Python `int(text)` for a str, of any size (the core reader): white space around, a sign,
+/// The old program's `int(text)` rule for text of any size (the core reader): white space around, a sign,
 /// digits of any script with single underscores between them. `None` where the call raises
 /// `ValueError`.
 pub fn py_int(text: &str) -> Option<PyInt> {
     PyInt::parse(text)
 }
 
-/// `n > 0` for a Python int of any size.
+/// `n > 0` for an integer of any size.
 fn positive(n: &PyInt) -> bool {
     let text = n.text();
     !text.starts_with('-') && text != "0"
 }
 
-/// A card's size as saved: width and height, Python ints of any size.
+/// A card's size as saved: width and height, integers of any size.
 pub type Dim = (PyInt, PyInt);
 
 /// A size from two small ints (a clamped size, the tests).
@@ -122,7 +122,7 @@ pub fn renamed_into_order(order: &[String], renamed: &[(String, String)]) -> Vec
         .collect()
 }
 
-/// The card sizes, in the order they are saved (a Python dict's insertion order).
+/// The card sizes, in the order they are saved (insertion order).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Sizes(pub Vec<(String, Dim)>);
 
@@ -223,7 +223,7 @@ pub fn pack_stacks(groups: &[Vec<String>]) -> String {
 
 /// Each renamed stick's old card key and its new one (`_renamed_cards`), in the order the
 /// cards were found. `old_key_of(guid)` is the card key the stick's module folder was saved
-/// under: `None` where Python skipped the card (no folder, or a read that raised).
+/// under: `None` where the card is skipped (no folder, or a read that raised).
 pub fn renamed_cards(
     order: &[String],
     rows: &[Card],

@@ -157,7 +157,7 @@ fn checked(on: bool) -> u32 {
     }
 }
 
-/// The first entry, read before the others (Python appended it before asking anything).
+/// The first entry, read before the others (it is added before anything is asked).
 pub fn show_hide_text(window_visible: bool) -> &'static str {
     if window_visible {
         "Hide Gremlin-Platforms"
@@ -224,7 +224,7 @@ pub fn menu(s: &MenuState) -> Vec<MenuItem> {
 }
 
 /// What the native show filter saw in one message (01 S174). It never takes a message:
-/// Qt always gets it (Python returned (False, 0) for every one).
+/// Qt always gets it (the filter answers (false, 0) for every one).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FilterSeen {
     /// Not the main window's, not a show message, no main window, or no message.
@@ -235,7 +235,7 @@ pub enum FilterSeen {
     Shown,
 }
 
-/// Whether the WINDOWPOS behind a WM_WINDOWPOSCHANGED is read (Python read it only then).
+/// Whether the WINDOWPOS behind a WM_WINDOWPOSCHANGED is read (it is read only then).
 pub fn reads_window_pos(message: u32, lparam: i64) -> bool {
     message == WM_WINDOWPOSCHANGED && lparam != 0
 }

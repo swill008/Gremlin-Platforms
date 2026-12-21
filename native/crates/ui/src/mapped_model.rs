@@ -271,10 +271,10 @@ pub fn pairing() -> Option<Arc<dyn Pairing + Send + Sync>> {
     PAIRING.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// What the models ask Python when they are made (`pairing.watch_bindings()`).
+/// What the models call when they are made, to start watching the bindings (`pairing.watch_bindings()`).
 static WATCH: Mutex<Option<Arc<dyn Fn() + Send + Sync>>> = Mutex::new(None);
 
-/// Sets the call that starts Python's bindings notice.
+/// Sets the call that starts the bindings notice.
 pub fn set_watch(watch: Arc<dyn Fn() + Send + Sync>) {
     *WATCH.lock().unwrap_or_else(|e| e.into_inner()) = Some(watch);
 }

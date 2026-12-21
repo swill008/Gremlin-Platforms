@@ -315,7 +315,7 @@ fn text(value: &str) -> QString {
 }
 
 impl qobject::OscDeviceManagementModel {
-    /// The owner id a Listen of this model carries (Python passed `owner=self`).
+    /// The owner id a Listen of this model carries (the model itself).
     fn owner(&self) -> u64 {
         (self as *const Self) as usize as u64
     }
@@ -424,7 +424,7 @@ impl qobject::OscDeviceManagementModel {
             Ok(out) => {
                 self.as_mut().after_add(out);
             }
-            // Python let it rise into Qt, which printed it.
+            // The error rises into Qt, which prints it.
             Err(error) => log::error!(target: "system", "createMappedInput: {error}"),
         }
     }
@@ -669,7 +669,7 @@ impl qobject::OscDeviceManagementModel {
                     Ok(out) => {
                         self.as_mut().after_add(out);
                     }
-                    // Python let it rise out of `on_bulk_learned`.
+                    // The error rises out of `on_bulk_learned`.
                     Err(error) => log::error!(target: "system", "Bulk capture: {error}"),
                 }
             }

@@ -89,8 +89,8 @@ impl<T> Pending<T> {
     }
 }
 
-/// Program notices for a model whose rules are running (a backend call reached Python, and
-/// Python told every model something): kept and delivered when the rules let go, in order.
+/// Program notices for a model whose rules are running (a backend call reached the program, and
+/// the program told every model something): kept and delivered when the rules let go, in order.
 #[derive(Debug)]
 pub struct Gate<T> {
     held: u32,
@@ -139,8 +139,8 @@ pub enum Step<E, N> {
 }
 
 /// Record and replay: a notice that came while the rules ran was recorded with the number of
-/// effects recorded before it, so it is handled at that point among them, where Python's
-/// nested handler ran (in the middle of the slot).
+/// effects recorded before it, so it is handled at that point among them, where the nested handler
+/// ran (in the middle of the slot).
 pub fn interleave<E, N>(effects: Vec<E>, waiting: Vec<(usize, N)>) -> Vec<Step<E, N>> {
     let mut out = Vec::with_capacity(effects.len() + waiting.len());
     let mut waiting = waiting.into_iter().peekable();

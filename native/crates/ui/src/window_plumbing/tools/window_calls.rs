@@ -23,7 +23,7 @@ pub struct Command {
     pub window: bool,
 }
 
-/// The main window's menu commands (Python: `Backend.command_list` / `run_command_id`).
+/// The main window's menu commands (`Backend.command_list` / `run_command_id`).
 pub trait Commands {
     fn list(&self) -> Result<Vec<Command>, CallError>;
     /// Runs a command by id; false when it can't be used now.

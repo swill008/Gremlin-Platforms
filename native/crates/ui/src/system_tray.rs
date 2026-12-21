@@ -223,7 +223,7 @@ fn icon_version() -> u32 {
 
 /// The backend for the tray `gremlin_ui_st_new` is making now.
 static PENDING_BACKEND: Mutex<Option<Arc<dyn TrayBackend>>> = Mutex::new(None);
-/// What its start-up raised (Python's constructor raised it to the caller).
+/// What its start-up raised (the constructor raised it to the caller).
 static INIT_ERROR: Mutex<Option<BackendError>> = Mutex::new(None);
 /// The display power report warning is given once per program start (01 S176).
 static DISPLAY_WARNED: AtomicBool = AtomicBool::new(false);

@@ -93,7 +93,7 @@ pub struct DisconnectedDevice {
     pub guid: String,
 }
 
-/// What the card list asks of the rest of the program (Python today).
+/// What the card list asks of the rest of the program.
 pub trait Cards {
     fn physical_devices(&self) -> Vec<PhysicalDevice>;
     fn vjoy_devices(&self) -> Vec<VJoyDevice>;
@@ -829,8 +829,7 @@ fn default_view_map() -> Map<String, Value> {
     }
 }
 
-/// `saveViewConfig`'s first checks: the text must be a JSON object. `None` where Python
-/// returned False.
+/// `saveViewConfig`'s first checks: the text must be a JSON object. `None` where the save answers false.
 pub fn parse_view_incoming(json_text: &str) -> Option<Map<String, Value>> {
     let text = if json_text.is_empty() {
         "{}"

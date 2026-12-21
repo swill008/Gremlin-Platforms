@@ -71,7 +71,7 @@ pub trait UpdateBackend: Send + Sync {
 
 static BACKEND: Mutex<Option<Arc<dyn UpdateBackend>>> = Mutex::new(None);
 
-/// Installs the program's side (Python at start-up); replaces an earlier one.
+/// Installs the program's side (the program at start-up); replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn UpdateBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
@@ -115,7 +115,7 @@ impl FoundReleases {
     }
 
     /// Keeps `found` as the list and tells the listeners, unless it is empty (a check that
-    /// asked for no notes found nothing new to say) or the same as before. The listeners are
+    /// asked for no notes found nothing new to say) or the same as the list already kept. The listeners are
     /// called on the calling thread, with no lock held.
     fn replace(&self, mut found: Vec<FoundRelease>) {
         found.truncate(MAX_FOUND);

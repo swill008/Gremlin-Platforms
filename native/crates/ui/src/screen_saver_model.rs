@@ -230,7 +230,7 @@ pub mod qobject {
             kind: &QString,
         );
 
-        // Python's private slots, kept for the tests that drove them.
+        // The private slots, kept for the tests that drive them.
         /// `_on_config`.
         #[qinvokable]
         #[cxx_name = "_onConfig"]
@@ -402,7 +402,7 @@ impl qobject::ScreenSaverModeModel {
     ) -> T {
         match state::backend() {
             Some(be) => {
-                // An event that comes while Python is read here can't be taken at the end of
+                // An event that comes while the program is read here can't be taken at the end of
                 // a read: it is queued to this model (one pass later).
                 let before = BUSY.replace(Some(Busy {
                     model: self.id,
@@ -796,7 +796,7 @@ impl qobject::ScreenSaverModeModel {
         }
     }
 
-    /// Queues the next status read after 1 s (the Python `QTimer`'s interval).
+    /// Queues the next status read after 1 s (the poll interval).
     fn schedule_poll(self: Pin<&mut Self>, generation: u64) {
         let handle = self.qt_thread();
         let _ = SystemClock.call_after(
