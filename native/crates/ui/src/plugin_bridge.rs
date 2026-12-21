@@ -125,6 +125,10 @@ pub mod qobject {
         /// The facts for one stick (`VVVVPPPP`) for recommendations.
         #[qinvokable]
         fn control_facts(self: &PluginBridge, vid_pid: &QString) -> QString;
+        /// S47: what feeds each vJoy output of the open profile, and whether each feeding
+        /// stick is plugged in now (`{ok, building, outputs}`).
+        #[qinvokable]
+        fn vjoy_feeds(self: &PluginBridge) -> QString;
         /// Writes `{files: [{path, bytes_b64, expectHash}], label}` off the window thread; the
         /// request id (`filesDone` carries it with `{ok, backup, error?}`).
         #[qinvokable]
@@ -566,6 +570,14 @@ impl qobject::PluginBridge {
         text(
             &plugins_port::port()
                 .map(|p| p.control_facts(&vid_pid.to_string()))
+                .unwrap_or_else(|| "{}".to_owned()),
+        )
+    }
+
+    fn vjoy_feeds(&self) -> QString {
+        text(
+            &plugins_port::port()
+                .map(|p| p.vjoy_feeds())
                 .unwrap_or_else(|| "{}".to_owned()),
         )
     }

@@ -27,6 +27,8 @@ pub(crate) mod call_log;
 pub(crate) mod events;
 // B3 (CONTRACT): `facts::control_facts`; B1: `files::{apply_files, undo_files, can_undo}`.
 pub(crate) mod facts;
+// 15 S47: `feeds::vjoy_feeds`.
+pub(crate) mod feeds;
 pub(crate) mod files;
 pub(crate) mod notices;
 mod port_more;
@@ -1061,6 +1063,10 @@ impl PluginsPort for PortImpl {
 
     fn control_facts(&self, vid_pid: &str) -> String {
         facts::control_facts(&self.host, vid_pid)
+    }
+
+    fn vjoy_feeds(&self) -> String {
+        feeds::vjoy_feeds(&self.host)
     }
 
     fn apply_files(&self, id: &str, plan_json: &str, answer: Answer) {
