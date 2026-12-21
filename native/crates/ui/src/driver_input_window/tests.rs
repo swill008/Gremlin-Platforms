@@ -654,3 +654,13 @@ fn saving_an_unplugged_stick_keeps_its_stored_id_and_the_rest_of_the_file() {
     apply_claim(&mut doc, &input, &p, &mut |_, _| {}, &|r| r.to_owned());
     assert_eq!(doc["boundGuidLocal"], STICK);
 }
+
+#[test]
+fn page_default_is_the_device_map_page_written_as_before() {
+    // The page keys a saved doc gets come from the one owner (`device_map::hardware::page_size`).
+    let text: Vec<String> = ["pageW", "pageH", "photoWell"]
+        .iter()
+        .map(|k| serde_json::to_string(&page_default(k)).unwrap())
+        .collect();
+    assert_eq!(text, ["32000", "18000", "0.75"]);
+}
