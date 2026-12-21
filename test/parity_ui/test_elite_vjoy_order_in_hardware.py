@@ -44,7 +44,9 @@ def test_hardware_vjoy_rows_carry_the_order(rig: Rig) -> None:
         "both Hardware vJoy rows with a Check button",
     )
     rows = vjoy_rows(items)
-    for n, row in enumerate(rows):
+    for row in rows:
+        # The row's own number ("vJoy (Elite's vJoy 2)" is place 1 of the order), whatever its place on screen.
+        n = int(str(row["text"]).rsplit(" ", 1)[1].rstrip(")")) - 1
         check = named(items, f"eliteCheck_{n}")
         assert check is not None and check["text"] == "Check", texts(items)
         # Check sits on its own Hardware row.

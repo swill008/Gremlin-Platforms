@@ -3,8 +3,8 @@
 
 // The Elite Dangerous plugin's window (15-plugins S11, S15-S20): Elite's commands by area in
 // folding groups with Keyboard and Controller columns, the Keybinds bar (import, Make Active),
-// Missing devices, Hardware (every keybinds; Reset to Default and Apply for your own), Conflicts,
-// Compare, Map to Control, Rebind in Elite, vJoy Order, Elite's Bindings folder (watched in the
+// Missing devices, Hardware (every keybinds; Reset to Default and Apply for your own; the vJoy order rows with Check), Conflicts,
+// Compare, Map to Control, Rebind in Elite, Elite's Bindings folder (watched in the
 // background, Snapshots with Restore) and what changed in Elite.
 // It runs in a child context that sees only `plugin` (the PluginBridge, CONTRACT section 5)
 // and the shared pieces (Gremlin.Shared, Gremlin.Style); never `backend`.
@@ -217,6 +217,7 @@ ApplicationWindow {
         function onAnswered(requestId, replyJson) {
             var p = _root._pending[requestId]
             if (!p) {
+                if (_snapList.lastDeleteId === requestId) return   // the list's own delete reply
                 _root._early[requestId] = replyJson
                 return
             }
@@ -361,6 +362,8 @@ ApplicationWindow {
             var ids = r.commands || []
             if (ids.length) ask("accept_unbound", _kbArgs({ commands: ids }), "unboundchanged")
         } else if (kind === "areas") {
+            // The vJoy order lists the vJoy devices the keybinds use: ask again once they are read.
+            ask("vjoy_order", {}, "order")
             var counts = ({})
             var unb = ({})
             for (var i = 0; i < r.length; i++) {
@@ -1318,6 +1321,14 @@ ApplicationWindow {
                   for (var i = 0; i < _snapshots.length; i++)
                       if (_snapshots[i].name === a.row || _snapshots[i].when === a.row) {
                           ask("restore_plan", { name: _snapshots[i].name }, "snapshotplan"); return } } },
+            { id: P + "snapshot.delete", text: qsTr("Delete"), destructive: true, undoable: false,
+              args: _rowArg(qsTr("The snapshot's shown date, or its name."), function () { return _snapshots.map(function (s) { return s.when }) }),
+              enabled: function () { return !_filesBusy },
+              reason: function () { return qsTr("Elite's files are busy.") },
+              run: function (a) {
+                  for (var i = 0; i < _snapshots.length; i++)
+                      if (_snapshots[i].name === a.row || _snapshots[i].when === a.row) {
+                          _snapList.requestDelete(_snapshots[i].name); return } } },
             { id: P + "move.apply", text: qsTr("Apply"),
               enabled: function () { return !!_movePlan && (_movePlan.files || []).length > 0 && !_filesBusy },
               reason: function () { return qsTr("There is no move to apply.") },
@@ -2175,6 +2186,12 @@ ApplicationWindow {
                     myDevices: _root._myDevices
                     feeds: _root._feeds
                     picks: _root._hwPicks
+                    vjoyOrder: _root._order.devices || []
+                    orderCheck: _root._check
+                    orderWarnings: _root._order.devices ? _root._vjoyWarnings() : []
+                    checkEnabled: !plugin.profileRunning
+                    onCheckRequested: function (index, eliteIndex) { _root.act("order.check", { row: qsTr("Elite's vJoy %1").arg(eliteIndex + 1) }) }
+                    onUseVjoyChosen: function (vjoy) { _root.act("order.useVjoy", { vjoy: vjoy }) }
                     onSwapChosen: function (key, swap) {
                         if (_root._imported())
                             _root.ask("set_hardware", { keybinds: _root._kbId, key: key, swap: swap },
@@ -2888,89 +2905,6 @@ ApplicationWindow {
                 }
             }
 
-            // vJoy Order
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Style.dp(12)
-                SectionHeading {
-                    Layout.fillWidth: true
-                    text: qsTr("vJoy Order…")
-                    help: qsTr("Elite counts its vJoy devices in its own order. Use Check on each one so Gremlin knows which vJoy device Elite means. Do this once.")
-                }
-                LibraryWarnings {
-                    objectName: "eliteVjoyWarnings"
-                    title: qsTr("Check your vJoy devices")
-                    lines: _root._order.devices ? _root._vjoyWarnings() : []
-                }
-                Label {
-                    visible: !(_root._order.devices || []).length
-                    color: Style.fgMuted
-                    text: qsTr("Elite's file uses no vJoy devices.")
-                }
-                Repeater {
-                    model: _root._order.devices || []
-                    delegate: ColumnLayout {
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true
-                        spacing: Style.dp(4)
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Style.dp(48)
-                            spacing: Style.dp(12)
-                            Label {
-                                Layout.preferredWidth: Style.dp(160)
-                                font.bold: true
-                                color: Style.fgStrong
-                                text: qsTr("Elite's vJoy %1").arg(modelData.eliteIndex + 1)
-                            }
-                            Label {
-                                color: Style.fg
-                                text: qsTr("is vJoy device %1").arg(modelData.vjoy)
-                            }
-                            StatePill {
-                                text: modelData.confirmed ? qsTr("Confirmed") : qsTr("Not confirmed")
-                                tone: modelData.confirmed ? "ok" : "warn"
-                            }
-                            Button {
-                                objectName: "eliteCheck_" + index
-                                actionId: "plugin.eliteDangerous.order.check"
-                                text: qsTr("Check")
-                                enabled: !plugin.profileRunning
-                                onClicked: _root.act("order.check", { row: qsTr("Elite's vJoy %1").arg(modelData.eliteIndex + 1) })
-                            }
-                            HelpMark {
-                                noAction: "Only shows its help text; nothing to run"
-                                text: qsTr("Move a control that sends to this vJoy device. Gremlin checks it matches the order Elite expects.")
-                            }
-                            Item { Layout.fillWidth: true }
-                        }
-                        RowLayout {
-                            visible: !!_root._check && _root._check.index === index
-                            Layout.fillWidth: true
-                            spacing: Style.dp(10)
-                            Label {
-                                objectName: "eliteCheckResult"
-                                Layout.fillWidth: true
-                                wrapMode: Text.Wrap
-                                color: Style.warn
-                                text: _root._check ? _root._check.text : ""
-                            }
-                            Repeater {
-                                model: _root._check && _root._check.index === index ? _root._check.picks : []
-                                delegate: Button {
-                                    required property var modelData
-                                    objectName: "eliteUseVjoy_" + modelData
-                                    actionId: "plugin.eliteDangerous.order.useVjoy"
-                                    text: qsTr("Use vJoy device %1").arg(modelData)
-                                    onClicked: _root.act("order.useVjoy", { vjoy: modelData })
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             // Elite's Bindings folder and the Game folder
             ColumnLayout {
                 Layout.fillWidth: true
@@ -3105,11 +3039,13 @@ ApplicationWindow {
                     help: qsTr("Copies of Elite's keybinds files from before they changed outside Gremlin. Restore puts one back, with a backup of what is there now.")
                 }
                 SnapshotList {
+                    id: _snapList
                     objectName: "eliteSnapshots"
                     Layout.fillWidth: true
                     items: _root._snapshots
                     enabled: !_root._filesBusy
                     onRestore: function (name) { _root.act("snapshot.restore", { row: name }) }
+                    onDeleted: _root.ask("snapshots", {}, "snapshots")
                 }
             }
 

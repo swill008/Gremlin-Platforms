@@ -216,7 +216,7 @@ ColumnLayout {
     Repeater {
         id: _rows
         model: _root.devices
-        delegate: RowLayout {
+        delegate: ColumnLayout {
             id: _line
             required property var modelData
             required property int index
@@ -230,35 +230,54 @@ ColumnLayout {
                 visible: _root.highlightRow === _line.index
                 color: Style.bgSelected
             }
-            spacing: Style.dp(12)
+            spacing: Style.dp(4)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Style.dp(12)
 
-            Label {
-                Layout.preferredWidth: Style.dp(260)
-                text: _line.modelData.name
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                font.bold: true
-                color: Style.fgStrong
-            }
-            Label {
-                Layout.preferredWidth: Style.dp(110)
-                text: _line.modelData.commands === 1 ? qsTr("1 command")
-                    : qsTr("%1 commands").arg(_line.modelData.commands)
-                color: Style.fgMuted
-            }
-            Label {
-                text: "\u2192"
-                color: Style.fgMuted
-            }
-            Label {
-                visible: _root._noSwap(_line.modelData.kind)
-                Layout.fillWidth: _line.orderIdx < 0
-                Layout.preferredWidth: _line.orderIdx < 0 ? -1 : Style.dp(200)
-                text: _root._note(_line.modelData.kind)
-                color: Style.fgMuted
+                Label {
+                    Layout.preferredWidth: Style.dp(260)
+                    text: _line.modelData.name
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    font.bold: true
+                    color: Style.fgStrong
+                }
+                Label {
+                    Layout.preferredWidth: Style.dp(110)
+                    text: _line.modelData.commands === 1 ? qsTr("1 command")
+                        : qsTr("%1 commands").arg(_line.modelData.commands)
+                    color: Style.fgMuted
+                }
+                Label {
+                    text: "\u2192"
+                    color: Style.fgMuted
+                }
+                Label {
+                    visible: _root._noSwap(_line.modelData.kind)
+                    Layout.fillWidth: true
+                    text: _root._note(_line.modelData.kind)
+                    color: Style.fgMuted
+                }
+                ComboBox {
+                    id: _box
+                    objectName: "eliteHardwareSwap_" + _line.index
+                    visible: !_root._noSwap(_line.modelData.kind)
+                    Layout.preferredWidth: Style.dp(300)
+                    readonly property var _choices: _root.choicesFor(_line.modelData)
+                    model: _choices.map(c => c.text)
+                    currentIndex: _root._indexOf(_line.modelData)
+                    displayText: currentIndex < 0 ? qsTr("Choose one of yours") : currentText
+                    onActivated: (i) => _root.swapChosen(_line.modelData.key, _choices[i].swap)
+                }
+                Item {
+                    visible: !_root._noSwap(_line.modelData.kind)
+                    Layout.fillWidth: true
+                }
             }
             RowLayout {
                 visible: _line.orderIdx >= 0
+                Layout.leftMargin: Style.dp(12)
                 spacing: Style.dp(12)
                 Label {
                     color: Style.fg
@@ -282,21 +301,6 @@ ColumnLayout {
                     noAction: "Only shows its help text; nothing to run"
                     text: qsTr("Move a control that sends to this vJoy device. Gremlin checks it matches the order Elite expects.")
                 }
-            }
-            ComboBox {
-                id: _box
-                objectName: "eliteHardwareSwap_" + _line.index
-                visible: !_root._noSwap(_line.modelData.kind)
-                Layout.preferredWidth: Style.dp(300)
-                readonly property var _choices: _root.choicesFor(_line.modelData)
-                model: _choices.map(c => c.text)
-                currentIndex: _root._indexOf(_line.modelData)
-                displayText: currentIndex < 0 ? qsTr("Choose one of yours") : currentText
-                onActivated: (i) => _root.swapChosen(_line.modelData.key, _choices[i].swap)
-            }
-            Item {
-                visible: !_root._noSwap(_line.modelData.kind)
-                Layout.fillWidth: true
             }
         }
     }

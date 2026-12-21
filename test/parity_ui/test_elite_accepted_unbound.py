@@ -60,6 +60,10 @@ def ready(rig: Rig) -> None:
     else:
         click_tab(rig, "General")
     wait_until("the counts", lambda: not_bound_count(rig) > 3)
+    # Hardware now carries the vJoy order rows, which push the command rows down: a taller window
+    # keeps the rows on screen for the real clicks.
+    wtools.resize(rig.ui, ELITE_WINDOW, 760, 1000)
+    rig.ui.wait_for(ELITE_WINDOW, stable=True)
     forget_all(rig)
 
 
