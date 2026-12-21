@@ -187,3 +187,11 @@ rust-port red since 12-20 18:16). CI-PICTURES (9bfa30967, merged locally): the Q
 thread's panic text now reaches the test; picture asserts name section and case. Cause still
 unknown; the next CI run will name it. NOT pushed: a second push needs the user's word
 (asked: push once the fix passes locally, or wait). Installed 2.0.7 is running since 13:31.
+
+## 15:00 state
+
+Pushed d31814632 to rust-port (user "Yes"); CI run 50896833250. User 15:00, "approve as
+recommended": push test-only fixes and re-run CI until green, at most 2 more pushes;
+anything touching program code waits for the user. If CI passes, re-run once to confirm.
+Screen Saver Mode in the installed build: started 13:36:53, devices disabled and displays
+off 13:38:53 (logs); wake not seen yet (user away).
