@@ -420,6 +420,10 @@ ApplicationWindow {
                   _win.showFileMessage("", false, false)
                   _moduleFileDialog.open()
               } },
+            { id: "moduleSetup.moduleFile.close", text: "Close the Module File box",
+              enabled: function() { return _moduleFileDialog.opened },
+              reason: function() { return "The Module File box is not open." },
+              run: function() { _moduleFileDialog.close() } },
             { id: "moduleSetup.history", text: "History",
               enabled: function() { return deviceName.length > 0 },
               reason: function() { return "The device has no name yet." },
@@ -878,7 +882,6 @@ ApplicationWindow {
         anchors.centerIn: parent
         width: Style.dp(460)
         padding: Style.dp(16)
-        standardButtons: Dialog.Close
 
         contentItem: ColumnLayout {
             spacing: Style.dp(10)
@@ -959,6 +962,17 @@ ApplicationWindow {
                     if (text.length === 0)
                         _win._dropImportUndo()
                 }
+            }
+        }
+        // The program's own Close button (an action), not Qt's stock one.
+        footer: RowLayout {
+            Item { Layout.fillWidth: true }
+            Button {
+                objectName: "moduleFileClose"
+                actionId: "moduleSetup.moduleFile.close"
+                text: "Close"
+                Layout.margins: Style.dp(8)
+                onClicked: _win._act("moduleSetup.moduleFile.close")
             }
         }
         // Closing it keeps the import: its Undo goes (03 S59).

@@ -194,6 +194,22 @@ Popup {
 
     onOpened: _declareActions()
 
+    // A notice with one OK button (message.ok); its title is the caller's.
+    function inform(title, message) {
+        _onYes = null
+        _onNo = null
+        _mode = "result"
+        _resultOk = true
+        titleText = title
+        messageText = message ? String(message) : ""
+        confirmText = "OK"
+        discardText = ""
+        cancelText = ""
+        destructive = false
+        holdOpen = false
+        open()
+    }
+
     function announce(ok, message) {
         _onYes = null
         _onNo = null

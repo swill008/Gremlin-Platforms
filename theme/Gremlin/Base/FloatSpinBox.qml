@@ -37,7 +37,7 @@ Item {
 
     Component {
         id: _defaultSpinboxComponent
-        SpinBox {}
+        SpinBox { objectName: "floatSpinBoxTemplate" }
     }
 
     Loader {

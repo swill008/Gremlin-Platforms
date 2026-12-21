@@ -848,9 +848,9 @@ ApplicationWindow {
         if (p.unchanged === true) {
             // Nothing ticked would change the device: no question, no backup,
             // and the earlier Restore Import stays (08 S84c).
-            _ignoredText.text = "\"" + fileNameOf(fileUrl) + "\" matches what's already on "
-                                + deviceShown(p) + ", so there's nothing to import."
-            _ignored.open()
+            _ignored.inform("Import Ignored",
+                "\"" + fileNameOf(fileUrl) + "\" matches what's already on "
+                + deviceShown(p) + ", so there's nothing to import.")
             return
         }
         preview = p
@@ -1163,22 +1163,10 @@ ApplicationWindow {
     // Restore Import over a file changed since the import asks first.
     DismissibleDialog { id: _undoGate }
 
-    // An import that would change nothing (08 S116).
-    Dialog {
+    // An import that would change nothing (08 S116): a notice with its own OK (message.ok).
+    DismissibleDialog {
         id: _ignored
         objectName: "packIgnored"
-        title: "Import Ignored"
-        modal: true
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(Style.dp(460), _win.width - Style.dp(32))
-        standardButtons: Dialog.Ok
-        contentItem: Label {
-            id: _ignoredText
-            objectName: "packIgnoredText"
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            color: Style.fg
-        }
     }
 
     // Import is destructive: it replaces the ticked pieces on this machine

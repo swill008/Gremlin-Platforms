@@ -1095,22 +1095,9 @@ fn every_acting_control_has_an_action_or_a_reason() {
 /// counted here per file and type (`path|Type|count`), so the test passes now and a NEW gap, or a
 /// file not on the list, fails; every closed gap lowers a count (the test prints what can drop).
 const WIDE_ALLOWED: &[&str] = &[
-    "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml|standardButtons|1",
-    "action_plugins/map_to_mouse/MapToMouseAction.qml|FloatSpinBox|2",
-    "action_plugins/map_to_mouse/MapToMouseAction.qml|SpinBox|2",
-    "action_plugins/merge_axis/MergeAxisAction.qml|standardButtons|1",
+    // Only the Elite Dangerous plugin's folder is left (F222-UI owns it).
     "plugins/elite-dangerous/ui/Main.qml|ComboBox|1",
     "plugins/elite-dangerous/ui/Main.qml|HelpMark|4",
-    "qml/DialogConfigureModule.qml|standardButtons|1",
-    "qml/DialogDevicePack.qml|standardButtons|1",
-    "qml/LabelValueComboBox.qml|OptionDelegate|1",
-    "qml/LogicalDeviceSelector.qml|TooltipComboBox|2",
-    "qml/OptionProfileAutoLoading.qml|standardButtons|1",
-    "qml/SectionHeading.qml|HelpMark|1",
-    "qml/SensitivityWindow.qml|ItemDelegate|1",
-    "qml/VJoySelector.qml|TooltipComboBox|2",
-    "theme/Gremlin/Base/FloatSpinBox.qml|SpinBox|1",
-    "theme/Gremlin/Compact/FloatSpinBox.qml|SpinBox|1",
 ];
 
 fn wide_gaps() -> (std::collections::BTreeMap<String, Vec<String>>, usize) {

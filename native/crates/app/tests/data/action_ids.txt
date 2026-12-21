@@ -14,6 +14,7 @@ autoMapping.input
 autoMapping.output
 autoMapping.overwrite
 autoMapping.undoRun
+axis.pick
 background.addImage
 background.clear
 background.done
@@ -198,6 +199,8 @@ editor.condition.remove.condition
 editor.doubleTap.set.activateOn.combined
 editor.doubleTap.set.activateOn.exclusive
 editor.dualAxisDeadzone.add.deadzone
+editor.dualAxisDeadzone.rename.accept
+editor.dualAxisDeadzone.rename.cancel
 editor.dualAxisDeadzone.rename.deadzone
 editor.dualAxisDeadzone.set.axis.first
 editor.dualAxisDeadzone.set.axis.second
@@ -237,6 +240,8 @@ editor.mapToVjoy.set.axisMode.relative
 editor.mapToVjoy.set.buttonInverted
 editor.mapToXbox.set.buttonInverted
 editor.mergeAxis.add.mergeAxis
+editor.mergeAxis.rename.accept
+editor.mergeAxis.rename.cancel
 editor.mergeAxis.rename.mergeAxis
 editor.mergeAxis.set.axis.first
 editor.mergeAxis.set.axis.second
@@ -500,6 +505,7 @@ moduleSetup.deleteFile
 moduleSetup.history
 moduleSetup.image
 moduleSetup.moduleFile
+moduleSetup.moduleFile.close
 moduleSetup.openFolder
 moduleSetup.osc.discovery.addTarget
 moduleSetup.osc.discovery.announce
@@ -539,6 +545,8 @@ options.autoLoad.chooseProgram
 options.autoLoad.enable
 options.autoLoad.new
 options.autoLoad.pickProcess
+options.autoLoad.processCancel
+options.autoLoad.processOk
 options.autoLoad.remove
 options.autoLoad.runningPrograms
 options.highlightSpeed.set
@@ -725,6 +733,7 @@ search.wholeWord
 selection.align
 selection.distribute
 selection.turnBy
+sensitivity.axis.pick
 sensitivity.button.bind
 sensitivity.cancel
 sensitivity.copyTo.go

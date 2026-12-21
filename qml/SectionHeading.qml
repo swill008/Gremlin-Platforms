@@ -36,6 +36,7 @@ ColumnLayout {
 
         HelpMark {
             objectName: "sectionHeadingHelp"
+            noAction: "Only shows the section's help tip, as hovering does."
             text: _root.help
         }
     }
