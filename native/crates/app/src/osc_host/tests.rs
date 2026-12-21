@@ -882,3 +882,32 @@ fn rows_fall_back_to_the_file_when_the_page_is_gone() {
     rig.host.set_rows_source(Arc::new(|| None));
     assert!(rig.host.rows().by_uid("fire").is_some());
 }
+
+/// OSC-LAST-SEEN-UPTIME-TEST-MODE: the page's last seen is the program clock's now minus the
+/// age on the clock that stamped it. Test mode's host clock is the stepped test clock and the
+/// program's is another (real time), so the age must not mix them. Fails on the old code: the
+/// age was the program clock's monotonic minus the host's stamp (here 1000 s, not 0).
+#[test]
+fn the_page_s_last_seen_ages_on_the_hosts_own_clock() {
+    use crate::layout_pages::AppOscRuntime;
+    use gremlin_ui::backends::osc_layout::OscRuntime;
+    use std::time::UNIX_EPOCH;
+    let rig = Rig::new();
+    rig.run();
+    rig.send("/fire", vec![]);
+    let program = VirtualClock::new(
+        UNIX_EPOCH + Duration::from_secs(1_700_000_000),
+        Duration::from_secs(1000),
+    );
+    let runtime = AppOscRuntime {
+        host: Arc::clone(&rig.host),
+        clock: Arc::new(program),
+    };
+    let live = runtime.live("fire").expect("fire has been seen");
+    assert!(
+        (live.last_seen - 1_700_000_000.0).abs() < 0.001,
+        "seen just now, not {} s ago",
+        1_700_000_000.0 - live.last_seen
+    );
+    rig.stop();
+}

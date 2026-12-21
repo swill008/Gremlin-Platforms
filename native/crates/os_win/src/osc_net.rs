@@ -40,8 +40,8 @@ mod sender;
 mod settings;
 
 pub use net_rules::{
-    allow_entry_warning, bind_error_detail, bind_error_reason, clean_senders, format_bind_detail,
-    port_holder, sender_entry, AllowList, Network,
+    allow_entry_warning, bind_error_detail, bind_error_reason, format_bind_detail, port_holder,
+    AllowList, Network,
 };
 pub use sender::UdpOscSender;
 pub use settings::{

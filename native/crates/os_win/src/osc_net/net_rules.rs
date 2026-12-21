@@ -7,6 +7,7 @@ use std::io::{self, ErrorKind};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use gremlin_core::os_errors::{winerror_strerror, winerror_text};
+use gremlin_core::osc_files::{dotted_prefix, mask_v4, mask_v6};
 use gremlin_core::py_repr::str_repr as py_repr;
 
 /// One allow-list entry: an address or a CIDR range (`ipaddress.ip_network(strict=False)`).
@@ -14,28 +15,6 @@ use gremlin_core::py_repr::str_repr as py_repr;
 pub struct Network {
     addr: IpAddr,
     prefix: u8,
-}
-
-fn mask_v4(prefix: u8) -> u32 {
-    u32::MAX.checked_shl(32 - u32::from(prefix)).unwrap_or(0)
-}
-
-/// The prefix length of a dotted mask: a netmask (`255.255.255.0`), else a hostmask
-/// (`0.0.0.255`), as Python's `ip_network` reads them; None for anything else.
-fn dotted_prefix(text: &str) -> Option<u8> {
-    let bits = u32::from(text.parse::<Ipv4Addr>().ok()?);
-    if bits.leading_ones() + bits.trailing_zeros() == 32 {
-        return u8::try_from(bits.leading_ones()).ok();
-    }
-    let host = !bits;
-    if host.leading_ones() + host.trailing_zeros() == 32 {
-        return u8::try_from(host.leading_ones()).ok();
-    }
-    None
-}
-
-fn mask_v6(prefix: u8) -> u128 {
-    u128::MAX.checked_shl(128 - u32::from(prefix)).unwrap_or(0)
 }
 
 impl Network {
@@ -77,31 +56,6 @@ impl Network {
             _ => false,
         }
     }
-}
-
-/// The normal form of one entry, or None (`osc_device_file.sender_entry`). A typed "/32" is
-/// kept as "/32".
-pub fn sender_entry(text: &str) -> Option<String> {
-    let net = Network::parse(text)?;
-    Some(if text.contains('/') {
-        format!("{}/{}", net.addr, net.prefix)
-    } else {
-        net.addr.to_string()
-    })
-}
-
-/// The allow-list cleaned: normal form, bad entries and repeats dropped, order kept
-/// (`osc_device_file.clean_senders`).
-pub fn clean_senders(entries: &[String]) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for entry in entries {
-        if let Some(text) = sender_entry(entry) {
-            if !out.contains(&text) {
-                out.push(text);
-            }
-        }
-    }
-    out
 }
 
 /// The warning for an entry that is no address or range (Python `%r` shows the text).
