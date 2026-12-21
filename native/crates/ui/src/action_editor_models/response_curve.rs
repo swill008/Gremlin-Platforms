@@ -31,6 +31,28 @@ fn rc_state_json(rules: &ResponseCurveEditor) -> Value {
     })
 }
 
+/// A Response Curve call of the backend (the editor attached or the Sensitivity window's
+/// detached one); a failure is logged as `<what> raised: <error>` and reads as None.
+fn rc_call<T>(
+    what: &str,
+    f: impl FnOnce(&crate::action_editor_backend::RustEditorBackend) -> Result<T, PyError>,
+) -> Option<T> {
+    let answer = match crate::action_editor_backend::installed() {
+        Some(backend) => f(&backend),
+        None => Err(PyError {
+            class: "RuntimeError".to_owned(),
+            text: "no action editor backend".to_owned(),
+        }),
+    };
+    match answer {
+        Ok(answer) => Some(answer),
+        Err(e) => {
+            log::error!("{what} raised: {e}");
+            None
+        }
+    }
+}
+
 /// The editor's shared state (made from the data on first use; `model`: the model's
 /// address, needed only then).
 fn rc(handle: Handle, model: usize) -> Option<Rc<RcShared>> {
@@ -38,15 +60,14 @@ fn rc(handle: Handle, model: usize) -> Option<Rc<RcShared>> {
         rc_sync(handle, &found);
         return Some(found);
     }
-    let state = host::call(handle, "Response Curve", "rc_state", Vec::new());
-    let curve = rc_curve_of(state.get("curve")?)?;
-    let deadzone = rc_deadzone_of(state.get("deadzone")?);
-    let detached = state
-        .get("detached")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
+    let state = rc_call("Response Curve", |b| b.curve_editor_state(handle)).flatten()?;
+    let curve = rc_curve_of(&state.curve)?;
     let shared = Rc::new(RcShared {
-        rules: RefCell::new(ResponseCurveEditor::new(curve, deadzone, detached)),
+        rules: RefCell::new(ResponseCurveEditor::new(
+            curve,
+            state.deadzone,
+            state.detached,
+        )),
         model,
         deadzone: Cell::new(0),
         dots: RefCell::new(Vec::new()),
@@ -59,22 +80,14 @@ fn rc(handle: Handle, model: usize) -> Option<Rc<RcShared>> {
 
 /// Takes in what someone else changed in the data since the editor last wrote it.
 fn rc_sync(handle: Handle, shared: &RcShared) {
-    let state = host::call(handle, "Response Curve", "rc_state", Vec::new());
-    if state.is_null() {
-        return;
-    }
-    let (Some(curve), Some(deadzone)) = (
-        state.get("curve").and_then(rc_curve_of),
-        state.get("deadzone").map(rc_deadzone_of),
-    ) else {
+    let Some(state) = rc_call("Response Curve", |b| b.curve_editor_state(handle)).flatten() else {
         return;
     };
-    let new_object = state
-        .get("new_object")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
+    let Some(curve) = rc_curve_of(&state.curve) else {
+        return;
+    };
     match shared.rules.try_borrow_mut() {
-        Ok(mut rules) => rules.adopt(curve, deadzone, new_object),
+        Ok(mut rules) => rules.adopt(curve, state.deadzone, state.new_object),
         Err(_) => log::error!("Response Curve: the editor is busy"),
     }
 }
@@ -114,7 +127,7 @@ fn rc_run<T>(
         (outcome, write)
     };
     if let Some((state, replaced)) = write {
-        host::call(handle, slot, "rc_write", vec![state, json!(replaced)]);
+        rc_call(slot, |b| b.curve_editor_write(handle, &state, replaced));
     }
     Some((shared, outcome))
 }
@@ -242,7 +255,7 @@ impl qobject::ResponseCurveModel {
     fn live_value_get(&self) -> f64 {
         let (h, a) = self.at();
         // `_connect_feed` on every read, as Python did (it connects once).
-        host::call(h, "liveValue", "rc_connect_feed", Vec::new());
+        rc_call("liveValue", |b| b.curve_editor_connect_feed(h));
         rc_read(h, a, f64::NAN, ResponseCurveEditor::live_value)
     }
 

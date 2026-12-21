@@ -802,7 +802,7 @@ impl RustEditorBackend {
 
 impl EditorBackend for RustEditorBackend {
     fn call(&self, handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
-        if let Some(answer) = self.detached_call(handle, name, &args) {
+        if let Some(answer) = self.detached_call(handle, name) {
             return answer;
         }
         let Some(mut record) = self.record(handle) else {
