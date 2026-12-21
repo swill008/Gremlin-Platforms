@@ -5,7 +5,7 @@
 //! the binding model is their Qt parent, as it was the Python models' parent) and keeps the
 //! editor's record (data, binding, indices) in `gremlin/ui/rust_action_editors.py` under
 //! the handle. Each model carries the base `ActionModel`'s members (the `BEGIN BASE` blocks,
-//! written by `action_editor_models/gen_bridge.py`; their Rust side is [`action_base!`]) and
+//! kept by hand; their Rust side is [`action_base!`]) and
 //! its own, on the rules in [`crate::action_editors`]; [`crate::action_editor_host`] reads
 //! the Python data, writes it back and replays each rule's effects.
 
@@ -119,7 +119,7 @@ pub mod qobject {
         #[qproperty(bool, is_symmetric, cxx_name = "isSymmetric", READ = is_symmetric_get, WRITE = is_symmetric_set, NOTIFY = changed)]
         #[qproperty(QString, curve_type, cxx_name = "curveType", READ = curve_type_get, WRITE = curve_type_set, NOTIFY = curve_changed)]
         #[qproperty(i32, selected_point, cxx_name = "selectedPoint", READ = selected_point_get, WRITE = selected_point_set, NOTIFY = selected_point_changed)]
-        // BEGIN BASE ResponseCurveModel (gen_bridge.py)
+        // BEGIN BASE ResponseCurveModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -615,12 +615,12 @@ pub mod qobject {
         /// Its condition's record and the comparator's number; set once by the factory.
         fn set_ref(self: Pin<&mut HatDirections>, handle: u64, key: i64);
         // END CONDITION OBJECTS
-        // BEGIN EDITOR AxisDeltaModel (gen_bridge.py)
+        // BEGIN EDITOR AxisDeltaModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(f64, change_threshold, cxx_name = "changeThreshold", READ = change_threshold_get, WRITE = change_threshold_set, NOTIFY = changed)]
-        // BEGIN BASE AxisDeltaModel (gen_bridge.py)
+        // BEGIN BASE AxisDeltaModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -711,12 +711,12 @@ pub mod qobject {
         fn change_threshold_get(self: &AxisDeltaModel) -> f64;
         fn change_threshold_set(self: Pin<&mut AxisDeltaModel>, value: f64);
         // END EDITOR AxisDeltaModel
-        // BEGIN EDITOR MapToKeyboardModel (gen_bridge.py)
+        // BEGIN EDITOR MapToKeyboardModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(QString, key_combination, cxx_name = "keyCombination", READ = key_combination_get, NOTIFY = changed)]
-        // BEGIN BASE MapToKeyboardModel (gen_bridge.py)
+        // BEGIN BASE MapToKeyboardModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -819,7 +819,7 @@ pub mod qobject {
         #[cxx_name = "updateInputs"]
         fn update_inputs(self: Pin<&mut MapToKeyboardModel>, a0: &QList_QVariant);
         // END EDITOR MapToKeyboardModel
-        // BEGIN EDITOR SendOscModel (gen_bridge.py)
+        // BEGIN EDITOR SendOscModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -831,7 +831,7 @@ pub mod qobject {
         #[qproperty(QList_QVariant, values, cxx_name = "values", READ = values_get, NOTIFY = values_changed)]
         #[qproperty(f64, input_min, cxx_name = "inputMin", READ = input_min_get, WRITE = input_min_set, NOTIFY = input_min_changed)]
         #[qproperty(f64, input_max, cxx_name = "inputMax", READ = input_max_get, WRITE = input_max_set, NOTIFY = input_max_changed)]
-        // BEGIN BASE SendOscModel (gen_bridge.py)
+        // BEGIN BASE SendOscModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -975,7 +975,7 @@ pub mod qobject {
         #[cxx_name = "_targets_changed"]
         fn _targets_changed(self: Pin<&mut SendOscModel>);
         // END EDITOR SendOscModel
-        // BEGIN EDITOR MergeAxisModel (gen_bridge.py)
+        // BEGIN EDITOR MergeAxisModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -986,7 +986,7 @@ pub mod qobject {
         #[qproperty(QVariant, first_axis, cxx_name = "firstAxis", READ = first_axis_get, WRITE = first_axis_set, NOTIFY = model_changed)]
         #[qproperty(QVariant, second_axis, cxx_name = "secondAxis", READ = second_axis_get, WRITE = second_axis_set, NOTIFY = model_changed)]
         #[qproperty(QString, operation, cxx_name = "operation", READ = operation_get, WRITE = operation_set, NOTIFY = model_changed)]
-        // BEGIN BASE MergeAxisModel (gen_bridge.py)
+        // BEGIN BASE MergeAxisModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -1097,7 +1097,7 @@ pub mod qobject {
         #[cxx_name = "newMergeAxis"]
         fn new_merge_axis(self: Pin<&mut MergeAxisModel>);
         // END EDITOR MergeAxisModel
-        // BEGIN EDITOR DualAxisDeadzoneModel (gen_bridge.py)
+        // BEGIN EDITOR DualAxisDeadzoneModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -1108,7 +1108,7 @@ pub mod qobject {
         #[qproperty(QVariant, axis1, cxx_name = "axis1", READ = axis1_get, WRITE = axis1_set, NOTIFY = model_changed)]
         #[qproperty(QVariant, axis2, cxx_name = "axis2", READ = axis2_get, WRITE = axis2_set, NOTIFY = model_changed)]
         #[qproperty(QString, deadzone, cxx_name = "deadzone", READ = deadzone_get, WRITE = deadzone_set, NOTIFY = model_changed)]
-        // BEGIN BASE DualAxisDeadzoneModel (gen_bridge.py)
+        // BEGIN BASE DualAxisDeadzoneModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -1229,7 +1229,7 @@ pub mod qobject {
         #[cxx_name = "newDeadzone"]
         fn new_deadzone(self: Pin<&mut DualAxisDeadzoneModel>);
         // END EDITOR DualAxisDeadzoneModel
-        // BEGIN EDITOR MacroModel (gen_bridge.py)
+        // BEGIN EDITOR MacroModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -1246,7 +1246,7 @@ pub mod qobject {
         #[qproperty(bool, record_joystick_axis, cxx_name = "recordJoystickAxis", READ = record_joystick_axis_get, WRITE = record_joystick_axis_set, NOTIFY = recording_changed)]
         #[qproperty(bool, record_joystick_hat, cxx_name = "recordJoystickHat", READ = record_joystick_hat_get, WRITE = record_joystick_hat_set, NOTIFY = recording_changed)]
         #[qproperty(bool, record_timings, cxx_name = "recordTimings", READ = record_timings_get, WRITE = record_timings_set, NOTIFY = recording_changed)]
-        // BEGIN BASE MacroModel (gen_bridge.py)
+        // BEGIN BASE MacroModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -1395,12 +1395,12 @@ pub mod qobject {
         #[cxx_name = "stopRecording"]
         fn stop_recording(self: Pin<&mut MacroModel>);
         // END EDITOR MacroModel
-        // BEGIN EDITOR SmartToggleModel (gen_bridge.py)
+        // BEGIN EDITOR SmartToggleModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(f64, delay, cxx_name = "delay", READ = delay_get, WRITE = delay_set, NOTIFY = changed)]
-        // BEGIN BASE SmartToggleModel (gen_bridge.py)
+        // BEGIN BASE SmartToggleModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -1500,12 +1500,12 @@ pub mod qobject {
         fn delay_get(self: &SmartToggleModel) -> f64;
         fn delay_set(self: Pin<&mut SmartToggleModel>, value: f64);
         // END EDITOR SmartToggleModel
-        // BEGIN EDITOR LoadProfileModel (gen_bridge.py)
+        // BEGIN EDITOR LoadProfileModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(QString, profile_filename, cxx_name = "profile_filename", READ = profile_filename_get, WRITE = profile_filename_set, NOTIFY = file_changed)]
-        // BEGIN BASE LoadProfileModel (gen_bridge.py)
+        // BEGIN BASE LoadProfileModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -1605,12 +1605,12 @@ pub mod qobject {
         fn profile_filename_get(self: &LoadProfileModel) -> QString;
         fn profile_filename_set(self: Pin<&mut LoadProfileModel>, value: &QString);
         // END EDITOR LoadProfileModel
-        // BEGIN EDITOR DescriptionModel (gen_bridge.py)
+        // BEGIN EDITOR DescriptionModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(QString, description, cxx_name = "description", READ = description_get, WRITE = description_set, NOTIFY = description_changed)]
-        // BEGIN BASE DescriptionModel (gen_bridge.py)
+        // BEGIN BASE DescriptionModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -1710,12 +1710,12 @@ pub mod qobject {
         fn description_get(self: &DescriptionModel) -> QString;
         fn description_set(self: Pin<&mut DescriptionModel>, value: &QString);
         // END EDITOR DescriptionModel
-        // BEGIN EDITOR PauseResumeModel (gen_bridge.py)
+        // BEGIN EDITOR PauseResumeModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(QString, operation, cxx_name = "operation", READ = operation_get, WRITE = operation_set, NOTIFY = changed)]
-        // BEGIN BASE PauseResumeModel (gen_bridge.py)
+        // BEGIN BASE PauseResumeModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -1815,12 +1815,12 @@ pub mod qobject {
         fn operation_get(self: &PauseResumeModel) -> QString;
         fn operation_set(self: Pin<&mut PauseResumeModel>, value: &QString);
         // END EDITOR PauseResumeModel
-        // BEGIN EDITOR SplitAxisModel (gen_bridge.py)
+        // BEGIN EDITOR SplitAxisModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(f64, split_value, cxx_name = "splitValue", READ = split_value_get, WRITE = split_value_set, NOTIFY = split_value_changed)]
-        // BEGIN BASE SplitAxisModel (gen_bridge.py)
+        // BEGIN BASE SplitAxisModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -1911,13 +1911,13 @@ pub mod qobject {
         fn split_value_get(self: &SplitAxisModel) -> f64;
         fn split_value_set(self: Pin<&mut SplitAxisModel>, value: f64);
         // END EDITOR SplitAxisModel
-        // BEGIN EDITOR DoubleTapModel (gen_bridge.py)
+        // BEGIN EDITOR DoubleTapModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(f64, threshold, cxx_name = "threshold", READ = threshold_get, WRITE = threshold_set, NOTIFY = threshold_changed)]
         #[qproperty(QString, activate_on, cxx_name = "activateOn", READ = activate_on_get, WRITE = activate_on_set, NOTIFY = activate_on_changed)]
-        // BEGIN BASE DoubleTapModel (gen_bridge.py)
+        // BEGIN BASE DoubleTapModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -2019,13 +2019,13 @@ pub mod qobject {
         fn activate_on_get(self: &DoubleTapModel) -> QString;
         fn activate_on_set(self: Pin<&mut DoubleTapModel>, value: &QString);
         // END EDITOR DoubleTapModel
-        // BEGIN EDITOR TempoModel (gen_bridge.py)
+        // BEGIN EDITOR TempoModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(f64, threshold, cxx_name = "threshold", READ = threshold_get, WRITE = threshold_set, NOTIFY = threshold_changed)]
         #[qproperty(QString, activate_on, cxx_name = "activateOn", READ = activate_on_get, WRITE = activate_on_set, NOTIFY = activate_on_changed)]
-        // BEGIN BASE TempoModel (gen_bridge.py)
+        // BEGIN BASE TempoModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -2127,7 +2127,7 @@ pub mod qobject {
         fn activate_on_get(self: &TempoModel) -> QString;
         fn activate_on_set(self: Pin<&mut TempoModel>, value: &QString);
         // END EDITOR TempoModel
-        // BEGIN EDITOR PlaySoundModel (gen_bridge.py)
+        // BEGIN EDITOR PlaySoundModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -2135,7 +2135,7 @@ pub mod qobject {
         #[qproperty(i32, sound_volume, cxx_name = "soundVolume", READ = sound_volume_get, WRITE = sound_volume_set, NOTIFY = sound_volume_changed)]
         #[qproperty(QString, sound_shown, cxx_name = "soundShown", READ = sound_shown_get, NOTIFY = sound_filename_changed)]
         #[qproperty(QString, sound_note, cxx_name = "soundNote", READ = sound_note_get, NOTIFY = sound_filename_changed)]
-        // BEGIN BASE PlaySoundModel (gen_bridge.py)
+        // BEGIN BASE PlaySoundModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -2242,13 +2242,13 @@ pub mod qobject {
         #[qinvokable]
         fn keep_sound(self: Pin<&mut PlaySoundModel>, url: &QString) -> QString;
         // END EDITOR PlaySoundModel
-        // BEGIN EDITOR RunCommandModel (gen_bridge.py)
+        // BEGIN EDITOR RunCommandModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(QString, executable, cxx_name = "executable", READ = executable_get, WRITE = executable_set, NOTIFY = executable_changed)]
         #[qproperty(QString, arguments, cxx_name = "arguments", READ = arguments_get, WRITE = arguments_set, NOTIFY = arguments_changed)]
-        // BEGIN BASE RunCommandModel (gen_bridge.py)
+        // BEGIN BASE RunCommandModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -2350,7 +2350,7 @@ pub mod qobject {
         fn arguments_get(self: &RunCommandModel) -> QString;
         fn arguments_set(self: Pin<&mut RunCommandModel>, value: &QString);
         // END EDITOR RunCommandModel
-        // BEGIN EDITOR TextToSpeechModel (gen_bridge.py)
+        // BEGIN EDITOR TextToSpeechModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -2359,7 +2359,7 @@ pub mod qobject {
         #[qproperty(f64, playback_rate, cxx_name = "playbackRate", READ = playback_rate_get, WRITE = playback_rate_set, NOTIFY = playback_rate_changed)]
         #[qproperty(f64, playback_volume, cxx_name = "playbackVolume", READ = playback_volume_get, WRITE = playback_volume_set, NOTIFY = playback_volume_changed)]
         #[qproperty(f64, playback_pitch, cxx_name = "playbackPitch", READ = playback_pitch_get, WRITE = playback_pitch_set, NOTIFY = playback_pitch_changed)]
-        // BEGIN BASE TextToSpeechModel (gen_bridge.py)
+        // BEGIN BASE TextToSpeechModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -2487,11 +2487,11 @@ pub mod qobject {
         fn playback_pitch_get(self: &TextToSpeechModel) -> f64;
         fn playback_pitch_set(self: Pin<&mut TextToSpeechModel>, value: f64);
         // END EDITOR TextToSpeechModel
-        // BEGIN EDITOR RootModel (gen_bridge.py)
+        // BEGIN EDITOR RootModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
-        // BEGIN BASE RootModel (gen_bridge.py)
+        // BEGIN BASE RootModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -2575,7 +2575,7 @@ pub mod qobject {
         fn set_handle(self: Pin<&mut RootModel>, handle: u64, address: usize);
         // END BASE RootModel
         // END EDITOR RootModel
-        // BEGIN EDITOR MapToVjoyModel (gen_bridge.py)
+        // BEGIN EDITOR MapToVjoyModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -2588,7 +2588,7 @@ pub mod qobject {
         // 05 S185, S186 (hand-written: the frozen Python model has neither).
         #[qproperty(QString, vjoy_hat_direction, cxx_name = "vjoyHatDirection", READ = vjoy_hat_direction_get, WRITE = vjoy_hat_direction_set, NOTIFY = vjoy_hat_direction_changed)]
         #[qproperty(QString, axis_button_end, cxx_name = "axisButtonEnd", READ = axis_button_end_get, WRITE = axis_button_end_set, NOTIFY = axis_button_end_changed)]
-        // BEGIN BASE MapToVjoyModel (gen_bridge.py)
+        // BEGIN BASE MapToVjoyModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -2729,7 +2729,7 @@ pub mod qobject {
         fn axis_button_end_get(self: &MapToVjoyModel) -> QString;
         fn axis_button_end_set(self: Pin<&mut MapToVjoyModel>, value: &QString);
         // END EDITOR MapToVjoyModel
-        // BEGIN EDITOR AxisSensitivityModel (gen_bridge.py)
+        // BEGIN EDITOR AxisSensitivityModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -2738,7 +2738,7 @@ pub mod qobject {
         #[qproperty(i32, curvature, cxx_name = "curvature", READ = curvature_get, WRITE = curvature_set, NOTIFY = changed)]
         #[qproperty(i32, output_range, cxx_name = "outputRange", READ = output_range_get, WRITE = output_range_set, NOTIFY = changed)]
         #[qproperty(QList_QVariant, graph_values, cxx_name = "graphValues", READ = graph_values_get, NOTIFY = changed)]
-        // BEGIN BASE AxisSensitivityModel (gen_bridge.py)
+        // BEGIN BASE AxisSensitivityModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -2849,13 +2849,13 @@ pub mod qobject {
 
         fn graph_values_get(self: &AxisSensitivityModel) -> QList_QVariant;
         // END EDITOR AxisSensitivityModel
-        // BEGIN EDITOR ChangeModeModel (gen_bridge.py)
+        // BEGIN EDITOR ChangeModeModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(QString, change_type, cxx_name = "changeType", READ = change_type_get, WRITE = change_type_set, NOTIFY = model_changed)]
         #[qproperty(QList_QVariant, target_modes, cxx_name = "targetModes", READ = target_modes_get, WRITE = target_modes_set, NOTIFY = model_changed)]
-        // BEGIN BASE ChangeModeModel (gen_bridge.py)
+        // BEGIN BASE ChangeModeModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -2965,12 +2965,12 @@ pub mod qobject {
         #[cxx_name = "setTargetMode"]
         fn set_target_mode(self: Pin<&mut ChangeModeModel>, a0: &QString, a1: i32);
         // END EDITOR ChangeModeModel
-        // BEGIN EDITOR HatButtonsModel (gen_bridge.py)
+        // BEGIN EDITOR HatButtonsModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(i32, button_count, cxx_name = "buttonCount", READ = button_count_get, WRITE = button_count_set, NOTIFY = changed)]
-        // BEGIN BASE HatButtonsModel (gen_bridge.py)
+        // BEGIN BASE HatButtonsModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -3073,13 +3073,13 @@ pub mod qobject {
         #[cxx_name = "actionsDroppedBy"]
         fn actions_dropped_by(self: Pin<&mut HatButtonsModel>, a0: i32) -> i32;
         // END EDITOR HatButtonsModel
-        // BEGIN EDITOR ChainModel (gen_bridge.py)
+        // BEGIN EDITOR ChainModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(i32, chain_count, cxx_name = "chainCount", READ = chain_count_get, NOTIFY = changed)]
         #[qproperty(f64, timeout, cxx_name = "timeout", READ = timeout_get, WRITE = timeout_set, NOTIFY = changed)]
-        // BEGIN BASE ChainModel (gen_bridge.py)
+        // BEGIN BASE ChainModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -3180,7 +3180,7 @@ pub mod qobject {
         #[cxx_name = "removeSequence"]
         fn remove_sequence(self: Pin<&mut ChainModel>, a0: i32);
         // END EDITOR ChainModel
-        // BEGIN EDITOR MapToMouseModel (gen_bridge.py)
+        // BEGIN EDITOR MapToMouseModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -3190,7 +3190,7 @@ pub mod qobject {
         #[qproperty(i32, min_speed, cxx_name = "minSpeed", READ = min_speed_get, WRITE = min_speed_set, NOTIFY = changed)]
         #[qproperty(i32, max_speed, cxx_name = "maxSpeed", READ = max_speed_get, WRITE = max_speed_set, NOTIFY = changed)]
         #[qproperty(f64, time_to_max_speed, cxx_name = "timeToMaxSpeed", READ = time_to_max_speed_get, WRITE = time_to_max_speed_set, NOTIFY = changed)]
-        // BEGIN BASE MapToMouseModel (gen_bridge.py)
+        // BEGIN BASE MapToMouseModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -3303,7 +3303,7 @@ pub mod qobject {
         #[cxx_name = "updateInputs"]
         fn update_inputs(self: Pin<&mut MapToMouseModel>, a0: &QList_QVariant);
         // END EDITOR MapToMouseModel
-        // BEGIN EDITOR MapToLogicalDeviceModel (gen_bridge.py)
+        // BEGIN EDITOR MapToLogicalDeviceModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -3313,7 +3313,7 @@ pub mod qobject {
         #[qproperty(f64, axis_scaling, cxx_name = "axisScaling", READ = axis_scaling_get, WRITE = axis_scaling_set, NOTIFY = axis_scaling_changed)]
         #[qproperty(bool, button_inverted, cxx_name = "buttonInverted", READ = button_inverted_get, WRITE = button_inverted_set, NOTIFY = button_inverted_changed)]
         #[qproperty(QVariant, control_picker, cxx_name = "controlPicker", READ = control_picker_get, CONSTANT)]
-        // BEGIN BASE MapToLogicalDeviceModel (gen_bridge.py)
+        // BEGIN BASE MapToLogicalDeviceModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -3438,12 +3438,12 @@ pub mod qobject {
 
         fn control_picker_get(self: &MapToLogicalDeviceModel) -> QVariant;
         // END EDITOR MapToLogicalDeviceModel
-        // BEGIN EDITOR ReferenceModel (gen_bridge.py)
+        // BEGIN EDITOR ReferenceModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(QVariant, actions, cxx_name = "actions", READ = actions_get, NOTIFY = model_changed)]
-        // BEGIN BASE ReferenceModel (gen_bridge.py)
+        // BEGIN BASE ReferenceModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -3541,7 +3541,7 @@ pub mod qobject {
         #[cxx_name = "duplicateAction"]
         fn duplicate_action(self: Pin<&mut ReferenceModel>, a0: &QString);
         // END EDITOR ReferenceModel
-        // BEGIN EDITOR ConditionModel (gen_bridge.py)
+        // BEGIN EDITOR ConditionModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -3549,7 +3549,7 @@ pub mod qobject {
         #[qproperty(QList_QVariant, condition_operators, cxx_name = "conditionOperators", READ = condition_operators_get, CONSTANT)]
         #[qproperty(QList_QVariant, conditions, cxx_name = "conditions", READ = conditions_get, NOTIFY = conditions_changed)]
         #[qproperty(QString, logical_operator, cxx_name = "logicalOperator", READ = logical_operator_get, WRITE = logical_operator_set, NOTIFY = logical_operator_changed)]
-        // BEGIN BASE ConditionModel (gen_bridge.py)
+        // BEGIN BASE ConditionModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -3662,7 +3662,7 @@ pub mod qobject {
         #[cxx_name = "removeCondition"]
         fn remove_condition(self: Pin<&mut ConditionModel>, a0: i32);
         // END EDITOR ConditionModel
-        // BEGIN EDITOR MapToXboxModel (gen_bridge.py)
+        // BEGIN EDITOR MapToXboxModel
         #[qobject]
         #[qml_element]
         #[qml_uncreatable]
@@ -3675,7 +3675,7 @@ pub mod qobject {
         #[qproperty(QVariant, pad_choices, cxx_name = "padChoices", READ = pad_choices_get, NOTIFY = cant_send_text_changed)]
         #[qproperty(QString, cant_send_text, cxx_name = "cantSendText", READ = cant_send_text_get, NOTIFY = cant_send_text_changed)]
         #[qproperty(QString, pad_label, cxx_name = "padLabel", READ = pad_label_get, NOTIFY = cant_send_text_changed)]
-        // BEGIN BASE MapToXboxModel (gen_bridge.py)
+        // BEGIN BASE MapToXboxModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -3810,7 +3810,7 @@ pub mod qobject {
         #[qml_element]
         #[qml_uncreatable]
         #[qproperty(QString, note, cxx_name = "note", READ = note_get, CONSTANT)]
-        // BEGIN BASE UnknownActionModel (gen_bridge.py)
+        // BEGIN BASE UnknownActionModel
         #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
         #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
         #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
@@ -3906,7 +3906,7 @@ pub mod qobject {
         /// The warning of an action of a type this program doesn't have (04 Q7).
         fn note_get(self: &UnknownActionModel) -> QString;
         // END EDITOR UnknownActionModel
-        // EDITORS END (gen_bridge.py)
+        // EDITORS END
     }
 
     // Macro's step list and step models (hand-written; `action_editor_models/macro_editor.rs`).
@@ -4101,14 +4101,14 @@ include!("action_editor_models/response_curve.rs");
 
 include!("action_editor_models/group_b.rs");
 
-// ---- generated editors (gen_bridge.py) ---------------------------------------------------
+// ---- table-driven editors ---------------------------------------------------
 
 // ---- editors in their own files -----------------------------------------------------------
 
 include!("action_editor_models/reference_model.rs");
 include!("action_editor_models/condition_model.rs");
 
-// ---- generated editors (gen_bridge.py; action_editor_models/simple_editors.rs) ----------
+// ---- table-driven editors (action_editor_models/simple_editors.rs) ----------
 
 include!("action_editor_models/simple_editors.rs");
 
