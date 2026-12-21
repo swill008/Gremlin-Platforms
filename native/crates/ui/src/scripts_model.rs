@@ -551,7 +551,7 @@ pub mod qobject {
 
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{
@@ -1105,7 +1105,3 @@ impl qobject::ScriptListModel {
         win::script_started(be.as_ref(), &mut |signal| this.as_mut().apply(signal));
     }
 }
-
-/// Keeps the backend type in scope for the generated code.
-#[allow(dead_code)]
-fn _backend_type(_: Arc<dyn ScriptsBackend>) {}

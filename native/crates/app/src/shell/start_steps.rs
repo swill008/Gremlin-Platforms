@@ -216,12 +216,13 @@ pub(crate) fn help_text(prog: &str) -> String {
     )
 }
 
-/// The program's name as argparse shows it (`os.path.basename(sys.argv[0])`).
+/// The program's name as argparse shows it (`os.path.basename(sys.argv[0])`); the exe's own
+/// name when the command line has none.
 fn program_name(argv: &[String]) -> String {
     argv.first()
         .and_then(|arg| Path::new(arg).file_name())
         .map_or_else(
-            || "joystick_gremlin.py".to_owned(),
+            || "gremlin_platforms.exe".to_owned(),
             |name| name.to_string_lossy().into_owned(),
         )
 }

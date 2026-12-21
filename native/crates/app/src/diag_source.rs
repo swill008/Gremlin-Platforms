@@ -177,7 +177,7 @@ pub(crate) struct ProgramDiagSource {
 }
 
 /// `versions()`'s facts (D-J3-DIAG-VERSIONS: the Qt version, and the embedded Python's under
-/// "python"; no PySide6 field). The Rust program is always the built program ("frozen").
+/// "python"; no PySide6 field). `versions` always writes "frozen": true (the built program).
 pub(crate) fn version_facts(version: &str) -> VersionFacts {
     let (windows, build, edition) = diagnostics::windows_facts()
         .map_or((String::new(), None, None), |(w, b, e)| (w, Some(b), e));
@@ -185,10 +185,8 @@ pub(crate) fn version_facts(version: &str) -> VersionFacts {
         version: version.to_owned(),
         windows,
         python: gremlin_scripting::python_version(),
-        frozen: true,
         windows_build: build,
         windows_edition: edition,
-        pyside: None,
         qt: Some(gremlin_ui_shim::qt_version()),
     }
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Factory, identifier makers and direct delivery for Device (src/device_model.rs).
+// Identifier makers and direct delivery for Device (src/device_model.rs).
 #include "gremlin_ui_device.h"
 #include "gremlin_ui_identifier.h"
 #include "gremlin_ui/src/device_model.cxxqt.h"
@@ -21,15 +21,6 @@ std::vector<QPointer<QObject>>& live()
     return list;
 }
 } // namespace
-
-Device* gremlin_ui_new_device(std::size_t parent)
-{
-    auto* device = new Device();
-    if (parent != 0) {
-        device->setParent(reinterpret_cast<QObject*>(parent));
-    }
-    return device;
-}
 
 void gremlin_ui_device_register(const Device& device)
 {

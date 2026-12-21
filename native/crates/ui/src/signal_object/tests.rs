@@ -76,7 +76,7 @@ fn line(topic: Topic) -> String {
             }
         }
     };
-    format!("{}({args})", topic.python_name())
+    format!("{}({args})", topic.name())
 }
 
 /// QML that listens to all 28 signals (each handler writes `name(args)`), emits all 28 with
@@ -85,7 +85,7 @@ fn qml_all() -> String {
     let mut handlers = String::new();
     let mut calls = String::new();
     for topic in Topic::ALL {
-        let name = topic.python_name();
+        let name = topic.name();
         let handler = format!("on{}{}", name[..1].to_uppercase(), &name[1..]);
         let (params, call, shown) = match notice_of(topic, 7, "x", "y") {
             Notice::Plain(_) => ("", String::new(), "\"\"".to_owned()),

@@ -135,12 +135,6 @@ pub fn same_key(key: &str) -> String {
     python_uuid(bare).map_or_else(|| text.to_owned(), |v| uuid_text(v).to_uppercase())
 }
 
-/// `_stored_key(names, key)`: the first stored key that is the same device or name.
-pub fn stored_key_of(keys: &[String], key: &str) -> Option<String> {
-    let want = same_key(key);
-    keys.iter().find(|stored| same_key(stored) == want).cloned()
-}
-
 fn text_of(value: &Json) -> String {
     value_str(value)
 }
@@ -605,12 +599,6 @@ impl DeviceAliases {
         state.cache_raw = snapshot.cache_raw;
         state.announced_raw = snapshot.announced_raw;
         state.scan_names = snapshot.scan_names;
-    }
-
-    /// `_CACHE = None`: the names are read again from the settings next time.
-    pub fn drop_cache(&self) {
-        let mut state = lock(&self.state);
-        state.cache = None;
     }
 }
 

@@ -1831,27 +1831,23 @@ fn wrong_type_text_is_pythons() {
     }
 }
 
-// ---- the wire form, the change hook, the writer ----------------------------------------
+// ---- the text form, the change hook, the writer ----------------------------------------
 
 #[test]
-fn the_wire_form_round_trips_every_kind() {
-    let values = [
-        Value::Text("caf\u{e9}".to_owned()),
-        Value::path("C:/a/../b"),
-        Value::Int(-7),
-        Value::Float(1e-5),
-        Value::Float(f64::INFINITY),
-        Value::Bool(true),
-        Value::Hat(HatDirection::SouthWest),
-        Value::Json(json!({"b": [1, 1.5, null], "a": "x"})),
-    ];
-    for value in values {
-        let (kind, text) = value.wire();
-        assert_eq!(Value::from_wire(kind, &text), Ok(value.clone()), "{kind}");
-    }
-    assert!(Value::from_wire("int", "x").is_err());
-    assert!(Value::from_wire("bool", "true").is_err());
-    assert!(Value::from_wire("other", "").is_err());
+fn the_text_form_of_every_kind() {
+    assert_eq!(Value::Text("caf\u{e9}".to_owned()).text(), "caf\u{e9}");
+    assert_eq!(Value::Int(-7).text(), "-7");
+    assert_eq!(Value::Float(1e-5).text(), "1e-05");
+    assert_eq!(Value::Float(f64::INFINITY).text(), "inf");
+    assert_eq!(Value::Bool(true).text(), "True");
+    assert_eq!(
+        Value::Hat(HatDirection::SouthWest).text(),
+        HatDirection::SouthWest.name()
+    );
+    assert_eq!(
+        Value::Json(json!({"b": [1, null]})).text(),
+        r#"{"b": [1, null]}"#
+    );
 }
 
 #[test]

@@ -677,7 +677,7 @@ pub fn install_notices(hub: &Arc<dyn NoticeHub>) -> Vec<SubscriptionId> {
                         Notice::InputItemChanged(i) => *i,
                         _ => 0,
                     };
-                    qobject::profile_notice(&QString::from(topic.python_name()), index);
+                    qobject::profile_notice(&QString::from(topic.name()), index);
                 }),
             )
         })

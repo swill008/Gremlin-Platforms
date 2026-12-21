@@ -119,7 +119,7 @@ fn to_qt(notice: &Notice) {
         return;
     }
     let (number, a, b) = arguments_of(notice);
-    let name = QString::from(topic.python_name());
+    let name = QString::from(topic.name());
     if !ffi::signal_emit(
         &name,
         number,
@@ -127,14 +127,14 @@ fn to_qt(notice: &Notice) {
         &QString::from(b.as_str()),
     ) {
         // No object yet: nobody in QML can be listening.
-        log::debug!(target: "system", "signal object: {} not emitted (no object)", topic.python_name());
+        log::debug!(target: "system", "signal object: {} not emitted (no object)", topic.name());
     }
 }
 
 /// A Qt signal of the object was emitted: the notice goes to the hub once.
 fn signal_forward(name: &QString, number: i32, a: &QString, b: &QString) {
     let name = name.to_string();
-    let Some(topic) = Topic::from_python_name(&name) else {
+    let Some(topic) = Topic::from_name(&name) else {
         log::error!(target: "system", "signal object: no topic {name:?}");
         return;
     };

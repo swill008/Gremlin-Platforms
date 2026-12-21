@@ -110,11 +110,9 @@ fn versions_match_python() {
                 .map_or_else(|| "2.0.0-test".to_owned(), s),
             windows: "Windows-11-10.0.26200-SP0".to_owned(),
             python: "3.13.15".to_owned(),
-            frozen: opts.get("frozen").and_then(Value::as_bool) == Some(true),
             windows_build: some(on("winver"), "10.0.26200"),
             windows_edition: some(on("winver") && on("edition"), "Professional"),
-            pyside: some(on("pyside"), "6.11.0"),
-            qt: some(on("pyside") && on("qt"), "6.11.0"),
+            qt: some(on("qt"), "6.11.0"),
         };
         let got = versions(&facts);
         assert_eq!(got, case["result"], "{case}");

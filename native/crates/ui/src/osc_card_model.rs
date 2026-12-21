@@ -94,34 +94,35 @@ pub struct OscSettingsInfoRust;
 static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::OscCardStatus>>> = Mutex::new(Vec::new());
 
 thread_local! {
-    /// Cards in the middle of a call into Python (they can't be entered again at once).
-    static IN_PYTHON: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    /// Cards in the middle of reading the card backend (they can't be entered again at once).
+    static IN_BACKEND_CALL: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
-/// Marks the current thread as inside a call into Python until dropped.
-struct InPython;
+/// Marks the current thread as inside a card's call to the card backend until dropped: an
+/// event that arrives meanwhile is queued, not delivered into the busy card.
+struct InBackendCall;
 
-impl InPython {
-    fn enter() -> InPython {
-        IN_PYTHON.with(|n| n.set(n.get() + 1));
-        InPython
+impl InBackendCall {
+    fn enter() -> InBackendCall {
+        IN_BACKEND_CALL.with(|n| n.set(n.get() + 1));
+        InBackendCall
     }
 }
 
-impl Drop for InPython {
+impl Drop for InBackendCall {
     fn drop(&mut self) {
-        IN_PYTHON.with(|n| n.set(n.get() - 1));
+        IN_BACKEND_CALL.with(|n| n.set(n.get() - 1));
     }
 }
 
-/// True when a card can take an event in the call (the Qt thread, not inside Python).
+/// True when a card can take an event in the call (the Qt thread, not inside a backend call).
 fn direct(kind: i32, text: &str) -> bool {
-    IN_PYTHON.with(std::cell::Cell::get) == 0
+    IN_BACKEND_CALL.with(std::cell::Cell::get) == 0
         && qobject::osc_card_deliver(kind, &QString::from(text))
 }
 
 /// The runtime's listen state changed (Python's signal handler): on the Qt thread every card
-/// reads it in the call; otherwise (or inside a call into Python) it is queued.
+/// reads it in the call; otherwise (or inside a backend call) it is queued.
 pub fn listen_changed() {
     if direct(0, "") {
         return;
@@ -155,7 +156,7 @@ impl cxx_qt::Initialize for qobject::OscCardStatus {
             live.push(self.qt_thread());
         }
         qobject::osc_card_register(&self);
-        let _py = InPython::enter();
+        let _call = InBackendCall::enter();
         // `_on_listen()` at the end of the constructor: no signal yet, nobody listens.
         let info = win::card_backend()
             .map(|b| b.listen_info())
@@ -243,7 +244,7 @@ impl qobject::OscCardStatus {
     }
 
     fn on_listen(mut self: Pin<&mut Self>) {
-        let _py = InPython::enter();
+        let _call = InBackendCall::enter();
         let info = win::card_backend()
             .map(|b| b.listen_info())
             .unwrap_or_default();

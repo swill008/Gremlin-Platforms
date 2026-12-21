@@ -170,7 +170,7 @@ fn saved_level() -> String {
             if config.exists("global", "general", "log-level") {
                 config
                     .value("global", "general", "log-level")
-                    .map(|v| v.wire().1)
+                    .map(|v| v.text())
                     .unwrap_or_default()
             } else {
                 DEFAULT_LEVEL.to_owned()

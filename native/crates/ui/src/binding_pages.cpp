@@ -14,11 +14,6 @@
 #include <mutex>
 #include <vector>
 
-ControlLayoutModel* gremlin_ui_new_control_layout_model()
-{
-    return new ControlLayoutModel();
-}
-
 bool gremlin_ui_layout_emit(ControlLayoutModel& model, const QString& name)
 {
     const QByteArray method = name.toUtf8();

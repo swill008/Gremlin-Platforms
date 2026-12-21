@@ -46,10 +46,6 @@ pub mod qobject {
 
         include!("gremlin_ui_binding_pages.h");
 
-        /// A new parentless `ControlLayoutModel`, made in C++; the caller owns it.
-        #[cxx_name = "gremlin_ui_new_control_layout_model"]
-        fn new_control_layout_model() -> *mut ControlLayoutModel;
-
         /// Emits the model's (or its subclass's) argument-less signal `name`, directly.
         #[cxx_name = "gremlin_ui_layout_emit"]
         fn layout_emit(model: Pin<&mut ControlLayoutModel>, name: &QString) -> bool;
@@ -271,11 +267,8 @@ pub mod qobject {
             roles: &QList_i32,
         );
     }
-
-    impl cxx_qt::Initialize for ControlLayoutModel {}
 }
 
-use std::cell::RefCell;
 use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -298,31 +291,6 @@ type VariantMap = QMap<QMapPair_QString_QVariant>;
 pub struct ControlLayoutModelRust {
     driver: Option<Rc<dyn LayoutDriver>>,
     host: Option<Arc<dyn LayoutHost>>,
-}
-
-/// A page's driver and the program's side, as a model is given them.
-type Installed = (Rc<dyn LayoutDriver>, Arc<dyn LayoutHost>);
-
-thread_local! {
-    /// What the next model made by [`new_address`] installs.
-    static NEXT: RefCell<Option<Installed>> = const { RefCell::new(None) };
-}
-
-/// A new parentless model over `driver` (rebuilt once), its `QObject*` address (Python wraps
-/// it). The smoke test's page and any page made from Python.
-pub fn new_address(driver: Rc<dyn LayoutDriver>, host: Arc<dyn LayoutHost>) -> usize {
-    NEXT.with(|next| *next.borrow_mut() = Some((driver, host)));
-    let made = qobject::new_control_layout_model() as usize;
-    NEXT.with(|next| next.borrow_mut().take());
-    made
-}
-
-impl cxx_qt::Initialize for qobject::ControlLayoutModel {
-    fn initialize(self: Pin<&mut Self>) {
-        if let Some((driver, host)) = NEXT.with(|next| next.borrow_mut().take()) {
-            self.install(driver, host);
-        }
-    }
 }
 
 /// The base model as the driver's [`QtSink`].

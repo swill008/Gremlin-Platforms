@@ -2,7 +2,7 @@
 
 //! The Device Helper's start, its pipe link and the disable / enable job thread of Screen
 //! Saver Mode (12 S21-S27, S34, S38). Python `gremlin/device_disable.py`
-//! (`DeviceDisabler`, `helper_command`, `_connects_itself`).
+//! (`DeviceDisabler`, `helper_command`).
 //!
 //! All the Windows work runs on one program thread, one job at a time, so a re-enable
 //! always comes after the disable it undoes. One queued enable covers every pending device
@@ -36,7 +36,6 @@ use super::device_disable::{
 
 pub const KEY_NAME: &str = "helper.key";
 pub const HELPER_EXE: &str = "Gremlin Device Helper.exe";
-pub const HELPER_SCRIPT: &str = "gremlin_device_helper.py";
 pub const ERROR_CANCELLED: u32 = 1223;
 pub const CONNECT_TIMEOUT_S: f64 = 60.0;
 pub const PING_TIMEOUT_S: f64 = 10.0;
@@ -69,20 +68,11 @@ pub fn key_path(data_folder: &Path) -> PathBuf {
     data_folder.join(FOLDER_NAME).join(KEY_NAME)
 }
 
-/// How the helper is started: the exe next to the program (Python frozen), or a Python
-/// running the helper script (Python from source).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum HelperProgram {
-    /// The folder of the program's exe.
-    Exe(PathBuf),
-    /// The Python interpreter and the helper script.
-    Script { python: PathBuf, script: PathBuf },
-}
-
-/// (file, parameters) of the helper (Python `helper_command`); `pipe` is the pipe's name
-/// after [`PIPE_PREFIX`], `parent` the program's process id.
+/// (file, parameters) of the helper (Python `helper_command`): the helper exe in
+/// `helper_dir` (the program's own folder); `pipe` is the pipe's name after [`PIPE_PREFIX`],
+/// `parent` the program's process id.
 pub fn helper_command(
-    program: &HelperProgram,
+    helper_dir: &Path,
     pipe: &str,
     journal: &Path,
     key: &Path,
@@ -93,30 +83,7 @@ pub fn helper_command(
         journal.display(),
         key.display()
     );
-    match program {
-        HelperProgram::Exe(dir) => (dir.join(HELPER_EXE).display().to_string(), args),
-        HelperProgram::Script { python, script } => (
-            python.display().to_string(),
-            format!("\"{}\" {args}", script.display()),
-        ),
-    }
-}
-
-fn normcase(path: &str) -> String {
-    path.replace('/', "\\").to_lowercase()
-}
-
-/// The launched file is the process that connects (Python `_connects_itself`): the helper
-/// exe, or a Python that is not a virtual environment's python.exe (that one only starts
-/// the real interpreter as a child, with another process id).
-pub fn connects_itself(file: &str, frozen: bool, executable: &str, base_executable: &str) -> bool {
-    if frozen {
-        return true;
-    }
-    if normcase(file) != normcase(executable) {
-        return true;
-    }
-    normcase(file) == normcase(base_executable)
+    (helper_dir.join(HELPER_EXE).display().to_string(), args)
 }
 
 /// What the disabler needs of a `pipe::Connection`.

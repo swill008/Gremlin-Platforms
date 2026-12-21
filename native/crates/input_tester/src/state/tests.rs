@@ -130,7 +130,6 @@ fn deps(fake: &Fake, exe_dir: &Path) -> Deps {
         exe: "C:\\Tester\\gremlin_input_tester.exe".to_owned(),
         exe_dir: exe_dir.to_path_buf(),
         cwd: exe_dir.to_path_buf(),
-        from_source: false,
     }
 }
 
@@ -642,12 +641,11 @@ fn restart_starts_the_same_program_then_quits() {
     core.restart_tester();
     with(&fake, |s| assert_eq!(s.quit, 1));
     assert!(log_texts(&core).contains(&"⚠ The tester couldn't restart: no way".to_owned()));
-    // From source it is the interpreter and the script.
     assert_eq!(
-        restart_args(&["x.py".to_owned(), "--a".to_owned()], "python.exe", true),
-        ["python.exe", "x.py", "--a"]
+        restart_args(&["x.exe".to_owned(), "--a".to_owned()], "t.exe"),
+        ["t.exe", "--a"]
     );
-    assert_eq!(restart_args(&[], "t.exe", false), ["t.exe"]);
+    assert_eq!(restart_args(&[], "t.exe"), ["t.exe"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

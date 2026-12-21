@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Factory and helpers for DeviceAxisSeries (src/axis_series_model.rs); defined in
+// Helpers for DeviceAxisSeries (src/axis_series_model.rs); defined in
 // src/axis_series.cpp.
 #pragma once
 
 #include <QtCore/QList>
 #include <QtCore/QString>
 #include <QtCore/QVariant>
-#include <cstddef>
 
 class DeviceAxisSeries;
-
-DeviceAxisSeries* gremlin_ui_new_axis_series(std::size_t parent);
 
 // Lists a series for Python's signals.
 void gremlin_ui_registry_add_series(const DeviceAxisSeries& object);

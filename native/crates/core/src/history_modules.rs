@@ -337,24 +337,6 @@ impl ModuleHistory {
         last.insert(key, pictures);
     }
 
-    /// [`ModuleHistory::before_change`] with the checks done and `refs` (the pictures the
-    /// file names now) known.
-    pub fn before_change_with(&self, history: &History, path: &Path, refs: &[String]) {
-        let key = py_path_text(path);
-        let mut last = lock(&self.last);
-        if last.contains_key(&key) {
-            return;
-        }
-        let pictures = self.keep_refs(history, path, refs);
-        last.insert(key, pictures);
-    }
-
-    /// Whether the pictures of the file's last save are known (`str(path) in
-    /// _last_pictures`).
-    pub fn knows_pictures(&self, path: &Path) -> bool {
-        lock(&self.last).contains_key(&py_path_text(path))
-    }
-
     /// A module file was written with `text` (`old`: [`ModuleHistory::text_before`] it).
     /// Called after the write: a write that failed is no History entry (`note_write`).
     pub fn note_write(&self, history: &History, path: &Path, text: &str, old: Option<&str>) {

@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Factory, identifier makers and direct delivery for Device (src/device_model.rs); defined in
+// Identifier makers and direct delivery for Device (src/device_model.rs); defined in
 // src/device_model.cpp.
 #pragma once
 
 #include <QtCore/QString>
 #include <QtCore/QStringList>
 #include <QtCore/QVariant>
-#include <cstddef>
 
 class Device;
-
-// A new Device owned by the QObject at `parent` (0: none).
-Device* gremlin_ui_new_device(std::size_t parent);
 
 // Lists a Device so Python's signals reach it now.
 void gremlin_ui_device_register(const Device& device);

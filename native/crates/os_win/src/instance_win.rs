@@ -7,14 +7,14 @@
 //! D-RUST-J-SECOND-COPY: ported as is; the retired Python program is no longer looked for,
 //! 01 decision 2026-12-21).
 //!
-//! * [`InstanceLock`] is Qt's `QLockFile` on Windows (the file `gremlin.lock`): the file is
-//!   created with `CREATE_NEW` and a share mode that lets others only read it, so while the
-//!   handle is open nobody else can create, write or delete it. The content is Qt's
-//!   (`pid`, application name, host name, boot id, one per line), so a copy built with Qt's
-//!   own `QLockFile` reads our lock and the other way round. A leftover file whose process
+//! * [`InstanceLock`] works as Qt's `QLockFile` on Windows (the file `gremlin.lock`): the
+//!   file is created with `CREATE_NEW` and a share mode that lets others only read it, so
+//!   while the handle is open nobody else can create, write or delete it. The content keeps
+//!   Qt's layout (`pid`, application name, host name, boot id, one per line), the format the
+//!   old Python program wrote; only this program reads it now. A leftover file whose process
 //!   is gone (or runs under another name: the id was reused), or that is older than the stale
-//!   time, is removed and the lock taken (the same rules, checked against PySide6's
-//!   `QLockFile` by `test/golden_files/make_shell_expected.py`).
+//!   time, is removed and the lock taken (the rules were checked against PySide6's
+//!   `QLockFile`; the golden cases are in `test/golden_files/shell_expected.json`).
 //! * The scan functions read the process list (ToolHelp: [`gremlin_process_ids`] finds every
 //!   `gremlin_platforms.exe`), the image names (`QueryFullProcessImageNameW`) and the
 //!   top-level windows (`EnumWindows`).
@@ -169,7 +169,7 @@ enum Attempt {
     Refused,
 }
 
-/// The lock on `gremlin.lock` (Python `QtCore.QLockFile`, `setStaleLockTime(30000)`).
+/// The lock on `gremlin.lock` (as Qt's `QLockFile` with `setStaleLockTime(30000)`).
 /// Dropping it unlocks, as `unlock` does.
 #[derive(Debug)]
 pub struct InstanceLock {

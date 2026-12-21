@@ -47,9 +47,6 @@ void gremlin_ui_hp_register(const HardwareProfile& model, uint64_t id);
 bool gremlin_ui_hp_emit(uint64_t id, const QString& name);
 bool gremlin_ui_hp_emit_text(uint64_t id, const QString& name, const QString& text);
 
-// A new HardwareProfile for Python (gremlin_ui.new_hardware_profile), owned by the caller.
-HardwareProfile* gremlin_ui_new_hardware_profile();
-
 class QImage;
 
 // A picture's raw pixels: width, height, bytes per line and format (four little-endian
@@ -70,7 +67,7 @@ QVariant gremlin_ui_plain_variant(const QVariant& value);
 
 class DevicePhotoMaker;
 
-// The device photo makers (src/device_photo_model.rs): a new one for Python; the list the
+// The device photo makers (src/device_photo_model.rs): a new one; the list the
 // last of which is the running one (device_photo.want); its signals sent now; `request` on
 // the running maker (false when none).
 DevicePhotoMaker* gremlin_ui_new_device_photo_maker();

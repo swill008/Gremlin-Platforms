@@ -37,9 +37,6 @@ pub mod qobject {
         type QList_i32 = cxx_qt_lib::QList<i32>;
         include!("gremlin_ui_device_models.h");
 
-        /// A new model owned by the QObject at `parent` (0: none).
-        #[cxx_name = "gremlin_ui_new_device_list_model"]
-        fn new_device_list_model(parent: usize) -> *mut DeviceListModel;
         /// Lists a model for direct delivery (`device_models.cpp`).
         #[cxx_name = "gremlin_ui_device_list_register"]
         fn device_list_register(model: &DeviceListModel);
@@ -290,11 +287,6 @@ impl qobject::DeviceListModel {
         }
         self.flush();
     }
-}
-
-/// A new model as a `QObject*` address, owned by the QObject at `parent` (0: none).
-pub fn new_address(parent: usize) -> usize {
-    qobject::new_device_list_model(parent) as usize
 }
 
 /// Python's signal `kind` (0 device change event, 1 profile changed, 2 device names changed):

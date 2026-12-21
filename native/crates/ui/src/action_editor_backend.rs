@@ -929,7 +929,7 @@ impl RustEditorBackend {
             }
             "program" => {
                 let name = arg_str(args, 0)?;
-                let topic = Topic::from_python_name(name).ok_or_else(|| {
+                let topic = Topic::from_name(name).ok_or_else(|| {
                     py_error("AttributeError", format!("'Signal' has no '{name}'"))
                 })?;
                 self.port.send(Notice::Plain(topic));

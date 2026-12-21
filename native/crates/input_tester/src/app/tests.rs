@@ -54,7 +54,6 @@ fn fake_core(root: &Path) -> TesterCore {
             exe: "gremlin_input_tester.exe".to_owned(),
             exe_dir: root.to_path_buf(),
             cwd: root.to_path_buf(),
-            from_source: false,
         },
     )
 }

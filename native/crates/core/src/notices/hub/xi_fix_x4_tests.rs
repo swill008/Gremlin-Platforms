@@ -24,7 +24,7 @@ fn hub() -> (Arc<Hub>, Arc<Mutex<Vec<String>>>) {
         hub.subscribe(
             topic,
             Delivery::Direct,
-            Arc::new(move |_| lock(&seen).push(topic.python_name().to_owned())),
+            Arc::new(move |_| lock(&seen).push(topic.name().to_owned())),
         );
     }
     (hub, seen)
@@ -35,7 +35,7 @@ fn send(hub: &Hub, topic: Topic) {
 }
 
 fn names(topics: &[Topic]) -> Vec<String> {
-    topics.iter().map(|t| t.python_name().to_owned()).collect()
+    topics.iter().map(|t| t.name().to_owned()).collect()
 }
 
 #[test]

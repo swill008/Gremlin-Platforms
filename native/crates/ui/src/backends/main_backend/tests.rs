@@ -37,7 +37,7 @@ impl NoticeHub for Hub {
     fn send(&self, notice: Notice, _: Origin) {
         let text = match &notice {
             Notice::ShowNotification { title, text } => format!("notify:{title}|{text}"),
-            other => format!("hub:{}", other.topic().python_name()),
+            other => format!("hub:{}", other.topic().name()),
         };
         lock(&self.0).push(text);
     }

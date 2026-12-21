@@ -23,8 +23,6 @@ pub mod qobject {
         type QList_f64 = cxx_qt_lib::QList<f64>;
         include!("gremlin_ui_axis_series.h");
 
-        #[cxx_name = "gremlin_ui_new_axis_series"]
-        fn new_axis_series(parent: usize) -> *mut DeviceAxisSeries;
         #[cxx_name = "gremlin_ui_registry_add_series"]
         fn registry_add_series(object: &DeviceAxisSeries);
         #[cxx_name = "gremlin_ui_axis_series_raise"]
@@ -254,9 +252,4 @@ impl qobject::DeviceAxisSeries {
         let id = self.axis_identifier(index);
         QString::from(axis_long_name(&IdKey::Num(i64::from(id))).as_str())
     }
-}
-
-/// A new `DeviceAxisSeries` as a `QObject*` address, owned by the QObject at `parent` (0: none).
-pub fn new_address(parent: usize) -> usize {
-    qobject::new_axis_series(parent) as usize
 }

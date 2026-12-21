@@ -440,17 +440,6 @@ pub enum Newline<'a> {
     Custom(&'a str),
 }
 
-impl<'a> Newline<'a> {
-    /// Python's argument: `None`, `""` or text.
-    pub fn from_python(newline: Option<&'a str>) -> Self {
-        match newline {
-            None => Newline::System,
-            Some("") => Newline::Keep,
-            Some(text) => Newline::Custom(text),
-        }
-    }
-}
-
 /// `encode`: the text as a text file is written.
 pub fn encode(text: &str, encoding: Encoding, newline: Newline<'_>) -> Vec<u8> {
     let text = match newline {

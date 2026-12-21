@@ -480,7 +480,7 @@ fn every_start_and_stop_is_a_program_event() {
             topic,
             Delivery::Direct,
             Arc::new(move |notice: &Notice| {
-                heard.lock().unwrap().push(notice.topic().python_name());
+                heard.lock().unwrap().push(notice.topic().name());
             }),
         );
     }

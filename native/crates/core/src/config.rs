@@ -281,39 +281,16 @@ impl Value {
         }
     }
 
-    /// The value as a (kind, text) pair for a caller outside Rust: kind is `text`, `path`,
-    /// `int`, `float`, `bool`, `hat` or `json` (the text is JSON as Python's `json.dumps`
-    /// writes it); the text of a float is Python's `repr`.
-    pub fn wire(&self) -> (&'static str, String) {
+    /// The value as text: a text or path as is, a float as Python's `repr`, `True` /
+    /// `False`, a hat by its name, JSON as Python's `json.dumps` writes it.
+    pub fn text(&self) -> String {
         match self {
-            Self::Text(s) => ("text", s.clone()),
-            Self::Path(s) => ("path", s.clone()),
-            Self::Int(i) => ("int", i.to_string()),
-            Self::Float(f) => ("float", py_float(*f)),
-            Self::Bool(b) => ("bool", py_bool(*b).to_owned()),
-            Self::Hat(h) => ("hat", h.name().to_owned()),
-            Self::Json(j) => ("json", pyjson::dumps(j, &pyjson::Style::DEFAULT)),
-        }
-    }
-
-    /// The value of a [`Value::wire`] pair, or the reason it can't be read.
-    pub fn from_wire(kind: &str, text: &str) -> std::result::Result<Self, String> {
-        let bad = || format!("not a {kind} value: {text}");
-        match kind {
-            "text" => Ok(Self::Text(text.to_owned())),
-            "path" => Ok(Self::path(text)),
-            "int" => parse_py_int(text).map(Self::Int).ok_or_else(bad),
-            "float" => crate::pyfloat::python_float(text)
-                .map(Self::Float)
-                .ok_or_else(bad),
-            "bool" => match text {
-                "True" => Ok(Self::Bool(true)),
-                "False" => Ok(Self::Bool(false)),
-                _ => Err(bad()),
-            },
-            "hat" => HatDirection::from_name(text).map(Self::Hat).ok_or_else(bad),
-            "json" => pyjson::parse(text).map(Self::Json),
-            _ => Err(format!("unknown value kind: {kind}")),
+            Self::Text(s) | Self::Path(s) => s.clone(),
+            Self::Int(i) => i.to_string(),
+            Self::Float(f) => py_float(*f),
+            Self::Bool(b) => py_bool(*b).to_owned(),
+            Self::Hat(h) => h.name().to_owned(),
+            Self::Json(j) => pyjson::dumps(j, &pyjson::Style::DEFAULT),
         }
     }
 
@@ -805,17 +782,6 @@ impl Config {
         lock(&self.inner).writer = writer;
     }
 
-    /// Where the unreadable settings file was kept (or the file's own name when it could not
-    /// be moved), once; empty when nothing was damaged since the last call.
-    pub fn take_damaged_copy(&self) -> String {
-        std::mem::take(&mut lock(&self.inner).damaged_copy)
-    }
-
-    /// What History compares now (Python `_settings_view()`), not stored.
-    pub fn current_view(&self) -> BTreeMap<String, Json> {
-        settings_view(&lock(&self.inner).data)
-    }
-
     /// Every setting as held, in key order (a copy).
     pub fn snapshot(&self) -> Vec<(Key, Entry)> {
         lock(&self.inner)
@@ -831,28 +797,12 @@ impl Config {
         lock(&self.inner).data = entries.into_iter().collect();
     }
 
-    /// One setting as held, if there is one.
-    pub fn entry_raw(&self, key: &Key) -> Option<Entry> {
-        lock(&self.inner).data.get(key).cloned()
-    }
-
     /// The default the option registered with, if it has registered (11a).
     pub fn default_of(&self, key: &Key) -> Option<Value> {
         lock(&self.inner)
             .data
             .get(key)
             .and_then(|e| e.default.clone())
-    }
-
-    /// Puts one setting as it is (no checks, no save).
-    pub fn put_raw(&self, key: Key, entry: Entry) {
-        lock(&self.inner).data.insert(key, entry);
-    }
-
-    /// Writes the file to `path` now (Python `save_now(path)`: the file as it was named when
-    /// the write was scheduled).
-    pub fn save_now_to(&self, path: &Path) -> Result<()> {
-        save_file(path, &self.inner)
     }
 
     /// Adds an option, or updates the one the file already holds (its value is kept; a changed

@@ -35,7 +35,7 @@ use std::time::Duration;
 use gremlin_core::screen_saver::device_disable::{DISABLED, ENABLED, NOT_PRESENT};
 use gremlin_core::screen_saver::disabler::{
     helper_command, ArrivalFn, DeviceWatch, DisablerSeams, HelperConnection, HelperListener,
-    HelperProcess, HelperProgram, LaunchError, ERROR_CANCELLED,
+    HelperProcess, LaunchError, ERROR_CANCELLED,
 };
 use gremlin_core::screen_saver::{InputClock, Listener, WindowsApi};
 use gremlin_core::screen_saver::{RESET_KEYBOARD, RESET_MOUSE};
@@ -1949,7 +1949,8 @@ impl HelperListener for PipeListener {
 /// status, and the real device watch (`device_watch_win::real_watch`, one
 /// `CM_Register_Notification` per device id, as `gremlin/device_watch.py`).
 pub struct RealDisablerSeams {
-    program: HelperProgram,
+    /// The folder the helper exe is in.
+    helper_dir: std::path::PathBuf,
 }
 
 impl RealDisablerSeams {
@@ -1959,11 +1960,11 @@ impl RealDisablerSeams {
             .ok()
             .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
             .unwrap_or_default();
-        Self::with_program(HelperProgram::Exe(dir))
+        Self::with_helper_dir(dir)
     }
 
-    pub fn with_program(program: HelperProgram) -> Self {
-        Self { program }
+    pub fn with_helper_dir(helper_dir: std::path::PathBuf) -> Self {
+        Self { helper_dir }
     }
 }
 
@@ -1980,7 +1981,7 @@ impl DisablerSeams for RealDisablerSeams {
         journal: &std::path::Path,
         key: &std::path::Path,
     ) -> (String, String) {
-        helper_command(&self.program, pipe, journal, key, std::process::id())
+        helper_command(&self.helper_dir, pipe, journal, key, std::process::id())
     }
 
     /// ShellExecuteExW "runas" of the helper, hidden; does not wait.
@@ -2029,15 +2030,11 @@ impl DisablerSeams for RealDisablerSeams {
             )));
         }
         let handle = (!info.hProcess.0.is_null()).then_some(info.hProcess.0 as isize);
-        // The helper exe is the process that connects (Python `_connects_itself`).
-        let own = matches!(self.program, HelperProgram::Exe(_));
-        let pid = match handle {
+        // The helper exe is the process that connects: the pipe expects its process id.
+        let pid = handle
             // SAFETY: a live process handle from ShellExecuteExW.
-            Some(h) if own => {
-                Some(unsafe { GetProcessId(HANDLE(h as *mut c_void)) }).filter(|p| *p != 0)
-            }
-            _ => None,
-        };
+            .map(|h| unsafe { GetProcessId(HANDLE(h as *mut c_void)) })
+            .filter(|p| *p != 0);
         Ok(Arc::new(ElevatedProcess {
             handle: Mutex::new(handle),
             pid,
