@@ -333,19 +333,8 @@ def _open_output_view(ui: Ui, program: Program, name: str) -> str:
     """The card's own "Output View" link (a click on the card's picture opens
     nothing)."""
     main = ch.main_title(program)
-    # Tall enough that every card is on screen (the click needs it on screen).
-    ui.call("window.resize", window=main, width=1600, height=2600)
-    ui.idle()
-    card = ch.wait_card(ui, program, name)
-    link = next(
-        i
-        for i in wt.rows(ui, main, record=False)
-        if i.get("text") == "Output View"
-        and i["name"] != "statusCard"
-        and card["x"] <= i["x"] < card["x"] + card["width"]
-        and card["y"] <= i["y"] < card["y"] + card["height"]
-    )
-    wt.click(ui, main, ph.centre(link))
+    ch.wait_card(ui, program, name)
+    ui.act(main, "home.card.outputView", row=name)
     ui.wait_for(main, item="outputAppearanceButton")
     return main
 
@@ -387,7 +376,7 @@ def test_unclaiming_button_30_shows_the_section_and_claim_puts_it_back_in_histor
             "\u26a0 Bound but not claimed"
         )
         assert NOT_CLAIMED.format(n=1) in str(title["text"])
-        wt.click(ui_clean, main, CLAIM)
+        ui_clean.act(main, "outputView.claim")
         ui_clean.wait_for(main, item=SECTION, gone=True)
         assert 30 in json.loads(path.read_text(encoding="utf-8"))["claim"]["buttons"]
         ui_clean.idle()
@@ -477,7 +466,7 @@ def test_the_output_view_has_no_button_style_choice(rig: Rig, ui_clean: Ui) -> N
     main = _open_output_view(ui_clean, program, "vJoy 1")
     ui_clean.wait_for(main, item="outputAppearanceButton")
     if not ui_clean.find(main, "Output View \u2014 Appearance"):
-        wt.click(ui_clean, main, "outputAppearanceButton")
+        ui_clean.act(main, "main.outputAppearance.toggle")
     ui_clean.wait_for(main, text="Output View \u2014 Appearance")
     shown = [str(i.get("text", "")) for i in wt.rows(ui_clean, main)]
     for word in ("Button style", "LED + number", "Compact"):
