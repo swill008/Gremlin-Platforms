@@ -710,7 +710,9 @@ fn lock_screen_holds_and_default_desktop_never_does() {
     assert!(desktop_means_locked(Some("Winlogon"), || Some(true)));
     assert!(desktop_means_locked(None, || Some(true)));
     // The ordinary desktop does not even ask the session.
-    assert!(!desktop_means_locked(Some("Default"), || panic!("not asked")));
+    assert!(!desktop_means_locked(Some("Default"), || panic!(
+        "not asked"
+    )));
     assert!(!desktop_means_locked(Some("default"), || Some(true)));
     // Unreadable session state on a secure desktop: treated as locked, as before.
     assert!(desktop_means_locked(Some("Winlogon"), || None));

@@ -1191,5 +1191,8 @@ fn undo_delete_mode_after_a_rename_names_the_mode_as_it_is() {
     model.undo_modes().unwrap().1.unwrap();
     let text = model.xml_text();
     assert!(model.input(&spare).is_some());
-    assert!(text.contains("<value>Combat</value>") && !text.contains("Fight"), "{text}");
+    assert!(
+        text.contains("<value>Combat</value>") && !text.contains("Fight"),
+        "{text}"
+    );
 }

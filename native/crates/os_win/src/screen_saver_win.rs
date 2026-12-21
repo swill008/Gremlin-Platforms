@@ -71,7 +71,7 @@ use windows::Win32::System::Registry::{
     REG_EXPAND_SZ, REG_SZ, REG_VALUE_TYPE,
 };
 use windows::Win32::System::RemoteDesktop::{
-    WTSFreeMemory, WTSQuerySessionInformationW, WTSINFOEXW, WTSSessionInfoEx,
+    WTSFreeMemory, WTSQuerySessionInformationW, WTSSessionInfoEx, WTSINFOEXW,
     WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTS_SESSIONSTATE_LOCK,
 };
 use windows::Win32::System::StationsAndDesktops::{

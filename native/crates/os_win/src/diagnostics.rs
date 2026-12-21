@@ -288,7 +288,9 @@ fn folder_len(text: &[char], at: usize, parts: &[Vec<char>]) -> Option<usize> {
         }
         i += part.len();
     }
-    let ends = text.get(i).is_none_or(|c| !pytext::is_alnum(*c) && *c != '_');
+    let ends = text
+        .get(i)
+        .is_none_or(|c| !pytext::is_alnum(*c) && *c != '_');
     ends.then_some(i - at)
 }
 

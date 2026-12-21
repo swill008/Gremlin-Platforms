@@ -464,7 +464,8 @@ impl BackendRules {
     /// A Run or Stop went to the input thread: one more answer to wait for.
     fn note_queued(&self, queued: bool) {
         if queued {
-            self.queued_runs.set(self.queued_runs.get().saturating_add(1));
+            self.queued_runs
+                .set(self.queued_runs.get().saturating_add(1));
         }
     }
 

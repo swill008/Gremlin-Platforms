@@ -127,7 +127,8 @@ impl State {
             self.ignored_pairs
                 .contains(&(info.vendor_id, info.product_id))
         } else {
-            self.ignored.contains(&info.instance_id.to_ascii_uppercase())
+            self.ignored
+                .contains(&info.instance_id.to_ascii_uppercase())
         }
     }
 }

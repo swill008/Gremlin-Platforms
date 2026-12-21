@@ -276,7 +276,9 @@ impl qobject::DevicePackModel {
         device_guid: &QString,
     ) -> QString {
         let (name, guid) = (device_name.to_string(), device_guid.to_string());
-        self.text("defaultExportUrl", move |r| r.default_export_url(&name, &guid))
+        self.text("defaultExportUrl", move |r| {
+            r.default_export_url(&name, &guid)
+        })
     }
 
     fn pack_devices(self: Pin<&mut Self>) -> QString {

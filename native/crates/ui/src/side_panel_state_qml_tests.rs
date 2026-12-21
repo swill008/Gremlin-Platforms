@@ -211,14 +211,25 @@ fn side_panel_state_reaches_qml_as_python_returned_it() {
     let angles = format!(
         "import QtQml\nQtObject {{\n    property string result: run()\n{skewed}\n    function run() {{\n        return [Math.round(skewedAngle(45, {{skew: [0, 0]}})), Math.round(skewedAngle(90, {{skew: [1, 0]}})), Math.round(skewedAngle(0, {{skew: [0, 1]}})), Math.round(skewedAngle(30, {{}}))].join(\",\")\n    }}\n}}\n"
     );
-    assert_eq!(qml_check(&angles, &[]), "45,45,45,30", "skew turns the handle's arrow");
+    assert_eq!(
+        qml_check(&angles, &[]),
+        "45,45,45,30",
+        "skew turns the handle's arrow"
+    );
 
     // G52: the band select's dead zone is measured in window pixels (the press point and the
     // pointer both go through mapToItem(null, ...)), as the move's is.
-    let band = cut(pointer, "if (ed.dragKind === \"band\") {", "\n            return\n        }");
+    let band = cut(
+        pointer,
+        "if (ed.dragKind === \"band\") {",
+        "\n            return\n        }",
+    );
     assert!(
         band.contains("mapToItem(null, m.x, m.y)") && band.contains("pressSceneX"),
         "the band dead zone is in window pixels: {band}"
     );
-    assert!(!band.contains("bandX0"), "no map-pixel distance left: {band}");
+    assert!(
+        !band.contains("bandX0"),
+        "no map-pixel distance left: {band}"
+    );
 }

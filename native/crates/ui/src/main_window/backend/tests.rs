@@ -1377,16 +1377,29 @@ fn a_quick_stop_run_stop_shows_only_the_last_answer() {
 
     host.log.clear();
     rules.on_run_stopped(&mut host);
-    assert_eq!(activity_emits(&host), 0, "first Stop's answer: {:?}", host.log);
+    assert_eq!(
+        activity_emits(&host),
+        0,
+        "first Stop's answer: {:?}",
+        host.log
+    );
     host.log.clear();
     rules.on_run_started(&mut host, true, "");
     assert_eq!(activity_emits(&host), 0, "the Run's answer: {:?}", host.log);
-    assert!(host.log.iter().any(|l| l.starts_with("emit:runStartHandled")));
+    assert!(host
+        .log
+        .iter()
+        .any(|l| l.starts_with("emit:runStartHandled")));
     assert!(!rules.wanted_active(), "the later Stop stays wanted");
     host.log.clear();
     host.env["runner_running"] = json!(false);
     rules.on_run_stopped(&mut host);
-    assert_eq!(activity_emits(&host), 1, "last Stop's answer: {:?}", host.log);
+    assert_eq!(
+        activity_emits(&host),
+        1,
+        "last Stop's answer: {:?}",
+        host.log
+    );
     assert!(!rules.starting() && !rules.wanted_active());
 }
 

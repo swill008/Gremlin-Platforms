@@ -557,7 +557,10 @@ fn a_typed_folder_is_written_only_when_allowed() {
     assert!(allowed(&typed).is_err());
     write_settings(json!({"bindingsFolder": typed_text}));
     let refused = allowed(&typed).unwrap_err();
-    assert!(refused.contains("tick Allow writing to this folder"), "{refused}");
+    assert!(
+        refused.contains("tick Allow writing to this folder"),
+        "{refused}"
+    );
     write_settings(json!({"allowWrite": true}));
     assert!(allowed(&typed).is_err());
     write_settings(json!({"bindingsFolder": typed_text, "allowWrite": "yes"}));

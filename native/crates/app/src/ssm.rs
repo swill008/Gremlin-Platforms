@@ -309,11 +309,7 @@ impl Feeds {
     ) -> Self {
         Self {
             output: Arc::new(OwnOutput(output.clone())),
-            describe: describer(
-                devices,
-                own_pads,
-                (!under_test()).then(directinput_reader),
-            ),
+            describe: describer(devices, own_pads, (!under_test()).then(directinput_reader)),
         }
     }
 }

@@ -297,30 +297,54 @@ fn allow_writing_to_the_typed_folder_belongs_to_that_folder() {
     let (mut p, bindings, data) = started("allow_write", &STANDARD);
     let reply = call(&mut p, "settings", json!({}));
     assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(false));
-    let reply = call(&mut p, "save_settings", json!({"allowWriteBindingsFolder": "yes"}));
+    let reply = call(
+        &mut p,
+        "save_settings",
+        json!({"allowWriteBindingsFolder": "yes"}),
+    );
     assert_eq!(reply["error"]["code"], json!("bad_value"));
 
     // Typed folder in use (the started plugin has one): allow it; the file holds the key.
-    let reply = call(&mut p, "save_settings", json!({"allowWriteBindingsFolder": true}));
-    assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(true), "{reply}");
+    let reply = call(
+        &mut p,
+        "save_settings",
+        json!({"allowWriteBindingsFolder": true}),
+    );
+    assert_eq!(
+        result(&reply)["allowWriteBindingsFolder"],
+        json!(true),
+        "{reply}"
+    );
     let kept: Value =
         serde_json::from_str(&fs::read_to_string(data.join("settings.json")).unwrap()).unwrap();
     assert_eq!(kept["allowWriteBindingsFolder"], json!(true));
     assert_eq!(kept["bindingsFolder"], json!(bindings.to_string_lossy()));
 
     // The same folder again keeps it; another folder clears it.
-    call(&mut p, "set_settings", json!({"bindingsFolder": bindings.to_string_lossy()}));
+    call(
+        &mut p,
+        "set_settings",
+        json!({"bindingsFolder": bindings.to_string_lossy()}),
+    );
     let reply = call(&mut p, "settings", json!({}));
     assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(true));
     let other = bindings.join("Other");
     fs::create_dir_all(&other).unwrap();
-    call(&mut p, "set_settings", json!({"bindingsFolder": other.to_string_lossy()}));
+    call(
+        &mut p,
+        "set_settings",
+        json!({"bindingsFolder": other.to_string_lossy()}),
+    );
     let reply = call(&mut p, "settings", json!({}));
     assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(false));
 
     // Clearing the folder, then asking to allow with none typed: refused.
     call(&mut p, "set_settings", json!({"bindingsFolder": ""}));
-    let reply = call(&mut p, "save_settings", json!({"allowWriteBindingsFolder": true}));
+    let reply = call(
+        &mut p,
+        "save_settings",
+        json!({"allowWriteBindingsFolder": true}),
+    );
     assert_eq!(reply["error"]["code"], json!("no_folder"));
 }
 

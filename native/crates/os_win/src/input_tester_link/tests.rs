@@ -1046,7 +1046,11 @@ fn a_stale_look_does_not_stop_a_newer_testers_watch() {
         assert_eq!(link.launch(true), "");
     }));
     world.clock.inner.step(POLL);
-    assert_eq!(lock(&world.launcher.starts).len(), 2, "the new tester started");
+    assert_eq!(
+        lock(&world.launcher.starts).len(),
+        2,
+        "the new tester started"
+    );
     assert_eq!(world.clock.live(), 1, "the new tester keeps its watch");
     assert!(world.link.running());
 }

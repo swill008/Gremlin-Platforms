@@ -516,9 +516,12 @@ fn apply_window_keys(stored: &mut Settings, args: &Value) -> Result<(), Settings
         stored.last_tab = tab.to_string();
     }
     if let Some(v) = args.get(ALLOW_WRITE_KEY) {
-        let on = v
-            .as_bool()
-            .ok_or_else(|| serr("bad_value", "allowWriteBindingsFolder must be true or false."))?;
+        let on = v.as_bool().ok_or_else(|| {
+            serr(
+                "bad_value",
+                "allowWriteBindingsFolder must be true or false.",
+            )
+        })?;
         if on && stored.bindings_folder.is_none() {
             return Err(serr(
                 "no_folder",

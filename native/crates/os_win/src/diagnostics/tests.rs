@@ -954,7 +954,10 @@ fn any_case_slash_or_json_escape_of_the_folder_is_found() {
         r#"c:/users/ZED/x and "C:\\Users\\Zed\\y" and C:\USERS\zed"#,
         &mine(),
     );
-    assert_eq!(got, r#"<user folder>/x and "<user folder>\\y" and <user folder>"#);
+    assert_eq!(
+        got,
+        r#"<user folder>/x and "<user folder>\\y" and <user folder>"#
+    );
 }
 
 /// Fails on the old code (it does not compile).

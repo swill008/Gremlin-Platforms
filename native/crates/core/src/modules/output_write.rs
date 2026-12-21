@@ -465,12 +465,16 @@ impl OutputModule {
                 XboxValue::Hat(direction) => format!("HatDirection.{direction:?}"),
             };
             let pad = self.xbox_pad_label(pad_id);
-            tracer.xbox_output(&pad, target.name(), &shown, result, || {
-                match trace::current_input() {
+            tracer.xbox_output(
+                &pad,
+                target.name(),
+                &shown,
+                result,
+                || match trace::current_input() {
                     Some((device, kind, index)) => labeler(device, kind, index),
                     None => String::new(),
-                }
-            });
+                },
+            );
         });
     }
 

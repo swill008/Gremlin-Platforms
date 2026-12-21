@@ -65,10 +65,10 @@ pub(super) fn input_word(input: &Input, env: &dyn WireEnv) -> String {
     let id = &input.input_id;
     match input.input_type.as_str() {
         "key" => key_name(id, env),
-        "mouse" => id.trim().parse().map_or_else(
-            |_| format!("Mouse {}", id.trim()),
-            mouse_word,
-        ),
+        "mouse" => id
+            .trim()
+            .parse()
+            .map_or_else(|_| format!("Mouse {}", id.trim()), mouse_word),
         kind => base_name(kind, id, true),
     }
 }

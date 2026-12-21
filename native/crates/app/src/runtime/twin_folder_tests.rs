@@ -404,5 +404,8 @@ fn a_twin_keeps_its_drivers_own_name() {
         Some("Pilot")
     );
     assert_eq!(list.driver_name(HIGH).as_deref(), Some("Pilot"));
-    assert_eq!(list.driver_name("7E570009-0009-7E57-7E57-000000000009"), None);
+    assert_eq!(
+        list.driver_name("7E570009-0009-7E57-7E57-000000000009"),
+        None
+    );
 }

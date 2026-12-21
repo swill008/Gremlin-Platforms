@@ -3012,3 +3012,10 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-20 | Lead: 11 merges (1 conflict), one-card test retarget, gremlin_ui qt_base lib tests (~5 min warm) | lead merge | no data | ~15 min | 22:30-22:46 |
 | 2026-12-21 | GF-LIBRARY: 32.5 picture digest, gripe 38, 08 AU-64 export name with id, 33d one pack version, dup helpers, 2 QML + 4 Rust tests; not compiled (a4a433acb) | agent fix (several gaps, no cargo) | no data; not quoted | 15.5 min | 06:26-06:41 |
 | 2026-12-21 | GF-RUNTIME: 32.2 plugin mode, 32.9 quick Stop/Run, 32.10 Xbox trace, 32.11 twin name, stale tester watch, pack temp folders, 32.15 test, 33k spec, set_switched removed; 9 new tests; not compiled (de4a62558) | agent fix (several gaps, no cargo) | no data; not quoted | 16 min | 06:26-06:42 |
+| 2026-12-21 | MERGE-MAP: gf-gapdocs merge, 7 map pages line by line (Sonnet) | agent docs | 5-10 min | ~1 min | 06:45 |
+| 2026-12-21 | GF-TRUTHY: 4 truthy copies to json_value::truthy, update.rs left (different rule) (Sonnet) | refactor | ~10 min (refactor 5-10) | <1 min | 06:47-06:48 |
+| 2026-12-21 | FU-OSC: q40 a IPv6 zone in allow-list + test; osc.rs truthy is not a copy (Sonnet) | agent fix | ~15 min | ~1 min | 06:47-06:48 |
+| 2026-12-21 | FU-SSM: stopped, 33h second half conflicts with 12 S43 (rows across USB ports) (Opus) | agent fix | ~20 min | ~1 min | 06:47-06:48 |
+| 2026-12-21 | FU-PACK: q34 a saved answers, q43 a linkSize + test (Sonnet) | agent fix | ~15 min | ~1.5 min | 06:47-06:48 |
+| 2026-12-21 | FU-SMALL: q41 note, q42 typed folder + test, q44/45 sentence + Help (Sonnet) | agent fix | ~15 min | ~1.5 min | 06:47-06:49 |
+| 2026-12-21 | Lead: compile check after 7 merges (fmt + 3 clippy), 1 error fixed (OSC id in a test) | lead compile check | ~5-10 min | 4 min | 06:45-06:49 |

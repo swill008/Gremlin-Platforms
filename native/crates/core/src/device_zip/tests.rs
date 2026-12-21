@@ -11,6 +11,7 @@ use std::path::PathBuf;
 use serde_json::{json, Value};
 
 use super::*;
+use crate::device_class::UUID_OSC;
 use crate::library_copy::{BatchResult, ChangeFn};
 use crate::profile_model::LoadContext;
 use crate::profile_xml::parse_element;
@@ -878,7 +879,7 @@ fn input_words_keep_their_text() {
 fn only_the_osc_rows_of_the_chosen_modes_stay() {
     let block = |id: i64, uid: &str| {
         format!(
-            "<input><device-id>{OSC_DEVICE}</device-id><input-type>button</input-type>\
+            "<input><device-id>{UUID_OSC}</device-id><input-type>button</input-type>\
              <input-id>{id}</input-id><osc-uid>{uid}</osc-uid></input>"
         )
     };

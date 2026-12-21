@@ -221,14 +221,18 @@ fn typed_writes(obj: &serde_json::Map<String, Value>) -> Result<Option<(String, 
         Some(v) => (v, "writesTyped"),
     };
     let Some(map) = value.as_object() else {
-        return Err(format!("\"{key}\" must be {{\"folder\": ..., \"allow\": ...}}."));
+        return Err(format!(
+            "\"{key}\" must be {{\"folder\": ..., \"allow\": ...}}."
+        ));
     };
     let name = |field: &str| -> Result<String, String> {
         let text = required_text(map, field, 40).map_err(|e| format!("\"{key}\": {e}"))?;
         if text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
             Ok(text)
         } else {
-            Err(format!("\"{key}\": \"{field}\" is a settings key name (letters, digits, _)."))
+            Err(format!(
+                "\"{key}\": \"{field}\" is a settings key name (letters, digits, _)."
+            ))
         }
     };
     let (folder, allow) = (name("folder")?, name("allow")?);

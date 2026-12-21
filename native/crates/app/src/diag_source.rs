@@ -207,7 +207,10 @@ impl DiagSource for ProgramDiagSource {
         let data = self.settings.parent().map(|p| p.display().to_string());
         diagnostics::folder_pairs(&[
             (data.as_deref().unwrap_or(""), diagnostics::DATA_FOLDER),
-            (&self.library.display().to_string(), diagnostics::LIBRARY_FOLDER),
+            (
+                &self.library.display().to_string(),
+                diagnostics::LIBRARY_FOLDER,
+            ),
         ])
     }
 
