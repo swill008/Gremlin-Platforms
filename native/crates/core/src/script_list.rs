@@ -830,10 +830,7 @@ fn build(
         let wanted = tag.and_then(Class::of_tag);
         match wanted {
             None => {
-                return Err(format!(
-                    "KeyError: {}",
-                    tag.map_or_else(|| "None".to_owned(), crate::py_repr::str_repr)
-                ));
+                return Err(format!("Unknown variable type: {}", tag.unwrap_or("(none)")));
             }
             Some(class) if class != var.class() => {
                 return Err(format!(
