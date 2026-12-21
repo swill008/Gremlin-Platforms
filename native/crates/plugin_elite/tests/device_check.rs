@@ -184,3 +184,59 @@ fn a_log_that_is_too_big_is_not_read_and_does_not_panic() {
     assert_eq!(r["logPresent"], json!(true));
     assert_eq!(r["log"][0]["kind"], json!("unreadable"));
 }
+
+/// Runs `device_check` over a log with one Missing devices line and returns the line.
+fn missing_line(name: &str, rows: &[(&str, &str, u32, &str)], devices: Value, line: &str) -> Value {
+    let (mut p, bindings) = setup(name, rows);
+    fs::write(bindings.join("BindingLoadingErrors.log"), line).unwrap();
+    let reply = call(&mut p, "device_check", json!({"devices": devices}));
+    result(&reply)["log"][0].clone()
+}
+
+// Each of the next three fails on the old code: its line was only "These devices were not found
+// when Elite loaded the keybinds: GamePad", with no kind, no matched name, no count or examples,
+// and `params` was a list of bare names.
+#[test]
+fn a_missing_gamepad_says_xbox_style_controller_with_its_command_count() {
+    let rows = [
+        ("YawLeftButton", "GamePad", 0, "Joy_1"),
+        ("YawRightButton", "GamePad", 0, "Joy_2"),
+        ("UI_Up", "GamePad", 0, "Joy_3"),
+        ("UI_Down", "GamePad", 0, "Joy_4"),
+    ];
+    let line = missing_line("dc_nf_pad", &rows, json!([]), "Missing devices: GamePad\n");
+    assert_eq!(line["kind"], json!("missing_devices"));
+    let d = &line["params"][0];
+    assert_eq!(d["kind"], json!("gamepad"));
+    assert_eq!(d["kindText"], json!("an Xbox-style controller"));
+    assert_eq!(d["count"], json!(4));
+    assert_eq!(d["examples"].as_array().unwrap().len(), 3);
+    assert_eq!(d["matched"], Value::Null);
+    assert_eq!(d["row"], json!("GamePad"));
+    let plain = line["plain"].as_str().unwrap();
+    assert!(plain.contains("an Xbox-style controller: 4 commands use it (e.g. "), "{plain}");
+    assert!(plain.ends_with("Plug it in, or use Hardware to move its binds to another device."));
+}
+
+#[test]
+fn a_missing_stick_named_by_its_ids_shows_the_matching_device_of_the_user() {
+    let rows = [("YawLeftButton", "231D0200", 0, "Joy_1")];
+    let mine = json!([{"guid": "G-1", "name": "VKBsim Gladiator EVO R", "vid": "231D", "pid": "0200"}]);
+    let line = missing_line("dc_nf_match", &rows, mine, "Missing devices: 231D0200\n");
+    let d = &line["params"][0];
+    assert_eq!(d["kind"], json!("stick"));
+    assert_eq!(d["matched"], json!("VKBsim Gladiator EVO R"));
+    assert_eq!(d["count"], json!(1));
+    let plain = line["plain"].as_str().unwrap();
+    assert!(plain.contains("VKBsim Gladiator EVO R (Elite: 231D0200): 1 command uses it (e.g. "), "{plain}");
+}
+
+#[test]
+fn a_missing_stick_with_no_matching_device_says_not_connected_now() {
+    let rows = [("YawLeftButton", "231D0200", 0, "Joy_1")];
+    let line = missing_line("dc_nf_none", &rows, json!([other_stick()]), "Missing devices: 231D0200\n");
+    let d = &line["params"][0];
+    assert_eq!(d["matched"], Value::Null);
+    let plain = line["plain"].as_str().unwrap();
+    assert!(plain.contains("a joystick (Elite: 231D0200), not connected now: 1 command uses it"), "{plain}");
+}

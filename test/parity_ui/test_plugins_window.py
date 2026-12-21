@@ -1022,3 +1022,39 @@ def test_a_call_over_its_limit_marks_the_plugin_not_answering(rig: Rig) -> None:
     assert rig.program.call("state") is not None
     assert row_state(rig, "example") == "On"
 
+
+
+def test_missing_devices_not_found_message(rig: Rig) -> None:
+    """15 S43: Elite's log says "Missing devices: GamePad"; the Missing devices
+    box's Details lists it as "an Xbox-style controller" with a Show in
+    Hardware button and the closing "Plug it in, or use Hardware..." line.
+    Failed on the old build: Details only had the bare device name and no
+    button."""
+    elite_ready(rig)
+    log = rig.elite / "BindingLoadingErrors.log"
+    log.write_text("Missing devices: GamePad\n", encoding="utf-8")
+    try:
+        use_folder(rig, rig.elite)  # reads the folder again, so the log is seen
+        rig.wait(
+            ELITE_WINDOW,
+            lambda i: (named(i, "eliteMissingDetails") or {}).get("visible", True)
+            and named(i, "eliteMissingDetails") is not None,
+            "the Details button",
+        )
+        rig.ui.press(ELITE_WINDOW, "eliteMissingDetails")
+        items = rig.wait(
+            ELITE_WINDOW,
+            lambda i: named(i, "eliteNotFoundText_0_0") is not None,
+            "the not-found line",
+        )
+        line = str(named(items, "eliteNotFoundText_0_0")["text"])
+        assert "an Xbox-style controller" in line, line
+        button = named(items, "eliteShowInHardware_0_0")
+        assert button is not None, texts(items)
+        assert button["text"] == "Show in Hardware", button
+        assert has_text(
+            items, "Plug it in, or use Hardware to move its binds to another device."
+        ), texts(items)
+    finally:
+        log.unlink(missing_ok=True)
+        wtools.key(rig.ui, ELITE_WINDOW, "Escape")
