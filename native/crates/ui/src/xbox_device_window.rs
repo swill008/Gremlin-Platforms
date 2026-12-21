@@ -324,6 +324,8 @@ pub struct DriverStatus {
     pub installed: bool,
     pub ready: bool,
     pub version: String,
+    /// Xbox output is switched off (03 S147): the page says so instead of the driver line.
+    pub output_off: bool,
     problem: (String, String),
 }
 
@@ -339,6 +341,7 @@ impl DriverStatus {
             } else {
                 String::new()
             },
+            output_off: false,
             problem,
         }
     }

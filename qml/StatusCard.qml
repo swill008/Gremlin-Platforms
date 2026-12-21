@@ -41,6 +41,8 @@ Rectangle {
     // (03 S96): greyed, with a "Not connected" tag. Its menu is the connected
     // card's, except what needs the device itself (03 S88, S150).
     property bool connected: true
+    // The Xbox card while Xbox output is off (03 S143): greyed, tagged "Off". The menu stays on.
+    property bool outputOff: false
     readonly property string notConnectedWhy:
         "This device isn't plugged in. Plug it in to use this."
     property string tab: "physical"
@@ -220,7 +222,7 @@ Rectangle {
         anchors.margins: Style.dp(10)
         spacing: Style.dp(6)
         // An unplugged device's card is greyed (03 S96).
-        opacity: _card.connected ? 1 : 0.55
+        opacity: (_card.connected && !_card.outputOff) ? 1 : 0.55
 
         Item {
             id: _photoWell
@@ -305,7 +307,7 @@ Rectangle {
                     // Room for the "Not connected" tag only in Compact view, where
                     // the tag is beside the name (gripe 68); a name still too long
                     // is cut with "…".
-                    Layout.rightMargin: (_card.compactView && !_card.connected)
+                    Layout.rightMargin: (_card.compactView && _notConnectedTag.visible)
                         ? _notConnectedTag.width + Style.dp(4) : 0
                     PointerTip {
                         objectName: "cardTitleTip"
@@ -548,7 +550,7 @@ Rectangle {
     Rectangle {
         id: _notConnectedTag
         objectName: "cardNotConnectedTag"
-        visible: !_card.connected
+        visible: !_card.connected || _card.outputOff
         z: 33
         anchors.top: parent.top
         anchors.right: parent.right
@@ -562,7 +564,7 @@ Rectangle {
         Label {
             id: _tagText
             anchors.centerIn: parent
-            text: "Not connected"
+            text: _card.connected ? "Off" : "Not connected"
             color: Style.fg
             font.pixelSize: Style.dp(12)
         }

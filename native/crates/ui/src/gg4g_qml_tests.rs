@@ -249,7 +249,7 @@ fn very_small_text_is_one_step_larger() {
     );
     assert!(!bar.contains("implicitHeight: Style.dp(24)"));
     let card = src(include_str!("../../../../qml/StatusCard.qml"));
-    assert!(card.contains("text: \"Not connected\"\n            color: Style.fg\n            font.pixelSize: Style.dp(12)"));
+    assert!(card.contains("text: _card.connected ? \"Off\" : \"Not connected\"\n            color: Style.fg\n            font.pixelSize: Style.dp(12)"));
     let out = src(include_str!("../../../../qml/OutputModuleView.qml"));
     assert!(out.contains("toFixed(2)\n                                color: Style.fgMuted\n                                font.pixelSize: Style.dp(11)"));
     let face = src(include_str!("../../../../qml/VkbRigFace.qml"));

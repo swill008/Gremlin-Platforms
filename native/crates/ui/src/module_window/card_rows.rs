@@ -42,6 +42,8 @@ pub struct Card {
     pub has_image: bool,
     /// False for the card of a device seen before that is not plugged in (03 S96).
     pub connected: bool,
+    /// The Xbox card only: Xbox output is switched off (03 S143). Greyed, tagged Off.
+    pub output_off: bool,
 }
 
 impl Default for Card {
@@ -76,6 +78,7 @@ impl Default for Card {
             vjoy_tip: String::new(),
             has_image: false,
             connected: true,
+            output_off: false,
         }
     }
 }

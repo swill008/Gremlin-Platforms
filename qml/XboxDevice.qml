@@ -212,17 +212,20 @@ Item {
                     Layout.fillWidth: true
                 }
 
-                // Only when the driver is missing: the pads can't be sent.
+                // Only when the driver is missing: the pads can't be sent. While Xbox
+                // output is off (03 S147) the muted off line takes its place.
                 RowLayout {
                     objectName: "xboxDriverMissingRow"
-                    visible: !_driver.ready
+                    visible: _driver.outputOff || !_driver.ready
                     Layout.fillWidth: true
                     spacing: Style.dp(10)
 
                     JGText {
                         objectName: "xboxDriverMissing"
-                        text: "The ViGEmBus driver wasn't found, so the Xbox pads can't be sent."
-                        color: Style.danger
+                        text: _driver.outputOff
+                            ? "Xbox output is off, so nothing is sent to the Xbox pads."
+                            : "The ViGEmBus driver wasn't found, so the Xbox pads can't be sent."
+                        color: _driver.outputOff ? Style.fgMuted : Style.danger
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
                     }

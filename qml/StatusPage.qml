@@ -919,6 +919,7 @@ Item {
         card.isStub = !!info.isStub
         card.isModule = !!info.isModule
         card.connected = info.connected !== false
+        card.outputOff = info.outputOff === true
         card.damaged = info.damaged || ""
         // Bindings this device sends that can't be sent (D-05-CANT-SEND).
         card.cantSendCount = info.cantSendCount || 0

@@ -70,6 +70,7 @@ pub mod qobject {
         #[qml_element]
         #[qproperty(bool, installed, READ, NOTIFY = changed)]
         #[qproperty(bool, ready, READ, NOTIFY = changed)]
+        #[qproperty(bool, output_off, READ, NOTIFY = changed)]
         #[qproperty(QString, driver_version, READ, NOTIFY = changed)]
         #[qproperty(QString, status_text, READ, NOTIFY = changed)]
         #[qproperty(QString, hint, READ, NOTIFY = changed)]
@@ -468,6 +469,7 @@ fn devices_now() -> Vec<Device> {
 pub struct XboxDriverStatusRust {
     installed: bool,
     ready: bool,
+    output_off: bool,
     driver_version: QString,
     status_text: QString,
     hint: QString,
@@ -487,6 +489,7 @@ impl qobject::XboxDriverStatus {
             let mut state = self.as_mut().rust_mut();
             state.installed = status.installed;
             state.ready = status.ready;
+            state.output_off = status.output_off;
             state.driver_version = QString::from(status.version.as_str());
             state.status_text = QString::from(status.status_text().as_str());
             state.hint = QString::from(status.hint().as_str());

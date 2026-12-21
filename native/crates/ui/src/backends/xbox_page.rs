@@ -69,6 +69,11 @@ pub trait XboxPageWorld: Send + Sync {
     /// `subprocess.Popen(["rundll32.exe", "shell32.dll,Control_RunDLL", "joy.cpl"])`; the error
     /// text of a failed start.
     fn open_joy_cpl(&self) -> Result<(), String>;
+    /// Xbox output is on (03 S147): the program's output module owns the switch; the app
+    /// overrides this. Off, the page says so instead of the driver line.
+    fn output_on(&self) -> bool {
+        true
+    }
     /// `os.name == "nt"`.
     fn is_windows(&self) -> bool {
         true
@@ -312,7 +317,9 @@ impl XboxBackend for RustXboxBackend {
         } else {
             String::new()
         };
-        DriverStatus::load(installed, &version, self.world.driver_problem())
+        let mut status = DriverStatus::load(installed, &version, self.world.driver_problem());
+        status.output_off = !self.world.output_on();
+        status
     }
 
     fn open_download(&self) {
