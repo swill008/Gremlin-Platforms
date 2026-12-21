@@ -531,6 +531,8 @@ mod engine_parts; // accessors, rules checks, `shutdown`, the tracer
 mod engine_pump; // the pump thread, hooks, and the plug/send/step/reset calls
 mod engine_run; // stop and start of a Run
 mod facts; // what Health and Search know
+#[cfg(feature = "qt")]
+mod vjoy_snapshot; // the vJoy picker's one read of the driver
 mod osc; // OSC Feedback, OSC's module file and script targets
 #[cfg(test)]
 pub(crate) mod tests;

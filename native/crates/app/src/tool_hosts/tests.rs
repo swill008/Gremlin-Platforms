@@ -336,6 +336,37 @@ fn module_photos_follow_the_host_and_fall_back_to_the_vjoy_picture() {
     assert_eq!(AppModulePhotos::new(None).photo("Stick"), "");
 }
 
+/// A reload with R rows asks the host once per module, not once per row, and the next reload
+/// (`begin`) reads again so it sees a changed picture. Fails on the old code: `begin` did
+/// nothing and `photo` asked the host on every call (5 asks for the 5 rows below, not 2).
+#[test]
+fn a_reload_reads_each_module_photo_once_and_the_next_reload_reads_again() {
+    use std::sync::atomic::AtomicUsize;
+    let asked = Arc::new(AtomicUsize::new(0));
+    let version = Arc::new(AtomicUsize::new(1));
+    let (counter, current) = (Arc::clone(&asked), Arc::clone(&version));
+    let photos = AppModulePhotos::over(Arc::new(move |name: &str| {
+        counter.fetch_add(1, Ordering::SeqCst);
+        format!(
+            "file:///modules/{name}/device-photo.png?t={}",
+            current.load(Ordering::SeqCst)
+        )
+    }));
+    photos.begin();
+    for module in ["Stick", "vJoy 1", "Stick", "vJoy 1", "Stick"] {
+        photos.photo(module);
+    }
+    assert_eq!(asked.load(Ordering::SeqCst), 2, "5 rows, 2 modules");
+    version.store(2, Ordering::SeqCst);
+    photos.begin();
+    assert_eq!(
+        photos.photo("Stick"),
+        "file:///modules/Stick/device-photo.png?t=2",
+        "the next reload sees the change"
+    );
+    assert_eq!(asked.load(Ordering::SeqCst), 3);
+}
+
 /// Test mode: the window's backend answers over the fake driver and the real settings; the
 /// divider is saved in the placement setting and read back.
 #[test]

@@ -83,7 +83,8 @@ pub trait DillDevices: Send + Sync {
     fn devices(&self) -> Vec<DillDevice>;
 }
 
-/// The module pictures: one `HardwareProfile` per reload.
+/// The module pictures: `begin` starts a pass (one reload) and forgets the last one's; `photo`
+/// answers each module once per pass.
 pub trait ModulePhotos: Send + Sync {
     fn begin(&self);
     fn photo(&self, module: &str) -> String;
@@ -692,7 +693,9 @@ impl HidHideBackend for RustHidHideBackend {
         }
     }
     fn game_path_problems(&self, games: &[Game]) -> Vec<String> {
-        let images = process_paths::running_images(self.processes.as_ref());
+        let images = gremlin_core::trace_response::timed("dev.process_list", || {
+            process_paths::running_images(self.processes.as_ref())
+        });
         let images: Vec<&str> = images.iter().map(String::as_str).collect();
         process_paths::game_path_problems(&paths_of(games), &images)
     }
@@ -720,7 +723,9 @@ impl HidHideBackend for RustHidHideBackend {
         if listed.is_empty() {
             return (Vec::new(), String::new());
         }
-        let programs = process_paths::running_programs(self.processes.as_ref(), Some(&listed));
+        let programs = gremlin_core::trace_response::timed("dev.process_list", || {
+            process_paths::running_programs(self.processes.as_ref(), Some(&listed))
+        });
         let mut out_games = Vec::new();
         let mut tester_text = String::new();
         for (path, start) in process_paths::started_before(&programs, &listed, Some(change)) {

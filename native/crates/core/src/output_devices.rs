@@ -32,11 +32,21 @@ pub trait OutputDevicesPort: Send + Sync {
     /// The vJoy output modules, one per vJoy device, by vJoy number, read fresh
     /// (`output.vjoy_modules`).
     fn vjoy_modules(&self) -> Vec<OutputModuleInfo>;
-    /// The ids the vJoy driver gives this device and kind (`output.vjoy_driver_ids`); all
-    /// kinds empty when the program doesn't list the device.
-    fn vjoy_driver_ids(&self, vjoy_id: u32, kind: Kind) -> BTreeSet<u32>;
+    /// What the vJoy driver gives each of `vjoy_ids` (`output.vjoy_driver_ids`), asked as
+    /// one question for a whole build: the driver's device list once and each device's
+    /// layout once. A device the program doesn't list is missing from the answer (or has
+    /// every kind empty).
+    fn vjoy_driver_snapshot(&self, vjoy_ids: &[u32]) -> BTreeMap<u32, DriverIds>;
     /// The OSC rows' `uid_of(kind, number)` (a claim's OSC names are by uid).
     fn osc_uid(&self, kind: Kind, number: u32) -> Option<String>;
+}
+
+/// The ids the vJoy driver gives one device, by kind.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DriverIds {
+    pub axes: BTreeSet<u32>,
+    pub buttons: BTreeSet<u32>,
+    pub hats: BTreeSet<u32>,
 }
 
 /// What a call changed, in the order its signals are sent.
@@ -127,6 +137,12 @@ struct DestModule {
     available: bool,
 }
 
+/// What one picker build reads: every vJoy output module with its claim cut to the driver.
+#[derive(Clone, Debug)]
+pub struct PickerSnapshot {
+    modules: Vec<(i64, DestModule)>,
+}
+
 /// `OutputModuleDevices`.
 pub struct OutputDevices {
     port: Arc<dyn OutputDevicesPort>,
@@ -156,22 +172,21 @@ impl OutputDevices {
 
     /// The claim cut to the ids the vJoy device has; a vJoy the driver
     /// doesn't list is "available: False" and keeps its output module's own claim.
-    fn dest_modules(&self) -> Vec<(i64, DestModule)> {
-        let kinds = [Kind::Axis, Kind::Button, Kind::Hat];
-        self.port
-            .vjoy_modules()
+    fn dest_modules(port: &dyn OutputDevicesPort) -> Vec<(i64, DestModule)> {
+        let modules = port.vjoy_modules();
+        let wanted: Vec<u32> = modules.iter().map(|m| m.vjoy_id).collect();
+        let mut driver = port.vjoy_driver_snapshot(&wanted);
+        modules
             .into_iter()
             .map(|module| {
-                let driver: Vec<BTreeSet<u32>> = kinds
-                    .iter()
-                    .map(|kind| self.port.vjoy_driver_ids(module.vjoy_id, *kind))
-                    .collect();
-                let available = driver.iter().any(|ids| !ids.is_empty());
+                let ids = driver.remove(&module.vjoy_id).unwrap_or_default();
+                let available =
+                    !(ids.axes.is_empty() && ids.buttons.is_empty() && ids.hats.is_empty());
                 let mut claim = module.claim;
                 if available {
-                    claim.axes = claim.axes.intersection(&driver[0]).copied().collect();
-                    claim.buttons = claim.buttons.intersection(&driver[1]).copied().collect();
-                    claim.hats = claim.hats.intersection(&driver[2]).copied().collect();
+                    claim.axes = claim.axes.intersection(&ids.axes).copied().collect();
+                    claim.buttons = claim.buttons.intersection(&ids.buttons).copied().collect();
+                    claim.hats = claim.hats.intersection(&ids.hats).copied().collect();
                 }
                 (
                     i64::from(module.vjoy_id),
@@ -183,6 +198,14 @@ impl OutputDevices {
                 )
             })
             .collect()
+    }
+
+    /// One read of the output modules and the driver, for a picker build; several pickers
+    /// rebuilding for one notice share it (it is thrown away after, never kept).
+    pub fn snapshot(port: &dyn OutputDevicesPort) -> PickerSnapshot {
+        PickerSnapshot {
+            modules: crate::trace_response::timed("list.vjoy_picker", || Self::dest_modules(port)),
+        }
     }
 
     fn uid_of(&self) -> impl Fn(Kind, u32) -> Option<String> + '_ {
@@ -223,9 +246,16 @@ impl OutputDevices {
 
     /// Updates the choices (the slot behind the can't-send notice).
     pub fn update_choices(&mut self) -> Vec<Event> {
+        let snapshot = Self::snapshot(self.port.as_ref());
+        self.update_choices_from(&snapshot)
+    }
+
+    /// [`Self::update_choices`] over a snapshot already read (the notice builds one for all
+    /// the live pickers).
+    pub fn update_choices_from(&mut self, snapshot: &PickerSnapshot) -> Vec<Event> {
         self.modules.clear();
         self.choices.clear();
-        for (vjoy_id, module) in self.dest_modules() {
+        for (vjoy_id, module) in snapshot.modules.iter().cloned() {
             let mut options = Vec::new();
             for &input_type in &self.valid_types {
                 let ids = kind_of(input_type)

@@ -42,25 +42,34 @@ impl OutputDevicesPort for World {
         list
     }
 
-    fn vjoy_driver_ids(&self, vjoy_id: u32, kind: Kind) -> BTreeSet<u32> {
-        let bucket = match kind {
-            Kind::Axis => "axes",
-            Kind::Button => "buttons",
-            Kind::Hat => "hats",
-            Kind::Key => return BTreeSet::new(),
+    fn vjoy_driver_snapshot(&self, vjoy_ids: &[u32]) -> BTreeMap<u32, DriverIds> {
+        let modules = self.modules.lock().unwrap();
+        let bucket = |m: &Value, name: &str| -> BTreeSet<u32> {
+            m["driver"][name]
+                .as_array()
+                .map(|ids| {
+                    ids.iter()
+                        .map(|i| u32::try_from(i.as_u64().unwrap()).unwrap())
+                        .collect()
+                })
+                .unwrap_or_default()
         };
-        self.modules
-            .lock()
-            .unwrap()
+        vjoy_ids
             .iter()
-            .find(|m| m["vjoy_id"].as_u64() == Some(u64::from(vjoy_id)))
-            .and_then(|m| m["driver"][bucket].as_array())
-            .map(|ids| {
-                ids.iter()
-                    .map(|i| u32::try_from(i.as_u64().unwrap()).unwrap())
-                    .collect()
+            .filter_map(|&id| {
+                let m = modules
+                    .iter()
+                    .find(|m| m["vjoy_id"].as_u64() == Some(u64::from(id)))?;
+                Some((
+                    id,
+                    DriverIds {
+                        axes: bucket(m, "axes"),
+                        buttons: bucket(m, "buttons"),
+                        hats: bucket(m, "hats"),
+                    },
+                ))
             })
-            .unwrap_or_default()
+            .collect()
     }
 
     fn osc_uid(&self, kind: Kind, number: u32) -> Option<String> {
@@ -222,4 +231,107 @@ fn no_output_chosen_stays_empty_until_the_user_picks() {
         "{events:?}"
     );
     assert_eq!(devices.input_choices().len(), 3);
+}
+
+/// A port that counts what a picker build asks (the driver's list and layout are the slow
+/// part: 3 reads per module before, one snapshot call now).
+struct Counting {
+    modules: Vec<u32>,
+    modules_calls: std::sync::atomic::AtomicUsize,
+    snapshot_calls: std::sync::atomic::AtomicUsize,
+    /// vJoy ids the driver lists; changed between builds by a test.
+    listed: Mutex<Vec<u32>>,
+}
+
+impl Counting {
+    fn new(modules: &[u32]) -> Self {
+        Self {
+            modules: modules.to_vec(),
+            modules_calls: Default::default(),
+            snapshot_calls: Default::default(),
+            listed: Mutex::new(modules.to_vec()),
+        }
+    }
+}
+
+impl OutputDevicesPort for Counting {
+    fn vjoy_modules(&self) -> Vec<OutputModuleInfo> {
+        self.modules_calls
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.modules
+            .iter()
+            .map(|&id| OutputModuleInfo {
+                vjoy_id: id,
+                name: format!("vJoy {id}"),
+                claim: Claim {
+                    buttons: (1..=4).collect(),
+                    ..Claim::default()
+                },
+            })
+            .collect()
+    }
+
+    fn vjoy_driver_snapshot(&self, vjoy_ids: &[u32]) -> BTreeMap<u32, DriverIds> {
+        self.snapshot_calls
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let listed = self.listed.lock().unwrap();
+        vjoy_ids
+            .iter()
+            .filter(|id| listed.contains(id))
+            .map(|&id| {
+                (
+                    id,
+                    DriverIds {
+                        axes: (1..=8).collect(),
+                        buttons: (1..=2).collect(),
+                        hats: (1..=2).collect(),
+                    },
+                )
+            })
+            .collect()
+    }
+
+    fn osc_uid(&self, _: Kind, _: u32) -> Option<String> {
+        None
+    }
+}
+
+/// One build with M modules asks the driver once for all of them (the old code asked three
+/// times per module through `vjoy_driver_ids`: 3M driver-list reads). Fails on the old code:
+/// that port had no snapshot call, so it does not compile there; its per-module asks
+/// scaled with M.
+#[test]
+fn one_picker_build_asks_the_driver_once_for_all_modules() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let port = Arc::new(Counting::new(&[1, 2, 3, 4]));
+    let mut devices = OutputDevices::new(port.clone());
+    assert_eq!(port.snapshot_calls.load(SeqCst), 1, "built once, 4 modules");
+    assert_eq!(port.modules_calls.load(SeqCst), 1);
+    devices.update_choices();
+    assert_eq!(port.snapshot_calls.load(SeqCst), 2, "one more per rebuild");
+}
+
+/// Pickers made to rebuild for one notice share one snapshot (one driver ask in all), and the
+/// next notice reads again and sees a vJoy that went away.
+#[test]
+fn pickers_share_a_snapshot_and_the_next_one_sees_a_change() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let port = Arc::new(Counting::new(&[1, 2]));
+    let mut a = OutputDevices::new(port.clone());
+    let mut b = OutputDevices::new(port.clone());
+    a.set_valid_types(&["button".to_owned()]).unwrap();
+    b.set_valid_types(&["button".to_owned()]).unwrap();
+    let before = port.snapshot_calls.load(SeqCst);
+    let shared = OutputDevices::snapshot(port.as_ref());
+    a.update_choices_from(&shared);
+    b.update_choices_from(&shared);
+    assert_eq!(port.snapshot_calls.load(SeqCst), before + 1, "two pickers, one read");
+    assert_eq!(a.vjoy_devices(), ["vJoy 1", "vJoy 2"]);
+    port.listed.lock().unwrap().retain(|&id| id != 2);
+    let next = OutputDevices::snapshot(port.as_ref());
+    a.update_choices_from(&next);
+    // vJoy 2 left the driver: it keeps its own claim but is flagged not available.
+    assert!(!a
+        .reason(&InputOption::new(2, InputType::JoystickButton, 1))
+        .is_empty());
 }

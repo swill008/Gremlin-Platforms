@@ -7,6 +7,7 @@
 //! memory), the walk and the process list are empty, and the shell only notes what it was asked
 //! to open.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::sync::lock;
@@ -80,6 +81,10 @@ pub(crate) struct AppModulePhotos {
     /// `HardwareProfile.profilePhotoUrl(name)`; `None` while the program has no host
     /// (`hardware_profile()` failing).
     url: Option<PhotoUrl>,
+    /// This pass's answers by module name: filled as the rows ask, cleared by `begin` (a
+    /// reload), so a module shared by several rows is looked up once and the next reload reads
+    /// again.
+    pass: Mutex<HashMap<String, String>>,
 }
 
 impl AppModulePhotos {
@@ -89,20 +94,36 @@ impl AppModulePhotos {
                 Arc::new(move |name: &str| crate::modules_world::device_photo(&host, name, ""))
                     as PhotoUrl
             }),
+            pass: Mutex::new(HashMap::new()),
         }
     }
 
     #[cfg(test)]
     pub(crate) fn over(url: PhotoUrl) -> Self {
-        Self { url: Some(url) }
+        Self {
+            url: Some(url),
+            pass: Mutex::new(HashMap::new()),
+        }
     }
 }
 
 impl ModulePhotos for AppModulePhotos {
-    /// The host is the program's one; nothing is fetched per pass.
-    fn begin(&self) {}
+    fn begin(&self) {
+        lock(&self.pass).clear();
+    }
 
     fn photo(&self, module: &str) -> String {
+        if let Some(known) = lock(&self.pass).get(module) {
+            return known.clone();
+        }
+        let found = self.look_up(module);
+        lock(&self.pass).insert(module.to_owned(), found.clone());
+        found
+    }
+}
+
+impl AppModulePhotos {
+    fn look_up(&self, module: &str) -> String {
         let Some(url) = &self.url else {
             return String::new();
         };
