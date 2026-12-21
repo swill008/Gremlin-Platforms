@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `dual-axis-deadzone`: what Python's `_from_xml` then `_to_xml` make of this action
-//! (action_plugins/dual_axis_deadzone/__init__.py), for the `.gmap` wires
-//! (RUST-GMAP-DIFFS).
+//! `dual-axis-deadzone`: what writing this action to a `.gmap` file makes of it (RUST-GMAP-DIFFS).
 
 use gremlin_core::action_write::{
     action_ids_node, action_node, float_prop, push_all, read_action_id, read_float, read_string,
@@ -16,8 +14,8 @@ use super::merge_axis::{axis_prop, child_ids, uuid_prop};
 /// Flip to true when `write` is done and its golden cases pass.
 pub(super) const DONE: bool = true;
 
-/// The node `_to_xml` returns (no `action-label` / `activation-mode`: the core adds them);
-/// None: Python could not load or write this action.
+/// The node written (no `action-label` / `activation-mode`: the core adds them);
+/// None: this action cannot be loaded or written.
 pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     let id = read_action_id(action)?;
     let label = read_string(action, "label")?;

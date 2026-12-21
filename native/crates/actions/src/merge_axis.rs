@@ -13,7 +13,7 @@ use gremlin_core::wiring::{
 use crate::axis_common::{axis_ref, axis_value, required, AxisRef};
 use crate::math::MergeOperation;
 
-/// `MergeAxisFunctor` (action_plugins/merge_axis/__init__.py:88).
+/// The action's functor.
 struct MergeAxis {
     axis1: AxisRef,
     axis2: AxisRef,
@@ -22,7 +22,7 @@ struct MergeAxis {
 }
 
 impl Action for MergeAxis {
-    /// `__call__` (:95): both axes now (an unclaimed axis reads centred), merged, then
+    /// Per event: both axes now (an unclaimed axis reads centred), merged, then
     /// every child gets the merged value.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let a1 = axis_value(ctx, &self.axis1);
@@ -68,10 +68,10 @@ impl Action for MergeAxis {
     }
 }
 
-/// `MergeAxisData._from_xml` (:187), with the base `from_xml` activation mode (unused).
+/// The data read from XML, with the base activation mode (unused).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Activation::from_element(element)?;
-    // Python `is_unfinished`: an axis not chosen leaves it out of the Run (05 Q3).
+    // An axis not chosen leaves it out of the Run (05 Q3).
     if !crate::validity::merge_axis(element).is_empty() {
         return Ok(None);
     }
@@ -86,8 +86,8 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         ))
     })?;
     let actions = element.child("actions").ok_or_else(|| {
-        // Python's `find("actions")` gives None, then an AttributeError (merge_axis/__init__.py:218).
-        // UNLOGGED: not a GremlinError in Python.
+        // A missing "actions" node is a plain error.
+        // UNLOGGED: not a GremlinError.
         GremlinError::Profile(ErrorText::unlogged("Missing 'actions' node".to_owned()))
     })?;
     let children = ctx.build_ids(&action_ids(actions))?;
@@ -153,8 +153,7 @@ mod tests {
         )
     }
 
-    /// test_merge_axis.py `_CASES`.
-    /// (axis 1, axis 2, vJoy axis 1 after the curve) in order.
+    /// The cases: (axis 1, axis 2, vJoy axis 1 after the curve) in order.
     type Steps = &'static [(f64, f64, f64)];
 
     const CASES: [(&str, Steps); 6] = [
@@ -278,7 +277,7 @@ mod tests {
         sticks.set(&axis(1, 0.75));
         sticks.set(&axis(2, -0.25));
         assert_eq!(move_axis(&mut w, &rec, 1, 0.75)[0].1, 0.125);
-        // An unknown operation fails the build (Python raises GremlinError).
+        // An unknown operation fails the build (a GremlinError).
         assert!(rig("nope").is_err());
     }
 

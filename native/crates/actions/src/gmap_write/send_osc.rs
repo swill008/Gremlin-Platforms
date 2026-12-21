@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `send-osc`: what Python's `_from_xml` then `_to_xml` make of this action
-//! (action_plugins/send_osc/__init__.py), for the `.gmap` wires (RUST-GMAP-DIFFS).
+//! `send-osc`: what writing this action to a `.gmap` file makes of it (RUST-GMAP-DIFFS).
 //!
-//! `refresh_target_name` (on load and again in `_to_xml`) takes the target's current name
+//! Refreshing the target name (on load and again on write) takes the target's current name
 //! from the OSC file through `WriteEnv::osc_target_name` when the target is still listed.
 
 use gremlin_core::action_write::{
@@ -59,8 +58,8 @@ fn values_text(raw: &str) -> String {
     format!("[{}]", parts.join(", "))
 }
 
-/// The node `_to_xml` returns (no `action-label` / `activation-mode`: the core adds them);
-/// None: Python could not load or write this action.
+/// The node written (no `action-label` / `activation-mode`: the core adds them);
+/// None: this action cannot be loaded or written.
 pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     let id = read_action_id(action)?;
     let target = read_string_or(action, "target", "reply")?;

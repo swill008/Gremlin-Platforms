@@ -7,7 +7,7 @@ use gremlin_core::event::{Event, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{property_text, Action, ActionContext, ActionFactory, BuildContext};
 
-/// `DescriptionFunctor.__call__` is `pass`.
+/// Does nothing when run.
 struct Description;
 
 impl Action for Description {
@@ -21,8 +21,7 @@ impl Action for Description {
     }
 }
 
-/// `DescriptionData._from_xml` (action_plugins/description/__init__.py:63) reads the
-/// "description" property; a missing one raises a ProfileError there, so it fails here.
+/// Reads the "description" property; a missing one is a ProfileError, so the build fails.
 fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     if property_text(element, "description").is_none() {
         return Err(GremlinError::profile(

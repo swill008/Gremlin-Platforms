@@ -19,7 +19,7 @@ enum Operation {
 }
 
 impl Operation {
-    /// `PauseResumeType.lookup` (action_plugins/pause_resume/__init__.py:43): an unknown
+    /// `PauseResumeType.lookup`: an unknown
     /// name warns and means Pause.
     fn lookup(text: &str) -> Self {
         match text {
@@ -37,7 +37,7 @@ impl Operation {
     }
 }
 
-/// `PauseResumeFunctor`.
+/// The action's functor.
 struct PauseResume {
     operation: Operation,
     activation: Activation,
@@ -67,8 +67,8 @@ impl Action for PauseResume {
     }
 }
 
-/// `PauseResumeData._from_xml` (:111): "activation-mode" (base `from_xml`,
-/// base_classes.py:265) and "operation", both required properties.
+/// The data read from XML: "activation-mode" (base
+/// activation mode) and "operation", both required properties.
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let operation = property_text(element, "operation").ok_or_else(|| {
@@ -177,7 +177,7 @@ mod tests {
         w.process_event(e(false));
     }
 
-    /// Mirrors the probe of test_pause_resume.py `_paused`: a press of button 4 reaches
+    /// The probe: a press of button 4 reaches
     /// its action only while the program is not paused.
     fn paused(w: &mut Wiring) -> bool {
         HITS.with(|h| h.set(0));
@@ -185,7 +185,7 @@ mod tests {
         HITS.with(|h| h.get()) == 0
     }
 
-    /// Mirrors test_pause_resume.py `test_pause_resume`.
+    /// Pause resume.
     #[test]
     fn pause_then_resume() {
         let mut w = wiring();
@@ -197,7 +197,7 @@ mod tests {
         assert!(!paused(&mut w));
     }
 
-    /// Mirrors `test_pause_resume_repeat`: Pause twice stays paused.
+    /// Pause resume repeat: Pause twice stays paused.
     #[test]
     fn pause_twice_stays_paused() {
         let mut w = wiring();
@@ -209,7 +209,7 @@ mod tests {
         assert!(!paused(&mut w));
     }
 
-    /// Mirrors `test_toggle`.
+    /// Toggle.
     #[test]
     fn toggle_flips_each_press() {
         let mut w = wiring();

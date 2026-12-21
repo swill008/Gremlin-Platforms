@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `map-to-xbox`: what Python's `_from_xml` then `_to_xml` make of this action
-//! (action_plugins/map_to_xbox/__init__.py), for the `.gmap` wires (RUST-GMAP-DIFFS).
+//! `map-to-xbox`: what writing this action to a `.gmap` file makes of it (RUST-GMAP-DIFFS).
 
 use gremlin_core::action_write::{
     action_node, bool_prop, int_prop, push_all, read_action_id, read_bool, read_int, read_string,
@@ -13,7 +12,7 @@ use gremlin_core::profile_xml::Element;
 /// Flip to true when `write` is done and its golden cases pass.
 pub(super) const DONE: bool = true;
 
-/// `XboxTarget` values (`vigem/xbox.py`).
+/// `XboxTarget` values.
 const TARGETS: [&str; 22] = [
     "left_stick_x",
     "left_stick_y",
@@ -45,11 +44,11 @@ fn target_value(text: &str) -> Option<&'static str> {
     TARGETS.iter().copied().find(|v| *v == key)
 }
 
-/// The node `_to_xml` returns (no `action-label` / `activation-mode`: the core adds them);
-/// None: Python could not load or write this action.
+/// The node written (no `action-label` / `activation-mode`: the core adds them);
+/// None: this action cannot be loaded or written.
 pub(super) fn write(action: &Element, _ctx: &WriteCtx<'_>) -> Option<Element> {
     let id = read_action_id(action)?;
-    // `_read_xml_property`: a missing or unreadable property takes the default. The
+    // A missing or unreadable property takes the default. The
     // library loads every action as a button one, so the default target is A.
     let pad = read_int(action, "xbox-device-id")
         .map(|v| v.clamp(1, 4))

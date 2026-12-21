@@ -2,7 +2,7 @@
 
 //! Play Sound: plays a sound file through the app's audio player. How a sound treats one
 //! already playing (Sequential, Interrupt, Overlap) is the player's option, not the
-//! action's (`gremlin/audio_player.py`).
+//! action's.
 
 use std::fs::File;
 use std::path::Path;
@@ -18,14 +18,14 @@ use crate::log_once::log_once;
 
 use crate::props::{read_int, read_string};
 
-/// `PlaySoundFunctor` (action_plugins/play_sound/__init__.py:37).
+/// The action's functor.
 struct PlaySound {
     filename: String,
     volume: i32,
     activation: Activation,
 }
 
-/// `util.file_exists_and_is_accessible` (gremlin/util.py:1057).
+/// `util.file_exists_and_is_accessible`.
 fn file_exists_and_is_accessible(file: &Path) -> bool {
     !file.as_os_str().is_empty() && file.is_file() && File::open(file).is_ok()
 }
@@ -78,14 +78,14 @@ impl Action for PlaySound {
     }
 }
 
-/// `PlaySoundData._from_xml` (:106): "activation-mode" (base `from_xml`,
-/// base_classes.py:265), "filename" and "volume" (Int), all required. A missing file does
+/// The data read from XML: "activation-mode" (base
+/// activation mode), "filename" and "volume" (Int), all required. A missing file does
 /// not stop the profile from loading.
 fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let filename = read_string(element, "filename")?;
     let volume = read_int(element, "volume")?;
-    // Python `is_unfinished`: an error in its feedback leaves it out of the Run (05 Q3).
+    // An error in its feedback leaves it out of the Run (05 Q3).
     if !crate::validity::play_sound(element).is_empty() {
         return Ok(None);
     }
@@ -171,7 +171,7 @@ mod tests {
         }
     }
 
-    /// Python `AudioPlayer().enqueue(filename, volume)` on a press (the functor).
+    /// A press queues the file with its volume on the audio player.
     #[test]
     fn a_press_plays_the_file_at_its_volume() {
         let sound = TempSound::new("beep.wav");
@@ -247,7 +247,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&folder);
     }
 
-    /// Mirrors test_play_sound_missing_file.py `test_pressing_with_a_missing_file_plays_nothing`.
+    /// Pressing with a missing file plays nothing.
     #[test]
     fn a_missing_file_plays_nothing() {
         let missing = std::env::temp_dir().join("gremlin-test-moved.wav");
@@ -264,7 +264,7 @@ mod tests {
         assert!(host.take().is_empty());
     }
 
-    /// Mirrors `test_pressing_with_an_unreadable_file_does_not_raise`: the player says it
+    /// Pressing with an unreadable file does not raise: the player says it
     /// cannot decode the file; the press still asked once and nothing panics.
     #[test]
     fn an_unreadable_file_does_not_stop_the_run() {

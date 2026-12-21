@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Reference: a placeholder the editor turns into the picked library action. A profile
-//! never saves one (`_to_xml` writes nothing, 05 S60, S99); one left in a binding is
+//! never saves one (nothing is written, 05 S60, S99); one left in a binding is
 //! unfinished, so the Run leaves it out (05 Q3).
 
 use gremlin_core::error::Result;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{Action, ActionFactory, BuildContext};
 
-/// `ReferenceData.user_feedback` is always an error (action_plugins/reference/__init__.py:80),
-/// so `is_unfinished` holds (gremlin/base_classes.py:612) and nothing is built.
+/// Its feedback is always an error, so it is always unfinished and nothing is built.
 fn build(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Ok(None)
 }

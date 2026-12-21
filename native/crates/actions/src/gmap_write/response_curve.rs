@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `response-curve`: what Python's `_from_xml` then `_to_xml` make of this action
-//! (action_plugins/response_curve/__init__.py and `gremlin/spline.py`: the curve classes
-//! sort, mirror and check their points as they load), for the `.gmap` wires
-//! (RUST-GMAP-DIFFS).
+//! `response-curve`: what writing this action to a `.gmap` file makes of it
+//! (RUST-GMAP-DIFFS). The curve sorts, mirrors and checks its points as it loads.
 
 use super::py_sort::py_sort;
 use gremlin_core::action_write::{
@@ -22,7 +20,7 @@ pub(super) const DONE: bool = true;
 struct Pt {
     x: f64,
     y: f64,
-    /// The coordinate is a Python int (`Point2D(0, 0)` of the even-count mirror), which
+    /// The coordinate is an integer (the origin point of the even-count mirror), which
     /// `f"{x}"` writes as `0`.
     x_int: bool,
     y_int: bool,
@@ -44,7 +42,7 @@ struct Knot {
     right: Option<Pt>,
 }
 
-/// Python `max(value, 1e-9)` as the spline writes it.
+/// `max(value, 1e-9)` as the spline writes it.
 fn at_least_min(value: f64) -> f64 {
     // The minimum wins only when it compares greater (never against NaN).
     if 1e-9 > value {
@@ -109,8 +107,8 @@ fn read_deadzone(action: &Element) -> Option<[f64; 4]> {
     ])
 }
 
-/// The node `_to_xml` returns (no `action-label` / `activation-mode`: the core adds them);
-/// None: Python could not load or write this action.
+/// The node written (no `action-label` / `activation-mode`: the core adds them);
+/// None: this action cannot be loaded or written.
 pub(super) fn write(action: &Element, _ctx: &WriteCtx<'_>) -> Option<Element> {
     let id = read_action_id(action)?;
     let dz = read_deadzone(action)?;
@@ -124,7 +122,7 @@ pub(super) fn write(action: &Element, _ctx: &WriteCtx<'_>) -> Option<Element> {
     let mut points: Vec<Pt> = Vec::new();
     match kind.as_str() {
         "PiecewiseLinear" | "CubicSpline" => {
-            // `_process_points` sorts, the base class `fit` sorts again, and Piecewise
+            // Loading sorts the points, the base class sorts again, and Piecewise
             // Linear's own constructor fits once more.
             points = coords;
             py_sort(&mut points, |p| p.x);

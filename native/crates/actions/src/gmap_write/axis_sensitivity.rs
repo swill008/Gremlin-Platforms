@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `axis-sensitivity`: what Python's `_from_xml` then `_to_xml` make of this action
-//! (action_plugins/axis_sensitivity/__init__.py), for the `.gmap` wires (RUST-GMAP-DIFFS).
+//! `axis-sensitivity`: what writing this action to a `.gmap` file makes of it (RUST-GMAP-DIFFS).
 
 use gremlin_core::action_write::{
     action_node, int_prop, push_all, read_action_id, read_int_or, read_string_or, string_prop,
@@ -20,8 +19,8 @@ fn clamp(value: &PyInt, low: i64, high: i64) -> Option<PyInt> {
     Some(PyInt::from_i64(value.clamp(low, high)))
 }
 
-/// The node `_to_xml` returns (no `action-label` / `activation-mode`: the core adds them);
-/// None: Python could not load or write this action.
+/// The node written (no `action-label` / `activation-mode`: the core adds them);
+/// None: this action cannot be loaded or written.
 pub(super) fn write(action: &Element, _ctx: &WriteCtx<'_>) -> Option<Element> {
     let id = read_action_id(action)?;
     let shape = read_string_or(action, "shape", "center")?;

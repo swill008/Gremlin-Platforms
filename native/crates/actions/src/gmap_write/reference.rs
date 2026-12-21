@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `reference`: Python's `ReferenceData.user_feedback` is always an Error, so `to_xml()`
-//! is None and the action is never written (action_plugins/reference/__init__.py;
-//! RUST-GMAP-DIFFS). The core drops it through the validity rule before this is called.
+//! `reference`: its feedback is always an Error, so it has no written form and is
+//! never written (RUST-GMAP-DIFFS). The core drops it through the validity rule before this is called.
 
 use gremlin_core::profile_model::WriteCtx;
 use gremlin_core::profile_xml::Element;

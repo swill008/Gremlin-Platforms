@@ -19,12 +19,12 @@ use gremlin_core::wiring::{
 use crate::axis_common::float_property;
 use crate::split_axis::list_ids;
 
-/// `AbstractFunctor._pulse_event`: how long a pulse's press lasts (base_classes.py:752).
+/// How long a pulse's press lasts.
 const PULSE: Duration = Duration::from_millis(50);
 
 type List = Arc<Mutex<ActionSequence>>;
 
-/// `AxisDeltaFunctor` (action_plugins/axis_delta/__init__.py:37).
+/// The action's functor.
 struct AxisDelta {
     threshold: f64,
     positive: List,
@@ -33,9 +33,9 @@ struct AxisDelta {
     accumulated: f64,
 }
 
-/// `_pulse_event` (base_classes.py:714): a press now, the release on a Run timer that Stop
+/// A pulse: a press now, the release on a Run timer that Stop
 /// fires at once. The press value is a plain Native `Value(True)`; the event is a clone of
-/// the axis event and keeps its axis value (Python only sets `is_pressed` on it, :65-66;
+/// the axis event and keeps its axis value (only its pressed state is set;
 /// children that read the pressed state take it from the `Value`).
 fn pulse(list: &List, event: &Event, ctx: &mut ActionContext<'_>) {
     let press_event = event.clone();
@@ -45,7 +45,7 @@ fn pulse(list: &List, event: &Event, ctx: &mut ActionContext<'_>) {
     let release_event = press_event;
     let list = Arc::clone(list);
     // The timer is Stop's to fire (AtStop::Fire); nothing keeps the handle.
-    // Python pulses with the call's properties (RUST-PROPS-ONLY-DAR).
+    // The pulse runs with the call's properties (RUST-PROPS-ONLY-DAR).
     let _ = ctx.timer_keeping_properties("pulse release", PULSE, AtStop::Fire, move |ctx| {
         let mut release = Value::new(InputValue::Button(false), press.mode_type());
         lock(&list).process(&release_event, &mut release, ctx);
@@ -53,7 +53,7 @@ fn pulse(list: &List, event: &Event, ctx: &mut ActionContext<'_>) {
 }
 
 impl Action for AxisDelta {
-    /// `__call__` (:46).
+    /// Runs the action for one event.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         // The value as shaped by earlier actions; 0 is a value like any other (05 Q9).
         let current = match (value.current, event.value) {
@@ -91,7 +91,7 @@ impl Action for AxisDelta {
     }
 }
 
-/// `AxisDeltaData._from_xml` (:98), with the base `from_xml` activation mode (unused).
+/// The data read from XML, with the base activation mode (unused).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Activation::from_element(element)?;
     let threshold = float_property(element, "threshold")?;
@@ -130,7 +130,7 @@ mod tests {
     const LONG: Duration = Duration::from_secs(5);
     const PULSE_MS: u64 = 100;
 
-    /// test_axis_delta.py's profile: threshold 0.3, positive pulses vJoy button 1,
+    /// The profile: threshold 0.3, positive pulses vJoy button 1,
     /// negative button 2, on a started input thread under a virtual clock.
     fn rig() -> (Arc<Mutex<Wiring>>, VirtualClock, Recorder) {
         rig_with(
@@ -208,7 +208,7 @@ mod tests {
         lock(w).process_event(axis(1, v));
     }
 
-    /// `_pulse`: the pulse is on `button` and only that one, then over.
+    /// The pulse is on `button` and only that one, then over.
     fn expect_pulse(w: &Arc<Mutex<Wiring>>, clock: &VirtualClock, rec: &Recorder, button: u32) {
         assert_eq!(held(rec), [button]);
         clock.step(Duration::from_millis(PULSE_MS));
@@ -223,7 +223,7 @@ mod tests {
     }
 
     /// A child of Axis Delta sees the axis value in `event.value`, on the press and the
-    /// release (`__call__` :65-66 clones the event and sets only `is_pressed`).
+    /// release (the event is a clone with only its pressed state set).
     #[test]
     fn children_see_the_axis_value_in_the_event() {
         static SEEN: Mutex<Vec<(InputValue, InputValue)>> = Mutex::new(Vec::new());

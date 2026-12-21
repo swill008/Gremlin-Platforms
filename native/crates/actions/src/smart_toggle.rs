@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Smart Toggle: a short press toggles the actions on and off, a press held past the delay
-//! holds them while held (action_plugins/smart_toggle/__init__.py).
+//! holds them while held.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
@@ -19,7 +19,7 @@ use crate::tempo::{
     read_activation, required_float, run_all, seconds, sequence_value, slot, truthy, Children,
 };
 
-/// The FSM's states (`_create_fsm`, :60).
+/// The FSM's states.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
     Wait,
@@ -46,7 +46,7 @@ impl StateSource for HeldFlag {
     }
 }
 
-/// What the timer and the action share (`SmartToggleFunctor`'s fields and its FSM).
+/// What the timer and the action share (the functor's fields and its FSM).
 struct Inner {
     held: Arc<HeldFlag>,
     delay: Duration,
@@ -57,13 +57,13 @@ struct Inner {
     value_press: Option<Value>,
 }
 
-/// `SmartToggleFunctor`.
+/// The action's functor.
 struct SmartToggle {
     shared: Arc<Mutex<Inner>>,
 }
 
 impl Inner {
-    /// `fsm.try_perform` over the table of `_create_fsm` (:62); false when there is no
+    /// Takes the transition for `step`; false when there is no
     /// transition.
     fn perform(
         &mut self,
@@ -98,7 +98,7 @@ impl Inner {
         true
     }
 
-    /// `_start_timer` (:89).
+    /// Starts the delay timer, cancelling a running one.
     fn start_timer(&mut self, me: &Arc<Mutex<Inner>>, ctx: &mut ActionContext<'_>) {
         if let Some(timer) = self.timer.take() {
             timer.cancel();
@@ -106,7 +106,7 @@ impl Inner {
         let me = Arc::clone(me);
         self.timer = Some(
             ctx.timer("smart toggle", self.delay, AtStop::Cancel, move |ctx| {
-                // `_timeout` (:86): `fsm.perform`, which logs a missing transition.
+                // The delay passed: the transition runs and logs a missing transition.
                 let mut inner = lock(&me);
                 let state = inner.state;
                 if !inner.perform(&me, Step::Timeout, None, ctx) {
@@ -118,7 +118,7 @@ impl Inner {
 }
 
 impl Action for SmartToggle {
-    /// `SmartToggleFunctor.__call__` (:95).
+    /// Runs the action for one event.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let me = &self.shared;
         let mut inner = lock(me);
@@ -147,7 +147,7 @@ impl Action for SmartToggle {
             Some(sequence) => sequence,
             None => value,
         };
-        // The children get DisableAutoRelease (:110): this action holds them, so their
+        // The children get DisableAutoRelease: this action holds them, so their
         // outputs do not keep the binding pending themselves.
         let step = if truthy(value.current) {
             Step::Press
@@ -191,12 +191,12 @@ impl Action for SmartToggle {
     }
 }
 
-/// `SmartToggleData._from_xml` (:151): the "actions" slot and the "delay".
+/// The data read from XML: the "actions" slot and the "delay".
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     read_activation(element)?;
     let children = slot(element, "actions", ctx)?;
     let delay = seconds(required_float(element, "delay")?);
-    // Registered for Feedback under the action's id, as `AbstractFunctor.__init__` does.
+    // Registered for Feedback under the action's id.
     let held = Arc::new(HeldFlag::default());
     if let Some(id) = element.attribute("id") {
         let source: Weak<dyn StateSource> = Arc::downgrade(&held) as Weak<HeldFlag>;
@@ -247,7 +247,7 @@ mod tests {
         smart("0.2", &[], Vec::new(), ONE_MODE)
     }
 
-    /// test_action_state.py `test_smart_toggle_reports_on_until_its_second_release`
+    /// Smart Toggle reports on until its second release
     /// (09 S157): off before any press, on while pressed, on after the toggling release,
     /// off after the second release; the text is "on" / "off".
     #[test]
@@ -284,7 +284,7 @@ mod tests {
         assert_eq!(read("fb-smart"), None);
     }
 
-    /// test_smart_toggle.py `test_short_press`.
+    /// Short press.
     #[test]
     fn short_press() {
         let mut g = Run::new(&smart_toggle_profile());
@@ -306,7 +306,7 @@ mod tests {
         assert_eq!(g.watch(500), [vec![1]]);
     }
 
-    /// test_smart_toggle.py `test_long_press`.
+    /// Long press.
     #[test]
     fn long_press() {
         let mut g = Run::new(&smart_toggle_profile());
@@ -407,7 +407,7 @@ mod tests {
         Ok(Some(Box::new(PropertyProbe)))
     }
 
-    /// Smart Toggle passes DisableAutoRelease to its actions (:110); an action beside it
+    /// Smart Toggle passes DisableAutoRelease to its actions; an action beside it
     /// does not get it.
     #[test]
     fn the_children_get_disable_auto_release() {

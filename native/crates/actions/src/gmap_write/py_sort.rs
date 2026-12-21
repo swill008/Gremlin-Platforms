@@ -2,7 +2,7 @@
 
 //! CPython's `list.sort(key=..)` (Objects/listobject.c, 3.13) for float keys: the same
 //! comparisons in the same order, so NaN keys (where `<` is false both ways) land where
-//! Python puts them. Float keys use `<` only. Run detection, binary insertion sort,
+//! the old program's saved files put them. Float keys use `<` only. Run detection, binary insertion sort,
 //! powersort merge order, galloping `merge_lo` / `merge_hi` are all ported.
 
 const MIN_GALLOP: isize = 7;
@@ -25,7 +25,7 @@ fn lt(x: f64, y: f64) -> bool {
     x < y
 }
 
-/// Sorts `items` by `key` as Python's `sorted(items, key=key)` does.
+/// Sorts `items` by `key`, stable, with CPython's `sorted` order.
 pub fn py_sort<T: Clone>(items: &mut Vec<T>, key: impl Fn(&T) -> f64) {
     let n = items.len();
     if n < 2 {

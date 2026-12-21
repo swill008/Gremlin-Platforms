@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Typed `<property>` reading for the output actions, as Python's `util.read_property`
-//! (gremlin/util.py:502-587): a missing property, a missing value, a missing or wrong
+//! Typed `<property>` reading for the output actions: a missing property, a missing value, a missing or wrong
 //! `type` and an unparsable value are profile errors.
 
 use gremlin_core::error::{GremlinError, Result};
@@ -16,7 +15,7 @@ pub fn find<'a>(element: &'a Element, name: &str) -> Option<&'a Element> {
         .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
 }
 
-/// `_process_property` up to the conversion: the value text (None for an empty value).
+/// The value text up to the conversion (None for an empty value).
 fn value_of(element: &Element, name: &str, types: &[&str]) -> Result<Option<String>> {
     let property = find(element, name)
         .ok_or_else(|| GremlinError::profile(format!("A property named '{name}' is missing.")))?;
@@ -26,7 +25,7 @@ fn value_of(element: &Element, name: &str, types: &[&str]) -> Result<Option<Stri
     let kind = property.attribute("type").ok_or_else(|| {
         GremlinError::profile("Property element is missing the 'type' attribute.".to_owned())
     })?;
-    // `PropertyType.to_enum(text)` lower-cases it and raises for a type it doesn't know.
+    // The type text is lower-cased; a type it doesn't know is an error.
     let found = type_repr(&kind.to_lowercase())
         .ok_or_else(|| GremlinError::gremlin("Invalid PropertyType in lookup".to_owned()))?;
     if !types.iter().any(|t| type_repr(t) == Some(found)) {
@@ -39,8 +38,8 @@ fn value_of(element: &Element, name: &str, types: &[&str]) -> Result<Option<Stri
     Ok(value.text().filter(|t| !t.is_empty()))
 }
 
-/// What Python's `str(PropertyType.X)` shows for the `type` attribute text of a property
-/// (`gremlin/types.py` `_PropertyType_to_enum_lookup`); None: not a property type.
+/// The property type's name as the error texts show it, for the `type` attribute text of a
+/// property; None: not a property type.
 pub(crate) fn type_repr(kind: &str) -> Option<&'static str> {
     Some(match kind {
         "string" => "PropertyType.String",
@@ -68,7 +67,7 @@ pub(crate) fn type_repr(kind: &str) -> Option<&'static str> {
     })
 }
 
-/// Python's text for a value that does not parse (the closing quote is missing there too).
+/// The text for a value that does not parse (the closing quote is missing there too).
 pub(crate) fn failed(text: &Option<String>, kind: &str) -> GremlinError {
     GremlinError::profile(format!(
         "Failed parsing property value '{}' which should be of type '{}",
@@ -77,12 +76,12 @@ pub(crate) fn failed(text: &Option<String>, kind: &str) -> GremlinError {
     ))
 }
 
-/// `PropertyType.String`: an empty value is "".
+/// A String: an empty value is "".
 pub fn read_string(element: &Element, name: &str) -> Result<String> {
     Ok(value_of(element, name, &["string"])?.unwrap_or_default())
 }
 
-/// `PropertyType.Int` (`int(text)`).
+/// An Int (`int(text)`).
 pub fn read_int(element: &Element, name: &str) -> Result<i64> {
     let text = value_of(element, name, &["int"])?;
     text.as_deref()
@@ -90,7 +89,7 @@ pub fn read_int(element: &Element, name: &str) -> Result<i64> {
         .ok_or_else(|| failed(&text, "int"))
 }
 
-/// `PropertyType.Float` (`float(text)`).
+/// A Float (`float(text)`).
 pub fn read_float(element: &Element, name: &str) -> Result<f64> {
     let text = value_of(element, name, &["float"])?;
     text.as_deref()
@@ -98,7 +97,7 @@ pub fn read_float(element: &Element, name: &str) -> Result<f64> {
         .ok_or_else(|| failed(&text, "float"))
 }
 
-/// `PropertyType.Bool` (`util.parse_bool(text, False)`): an empty value is False.
+/// A Bool (parsed, False when it fails): an empty value is False.
 pub fn read_bool(element: &Element, name: &str) -> Result<bool> {
     let text = value_of(element, name, &["bool"])?;
     let Some(t) = text.as_deref() else {
@@ -124,7 +123,7 @@ pub fn read_named(element: &Element, name: &str, kind: &str) -> Result<String> {
     text.ok_or_else(|| failed(&None, kind))
 }
 
-/// Python truthiness of `value.current`: an enum member (a hat, centred too) is true.
+/// Truthiness of `value.current`: an enum member (a hat, centred too) is true.
 pub(crate) fn truthy(value: InputValue) -> bool {
     match value {
         InputValue::Button(pressed) => pressed,
@@ -133,7 +132,7 @@ pub(crate) fn truthy(value: InputValue) -> bool {
     }
 }
 
-/// An off-centre hat is pressed (map_to_xbox `_is_pressed`).
+/// An off-centre hat is pressed (as Map to Xbox reads it).
 pub(crate) fn hat_pressed(value: InputValue) -> bool {
     match value {
         InputValue::Hat(direction) => direction != HatDirection::Center,
@@ -415,7 +414,7 @@ mod tests {
         register_probe(factory);
     }
 
-    /// RUST-PROPS-ONLY-DAR, `_pulse_event` (base_classes.py:752): the release closure keeps
+    /// RUST-PROPS-ONLY-DAR, a pulse: the release closure keeps
     /// the `properties` of the call that made it. A Tempo's short pulse under a parent that
     /// passes DisableAutoRelease releases with it still passed down.
     #[test]
@@ -451,8 +450,8 @@ mod tests {
         assert_eq!(seen, [(true, true), (false, true)]);
     }
 
-    /// RUST-PROPS-ONLY-DAR, Double Tap: its single pulse comes from the timeout, which Python
-    /// runs with `try_perform("timeout", ..., [])` (double_tap:168), so the pulse and its
+    /// RUST-PROPS-ONLY-DAR, Double Tap: its single pulse comes from the timeout, which
+    /// runs with no properties, so the pulse and its
     /// release carry no properties even under a parent that passes DisableAutoRelease.
     #[test]
     fn a_double_tap_pulse_carries_no_properties_from_its_timeout() {
@@ -509,7 +508,7 @@ mod type_text_tests {
         read_named(e, n, "input_type")
     }
 
-    // Python `util._process_property` (gremlin/util.py:551-587) prints `str(PropertyType.X)`.
+    // The error texts print the property type's name.
     #[test]
     fn property_errors_name_the_enum_members_as_python_does() {
         let p = |t: &str, v: &str| {
@@ -542,9 +541,8 @@ mod type_text_tests {
         );
     }
 
-    /// ERR-G3, D-14-ERRORS-LOG-WHEN-MADE: a missing property is Python's `ProfileError` made
-    /// in `util._process_property`, which logs it once when made; a Rust-only plumbing error
-    /// (a missing slot, an AttributeError in Python) logs nothing. The slot assertion fails
+    /// ERR-G3, D-14-ERRORS-LOG-WHEN-MADE: a missing property is a `ProfileError` that
+    /// is logged once when made; a Rust-only plumbing error (a missing slot) logs nothing. The slot assertion fails
     /// on the ERR-STEP0 code (that site logged then); the property assertion fails on a
     /// copy of the line written by hand next to the constructor (none exists in G3) and on
     /// the pre-ERR-STEP0 code (which logged nothing when made).

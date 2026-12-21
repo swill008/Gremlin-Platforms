@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `macro`: what Python's `_from_xml` then `_to_xml` make of this action
-//! (action_plugins/macro/__init__.py, with the steps of gremlin/macro.py and
-//! gremlin/macro_raw.py), for the `.gmap` wires (RUST-GMAP-DIFFS).
+//! `macro`: what writing this action to a `.gmap` file makes of it (RUST-GMAP-DIFFS).
 //!
 //! The world a step reads comes through `ctx.env`: a key step is the key
 //! `keyboard.key_from_code` gives (its scan code and extended flag are the key's; a lookup
@@ -50,8 +48,8 @@ const MOUSE_BUTTONS: [&str; 7] = [
 ];
 const ZERO_UUID: &str = "00000000-0000-0000-0000-000000000000";
 
-/// An enum property read as `to_enum` does (the text lower-cased first when `fold`), and
-/// as `to_string` writes it back.
+/// An enum property read by name (the text lower-cased first when `fold`), and written
+/// back as its name.
 fn read_enum(
     e: &Element,
     name: &str,
@@ -100,7 +98,7 @@ fn step_node(tag: &str) -> Element {
 }
 
 /// A step read, then written: Ok(Some(node)) written, Ok(None) read but left out
-/// (`_never_filled_in`), Err: Python raised while reading it.
+/// (never filled in), Err: reading it failed.
 fn step(entry: &Element, tag: &str, ctx: &WriteCtx<'_>) -> Result<Option<Element>, ()> {
     read_step(entry, tag, ctx).ok_or(())
 }
@@ -235,7 +233,7 @@ fn read_step(e: &Element, tag: &str, ctx: &WriteCtx<'_>) -> Option<Option<Elemen
     Some(Some(node))
 }
 
-/// Every `<macro-action>` below the node, any depth, document order (`node.iter`).
+/// Every `<macro-action>` below the node, any depth, document order.
 fn entries<'a>(node: &'a Element, out: &mut Vec<&'a Element>) {
     for child in node.elements() {
         if child.tag == "macro-action" {
@@ -245,8 +243,8 @@ fn entries<'a>(node: &'a Element, out: &mut Vec<&'a Element>) {
     }
 }
 
-/// The node `_to_xml` returns (no `action-label` / `activation-mode`: the core adds them);
-/// None: Python could not load or write this action.
+/// The node written (no `action-label` / `activation-mode`: the core adds them);
+/// None: this action cannot be loaded or written.
 pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     let id = read_action_id(action)?;
     let exclusive = read_bool(action, "is-exclusive")?;
@@ -275,7 +273,7 @@ pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     let mut found = Vec::new();
     entries(action, &mut found);
     for entry in found {
-        // A step added but never filled in (`_never_filled_in`, 05 S117): the editor marks
+        // A step added but never filled in (never filled in, 05 S117): the editor marks
         // it `unfinished="true"`; a save leaves it out.
         if entry.attribute("unfinished") == Some("true") {
             continue;

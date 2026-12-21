@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Map to Mouse: buttons, the wheel, and cursor motion from an axis, button or hat.
-//! Python `action_plugins/map_to_mouse/__init__.py`. Motion is the Python
-//! `sendinput.MouseMotionManager` (gremlin/sendinput.py:101-358), one per Run, on Run
+//! Motion is one manager per Run, on Run
 //! timers and the Run's clock: one piece per action and input, pieces add up, a part of a
 //! pixel is carried to the next tick, a late tick catches up.
 
@@ -21,9 +20,9 @@ use gremlin_core::wiring::{
 
 use crate::props::{read_float, read_int, read_string, truthy};
 
-/// `TICK_INTERVAL` (sendinput.py:102): motion is sent at 100 Hz.
+/// `TICK_INTERVAL`: motion is sent at 100 Hz.
 const TICK: Duration = Duration::from_millis(10);
-/// `_MAX_TICKS_BEHIND` (sendinput.py:106).
+/// How many ticks a late tick may catch up.
 const MAX_TICKS_BEHIND: u32 = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -133,7 +132,7 @@ struct Motion {
     pieces: Vec<(MotionKey, Source)>,
     residual: Vector2,
     timer: Option<ActionTimer>,
-    /// `_control_loop`'s `last_time` and `next_tick` (`ctx.monotonic()`).
+    /// The loop's last time and next tick (`ctx.monotonic()`).
     last_time: Duration,
     next_tick: Duration,
 }
@@ -143,7 +142,7 @@ impl Motion {
         self.timer.as_ref().is_some_and(ActionTimer::is_alive)
     }
 
-    /// `clear`: the piece of `key` goes; no pieces left, the loop idles (`_go_idle`).
+    /// The piece of `key` goes; no pieces left, the loop idles.
     fn clear(&mut self, key: &MotionKey) {
         self.pieces.retain(|(k, _)| k != key);
         if self.pieces.is_empty() {
@@ -190,7 +189,7 @@ impl Motion {
         }
     }
 
-    /// `_step_locked`: whole pixels to move for `dt` seconds of every piece.
+    /// Whole pixels to move for `dt` seconds of every piece.
     fn step(&mut self, dt: f64) -> (i32, i32) {
         let mut total = Vector2::default();
         for (_, source) in &mut self.pieces {
@@ -207,7 +206,7 @@ impl Motion {
     }
 }
 
-/// `_whole`: whole pixels towards zero; 2.9999999 (a float sum's error) counts as 3.
+/// Whole pixels towards zero; 2.9999999 (a float sum's error) counts as 3.
 fn whole(value: f64) -> i32 {
     let nudged = value + 1e-9_f64.copysign(value);
     #[allow(
@@ -219,7 +218,7 @@ fn whole(value: f64) -> i32 {
     }
 }
 
-/// `_integration_step` (sendinput.py:226): the time to move for this tick and when the
+/// The time to move for this tick and when the
 /// next is due; a late tick catches up on at most [`MAX_TICKS_BEHIND`] ticks, and the next
 /// is never in the past.
 fn integration_step(
@@ -231,7 +230,7 @@ fn integration_step(
     (delta, (next_tick + TICK).max(now))
 }
 
-/// Wakes an idle loop (`_has_sources` set): the clock starts now, the first tick is one
+/// Wakes an idle loop (a source is set): the clock starts now, the first tick is one
 /// interval on.
 fn wake(motion: &Arc<Mutex<Motion>>, ctx: &mut ActionContext<'_>) {
     let now = ctx.monotonic();
@@ -246,7 +245,7 @@ fn wake(motion: &Arc<Mutex<Motion>>, ctx: &mut ActionContext<'_>) {
     schedule(motion, ctx, TICK);
 }
 
-/// One pass of `_control_loop` on the Run's clock: moves, then the next tick while pieces
+/// One pass of the control loop on the Run's clock: moves, then the next tick while pieces
 /// remain.
 fn tick(motion: &Arc<Mutex<Motion>>, ctx: &mut ActionContext<'_>) {
     let now = ctx.monotonic();
@@ -276,9 +275,9 @@ fn schedule(motion: &Arc<Mutex<Motion>>, ctx: &mut ActionContext<'_>, delay: Dur
     lock(motion).timer = Some(timer);
 }
 
-/// `MapToMouseFunctor`.
+/// The action's functor.
 struct MapToMouse {
-    /// The action's id: its pieces are its own (`self.data.id`).
+    /// The action's id: its pieces are its own.
     id: String,
     mode: Mode,
     button: MouseButton,
@@ -290,7 +289,7 @@ struct MapToMouse {
 }
 
 impl MapToMouse {
-    /// `_perform_mouse_button` (:98-114): the wheel gives one notch per press.
+    /// The wheel gives one notch per press.
     fn button_action(&self, value: &Value, ctx: &mut ActionContext<'_>) {
         let pressed = truthy(value.current);
         match self.button {
@@ -318,14 +317,14 @@ impl MapToMouse {
         (self.min_speed, self.max_speed, self.time_to_max_speed)
     }
 
-    /// `_motion_key`.
+    /// The key of a motion piece.
     fn key(&self, event: &Event) -> MotionKey {
         (self.id.clone(), event.key())
     }
 
-    /// `_start_piece`: the loop runs, and the piece is watched for mode changes: one that
+    /// The loop runs, and the piece is watched for mode changes: one that
     /// the new mode doesn't route to the same binding as the mode it started in stops it
-    /// (`_on_mode_change`, 06 S88).
+    /// (06 S88).
     fn start_piece(&self, key: MotionKey, event: &Event, ctx: &mut ActionContext<'_>) {
         let motion = ctx.run_scope().shared::<Motion>();
         wake(&motion, ctx);
@@ -340,13 +339,13 @@ impl MapToMouse {
         });
     }
 
-    /// `_stop_piece`.
+    /// Stops one piece.
     fn stop_piece(&self, key: &MotionKey, ctx: &mut ActionContext<'_>) {
         lock(&ctx.run_scope().shared::<Motion>()).clear(key);
         ctx.unwatch_mode_change(key);
     }
 
-    /// `_perform_axis_motion` (:147-172).
+    /// An axis moves the cursor.
     fn axis_motion(&self, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
         let current = match value.current {
             InputValue::Axis(v) => v,
@@ -374,7 +373,7 @@ impl MapToMouse {
         self.start_piece(key, event, ctx);
     }
 
-    /// `_perform_button_motion` (:174-192).
+    /// A button moves the cursor.
     fn button_motion(&self, event: &Event, ctx: &mut ActionContext<'_>) {
         let key = self.key(event);
         if event.is_pressed() == Some(true) {
@@ -389,7 +388,7 @@ impl MapToMouse {
         }
     }
 
-    /// `_perform_hat_motion` (:194-215): only the hat's own piece stops at the centre.
+    /// Only the hat's own piece stops at the centre.
     fn hat_motion(&self, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
         let key = self.key(event);
         let InputValue::Hat(direction) = value.current else {
@@ -437,7 +436,7 @@ impl Action for MapToMouse {
     }
 }
 
-/// `MouseButton.to_enum` (gremlin/types.py:152).
+/// The mouse button of its name.
 fn button_lookup(text: &str) -> Result<MouseButton> {
     Ok(match text {
         "Left" => MouseButton::Left,
@@ -451,7 +450,7 @@ fn button_lookup(text: &str) -> Result<MouseButton> {
     })
 }
 
-/// `MapToMouseData._from_xml` (:255-270): "mode" Button or Motion; Button reads "button",
+/// The data read from XML: "mode" Button or Motion; Button reads "button",
 /// Motion "direction", "min-speed", "max-speed" (ints) and "time-to-max-speed" (float).
 fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
@@ -536,8 +535,7 @@ mod tests {
         })
     }
 
-    /// Mirrors test_map_to_mouse.py `test_left_right_middle` and
-    /// `test_a_held_button_is_down_until_released`.
+    /// Left, right and middle, and a held button that is down until released.
     #[test]
     fn left_right_middle() {
         for (name, b) in [
@@ -553,7 +551,7 @@ mod tests {
         }
     }
 
-    /// Mirrors `test_the_two_side_buttons`.
+    /// The two side buttons.
     #[test]
     fn the_two_side_buttons() {
         for (name, b) in [
@@ -570,7 +568,7 @@ mod tests {
         }
     }
 
-    /// Mirrors `test_wheel_sends_once_per_press` (05 S86): up is -1, down +1; the release
+    /// Wheel sends once per press (05 S86): up is -1, down +1; the release
     /// sends nothing.
     #[test]
     fn wheel_sends_once_per_press() {
@@ -606,7 +604,7 @@ mod tests {
         )
     }
 
-    /// Mirrors `test_axis_moves_the_cursor_while_deflected`: 200 px/s at full deflection.
+    /// Axis moves the cursor while deflected: 200 px/s at full deflection.
     #[test]
     fn axis_moves_the_cursor_while_deflected() {
         let live = axis_live("90", "100", "200");
@@ -619,7 +617,7 @@ mod tests {
         assert!((190..=240).contains(&dx) && dy == 0, "{dx} {dy}");
     }
 
-    /// Mirrors `test_axis_stops_the_motion_at_centre`.
+    /// Axis stops the motion at centre.
     #[test]
     fn axis_stops_at_centre() {
         let live = axis_live("90", "100", "200");
@@ -632,7 +630,7 @@ mod tests {
         assert_eq!(moved(&live.rec), after);
     }
 
-    /// Mirrors `test_axis_negative_moves_the_other_way`.
+    /// Axis negative moves the other way.
     #[test]
     fn axis_negative_moves_the_other_way() {
         let live = axis_live("90", "100", "200");
@@ -642,7 +640,7 @@ mod tests {
         assert!(dx < 0 && dy == 0);
     }
 
-    /// Mirrors `test_axis_speed_follows_the_deflection`: half is 100 + 0.5 * 100 = 150 px/s.
+    /// Axis speed follows the deflection: half is 100 + 0.5 * 100 = 150 px/s.
     #[test]
     fn axis_speed_follows_the_deflection() {
         let live = axis_live("90", "100", "200");
@@ -657,7 +655,7 @@ mod tests {
         assert!(half < full);
     }
 
-    /// Mirrors `test_axis_direction_zero_moves_up_and_down`: positive moves down.
+    /// Axis direction zero moves up and down: positive moves down.
     #[test]
     fn axis_direction_zero_moves_up_and_down() {
         let live = axis_live("0", "100", "200");
@@ -672,7 +670,7 @@ mod tests {
         assert!(moved(&live.rec).1 < before);
     }
 
-    /// Mirrors `test_button_moves_at_its_speed_until_released`: 100 px/s to the right.
+    /// Button moves at its speed until released: 100 px/s to the right.
     #[test]
     fn button_moves_until_released() {
         let live = Live::new(
@@ -713,7 +711,7 @@ mod tests {
         assert!((340..=360).contains(&dx), "{dx}");
     }
 
-    /// Mirrors `test_hat_moves_in_its_direction`: north is up on the screen.
+    /// Hat moves in its direction: north is up on the screen.
     #[test]
     fn hat_moves_in_its_direction() {
         let live = Live::new(
@@ -735,7 +733,7 @@ mod tests {
         assert_eq!(moved(&live.rec), stopped);
     }
 
-    /// Mirrors `test_two_inputs_add_up` (06 S72): an axis (200 px/s) and a button (100
+    /// Two inputs add up (06 S72): an axis (200 px/s) and a button (100
     /// px/s) on the same action add up.
     #[test]
     fn two_inputs_add_up() {
@@ -796,8 +794,8 @@ mod tests {
         assert_eq!(whole(0.9), 0);
     }
 
-    /// `_integration_step`: a late tick moves for the time that passed, at most
-    /// `_MAX_TICKS_BEHIND` ticks, and the next tick is never in the past.
+    /// A late tick moves for the time that passed, at most
+    /// `MAX_TICKS_BEHIND` ticks, and the next tick is never in the past.
     #[test]
     fn a_late_tick_catches_up_at_most_five_ticks() {
         let ms = Duration::from_millis;
