@@ -30,6 +30,9 @@ pub struct Control {
 pub struct Slot {
     pub control: Control,
     pub modifiers: Vec<Control>,
+    /// `<Hold Value="1" />`: the command acts while the control is held, not on a tap. Elite
+    /// tells a tap and a hold of one control apart (the conflict list, S34).
+    pub hold: bool,
 }
 
 /// What a command takes: a button command has `Primary` / `Secondary` elements, an axis command a
@@ -112,7 +115,14 @@ fn slot_of(node: roxmltree::Node<'_, '_>) -> Option<Slot> {
         .filter(|c| c.is_element() && c.has_tag_name("Modifier"))
         .filter_map(control_of)
         .collect();
-    Some(Slot { control, modifiers })
+    let hold = node
+        .children()
+        .any(|c| c.is_element() && c.has_tag_name("Hold") && c.attribute("Value") == Some("1"));
+    Some(Slot {
+        control,
+        modifiers,
+        hold,
+    })
 }
 
 /// Parses the text of a `.binds` file.
