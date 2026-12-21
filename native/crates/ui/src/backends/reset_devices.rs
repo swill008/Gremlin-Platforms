@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of the Reset Devices window (02, D-02-RESET-DEVICES): [`RustResetBackend`] is
-//! [`ResetBackend`] over the owners of (the device reset and its log).
+//! [`ResetBackend`] over the device reset and its log, which core owns.
 //!
 //! The rules are `gremlin_os_win::device_reset` (the listing, the elevated restart with its
 //! bounded waits, the results text and the log of a reset) and `process_paths` (the running
