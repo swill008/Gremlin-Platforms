@@ -31,8 +31,8 @@ Popup {
 
     // Declared actions (13 S119, S123): message.ok and message.cancel, added
     // under the hosting window's owner (actionOwner) while the prompt is open.
-    readonly property string _own: Window.window && Window.window.actionOwner
-        ? Window.window.actionOwner + "/driverPrompt" : ""
+    readonly property string _own: _root.window && _root.window.actionOwner
+        ? _root.window.actionOwner + "/driverPrompt" : ""
     function _act(id) {
         if (_own !== "")
             Commands.runOwn(_own, id, {})
