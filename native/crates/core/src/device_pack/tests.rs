@@ -14,6 +14,8 @@ use std::sync::{Arc, Mutex};
 use base64::Engine;
 
 use super::*;
+use crate::library_copy::{Choices, Onto, PackPort};
+use crate::profile_model::Controls;
 use crate::profile_model::LoadContext;
 use crate::stores::PackMembers;
 

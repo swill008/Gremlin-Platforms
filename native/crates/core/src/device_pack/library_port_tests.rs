@@ -14,8 +14,11 @@ use serde_json::json;
 
 use super::tests::{Dir, FakeStore};
 use super::*;
+use crate::library_copy::{Choices, Onto, PackPort};
+use crate::library_made::Made;
 use crate::library_made::MadeFile;
 use crate::profile_model::LoadContext;
+use crate::stores::PackMembers;
 
 const RIGHT: &str = "{12345678-1234-1234-1234-1234567890AB}";
 const OTHER: &str = "22222222-2222-2222-2222-222222222222";
