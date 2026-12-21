@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `health::device_references` (Swap's reference warnings) against Python's
+//! `health::device_references` (Swap's reference warnings) against the old program's
 //! `swap_devices.device_references` on the unit tests' profile files
 //! (`tests/testdata/device_references.json`, kept by hand).
 //! Same rows in the same order: what holds the control, the device, the kind, the number.
@@ -104,8 +104,8 @@ fn the_references_match_what_python_finds() {
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
 }
 
-/// A Merge Axis whose axis id is saved as a UUID: Python's `int(uuid)` is the number
-/// (`int(UUID("12345678-1234-5678-1234-567812345678"))`, run in Python).
+/// A Merge Axis whose axis id is saved as a UUID: the old program's `int(uuid)` is the number
+/// (`int(UUID("12345678-1234-5678-1234-567812345678"))`, run in the old program).
 #[test]
 fn an_axis_id_saved_as_a_uuid_is_its_128_bit_number() {
     let (_, text) = PROFILES

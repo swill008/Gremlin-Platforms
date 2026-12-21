@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `testdata/expected.json` holds saved answers, kept by hand
-//! from Python's `action_analysis.action_sequence_feedback` over a crafted profile (every
+//! from the old program's `action_analysis.action_sequence_feedback` over a crafted profile (every
 //! warning branch), the action tree's fake profile and `actions_all.xml`, each binding read as
 //! an axis, a button and a hat. The same bindings are asked here over the Rust profile model.
 
@@ -18,7 +18,7 @@ fn load(text: &str) -> ProfileModel {
     ProfileModel::load(text, None, &LoadContext::default()).unwrap()
 }
 
-/// What Python recorded for a behavior: `[[type, message], ...]` sorted by message.
+/// What the old program recorded for a behavior: `[[type, message], ...]` sorted by message.
 fn rust_answer(model: &ProfileModel, root: &str, behavior: &str) -> Value {
     let mut found: Vec<(String, i64)> = sequence_feedback(model, root, behavior)
         .into_iter()

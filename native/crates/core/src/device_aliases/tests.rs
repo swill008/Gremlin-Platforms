@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The names owner over fakes: every scenario of
-//! `test/golden_files/device_aliases_expected.json` (made by the frozen Python module,
+//! `test/golden_files/device_aliases_expected.json` (made by the frozen old program module,
 //! `make_device_aliases_expected.py --old`) is replayed and must give the same events, in
 //! the same order: the calls the owner makes outside itself, the notices and the log lines.
 //! Plus the pure rules (`python_uuid`, `same_key`) and a race of threads asking.

@@ -34,7 +34,7 @@ fn the_state_table_holds_inputs_named_by_uid() {
     assert_eq!(table.hat_direction(osc, &uid), HatDirection::Center);
 }
 
-/// Python's `OscState` is keyed by uid, the number tables by number: the two never answer
+/// The old program's `OscState` is keyed by uid, the number tables by number: the two never answer
 /// for each other, a uid matches in any case and with or without braces, and an input read
 /// by uid has no "Switched on".
 #[test]
@@ -63,7 +63,7 @@ fn a_uid_and_a_number_are_separate_and_a_uid_matches_in_any_spelling() {
     assert!(!table.button_pressed(osc, &other), "a uid nobody set is up");
     // A uid set on one device is not on another.
     assert!(!table.button_pressed(STICK, &spelled));
-    // Unplugging keeps the value, as Python's OSC state does.
+    // Unplugging keeps the value, as the old program's OSC state does.
     table.set_connected(osc, false);
     assert!(table.button_pressed(osc, &spelled));
 }

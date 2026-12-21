@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The writers of files Python also reads, against the bytes Python writes
-//! (`pyjson_writers_testdata/expected.json`, kept by hand; the Python generator was retired
+//! The writers of files the old program also reads, against the bytes the old program writes
+//! (`pyjson_writers_testdata/expected.json`, kept by hand; the old program generator was retired
 //! 2026-12-21). The source values hold NaN, Infinity, a big int, a lone surrogate, text
 //! beyond ASCII, DEL and control characters, floats in both notations.
 

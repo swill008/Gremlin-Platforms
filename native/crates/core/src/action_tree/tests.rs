@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `testdata/expected.json` holds saved answers, kept by hand
-//! from Python's `InputItemBindingModel` over `actions_all.xml` and a fake profile: every
+//! from the old program's `InputItemBindingModel` over `actions_all.xml` and a fake profile: every
 //! binding's tree, children, containers, `can_move_action` answers, and a seeded run of
 //! moves, removals and insertions. The same steps run here over the Rust profile model.
 
@@ -18,7 +18,7 @@ fn load(text: &str) -> ProfileModel {
     ProfileModel::load(text, None, &LoadContext::default()).unwrap()
 }
 
-/// `GremlinError: 'text'` as Python printed it, as the Rust error's text.
+/// `GremlinError: 'text'` as the old program printed it, as the Rust error's text.
 fn py_error_text(recorded: &str) -> String {
     let (_, rest) = recorded.split_once(": ").unwrap();
     rest.trim_matches('\'').to_owned()
@@ -236,8 +236,8 @@ fn a_chains_selectors_count_its_sequences_not_their_numbers() {
 #[test]
 fn a_move_that_would_put_an_action_inside_itself_is_refused() {
     // Root: [Tempo X, Chain C(0: [X])]; X is used twice. Moving C into X's "short" passes
-    // Python's check (X at node 1 is not inside C there) but puts C inside itself through
-    // X (Python made the loop; its tree build never ended).
+    // The old program's check (X at node 1 is not inside C there) but puts C inside itself through
+    // X (the old program made the loop; its tree build never ended).
     let xml = r#"<?xml version="1.0" ?>
 <profile version="16">
     <inputs>

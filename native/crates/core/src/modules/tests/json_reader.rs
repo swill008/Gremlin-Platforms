@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The module file reader takes Python's JSON values.
+//! The module file reader takes the old program's JSON values.
 
 use crate::modules::files::read_object;
 use crate::modules::read_json_quiet;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The vJoy Viewer's lists and the Device Mapping Editor's device list over a fake of every
-//! seam they read, answering what the frozen Python modules were answered in each of five
+//! seam they read, answering what the frozen old program modules were answered in each of five
 //! worlds (saved answers, kept by hand,
 //! `module_pairing_expected.json`): a profile open or not, a stick gone, an alias, a claimed
 //! vJoy. Each world's rows, and every input list of every source module, must match.
@@ -27,7 +27,7 @@ fn key(args: Json) -> String {
     serde_json::to_string(&args).unwrap()
 }
 
-/// Python's `json.dumps` of a list of arguments, as the generator keyed its record.
+/// The old program's `json.dumps` of a list of arguments, as the generator keyed its record.
 fn py_key(args: &[Json]) -> String {
     let parts: Vec<String> = args
         .iter()
@@ -124,7 +124,7 @@ impl PairingPort for World {
             .unwrap_or_default()
             .to_owned())
     }
-    /// The recorded Python world's answer (`pairing.device_label`): a built-in's name, the
+    /// The recorded old program world's answer (`pairing.device_label`): a built-in's name, the
     /// shown name, else the device's own name.
     fn device_name(&self, guid: &str) -> String {
         if let Some(uid) = crate::pairing::guid_text(guid) {

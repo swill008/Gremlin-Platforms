@@ -98,7 +98,7 @@ fn calibration_comes_from_the_sticks_input_module() {
 // calibration._as_tuple / values_for_device: the module's curve, else the older data's,
 // else the default; a curve is looked up as str(int(axis)).
 // HANG-FIX: the older data's curve is read once per (device, axis), not per event or per
-// watch poll (Python `calibration.py` caches them; its reach is any device and axis).
+// watch poll (the old program's `calibration.py` caches them; its reach is any device and axis).
 // Fails on the old code: `curve` called the fallback on every call (one Config read each).
 #[test]
 fn the_older_data_is_read_once_per_device_and_axis() {
@@ -131,7 +131,7 @@ fn the_older_data_is_read_once_per_device_and_axis() {
         assert_eq!(inputs.calibrate(STICK, 1, 50), 0.0);
         assert_eq!(inputs.calibrated(STICK, 1, 100), 1.0);
         assert_eq!(inputs.calibrated(STICK, 2, 32767), 1.0);
-        // A device that is not a connected stick has the fallback too (Python's reach).
+        // A device that is not a connected stick has the fallback too (the old program's reach).
         assert_eq!(inputs.calibrated(other, 1, 100), 1.0);
     }
     assert_eq!(

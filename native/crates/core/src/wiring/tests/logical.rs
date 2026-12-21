@@ -89,7 +89,7 @@ fn logical_device_controls_read_by_uid_or_number() {
 }
 
 // --- Logical Device file loading (gremlin/logical_device.py load_dict, _load_entry,
-// create); expected values are what Python prints for the same rows.
+// create); expected values are what the old program prints for the same rows.
 
 pub(super) fn load_rows(rows: serde_json::Value) -> (LogicalDevice, Vec<String>) {
     LogicalDevice::from_rows(rows.as_array().expect("rows"))
@@ -100,7 +100,7 @@ pub(super) fn kept(ld: &LogicalDevice) -> Vec<(InputType, u32)> {
 }
 
 /// ERR-G1 (D-14-ERRORS-LOG-WHEN-MADE): a refused Logical Device row's `GremlinError` writes
-/// exactly one ERROR line with Python's text (the hand-written copy is gone, the made text
+/// exactly one ERROR line with the old program's text (the hand-written copy is gone, the made text
 /// logs it). A second copy would make this two.
 #[test]
 fn a_refused_logical_row_logs_its_error_once() {

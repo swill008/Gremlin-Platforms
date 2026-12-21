@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests: the lines and Trace calls Python's `osc_companion_check` gives
+//! Golden tests: the lines and Trace calls the old program's `osc_companion_check` gives
 //! (saved answers, kept by hand).
 
 use std::cell::RefCell;
@@ -140,7 +140,7 @@ fn trace_lines_reach_the_setup_area_only_when_it_is_on() {
 
 #[test]
 fn a_fault_repeated_many_times_is_capped_with_the_note() {
-    // Python's per-key repeat cap applies to the check's warning lines (same text, key).
+    // The old program's per-key repeat cap applies to the check's warning lines (same text, key).
     let lines = vec![Line::new("OSC is off.", false, "", false)];
     let clock = Arc::new(VirtualClock::starting_now());
     let tracer = Tracer::new(clock, None);

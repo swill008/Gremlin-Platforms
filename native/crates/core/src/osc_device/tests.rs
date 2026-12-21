@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC's rows with their file against what Python did (`osc_rows_expected.json`, "files"):
+//! OSC's rows with their file against what the old program did (`osc_rows_expected.json`, "files"):
 //! load, save, save if dirty and the reload after the file was replaced, over the real
 //! `OscFiles` and a store in memory. Then the races: an edit and a reload from two threads,
 //! and two edits at once.
@@ -114,7 +114,7 @@ fn load_save_and_reload_give_pythons_file_notices_and_rows() {
                 step["traces"],
                 "{case}"
             );
-            // Python logged each warning of a load; so does the owner (a `log` line).
+            // The old program logged each warning of a load; so does the owner (a `log` line).
             let loads = matches!(op[0].as_str().unwrap(), "load" | "replace");
             let logged: Vec<String> = if loads {
                 device

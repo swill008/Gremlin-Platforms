@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! History's own text against today's Python
+//! History's own text against today's the old program
 //! (`test/golden_files/history_describe.json`, kept by hand):
 //! `describe`, `when` / `time` / `day`, `original_title`, `restore_title`,
-//! `is_restore` and `tags`. Text Python gets from other subsystems is answered
-//! by the fake host with what Python answered, so only history.rs's own text
+//! `is_restore` and `tags`. Text the old program gets from other subsystems is answered
+//! by the fake host with what the old program answered, so only history.rs's own text
 //! is compared. Every mismatch is listed with both texts.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
@@ -242,7 +242,7 @@ fn describe_and_helpers_match_python() {
             &json!(History::is_restore(entry)),
             &case["isRestore"],
         );
-        // `at` as the Python helpers read it: a number, a string of one, a
+        // `at` as the old program helpers read it: a number, a string of one, a
         // missing `at` is 0, anything else is unreadable (text is "").
         let at = match entry.get("at") {
             Some(Value::String(s)) => s.trim().parse::<f64>().ok(),

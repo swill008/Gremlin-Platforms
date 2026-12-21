@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `module_import` against `gremlin/modules/store.py`'s rules (read from the Python source
+//! `module_import` against `gremlin/modules/store.py`'s rules (read from the old program source
 //! line by line: the texts, the order of the steps and what each step leaves). Each test fails
 //! on the old code, which had no `module_import` (the store's import and undo half answered
 //! null in the program).
@@ -168,7 +168,7 @@ fn nodes_of(doc: &Value) -> Vec<Value> {
     doc["nodes"].as_array().unwrap().clone()
 }
 
-/// Python's `import_choices` leaves a device's own folder out.
+/// The old program's `import_choices` leaves a device's own folder out.
 #[test]
 fn the_choices_are_every_other_devices_folder() {
     let env = Fake::new("choices");
@@ -433,7 +433,7 @@ fn an_import_onto_a_device_that_isnt_plugged_in_is_not_refused() {
     assert_eq!(written["boundGuidLocal"], "G");
 }
 
-/// The refusals, each with Python's words.
+/// The refusals, each with the old program's words.
 #[test]
 fn the_import_refusals_say_why() {
     let mut env = Fake::new("refuse");

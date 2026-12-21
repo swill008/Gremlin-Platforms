@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Spec 02 S38: an axis with no calibration data uses the default centred curve and logs
-//! "No calibration data for <device> - Axis <n>" once per axis at Info (Python
+//! "No calibration data for <device> - Axis <n>" once per axis at Info (the old program
 //! `event_handler._apply_calibration` with `log_once`). One process logger for this file.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]

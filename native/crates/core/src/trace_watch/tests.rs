@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The out-of-step watch on a virtual clock, with a fake driver and vJoy. The texts are
-//! those of Python's `gremlin/trace_watch.py`.
+//! those of the old program's `gremlin/trace_watch.py`.
 
 use super::*;
 use crate::clock::VirtualClock;

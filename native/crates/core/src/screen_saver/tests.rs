@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Mirrors `test/unit/test_ssm_core.py` (names kept where a test is ported) under a
+//! Ported tests (the old program's names kept where a test is ported) under a
 //! VirtualClock stepped one second per tick.
 use super::*;
 
@@ -404,9 +404,9 @@ fn wake_env() -> Env {
     e
 }
 
-// ===== Ports of the rest of `test/unit/test_ssm_core.py` (Python names kept) =====
+// ===== Ports of the rest of the old program's core tests (names kept) =====
 //
-// Python's `now[0] += x` is `e.adv(x)`; its `clk.note_input(...)` is `e.input.note_input(...)`;
+// The old program's `now[0] += x` is `e.adv(x)`; its `clk.note_input(...)` is `e.input.note_input(...)`;
 // its `_trace` capture is `e.lines`, and `caplog` is the process test log (`logged`).
 const PATH: &str = r"C:\Windows\System32\Mystify.scr";
 
@@ -433,7 +433,7 @@ impl Env {
     }
 }
 
-/// The process log (Python's `caplog`): lines from every test, so only distinctive text.
+/// The process log (the old program's `caplog`): lines from every test, so only distinctive text.
 fn logged(text: &str) -> bool {
     crate::log::tests::test_log()
         .lines()
@@ -458,7 +458,7 @@ fn after(f: impl Fn() + Send + 'static) -> Option<AfterInput> {
     Some(Box::new(f))
 }
 
-/// Python `_hooks`: each hook call and the power-offs sent before it.
+/// The old program's `_hooks`: each hook call and the power-offs sent before it.
 fn hooks(e: &Env) -> Arc<Mutex<Vec<String>>> {
     let calls: Arc<Mutex<Vec<String>>> = Arc::default();
     let (b, a) = (calls.clone(), calls.clone());
@@ -481,7 +481,7 @@ type Probe = Arc<dyn Fn() -> bool + Send + Sync>;
 
 type Counts = Arc<Mutex<(usize, usize)>>;
 
-/// Python `_Devices`: a fake disabler; each hook call makes a new record.
+/// The old program's `_Devices`: a fake disabler; each hook call makes a new record.
 struct Multi {
     count: usize,
     busy: Mutex<bool>,
