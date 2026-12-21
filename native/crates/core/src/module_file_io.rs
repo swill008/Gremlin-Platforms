@@ -93,23 +93,32 @@ pub(crate) fn universal_newlines(text: &str) -> String {
 pub struct DamageState {
     /// "" when the file reads (or is missing); else the words for the log.
     pub reason: String,
-    /// The read failed because another program holds the file or access is denied.
+    /// The read failed in the operating system (locked, refused, drive not ready, network
+    /// share gone, cloud file offline), not because of what the file holds.
     pub busy: bool,
 }
 
-/// A read that failed with a sharing or lock violation (Windows codes 32 and 33) or with
-/// PermissionError: the file is only busy for a moment, not damaged (G14).
+/// A read that failed in the operating system (any Windows code: a lock, a refusal, a drive
+/// that isn't ready, a dropped network share, an offline cloud file) is the disk's doing for
+/// now, not a damaged file (G14), so it never offers Start Fresh. Not found (codes 2 and 3) is
+/// a missing file, and an error with no Windows code is not the disk's.
 pub fn disk_busy(error: &io::Error) -> bool {
-    matches!(error.raw_os_error(), Some(32 | 33)) || error.kind() == io::ErrorKind::PermissionDenied
+    matches!(error.raw_os_error(), Some(code) if !is_missing(code))
+}
+
+/// Windows' "not found" codes (file 2, path 3): the file isn't there. Not
+/// `ErrorKind::NotFound`, which also covers a missing drive (15) or network path (53, 67).
+fn is_missing(code: i32) -> bool {
+    matches!(code, 2 | 3)
 }
 
 /// The file's text as the old program reads it, or the words for why it can't (and whether it
 /// is busy).
-/// A file that vanished since the `is_file` check (a Library Move or Delete) reads as missing:
-/// the default state, not damaged and not busy.
+/// A file that vanished since the `is_file` check (a Library Move or Delete; codes 2 and 3)
+/// reads as missing: the default state, not damaged and not busy.
 fn read_text(path: &Path) -> Result<String, DamageState> {
     let bytes = fs::read(path).map_err(|e| {
-        if e.kind() == io::ErrorKind::NotFound {
+        if e.raw_os_error().is_some_and(is_missing) {
             return DamageState::default();
         }
         DamageState {

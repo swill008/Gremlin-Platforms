@@ -566,15 +566,28 @@ fn a_damaged_module_file_logs_one_error_line_with_pythons_text() {
     assert_eq!(error.value(), lines[0].trim_start_matches("ERROR: "));
 }
 
-/// Whether a module file is "busy" (locked for a moment, not damaged: G14) comes from the
+/// Whether a module file is "busy" (the disk's doing for now, not damaged: G14) comes from the
 /// I/O error, never from the words of the reason (questions 13 a / 22 a: those words may be
-/// made plain). Fails on the old code, which matched the text "it can't be read ([Errno".
+/// made plain). Every read error with a Windows code is busy, as when the old program matched
+/// "it can't be read ([Errno" / "([WinError": a drive that isn't ready (21), a dropped network
+/// share (64), an offline cloud file (362), a missing drive or network path (15, 53, 67);
+/// only "not found" (2, 3) is not. Fails on the old code, which called only 32, 33 and
+/// PermissionDenied busy, so those read as damaged and offered Start Fresh.
 #[test]
 fn busy_is_decided_by_the_error_not_by_the_words() {
-    assert!(disk_busy(&io::Error::from_raw_os_error(32)));
-    assert!(disk_busy(&io::Error::from_raw_os_error(33)));
-    assert!(disk_busy(&io::Error::from(io::ErrorKind::PermissionDenied)));
-    assert!(!disk_busy(&io::Error::from(io::ErrorKind::NotFound)));
+    for code in [5, 15, 21, 32, 33, 53, 64, 67, 362] {
+        assert!(disk_busy(&io::Error::from_raw_os_error(code)), "{code}");
+    }
+    for code in [2, 3] {
+        assert!(!disk_busy(&io::Error::from_raw_os_error(code)), "{code}");
+    }
+    // Only codes 2 and 3 are a missing file, not ErrorKind::NotFound's wider set.
+    assert!(is_missing(2) && is_missing(3));
+    for code in [15, 53, 67] {
+        assert!(!is_missing(code), "{code}");
+    }
+    // An error with no Windows code is not the disk's.
+    assert!(!disk_busy(&io::Error::from(io::ErrorKind::PermissionDenied)));
     assert!(!disk_busy(&io::Error::from(io::ErrorKind::InvalidData)));
     // A file that reads but is not JSON, or not UTF-8, is damaged, never busy, whatever the
     // words of its reason are.

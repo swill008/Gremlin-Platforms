@@ -103,8 +103,9 @@ pub struct RustUpdateBackend {
     opener: Arc<dyn OpenUrl>,
 }
 
-/// Whether a setting's value counts as true. Differs on purpose from `json_value::truthy` (the
-/// JSON rule): this takes a config `Value`, and a `Json` bool, number or text counts as true.
+/// Whether a setting's value counts as true (Python's `bool(value)`). A `Json` value reaches here
+/// when the settings file gave the entry a type the file keeps raw (registering keeps the
+/// file's value), so a JSON `false`, `0` or `""` is false, as `json_value::truthy` says.
 fn truthy(value: &Value) -> bool {
     match value {
         Value::Text(t) | Value::Path(t) => !t.is_empty(),
@@ -112,12 +113,7 @@ fn truthy(value: &Value) -> bool {
         Value::Float(f) => *f != 0.0,
         Value::Bool(b) => *b,
         Value::Hat(_) => true,
-        Value::Json(j) => match j {
-            serde_json::Value::Null => false,
-            serde_json::Value::Array(a) => !a.is_empty(),
-            serde_json::Value::Object(o) => !o.is_empty(),
-            _ => true,
-        },
+        Value::Json(j) => gremlin_core::json_value::truthy(j),
     }
 }
 
