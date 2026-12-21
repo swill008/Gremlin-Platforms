@@ -9,6 +9,7 @@ import QtQuick.Window
 
 import Gremlin.Menus
 import Gremlin.Style
+import "window_actions.js" as WindowActions
 
 ApplicationWindow {
     id: _about
@@ -23,14 +24,11 @@ ApplicationWindow {
 
     title: qsTr("About")
 
-    onClosing: _closeActions()
+    onClosing: _actions = WindowActions.closeWindow(_actions)
 
     // The window's declared actions (13 S119).
     property string _actions: ""
-    function _closeActions() {
-        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
-    }
-    Component.onDestruction: _closeActions()
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
     Component.onCompleted: {
         _actions = Commands.openWindow(_about, "about")
         Commands.defineActions(_actions, [

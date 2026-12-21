@@ -16,6 +16,7 @@ import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 import "control_menu.js" as ControlMenu
 import Gremlin.UI
+import "value_helpers.js" as ValueHelpers
 
 Item {
     id: _root
@@ -482,13 +483,9 @@ Item {
     }
 
     // Same rule as the model: group names ignore capitals and spacing.
-    function _sameGroup(first, second) {
-        var clean = (text) => String(text || "").split(/\s+/).filter(Boolean).join(" ").toLowerCase()
-        return clean(first) === clean(second)
-    }
 
     function _groupAs(name) {
-        if (_picked.length === 1 && _menuGroup.length > 0 && !_sameGroup(_menuGroup, name)) {
+        if (_picked.length === 1 && _menuGroup.length > 0 && !ValueHelpers.sameGroup(_menuGroup, name)) {
             _pendingGroup = name
             _moveWarn.confirm(
                 "Already in a Group",

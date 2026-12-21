@@ -11,6 +11,8 @@ import Gremlin.Menus
 import Gremlin.Style
 
 import "helpers.js" as Helpers
+import "window_actions.js" as WindowActions
+import "value_helpers.js" as ValueHelpers
 
 // The What's New window (01 S203-S203e): every version of the program as a
 // fold-out section, newest first, like RecompLauncher's Changelog page. The
@@ -48,16 +50,12 @@ ApplicationWindow {
         }
     }
 
-    function _css(c) {
-        return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + ","
-            + Math.round(c.b * 255) + "," + c.a.toFixed(3) + ")"
-    }
     // The same small headings as Check for Updates.
     function notesStyle() {
         return "<style>"
             + "p { margin-top: 0px; margin-bottom: " + Style.dp(4) + "px; }"
             + "p.kind { margin-top: " + Style.dp(8) + "px; margin-bottom: " + Style.dp(2) + "px; }"
-            + "p.none { color: " + _css(Style.fgMuted) + "; }"
+            + "p.none { color: " + ValueHelpers.cssColor(Style.fgMuted) + "; }"
             + "ul { margin-top: 0px; margin-bottom: " + Style.dp(2) + "px; margin-left: -20px; }"
             + "li { margin-bottom: " + Style.dp(2) + "px; }"
             + "code { font-family: '" + Style.monoFont + "'; }"
@@ -77,11 +75,8 @@ ApplicationWindow {
     // found; with none (yet) it is Help > Check for Updates (S203c).
     // The window's declared actions (13 S119); a version's row is its number.
     property string _actions: ""
-    function _closeActions() {
-        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
-    }
-    onClosing: _closeActions()
-    Component.onDestruction: _closeActions()
+    onClosing: _actions = WindowActions.closeWindow(_actions)
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
     Component.onCompleted: {
         _actions = Commands.openWindow(_root, "whatsNew")
         Commands.defineActions(_actions, [

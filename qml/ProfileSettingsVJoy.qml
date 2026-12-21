@@ -12,6 +12,7 @@ import Gremlin.Style
 import Gremlin.UI
 import QtQuick.Window
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 // Options › vJoy (04 S62, S96-S98): each vJoy as output or input, and the
 // initial axis values used when the profile runs. Options scrolls it.
@@ -35,12 +36,6 @@ ColumnLayout {
         }
     })
     // A click runs its declared action; with no hosting owner, its own code.
-    function _act(id, args) {
-        if (_own !== "")
-            Commands.runOwn(_own, id, args || {})
-        else
-            _runs[id](args || {})
-    }
     Component.onCompleted: {
         if (_own !== "")
             Commands.defineActions(_own, [
@@ -164,7 +159,7 @@ ColumnLayout {
                             text: "Input"
 
                             checked: isInput
-                            onToggled: () => _root._act("profileSettings.vjoy.input", { row: String(vid), on: checked })
+                            onToggled: () => WindowActions.act(_root._own, _root._runs, "profileSettings.vjoy.input", { row: String(vid), on: checked })
                         }
                         DisabledReason { target: _inputSwitch; reason: Style.stopToEdit }
                     }

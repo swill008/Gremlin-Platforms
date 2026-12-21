@@ -8,6 +8,7 @@ import QtQuick.Window
 
 import Gremlin.Style
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 // Options › Actions › Text to Speech: the one line that points to Voice Settings
 // (01 S202). The button shows that section: the Options window's revealSetting looks
@@ -28,12 +29,6 @@ Item {
         }
     })
     // A click runs its declared action; with no hosting owner, its own code.
-    function _act(id, args) {
-        if (_own !== "")
-            Commands.runOwn(_own, id, args || {})
-        else
-            _runs[id](args || {})
-    }
     Component.onCompleted: {
         if (_own !== "")
             Commands.defineActions(_own, [
@@ -65,7 +60,7 @@ Item {
             objectName: "voiceOpenSettings"
             actionId: "options.voice.open"
             text: "Open Voice Settings"
-            onClicked: _root._act("options.voice.open")
+            onClicked: WindowActions.act(_root._own, _root._runs, "options.voice.open")
         }
     }
 }

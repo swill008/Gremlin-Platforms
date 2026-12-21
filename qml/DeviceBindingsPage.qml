@@ -15,6 +15,7 @@ import "sensitivity_open.js" as SensitivityOpen
 import "confirm.js" as Confirm
 import "control_menu.js" as ControlMenu
 import Gremlin.UI
+import "value_helpers.js" as ValueHelpers
 
 // The Device Bindings page of a joystick (05 S121-S131): the Logical Device
 // page on the shared base (ControlFindBar, ControlTree, ActionPane) over the
@@ -666,13 +667,9 @@ Item {
     }
 
     // Same rule as the model: group names ignore capitals and spacing.
-    function _sameGroup(first, second) {
-        var clean = (text) => String(text || "").split(/\s+/).filter(Boolean).join(" ").toLowerCase()
-        return clean(first) === clean(second)
-    }
 
     function _groupAs(name) {
-        if (_picked.length === 1 && _menuGroup.length > 0 && !_sameGroup(_menuGroup, name)) {
+        if (_picked.length === 1 && _menuGroup.length > 0 && !ValueHelpers.sameGroup(_menuGroup, name)) {
             _pendingGroup = name
             _moveWarn.confirm(
                 "Already in a Group",

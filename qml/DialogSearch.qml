@@ -16,6 +16,7 @@ import "confirm.js" as Confirm
 import "helpers.js" as Helpers
 import "search"
 import "search/search_text.js" as SearchText
+import "window_actions.js" as WindowActions
 
 // Search (D-01-SEARCH-INDEX): type to find keys, actions, names and outputs
 // in every profile, the open one and the Device Library, as you type. The Rust
@@ -393,16 +394,13 @@ ApplicationWindow {
         _box.load(_model.text || "")
         Qt.callLater(focusBox)
     }
-    onClosing: { _model.close(); _closeActions() }
-    Component.onDestruction: _closeActions()
+    onClosing: { _model.close(); _actions = WindowActions.closeWindow(_actions) }
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
 
     // The window's declared actions (13 S119, S124). A result is named by its input's shown
     // name (or custom name), a heading by its title, matched without case; without `row`, the
     // result picked now.
     property string _actions: ""
-    function _closeActions() {
-        if (_actions !== "") { Commands.closeWindow(_actions); _actions = "" }
-    }
     function _lineNames(i) {
         var r = _model.get(i) || {}
         return [String(r.inputLabel || ""), String(r.customName || ""), String(r.title || "")]

@@ -13,6 +13,7 @@ import Gremlin.Backend
 
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
+import "window_actions.js" as WindowActions
 
 // Debug → Live Log Reader.
 // Config: what the program read and saved this run (logs.txt), for checking
@@ -71,13 +72,10 @@ ApplicationWindow {
         _debug.live = false
         _monitor.monitoring = false
     }
-    onClosing: { _stopAll(); _closeActions() }
+    onClosing: { _stopAll(); _acts = WindowActions.closeWindow(_acts) }
 
     // The window's declared actions (13 S119). (`_actions` is a layout below.)
     property string _acts: ""
-    function _closeActions() {
-        if (_acts !== "") { Commands.closeWindow(_acts); _acts = "" }
-    }
     function _clearConfig_() {
         _win._askClear("Clear the Config log?",
             "This removes everything shown here. The log starts empty each time the program starts anyway.",
@@ -249,7 +247,7 @@ ApplicationWindow {
             }
         })
     }
-    Component.onDestruction: { _stopAll(); _closeActions() }
+    Component.onDestruction: { _stopAll(); _acts = WindowActions.closeWindow(_acts) }
 
     Timer {
         interval: 400

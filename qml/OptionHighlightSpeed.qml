@@ -10,6 +10,7 @@ import Gremlin.Style
 import Gremlin.UI
 import QtQuick.Window
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 Item {
     id: _root
@@ -26,12 +27,6 @@ Item {
         "options.highlightSpeed.set": function(a) { if (_model) _model.setSpeed(a.speed) }
     })
     // A click runs its declared action; with no hosting owner, its own code.
-    function _act(id, args) {
-        if (_own !== "")
-            Commands.runOwn(_own, id, args || {})
-        else
-            _runs[id](args || {})
-    }
     Component.onCompleted: {
         if (_own !== "")
             Commands.defineActions(_own, [
@@ -67,7 +62,7 @@ Item {
                 text: modelData
                 checked: _model && _model.speed === modelData
                 checkable: true
-                onClicked: () => _root._act("options.highlightSpeed.set", { speed: modelData })
+                onClicked: () => WindowActions.act(_root._own, _root._runs, "options.highlightSpeed.set", { speed: modelData })
             }
         }
     }

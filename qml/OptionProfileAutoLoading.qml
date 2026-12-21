@@ -12,6 +12,7 @@ import Gremlin.UI
 import "confirm.js" as Confirm
 import QtQuick.Window
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 Item {
     id: _root
@@ -100,12 +101,6 @@ Item {
         }
     })
     // A click runs its declared action; with no hosting owner, its own code.
-    function _act(id, args) {
-        if (_own !== "")
-            Commands.runOwn(_own, id, args || {})
-        else
-            _runs[id](args || {})
-    }
     Component.onCompleted: {
         if (_own !== "")
             Commands.defineActions(_own, [
@@ -252,7 +247,7 @@ Item {
                 actionId: "options.autoLoad.processCancel"
                 text: "Cancel"
                 Layout.margins: Style.dp(8)
-                onClicked: _root._act("options.autoLoad.processCancel")
+                onClicked: WindowActions.act(_root._own, _root._runs, "options.autoLoad.processCancel")
             }
             Button {
                 objectName: "autoLoadProcessOk"
@@ -260,7 +255,7 @@ Item {
                 text: "OK"
                 highlighted: true
                 Layout.margins: Style.dp(8)
-                onClicked: _root._act("options.autoLoad.processOk")
+                onClicked: WindowActions.act(_root._own, _root._runs, "options.autoLoad.processOk")
             }
         }
 
@@ -297,7 +292,7 @@ Item {
 
                     highlighted: index === _executableSelectorDialog.selectedIndex
 
-                    onClicked: () => _root._act("options.autoLoad.pickProcess",
+                    onClicked: () => WindowActions.act(_root._own, _root._runs, "options.autoLoad.pickProcess",
                         { row: _root.backslashed(model.display) })
                 }
             }
@@ -341,7 +336,7 @@ Item {
 
             text: "New Entry"
 
-            onClicked: () => _root._act("options.autoLoad.new")
+            onClicked: () => WindowActions.act(_root._own, _root._runs, "options.autoLoad.new")
         }
     }
 
@@ -377,7 +372,7 @@ Item {
 
                     text: checked ? "On" : "Off"
 
-                    onToggled: () => _root._act("options.autoLoad.enable",
+                    onToggled: () => WindowActions.act(_root._own, _root._runs, "options.autoLoad.enable",
                         { row: _root._rowName(entryIndex), on: checked })
                 }
 
@@ -391,7 +386,7 @@ Item {
                     ToolTip.visible: hovered
                     ToolTip.text: "Remove this entry"
 
-                    onClicked: () => _root._act("options.autoLoad.remove", { row: _root._rowName(entryIndex) })
+                    onClicked: () => WindowActions.act(_root._own, _root._runs, "options.autoLoad.remove", { row: _root._rowName(entryIndex) })
                 }
             }
 
@@ -431,7 +426,7 @@ Item {
                     actionId: "options.autoLoad.chooseProgram"
                     horizontalPadding: Style.dp(4)
                     text: "Choose File\u2026"
-                    onClicked: () => _root._act("options.autoLoad.chooseProgram", { row: _root._rowName(entryIndex) })
+                    onClicked: () => WindowActions.act(_root._own, _root._runs, "options.autoLoad.chooseProgram", { row: _root._rowName(entryIndex) })
                 }
 
                 Button {
@@ -440,7 +435,7 @@ Item {
                     horizontalPadding: Style.dp(4)
                     text: "Running Programs\u2026"
 
-                    onClicked: () => _root._act("options.autoLoad.runningPrograms", { row: _root._rowName(entryIndex) })
+                    onClicked: () => WindowActions.act(_root._own, _root._runs, "options.autoLoad.runningPrograms", { row: _root._rowName(entryIndex) })
                 }
             }
 
@@ -467,7 +462,7 @@ Item {
                     actionId: "options.autoLoad.chooseProfile"
                     horizontalPadding: Style.dp(4)
                     text: "Choose File\u2026"
-                    onClicked: () => _root._act("options.autoLoad.chooseProfile", { row: _root._rowName(entryIndex) })
+                    onClicked: () => WindowActions.act(_root._own, _root._runs, "options.autoLoad.chooseProfile", { row: _root._rowName(entryIndex) })
                 }
             }
 

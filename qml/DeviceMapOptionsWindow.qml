@@ -7,6 +7,7 @@ import QtQuick.Window
 import QtQuick.Controls.Universal as U
 import Gremlin.Menus
 import Gremlin.Style
+import "window_actions.js" as WindowActions
 
 // Device Map Options (Edit > Device Map Options…, 07 S135): the Button
 // Map's settings (RigOptionsPanel) in a small window of their own. Changes
@@ -80,22 +81,15 @@ Window {
     function act(id, args) {
         return _actions.length ? Commands.runOwn(_actions, "deviceMapOptions." + id, args || {}) : undefined
     }
-    function _undeclare() {
-        if (!_actions.length)
-            return
-        var t = _actions
-        _actions = ""
-        Commands.closeWindow(t)
-    }
     onVisibleChanged: {
         if (visible && !_actions.length) {
             _actions = Commands.openWindow(_win, "deviceMapOptions")
             Commands.defineActions(_actions, _declared())
         } else if (!visible) {
-            _undeclare()
+            _actions = WindowActions.closeWindow(_actions)
         }
     }
-    Component.onDestruction: _undeclare()
+    Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
     function _declared() {
         return [
         { id: "deviceMapOptions.pin", text: "Pin", run: function(args) { _win.pinned = (args && args.on !== undefined) ? !!args.on : !_win.pinned },

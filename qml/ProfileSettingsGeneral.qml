@@ -12,6 +12,7 @@ import Gremlin.Style
 import Gremlin.UI
 import QtQuick.Window
 import Gremlin.Menus
+import "window_actions.js" as WindowActions
 
 // Options › Startup and macros (04 S62-S64, S96, S98): Startup Mode and the
 // Macro Default Delay, in Options' cards and rows. Options scrolls it.
@@ -31,12 +32,6 @@ ColumnLayout {
         }
     })
     // A click runs its declared action; with no hosting owner, its own code.
-    function _act(id, args) {
-        if (_own !== "")
-            Commands.runOwn(_own, id, args || {})
-        else
-            _runs[id](args || {})
-    }
     Component.onCompleted: {
         if (_own !== "")
             Commands.defineActions(_own, [
@@ -177,7 +172,7 @@ ColumnLayout {
                     property bool shown: _root.settingsModel ? _root.settingsModel.macroDelayFromOptions : true
                     onShownChanged: checked = shown
                     Component.onCompleted: checked = shown
-                    onToggled: _root._act("profileSettings.macroDelayFromOptions", { on: checked })
+                    onToggled: WindowActions.act(_root._own, _root._runs, "profileSettings.macroDelayFromOptions", { on: checked })
                 }
                 DisabledReason { target: _fromOptionsBox; reason: Style.stopToEdit }
             }
