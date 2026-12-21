@@ -1,8 +1,7 @@
 # AGENTS.md — `theme/Gremlin`
 
 Guidance for building and extending the custom QML control library under
-`theme/Gremlin`. Read this before creating or modifying any file here. Place this
-file at `theme/Gremlin/AGENTS.md`.
+`theme/Gremlin`. Read this before creating or modifying any file here.
 
 The two recurring tasks are:
 - **Schematic A — Producer:** author a control that must exist in both looks and
@@ -16,16 +15,13 @@ Decide which you are doing with **Section 6** before writing code.
 
 ## 1. Environment
 
-- **Binding:** PySide6 (Qt 6). Python 3.14+.
-- **QML:** Qt Quick + Qt Quick Controls 2, Qt 6 syntax only.
+- **QML:** Qt Quick + Qt Quick Controls 2, Qt 6 syntax only. The program is native Rust with
+  a Qt/QML front end (see the top-level `AGENTS.md`).
   - `Connections` use `function onSignalName(args) { ... }`, never the deprecated
     `onSignalName:` form.
   - Signal handlers with parameters use the arrow form: `onActivated: (i) => ...`.
-- **Host application** sets the base look once at startup and adds the import path:
-  ```python
-  from PySide6.QtQuickControls2 import QQuickStyle
-  QQuickStyle.setStyle("Universal")
-  ```
+- **Host application** sets the base look once at start-up (the Universal style, through
+  `theme/GremlinStyle`) and adds the import path.
 - The host window is an `ApplicationWindow`.
 
 ---
@@ -100,7 +96,7 @@ theme/Gremlin/
 3. **One source of truth for shared values.** Values shared between the looks
    (clamps, delays, compact metrics) live in `qml/Style.qml` which is made
    accessible as `Gremlin.Style`. Never hard-code them.
-4. **No business logic in QML.** Domain logic belongs in Python (`QObject`s
+4. **No business logic in QML.** Domain logic belongs in the Rust backend (objects
    exposed to QML). Presentation logic (decoration wiring, selection mediation)
    is allowed in these QML files.
 5. **Small, single-purpose components.** Prefer `anchors`/layouts over manual

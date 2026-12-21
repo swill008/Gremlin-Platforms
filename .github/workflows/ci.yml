@@ -1,16 +1,16 @@
-# CI: the safety net (stage 1 of the plan in claude/system-maps.md).
+# CI: the safety net (claude/system-maps.md; the Rust workspace is page 14 of the program map).
 #
 # On every push to Gremlin-Platforms or rust-port, and every pull request to
-# Gremlin-Platforms, on Windows with Python 3.13:
-#   1. Lint against the baseline: tools/pyright_baseline.py runs pyright and
-#      ruff and fails on any error not in tools/pyright_baseline.json (the
-#      errors there today are allowed until fixed; fixed ones are listed).
-#      pyright and ruff are installed at the versions the baseline was made
-#      with, since another version finds other errors.
-#   2. The full test suite (test/run_tests.py) in random order, so tests
-#      that only pass in one order (shared state left behind) show up. The
-#      seed is printed: rerun the same order on the PC with
-#      `python test/run_tests.py --seed N`.
+# Gremlin-Platforms, on Windows. Three jobs:
+#   check:   the Python side (tests, tools). tools/pyright_baseline.py runs
+#            pyright and ruff and fails on any error not in
+#            tools/pyright_baseline.json; the tests (test/run_tests.py) run in
+#            random order, so tests that only pass in one order show up. The
+#            seed is printed: rerun the same order on the PC with
+#            `python test/run_tests.py --seed N`.
+#   rust:    cargo fmt, clippy (-D warnings) and test over native/, with and
+#            without the Qt side, and cargo deny.
+#   package: tools/package_native.py builds the program folder.
 # Off-screen only: no screen, no network (GREMLIN_OFFLINE), a throwaway user
 # folder. vJoy, ViGEm, HidHide and joysticks aren't on the runner; the Rust
 # program's tests run against fakes of their own.

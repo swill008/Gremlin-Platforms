@@ -1,7 +1,7 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Builds the phase-2 program folder (stage I; not yet wired into CI).
+"""Builds the phase-2 program folder (run by the CI job `package` and by release-exe.yml).
 
     python tools/package_native.py --out build/package          # everything
     python tools/package_native.py --out build/package --skip-cargo --skip-qt
