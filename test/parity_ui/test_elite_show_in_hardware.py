@@ -111,11 +111,10 @@ def test_show_in_hardware_through_the_control_api(rig: Rig) -> None:
     assert action["text"] == "Show in Hardware", action
     (arg,) = action["args"]
     assert arg["name"] == "row" and arg["type"] == "choice", arg
-    # A vJoy of the current check is named by its exact Hardware row; the log's bare name stays.
-    assert DEVICE in arg["choices"], arg
-    assert all(str(c).startswith(DEVICE) for c in arg["choices"]), arg
+    # A vJoy of the current check is named by its exact Hardware key ("vJoy:1").
+    assert arg["choices"] and all(str(c).startswith(DEVICE) for c in arg["choices"]), arg
     answer = rig.program.call(
-        "action.run", window=ELITE_WINDOW, action=ACTION, args={"row": DEVICE}
+        "action.run", window=ELITE_WINDOW, action=ACTION, args={"row": arg["choices"][0]}
     )
     assert answer == {"ran": True}, answer
     wait_until("the Details popup to close", lambda: popup_closed(rig))

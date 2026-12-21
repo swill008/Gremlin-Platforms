@@ -40,6 +40,10 @@ Rectangle {
     readonly property var _now: _asList((check || {}).missingNow)
     readonly property var _missing: _now.length > 0 ? _now : (missing || [])
     readonly property var _log: log || []
+    // 15 S48: sticks behind vJoy that are not plugged in ({name, vjoys, commands, examples, row}),
+    // and the names of what was checked and is there ("Keyboard, Mouse, vJoy 1 and vJoy 2").
+    readonly property var _sticks: _asList((check || {}).missingSticks)
+    readonly property var _present: _asList((check || {}).presentChecked)
 
     // How many commands use a device: a plain number, or per area ({area: n} / [{count}]).
     function commandsOf(device) {
@@ -60,7 +64,7 @@ Rectangle {
     }
 
     readonly property string _summary: {
-        var names = _missing.map(d => d.name)
+        var names = _missing.map(d => d.name).concat(_sticks.map(d => d.name))
         if (names.length === 0)
             return qsTr("Elite reported problems loading your keybinds.")
         return (names.length === 1
@@ -69,7 +73,7 @@ Rectangle {
             .arg(names.join(", "))
     }
 
-    visible: _missing.length > 0 || _log.length > 0 || _now.length > 0
+    visible: _missing.length > 0 || _log.length > 0 || _now.length > 0 || _sticks.length > 0
     Layout.fillWidth: true
     implicitHeight: _row.implicitHeight + Style.dp(20)
     color: Style.bgWell
@@ -96,6 +100,8 @@ Rectangle {
         function add(r) { if (r && rows.indexOf(r) < 0) rows.push(r) }
         for (var n = 0; n < _now.length; n++)
             add(_now[n].row)
+        for (var m = 0; m < _sticks.length; m++)
+            add(_sticks[m].row)
         for (var i = 0; i < _log.length; i++) {
             var ps = _log[i].kind === "missing_devices" ? _asList(_log[i].params) : []
             for (var j = 0; j < ps.length; j++)
@@ -121,6 +127,21 @@ Rectangle {
         var n = d.count === undefined ? commandsOf(d) : d.count
         var head = n === 1 ? qsTr("1 command uses it") : qsTr("%1 commands use it").arg(n)
         return ex.length > 0 ? head + ": " + ex.join(", ") + (n > ex.length ? " \u2026" : "") : head
+    }
+
+    // "vJoy 1", "vJoy 1 and vJoy 2", "vJoy 1, vJoy 2 and vJoy 3".
+    function joinAnd(items) {
+        if (items.length < 2)
+            return items.join("")
+        return items.slice(0, -1).join(", ") + qsTr(" and ") + items[items.length - 1]
+    }
+
+    // A stick card's second line (S48): "42 Elite commands use it, through vJoy 1 and vJoy 2."
+    function stickText(d) {
+        var vj = _asList(d.vjoys).map(n => qsTr("vJoy %1").arg(n))
+        var n = d.commands === undefined ? 0 : d.commands
+        var head = n === 1 ? qsTr("1 Elite command uses it") : qsTr("%1 Elite commands use it").arg(n)
+        return head + (vj.length > 0 ? qsTr(", through %1.").arg(joinAnd(vj)) : ".")
     }
 
     function _cap(t) { return t.length > 0 ? t.charAt(0).toUpperCase() + t.slice(1) : t }
@@ -239,7 +260,7 @@ Rectangle {
                         }
                     }
                     Label {
-                        visible: _root._now.length > 0
+                        visible: _root._now.length > 0 || _root._sticks.length > 0
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         color: Style.fg
@@ -247,7 +268,7 @@ Rectangle {
                     }
                     Label {
                         objectName: "eliteMissingNone"
-                        visible: _root._now.length === 0
+                        visible: _root._now.length === 0 && _root._sticks.length === 0
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         color: Style.fg
@@ -301,8 +322,65 @@ Rectangle {
                             }
                         }
                     }
+                    Repeater {
+                        model: _root._sticks
+                        delegate: Rectangle {
+                            id: _stick
+                            required property var modelData
+                            required property int index
+                            objectName: "eliteMissingStickCard_" + index
+                            Layout.fillWidth: true
+                            implicitHeight: _stickRow.implicitHeight + Style.dp(28)
+                            color: Style.bgWell
+                            border.color: Style.line
+                            border.width: 1
+                            radius: Style.dp(6)
+                            RowLayout {
+                                id: _stickRow
+                                anchors.fill: parent
+                                anchors.margins: Style.dp(14)
+                                spacing: Style.dp(14)
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Style.dp(6)
+                                    Label {
+                                        objectName: "eliteMissingStickText_" + _stick.index
+                                        Layout.fillWidth: true
+                                        text: qsTr("%1: not plugged in.").arg(_stick.modelData.name)
+                                        textFormat: Text.PlainText
+                                        wrapMode: Text.Wrap
+                                        font.bold: true
+                                        color: Style.fgStrong
+                                    }
+                                    Label {
+                                        objectName: "eliteMissingStickUse_" + _stick.index
+                                        Layout.fillWidth: true
+                                        text: _root.stickText(_stick.modelData)
+                                        textFormat: Text.PlainText
+                                        wrapMode: Text.Wrap
+                                        color: Style.fgMuted
+                                    }
+                                }
+                                Button {
+                                    objectName: "eliteShowStickInHardware_" + _stick.index
+                                    Layout.alignment: Qt.AlignBottom
+                                    actionId: "plugin.eliteDangerous.missing.showInHardware"
+                                    text: qsTr("Show in Hardware")
+                                    onClicked: _root.showInHardware(_stick.modelData.row)
+                                }
+                            }
+                        }
+                    }
                     Label {
-                        visible: _root._now.length > 0
+                        objectName: "eliteMissingPresent"
+                        visible: _root._present.length > 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Style.fgMuted
+                        text: qsTr("%1: present.").arg(_root.joinAnd(_root._present))
+                    }
+                    Label {
+                        visible: _root._now.length > 0 || _root._sticks.length > 0
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         color: Style.fgMuted

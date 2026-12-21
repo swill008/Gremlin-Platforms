@@ -32,6 +32,10 @@ ColumnLayout {
     property var myDevices: []
     property bool own: false
     property var picks: ({})
+    // What plugin.vjoyFeeds gave (15 S47), or null; the vJoy choices then say which sticks feed
+    // them (S49). Without it they show only the number.
+    property var feeds: null
+    readonly property bool feedsKnown: !!feeds
     // The line Show in Hardware points at (-1: none), and where a line sits in this section.
     property int highlightRow: -1
     function rowY(index) {
@@ -63,14 +67,52 @@ ColumnLayout {
         return a.guid && b.guid ? a.guid === b.guid : a.name === b.name
     }
 
+    // vJoy numbers: a vJoy device's own id, else its place among the vJoy devices (1, 2, 3...).
+    function _vjoyNumber(dev, ordinal) {
+        return dev.vjoyId > 0 ? dev.vjoyId : ordinal
+    }
+
+    // {vJoy number: [stick names]} from feeds.outputs (each output: vjoy, feeds[{deviceName}]).
+    function _feedsByNumber() {
+        var out = ({})
+        var outputs = (feeds && feeds.outputs) ? Array.prototype.slice.call(feeds.outputs) : []
+        for (var i = 0; i < outputs.length; i++) {
+            var list = out[outputs[i].vjoy] || (out[outputs[i].vjoy] = [])
+            var fs = Array.prototype.slice.call(outputs[i].feeds || [])
+            for (var j = 0; j < fs.length; j++)
+                if (list.indexOf(fs[j].deviceName) < 0) list.push(fs[j].deviceName)
+        }
+        return out
+    }
+
+    // How a vJoy choice reads (S49): "vJoy 1 \u2190 your A, B", "vJoy 3 (nothing feeds it in your
+    // profile)", or just "vJoy 1" when the feeds aren't known.
+    function vjoyText(number, feeds) {
+        var head = qsTr("vJoy %1").arg(number)
+        if (!feedsKnown)
+            return head
+        if (!feeds || feeds.length === 0)
+            return head + " " + qsTr("(nothing feeds it in your profile)")
+        return head + " \u2190 " + qsTr("your %1").arg(feeds.join(", "))
+    }
+
     // The drop-down's choices for one line: Nothing, my devices, and the line's own default when
     // it isn't among them (a stick that isn't plugged in is still shown, as not plugged in).
     function choicesFor(line) {
         var out = [{ text: qsTr("Nothing: leave these empty"), swap: { empty: true } }]
         var mine = myDevices || []
-        for (var i = 0; i < mine.length; i++)
-            out.push({ text: mine[i].name + (mine[i].plugged === false ? qsTr(" (not plugged in)") : ""),
+        var byNumber = _feedsByNumber()
+        var ordinal = 0
+        for (var i = 0; i < mine.length; i++) {
+            var label = mine[i].name
+            if (mine[i].isVjoy) {
+                ordinal += 1
+                var n = _vjoyNumber(mine[i], ordinal)
+                label = vjoyText(n, byNumber[n])
+            }
+            out.push({ text: label + (mine[i].plugged === false ? qsTr(" (not plugged in)") : ""),
                        swap: { guid: mine[i].guid, name: mine[i].name } })
+        }
         var d = line.default
         if (d && !d.empty) {
             var found = false

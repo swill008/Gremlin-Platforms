@@ -175,6 +175,16 @@ ApplicationWindow {
     function _loadDevices() {
         var d = _j(plugin.devices())
         _devices = Array.isArray(d) ? d : (d.devices || [])
+        _loadFeeds()
+    }
+
+    // 15 S47: what feeds each vJoy output in the open Gremlin profile (plugin.vjoyFeeds). A host
+    // that doesn't offer it leaves _feeds null and the window behaves as before.
+    property var _feeds: null
+    function _loadFeeds() {
+        if (typeof plugin.vjoyFeeds !== "function") return
+        var f = _parseOr(plugin.vjoyFeeds(), null)
+        _feeds = (f && f.ok) ? f : null
     }
 
     function ask(method, args, kind, ctx) {
@@ -190,6 +200,7 @@ ApplicationWindow {
     function _ask(method, args, kind, ctx, quiet) {
         args = args || {}
         if (_needsDevices.indexOf(method) >= 0) args.devices = _devices
+        if (_feeds && (method === "device_check" || method === "hardware")) args.feeds = _feeds
         var id = plugin.call(method, JSON.stringify(args || {}))
         if (_early[id] !== undefined) {
             var json = _early[id]
@@ -222,7 +233,7 @@ ApplicationWindow {
             _pressPopup.done()
             _root._pressText = text
         }
-        function onProfileChanged() { _root.refreshLinks(); _root._askMissing() }
+        function onProfileChanged() { _root.refreshLinks(); _root._loadFeeds(); _root._askMissing() }
         function onFilesDone(requestId, replyJson) {
             var p = _root._filesPending[requestId]
             if (!p) {
@@ -255,6 +266,13 @@ ApplicationWindow {
                 _root.ask("hardware", _root._kbArgs({}), "hardware")
             }
             _root._devicesText = now
+            if (_root._feeds && _root._feeds.building) {   // the profile index was still building
+                _root._loadFeeds()
+                if (!_root._feeds || !_root._feeds.building) {
+                    _root._askMissing()
+                    _root.ask("hardware", _root._kbArgs({}), "hardware")
+                }
+            }
         }
     }
     property string _devicesText: ""
@@ -898,48 +916,12 @@ ApplicationWindow {
     }
 
     // Show in Hardware: scroll to the Hardware line of the device named `row` and mark it.
-    // The Hardware row an entry of the current check points at. device_check gives every vJoy
-    // the bare row "vJoy", so a vJoy is named by its Hardware row, "vJoy (Elite's vJoy N)":
-    // N is the Elite number of the vJoy device the entry names ("vJoy 2"), through the order.
-    function _hardwareRowOf(entry) {
-        if (entry.kind !== "vjoy") return entry.row
-        var m = /^vJoy (\d+)$/.exec(String(entry.name))
-        if (!m) return entry.row
-        var number = parseInt(m[1])
-        var elite = number - 1
-        var devs = _order.devices || []
-        for (var i = 0; i < devs.length; i++)
-            if (devs[i].vjoy === number) elite = devs[i].eliteIndex
-        return "vJoy (Elite's vJoy " + (elite + 1) + ")"
-    }
-
-    // device_check's result with each missing device's row made exact for Show in Hardware.
-    readonly property var _boxCheck: {
-        var c = {}
-        for (var k in _missing) c[k] = _missing[k]
-        c.missingNow = (_missing.missingNow || []).map(function (e) {
-            var o = {}
-            for (var p in e) o[p] = e[p]
-            o.row = _hardwareRowOf(e)
-            return o
-        })
-        return c
-    }
-
     function _showDeviceInHardware(row) {
-        // The exact Hardware row first; a bare name (a log line's "vJoy") only when it
-        // names exactly one row.
+        // `row` is the exact Hardware key ("vJoy:1"); device_check gives the same keys.
         var devs = _hardware.devices || []
         var at = -1
         for (var i = 0; i < devs.length && at < 0; i++)
-            if (devs[i].name === row) at = i
-        if (at < 0) {
-            var hits = []
-            for (var j = 0; j < devs.length; j++)
-                if (String(devs[j].name).indexOf(row + " ") === 0 || String(devs[j].name) === row)
-                    hits.push(j)
-            if (hits.length === 1) at = hits[0]
-        }
+            if (devs[i].key === row) at = i
         _hardwareBox.highlightRow = at
         if (at < 0) return
         var y = _hardwareBox.mapToItem(_scroll.contentItem, 0, 0).y + _hardwareBox.rowY(at)
@@ -1754,7 +1736,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     missing: _root._missing.missingNow || []
                     log: _root._missing.log || []
-                    check: _root._boxCheck
+                    check: _root._missing
                     onShowInHardware: function (row) { _root._showDeviceInHardware(row) }
                 }
                 Label {
@@ -1833,6 +1815,7 @@ ApplicationWindow {
                     own: !_root._imported()
                     devices: _root._hardware.devices || []
                     myDevices: _root._myDevices
+                    feeds: _root._feeds
                     picks: _root._hwPicks
                     onSwapChosen: function (key, swap) {
                         if (_root._imported())
@@ -1898,6 +1881,7 @@ ApplicationWindow {
                         Label { text: qsTr("Compare with"); color: Style.fgMuted }
                         ComboBox {
                             id: _withBox
+                            objectName: "eliteCompareWith"
                             Layout.fillWidth: true
                             model: (_root._kb.items || []).filter(function (it) { return it.id !== _root._kbId })
                             textRole: "name"
@@ -2228,6 +2212,7 @@ ApplicationWindow {
                                             tone: "muted"
                                         }
                                         HelpMark {
+                                            noAction: "Only shows its help text; nothing to run"
                                             visible: !!_rowItem.cmd && _rowItem.cmd.offer === "none"
                                                 && !!_rowItem.cmd.reason
                                             text: _rowItem.cmd ? (_rowItem.cmd.reason || "") : ""
@@ -2399,6 +2384,7 @@ ApplicationWindow {
                                 font.pixelSize: Style.dp(12)
                             }
                             HelpMark {
+                                noAction: "Only shows its help text; nothing to run"
                                 text: qsTr("This is what Map to Control will do in the open profile, in the mode above. A vJoy output that is not ticked yet gets ticked for you.")
                             }
                         }
@@ -2591,6 +2577,7 @@ ApplicationWindow {
                                 onClicked: _root.act("order.check", { row: qsTr("Elite's vJoy %1").arg(modelData.eliteIndex + 1) })
                             }
                             HelpMark {
+                                noAction: "Only shows its help text; nothing to run"
                                 text: qsTr("Move a control that sends to this vJoy device. Gremlin checks it matches the order Elite expects.")
                             }
                             Item { Layout.fillWidth: true }
@@ -2683,6 +2670,7 @@ ApplicationWindow {
                         onToggled: _root.act("watch", { value: checked })
                     }
                     HelpMark {
+                        noAction: "Only shows its help text; nothing to run"
                         text: qsTr("When Elite saves its keybinds, Gremlin reads them again, even with this window closed. If a file changes outside Gremlin, a snapshot of the old one is kept first.")
                     }
                     Item { Layout.fillWidth: true }
