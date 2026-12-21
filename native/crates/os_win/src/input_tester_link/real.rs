@@ -9,7 +9,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::library::{os_error_text_paths, OsStyle};
+use gremlin_core::os_errors::{os_error_text_paths, OsStyle};
 use gremlin_core::sync::lock;
 use windows::core::BOOL;
 use windows::Win32::Foundation::{HWND, LPARAM};

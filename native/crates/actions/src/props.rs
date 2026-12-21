@@ -6,7 +6,8 @@
 
 use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{HatDirection, InputValue};
-use gremlin_core::profile_xml::{parse_py_float, Element};
+use gremlin_core::profile_xml::Element;
+use gremlin_core::pyfloat::python_float;
 
 pub fn find<'a>(element: &'a Element, name: &str) -> Option<&'a Element> {
     element
@@ -93,7 +94,7 @@ pub fn read_int(element: &Element, name: &str) -> Result<i64> {
 pub fn read_float(element: &Element, name: &str) -> Result<f64> {
     let text = value_of(element, name, &["float"])?;
     text.as_deref()
-        .and_then(parse_py_float)
+        .and_then(python_float)
         .ok_or_else(|| failed(&text, "float"))
 }
 

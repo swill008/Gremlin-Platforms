@@ -546,7 +546,7 @@ impl qobject::DebugLog {
         if let Err(e) = std::fs::create_dir_all(&folder) {
             // Python: the OSError of `mkdir` left the slot (`[WinError n] ...: 'folder'`).
             if let Some(env) = log_backend() {
-                use gremlin_core::library::{os_error_class, os_error_text, OsStyle};
+                use gremlin_core::os_errors::{os_error_class, os_error_text, OsStyle};
                 env.log_error(&format!(
                     "openFolder raised: {}: {}",
                     os_error_class(&e),

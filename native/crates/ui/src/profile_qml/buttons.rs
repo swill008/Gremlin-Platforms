@@ -7,7 +7,8 @@
 //! read and written through the open profile ([`BindingAt`]).
 
 use gremlin_core::event::{AxisButtonDirection, HatDirection};
-use gremlin_core::profile_xml::{py_float, Element, Node};
+use gremlin_core::profile_xml::{Element, Node};
+use gremlin_core::py_repr::float_repr;
 
 use super::bindings::BindingAt;
 use super::{edit_refused, with_open, Out, ProfilePort, SlotError};
@@ -150,7 +151,7 @@ impl VirtualButton {
             if value == child_float(b, tag) {
                 return false;
             }
-            set_child_text(b, tag, &py_float(value.clamp(-1.0, 1.0)));
+            set_child_text(b, tag, &float_repr(value.clamp(-1.0, 1.0)));
             true
         })?;
         Ok(if changed {

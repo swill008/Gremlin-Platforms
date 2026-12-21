@@ -6,7 +6,7 @@
 use std::io::{self, ErrorKind};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
-use gremlin_core::library::{winerror_strerror, winerror_text};
+use gremlin_core::os_errors::{winerror_strerror, winerror_text};
 use gremlin_core::py_repr::str_repr as py_repr;
 
 /// One allow-list entry: an address or a CIDR range (`ipaddress.ip_network(strict=False)`).

@@ -17,7 +17,8 @@ use gremlin_core::library_profiles::ProfileFiles;
 
 use super::*;
 use crate::library_host::HistorySteps;
-use crate::library_store::tests::{shared_store, write_layout, EnvOf, NoHistoryHost};
+use crate::library_store::tests::{shared_store, write_layout, NoHistoryHost};
+use crate::library_store::EnvOf;
 use crate::profile_host::tests::{world, TestHistory, World};
 use crate::profile_host::AppProfileFiles;
 

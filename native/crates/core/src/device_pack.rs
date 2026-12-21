@@ -100,10 +100,10 @@ pub type Written = (PathBuf, Option<Vec<u8>>);
 /// A pack that could not be opened: "This file can't be read." (gripe 92); Python's own
 /// words (`[Errno 2] No such file or directory: 'path'`) go to the log.
 pub fn read_failure(e: &std::io::Error, path: &str) -> String {
-    plain_pack_problem(&crate::library::os_error_text(
+    plain_pack_problem(&crate::os_errors::os_error_text(
         e,
         path,
-        crate::library::OsStyle::Errno,
+        crate::os_errors::OsStyle::Errno,
     ))
 }
 
@@ -205,13 +205,39 @@ pub(crate) use facts::{and_list, named};
 pub use facts::{Facts, LinkFact};
 use files::*;
 pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
-pub use plan::*;
-pub use read::*;
-pub use refs::*;
+pub use plan::parse_guid;
+pub(crate) use read::vjoy_number;
+pub use read::{item_ids, read_zip, too_new, wires_problem, Pictures};
+pub(crate) use refs::member_kind;
+pub use refs::{normalize_layout, safe_picture_name};
 pub use undo::{has_actions, ImportUndo, LastImport, UndoOutcome};
-pub use values::*;
-pub use wires::*;
-pub use world::*;
+pub use values::module_text;
+pub(crate) use values::path_name;
+pub use world::{KnownDevice, LiveDevice, NoWorld, OscIdent, PackStore, PackWorld};
+
+use plan::{
+    input_xml, is_osc_block, key_of, match_modes, mode_or_default, move_library, moved_blocks,
+    osc_uid_of_block, output_clash, output_moves, roots_of, set_osc_ref, tree_get, tree_of,
+    InputBack, Plan, Tree, WiresUndo,
+};
+use read::{
+    checked_ids, checked_keys, claim_ids, controls_of, device_limits, error_text, friendly_kind,
+    node_controls, pack_label, plain_pack_problem, Loaded,
+};
+use refs::{
+    capitalize, device_image_ref, doc_direction, find_child_mut, find_text, input_ref,
+    is_background, is_picture, layout_is_empty, named_refs, normal_ref, picture_ref, plain_refs,
+    swap_ids, uuid_spans,
+};
+use values::{collapse, dict_of, first_text, py_int, py_int_strict, py_str, stem_of, suffix_of};
+use wires::{block_id, copy_names_onto_nodes, ids_value, skeleton};
+
+#[cfg(test)]
+use plan::{vjoy_moves, xbox_number};
+#[cfg(test)]
+use refs::gmap_ref;
+#[cfg(test)]
+use wires::put_inputs_back;
 
 #[cfg(test)]
 mod library_port_tests;

@@ -62,14 +62,17 @@ mod setups;
 mod steps;
 mod view;
 
-pub use disk::*;
-pub use doc::*;
+pub use disk::{DiskFs, LibraryFs, LibraryRoot};
+pub(crate) use doc::active_json;
+pub use doc::setup_title;
 pub use record::{HistoryRecorder, LibraryRecorder};
-pub use steps::*;
+pub use steps::{HistoryPort, HistoryRef, Steps};
 
-pub use crate::os_errors::{
-    getaddrinfo_text, os_error_class, os_error_text, os_error_text_paths, os_strerror,
-    winerror_strerror, winerror_text, OsStyle,
+use doc::{
+    active_of, copy_fields, devices_mut, devices_of, drop_active, empty_doc, fail_text,
+    find_record, find_setup, inside, limited_name, match_record, newest_first, not_saved, own_dirs,
+    parse_iso, put_contents, readable_record, readable_setup, setup_out, setups_mut, setups_of,
+    title_of, write_and_read_back, CONTENTS, WHOSE,
 };
 
 use merging::*;

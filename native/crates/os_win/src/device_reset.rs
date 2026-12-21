@@ -688,7 +688,7 @@ fn run_in_folder(
 }
 
 fn os_text(e: &std::io::Error, path: &str) -> String {
-    gremlin_core::library::os_error_text(e, path, gremlin_core::library::OsStyle::Errno)
+    gremlin_core::os_errors::os_error_text(e, path, gremlin_core::os_errors::OsStyle::Errno)
 }
 
 /// The real runner: ONE elevated, hidden `cmd.exe` for all the devices.

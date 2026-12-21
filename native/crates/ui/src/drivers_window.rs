@@ -993,7 +993,7 @@ impl DriversWindow {
         // then the writer's own steps.
         let written = match std::fs::remove_file(&results_path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                use gremlin_core::library::{os_error_text, OsStyle};
+                use gremlin_core::os_errors::{os_error_text, OsStyle};
                 Err(os_error_text(
                     &e,
                     &results_path.to_string_lossy(),

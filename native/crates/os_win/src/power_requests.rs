@@ -31,7 +31,7 @@ use windows::Win32::UI::Shell::{
     ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SEE_MASK_NO_CONSOLE, SHELLEXECUTEINFOW,
 };
 
-use gremlin_core::library::{os_error_text, OsStyle};
+use gremlin_core::os_errors::{os_error_text, OsStyle};
 
 use crate::codepage::decode_oem;
 

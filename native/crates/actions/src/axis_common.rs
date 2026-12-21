@@ -5,7 +5,8 @@
 
 use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::normalize_guid;
-use gremlin_core::profile_xml::{parse_py_float, Element};
+use gremlin_core::profile_xml::Element;
+use gremlin_core::pyfloat::python_float;
 use gremlin_core::wiring::{property_text, ActionContext, ControlId};
 
 /// An axis as the profile names it (`axis1-axis`: an Int or a UUID property).
@@ -34,7 +35,7 @@ pub fn required(element: &Element, name: &str) -> Result<String> {
 /// A Float property (`float(text)`).
 pub fn float_property(element: &Element, name: &str) -> Result<f64> {
     let text = required(element, name)?;
-    parse_py_float(&text).ok_or_else(|| failed(&text, "float"))
+    python_float(&text).ok_or_else(|| failed(&text, "float"))
 }
 
 /// An Int property (`int(text)`) with a default when the property is missing.

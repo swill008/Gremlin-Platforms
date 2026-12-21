@@ -17,7 +17,7 @@ use std::path::Path;
 use flate2::read::ZlibDecoder;
 use serde_json::{Map, Value};
 
-use crate::library::{os_error_text, OsStyle};
+use crate::os_errors::{os_error_text, OsStyle};
 use crate::pyfloat::python_float;
 use crate::pytext;
 

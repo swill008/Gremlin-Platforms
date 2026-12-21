@@ -20,7 +20,8 @@ use gremlin_core::profile_model::{
     normalize_uuid, CreateEnv, InputKey as ProfileKey, ItemRef, ProfileModel, WriteCtx, WriteEnv,
     Written,
 };
-use gremlin_core::profile_xml::{parse_element, py_bool, py_float, Binding, Element, Node};
+use gremlin_core::profile_xml::{parse_element, py_bool, Binding, Element, Node};
+use gremlin_core::py_repr::float_repr;
 use gremlin_core::wiring::property_text;
 use serde_json::{json, Map, Value};
 
@@ -470,7 +471,7 @@ impl ProfileLinks {
             node.children.push(Node::Element(prop(
                 "float",
                 "axis-scaling",
-                &py_float(scale),
+                &float_repr(scale),
             )));
         }
         if kind == InputType::JoystickButton {
@@ -759,7 +760,7 @@ impl LogicalLinks for ProfileLinks {
     }
 
     fn set_axis_scaling(&mut self, id: &str, scale: f64) {
-        self.set(id, "axis-scaling", &py_float(scale));
+        self.set(id, "axis-scaling", &float_repr(scale));
     }
 
     fn set_button_inverted(&mut self, id: &str, inverted: bool) {

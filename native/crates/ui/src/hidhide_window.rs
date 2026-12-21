@@ -18,6 +18,8 @@
 use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::profile_xml::py_bool;
+
 use crate::options_window::Value;
 
 /// The page where HidHide is downloaded (`_DOWNLOAD`).
@@ -174,9 +176,6 @@ pub fn backend() -> Option<Arc<dyn HidHideBackend>> {
 }
 
 // ---- helpers (Python's module functions) ----------------------------------------------------
-
-/// Python `bool` as `str(...)`.
-pub use gremlin_core::profile_xml::py_bool;
 
 fn row_get<'a>(row: &'a Row, key: &str) -> Option<&'a Value> {
     row.iter().find(|(k, _)| k == key).map(|(_, v)| v)

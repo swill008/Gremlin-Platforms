@@ -556,7 +556,7 @@ impl HidHideBackend for RustHidHideBackend {
         self.env.hh_log(
             &format!(
                 "set hidden={} id={instance_id} group={} blacklist={}",
-                crate::hidhide_window::py_bool(hidden),
+                gremlin_core::profile_xml::py_bool(hidden),
                 list(group),
                 list(kept)
             ),

@@ -3,6 +3,7 @@
 //! Restore from History, the Library's size, search (S5) and reading a pack.
 
 use super::*;
+use crate::os_errors::{os_error_text, os_strerror, OsStyle};
 
 impl Library {
     /// `restore_history(entry, side)` (S41, D-TESTLIST-1 item 14): only that entry's

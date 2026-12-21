@@ -33,7 +33,7 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
 use gremlin_core::clock::{Clock, SystemClock};
-use gremlin_core::library::{os_error_text, os_error_text_paths, winerror_text, OsStyle};
+use gremlin_core::os_errors::{os_error_text, os_error_text_paths, winerror_text, OsStyle};
 use gremlin_core::py_repr::str_repr;
 use gremlin_core::sync::lock;
 use gremlin_core::threads::{self, ThreadHandle};

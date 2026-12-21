@@ -247,12 +247,9 @@ pub fn py_bool(value: bool) -> &'static str {
 }
 
 /// Python `str(value)` / `repr(value)` for a float (owner: [`crate::py_repr::float_repr`]).
+// The action editors still import this alias; remove it, and repoint them to `py_repr::float_repr`,
+// after the editor wave.
 pub use crate::py_repr::float_repr as py_float;
-
-/// Python's `float(text)` of a profile value (`lambda x: float(x.text)`, `PropertyType.Float`,
-/// `util.read_property`): the one owner is [`crate::pyfloat::python_float`], so `1_0.5` and
-/// full-width digits read and a stray character does not.
-pub use crate::pyfloat::python_float as parse_py_float;
 
 // ---------------------------------------------------------------- reading
 
@@ -805,6 +802,7 @@ fn escape_into(out: &mut String, text: &str, attribute: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pyfloat::python_float;
     use std::collections::BTreeMap;
 
     const SAMPLES: [(&str, &str); 4] = [
@@ -1073,7 +1071,7 @@ mod tests {
         ] {
             assert_eq!(py_float(value), text);
             if !value.is_nan() {
-                assert_eq!(parse_py_float(text), Some(value));
+                assert_eq!(python_float(text), Some(value));
             }
         }
         assert_eq!(py_bool(true), "True");
@@ -1083,16 +1081,16 @@ mod tests {
     #[test]
     fn profile_floats_are_read_by_pythons_float_rules() {
         // Python's float() takes an underscore between digits and any script's digits...
-        assert_eq!(parse_py_float("1_0.5"), Some(10.5));
-        assert_eq!(parse_py_float("\u{ff11}\u{ff12}.5"), Some(12.5));
-        assert_eq!(parse_py_float(" \t-2.5e1\n"), Some(-25.0));
+        assert_eq!(python_float("1_0.5"), Some(10.5));
+        assert_eq!(python_float("\u{ff11}\u{ff12}.5"), Some(12.5));
+        assert_eq!(python_float(" \t-2.5e1\n"), Some(-25.0));
         // ...and refuses what is not a number, including Unicode text that is not a digit.
-        assert_eq!(parse_py_float("1__0"), None);
-        assert_eq!(parse_py_float("_1"), None);
-        assert_eq!(parse_py_float("1_"), None);
-        assert_eq!(parse_py_float("\u{1c}1"), None);
-        assert_eq!(parse_py_float("1.5\u{e9}"), None);
-        assert_eq!(parse_py_float(""), None);
+        assert_eq!(python_float("1__0"), None);
+        assert_eq!(python_float("_1"), None);
+        assert_eq!(python_float("1_"), None);
+        assert_eq!(python_float("\u{1c}1"), None);
+        assert_eq!(python_float("1.5\u{e9}"), None);
+        assert_eq!(python_float(""), None);
     }
 
     #[test]

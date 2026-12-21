@@ -31,7 +31,8 @@ use serde_json::{json, Map, Value};
 use super::*;
 use crate::history_host::{AppHistoryHost, HistoryWorld, SettingsWords, Targets};
 use crate::library_host::HistorySteps;
-use crate::library_store::tests::{shared_store_and_host, write_layout, EnvOf};
+use crate::library_store::tests::{shared_store_and_host, write_layout};
+use crate::library_store::EnvOf;
 use crate::profile_host::tests::{spawn, world, TestHistory};
 use crate::profile_host::AppProfileFiles;
 

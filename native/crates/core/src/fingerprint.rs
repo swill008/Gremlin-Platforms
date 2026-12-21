@@ -14,6 +14,8 @@ use std::sync::OnceLock;
 use serde_json::Value;
 use sha1::{Digest, Sha1};
 
+use crate::modules::UUID_OSC;
+
 /// Lower-case hex of the SHA-1 of `data`, cut to the first `len` characters.
 pub fn sha1_hex(data: &[u8], len: usize) -> String {
     let digest = Sha1::digest(data);
@@ -171,7 +173,6 @@ pub fn windows_lower(text: &str) -> String {
 
 /// The fixed ids of the built-in devices (`gremlin.modules.ids`).
 const ID_KEYBOARD: &str = "6f1d2b61-d5a0-11cf-bfc7-444553540000";
-const ID_OSC: &str = "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70";
 const ID_LOGICAL_DEVICE: &str = "f0af472f-8e17-493b-a1eb-7333ee8543f2";
 const ID_XBOX: &str = "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60";
 
@@ -231,7 +232,7 @@ fn device_kind(guid: &str, name: &str, is_live_vjoy: &dyn Fn(&str) -> bool) -> &
     let key = guid_key(guid);
     for (id, kind) in [
         (ID_KEYBOARD, "keyboard"),
-        (ID_OSC, "osc"),
+        (UUID_OSC, "osc"),
         (ID_LOGICAL_DEVICE, "logical_device"),
         (ID_XBOX, "xbox"),
     ] {
@@ -285,7 +286,7 @@ pub fn id_key(device_name: &str, guid: &str, is_live_vjoy: &dyn Fn(&str) -> bool
     };
     let fixed_id = match kind {
         "keyboard" => Some(ID_KEYBOARD),
-        "osc" => Some(ID_OSC),
+        "osc" => Some(UUID_OSC),
         "logical_device" => Some(ID_LOGICAL_DEVICE),
         "xbox" => Some(ID_XBOX),
         _ => None,

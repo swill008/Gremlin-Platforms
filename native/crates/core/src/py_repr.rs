@@ -229,8 +229,7 @@ mod tests {
     use super::*;
 
     /// The removed copies of this function (`stores::python_float_text`, the
-    /// body of `profile_xml::py_float`) gave these results; `py_float` is now
-    /// this function, and `py_bool` is the one bool spelling.
+    /// body of `profile_xml::py_float`) gave these results; `py_bool` is the one bool spelling.
     #[test]
     fn float_repr_gives_what_the_removed_copies_gave() {
         for (value, text) in [
@@ -251,7 +250,6 @@ mod tests {
             (f64::NAN, "nan"),
         ] {
             assert_eq!(float_repr(value), text);
-            assert_eq!(crate::profile_xml::py_float(value), text);
         }
         assert_eq!(crate::profile_xml::py_bool(true), "True");
         assert_eq!(crate::profile_xml::py_bool(false), "False");

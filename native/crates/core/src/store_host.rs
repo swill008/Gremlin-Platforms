@@ -438,10 +438,10 @@ impl ModuleStoreOwner for StoreHost {
         self.store
             .delete_path(path, who)
             .map_err(|error| GremlinError::Io {
-                context: crate::library::os_error_text(
+                context: crate::os_errors::os_error_text(
                     &error,
                     &crate::module_file_io::py_path_text(path),
-                    crate::library::OsStyle::WinError,
+                    crate::os_errors::OsStyle::WinError,
                 ),
                 source: error,
             })

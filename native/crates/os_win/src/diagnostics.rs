@@ -31,7 +31,7 @@ use std::path::{Path, PathBuf};
 use gremlin_core::clock::Clock;
 use gremlin_core::device_zip::dumps_indent2;
 use gremlin_core::fingerprint::windows_lower;
-use gremlin_core::library::{os_error_class, os_error_text_paths, os_strerror, OsStyle};
+use gremlin_core::os_errors::{os_error_class, os_error_text_paths, os_strerror, OsStyle};
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 

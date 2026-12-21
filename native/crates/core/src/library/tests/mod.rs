@@ -10,7 +10,6 @@ mod keys;
 mod list_disk;
 mod list_merge;
 mod names;
-mod os_error_texts;
 mod restore_history;
 mod search_misc;
 mod states;

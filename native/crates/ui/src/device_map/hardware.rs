@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use gremlin_core::library::{os_error_text, OsStyle};
+use gremlin_core::os_errors::{os_error_text, OsStyle};
 use gremlin_core::py_repr::value_str;
 use gremlin_core::pyjson::{self, Style};
 use gremlin_core::pytext;
