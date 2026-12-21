@@ -11,11 +11,13 @@ import pathlib
 import re
 
 _QML = pathlib.Path(__file__).parents[2] / "qml" / "DialogDeviceMappingEditor.qml"
+_MENU_BAR = _QML.with_name("DeviceMapMenuBar.qml")
 
 
 def test_size_menu_starts_at_one() -> None:
     qml = _QML.read_text(encoding="utf-8")
-    menu = qml[qml.index('title: "Size"'):]
+    bar = _MENU_BAR.read_text(encoding="utf-8")
+    menu = bar[bar.index('title: "Size"') :]
     model = re.search(r"model: \[([\d, ]+)\]", menu)
     assert model, "View > Grid > Size has no list of sizes"
     # The item runs the declared deviceMap.grid.size action, whose run sets the size.

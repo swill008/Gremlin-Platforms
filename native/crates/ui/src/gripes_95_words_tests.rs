@@ -22,6 +22,51 @@ const FILES: &[(&str, &str)] = &[
         "DialogDeviceMappingEditor.qml",
         include_str!("../../../../qml/DialogDeviceMappingEditor.qml"),
     ),
+    // The editor's parts, split out of the window (to-do 224).
+    (
+        "DeviceMapMenuBar.qml",
+        include_str!("../../../../qml/DeviceMapMenuBar.qml"),
+    ),
+    (
+        "DeviceMapViewOnlyBanner.qml",
+        include_str!("../../../../qml/DeviceMapViewOnlyBanner.qml"),
+    ),
+    (
+        "DeviceMapChipsSide.qml",
+        include_str!("../../../../qml/DeviceMapChipsSide.qml"),
+    ),
+    (
+        "DeviceMapCanvas.qml",
+        include_str!("../../../../qml/DeviceMapCanvas.qml"),
+    ),
+    (
+        "DeviceMapLayersSide.qml",
+        include_str!("../../../../qml/DeviceMapLayersSide.qml"),
+    ),
+    (
+        "DeviceMapStatusBar.qml",
+        include_str!("../../../../qml/DeviceMapStatusBar.qml"),
+    ),
+    (
+        "DeviceMapColorPopup.qml",
+        include_str!("../../../../qml/DeviceMapColorPopup.qml"),
+    ),
+    (
+        "DeviceMapCopyDialog.qml",
+        include_str!("../../../../qml/DeviceMapCopyDialog.qml"),
+    ),
+    (
+        "DeviceMapStyleNameDialog.qml",
+        include_str!("../../../../qml/DeviceMapStyleNameDialog.qml"),
+    ),
+    (
+        "DeviceMapTemplateNameDialog.qml",
+        include_str!("../../../../qml/DeviceMapTemplateNameDialog.qml"),
+    ),
+    (
+        "DeviceMapTemplatesDialog.qml",
+        include_str!("../../../../qml/DeviceMapTemplatesDialog.qml"),
+    ),
     (
         "OptionDeviceMapLibrary.qml",
         include_str!("../../../../qml/OptionDeviceMapLibrary.qml"),

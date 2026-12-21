@@ -76,9 +76,8 @@ fn editor_keys_here_is_kept_not_bound() {
 fn pool_filter_row_stays_inside_the_panel() {
     // The filter box was 278 wide in a 260 panel; its row is capped at the panel's inside
     // (panel width less its 8 and 10 margins).
-    let qml = src(include_str!(
-        "../../../../qml/DialogDeviceMappingEditor.qml"
-    ));
+    // The chip pool is in the editor's Chips side, split out of the window (to-do 224).
+    let qml = src(include_str!("../../../../qml/DeviceMapChipsSide.qml"));
     let at = qml
         .find("objectName: \"poolFilter\"")
         .expect("the pool filter is in the source");
