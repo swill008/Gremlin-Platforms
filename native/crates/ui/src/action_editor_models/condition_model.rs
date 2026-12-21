@@ -6,12 +6,14 @@
 // of comparator and the hat list. Each call reads what it needs from the action's data
 // (`cond_list` / `cond_one` / `cond_cmp`: the Python model read them live), runs the rule
 // on a one-condition copy (a list call on the whole list), writes what changed back
-// before anything is replayed (`cond_apply`: the objects' own fields; the counted edits
-// the rule listed are noted once there) and then replays the effects in order. No borrow
-// is held across a Python call or a signal. The editors of a handle are kept in `CND`
+// before anything is replayed (`ConditionCalls::apply`: the objects' own fields; the
+// counted edits the rule listed are noted once there) and then replays the effects in
+// order. The calls are the backend's typed ones (`RustEditorBackend::condition`). No
+// borrow is held across a backend call or a signal. The editors of a handle are kept in `CND`
 // (the condition's number in its record, the editor's address); a removed condition's
 // editor keeps its condition (the record keeps it) and stops following device names.
 
+use crate::action_editor_backend::condition::ConditionEnv;
 use crate::action_editors::condition as cnd;
 
 /// One condition's editor (a child of the list model) and the key of its condition.
@@ -84,16 +86,12 @@ fn ensure_editor(
     }
     let address = qobject::new_cond_editor(kind_index(kind), parent, handle, key);
     shared.entries.borrow_mut().push(CondEntry { key, address });
-    host::call(
-        handle,
-        "condition",
-        "cond_created",
-        vec![
-            json!(key),
-            json!(address),
-            json!(kind == cnd::Kind::Joystick),
-        ],
-    );
+    let at = u64::try_from(address).unwrap_or(0);
+    editor_call(handle, "condition", |cx| {
+        cx.backend
+            .condition()?
+            .created(cx, key, at, kind == cnd::Kind::Joystick)
+    });
     address
 }
 
@@ -129,180 +127,19 @@ fn ensure_cmp(handle: Handle, shared: &CondShared, ckey: i64, kind: &str, parent
     address
 }
 
-// ---- the data as the rules read and write it ------------------------------------------
+/// What the rules ask of the PC: the backend's [`ConditionEnv`] for the editor `handle`.
+/// A failed question is logged as `condition raised: <error>` and reads as nothing.
+struct CondEnv(Handle);
 
-fn it_of(v: &Value) -> cnd::It {
-    cnd::It::from_name(v.as_str().unwrap_or_default()).unwrap_or(cnd::It::Invalid)
-}
-
-fn pair_of(v: &Value) -> Option<(cnd::It, i64)> {
-    Some((it_of(v.get(0)?), v.get(1)?.as_i64()?))
-}
-
-fn state_of(v: &Value) -> Option<cnd::State> {
-    Some(match v.get("k")?.as_str()? {
-        "vjoy" => cnd::State::VJoy {
-            id: v.get("id")?.as_i64()?,
-            it: it_of(v.get("t")?),
-            input: v.get("input")?.as_i64()?,
-        },
-        "key" => cnd::State::Key {
-            scan: v.get("scan")?.as_i64()?,
-            ext: v.get("ext")?.as_bool()?,
-            name: v.get("name")?.as_str()?.to_owned(),
-        },
-        "joy" => cnd::State::Joy {
-            guid: v.get("guid")?.as_str()?.to_owned(),
-            it: it_of(v.get("t")?),
-            input: v.get("input")?.as_i64()?,
-            osc_uid: v.get("osc_uid").and_then(Value::as_str).map(str::to_owned),
-            joystick: v.get("joystick")?.as_bool()?,
-            lookup: v.get("lookup")?.as_bool()?,
-        },
-        "logical" => cnd::State::Logical {
-            it: it_of(v.get("t")?),
-            input: v.get("input")?.as_i64()?,
-            uid: v.get("uid").and_then(Value::as_str).map(str::to_owned),
-            present: v.get("present")?.as_bool()?,
-        },
-        _ => cnd::State::Current,
-    })
-}
-
-fn state_json(s: &cnd::State) -> Value {
-    match s {
-        cnd::State::VJoy { id, it, input } => {
-            json!({"k": "vjoy", "id": id, "t": it.name(), "input": input})
-        }
-        cnd::State::Key { scan, ext, name } => {
-            json!({"k": "key", "scan": scan, "ext": ext, "name": name})
-        }
-        cnd::State::Joy {
-            guid,
-            it,
-            input,
-            osc_uid,
-            joystick,
-            lookup,
-        } => json!({
-            "k": "joy", "guid": guid, "t": it.name(), "input": input,
-            "osc_uid": osc_uid, "joystick": joystick, "lookup": lookup,
-        }),
-        cnd::State::Current => json!({"k": "current"}),
-        cnd::State::Logical {
-            it,
-            input,
-            uid,
-            present,
-        } => json!({
-            "k": "logical", "t": it.name(), "input": input, "uid": uid, "present": present,
-        }),
+impl CondEnv {
+    fn ask<T: Default>(&self, f: impl FnOnce(&dyn ConditionEnv) -> Result<T, PyError>) -> T {
+        editor_call(self.0, "condition", |cx| f(cx.backend.condition()?.env())).unwrap_or_default()
     }
 }
 
-/// A range limit as the backend sends it: a number, or the text `"inf"`, `"-inf"` or
-/// `"nan"` for one that is not finite (a JSON value cannot hold it).
-fn limit_of(v: &Value) -> Option<f64> {
-    match v {
-        Value::String(s) => match s.as_str() {
-            "inf" => Some(f64::INFINITY),
-            "-inf" => Some(f64::NEG_INFINITY),
-            "nan" => Some(f64::NAN),
-            _ => None,
-        },
-        other => other.as_f64(),
-    }
-}
-
-fn limit_json(v: f64) -> Value {
-    if v.is_finite() {
-        json!(v)
-    } else if v.is_nan() {
-        json!("nan")
-    } else if v > 0.0 {
-        json!("inf")
-    } else {
-        json!("-inf")
-    }
-}
-
-fn cmp_of(v: &Value) -> Option<cnd::Comparator> {
-    Some(match v.get("type")?.as_str()? {
-        "range" => cnd::Comparator::Range {
-            lower: limit_of(v.get("lower")?)?,
-            upper: limit_of(v.get("upper")?)?,
-        },
-        "pressed" => cnd::Comparator::Pressed {
-            is_pressed: v.get("is_pressed")?.as_bool()?,
-            test: v.get("test")?.as_str()?.to_owned(),
-        },
-        _ => cnd::Comparator::Direction(
-            v.get("directions")?
-                .as_array()?
-                .iter()
-                .filter_map(|d| d.as_str().map(str::to_owned))
-                .collect(),
-        ),
-    })
-}
-
-fn cmp_json(c: &cnd::Comparator) -> Value {
-    match c {
-        cnd::Comparator::Range { lower, upper } => {
-            json!({"type": "range", "lower": limit_json(*lower), "upper": limit_json(*upper)})
-        }
-        cnd::Comparator::Pressed { is_pressed, test } => {
-            json!({"type": "pressed", "is_pressed": is_pressed, "test": test})
-        }
-        cnd::Comparator::Direction(d) => json!({"type": "direction", "directions": d}),
-    }
-}
-
-fn cond_of(v: &Value) -> Option<cnd::Cond> {
-    Some(cnd::Cond {
-        kind: cnd::Kind::from_name(v.get("kind")?.as_str()?)?,
-        comparator: v.get("comparator").and_then(cmp_of),
-        states: v
-            .get("states")?
-            .as_array()?
-            .iter()
-            .filter_map(state_of)
-            .collect(),
-    })
-}
-
-fn cond_json(c: &cnd::Cond) -> Value {
-    json!({
-        "kind": c.kind.name(),
-        "comparator": c.comparator.as_ref().map(cmp_json),
-        "states": c.states.iter().map(state_json).collect::<Vec<_>>(),
-    })
-}
-
-/// What the rules ask of the PC, through the backend's `cond_env`.
-struct PyEnv(Handle);
-
-impl PyEnv {
-    fn ask(&self, name: &str, args: Vec<Value>) -> Value {
-        let mut all = vec![json!(name)];
-        all.extend(args);
-        host::call(self.0, "condition", "cond_env", all)
-    }
-
-    fn resolved(v: &Value) -> (Option<(cnd::It, i64)>, Option<String>) {
-        (
-            v.get(0).and_then(pair_of),
-            v.get(1).and_then(Value::as_str).map(str::to_owned),
-        )
-    }
-}
-
-impl cnd::Env for PyEnv {
+impl cnd::Env for CondEnv {
     fn logical_controls(&self) -> Vec<(cnd::It, i64)> {
-        let v = self.ask("logical_controls", vec![]);
-        v.as_array()
-            .map(|l| l.iter().filter_map(pair_of).collect())
-            .unwrap_or_default()
+        self.ask(|env| env.logical_controls())
     }
     fn logical_resolve(
         &self,
@@ -310,64 +147,38 @@ impl cnd::Env for PyEnv {
         it: cnd::It,
         id: i64,
     ) -> (Option<(cnd::It, i64)>, Option<String>) {
-        Self::resolved(&self.ask(
-            "logical_resolve",
-            vec![json!(uid), json!(it.name()), json!(id)],
-        ))
+        self.ask(|env| env.logical_resolve(uid, it, id))
     }
     fn logical_label(&self, it: cnd::It, id: i64) -> Option<String> {
-        self.ask("logical_label", vec![json!(it.name()), json!(id)])
-            .as_str()
-            .map(str::to_owned)
+        self.ask(|env| env.logical_label(it, id))
     }
     fn logical_guid(&self) -> String {
-        self.ask("logical_guid", vec![])
-            .as_str()
-            .unwrap_or_default()
-            .to_owned()
+        self.ask(|env| env.logical_guid())
     }
     fn first_claimed_output(&self) -> Option<(i64, cnd::It, i64)> {
-        let v = self.ask("first_claimed_output", vec![]);
-        Some((v.get(0)?.as_i64()?, it_of(v.get(1)?), v.get(2)?.as_i64()?))
+        self.ask(|env| env.first_claimed_output())
     }
     fn vjoy_module_name(&self, id: i64) -> Option<String> {
-        self.ask("vjoy_module_name", vec![json!(id)])
-            .as_str()
-            .map(str::to_owned)
+        self.ask(|env| env.vjoy_module_name(id))
     }
     fn key_name(&self, scan: i64, ext: bool) -> String {
-        self.ask("key_name", vec![json!(scan), json!(ext)])
-            .as_str()
-            .unwrap_or_default()
-            .to_owned()
+        self.ask(|env| env.key_name(scan, ext))
     }
     fn joystick_present(&self, guid: &str) -> bool {
-        self.ask("joystick_present", vec![json!(guid)])
-            .as_bool()
-            .unwrap_or(false)
+        self.ask(|env| env.joystick_present(guid))
     }
     fn has_mapping(&self, guid: &str) -> bool {
-        self.ask("has_mapping", vec![json!(guid)])
-            .as_bool()
-            .unwrap_or(false)
+        self.ask(|env| env.has_mapping(guid))
     }
     fn input_name(&self, guid: &str, it: cnd::It, id: i64) -> String {
-        self.ask("input_name", vec![json!(guid), json!(it.name()), json!(id)])
-            .as_str()
+        self.ask(|env| env.input_name(guid, it, id))
             .unwrap_or_default()
-            .to_owned()
     }
     fn ui_string(&self, it: cnd::It, id: i64) -> String {
-        self.ask("ui_string", vec![json!(it.name()), json!(id)])
-            .as_str()
-            .unwrap_or_default()
-            .to_owned()
+        self.ask(|env| env.ui_string(it, id)).unwrap_or_default()
     }
     fn shown_name(&self, guid: &str) -> String {
-        self.ask("shown_name", vec![json!(guid)])
-            .as_str()
-            .unwrap_or_default()
-            .to_owned()
+        self.ask(|env| env.shown_name(guid))
     }
     fn osc_resolve(
         &self,
@@ -375,65 +186,43 @@ impl cnd::Env for PyEnv {
         it: cnd::It,
         id: i64,
     ) -> (Option<(cnd::It, i64)>, Option<String>) {
-        Self::resolved(&self.ask("osc_resolve", vec![json!(uid), json!(it.name()), json!(id)]))
+        self.ask(|env| env.osc_resolve(uid, it, id))
     }
     fn osc_identifier(&self, uid: &str) -> Option<(cnd::It, i64)> {
-        pair_of(&self.ask("osc_identifier", vec![json!(uid)]))
+        self.ask(|env| env.osc_identifier(uid))
     }
     fn osc_label(&self, uid: &str) -> Option<String> {
-        self.ask("osc_label", vec![json!(uid)])
-            .as_str()
-            .map(str::to_owned)
+        self.ask(|env| env.osc_label(uid))
     }
     fn osc_rows(&self) -> Vec<cnd::OscRow> {
-        self.ask("osc_rows", vec![])
-            .as_array()
-            .map(|rows| {
-                rows.iter()
-                    .filter_map(|r| {
-                        Some(cnd::OscRow {
-                            uid: r.get(0)?.as_str()?.to_owned(),
-                            label: r.get(1)?.as_str()?.to_owned(),
-                            it: it_of(r.get(2)?),
-                        })
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
+        self.ask(|env| env.osc_rows())
     }
 }
 
 /// The whole list as the rules read it.
 fn list_editor(handle: Handle) -> Option<cnd::ConditionEditor> {
-    let v = host::call(handle, "conditions", "cond_list", Vec::new());
-    let conds: Vec<cnd::Cond> = v
-        .get("conds")?
-        .as_array()?
-        .iter()
-        .filter_map(cond_of)
-        .collect();
+    let list = editor_call(handle, "conditions", |cx| cx.backend.condition()?.list(cx))?;
     Some(cnd::ConditionEditor::new(
-        v.get("op")?.as_i64()?,
-        it_of(v.get("behavior")?),
-        conds,
+        list.op,
+        list.behavior,
+        list.conds.into_iter().map(|view| view.cond).collect(),
     ))
 }
 
 /// One condition as the rules read it (alone in its list, so its index is 0).
+/// The operator is `all` (2), as Python's one-condition model read it.
 fn one_editor(handle: Handle, key: i64) -> Option<cnd::ConditionEditor> {
-    let v = host::call(handle, "condition", "cond_one", vec![json!(key)]);
-    let cond = cond_of(v.get("cond")?)?;
-    Some(cnd::ConditionEditor::new(
-        v.get("op")?.as_i64()?,
-        it_of(v.get("behavior")?),
-        vec![cond],
-    ))
+    let (behavior, view) = editor_call(handle, "condition", |cx| {
+        cx.backend.condition()?.one(cx, key)
+    })??;
+    Some(cnd::ConditionEditor::new(2, behavior, vec![view.cond]))
 }
 
 /// A comparator alone, as a comparator's editor reads it.
 fn cmp_editor(handle: Handle, ckey: i64) -> Option<cnd::ConditionEditor> {
-    let v = host::call(handle, "comparator", "cond_cmp", vec![json!(ckey)]);
-    let comparator = cmp_of(v.get("cmp")?)?;
+    let comparator = editor_call(handle, "comparator", |cx| {
+        cx.backend.condition()?.comparator(cx, ckey)
+    })??;
     Some(cnd::ConditionEditor::new(
         2,
         cnd::It::Button,
@@ -446,12 +235,61 @@ fn cmp_editor(handle: Handle, ckey: i64) -> Option<cnd::ConditionEditor> {
 }
 
 /// The counted edits (`EditNoted`) an outcome lists.
-fn counted<T>(outcome: &Outcome<T>) -> usize {
-    outcome
+fn counted<T>(outcome: &Outcome<T>) -> u64 {
+    let count = outcome
         .effects
         .iter()
         .filter(|e| matches!(e, Effect::EditNoted))
-        .count()
+        .count();
+    u64::try_from(count).unwrap_or(u64::MAX)
+}
+
+/// [`host::finish`] for a Condition outcome: its program lines (a refused add's
+/// `showNotification:Condition:<text>`, a notice by its signal name) are the Condition's
+/// own (`ConditionCalls::program`), played in their place among the other effects.
+fn cond_finish<T>(
+    handle: Handle,
+    slot: &str,
+    outcome: Outcome<T>,
+    sink: &mut dyn Sink,
+) -> Option<T> {
+    let mut run = Vec::new();
+    for effect in outcome.effects {
+        if let Effect::Program(name) = effect {
+            host::replay(handle, std::mem::take(&mut run), sink);
+            editor_call(handle, name, |cx| cx.backend.condition()?.program(cx, name));
+        } else {
+            run.push(effect);
+        }
+    }
+    host::replay(handle, run, sink);
+    match outcome.result {
+        Ok(v) => Some(v),
+        Err(e) => {
+            host::log_raise(slot, &e);
+            None
+        }
+    }
+}
+
+/// [`host::finish_changed`] over [`cond_finish`]: when `changed`, the action's feedback is
+/// re-read once unless the effects already did it.
+fn cond_finish_changed<T>(
+    handle: Handle,
+    slot: &str,
+    outcome: Outcome<T>,
+    sink: &mut dyn Sink,
+    changed: bool,
+) -> Option<T> {
+    let says = outcome
+        .effects
+        .iter()
+        .any(|e| matches!(e, Effect::ActionsChanged | Effect::Signal("actionChanged")));
+    let result = cond_finish(handle, slot, outcome, sink);
+    if changed && !says {
+        sink.feedback_changed();
+    }
+    result
 }
 
 /// Replays a condition's, comparator's or the list's effects on the editors' objects.
@@ -467,7 +305,7 @@ impl CondSink {
     /// rule's own; none are made twice).
     fn names(&self) -> QList<QVariant> {
         if let Some(mut ed) = one_editor(self.handle, self.key) {
-            if let Ok(names) = ed.states(0, &PyEnv(self.handle)).result {
+            if let Ok(names) = ed.states(0, &CondEnv(self.handle)).result {
                 return names_list(names);
             }
         }
@@ -521,20 +359,19 @@ fn run_cond<T>(
     handle: Handle,
     key: i64,
     slot: &str,
-    f: impl FnOnce(&mut cnd::ConditionEditor, &PyEnv) -> Outcome<T>,
+    f: impl FnOnce(&mut cnd::ConditionEditor, &CondEnv) -> Outcome<T>,
 ) -> Option<T> {
     let mut ed = one_editor(handle, key)?;
     let before = ed.conditions()[0].clone();
-    let outcome = f(&mut ed, &PyEnv(handle));
+    let outcome = f(&mut ed, &CondEnv(handle));
     let edits = counted(&outcome);
     let after = ed.conditions()[0].clone();
     if after != before || edits > 0 {
-        host::call(
-            handle,
-            slot,
-            "cond_apply",
-            vec![json!(key), cond_json(&after), json!(edits)],
-        );
+        editor_call(handle, slot, |cx| {
+            cx.backend
+                .condition()?
+                .apply(cx, key, after.comparator.as_ref(), &after.states, edits)
+        });
     }
     let mut sink = CondSink {
         handle,
@@ -542,7 +379,7 @@ fn run_cond<T>(
         ckey: None,
     };
     let changed = after != before || edits > 0;
-    host::finish_changed(handle, slot, outcome, &mut sink, changed)
+    cond_finish_changed(handle, slot, outcome, &mut sink, changed)
 }
 
 /// One comparator's rule.
@@ -559,12 +396,11 @@ fn run_cmp<T>(
     let after = ed.conditions()[0].comparator.clone();
     if let Some(after) = &after {
         if Some(after) != before.as_ref() || edits > 0 {
-            host::call(
-                handle,
-                slot,
-                "cond_apply_cmp",
-                vec![json!(ckey), cmp_json(after), json!(edits)],
-            );
+            editor_call(handle, slot, |cx| {
+                cx.backend
+                    .condition()?
+                    .apply_comparator(cx, ckey, after, edits)
+            });
         }
     }
     let mut sink = CondSink {
@@ -576,26 +412,26 @@ fn run_cmp<T>(
         (Some(a), b) => Some(a) != b.as_ref() || edits > 0,
         _ => false,
     };
-    host::finish_changed(handle, slot, outcome, &mut sink, changed)
+    cond_finish_changed(handle, slot, outcome, &mut sink, changed)
 }
 
 /// A condition's comparator editor (made on first use; null: no comparator).
 fn comparator_variant(handle: Handle, key: i64) -> QVariant {
-    let v = host::call(handle, "comparator", "cond_one", vec![json!(key)]);
-    let Some(cond) = v.get("cond") else {
+    let one = editor_call(handle, "comparator", |cx| {
+        cx.backend.condition()?.one(cx, key)
+    });
+    let Some(Some((_, view))) = one else {
         return no_object();
     };
-    let Some(kind) = cond
-        .get("comparator")
-        .and_then(|c| c.get("type"))
-        .and_then(Value::as_str)
+    let Some(kind) = view
+        .cond
+        .comparator
+        .as_ref()
+        .map(cnd::Comparator::type_name)
     else {
         return no_object();
     };
-    let ckey = cond
-        .get("comparator_key")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
+    let ckey = view.comparator_key;
     let Some(shared) = shared_of(handle) else {
         return no_object();
     };
@@ -626,8 +462,9 @@ fn events_of(list: &QList<QVariant>) -> Vec<cnd::Ev> {
             let ident = v.get("identifier")?.as_array()?;
             let first = ident.first().and_then(Value::as_i64).unwrap_or(0);
             let ext = ident.get(1).and_then(Value::as_i64).unwrap_or(0) != 0;
+            let it = v.get("eventType")?.as_str().unwrap_or_default();
             Some(cnd::Ev {
-                it: it_of(v.get("eventType")?),
+                it: cnd::It::from_name(it).unwrap_or(cnd::It::Invalid),
                 guid: v.get("deviceGuid")?.as_str()?.to_owned(),
                 id: first,
                 scan: (first, ext),
@@ -700,7 +537,7 @@ cond_editor!(LogicalDeviceConditionModel, LogicalDeviceConditionModelRust);
 
 impl qobject::JoystickConditionModel {
     fn osc_inputs_get(&self) -> QList<QVariant> {
-        let rows = cnd::ConditionEditor::osc_inputs(&PyEnv(self.rust().handle));
+        let rows = cnd::ConditionEditor::osc_inputs(&CondEnv(self.rust().handle));
         let mut list = QList::<QVariant>::default();
         for (uid, text) in rows {
             list.append(variant_of(&json!({"uid": uid, "text": text})));
@@ -775,7 +612,7 @@ impl qobject::LogicalDeviceConditionModel {
         let Some(ed) = one_editor(h, k) else {
             return no_object();
         };
-        let (_guid, it, id) = match ed.logical_input(0, &PyEnv(h)) {
+        let (_guid, it, id) = match ed.logical_input(0, &CondEnv(h)) {
             Ok(found) => found,
             Err(e) => {
                 host::log_raise("logicalInputIdentifier", &e);
@@ -785,13 +622,11 @@ impl qobject::LogicalDeviceConditionModel {
         let Some(address) = shared_of(h).and_then(|s| editor_address(&s, k)) else {
             return no_object();
         };
-        let made = host::call(
-            h,
-            "logicalInputIdentifier",
-            "cond_identifier",
-            vec![json!(address), json!(it.name()), json!(id)],
-        );
-        match made.as_u64().and_then(|n| usize::try_from(n).ok()) {
+        let parent = u64::try_from(address).unwrap_or(0);
+        let made = editor_call(h, "logicalInputIdentifier", |cx| {
+            Ok(cx.backend.condition()?.identifier(parent, it, id))
+        });
+        match made.and_then(|n| usize::try_from(n).ok()) {
             Some(address) => qobject::editor_object_variant(address),
             None => no_object(),
         }
@@ -807,16 +642,12 @@ impl qobject::LogicalDeviceConditionModel {
             );
             return;
         }
-        let fields = host::call(
-            h,
-            "logicalInputIdentifier",
-            "cond_identifier_read",
-            vec![json!(address)],
-        );
-        let (Some(kind), Some(id)) = (fields.get(0), fields.get(1).and_then(Value::as_i64)) else {
+        let object = u64::try_from(address).unwrap_or(0);
+        let Some((it, id)) = editor_call(h, "logicalInputIdentifier", |cx| {
+            Ok(cx.backend.condition()?.identifier_read(object))
+        }) else {
             return;
         };
-        let it = it_of(kind);
         run_cond(h, k, "logicalInputIdentifier", |e, env| {
             e.set_logical_input(0, it, id, env)
         });
@@ -1039,24 +870,13 @@ impl qobject::ConditionModel {
 
     fn conditions_get(&self) -> QList<QVariant> {
         let (h, address) = (self.rust().handle, self.rust().address);
-        let v = host::call(h, "conditions", "cond_list", Vec::new());
+        let conds = editor_call(h, "conditions", |cx| cx.backend.condition()?.list(cx))
+            .map(|list| list.conds)
+            .unwrap_or_default();
         let shared = shared_for(h, address);
         let mut list = QList::<QVariant>::default();
-        for cond in v
-            .get("conds")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            let (Some(key), Some(kind)) = (
-                cond.get("key").and_then(Value::as_i64),
-                cond.get("kind")
-                    .and_then(Value::as_str)
-                    .and_then(cnd::Kind::from_name),
-            ) else {
-                continue;
-            };
-            let editor = ensure_editor(h, &shared, key, kind, address);
+        for view in conds {
+            let editor = ensure_editor(h, &shared, view.key, view.cond.kind, address);
             list.append(qobject::editor_object_variant(editor));
         }
         list
@@ -1077,14 +897,11 @@ impl qobject::ConditionModel {
         let edits = counted(&outcome);
         if edits > 0 {
             let op = ed.logical_operator().parse::<i64>().unwrap_or(0);
-            host::call(
-                h,
-                "logicalOperator",
-                "cond_set_operator",
-                vec![json!(op), json!(edits)],
-            );
+            editor_call(h, "logicalOperator", |cx| {
+                cx.backend.condition()?.set_operator(cx, op, edits)
+            });
         }
-        host::finish(h, "logicalOperator", outcome, &mut self.list_sink());
+        cond_finish(h, "logicalOperator", outcome, &mut self.list_sink());
     }
 
     fn add_condition(self: Pin<&mut Self>, a0: i32) {
@@ -1093,22 +910,21 @@ impl qobject::ConditionModel {
             return;
         };
         let before = ed.conditions().len();
-        let outcome = ed.add_condition(i64::from(a0), &PyEnv(h));
+        let outcome = ed.add_condition(i64::from(a0), &CondEnv(h));
         let edits = counted(&outcome);
         if ed.conditions().len() == before + 1 {
             if let Some(made) = ed.conditions().last() {
-                host::call(
-                    h,
-                    "addCondition",
-                    "cond_append",
-                    vec![json!(made.kind.name()), cond_json(made), json!(edits)],
-                );
+                editor_call(h, "addCondition", |cx| {
+                    cx.backend.condition()?.append(cx, made, edits)
+                });
             }
         } else if edits > 0 {
             // The condition was begun (its edits counted) and the add then raised.
-            host::call(h, "addCondition", "cond_note", vec![json!(edits)]);
+            editor_call(h, "addCondition", |cx| {
+                cx.backend.condition()?.note(cx, edits)
+            });
         }
-        host::finish(h, "addCondition", outcome, &mut self.list_sink());
+        cond_finish(h, "addCondition", outcome, &mut self.list_sink());
     }
 
     fn remove_condition(self: Pin<&mut Self>, a0: i32) {
@@ -1126,34 +942,19 @@ impl qobject::ConditionModel {
             } else {
                 i64::from(a0)
             };
-            let gone = host::call(
-                h,
-                "removeCondition",
-                "cond_remove",
-                vec![json!(at), json!(edits)],
-            );
-            if let Some(key) = gone.as_i64() {
+            let gone = editor_call(h, "removeCondition", |cx| {
+                cx.backend.condition()?.remove(cx, at, edits)
+            });
+            if let Some(key) = gone {
                 // Its editor no longer follows device names.
                 // (The editor itself lives on, as the Python one did: it still reads its
                 // condition and its comparator.)
-                host::call(h, "removeCondition", "cond_dispose", vec![json!(key)]);
+                editor_call(h, "removeCondition", |cx| {
+                    cx.backend.condition()?.dispose(cx, key);
+                    Ok(())
+                });
             }
         }
-        host::finish(h, "removeCondition", outcome, &mut self.list_sink());
+        cond_finish(h, "removeCondition", outcome, &mut self.list_sink());
     }
-}
-
-/// `gremlin_ui.new_comparator_editor`: the editor of a comparator that is in no condition.
-pub fn new_solo_comparator_editor(handle: u64, key: i64, kind: &str, parent: usize) -> usize {
-    let shared = shared_for(handle, 0);
-    ensure_cmp(handle, &shared, key, kind, parent)
-}
-
-/// `gremlin_ui.new_condition_editor`: the editor of a condition that is in no list.
-pub fn new_solo_condition_editor(handle: u64, key: i64, kind: &str, parent: usize) -> usize {
-    let Some(kind) = cnd::Kind::from_name(kind) else {
-        return 0;
-    };
-    let shared = shared_for(handle, 0);
-    ensure_editor(handle, &shared, key, kind, parent)
 }
