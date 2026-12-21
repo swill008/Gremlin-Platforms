@@ -44,9 +44,10 @@ use gremlin_core::py_repr::float_repr;
 
 pub use crate::action_editors::condition::{Comparator, Cond, It, Kind, OscRow, State};
 
-use crate::action_editor_host::{Handle, PyError};
+use crate::action_editor_host::Handle;
+use crate::editor_error::EditorError;
 
-use super::{gremlin_py_error, key_error, py_error, CallCx, Record, RustEditorBackend, TagCalls};
+use super::{key_error, CallCx, Record, RustEditorBackend, TagCalls};
 
 #[cfg(test)]
 mod tests;
@@ -85,39 +86,39 @@ pub type Resolved = (Option<(It, i64)>, Option<String>);
 /// may fail as Python's raised.
 pub trait ConditionEnv: Send + Sync {
     /// `logical_controls`: (type, number) of every Logical Device control.
-    fn logical_controls(&self) -> Result<Vec<(It, i64)>, PyError>;
+    fn logical_controls(&self) -> Result<Vec<(It, i64)>, EditorError>;
     /// `logical_resolve`: a saved Logical Device reference (a uid wins, else type and
     /// number).
-    fn logical_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, PyError>;
+    fn logical_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, EditorError>;
     /// `logical_label`: the control's label; None when there is no such control.
-    fn logical_label(&self, it: It, id: i64) -> Result<Option<String>, PyError>;
+    fn logical_label(&self, it: It, id: i64) -> Result<Option<String>, EditorError>;
     /// `logical_guid`: the Logical Device's device id.
-    fn logical_guid(&self) -> Result<String, PyError>;
+    fn logical_guid(&self) -> Result<String, EditorError>;
     /// `first_claimed_output`: (vJoy number, type, input number) of the first claimed
     /// output a new vJoy condition looks at.
-    fn first_claimed_output(&self) -> Result<Option<(i64, It, i64)>, PyError>;
+    fn first_claimed_output(&self) -> Result<Option<(i64, It, i64)>, EditorError>;
     /// `vjoy_module_name`: None when the vJoy has no module.
-    fn vjoy_module_name(&self, id: i64) -> Result<Option<String>, PyError>;
+    fn vjoy_module_name(&self, id: i64) -> Result<Option<String>, EditorError>;
     /// `key_name`: `key_from_code(scan, extended).name`.
-    fn key_name(&self, scan: i64, ext: bool) -> Result<String, PyError>;
+    fn key_name(&self, scan: i64, ext: bool) -> Result<String, EditorError>;
     /// `joystick_present`: the stick is in the device list.
-    fn joystick_present(&self, guid: &str) -> Result<bool, PyError>;
+    fn joystick_present(&self, guid: &str) -> Result<bool, EditorError>;
     /// `has_mapping`: the device has a mapping in the device database.
-    fn has_mapping(&self, guid: &str) -> Result<bool, PyError>;
+    fn has_mapping(&self, guid: &str) -> Result<bool, EditorError>;
     /// `input_name`: the input's name from the device's mapping; None without one.
-    fn input_name(&self, guid: &str, it: It, id: i64) -> Result<Option<String>, PyError>;
+    fn input_name(&self, guid: &str, it: It, id: i64) -> Result<Option<String>, EditorError>;
     /// `ui_string`: `common.input_to_ui_string(type, id)`.
-    fn ui_string(&self, it: It, id: i64) -> Result<Option<String>, PyError>;
+    fn ui_string(&self, it: It, id: i64) -> Result<Option<String>, EditorError>;
     /// `shown_name`: the device's name from the one naming rule.
-    fn shown_name(&self, guid: &str) -> Result<String, PyError>;
+    fn shown_name(&self, guid: &str) -> Result<String, EditorError>;
     /// `osc_resolve`: a saved OSC reference (a uid wins, else type and number).
-    fn osc_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, PyError>;
+    fn osc_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, EditorError>;
     /// `osc_identifier`: (type, number) of the OSC row with the uid.
-    fn osc_identifier(&self, uid: &str) -> Result<Option<(It, i64)>, PyError>;
+    fn osc_identifier(&self, uid: &str) -> Result<Option<(It, i64)>, EditorError>;
     /// `osc_label`: the label of the OSC row with the uid.
-    fn osc_label(&self, uid: &str) -> Result<Option<String>, PyError>;
+    fn osc_label(&self, uid: &str) -> Result<Option<String>, EditorError>;
     /// `osc_rows`: every OSC row.
-    fn osc_rows(&self) -> Result<Vec<OscRow>, PyError>;
+    fn osc_rows(&self) -> Result<Vec<OscRow>, EditorError>;
     /// A new identifier object of the Logical Device's control, owned by the `QObject`
     /// at `parent`: its address (Python `input_identifier.make`).
     fn identifier_made(&self, parent: u64, it: It, number: i64) -> u64;
@@ -221,15 +222,12 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn missing(name: &str) -> PyError {
-    gremlin_py_error(
-        "ProfileError",
-        &format!("A property named '{name}' is missing."),
-    )
+fn missing(name: &str) -> EditorError {
+    EditorError::ProfileData(format!("A property named '{name}' is missing."))
 }
 
-fn int_key(key: i64) -> PyError {
-    py_error("KeyError", key.to_string())
+fn int_key(key: i64) -> EditorError {
+    EditorError::NotFound(key.to_string())
 }
 
 /// A number of the JSON form: a float, or the text of one that is not finite.
@@ -380,7 +378,7 @@ fn written_json(comparator: Option<&Comparator>, states: &[State]) -> Value {
     })
 }
 
-fn input_type_name(text: &str) -> Result<&'static str, PyError> {
+fn input_type_name(text: &str) -> Result<&'static str, EditorError> {
     InputType::from_name(text)
         .map(InputType::name)
         .map_err(|e| super::gremlin_err(&e))
@@ -388,7 +386,7 @@ fn input_type_name(text: &str) -> Result<&'static str, PyError> {
 
 // ---- reading the XML as `from_xml` does -------------------------------------------
 
-fn read_comparator(c: &Element) -> Result<Value, PyError> {
+fn read_comparator(c: &Element) -> Result<Value, EditorError> {
     let kind = read_string(c, "comparator-type").ok_or_else(|| missing("comparator-type"))?;
     Ok(match kind.as_str() {
         "range" => json!({
@@ -414,18 +412,15 @@ fn read_comparator(c: &Element) -> Result<Value, PyError> {
                     .iter()
                     .find(|(_, n)| *n == text.to_lowercase())
                     .map(|(m, _)| *m)
-                    .ok_or_else(|| {
-                        gremlin_py_error("GremlinError", "Invalid HatDirection in lookup")
-                    })?;
+                    .ok_or_else(|| EditorError::Refused("Invalid HatDirection in lookup".into()))?;
                 names.push(member);
             }
             json!({"type": "direction", "directions": names})
         }
         other => {
-            return Err(gremlin_py_error(
-                "ProfileError",
-                &format!("ConditionAction: Unable to create comparator of type \"{other}\"."),
-            ))
+            return Err(EditorError::ProfileData(format!(
+                "ConditionAction: Unable to create comparator of type \"{other}\"."
+            )))
         }
     })
 }
@@ -442,7 +437,7 @@ pub fn register(backend: &RustEditorBackend, env: Arc<dyn ConditionEnv>) -> Arc<
 
 impl RustEditorBackend {
     /// The Condition's calls ([`register`]).
-    pub fn condition(&self) -> Result<Arc<ConditionCalls>, PyError> {
+    pub fn condition(&self) -> Result<Arc<ConditionCalls>, EditorError> {
         self.family()
     }
 }
@@ -470,7 +465,7 @@ impl ConditionCalls {
         kind: &str,
         number: i64,
         osc_uid: Option<String>,
-    ) -> Result<Value, PyError> {
+    ) -> Result<Value, EditorError> {
         let (mut kind, mut number, mut uid) = (kind.to_owned(), number, None);
         if guid_key(guid) == guid_key(UUID_OSC) {
             let it = It::from_name(&kind).unwrap_or(It::Invalid);
@@ -489,7 +484,12 @@ impl ConditionCalls {
         }))
     }
 
-    fn logical_state(&self, kind: &str, number: i64, uid: Option<&str>) -> Result<Value, PyError> {
+    fn logical_state(
+        &self,
+        kind: &str,
+        number: i64,
+        uid: Option<&str>,
+    ) -> Result<Value, EditorError> {
         let it = It::from_name(kind).unwrap_or(It::Invalid);
         let (pair, found) = self.env.logical_resolve(uid, it, number)?;
         let (kind, number) = match pair {
@@ -502,19 +502,18 @@ impl ConditionCalls {
         }))
     }
 
-    fn key_state(&self, scan: i64, ext: bool) -> Result<Value, PyError> {
+    fn key_state(&self, scan: i64, ext: bool) -> Result<Value, EditorError> {
         let name = self.env.key_name(scan, ext)?;
         Ok(json!({"k": "key", "scan": scan, "ext": ext, "name": name}))
     }
 
     /// One `<condition>` as `from_xml` reads it (without keys).
-    fn read_cond(&self, el: &Element) -> Result<Value, PyError> {
+    fn read_cond(&self, el: &Element) -> Result<Value, EditorError> {
         let kind = read_string(el, "condition-type").ok_or_else(|| missing("condition-type"))?;
         if !KINDS.contains(&kind.as_str()) {
-            return Err(gremlin_py_error(
-                "GremlinError",
-                &format!("Unknown condition type {kind} encountered during XML parsing."),
-            ));
+            return Err(EditorError::Refused(format!(
+                "Unknown condition type {kind} encountered during XML parsing."
+            )));
         }
         let comparator = match el.child("comparator") {
             Some(c) => read_comparator(c)?,
@@ -572,7 +571,7 @@ impl ConditionCalls {
     }
 
     /// A state as `_make_state` builds it (the old one stays when it is the same).
-    fn make_state(&self, old: Option<&Value>, sj: &Value) -> Result<Value, PyError> {
+    fn make_state(&self, old: Option<&Value>, sj: &Value) -> Result<Value, EditorError> {
         if old == Some(sj) {
             return Ok(sj.clone());
         }
@@ -591,7 +590,7 @@ impl ConditionCalls {
 
     /// `_write_cond` on the condition `current` (kind, comparator, states): what it
     /// holds afterwards.
-    fn written(&self, current: &Value, cj: &Value) -> Result<Value, PyError> {
+    fn written(&self, current: &Value, cj: &Value) -> Result<Value, EditorError> {
         let new = cj.get("comparator").cloned().unwrap_or(Value::Null);
         let held = &current["comparator"];
         let comparator = if new.is_null() {
@@ -625,7 +624,7 @@ impl ConditionCalls {
         &self,
         cx: &CallCx<'_>,
         key: i64,
-    ) -> Result<Option<(Option<usize>, Value)>, PyError> {
+    ) -> Result<Option<(Option<usize>, Value)>, EditorError> {
         let (at, detached) = self.st(cx.record.handle, |st| {
             (
                 st.order.iter().position(|k| *k == key),
@@ -696,7 +695,7 @@ impl ConditionCalls {
     // ---- the calls ------------------------------------------------------------------
 
     /// `conditions` (Python `cond_list`): the list as the editor reads it.
-    pub fn list(&self, cx: &CallCx<'_>) -> Result<CondList, PyError> {
+    pub fn list(&self, cx: &CallCx<'_>) -> Result<CondList, EditorError> {
         let handle = cx.record.handle;
         let action = snapshot(cx)?;
         let op = operator_of(&action)?;
@@ -725,7 +724,7 @@ impl ConditionCalls {
 
     /// One condition (`cond_one`): the input's type and the condition; None when the key
     /// names none.
-    pub fn one(&self, cx: &CallCx<'_>, key: i64) -> Result<Option<(It, CondView)>, PyError> {
+    pub fn one(&self, cx: &CallCx<'_>, key: i64) -> Result<Option<(It, CondView)>, EditorError> {
         let Some((_, cond)) = self.cond_by_key(cx, key)? else {
             return Ok(None);
         };
@@ -741,7 +740,11 @@ impl ConditionCalls {
 
     /// The comparator `ckey` (`cond_cmp`): the one its condition has now while it is still
     /// that kind of test, else the one its editor was made for; None for an unknown key.
-    pub fn comparator(&self, cx: &CallCx<'_>, ckey: i64) -> Result<Option<Comparator>, PyError> {
+    pub fn comparator(
+        &self,
+        cx: &CallCx<'_>,
+        ckey: i64,
+    ) -> Result<Option<Comparator>, EditorError> {
         let handle = cx.record.handle;
         let Some((owner, held)) = self.st(handle, |st| {
             st.cmps.get(&ckey).map(|r| (r.owner, r.json.clone()))
@@ -766,7 +769,7 @@ impl ConditionCalls {
     }
 
     /// Notes the counted edits that changed no data (and the base of every rule here).
-    fn note_edits(cx: &CallCx<'_>, edits: u64) -> Result<(), PyError> {
+    fn note_edits(cx: &CallCx<'_>, edits: u64) -> Result<(), EditorError> {
         cx.with_action(|m, _| {
             for _ in 0..edits {
                 m.note_edit();
@@ -785,7 +788,7 @@ impl ConditionCalls {
         current: &Value,
         new: Value,
         edits: u64,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), EditorError> {
         let handle = cx.record.handle;
         self.rekey(handle, key, &current["comparator"], &new["comparator"]);
         match at {
@@ -817,7 +820,7 @@ impl ConditionCalls {
         comparator: Option<&Comparator>,
         states: &[State],
         edits: u64,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), EditorError> {
         let Some((at, current)) = self.cond_by_key(cx, key)? else {
             return Err(int_key(key));
         };
@@ -832,7 +835,7 @@ impl ConditionCalls {
         ckey: i64,
         comparator: &Comparator,
         edits: u64,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), EditorError> {
         let cj = cmp_json(comparator);
         let handle = cx.record.handle;
         let Some((owner, held)) = self.st(handle, |st| {
@@ -843,8 +846,10 @@ impl ConditionCalls {
         // `_write_comparator` reads the held object's fields: another kind has none.
         if held["type"] != cj["type"] {
             match comparator {
-                Comparator::Range { .. } => return Err(py_error("KeyError", "'lower'")),
-                Comparator::Direction(_) => return Err(py_error("KeyError", "'directions'")),
+                Comparator::Range { .. } => return Err(EditorError::NotFound("'lower'".into())),
+                Comparator::Direction(_) => {
+                    return Err(EditorError::NotFound("'directions'".into()))
+                }
                 Comparator::Pressed { .. } => {}
             }
         }
@@ -871,15 +876,14 @@ impl ConditionCalls {
     }
 
     /// `cond_set_operator`: 1 any, 2 all.
-    pub fn set_operator(&self, cx: &CallCx<'_>, value: i64, edits: u64) -> Result<(), PyError> {
+    pub fn set_operator(&self, cx: &CallCx<'_>, value: i64, edits: u64) -> Result<(), EditorError> {
         let text = match value {
             1 => "any",
             2 => "all",
             other => {
-                return Err(py_error(
-                    "ValueError",
-                    format!("{other} is not a valid LogicalOperator"),
-                ))
+                return Err(EditorError::BadValue(format!(
+                    "{other} is not a valid LogicalOperator"
+                )))
             }
         };
         cx.with_action(|m, id| {
@@ -891,7 +895,7 @@ impl ConditionCalls {
     }
 
     /// `cond_append`: the rule's new condition goes after the last one; its key.
-    pub fn append(&self, cx: &CallCx<'_>, cond: &Cond, edits: u64) -> Result<i64, PyError> {
+    pub fn append(&self, cx: &CallCx<'_>, cond: &Cond, edits: u64) -> Result<i64, EditorError> {
         let handle = cx.record.handle;
         let blank = json!({"kind": cond.kind.name(), "comparator": null, "states": []});
         let new = self.written(
@@ -913,20 +917,20 @@ impl ConditionCalls {
     }
 
     /// `cond_note`: counted edits of a rule that changed no condition.
-    pub fn note(&self, cx: &CallCx<'_>, edits: u64) -> Result<(), PyError> {
+    pub fn note(&self, cx: &CallCx<'_>, edits: u64) -> Result<(), EditorError> {
         Self::note_edits(cx, edits)
     }
 
     /// `cond_remove`: the condition at `index` (negative: from the end) leaves the list;
     /// its key (its editor keeps what it last was).
-    pub fn remove(&self, cx: &CallCx<'_>, index: i64, edits: u64) -> Result<i64, PyError> {
+    pub fn remove(&self, cx: &CallCx<'_>, index: i64, edits: u64) -> Result<i64, EditorError> {
         let handle = cx.record.handle;
         let action = snapshot(cx)?;
         let list = conditions(&action);
         let count = list.len() as i64;
         let at = if index < 0 { index + count } else { index };
         if at < 0 || at >= count {
-            return Err(py_error("IndexError", "list index out of range"));
+            return Err(EditorError::OutOfRange("list index out of range".into()));
         }
         let at = at as usize;
         let removed = self.read_cond(list[at])?;
@@ -950,7 +954,7 @@ impl ConditionCalls {
         key: i64,
         address: u64,
         joystick: bool,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), EditorError> {
         self.st(cx.record.handle, |st| {
             if !st.known(key) {
                 return Err(int_key(key));
@@ -988,15 +992,12 @@ impl ConditionCalls {
 
     /// The rules' program line (`Effect::Program`): a notice by its Python signal name,
     /// or `showNotification:<title>:<text>`.
-    pub fn program(&self, cx: &CallCx<'_>, name: &str) -> Result<(), PyError> {
+    pub fn program(&self, cx: &CallCx<'_>, name: &str) -> Result<(), EditorError> {
         if let Some(rest) = name.strip_prefix("showNotification:") {
             let mut parts = rest.splitn(2, ':');
             let (title, text) = (parts.next().unwrap_or_default(), parts.next());
             let text = text.ok_or_else(|| {
-                py_error(
-                    "ValueError",
-                    "not enough values to unpack (expected 3, got 2)",
-                )
+                EditorError::BadValue("not enough values to unpack (expected 3, got 2)".into())
             })?;
             cx.port().send(Notice::ShowNotification {
                 title: title.to_owned(),
@@ -1005,10 +1006,7 @@ impl ConditionCalls {
             return Ok(());
         }
         let topic = Topic::from_name(name).ok_or_else(|| {
-            py_error(
-                "AttributeError",
-                format!("'Signal' object has no attribute '{name}'"),
-            )
+            EditorError::NoSuchPart(format!("'Signal' object has no attribute '{name}'"))
         })?;
         cx.port().send(Notice::Plain(topic));
         Ok(())
@@ -1038,11 +1036,13 @@ impl ConditionCalls {
 
 /// `_make_comparator`: a new comparator object (a range puts its limits in order, a
 /// pressed one keeps only the tests there are).
-fn made_comparator(cj: &Value) -> Result<Value, PyError> {
+fn made_comparator(cj: &Value) -> Result<Value, EditorError> {
     Ok(match cj["type"].as_str().unwrap_or_default() {
         "range" => {
-            let lower = as_num(&cj["lower"]).ok_or_else(|| py_error("KeyError", "'lower'"))?;
-            let upper = as_num(&cj["upper"]).ok_or_else(|| py_error("KeyError", "'upper'"))?;
+            let lower =
+                as_num(&cj["lower"]).ok_or_else(|| EditorError::NotFound("'lower'".into()))?;
+            let upper =
+                as_num(&cj["upper"]).ok_or_else(|| EditorError::NotFound("'upper'".into()))?;
             let (lower, upper) = if lower > upper {
                 (upper, lower)
             } else {
@@ -1062,7 +1062,7 @@ fn made_comparator(cj: &Value) -> Result<Value, PyError> {
             for d in cj["directions"].as_array().into_iter().flatten() {
                 let name = d.as_str().unwrap_or_default();
                 if !DIRECTIONS.iter().any(|(m, _)| *m == name) {
-                    return Err(py_error("KeyError", format!("'{name}'")));
+                    return Err(EditorError::NotFound(format!("'{name}'")));
                 }
             }
             json!({"type": "direction", "directions": cj["directions"]})
@@ -1075,18 +1075,17 @@ fn conditions(action: &Element) -> Vec<&Element> {
     action.elements().filter(|e| e.tag == "condition").collect()
 }
 
-fn snapshot(cx: &CallCx<'_>) -> Result<Element, PyError> {
+fn snapshot(cx: &CallCx<'_>) -> Result<Element, EditorError> {
     cx.with_action(|m, id| m.action(id).cloned().ok_or_else(|| key_error(id)))
 }
 
-fn operator_of(action: &Element) -> Result<i64, PyError> {
+fn operator_of(action: &Element) -> Result<i64, EditorError> {
     match read_string(action, "logical-operator").as_deref() {
         Some("any") => Ok(1),
         Some("all") => Ok(2),
-        Some(other) => Err(gremlin_py_error(
-            "GremlinError",
-            &format!("Invalid logical operator type: {other}"),
-        )),
+        Some(other) => Err(EditorError::Refused(format!(
+            "Invalid logical operator type: {other}"
+        ))),
         None => Err(missing("logical-operator")),
     }
 }
@@ -1139,7 +1138,7 @@ pub(crate) fn insert_condition(action: &mut Element, el: Element) {
 
 // ---- writing the XML as `to_xml` does ---------------------------------------------
 
-fn comparator_element(c: &Value) -> Result<Element, PyError> {
+fn comparator_element(c: &Value) -> Result<Element, EditorError> {
     let mut node = Element::new("comparator");
     let kind = c["type"].as_str().unwrap_or_default();
     let mut push = |kind: &str, name: &str, value: &str| {
@@ -1151,7 +1150,7 @@ fn comparator_element(c: &Value) -> Result<Element, PyError> {
         "range" => {
             for (field, name) in [("lower", "lower-limit"), ("upper", "upper-limit")] {
                 let v =
-                    as_num(&c[field]).ok_or_else(|| py_error("KeyError", format!("'{field}'")))?;
+                    as_num(&c[field]).ok_or_else(|| EditorError::NotFound(format!("'{field}'")))?;
                 push("float", name, &float_repr(v));
             }
         }
@@ -1170,7 +1169,7 @@ fn comparator_element(c: &Value) -> Result<Element, PyError> {
                     .iter()
                     .find(|(m, _)| *m == member)
                     .map(|(_, n)| *n)
-                    .ok_or_else(|| py_error("KeyError", format!("'{member}'")))?;
+                    .ok_or_else(|| EditorError::NotFound(format!("'{member}'")))?;
                 push("hat_direction", "direction", name);
             }
         }
@@ -1180,7 +1179,7 @@ fn comparator_element(c: &Value) -> Result<Element, PyError> {
 
 /// One condition as `to_xml` writes it (a condition with no comparator is a draft: its
 /// `<comparator>` is left out; saving drops it as `is_valid` does).
-pub(crate) fn cond_element(cond: &Value) -> Result<Element, PyError> {
+pub(crate) fn cond_element(cond: &Value) -> Result<Element, EditorError> {
     let kind = cond["kind"].as_str().unwrap_or_default();
     let mut node = Element::new("condition");
     node.children.push(Node::Element(property_node(
@@ -1204,10 +1203,10 @@ pub(crate) fn cond_element(cond: &Value) -> Result<Element, PyError> {
         if s["k"].as_str() == Some(k) {
             Ok(())
         } else {
-            Err(py_error(
-                "AttributeError",
-                format!("a {} state in a {kind} condition", s["k"]),
-            ))
+            Err(EditorError::NoSuchPart(format!(
+                "a {} state in a {kind} condition",
+                s["k"]
+            )))
         }
     };
     match kind {

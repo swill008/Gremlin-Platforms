@@ -33,11 +33,11 @@ use gremlin_core::usages::UsageFacts;
 use crate::action_editor_backend::condition::{cond_element, insert_condition};
 use crate::action_editor_backend::fields::{set_label, set_property};
 use crate::action_editor_backend::response_curve::write_data;
-use crate::action_editor_host::PyError;
 use crate::action_editors::curve::Curve;
 use crate::backends::hardware_layout::PendingEdit;
 use crate::backends::sensitivity::PageItem;
 use crate::binding_pages::control_layout::{parent_key, Raise, Res};
+use crate::editor_error::EditorError;
 
 /// `_SENS_NORMAL_LABEL`, `_SENS_PRECISION_LABEL`, `_SENS_CONDITION_LABEL`.
 const NORMAL_LABEL: &str = "Normal";
@@ -60,7 +60,7 @@ pub trait WritePage {
     /// `backend.pending_edit = edit` (None clears it).
     fn set_pending_edit(&self, edit: Option<PendingEdit>);
     /// `applyEdit(key, label)`: the page runs the pending edit as one Undo step.
-    fn apply_edit(&self, key: &str, label: &str) -> Result<bool, PyError>;
+    fn apply_edit(&self, key: &str, label: &str) -> Result<bool, EditorError>;
 }
 
 /// The precision button as the Condition tests it: `kind` is the condition's type
@@ -131,14 +131,11 @@ struct State {
     precision_advanced: bool,
 }
 
-fn key_error(name: &str) -> PyError {
-    PyError {
-        class: "KeyError".into(),
-        text: format!("'{name}'"),
-    }
+fn key_error(name: &str) -> EditorError {
+    EditorError::NotFound(format!("'{name}'"))
 }
 
-fn pair(state: &Value, name: &str) -> Result<[i64; 2], PyError> {
+fn pair(state: &Value, name: &str) -> Result<[i64; 2], EditorError> {
     let list = state.get(name).ok_or_else(|| key_error(name))?;
     let at = |i: usize| {
         list.get(i)
@@ -148,7 +145,7 @@ fn pair(state: &Value, name: &str) -> Result<[i64; 2], PyError> {
     Ok([at(0)?, at(1)?])
 }
 
-fn text(state: &Value, name: &str) -> Result<String, PyError> {
+fn text(state: &Value, name: &str) -> Result<String, EditorError> {
     state
         .get(name)
         .and_then(Value::as_str)
@@ -157,7 +154,7 @@ fn text(state: &Value, name: &str) -> Result<String, PyError> {
 }
 
 impl State {
-    fn read(state: &Value) -> Result<Self, PyError> {
+    fn read(state: &Value) -> Result<Self, EditorError> {
         let kind = state.get("kind").ok_or_else(|| key_error("kind"))?;
         Ok(Self {
             precision_on: state
@@ -325,7 +322,12 @@ fn rebuild(
 }
 
 /// `_write`: one Undo step on the page; false when the page or the profile lacks the input.
-fn write(env: &WriteEnv<'_>, key: &str, label: &str, change: Rc<Change>) -> Result<bool, PyError> {
+fn write(
+    env: &WriteEnv<'_>,
+    key: &str,
+    label: &str,
+    change: Rc<Change>,
+) -> Result<bool, EditorError> {
     let Some(item) = env.page.item_info(key) else {
         return Ok(false);
     };
@@ -365,17 +367,16 @@ fn write(env: &WriteEnv<'_>, key: &str, label: &str, change: Rc<Change>) -> Resu
     done
 }
 
-/// The page's item or Python's `AttributeError` on `None`.
-fn item_of(env: &WriteEnv<'_>, key: &str) -> Result<PageItem, PyError> {
-    env.page.item_info(key).ok_or_else(|| PyError {
-        class: "AttributeError".into(),
-        text: "'NoneType' object has no attribute 'choice_label'".into(),
+/// The page's item, or the error Python gave for a missing one.
+fn item_of(env: &WriteEnv<'_>, key: &str) -> Result<PageItem, EditorError> {
+    env.page.item_info(key).ok_or_else(|| {
+        EditorError::NoSuchPart("'NoneType' object has no attribute 'choice_label'".into())
     })
 }
 
 /// `save_write(keys, state)`: writes the axis and each ticked "Also use for" axis, one Undo
 /// step each (S156); the outputs stay after the pieces, in order.
-pub fn save_write(env: &WriteEnv<'_>, keys: &[String], state: &Value) -> Result<bool, PyError> {
+pub fn save_write(env: &WriteEnv<'_>, keys: &[String], state: &Value) -> Result<bool, EditorError> {
     let state = Rc::new(State::read(state)?);
     let shared: Rc<RefCell<Option<Pieces>>> = Rc::new(RefCell::new(None));
     let button = state
@@ -533,7 +534,11 @@ fn condition_of(
 
 /// `remove_write(key, label)`: takes the window's pieces off the axis, keeps the rest (S159).
 /// Without a label it is Python's own: asked of the page's item.
-pub fn remove_write(env: &WriteEnv<'_>, key: &str, label: Option<&str>) -> Result<bool, PyError> {
+pub fn remove_write(
+    env: &WriteEnv<'_>,
+    key: &str,
+    label: Option<&str>,
+) -> Result<bool, EditorError> {
     let label = match label.filter(|l| !l.is_empty()) {
         Some(label) => label.to_owned(),
         None => format!("Remove sensitivity of {}", item_of(env, key)?.choice_label),

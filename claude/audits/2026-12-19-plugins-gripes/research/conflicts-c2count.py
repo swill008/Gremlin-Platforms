@@ -1,5 +1,8 @@
-import json,sys,itertools,collections
+import collections
+import itertools
+import json
 import xml.etree.ElementTree as ET
+
 cmds={c["id"]:c for c in json.load(open(r"E:\RustBuild\wt\act-merge\plugins\elite-dangerous\data\commands.json"))["commands"]}
 def load(p):
     r=ET.parse(p).getroot(); out=collections.defaultdict(list)

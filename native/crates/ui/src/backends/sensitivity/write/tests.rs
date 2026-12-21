@@ -69,14 +69,11 @@ impl WritePage for FakePage {
     fn set_pending_edit(&self, edit: Option<PendingEdit>) {
         *self.pending.borrow_mut() = edit;
     }
-    fn apply_edit(&self, key: &str, label: &str) -> Result<bool, PyError> {
+    fn apply_edit(&self, key: &str, label: &str) -> Result<bool, EditorError> {
         self.ask("applyEdit", &[key, label]);
         let edit = self.pending.borrow().clone();
         if let Some(edit) = edit {
-            edit().map_err(|e| PyError {
-                class: e.kind,
-                text: e.message,
-            })?;
+            edit().map_err(|e| EditorError::Refused(e.message))?;
         }
         Ok(true)
     }

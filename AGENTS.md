@@ -126,14 +126,14 @@ The program lives in the Cargo workspace `native/`. A pure move uses `Spec: none
   `Cargo.lock` (committed, the only source of versions; CI builds with `--locked`),
   `rust-toolchain.toml`, `rustfmt.toml`, `deny.toml`.
 - Crates in `native/crates/`:
-  - `core/` - wiring, profile, modes, clock, threads, errors, log. No Qt, no Windows calls.
-  - `os_win/` - `windows`-crate calls: SendInput, hooks, raw input. `unsafe` lives here.
+  - `core/` - wiring, profile, modes, clock, threads, errors, log. No Qt, no Windows calls. Large owners are folders of subject files (`config/`, `search_index/`, `settings_registry/table/`, `os_errors/`), beside the small owners `import_undo.rs` and `binding_text.rs`.
+  - `os_win/` - `windows`-crate calls: SendInput, hooks, raw input, the screen saver calls (`screen_saver_win/`). `unsafe` lives here.
   - `drivers/` - dill, vJoy, ViGEm, HidHide wrappers over `libloading`. `unsafe` lives here.
   - `actions/` - the built-in actions.
   - `plugin_elite/`, `plugin_example/` - program plugins (`cdylib`s, not linked into the program): Elite Dangerous: Commands and the example plugin. The program loads them only through `drivers`. Their C exports are the only `unsafe` they need, each with a `// SAFETY:` line.
   - `scripting/` - PyO3 embedding and the script bindings. The only crate that takes the GIL.
-  - `ui/` - cxx-qt backend objects.
-  - `app/` - the binary `gremlin_app`: `main`, start-up, thread wiring.
+  - `ui/` - cxx-qt backend objects. A window or backend with more than one job is a folder of subject files (for example `action_editor_models/`, `search_window/`, `module_window/`, `main_window/backend/`, `device_library_window/`, `device_library_ops/`, `device_library_model/`, `sensitivity_window/`, `sensitivity_model/`, `profile_qml_model/`, `input_viewer_model/`, `backends/modules/`), each with its tests in `tests.rs`.
+  - `app/` - the binary `gremlin_app`: `main`, start-up, thread wiring (`shell/program/`, `shell/diag_calls/`, `osc_host/`).
   - `ui_shim/` - C++ helpers for the Qt calls cxx-qt does not bind; the Qt FFI lives here.
   - `helper/` - the Device Helper (administrator part: disables and enables devices, runs driver jobs).
   - `ctl/` - `gremlin-ctl`, the command line for the control pipe.
@@ -144,6 +144,7 @@ The program lives in the Cargo workspace `native/`. A pure move uses `Spec: none
 
 ### Style
 
+- Files stay small and split by subject (`.claude/CLAUDE.md`, user 2026-12-21): no program file (`.rs`, `.qml`, `.js`, `.cpp`) over 1,500 lines, test files over 2,000; a new owner or feature gets its own small module, never appended to a big file; a split is a pure move with the same public paths.
 - Every `.rs` file starts with `// SPDX-License-Identifier: GPL-3.0-only`; every
   `Cargo.toml` has `license = "GPL-3.0-only"`.
 - `cargo fmt --check` with the checked-in `rustfmt.toml`.

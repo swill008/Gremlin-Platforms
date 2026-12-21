@@ -16,7 +16,6 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import wtools
 from .harness import Item, named
 from .test_elite_real_keybinds import (  # noqa: F401  (rig is the module fixture)
     ELITE_WINDOW,

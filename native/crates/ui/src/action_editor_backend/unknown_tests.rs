@@ -100,7 +100,7 @@ fn an_unknown_actions_editor_page_and_note_are_pythons() {
     // Only an unknown action has a note: a known one still answers KeyError.
     let (_, known) = all.iter().find(|(tag, _)| tag == "description").unwrap();
     let err = backend.base_get(*known, BaseProp::Note).unwrap_err();
-    assert_eq!(err.to_string(), "KeyError: 'note'");
+    assert_eq!(err.to_string(), "not found: 'note'");
 }
 
 #[test]

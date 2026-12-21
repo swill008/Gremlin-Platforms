@@ -40,6 +40,22 @@ const FILES: &[(&str, &str)] = &[
     ),
     // The editor's parts, split out of the window (to-do 224).
     (
+        "DeviceMapOpening.qml",
+        include_str!("../../../../qml/DeviceMapOpening.qml"),
+    ),
+    (
+        "DeviceMapWindowCalls.qml",
+        include_str!("../../../../qml/DeviceMapWindowCalls.qml"),
+    ),
+    (
+        "DeviceMapFileDialogs.qml",
+        include_str!("../../../../qml/DeviceMapFileDialogs.qml"),
+    ),
+    (
+        "DeviceMapShortcuts.qml",
+        include_str!("../../../../qml/DeviceMapShortcuts.qml"),
+    ),
+    (
         "DeviceMapMenuBar.qml",
         include_str!("../../../../qml/DeviceMapMenuBar.qml"),
     ),

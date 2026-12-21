@@ -236,7 +236,7 @@ pub fn readable_pack(bytes: &[u8]) -> Result<(), String> {
 /// few words (probes the folder; `fallback` when nothing is wrong). The one owner (J1-G(f)):
 /// the Library's export, the Device Mapping Editor and Save Diagnostics all ask it. A bare
 /// file name is in the current folder (Python's `Path("name").parent` is "."); an OS error
-/// other than a refusal is its C-runtime text, as Python's `open()` raised it.
+/// other than a refusal is Windows' own text (D-WRITE-PROBLEM-ONE).
 pub fn write_problem(dest: &Path, fallback: &str) -> String {
     if dest.as_os_str().is_empty() {
         return "the folder doesn't exist".to_owned();
@@ -259,18 +259,29 @@ pub fn write_problem(dest: &Path, fallback: &str) -> String {
         if let Err(e) = open {
             return match os_error_class(&e) {
                 "PermissionError" => "the file is read-only or open in another program".to_owned(),
-                _ => os_strerror(&e, OsStyle::Errno),
+                _ => os_strerror(&e, OsStyle::WinError),
             };
         }
     } else {
         let probe = folder.join(format!(".gremlin-probe-{}.tmp", std::process::id()));
-        let made = std::fs::File::create(&probe);
-        let _ = std::fs::remove_file(&probe);
-        if let Err(e) = made {
-            return match os_error_class(&e) {
-                "PermissionError" => "the folder is read-only".to_owned(),
-                _ => os_strerror(&e, OsStyle::Errno),
-            };
+        // `create_new`: never truncates a file that already has the probe's name, and only
+        // what this call made is removed. A name that is taken shows the folder is writable.
+        let made = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&probe);
+        match made {
+            Ok(file) => {
+                drop(file);
+                let _ = std::fs::remove_file(&probe);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => {
+                return match os_error_class(&e) {
+                    "PermissionError" => "the folder is read-only".to_owned(),
+                    _ => os_strerror(&e, OsStyle::WinError),
+                };
+            }
         }
     }
     fallback.to_owned()

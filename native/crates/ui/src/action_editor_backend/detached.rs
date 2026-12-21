@@ -14,20 +14,20 @@ use serde_json::{json, Value};
 
 use super::base_calls::{BaseProp, BaseState};
 use super::response_curve::{curve_state, fill, RcState};
-use super::{key_error, lock, py_error, RustEditorBackend};
-use crate::action_editor_host::{Handle, PyError};
+use super::{key_error, lock, RustEditorBackend};
+use crate::action_editor_host::Handle;
 use crate::action_editors::curve::{Curve, Kind};
 use crate::action_editors::curve_json::rc_num;
+use crate::editor_error::EditorError;
 
 /// `ActionActivationMode`'s names.
 const ACTIVATION_NAMES: [&str; 5] = ["Both", "Press", "Release", "Deactivated", "Disallowed"];
 
 /// What the stand-in binding (`_DetachedBinding`) lacks, as Python's `AttributeError`s said.
-pub(super) fn no_attribute(name: &str) -> PyError {
-    py_error(
-        "AttributeError",
-        format!("'_DetachedBinding' object has no attribute '{name}'"),
-    )
+pub(super) fn no_attribute(name: &str) -> EditorError {
+    EditorError::NoSuchPart(format!(
+        "'_DetachedBinding' object has no attribute '{name}'"
+    ))
 }
 
 /// What the editor last read (`rec.extra["snap"]`).
@@ -81,11 +81,13 @@ impl Detached {
     /// `_rc_write`: the editor's changes into the data: the deadzone, then a new curve
     /// object (`replace`) or the same object changed; an error from the fit leaves what was
     /// set (and the editor's last read as it was).
-    fn rc_write(&mut self, state: &Value, replace: bool) -> Result<(), PyError> {
+    fn rc_write(&mut self, state: &Value, replace: bool) -> Result<(), EditorError> {
         let zone = state.get("deadzone").ok_or_else(|| key_error("deadzone"))?;
         if let Some(list) = zone.as_array() {
             if list.len() > 4 {
-                return Err(py_error("IndexError", "list assignment index out of range"));
+                return Err(EditorError::OutOfRange(
+                    "list assignment index out of range".into(),
+                ));
             }
             for (slot, v) in self.deadzone.iter_mut().zip(list) {
                 let value = rc_num(v).v;
@@ -181,7 +183,7 @@ impl RustEditorBackend {
         handle: Handle,
         state: &Value,
         replace: bool,
-    ) -> Option<Result<(), PyError>> {
+    ) -> Option<Result<(), EditorError>> {
         lock(&self.detached)
             .get_mut(&handle)
             .map(|data| data.rc_write(state, replace))
@@ -196,7 +198,7 @@ impl RustEditorBackend {
             label: data.label.clone(),
             is_root: false,
             enumeration_index: 0,
-            root_error: Some(no_attribute("root_action").text),
+            root_error: Some(no_attribute("root_action").detail().to_owned()),
             detached: true,
         })
     }
@@ -218,7 +220,7 @@ impl RustEditorBackend {
         &self,
         handle: Handle,
         wanted: &str,
-    ) -> Option<Result<(), PyError>> {
+    ) -> Option<Result<(), EditorError>> {
         let mut all = lock(&self.detached);
         let data = all.get_mut(&handle)?;
         Some(match ACTIVATION_NAMES.iter().find(|n| **n == wanted) {
@@ -235,7 +237,7 @@ impl RustEditorBackend {
         &self,
         handle: Handle,
         prop: BaseProp,
-    ) -> Option<Result<Value, PyError>> {
+    ) -> Option<Result<Value, EditorError>> {
         let id = lock(&self.detached).get(&handle)?.id.clone();
         Some(Ok(match prop {
             BaseProp::InputType => json!(2),
@@ -268,7 +270,7 @@ pub(crate) fn golden(
     handle: Handle,
     name: &str,
     args: &[Value],
-) -> Option<Result<Value, PyError>> {
+) -> Option<Result<Value, EditorError>> {
     if !backend.is_detached(handle) {
         return None;
     }
@@ -284,7 +286,7 @@ pub(crate) fn golden(
                     args.get(1).and_then(Value::as_bool).unwrap_or(false),
                 )
                 .map(|()| Value::Null),
-            None => Err(py_error("TypeError", "argument 0 must be a state")),
+            None => Err(EditorError::WrongType("argument 0 must be a state".into())),
         },
         "rc_connect_feed" => backend
             .curve_editor_connect_feed(handle)

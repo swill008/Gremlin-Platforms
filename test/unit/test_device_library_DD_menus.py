@@ -131,7 +131,7 @@ def test_cards_that_are_not_sticks_leave_them_out(
 def test_the_card_routes_to_main_s_open_device_library() -> None:
     card = _text("qml/StatusCard.qml")
     page = _text("qml/StatusPage.qml")
-    main = _text("qml/Main.qml")
+    main = _text("qml/MainWindows.qml")  # the window openers moved out of Main.qml
     host = _text("qml/MainPageHost.qml")
     assert "signal openDeviceLibrary(string action)" in card
     assert "assignHardware" not in card and "assignHardware" not in page

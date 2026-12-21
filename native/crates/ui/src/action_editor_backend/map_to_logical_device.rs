@@ -20,11 +20,11 @@ use gremlin_core::action_write::{read_int, read_text_of};
 use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
 use gremlin_core::profile_xml::Element;
 
-use crate::action_editor_host::PyError;
+use crate::editor_error::EditorError;
 
 use super::fields::set_property;
 use super::rest_world::{action_of, IdFields, Identifiers, PickerFacts};
-use super::{gremlin_py_error, CallCx, RustEditorBackend};
+use super::{CallCx, RustEditorBackend};
 
 /// Map to Logical Device's calls.
 pub struct MapToLogicalDeviceCalls {
@@ -38,13 +38,13 @@ pub fn register(backend: &RustEditorBackend, ids: Arc<dyn Identifiers>) {
 
 impl RustEditorBackend {
     /// Map to Logical Device's calls ([`register`]).
-    pub fn logical_device(&self) -> Result<Arc<MapToLogicalDeviceCalls>, PyError> {
+    pub fn logical_device(&self) -> Result<Arc<MapToLogicalDeviceCalls>, EditorError> {
         self.family()
     }
 }
 
-fn unreadable(name: &str) -> PyError {
-    gremlin_py_error("ProfileError", &format!("Property '{name}' can't be read"))
+fn unreadable(name: &str) -> EditorError {
+    EditorError::ProfileData(format!("Property '{name}' can't be read"))
 }
 
 /// `ControlPicker.SELF_MARK`.
@@ -114,7 +114,7 @@ pub fn picker_state(facts: &PickerFacts, kind: InputType, id: i64) -> PickerStat
 }
 
 /// The target the action holds: its input type and number.
-fn target_of(action: &Element) -> Result<(InputType, i64), PyError> {
+fn target_of(action: &Element) -> Result<(InputType, i64), EditorError> {
     let kind = read_text_of(action, "logical-input-type", &["input_type"])
         .and_then(|t| InputType::from_name(&t).ok())
         .ok_or_else(|| unreadable("logical-input-type"))?;
@@ -125,12 +125,12 @@ fn target_of(action: &Element) -> Result<(InputType, i64), PyError> {
 }
 
 impl MapToLogicalDeviceCalls {
-    fn target(cx: &CallCx<'_>) -> Result<(InputType, i64), PyError> {
+    fn target(cx: &CallCx<'_>) -> Result<(InputType, i64), EditorError> {
         cx.with_action(|m, id| target_of(action_of(m, id)?))
     }
 
     /// `logicalInputIdentifier`: a new identifier object of the target; its address.
-    pub fn identifier(&self, cx: &CallCx<'_>) -> Result<u64, PyError> {
+    pub fn identifier(&self, cx: &CallCx<'_>) -> Result<u64, EditorError> {
         let (kind, id) = Self::target(cx)?;
         Ok(self.ids.make(
             cx.record.handle,
@@ -146,7 +146,7 @@ impl MapToLogicalDeviceCalls {
     }
 
     /// What the editor's control picker shows ([`picker_state`] over the program's facts).
-    pub fn picker(&self, cx: &CallCx<'_>) -> Result<PickerState, PyError> {
+    pub fn picker(&self, cx: &CallCx<'_>) -> Result<PickerState, EditorError> {
         let (kind, id) = Self::target(cx)?;
         let uid = cx.with_action(|m, a| {
             Ok(
@@ -175,7 +175,7 @@ impl MapToLogicalDeviceCalls {
 
     /// `logicalInputIdentifier = identifier` for an identifier that is not a whole Logical
     /// Device one: whether the data changed.
-    pub fn set_identifier(&self, cx: &CallCx<'_>, address: u64) -> Result<bool, PyError> {
+    pub fn set_identifier(&self, cx: &CallCx<'_>, address: u64) -> Result<bool, EditorError> {
         let Some(identifier) = self.ids.fields(address) else {
             return Ok(false);
         };
@@ -206,7 +206,7 @@ pub(crate) fn golden(
     handle: crate::action_editor_host::Handle,
     name: &str,
     args: &[Value],
-) -> Option<Result<Value, PyError>> {
+) -> Option<Result<Value, EditorError>> {
     let address = args.first().and_then(Value::as_u64).unwrap_or(0);
     let answer = match name {
         "controlPicker" => backend.on_editor(handle, |cx| {

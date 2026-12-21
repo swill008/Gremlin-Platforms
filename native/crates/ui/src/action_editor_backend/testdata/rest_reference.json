@@ -2249,7 +2249,7 @@
      "args": [
       "bogus"
      ],
-     "error": "ValueError: badly formed hexadecimal UUID string",
+     "error": "bad value: badly formed hexadecimal UUID string",
      "log": [],
      "tree": [
       "b7de6ac8-5f37-55b7-86d6-a79750c56659",
@@ -2264,7 +2264,7 @@
      "args": [
       "00000000-0000-4000-8000-0000000000ff"
      ],
-     "error": "GremlinError: 'Invalid key for library action: 00000000-0000-4000-8000-0000000000ff'",
+     "error": "refused: Invalid key for library action: 00000000-0000-4000-8000-0000000000ff",
      "log": [],
      "tree": [
       "b7de6ac8-5f37-55b7-86d6-a79750c56659",
@@ -2309,7 +2309,7 @@
      "args": [
       "bogus"
      ],
-     "error": "ValueError: badly formed hexadecimal UUID string",
+     "error": "bad value: badly formed hexadecimal UUID string",
      "log": [],
      "tree": [
       "b7de6ac8-5f37-55b7-86d6-a79750c56659",
@@ -2324,7 +2324,7 @@
      "args": [
       ""
      ],
-     "error": "KeyError: 'found'",
+     "error": "not found: 'found'",
      "log": [],
      "tree": [
       "b7de6ac8-5f37-55b7-86d6-a79750c56659",

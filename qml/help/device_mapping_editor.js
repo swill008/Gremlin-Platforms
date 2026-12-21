@@ -67,7 +67,7 @@ function topics() {
             + "<li>Choose <b>File › Edit Mapping</b> (<b>Ctrl+E</b>), or the Edit Mapping link in the View only line.</li>"
             + "<li>If the device doesn't have an image yet, choose <b>Edit › Background › Add Background Image…</b> (<b>Ctrl+I</b>) and pick one.</li>"
             + "<li>Drag chips from the <b>Chips</b> panel (the pool, at the left) onto the background image.</li>"
-            + "<li>To find a control, type its name, number or output in the pool's filter box.</li>"
+            + "<li>To find a control, type its name, number or output in the pool's filter box. An output is what its bindings do, such as a key name, the text of a Description or the mode a binding switches to.</li>"
             + "<li>Choose <b>File › Save</b> (<b>Ctrl+S</b>) to keep the layout, or <b>File › Cancel</b> to leave without saving.</li>"
             + "</ol>"
             + "<h4>Good to know</h4>"

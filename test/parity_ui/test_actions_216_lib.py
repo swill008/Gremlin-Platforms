@@ -24,11 +24,11 @@ from . import library_helpers as lh
 from . import wtools
 from .library_helpers import LIBRARY
 from .test_library_configurations import (  # noqa: F401
+    buttons_now,
+    rec_of,
     reload,
     save_two,
     start_library,
-    rec_of,
-    buttons_now,
 )
 from .test_share_devices import PC, make_pc  # noqa: F401
 

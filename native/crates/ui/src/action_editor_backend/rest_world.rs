@@ -11,7 +11,8 @@ use serde_json::Value;
 use gremlin_core::event::InputType;
 use gremlin_core::profile_xml::Element;
 
-use crate::action_editor_host::{Handle, PyError};
+use crate::action_editor_host::Handle;
+use crate::editor_error::EditorError;
 
 use super::{key_error, Record};
 
@@ -127,38 +128,32 @@ pub fn from_py_enum_name(name: &str) -> Option<InputType> {
 pub fn action_of<'a>(
     model: &'a gremlin_core::profile_model::ProfileModel,
     id: &str,
-) -> Result<&'a Element, PyError> {
+) -> Result<&'a Element, EditorError> {
     model.action(id).ok_or_else(|| key_error(id))
 }
 
 /// A float as an editor sends it (`float(value)` of an int or float; a text as Python reads
 /// it).
-pub fn py_float_of(value: &Value) -> Result<f64, PyError> {
+pub fn py_float_of(value: &Value) -> Result<f64, EditorError> {
     match value {
         Value::Number(n) => n
             .as_f64()
-            .ok_or_else(|| super::py_error("OverflowError", "int too large to convert to float")),
+            .ok_or_else(|| EditorError::OutOfRange("int too large to convert to float".into())),
         Value::Bool(b) => Ok(f64::from(u8::from(*b))),
         Value::String(s) => gremlin_core::pyfloat::python_float(s).ok_or_else(|| {
-            super::py_error(
-                "ValueError",
-                format!(
-                    "could not convert string to float: {}",
-                    gremlin_core::py_repr::str_repr(s)
-                ),
-            )
+            EditorError::BadValue(format!(
+                "could not convert string to float: {}",
+                gremlin_core::py_repr::str_repr(s)
+            ))
         }),
-        other => Err(super::py_error(
-            "TypeError",
-            format!(
-                "float() argument must be a string or a real number, not '{}'",
-                match other {
-                    Value::Null => "NoneType",
-                    Value::Array(_) => "list",
-                    _ => "dict",
-                }
-            ),
-        )),
+        other => Err(EditorError::WrongType(format!(
+            "float() argument must be a string or a real number, not '{}'",
+            match other {
+                Value::Null => "NoneType",
+                Value::Array(_) => "list",
+                _ => "dict",
+            }
+        ))),
     }
 }
 
@@ -169,7 +164,7 @@ pub fn commit(
     cx: &super::CallCx<'_>,
     tag: &str,
     edit: impl FnOnce(&mut Element),
-) -> Result<(), PyError> {
+) -> Result<(), EditorError> {
     let hidden = cx.backend.hidden_of(&cx.record.action);
     let kept = cx.with_action(|m, id| {
         let mut action = action_of(m, id)?.clone();

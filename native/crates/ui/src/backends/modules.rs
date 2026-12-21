@@ -38,12 +38,13 @@ use gremlin_core::module_pictures::{local_path, ModulePicturesOwner, PictureSrc}
 use gremlin_core::modules::Claim;
 use gremlin_core::notices::{Delivery, Handler, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::owners::{ConfigOwner, Doc};
+use gremlin_core::picture_delete;
 use gremlin_core::py_repr::str_repr;
 use gremlin_core::sync::lock;
 use serde_json::Value;
 
 use helpers::{file_name, stamp_of};
-use python_text::{collapsed, is_permission, repr_of};
+use python_text::{collapsed, repr_of};
 
 /// `module_model._CFG_SECTION` and `_CFG_GROUP`.
 pub const SECTION: &str = "display";
@@ -199,23 +200,18 @@ impl RustModulesBackend {
         path.is_file().then_some(path)
     }
 
-    /// `_remove_pictures_soon(paths)`: deletes picture files, waiting up to a second for
-    /// one still open (the card's picture is read on another thread just after an Undo
-    /// shows it, and Windows refuses to delete a file being read).
+    /// `_remove_pictures_soon(paths)`: deletes picture files through the one core owner of the
+    /// wait for a file still open (`picture_delete`, 03 #42).
     fn remove_pictures_soon(&self, paths: &[PathBuf]) -> Result<(), GremlinError> {
-        let deadline = self.clock.monotonic() + Duration::from_secs(1);
-        loop {
-            match self.store.remove_picture_files(paths) {
-                Ok(()) => return Ok(()),
-                Err(error) if is_permission(&error) => {
-                    if self.clock.monotonic() > deadline {
-                        return Err(error);
-                    }
-                    self.clock.sleep(Duration::from_millis(25));
-                }
-                Err(error) => return Err(error),
-            }
-        }
+        picture_delete::remove_files_soon(
+            self.clock.as_ref(),
+            paths,
+            |p| self.store.remove_picture_files(p),
+            |e| match e {
+                GremlinError::Io { source, .. } => picture_delete::is_held_open(source),
+                _ => false,
+            },
+        )
     }
 
     /// `module_model.import_photo(name, guid, source)`: the Logical Device card's Add /

@@ -160,8 +160,8 @@ def drivers() -> list[dict[str, str]]:
 
 
 def vigembus_sys_parts() -> list[str]:
-    """The folder and file names `vigembus_sys_path` joins onto SystemRoot."""
-    body = fn_body(source(), "vigembus_sys_path")
+    """The folder and file names `vigembus_sys` (jobs.rs) joins onto SystemRoot."""
+    body = fn_body(source(JOBS_RS), "vigembus_sys")
     return re.findall(r'\.join\("([^"]+)"\)', body)
 
 

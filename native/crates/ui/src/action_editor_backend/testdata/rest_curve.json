@@ -1192,7 +1192,7 @@
       },
       true
      ],
-     "error": "KeyError: 'Bogus'",
+     "error": "not found: 'Bogus'",
      "log": [],
      "tree": [
       "69a42b5a-c478-5b20-8fdd-0336752fa946",

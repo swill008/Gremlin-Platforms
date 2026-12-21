@@ -580,7 +580,7 @@
        ]
       ]
      ],
-     "error": "KeyboardError: 'Invalid scan code specified: (126, False)'",
+     "error": "keyboard: Invalid scan code specified: (126, False)",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -802,7 +802,7 @@
        ]
       ]
      ],
-     "error": "KeyboardError: 'Invalid scan code specified: (126, False)'",
+     "error": "keyboard: Invalid scan code specified: (126, False)",
      "log": [],
      "tree": [
       "95f173a3-cffd-5664-9e84-408fa5254307",
@@ -1771,7 +1771,7 @@
        "input_min": "abc"
       }
      ],
-     "error": "ValueError: could not convert string to float: 'abc'",
+     "error": "bad value: could not convert string to float: 'abc'",
      "log": [],
      "tree": [
       "c1fa5804-999e-551d-9458-99666909908e",
@@ -5602,7 +5602,7 @@
      "args": [
       "bogus"
      ],
-     "error": "XboxError: \"Unknown Xbox target 'bogus'\"",
+     "error": "Xbox output: Unknown Xbox target 'bogus'",
      "log": [],
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
@@ -10451,7 +10451,7 @@
       [],
       false
      ],
-     "error": "GremlinError: \"MergeOperation: invalid value in lookup 'closest to center'\"",
+     "error": "refused: MergeOperation: invalid value in lookup 'closest to center'",
      "log": [],
      "tree": [
       "9d539bc2-eedc-5b46-985e-808b4a4eb661",
@@ -10474,7 +10474,7 @@
       [],
       false
      ],
-     "error": "GremlinError: \"MergeOperation: invalid value in lookup 'bogus'\"",
+     "error": "refused: MergeOperation: invalid value in lookup 'bogus'",
      "log": [],
      "tree": [
       "9d539bc2-eedc-5b46-985e-808b4a4eb661",

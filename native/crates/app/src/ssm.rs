@@ -544,6 +544,8 @@ impl Ssm {
 
     /// `device_change_event.emit()`: every slot, in connection order, outside the lock.
     pub(crate) fn device_change(&self) {
+        // After a plug or unplug a GUID may belong to the other twin (12 S7b).
+        self.activity.forget_devices();
         let slots: Vec<Slot> = lock(&self.arrivals.slots)
             .iter()
             .map(|(_, slot)| Arc::clone(slot))

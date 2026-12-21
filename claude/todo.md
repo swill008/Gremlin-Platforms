@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 14 |
+| OPEN | 16 |
 | PARTLY | 3 |
 | HANDS-ON | 7 |
 | PLANNED | 19 |
 | PARKED | 10 |
-| Total | 53 |
+| Total | 55 |
 
 ## Open concerns
 
@@ -80,6 +80,14 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 210. OPEN (checked 2026-12-19) In the installed program at the user's screen scale the Device Library pane's first tab reads "Overvi…": the tab is narrower than its word (D-LIB-CONFIGS, S78). The off-screen look check at 100 % and 150 % did not show it.
     Proof: screenshot of the installed 2.0.6 build, E:\RustBuild\cfg-shots\installed-library.png (2026-12-19 06:56); the tab row at qml/LibraryDetails.qml:310 (objectName "libraryTab_" + the tab id).
+
+226. OPEN (checked 2026-12-21) The Device Library's Copy Undo (core `library_made.rs`) repeats the rules of the Undo Import owner built on 2026-12-21, so two places hold the same Undo rules.
+    Approved 2026-12-21 (question 6 a), being built (GF-COPYUNDO): Copy Undo moves onto the one owner (design: claude/plans/undo-import-one-owner.md).
+    Proof: native/crates/core/src/library_made.rs (Copy Undo); claude/plans/undo-import-one-owner.md.
+
+
+228. OPEN (checked 2026-12-21) Spec pages 08-13 still carry "partly" test tags that the tag audit found incomplete; agent TAG-PARTLY is working through them (2026-12-21).
+    Proof: claude/audits/2026-12-21-port-cleanup/review/AUDIT-TAGS-B.md.
 
 ## Hands-on checks (the user)
 

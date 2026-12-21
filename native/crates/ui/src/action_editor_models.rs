@@ -209,11 +209,12 @@ use serde_json::{json, Map, Value};
 
 use crate::action_editor_backend::base_calls::BaseProp;
 use crate::action_editor_backend::{editor_call, editor_try, CallCx};
-use crate::action_editor_host::{self as host, Handle, PyError, Sink};
+use crate::action_editor_host::{self as host, Handle, Sink};
 use crate::action_editors::curve_json::{rc_curve_json, rc_curve_of};
 use crate::action_editors::response_curve::{PointView, ResponseCurveEditor};
 use crate::action_editors::simple::{self, SimpleEditor, Val};
 use crate::action_editors::{Effect, Outcome, SlotError};
+use crate::editor_error::EditorError;
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
 

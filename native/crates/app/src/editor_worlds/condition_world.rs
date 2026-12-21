@@ -20,9 +20,8 @@ use gremlin_core::references::{self as refs, IdKey};
 use gremlin_ui::action_editor_backend::condition::{
     input_type_of, it_of, ConditionEnv, It, OscRow, Resolved,
 };
-use gremlin_ui::action_editor_backend::gremlin_py_error;
 use gremlin_ui::action_editor_backend::rest_world::IdFields;
-use gremlin_ui::action_editor_host::PyError;
+use gremlin_ui::editor_error::EditorError;
 
 use super::objects::EditorObjects;
 use crate::editor_world::OutputClaims;
@@ -78,7 +77,7 @@ fn pair(ident: Option<(InputType, i64)>) -> Option<(It, i64)> {
 }
 
 impl ConditionEnv for AppConditionEnv {
-    fn logical_controls(&self) -> Result<Vec<(It, i64)>, PyError> {
+    fn logical_controls(&self) -> Result<Vec<(It, i64)>, EditorError> {
         Ok(self
             .src
             .logical
@@ -88,7 +87,7 @@ impl ConditionEnv for AppConditionEnv {
             .collect())
     }
 
-    fn logical_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, PyError> {
+    fn logical_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, EditorError> {
         let uid = uid.filter(|u| !u.is_empty());
         let (ident, found) =
             self.src
@@ -97,17 +96,17 @@ impl ConditionEnv for AppConditionEnv {
         Ok((pair(ident.map(|i| (i.kind, i.id))), found))
     }
 
-    fn logical_label(&self, it: It, id: i64) -> Result<Option<String>, PyError> {
+    fn logical_label(&self, it: It, id: i64) -> Result<Option<String>, EditorError> {
         let logical = &self.src.logical;
         let (ident, _) = logical.resolve_reference(None, Some(input_type_of(it)), Some(id));
         Ok(ident.and_then(|i| logical.get(Ref::Ident(i)).ok().map(|row| row.label)))
     }
 
-    fn logical_guid(&self) -> Result<String, PyError> {
+    fn logical_guid(&self) -> Result<String, EditorError> {
         Ok(UUID_LOGICAL_DEVICE.to_owned())
     }
 
-    fn first_claimed_output(&self) -> Result<Option<(i64, It, i64)>, PyError> {
+    fn first_claimed_output(&self) -> Result<Option<(i64, It, i64)>, EditorError> {
         // `_VJOY_KINDS`: a new vJoy condition looks at buttons, axes, hats in that order.
         let kinds = [
             InputType::JoystickButton,
@@ -121,39 +120,39 @@ impl ConditionEnv for AppConditionEnv {
             .map(|(vjoy, kind, id)| (vjoy, it_of(kind), id)))
     }
 
-    fn vjoy_module_name(&self, id: i64) -> Result<Option<String>, PyError> {
+    fn vjoy_module_name(&self, id: i64) -> Result<Option<String>, EditorError> {
         let name = (self.src.vjoy_module_name)(u32::try_from(id).unwrap_or(0));
         Ok((!name.is_empty()).then_some(name))
     }
 
-    fn key_name(&self, scan: i64, ext: bool) -> Result<String, PyError> {
-        let scan = u32::try_from(scan)
-            .map_err(|_| gremlin_py_error("KeyboardError", "Invalid scan code"))?;
+    fn key_name(&self, scan: i64, ext: bool) -> Result<String, EditorError> {
+        let scan =
+            u32::try_from(scan).map_err(|_| EditorError::Keyboard("Invalid scan code".into()))?;
         let key = self
             .src
             .keys
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .key_from_code(self.src.layout.as_ref(), scan, ext)
-            .map_err(|e| gremlin_py_error("KeyboardError", e.to_string().as_str()))?;
+            .map_err(|e| EditorError::Keyboard(e.to_string()))?;
         Ok(key.name().to_owned())
     }
 
     // `Joystick()[uuid]` raises for a stick the device list lacks: whether it is plugged in
     // (a name is no answer: the one naming rule names any id).
-    fn joystick_present(&self, guid: &str) -> Result<bool, PyError> {
+    fn joystick_present(&self, guid: &str) -> Result<bool, EditorError> {
         Ok(self.src.facts.plugged(guid, ""))
     }
 
-    fn has_mapping(&self, guid: &str) -> Result<bool, PyError> {
+    fn has_mapping(&self, guid: &str) -> Result<bool, EditorError> {
         Ok(self.src.names.has_mapping(guid))
     }
 
-    fn input_name(&self, guid: &str, it: It, id: i64) -> Result<Option<String>, PyError> {
+    fn input_name(&self, guid: &str, it: It, id: i64) -> Result<Option<String>, EditorError> {
         Ok(self.src.names.input_name(guid, input_type_of(it), id))
     }
 
-    fn ui_string(&self, it: It, id: i64) -> Result<Option<String>, PyError> {
+    fn ui_string(&self, it: It, id: i64) -> Result<Option<String>, EditorError> {
         Ok(refs::input_to_ui_string(
             self.src.facts.as_ref(),
             input_type_of(it),
@@ -161,25 +160,25 @@ impl ConditionEnv for AppConditionEnv {
         ))
     }
 
-    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, guid: &str) -> Result<String, EditorError> {
         Ok((self.src.shown_name)(guid))
     }
 
-    fn osc_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, PyError> {
+    fn osc_resolve(&self, uid: Option<&str>, it: It, id: i64) -> Result<Resolved, EditorError> {
         let uid = uid.filter(|u| !u.is_empty());
         let (ident, found) = osc_resolve(&self.src.osc, uid, input_type_of(it), id);
         Ok((pair(ident), found))
     }
 
-    fn osc_identifier(&self, uid: &str) -> Result<Option<(It, i64)>, PyError> {
+    fn osc_identifier(&self, uid: &str) -> Result<Option<(It, i64)>, EditorError> {
         Ok(pair(self.src.osc.identifier_of_uid(uid)))
     }
 
-    fn osc_label(&self, uid: &str) -> Result<Option<String>, PyError> {
+    fn osc_label(&self, uid: &str) -> Result<Option<String>, EditorError> {
         Ok(self.src.osc.by_uid(uid).map(|row| row.label))
     }
 
-    fn osc_rows(&self) -> Result<Vec<OscRow>, PyError> {
+    fn osc_rows(&self) -> Result<Vec<OscRow>, EditorError> {
         Ok(self
             .src
             .osc

@@ -12,8 +12,6 @@ import Gremlin.Device
 import Gremlin.Style
 import Gremlin.Menus
 import Gremlin.UI
-import "helpers.js" as Helpers
-import "confirm.js" as Confirm
 import "rig_commands.js" as RigCommands
 
 ApplicationWindow {
@@ -51,6 +49,11 @@ ApplicationWindow {
     DeviceMapPictures { id: _dmPictures }
     DeviceMapCardSync { id: _dmSync }
     DeviceMapExport { id: _dmExport }
+    DeviceMapOpening { id: _dmOpen }
+    DeviceMapSidePanels { id: _dmSides }
+    DeviceMapHelpReveal { id: _dmReveal }
+    DeviceMapMessages { id: _dmMsg }
+    DeviceMapWindowCalls { id: _dmCalls }
 
     onClosing: (e) => {
         if (_allowClose || !editing)
@@ -331,24 +334,7 @@ ApplicationWindow {
         }
     }
 
-    // followChange: the file changed elsewhere and the map follows it (not
-    // an opening: a kept edit folder is left alone, it may be another
-    // window's).
-    function loadLive(followChange) {
-        _hw.responseBegin("map.load_live")
-        try {
-            return _loadLiveSteps(followChange)
-        } finally {
-            _hw.responseEnd("map.load_live")
-            if (_canPaint) {
-                _hw.responseMark("window.first_paint")
-                _paintFrames = 2
-                _editorWin.update()
-            } else {
-                _dropPaintMark()
-            }
-        }
-    }
+    function loadLive(followChange) { return _dmOpen.loadLive(followChange) }
 
     // The card is made again when the device changes (Repeater model); the
     // step ends in the Loader's onLoaded.
@@ -359,55 +345,11 @@ ApplicationWindow {
 
     property string _damageSaid: ""
 
-    function _loadLiveSteps(followChange) {
-        if (_hw.setDeviceGuid)
-            _hw.setDeviceGuid(targetGuid)
-        // An edit that never finished (the program closed mid-edit, 07 S36):
-        // its temporary folder is dropped, or a Save cut short is put back.
-        // Kept while unsaved edits wait to be offered: Restore and Not now
-        // keep its pictures, Discard drops them (_dmRecovery.putSavedMapBack).
-        if (!followChange && !editing && targetName.length)
-            _hw.recoverEdit(targetName)
-        _fileParts = filePartsNow()
-        var text = _hw.load(targetName)
-        // A damaged module file is said in this window, not only in a box behind it (35).
-        // Said once per file: a live reload doesn't repeat it.
-        var damaged = String(_hw.moduleDamage(targetName) || "")
-        var damageLine = damaged.length ? targetName + "'s module file is damaged." : ""
-        if (damageLine.length && damageLine !== _damageSaid)
-            say(damageLine, true)
-        _damageSaid = damageLine
-        _hw.responseBegin("map.parse")
-        var doc = parseDoc(text)
-        _hw.responseEnd("map.parse")
-        if (!doc || !doc.nodes) {
-            return false
-        }
-        // Both planes are nodes (07 S111).
-        liveNodes = JSON.parse(JSON.stringify(doc.nodes))
-        _hw.responseBegin("map.hydrate")
-        hydrateOverlays(liveNodes)
-        notePhoto(liveNodes)
-        _hw.responseEnd("map.hydrate")
-        _hw.responseBegin("map.apply_ui")
-        if (doc.ui)
-            _dmView.applyUi(doc.ui)
-        _dmView.applyGridToEditor()
-        _dmView.applyViewToFace()
-        _hw.responseEnd("map.apply_ui")
-        return true
-    }
-
     // File › Edit Mapping, Ctrl+E and the view-only banner's link all
     // start editing here, with the same refusals (D-FIXLIST-B1).
     readonly property bool canEnterEdit: !editing && targetName.length > 0
 
-    function editorNodesNow() {
-        var ed = _cardLoader.item ? _cardLoader.item.editorItem : null
-        if (ed && ed.nodes && ed.nodes.length)
-            return ed.nodes
-        return workNodes
-    }
+    function editorNodesNow() { return _dmOpen.editorNodesNow() }
 
     // The map at the start of this edit as the editor tidied it (default
     // leaders, names, stacking filled in): tidying is not a change. null:
@@ -416,23 +358,7 @@ ApplicationWindow {
     property var editBase: null
     property bool _baseWanted: false
 
-    function isDirty() {
-        if (!editing)
-            return false
-        // The print area, print setup or guides changed in this edit.
-        if (_dmView.editUiChanged())
-            return true
-        // Both planes are nodes: a background change (a picture added,
-        // replaced, moved or cleared) shows here too (07 S30). A new
-        // picture always has a name of its own (07 S107).
-        try {
-            var now = JSON.stringify(editorNodesNow())
-            var base = editBase !== null ? editBase : JSON.stringify(liveNodes)
-            return now !== base
-        } catch (e) {
-            return true
-        }
-    }
+    function isDirty() { return _dmOpen.isDirty() }
 
     // --- recovery copies (Device Map Options → Recovery copies) -----------
 
@@ -447,212 +373,29 @@ ApplicationWindow {
         onTriggered: _dmRecovery.recoveryNow()
     }
 
-    function discardEdit() {
-        if (editing) {
-            _dmEdit.endEditUnsaved()
-            // So do the print area, print setup and guides (07 Q1).
-            _dmView.restoreEditUi()
-        }
-        _editUi = null
-        editBase = null
-        _baseWanted = false
-        editing = false
-        workNodes = []
-        selectedId = ""
-        notePhoto(liveNodes)
-        // The discarded edits leave no undo steps behind: start the history
-        // again from the live map once it is back on screen.
-        Qt.callLater(function() {
-            var e = _ed()
-            if (e)
-                e.seedHist()
-        })
-    }
+    function discardEdit() { return _dmOpen.discardEdit() }
 
-    function requestLeaveForAppQuit() {
-        show()
-        raise()
-        requestActivate()
-        if (_allowClose || !editing || !isDirty()) {
-            if (!_allowClose)
-                _dmEdit.endEditUnsaved()
-            _allowClose = true
-            close()
-            Qt.quit()
-            return
-        }
-        askLeave("appquit")
-    }
+    function requestLeaveForAppQuit() { return _dmOpen.requestLeaveForAppQuit() }
 
-    function finishLeave() {
-        if (leaveKind === "close") {
-            _dmPictures.dropUnusedPictures()
-            editing = false
-            _allowClose = true
-            close()
-        } else if (leaveKind === "switch") {
-            finishSwitch(pendingDevice)
-        } else if (leaveKind === "blank") {
-            clearToBlank()
-        } else if (leaveKind === "cancel") {
-            // Saved: leave Edit (the saved map is what shows).
-            discardEdit()
-        } else if (leaveKind === "appquit") {
-            _dmPictures.dropUnusedPictures()
-            _allowClose = true
-            close()
-            Qt.quit()
-        }
-    }
+    function finishLeave() { return _dmOpen.finishLeave() }
 
-    function currentNode() {
-        var ed = _cardLoader.item ? _cardLoader.item.editorItem : null
-        if (ed && ed.selectedId) {
-            return ed.nodeAt(ed.selectedId)
-        }
-        return null
-    }
+    function openColorField(field, hex, anchorItem) { return _dmCalls.openColorField(field, hex, anchorItem) }
 
-    function openColorField(field, hex, anchorItem) {
-        if (!_colorPop)
-            return
-        _colorPop.openField(field, hex, anchorItem)
-    }
+    function applySelected() { return _dmOpen.applySelected() }
 
-    function applySelected() {
-        var n = currentNode()
-        selectedId = n ? n.id : ""
-    }
+    function showBlank() { return _dmOpen.showBlank() }
 
-    // No map: an empty background, never another device's pictures (07 S11).
-    function showBlank() {
-        liveNodes = []
-        workNodes = []
-        photoOverride = ""
-    }
+    function clearToBlank() { return _dmOpen.clearToBlank() }
 
-    function clearToBlank() {
-        _hw.responseBegin("window.map_editor_blank")
-        try {
-            _clearToBlankSteps()
-        } finally {
-            _hw.responseEnd("window.map_editor_blank")
-        }
-    }
+    function openBlank() { return _dmOpen.openBlank() }
 
-    function _clearToBlankSteps() {
-        _dmRecovery.dropRecoveryOffer()
-        discardEdit()
-        faceLive = false
-        _hw.responseBegin("card.swap")
-        targetName = ""
-        _hw.responseEnd("card.swap")
-        loadedDevice = ""
-        pendingDevice = ""
-        showBlank()
-    }
+    function finishSwitch(next) { return _dmOpen.finishSwitch(next) }
 
-    function openBlank() {
-        // On the device it was last on (a device that is gone: empty, as before).
-        var last = rememberedDevice()
-        if (last) {
-            openForDevice(last.name, last.guid)
-            return
-        }
-        if (editing && isDirty()) {
-            pendingDevice = ""
-            show()
-            raise()
-            requestActivate()
-            askLeave("blank")
-            return
-        }
-        clearToBlank()
-        show()
-        raise()
-        requestActivate()
-    }
+    function rememberDevice(name, guid) { return _dmOpen.rememberDevice(name, guid) }
 
-    function finishSwitch(next) {
-        _hw.responseBegin("window.map_editor_switch")
-        try {
-            _finishSwitchSteps(next)
-        } finally {
-            _hw.responseEnd("window.map_editor_switch")
-        }
-    }
+    function rememberedDevice() { return _dmOpen.rememberedDevice() }
 
-    function _finishSwitchSteps(next) {
-        var name = String(next || "")
-        if (!name.length) {
-            pendingDevice = ""
-            return
-        }
-        _dmRecovery.dropRecoveryOffer()
-        discardEdit()
-        _hw.responseBegin("card.swap")
-        // One card for the new device (cardKey follows both): with the name changed
-        // first, a card for the new name and the old device was made and thrown away.
-        targetName = ""
-        targetGuid = pendingGuid
-        targetName = name
-        _hw.responseEnd("card.swap")
-        loadedDevice = name
-        rememberDevice(name, pendingGuid)
-        // This device's own map only; never the previous device's (07 S11).
-        if (!loadLive())
-            showBlank()
-        pendingDevice = ""
-        Qt.callLater(_dmRecovery.offerRecovery)
-    }
-
-    // The device this window is on is kept, for the next time it opens (07 S2,
-    // gripe 74).
-    function rememberDevice(name, guid) {
-        _opts.setLastDevice(String(name || ""), String(guid || ""))
-    }
-
-    // The device kept as the last one, as the device list has it now: {name,
-    // guid}; null when none was kept or it is not there any more.
-    function rememberedDevice() {
-        var last = _opts.lastDevice() || {}
-        var name = String(last.name || "")
-        var guid = String(last.guid || "")
-        if (!name.length)
-            return null
-        var rows = _devices.listRows() || []
-        for (var i = 0; i < rows.length; i++) {
-            var same = guid.length ? sameGuid(rows[i].guid, guid) : String(rows[i].name || "") === name
-            if (same)
-                return { name: String(rows[i].name || ""), guid: String(rows[i].guid || "") }
-        }
-        return null
-    }
-
-    function openForDevice(name, guid) {
-        var next = String(name || "")
-        pendingGuid = String(guid || "")
-        if (!next.length)
-            return
-        if (next === loadedDevice && sameGuid(pendingGuid, targetGuid) && faceLive) {
-            show()
-            raise()
-            requestActivate()
-            return
-        }
-        if (editing && isDirty()) {
-            pendingDevice = next
-            show()
-            raise()
-            requestActivate()
-            askLeave("switch")
-            return
-        }
-        finishSwitch(next)
-        show()
-        raise()
-        requestActivate()
-    }
+    function openForDevice(name, guid) { return _dmOpen.openForDevice(name, guid) }
 
     // --- the control API's action list (13 S118-S127) --------------------------
     // One declaration: the Insert, Arrange, Leader, Format and Edit commands
@@ -663,62 +406,17 @@ ApplicationWindow {
     readonly property string _needEdit: "Start editing the device map first (File > Edit Mapping)."
     readonly property string _needDevice: "Choose a device first."
 
-    function act(id, args) {
-        if (!_actions.length)
-            return undefined
-        return Commands.runOwn(_actions, "deviceMap." + id, args || {})
-    }
+    function act(id, args) { return _dmCalls.act(id, args) }
 
-    function _registerActions() {
-        if (_actions.length)
-            return
-        _actions = Commands.openWindow(_editorWin, "deviceMap")
-        Commands.defineActions(_actions, RigCommands.actions(_editorWin._ed, function(id) {
-            if (id.indexOf("edit.") === 0)
-                _editorWin.runEdit(id)
-            else
-                _dmCommands.runCmd(id)
-        }))
-        Commands.defineActions(_actions, _dmActions._windowActions())
-    }
+    function _registerActions() { return _dmCalls._registerActions() }
 
-    function _unregisterActions() {
-        if (!_actions.length)
-            return
-        var t = _actions
-        _actions = ""
-        Commands.closeWindow(t)
-    }
+    function _unregisterActions() { return _dmCalls._unregisterActions() }
 
     Component.onDestruction: _unregisterActions()
 
-    // The handlers the menu items had inline, now named so the menu and the
-    // action share them.
-    function armPrintArea() {
-        var e = _ed()
-        if (!e)
-            return
-        setPrintAreaShown(true)
-        e.printAreaArm = true
-        if (e.showFindMessage)
-            e.showFindMessage("Drag on the map to set the print area. Esc cancels.")
-    }
-    function openPrintAreaColor() {
-        var e = _ed()
-        openColorField("printAreaColor", (e && e.printAreaColor.length) ? e.printAreaColor : String(Style.dangerBright), null)
-    }
-    function askDeleteTemplate(name) {
-        Confirm.ask(_editorWin.contentItem, {
-            title: "Delete template “" + name + "”?",
-            text: "Layouts you made from it don't change.",
-            undoable: false,
-            action: "Delete Template",
-            onAccept: function() {
-                _hw.deleteTemplate(name)
-                _editorWin.refreshTemplates()
-            }
-        })
-    }
+    function armPrintArea() { return _dmCalls.armPrintArea() }
+    function openPrintAreaColor() { return _dmCalls.openPrintAreaColor() }
+    function askDeleteTemplate(name) { return _dmCalls.askDeleteTemplate(name) }
 
     Component.onCompleted: {
         _hw.responseBegin("window.map_editor_open")
@@ -783,41 +481,16 @@ ApplicationWindow {
     property int _statusHistAt: -1
 
     function showStatus(text, failed, undoText, onUndo) {
-        statusText = text === undefined || text === null ? "" : String(text)
-        statusFailed = failed === true
-        statusUndoText = undoText ? String(undoText) : ""
-        _statusUndo = typeof onUndo === "function" ? onUndo : null
-        var e = _ed()
-        _statusHistAt = e ? e.histAt : -1
+        return _dmMsg.showStatus(text, failed, undoText, onUndo)
     }
 
-    function clearStatus() {
-        showStatus("")
-    }
+    function clearStatus() { return _dmMsg.clearStatus() }
 
-    // The user did something: the message is old. A history step counts only
-    // when it is not the one the message was made for.
-    function statusActed(anyStep) {
-        if (!statusText.length)
-            return
-        var e = _ed()
-        if (anyStep || !e || e.histAt !== _statusHistAt)
-            clearStatus()
-    }
+    function statusActed(anyStep) { return _dmMsg.statusActed(anyStep) }
 
-    function say(text, failed) {
-        showStatus(text, failed === true)
-    }
+    function say(text, failed) { return _dmMsg.say(text, failed) }
 
-    // Something the user asked for did not happen: say so, in red. Asked
-    // from the Templates window, it says so there.
-    function tellFailure(title, message) {
-        var text = message || (title + ".")
-        if (_templatesDlg.opened)
-            _templatesMessage.show(text, true)
-        else
-            say(text, true)
-    }
+    function tellFailure(title, message) { return _dmMsg.tellFailure(title, message) }
 
     // Leave questions (Save / Discard / Cancel), and Save's question when
     // the module file changed elsewhere during the edit (07 Q6): Keep mine
@@ -870,21 +543,9 @@ ApplicationWindow {
         }
     }
 
-    // Reset Layout (07 S61): the shared question (01 S140).
-    function askResetLayout() {
-        return Confirm.ask(_editorWin.contentItem, {
-            title: "Reset the layout?",
-            text: "This clears everything from the map: chips, leaders, hotspots, drawings, text boxes, images and tables. Your actions don't change. Choose File › Cancel to leave without keeping the reset, or Save to keep the empty map.",
-            note: "Ctrl+Z brings the layout back.",
-            action: "Reset Layout",
-            onAccept: function() { _dmView.resetLayout() }
-        })
-    }
+    function askResetLayout() { return _dmCalls.askResetLayout() }
 
-    // Help (F1): the one Help window on the Device Mapping Editor chapter (01 S128).
-    function openGuide() {
-        Helpers.createComponent("DialogHelp.qml", { chapter: "device-mapping-editor" })
-    }
+    function openGuide() { return _dmCalls.openGuide() }
 
     function _ed() {
         return _cardLoader.item ? _cardLoader.item.editorItem : null
@@ -895,26 +556,7 @@ ApplicationWindow {
     property var keptCopy: []
     property int keptCopySerial: -1
 
-    function carryCopy(card) {
-        Qt.callLater(function() {
-            var e = card ? card.editorItem : null
-            if (!e)
-                return
-            if (keptCopy.length) {
-                e.copiedNodes = keptCopy
-                e.clipSerial = keptCopySerial
-            }
-            // Both, whichever changes last: the copy and the clipboard
-            // count it was made at (a stale count pasted the clipboard's
-            // picture instead of the copy on the next device).
-            function keep() {
-                _editorWin.keptCopy = e.copiedNodes || []
-                _editorWin.keptCopySerial = e.clipSerial
-            }
-            e.copiedNodesChanged.connect(keep)
-            e.clipSerialChanged.connect(keep)
-        })
-    }
+    function carryCopy(card) { return _dmCalls.carryCopy(card) }
 
     // Press to find, a pressed control with no chip (07 S163). Option "Filter
     // the pool to a control that isn't on the map" on: the filter becomes its
@@ -944,73 +586,24 @@ ApplicationWindow {
     // a moment after the window opens; an Edit started before that runs it
     // first, so a panel's built-in width is never saved over the kept one).
     property bool sidesRestored: false
-    function restoreSides() {
-        sidesRestored = true
-        chipsSqueezed = false
-        layersSqueezed = false
-        var sides = [[_chipsSide, "chips"], [_layersSide, "layers"]]
-        for (var i = 0; i < sides.length; i++) {
-            var st = _opts.sidePanelState(sides[i][1]) || {}
-            // Kept in logical px at 100 % UI scale.
-            // A width that isn't a positive number leaves the panel's own width
-            // (a NaN width is ignored by Qt and left the drawer drawn ajar).
-            var kept = Number(st.width)
-            if (kept > 0)
-                sides[i][0].panelWidth = kept * Style.uiScale / 100
-            sides[i][0].pinned = !!st.pinned
-            sides[i][0].open = !!st.open
-        }
-        readPanelStore()
-        Qt.callLater(fitSides)
-    }
+    function restoreSides() { return _dmSides.restoreSides() }
 
-    // A strip, pin, fold arrow, resize, the View menu or a map click
-    // changed a side panel: kept, and the user's choice from now on.
-    // While a narrow window has unpinned it (S131), the pin it shows is the
-    // window's, not the user's: opening or folding the drawer keeps only
-    // open and width, and the kept pin stays for the next window. A click
-    // on the pin itself keeps the pin.
-    function sideChangedByUser(panel, id) {
-        var squeezed = id === "chips" ? chipsSqueezed : layersSqueezed
-        var state = { width: panel.panelWidth * 100 / Style.uiScale, open: panel.open }
-        if (!squeezed || panel.pinned)
-            state.pinned = panel.pinned
-        if (id === "chips") {
-            chipsSqueezed = false
-        } else {
-            layersSqueezed = false
-        }
-        _opts.setSidePanelState(id, state)
-    }
+    function sideChangedByUser(panel, id) { return _dmSides.sideChangedByUser(panel, id) }
 
     // The Layers/Properties divider's share (Layers' part) and the print
     // area's frame, kept in the Device Map settings (07 S99). The store's
     // getters are slots: read again whenever it says something changed.
     property real propsSplit: 0.6
     property bool printAreaOn: false
-    function readPanelStore() {
-        propsSplit = Number(_opts.propsSplit()) || 0.6
-        printAreaOn = !!_opts.printAreaShown()
-        propsOn = !!_opts.propsShown()
-    }
+    function readPanelStore() { return _dmSides.readPanelStore() }
     Connections {
         target: _opts
         function onPanelsChanged() { _editorWin.readPanelStore() }
     }
 
-    // View > Show Print Area: the print area's frame on the map.
-    function setPrintAreaShown(on) {
-        printAreaOn = !!on
-        _opts.setPrintAreaShown(!!on)
-    }
+    function setPrintAreaShown(on) { return _dmSides.setPrintAreaShown(on) }
 
-    // View > Reset Panels (07 S99): the side panels and the divider as
-    // they first were.
-    function resetPanels() {
-        _opts.resetPanels()
-        propsOn = true
-        restoreSides()
-    }
+    function resetPanels() { return _dmSides.resetPanels() }
 
     // Properties under Layers (07 S135): shown while something is selected,
     // unless View > Properties (F4) hid it.
@@ -1023,24 +616,7 @@ ApplicationWindow {
         return editing && !!ed && ((ed.selectedIds || []).length > 0 || ed.selectedId !== "")
     }
     readonly property bool propsShown: propsOn && propsHasSelection
-    // Edit > Cut / Copy / Paste / Duplicate / Delete / Select All and their
-    // keys (07 S136 S137): through rig_commands.js, as the right-click rows,
-    // so Repeat sees menus and keys. The Chips pool and the selection follow
-    // from the editor's nodesChanged / historyChanged (deferHistory), for
-    // every way in (menus, keys, right-click).
-    function runEdit(id) {
-        var e = _ed()
-        if (!editing || !e)
-            return
-        if (id === "edit.delete") {
-            _dmCommands.deleteOrBreak()
-            return
-        }
-        if (RigCommands.enabled(e, id)) {
-            statusActed(true)
-            RigCommands.run(e, id)
-        }
-    }
+    function runEdit(id) { return _dmCalls.runEdit(id) }
 
     // --- favourites (07 S136) -------------------------------------------------
     // Command ids kept by Device Map Options (a program setting); the star on
@@ -1053,75 +629,8 @@ ApplicationWindow {
         function onFavouritesChanged() { _dmCommands.applyFavouritesToEditor() }
         function onFavouritesShownChanged() { _dmCommands.applyFavouritesToEditor() }
     }
-    Component {
-        id: _starComp
-        Text {
-            id: _star
-            property string cmdId: ""
-            property var row: null
-            readonly property bool on: _dmCommands.isFavourite(cmdId)
-            objectName: "dmeStar_" + cmdId
-            visible: _editorWin.favouritesReady && !!row
-                && (_rowHover.hovered || row.highlighted || _starArea.containsMouse)
-            anchors.right: parent ? parent.right : undefined
-            anchors.rightMargin: Style.dp(8)
-            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-            text: on ? "★" : "☆"
-            color: on ? Style.menuAccent : Style.menuHint
-            font.pixelSize: Style.menuTextPx
-            // Toggles the favourite; the row itself does not run.
-            function toggle() { _dmCommands.toggleFavourite(cmdId) }
-            // The row's hover (its own follows the platform's hover setting).
-            HoverHandler {
-                id: _rowHover
-                parent: _star.row
-            }
-            MouseArea {
-                property string actionId: "deviceMap.favourite.toggle"
-                id: _starArea
-                anchors.fill: parent
-                anchors.margins: -Style.dp(4)
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: _editorWin.act("favourite.toggle", {command: _star.cmdId})
-            }
-        }
-    }
 
-    // The window's width, a panel's pin or width changed: with too little
-    // room for the map, Chips then Layers unpin and fold; with room again
-    // they come back, Layers first (S131).
-    function fitSides() {
-        if (!editing)
-            return
-        var room = _mapRow.width - 2 * Style.dp(10)
-        var strip = _chipsSide.stripWidth
-        function tooNarrow() {
-            return room - _chipsSide.takenWidth - _layersSide.takenWidth < mapMinWidth
-        }
-        if (tooNarrow() && !chipsSqueezed && _chipsSide.pinned && _chipsSide.open) {
-            chipsSqueezed = true
-            _chipsSide.pinned = false
-            _chipsSide.open = false
-        }
-        if (tooNarrow() && !layersSqueezed && _layersSide.pinned && _layersSide.open) {
-            layersSqueezed = true
-            _layersSide.pinned = false
-            _layersSide.open = false
-        }
-        if (layersSqueezed && !_layersSide.open
-                && room - _chipsSide.takenWidth - _layersSide.shownWidth >= mapMinWidth) {
-            layersSqueezed = false
-            _layersSide.pinned = true
-            _layersSide.open = true
-        }
-        if (chipsSqueezed && !layersSqueezed && !_chipsSide.open
-                && room - _chipsSide.shownWidth - _layersSide.takenWidth >= mapMinWidth) {
-            chipsSqueezed = false
-            _chipsSide.pinned = true
-            _chipsSide.open = true
-        }
-    }
+    function fitSides() { return _dmSides.fitSides() }
 
     // --- background and foreground planes (07 S111-S127) ------------------
 
@@ -1145,66 +654,7 @@ ApplicationWindow {
     })
     readonly property var _helpEditOnlyMenus: ["dmeMenuInsert", "dmeMenuArrange", "dmeMenuLeader"]
 
-    // Help's Show me › into this window (07 S126, D-07-PLANES-FOLLOWUP
-    // Q1a): brings the window forward (on the first device when none is
-    // shown), shows the place named and hands it to pulse: a menu's title
-    // in the bar (dmeMenu…), the Chips or Layers side panel brought out
-    // (chipsSide, layersSide), Properties under Layers (propsPanel), the
-    // banner in Background mode (dmeBgBanner) or the Background row in
-    // Layers in Foreground mode (dmeBgRow).
-    // Returns "" or why not, which the message line says too.
-    function revealForHelp(name, pulse) {
-        var menu = _helpMenus.hasOwnProperty(name)
-        if (!menu && ["chipsSide", "layersSide", "propsPanel", "dmeBgBanner", "dmeBgRow"].indexOf(name) < 0)
-            return "No such place in the Device Mapping Editor: " + name
-        show()
-        raise()
-        requestActivate()
-        if (!targetName.length && _inputDeviceItems.count > 0) {
-            var first = _inputDeviceItems.objectAt(0)
-            openForDevice(first.name, first.guid)
-        }
-        var why = ""
-        var needsEdit = !menu || _helpEditOnlyMenus.indexOf(name) >= 0
-        if (needsEdit && !targetName.length)
-            why = "Choose a device from the File menu first."
-        else if (needsEdit && (!editing || !_ed()))
-            why = "Start editing the map to see this."
-        else if (name === "propsPanel" && !propsHasSelection)
-            why = "Select an item to see its Properties."
-        if (why !== "") {
-            say(why)
-            return why
-        }
-        var item = null
-        if (menu) {
-            item = _dmCommands.menuBarItem(name)
-        } else if (name === "chipsSide") {
-            // Chips folds by itself in Background mode (07 S130).
-            _dmPlanes.setEditPlane("foreground")
-            _chipsSide.unfold()
-            item = _chipsSide
-        } else if (name === "layersSide") {
-            _layersSide.unfold()
-            item = _layersSide
-        } else if (name === "propsPanel") {
-            propsOn = true
-            _layersSide.unfold()
-            item = _propsPanel
-        } else if (name === "dmeBgBanner") {
-            _dmPlanes.setEditPlane("background")
-            item = _bgBanner
-        } else if (name === "dmeBgRow") {
-            _dmPlanes.setEditPlane("foreground")
-            _layersSide.unfold()
-            item = _layersPanel.bgRowPart("dmeBgRow")
-        }
-        if (!item || !item.visible)
-            return "Can't show this now"
-        if (typeof pulse === "function")
-            pulse(item)
-        return ""
-    }
+    function revealForHelp(name, pulse) { return _dmReveal.revealForHelp(name, pulse) }
 
     Timer {
         id: _planeViewTimer
@@ -1343,77 +793,6 @@ ApplicationWindow {
     // Menu rows made from rig_commands.js: { id, item }.
     property var _cmdRows: []
 
-    Component {
-        id: _cmdItemComp
-        ThemedMenuItem {
-            property string cmdId: ""
-            actionId: "deviceMap." + cmdId
-            // Worked out again each time its menu opens (cmdRev goes up in
-            // refreshCommandTexts): what the editor's state changes without
-            // telling (a picture's shape, the stacking) is read fresh (07 S161).
-            enabled: { _editorWin.cmdRev; return _dmCommands.cmdOk(cmdId) }
-            // Greyed out: why, as its tooltip (07 S121); "" when there is no
-            // reason to give.
-            readonly property string whyText: {
-                _editorWin.cmdRev
-                if (enabled || !_editorWin.editing || typeof RigCommands.whyDisabled !== "function")
-                    return ""
-                var e = _editorWin._ed()
-                return e ? String(RigCommands.whyDisabled(e, cmdId) || "") : ""
-            }
-            // On/off commands (Crop, ID Column) show a tick (07 S134).
-            checkable: !!RigCommands.CHECKABLE[cmdId]
-            checked: { _editorWin.cmdRev; var e = _editorWin._ed(); return checkable && RigCommands.checked(e, cmdId) }
-            onTriggered: _dmCommands.runCmd(cmdId)
-            Component.onCompleted: _dmCommands.addStar(this, cmdId)
-        }
-    }
-    // A disabled row gets no hover of its own, so an item over the menu's list watches
-    // the pointer and shows the reason of the greyed row under it.
-    Component {
-        id: _cmdWhyComp
-        Item {
-            objectName: "dmeCmdWhy"
-            property var list: null
-            anchors.fill: list
-            z: 100
-            HoverHandler { id: _whyHover }
-            // The reason of the greyed row at (x, y) in this item, or "".
-            function tipAt(x, y) {
-                if (!list)
-                    return ""
-                var q = mapToItem(list.contentItem, x, y)
-                var row = list.itemAt(q.x, q.y)
-                return row && !row.enabled && row.whyText ? row.whyText : ""
-            }
-            readonly property string tipText: _whyHover.hovered
-                ? tipAt(_whyHover.point.position.x, _whyHover.point.position.y) : ""
-            ToolTip.visible: tipText.length > 0
-            ToolTip.text: tipText
-        }
-    }
-    Component {
-        id: _cmdMenuComp
-        ThemedMenu {
-            compact: false
-        }
-    }
-    Component {
-        id: _cmdSepComp
-        ThemedMenuSeparator {}
-    }
-    Component {
-        id: _cmdKeyComp
-        Shortcut {
-            property string cmdId: ""
-            property string actionId: "deviceMap." + cmdId
-            property string cmdKey: ""
-            enabled: _dmCommands.cmdKeyOk(cmdId, cmdKey)
-            onActivated: _dmCommands.runCmd(cmdId)
-            onActivatedAmbiguously: _dmCommands.runCmd(cmdId)
-        }
-    }
-
     // Device Map Options (07 S98) and Keyboard Shortcuts (S100): small
     // windows of their own.
     DeviceMapOptionsWindow {
@@ -1421,94 +800,9 @@ ApplicationWindow {
         opts: _opts
         onColorRequested: (key, hex) => _editorWin.openColorField("printAreaColor", hex, null)
     }
-    ShortcutsWindow {
+    DeviceMapShortcuts {
         id: _shortcutsWin
         menuBar: _menuBar
-        // Its pin is kept with the panels (07 S100).
-        Component.onCompleted: pinned = !!_opts.sidePanelState("shortcuts").pinned
-        onPinnedChanged: _opts.setSidePanelState("shortcuts", { pinned: pinned })
-        // The keys no menu shows (S134).
-        keyRows: [
-            { group: "Keys", text: "Nudge", keys: "Arrows" },
-            { group: "Keys", text: "Nudge 10 px", keys: "Shift+Arrows" },
-            { group: "Keys", text: "Finish a path", keys: "Enter" },
-            { group: "Keys", text: "Undo a path point", keys: "Backspace" },
-            { group: "Keys", text: "Finish a crop", keys: "Enter" },
-            { group: "Keys", text: "Cancel / leave (during a drag: put it back)", keys: "Esc" }
-        ]
-        mouseRows: [
-            { group: "Mouse", text: "Set print area", keys: "Alt+drag on empty space" },
-            { group: "Mouse", text: "Copy", keys: "Alt+drag an item" },
-            { group: "Mouse", text: "Keep a move on a line", keys: "Shift while dragging" },
-            { group: "Mouse", text: "Skip snapping", keys: "Ctrl while dragging" },
-            { group: "Mouse", text: "Free proportions", keys: "Shift+drag a corner" },
-            { group: "Mouse", text: "Resize from the center", keys: "Alt+drag a handle" },
-            { group: "Mouse", text: "Skew", keys: "Ctrl+Shift+drag a side handle" },
-            { group: "Mouse", text: "Turn in steps", keys: "Shift+drag the round handle" },
-            { group: "Mouse", text: "Lines at 45° steps", keys: "Shift while drawing" },
-            { group: "Mouse", text: "Draw from the center", keys: "Alt while drawing" },
-            { group: "Mouse", text: "Pan", keys: "Space+drag" },
-            { group: "Mouse", text: "Pan", keys: "Middle-drag" },
-            { group: "Mouse", text: "Zoom", keys: "Wheel" },
-            { group: "Mouse", text: "Edit Background", keys: "Double-click the Background row" }
-        ]
-    }
-
-    // Choosers open in the last folder used for their kind (01 S143).
-    FilePicker {
-        id: _bgPictureDialog
-        kind: "picture"
-        title: "Choose Background Image"
-        nameFilters: ["Images (*.jpg *.jpeg *.png *.webp *.bmp)"]
-        folder: _hw.imagesFolderUrl()
-        onPicked: (selectedFile) => _dmPictures.addBackgroundPicture(selectedFile)
-    }
-
-    FilePicker {
-        id: _overlayDialog
-        kind: "picture"
-        title: "Import Image"
-        nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.bmp)"]
-        folder: _hw.imagesFolderUrl()
-        onPicked: (selectedFile) => {
-            _hw.notePictureFolder(selectedFile)
-            var why = _hw.pictureRefusal(selectedFile)
-            if (why.length) {
-                _editorWin.say(why, true)
-                return
-            }
-            var rel = _hw.copyOverlay(selectedFile, targetName)
-            var e = _ed()
-            // The picture's own proportions, so its box is the picture (07 S140).
-            if (rel.length && e)
-                e.addOverlay(rel, _hw.imageUrl(rel), { aspect: _hw.imageAspect(rel) })
-        }
-    }
-
-    // Choose Picture… on a picture whose file is missing (07 S108): the new
-    // file waits in the edit like any added picture; the item keeps its
-    // place (one Undo step).
-    FilePicker {
-        id: _choosePictureDialog
-        property string nodeId: ""
-        function pick(id) {
-            nodeId = String(id || "")
-            open()
-        }
-        kind: "picture"
-        title: "Choose Image"
-        nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.bmp)"]
-        folder: _hw.imagesFolderUrl()
-        onPicked: (selectedFile) => {
-            _hw.notePictureFolder(selectedFile)
-            var e = _ed()
-            var n = e ? e.nodeAt(nodeId) : null
-            if (!n)
-                return
-            var rel = _hw.choosePictureFor(String(n.src || ""), selectedFile)
-            if (rel.length)
-                e.repointPicture(nodeId, rel, _hw.imageUrl(rel), _hw.imageAspect(rel))
-        }
     }
 
     // --- Print & Export: every picture comes from RigRenderer ---------------
@@ -1539,24 +833,6 @@ ApplicationWindow {
         }
     }
 
-    FilePicker {
-        id: _exportPngDialog
-        kind: "export"
-        mode: "save"
-        title: "Export PNG"
-        defaultSuffix: "png"
-        nameFilters: ["PNG image (*.png)"]
-        onPicked: (selectedFile) => _dmExport.exportTo(selectedFile, "png")
-    }
-    FilePicker {
-        id: _exportJpgDialog
-        kind: "export"
-        mode: "save"
-        title: "Export JPG"
-        defaultSuffix: "jpg"
-        nameFilters: ["JPEG image (*.jpg *.jpeg)"]
-        onPicked: (selectedFile) => _dmExport.exportTo(selectedFile, "jpg")
-    }
     // --- mirror, and copy another device's layout ------------------------------
 
     property var savedLayouts: []
@@ -1600,33 +876,6 @@ ApplicationWindow {
     // Rename, export, delete and import templates.
     DeviceMapTemplatesDialog { id: _templatesDlg }
 
-    FilePicker {
-        id: _templateExportFile
-        property string templateName: ""
-        kind: "template"
-        mode: "save"
-        title: "Export Template"
-        defaultSuffix: "gtemplate"
-        nameFilters: ["Device map template (*.gtemplate)"]
-        onPicked: (selectedFile) => {
-            if (!_hw.exportTemplate(templateName, selectedFile))
-                _editorWin.tellFailure("Export Failed", _hw.templateError())
-        }
-    }
-
-    FilePicker {
-        id: _templateImportFile
-        kind: "template"
-        title: "Import Template"
-        nameFilters: ["Device map template (*.gtemplate)"]
-        onPicked: (selectedFile) => {
-            var name = _hw.importTemplate(selectedFile)
-            _editorWin.refreshTemplates()
-            _templatesMessage.show(name.length ? "Imported template " + name + "." : "That file isn't a device map template.",
-                                   !name.length)
-        }
-    }
-
     // File > Print & Export: its window, and the print area shown on the
     // map to move and resize while it is open.
     // Show Print Area is put back as it was when the window closes (34).
@@ -1642,20 +891,26 @@ ApplicationWindow {
         transientParent: _editorWin
     }
 
-    FilePicker {
-        id: _exportPdfDialog
-        kind: "export"
-        mode: "save"
-        title: "Export PDF"
-        defaultSuffix: "pdf"
-        nameFilters: ["PDF (*.pdf)"]
-        onPicked: (selectedFile) => _dmExport.exportTo(selectedFile, "pdf")
-    }
-
     // The mode badge at the right of the menu bar (07 S165, 04 S102): the
     // header "Mode: <name>" and the pill. A Labels Mode chosen by hand is
     // shown as the mode, with no pill.
     // Parts of the window in their own files; the editor's code names them as before.
+    DeviceMapMenuParts { id: _menuParts }
+    DeviceMapFileDialogs { id: _fileDlgs }
+    readonly property var _starComp: _menuParts.starComp
+    readonly property var _cmdItemComp: _menuParts.cmdItemComp
+    readonly property var _cmdWhyComp: _menuParts.cmdWhyComp
+    readonly property var _cmdMenuComp: _menuParts.cmdMenuComp
+    readonly property var _cmdSepComp: _menuParts.cmdSepComp
+    readonly property var _cmdKeyComp: _menuParts.cmdKeyComp
+    readonly property var _bgPictureDialog: _fileDlgs.bgPictureDialog
+    readonly property var _overlayDialog: _fileDlgs.overlayDialog
+    readonly property var _choosePictureDialog: _fileDlgs.choosePictureDialog
+    readonly property var _exportPngDialog: _fileDlgs.exportPngDialog
+    readonly property var _exportJpgDialog: _fileDlgs.exportJpgDialog
+    readonly property var _exportPdfDialog: _fileDlgs.exportPdfDialog
+    readonly property var _templateExportFile: _fileDlgs.templateExportFile
+    readonly property var _templateImportFile: _fileDlgs.templateImportFile
     readonly property var _arrangeMenu: _menuBar.menuArrange
     readonly property var _bgBanner: _mapHost.bgBanner
     readonly property var _cardComp: _mapHost.cardComp

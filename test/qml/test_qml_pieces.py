@@ -47,6 +47,7 @@ _AT_LEAST = {
     "gremlin_style/tst_library_details.qml": 19,
     "gremlin_style/tst_message_line.qml": 1,
     "gremlin_style/tst_one_tooltip.qml": 1,
+    "gremlin_style/tst_rig_delete_spine.qml": 2,
     "gremlin_style/tst_search_box.qml": 10,
     "gremlin_style/tst_search_result_row.qml": 3,
     "gremlin_style/tst_shared_pieces.qml": 1,

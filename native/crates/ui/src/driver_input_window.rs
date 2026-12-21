@@ -906,11 +906,10 @@ fn py_str(value: &Value) -> String {
 
 /// The one page size (the Device Mapping Editor's, GL-270): `hardware_profile.PAGE_SIZE`.
 fn page_default(key: &str) -> Value {
-    match key {
-        "pageW" => json!(32000),
-        "pageH" => json!(18000),
-        _ => json!(0.75),
-    }
+    crate::device_map::hardware::page_size()
+        .get(key)
+        .cloned()
+        .unwrap_or(Value::Null)
 }
 
 /// The module file's document after a Save (`saveClaim`'s `change(doc)`): the claim, the

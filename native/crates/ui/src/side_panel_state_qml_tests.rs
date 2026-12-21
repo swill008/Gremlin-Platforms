@@ -56,7 +56,8 @@ fn function_of(src: &str, start: &str) -> String {
 /// A window root with the pieces `restoreSides` touches, two panels holding the real
 /// `shownWidth` binding, and `SEED` run first (nothing, or saved states).
 fn side_qml(seed: &str) -> String {
-    let editor = include_str!("../../../../qml/DialogDeviceMappingEditor.qml");
+    // `restoreSides` moved out of the window into its side-panels part (to-do 224).
+    let editor = include_str!("../../../../qml/DeviceMapSidePanels.qml");
     let panel = include_str!("../../../../qml/SidePanel.qml");
     let restore = function_of(editor, "function restoreSides() {");
     let shown = function_of(panel, "readonly property real shownWidth: {");

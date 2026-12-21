@@ -537,7 +537,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>The Undo link lasts until the next message, until you close the message with its ×, or until you close the window.</li>"
-                + "<li>If the device's file was saved again after the import, Undo asks first, because it would discard those changes.</li>"
+                + "<li>If the device's file was saved again after the import, Undo asks <b>Undo the Import?</b> first and names the changed files. If you renamed the device folder since, Undo finds it by its new name.</li>"
                 + "<li>Only the controls this device has are kept. The message names the ones left out.</li>"
                 + "<li>This device's image and your actions stay as they are.</li>"
                 + "<li>The previous file is kept in the \"imported\" folder inside the device folder.</li>"

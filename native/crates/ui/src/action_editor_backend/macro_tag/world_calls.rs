@@ -8,12 +8,9 @@ use super::*;
 impl MacroTag {
     /// The rules' `config.set` line, `name=value`: a list of type names for
     /// "record-event-types" (`['axis', 'button']`), else `True` / `False`.
-    pub fn config_set(&self, text: &str) -> Result<(), PyError> {
+    pub fn config_set(&self, text: &str) -> Result<(), EditorError> {
         let (name, value) = text.split_once('=').ok_or_else(|| {
-            py_error(
-                "ValueError",
-                "not enough values to unpack (expected 2, got 1)",
-            )
+            EditorError::BadValue("not enough values to unpack (expected 2, got 1)".into())
         })?;
         let value = if name == "record-event-types" {
             json!(literal_list(value)?)
@@ -25,12 +22,9 @@ impl MacroTag {
     }
 
     /// The rules' `showNotification` line, `title|text`.
-    pub fn show_notification(&self, cx: &CallCx<'_>, text: &str) -> Result<(), PyError> {
+    pub fn show_notification(&self, cx: &CallCx<'_>, text: &str) -> Result<(), EditorError> {
         let (title, message) = text.split_once('|').ok_or_else(|| {
-            py_error(
-                "ValueError",
-                "not enough values to unpack (expected 2, got 1)",
-            )
+            EditorError::BadValue("not enough values to unpack (expected 2, got 1)".into())
         })?;
         cx.port()
             .send(gremlin_core::notices::Notice::ShowNotification {
@@ -42,12 +36,11 @@ impl MacroTag {
 
     /// The rules' `listener.connect` / `listener.disconnect` lines: the editor's listener
     /// to the input events of `kind`.
-    pub fn listener(&self, cx: &CallCx<'_>, connect: bool, kind: &str) -> Result<(), PyError> {
+    pub fn listener(&self, cx: &CallCx<'_>, connect: bool, kind: &str) -> Result<(), EditorError> {
         if !LISTENER_KINDS.contains(&kind) {
-            return Err(py_error(
-                "AttributeError",
-                format!("'EventListener' object has no attribute '{kind}_event'"),
-            ));
+            return Err(EditorError::NoSuchPart(format!(
+                "'EventListener' object has no attribute '{kind}_event'"
+            )));
         }
         self.world.listener(connect, kind, cx.record.handle);
         Ok(())
@@ -69,8 +62,8 @@ impl MacroTag {
 }
 
 /// Python `ast.literal_eval` of a list of strings (`['axis', 'button']`).
-pub(super) fn literal_list(text: &str) -> Result<Vec<String>, PyError> {
-    let bad = || py_error("ValueError", "malformed node or string");
+pub(super) fn literal_list(text: &str) -> Result<Vec<String>, EditorError> {
+    let bad = || EditorError::BadValue("malformed node or string".into());
     let inner = text
         .trim()
         .strip_prefix('[')

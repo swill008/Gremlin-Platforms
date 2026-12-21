@@ -1,8 +1,11 @@
-import sys, os
+import os
+import sys
+
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtCore import QTimer
+
 case = sys.argv[1]
 qml = {
 # 1: ordinary delegate replaces the JS-array model and forceLayout() inside its own handler
@@ -64,6 +67,7 @@ Window { width: 300; height: 300; visible: true
 }""",
 }[case]
 from PySide6.QtCore import qInstallMessageHandler
+
 qInstallMessageHandler(lambda t, c, m: print("QT:", m, flush=True))
 app = QGuiApplication(sys.argv)
 e = QQmlApplicationEngine()

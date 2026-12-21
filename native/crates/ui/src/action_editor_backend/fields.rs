@@ -26,9 +26,7 @@ use gremlin_core::profile_xml::{Element, Node};
 use gremlin_core::py_repr::float_repr;
 use gremlin_core::pyfloat::{python_float, PyInt};
 
-use crate::action_editor_host::PyError;
-
-use super::{gremlin_py_error, py_error};
+use crate::editor_error::EditorError;
 
 /// How a field is stored and given to the editor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -331,11 +329,8 @@ pub fn fields_of(tag: &str) -> Option<&'static [Field]> {
 /// The properties `_to_xml` left out but Python's object still holds, per action.
 pub type Hidden = Vec<Element>;
 
-fn bad_value(field: &Field) -> PyError {
-    gremlin_py_error(
-        "ProfileError",
-        &format!("Property '{}' can't be read", field.property),
-    )
+fn bad_value(field: &Field) -> EditorError {
+    EditorError::ProfileData(format!("Property '{}' can't be read", field.property))
 }
 
 fn property_name(p: &Element) -> String {
@@ -356,7 +351,7 @@ fn number(v: f64) -> Value {
 }
 
 /// A stored text as the editor gets it.
-fn value_of(field: &Field, text: &str) -> Result<Value, PyError> {
+fn value_of(field: &Field, text: &str) -> Result<Value, EditorError> {
     Ok(match field.kind {
         Kind::Str | Kind::ChangeType => json!(text),
         Kind::Float => number(python_float(text).ok_or_else(|| bad_value(field))?),
@@ -410,7 +405,7 @@ fn read_one(
     action: &Element,
     hidden: &[Element],
     field: &Field,
-) -> Result<Value, PyError> {
+) -> Result<Value, EditorError> {
     match field.kind {
         Kind::TargetModes => return Ok(json!(target_modes(action))),
         Kind::ChainSequences => return Ok(json!(chain_sequences(model, action))),
@@ -435,7 +430,7 @@ pub fn read(
     action: &Element,
     hidden: &[Element],
     wanted: &[String],
-) -> Result<Map<String, Value>, PyError> {
+) -> Result<Map<String, Value>, EditorError> {
     let mut out = Map::new();
     let Some(table) = fields_of(tag) else {
         return Ok(out);
@@ -449,15 +444,12 @@ pub fn read(
 }
 
 /// Python `property_to_string` of an editor value.
-fn text_of(field: &Field, value: &Value) -> Result<String, PyError> {
+fn text_of(field: &Field, value: &Value) -> Result<String, EditorError> {
     let wrong = || {
-        gremlin_py_error(
-            "ProfileError",
-            &format!(
-                "Property '{}' has wrong type, got '{value}'",
-                field.property
-            ),
-        )
+        EditorError::ProfileData(format!(
+            "Property '{}' has wrong type, got '{value}'",
+            field.property
+        ))
     };
     Ok(match (field.kind, value) {
         (Kind::Str | Kind::ChangeType, Value::String(s)) => s.clone(),
@@ -469,7 +461,7 @@ fn text_of(field: &Field, value: &Value) -> Result<String, PyError> {
             .iter()
             .find(|(_, n)| n == name)
             .map(|(stored, _)| (*stored).to_owned())
-            .ok_or_else(|| py_error("KeyError", format!("'{name}'")))?,
+            .ok_or_else(|| EditorError::NotFound(format!("'{name}'")))?,
         _ => return Err(wrong()),
     })
 }
@@ -562,7 +554,7 @@ fn write_one(
     field: &Field,
     value: &Value,
     cx: &WriteCx<'_>,
-) -> Result<Vec<String>, PyError> {
+) -> Result<Vec<String>, EditorError> {
     match field.kind {
         Kind::ChangeType => {
             let new = value.as_str().ok_or_else(|| bad_value(field))?;
@@ -592,15 +584,13 @@ fn write_one(
                 .and_then(Element::text)
                 .unwrap_or_default();
             if !modes.is_empty() && matches!(kind.as_str(), "Previous" | "Unwind") {
-                return Err(gremlin_py_error(
-                    "GremlinError",
-                    "Too many modes for change type",
+                return Err(EditorError::Refused(
+                    "Too many modes for change type".into(),
                 ));
             }
             if modes.len() != 1 && matches!(kind.as_str(), "Switch" | "Temporary") {
-                return Err(gremlin_py_error(
-                    "GremlinError",
-                    "Incorrect number of modes for change type",
+                return Err(EditorError::Refused(
+                    "Incorrect number of modes for change type".into(),
                 ));
             }
             set_target_modes(action, &modes);
@@ -651,13 +641,13 @@ pub fn write(
     hidden: &[Element],
     values: &Map<String, Value>,
     cx: &WriteCx<'_>,
-) -> (Element, Hidden, Vec<String>, Option<PyError>) {
+) -> (Element, Hidden, Vec<String>, Option<EditorError>) {
     let Some(table) = fields_of(tag) else {
         return (
             action.clone(),
             hidden.to_vec(),
             Vec::new(),
-            Some(py_error("KeyError", format!("'{tag}'"))),
+            Some(EditorError::NotFound(format!("'{tag}'"))),
         );
     };
     let mut full = whole(action, hidden, table);
@@ -665,10 +655,9 @@ pub fn write(
     let mut error = None;
     for (name, value) in values {
         let Some(field) = table.iter().find(|f| f.field == name) else {
-            error = Some(py_error(
-                "AttributeError",
-                format!("object has no attribute '{name}'"),
-            ));
+            error = Some(EditorError::NoSuchPart(format!(
+                "object has no attribute '{name}'"
+            )));
             break;
         };
         match write_one(&mut full, field, value, cx) {
@@ -738,7 +727,7 @@ pub fn set_activation(action: &mut Element, stored: &str) {
 
 /// Hat Buttons' `set_button_count(count)`: the directions both counts have keep their
 /// actions; the others' containers go.
-pub fn set_hat_count(action: &mut Element, count: i64) -> Result<(), PyError> {
+pub fn set_hat_count(action: &mut Element, count: i64) -> Result<(), EditorError> {
     let names: &[&str] = match count {
         4 => &["North", "East", "South", "West", "Center"],
         8 => &[
@@ -753,10 +742,9 @@ pub fn set_hat_count(action: &mut Element, count: i64) -> Result<(), PyError> {
             "Center",
         ],
         _ => {
-            return Err(gremlin_py_error(
-                "GremlinError",
-                &format!("Invalid button count {count} for HatButtons"),
-            ))
+            return Err(EditorError::Refused(format!(
+                "Invalid button count {count} for HatButtons"
+            )))
         }
     };
     let old: Vec<(String, Element)> = action

@@ -338,6 +338,19 @@ fn allow_writing_to_the_typed_folder_belongs_to_that_folder() {
     let reply = call(&mut p, "settings", json!({}));
     assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(false));
 
+    // One call with a new folder and the allow key: the tick is kept for the new folder.
+    let third = bindings.join("Third");
+    fs::create_dir_all(&third).unwrap();
+    let reply = call(
+        &mut p,
+        "set_settings",
+        json!({"bindingsFolder": third.to_string_lossy(), "allowWriteBindingsFolder": true}),
+    );
+    assert!(reply.get("error").is_none(), "{reply}");
+    let reply = call(&mut p, "settings", json!({}));
+    assert_eq!(result(&reply)["bindingsFolder"], json!(third.to_string_lossy()));
+    assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(true));
+
     // Clearing the folder, then asking to allow with none typed: refused.
     call(&mut p, "set_settings", json!({"bindingsFolder": ""}));
     let reply = call(

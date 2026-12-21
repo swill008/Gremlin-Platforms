@@ -1,0 +1,7 @@
+module Gremlin.Backend
+# What the program gives the pieces from Rust, as far as the tests need it.
+HardwareProfile 1.0 HardwareProfile.qml
+PairLiveThrottle 1.0 PairLiveThrottle.qml
+MappedButtonModel 1.0 MappedButtonModel.qml
+MappedAxisModel 1.0 MappedAxisModel.qml
+MappedHatModel 1.0 MappedHatModel.qml

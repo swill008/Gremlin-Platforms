@@ -11,9 +11,10 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::side::{QtPage, SensitivityQt};
-use crate::action_editor_host::{Handle, PyError};
+use crate::action_editor_host::Handle;
 use crate::backends::hardware_layout::{set_page_pending_edit, PendingEdit};
 use crate::backends::sensitivity::{EditorViews, SensitivityPage, SensitivityRust};
+use crate::editor_error::EditorError;
 use crate::sensitivity_backend::SensitivityBackend;
 
 /// The window's backend over the Qt side.
@@ -30,7 +31,7 @@ impl SensitivityWindow {
         Arc::new(Self { inner, qt })
     }
 
-    fn qt_call(&self, handle: u64, name: &str, args: &[Value]) -> Result<Value, PyError> {
+    fn qt_call(&self, handle: u64, name: &str, args: &[Value]) -> Result<Value, EditorError> {
         self.qt
             .call(handle, name, args)
             .unwrap_or_else(|| Ok(Value::Null))
@@ -99,7 +100,7 @@ impl EditorViews for QtViews {
 }
 
 impl SensitivityBackend for SensitivityWindow {
-    fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
+    fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, EditorError> {
         match name {
             "created" => {
                 let answer = self.qt_call(handle, name, &args)?;

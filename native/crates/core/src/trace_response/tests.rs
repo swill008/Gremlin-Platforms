@@ -858,6 +858,13 @@ fn qml(name: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
+/// The main window's source: the parts that hold its window openers first, then the window.
+fn main_qml() -> String {
+    ["MainWindows.qml", "MainGoTo.qml", "Main.qml"]
+        .map(qml)
+        .join("\n")
+}
+
 /// The text of `function name(` up to the next function of the same indent.
 fn body_of<'a>(text: &'a str, name: &str, indent: &str) -> &'a str {
     let head = format!("{indent}function {name}(");
@@ -874,7 +881,7 @@ fn body_of<'a>(text: &'a str, name: &str, indent: &str) -> &'a str {
 #[test]
 fn every_command_that_opens_a_window_goes_through_the_timed_owner() {
     let helpers = qml("helpers.js");
-    let main = qml("Main.qml");
+    let main = main_qml();
     // The owner: every tool window is made by createHere, which times it.
     assert!(body_of(&helpers, "createComponent", "").contains("makeToolWindow"));
     assert!(body_of(&main, "makeToolWindow", "    ").contains("Helpers.createHere("));
@@ -944,7 +951,10 @@ fn no_other_code_makes_a_tool_window_by_itself() {
     );
     for file in files {
         let name = file.file_name().unwrap().to_string_lossy().into_owned();
-        if matches!(name.as_str(), "helpers.js" | "Main.qml" | "confirm.js") {
+        if matches!(
+            name.as_str(),
+            "helpers.js" | "Main.qml" | "MainWindows.qml" | "confirm.js"
+        ) {
             continue;
         }
         let text = std::fs::read_to_string(&file).unwrap();
@@ -955,7 +965,14 @@ fn no_other_code_makes_a_tool_window_by_itself() {
         }
     }
     let main = qml("Main.qml");
-    assert_eq!(main.matches("Qt.createComponent(\"Dialog").count(), 1);
+    assert_eq!(
+        qml("MainWindows.qml")
+            .matches("Qt.createComponent(\"Dialog")
+            .count(),
+        1
+    );
+    // Main.qml itself makes none now: Module Setup's window is made in MainWindows.qml.
+    assert_eq!(main.matches("Qt.createComponent(\"Dialog").count(), 0);
 }
 
 mod going_on;

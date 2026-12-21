@@ -149,7 +149,10 @@ pub(super) fn step_element(tag: &str, f: &StepFields) -> Element {
 
 /// A new step as its kind's `create()` makes it (the world only for the two kinds that
 /// start on an existing control).
-pub(super) fn created(tag: &str, world: &dyn MacroWorld) -> Result<(StepFields, usize), PyError> {
+pub(super) fn created(
+    tag: &str,
+    world: &dyn MacroWorld,
+) -> Result<(StepFields, usize), EditorError> {
     // The edits the constructor itself noted (a Logical Device step on a control sets its
     // number and uid after the first values: Python's `EditNoted` counted both).
     let mut noted = 0;
@@ -230,31 +233,32 @@ pub(super) fn py_value(
     name: &str,
     value: &Value,
     world: &dyn MacroWorld,
-) -> Result<Value, PyError> {
+) -> Result<Value, EditorError> {
     if value.is_null() {
         return Ok(Value::Null);
     }
-    let lower = |what: &str| -> Result<String, PyError> {
+    let lower = |what: &str| -> Result<String, EditorError> {
         value
             .as_str()
             .map(gremlin_core::pytext::lower)
             .ok_or_else(|| {
-                py_error(
-                    "AttributeError",
-                    format!("'{}' object has no attribute '{what}'", type_name(value)),
-                )
+                EditorError::NoSuchPart(format!(
+                    "'{}' object has no attribute '{what}'",
+                    type_name(value)
+                ))
             })
     };
     Ok(match name {
         "device_guid" => {
             let text = value.as_str().ok_or_else(|| {
-                py_error(
-                    "AttributeError",
-                    format!("'{}' object has no attribute 'replace'", type_name(value)),
-                )
+                EditorError::NoSuchPart(format!(
+                    "'{}' object has no attribute 'replace'",
+                    type_name(value)
+                ))
             })?;
-            json!(py_uuid(text)
-                .ok_or_else(|| py_error("ValueError", "badly formed hexadecimal UUID string"))?)
+            json!(py_uuid(text).ok_or_else(|| EditorError::BadValue(
+                "badly formed hexadecimal UUID string".into()
+            ))?)
         }
         "input_type" | "_input_type" => {
             let text = lower("lower")?;
@@ -291,13 +295,11 @@ pub(super) fn py_value(
             let scan = a
                 .and_then(|a| a.get(1))
                 .and_then(Value::as_i64)
-                .ok_or_else(|| py_error("TypeError", "int() argument must be a number"))?;
+                .ok_or_else(|| EditorError::WrongType("int() argument must be a number".into()))?;
             let ext = a.and_then(|a| a.get(2)).is_some_and(truthy);
             let scan = u32::try_from(scan)
-                .map_err(|_| gremlin_py_error("KeyboardError", "Invalid scan code"))?;
-            let name = world
-                .key(scan, ext)
-                .map_err(|text| gremlin_py_error("KeyboardError", &text))?;
+                .map_err(|_| EditorError::Keyboard("Invalid scan code".into()))?;
+            let name = world.key(scan, ext).map_err(EditorError::Keyboard)?;
             json!([name, scan, ext])
         }
         _ => value.clone(),
@@ -310,7 +312,7 @@ pub(super) fn set_fields(
     f: &mut StepFields,
     new: &StepFields,
     world: &dyn MacroWorld,
-) -> (usize, Option<PyError>) {
+) -> (usize, Option<EditorError>) {
     let mut noted = 0;
     for (name, value) in new {
         let value = match py_value(name, value, world) {
