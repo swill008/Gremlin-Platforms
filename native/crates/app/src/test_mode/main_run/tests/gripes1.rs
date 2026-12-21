@@ -445,9 +445,7 @@ fn a_profile_with_a_script_that_cant_load_does_not_start() {
 /// The ports of the main window over the rig's open profile (as `main_window.rs` makes them).
 struct Profile(Arc<ProfileHost>);
 
-fn issue(issue: crate::profile_host::LoadIssue) -> MainError {
-    MainError::of_class(&issue.class, issue.text)
-}
+use crate::main_window::issue;
 
 impl ProfilePort for Profile {
     fn snapshot(&self) -> Result<String, MainError> {
@@ -803,7 +801,7 @@ fn a_profile_with_a_missing_action_opens_and_runs_the_rest() {
     rig.run.run_direct(&InputCommand::Stop).unwrap();
     let warnings = match rig.host.host.load(&path) {
         Ok(warnings) => warnings,
-        Err(error) => panic!("the profile did not open: {}: {}", error.class, error.text),
+        Err(error) => panic!("the profile did not open: {error}"),
     };
     let said = warnings
         .iter()

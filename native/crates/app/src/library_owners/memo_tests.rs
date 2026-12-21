@@ -36,7 +36,7 @@ impl LibraryOs for NoOs {
         default
     }
     fn save_split(&self, _name: &str, _value: f64) {}
-    fn move_folder(&self, _target: &str) -> Result<(), (String, String)> {
+    fn move_folder(&self, _target: &str) -> Result<(), gremlin_core::library::MoveError> {
         Ok(())
     }
     fn logical_changed(&self) {}

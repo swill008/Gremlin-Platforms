@@ -19,6 +19,7 @@ use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::ConfigOwner;
+use gremlin_core::profile_model::ProfileLoadError;
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::{
     self, Installed, MainPorts, ProfilePort, ProgramPort, Restored, RustFacts,
@@ -36,8 +37,19 @@ use crate::runtime::devices::{DeviceInfo, DeviceList};
 
 struct AppProfile(Arc<ProfileHost>);
 
-fn issue(issue: crate::profile_host::LoadIssue) -> MainError {
-    MainError::of_class(&issue.class, issue.text)
+/// A profile that didn't load, as the main window's error for what happened.
+pub(crate) fn issue(error: ProfileLoadError) -> MainError {
+    let text = error.detail().to_owned();
+    match error {
+        ProfileLoadError::FileMissing(_) => MainError::NotFound(text),
+        ProfileLoadError::MissingNumber(_) => MainError::WrongType(text),
+        ProfileLoadError::BadNumber(_) => MainError::BadValue(text),
+        ProfileLoadError::Refused(_) => MainError::Refused(text),
+        ProfileLoadError::Profile(_) => MainError::ProfileData(text),
+        ProfileLoadError::Disk(_) | ProfileLoadError::NotXml(_) | ProfileLoadError::Other(_) => {
+            MainError::Internal(text)
+        }
+    }
 }
 
 impl ProfilePort for AppProfile {
@@ -243,9 +255,7 @@ impl ProgramPort for AppProgram {
             Ok(text) => engine.follow_open_profile(text, self.profile.profile_path()),
             Err(error) => ::log::warn!(
                 target: "system",
-                "The Run could not follow the open profile: {}: {}",
-                error.class,
-                error.text
+                "The Run could not follow the open profile: {error}"
             ),
         }
     }

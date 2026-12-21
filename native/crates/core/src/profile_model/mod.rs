@@ -15,6 +15,7 @@ mod devices;
 mod inputs;
 mod library;
 mod load;
+mod load_error;
 mod saved;
 mod snapshots;
 
@@ -47,6 +48,7 @@ use crate::profile_xml::{
 pub use library_ops::{
     is_draft_outdated, CommitAt, Draft, DraftId, ItemRef, Mark, VjoyInput, DRAFT_OUTDATED,
 };
+pub use load_error::ProfileLoadError;
 pub use modes::{DeletedMode, ModeChange, ModeEdit, RenamedMode};
 pub use scripts::ScriptInfo;
 pub use settings::{Settings, LAST_ACTIVE};
@@ -227,74 +229,51 @@ pub fn note_outside_edit() {
     OutsideEdits::program().note();
 }
 
-/// Why a profile's text didn't load, as Python's `Profile.from_xml` raised it: the
-/// exception's class and `str()`. XML that is not well formed is ElementTree's `ParseError`
-/// in its own words; a `GremlinError` reads as `repr(value)` (`error.GremlinError.__str__`).
-pub fn load_failure(text: &str, error: &GremlinError) -> (String, String) {
+/// Why a profile's text didn't load. XML that is not well formed gives the parser's own
+/// reason; the program's own refusals give their message.
+fn load_failure(text: &str, error: &GremlinError) -> ProfileLoadError {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     if let Some(reason) = crate::device_pack::xml_error::parse_error_text(text) {
-        return ("ParseError".to_owned(), reason);
+        return ProfileLoadError::NotXml(reason);
     }
     match error {
-        GremlinError::Profile(m) => ("ProfileError".to_owned(), crate::py_repr::str_repr(m)),
-        GremlinError::Gremlin(m) => ("GremlinError".to_owned(), crate::py_repr::str_repr(m)),
-        other => ("Exception".to_owned(), other.to_string()),
+        GremlinError::Profile(m) => ProfileLoadError::Profile(m.to_string()),
+        GremlinError::Gremlin(m) => ProfileLoadError::Refused(m.to_string()),
+        other => ProfileLoadError::Other(other.to_string()),
     }
 }
 
-/// A Python exception: its class and `str()`.
-pub type PyFailure = (String, String);
-
-fn py_failure(class: &str, text: String) -> PyFailure {
-    (class.to_owned(), text)
-}
-
-/// `float(element.text)` as Python reads a settings value.
-fn py_float_of(text: Option<String>) -> std::result::Result<f64, PyFailure> {
+/// A number setting's text read as a number (`float(element.text)`).
+fn number_of(text: Option<String>) -> std::result::Result<f64, ProfileLoadError> {
     match text.filter(|t| !t.is_empty()) {
-        None => Err(py_failure(
-            "TypeError",
-            "float() argument must be a string or a real number, not 'NoneType'".to_owned(),
+        None => Err(ProfileLoadError::MissingNumber(
+            "a number was expected, but the entry is empty".to_owned(),
         )),
-        Some(t) => crate::pyfloat::python_float(&t).ok_or_else(|| {
-            py_failure(
-                "ValueError",
-                format!(
-                    "could not convert string to float: {}",
-                    crate::py_repr::str_repr(&t)
-                ),
-            )
-        }),
+        Some(t) => crate::pyfloat::python_float(&t)
+            .ok_or_else(|| ProfileLoadError::BadNumber(format!("'{t}' is not a number"))),
     }
 }
 
-/// `int(text)` as Python reads a settings value or the version.
-fn py_int_of(text: Option<String>) -> std::result::Result<i64, PyFailure> {
+/// A whole-number setting's text, or the version, read as a whole number (`int(text)`).
+fn whole_number_of(text: Option<String>) -> std::result::Result<i64, ProfileLoadError> {
     match text.filter(|t| !t.is_empty()) {
-        None => Err(py_failure(
-            "TypeError",
-            "int() argument must be a string, a bytes-like object or a real number, not \
-             'NoneType'"
-                .to_owned(),
+        None => Err(ProfileLoadError::MissingNumber(
+            "a whole number was expected, but the entry is empty".to_owned(),
         )),
-        Some(t) => crate::pyfloat::python_int(&t).ok_or_else(|| {
-            py_failure(
-                "ValueError",
-                format!(
-                    "invalid literal for int() with base 10: {}",
-                    crate::py_repr::str_repr(&t)
-                ),
-            )
-        }),
+        Some(t) => crate::pyfloat::python_int(&t)
+            .ok_or_else(|| ProfileLoadError::BadNumber(format!("'{t}' is not a whole number"))),
     }
 }
 
-fn profile_failure(text: String) -> PyFailure {
-    py_failure("ProfileError", crate::py_repr::str_repr(&text))
+fn profile_failure(text: String) -> ProfileLoadError {
+    ProfileLoadError::Profile(text)
 }
 
 /// `read_subelement_custom(node, tag, parse)`: the element is required.
-fn required<'a>(node: &'a Element, tag: &str) -> std::result::Result<&'a Element, PyFailure> {
+fn required<'a>(
+    node: &'a Element,
+    tag: &str,
+) -> std::result::Result<&'a Element, ProfileLoadError> {
     node.child(tag).ok_or_else(|| {
         profile_failure(format!(
             "Element {} has no subelement with name {tag}",
@@ -352,9 +331,9 @@ fn library_check(entries: &[&Element]) -> std::result::Result<(), String> {
 /// Python `from_xml`'s checks, in its order, before the model reads the file: the version
 /// as `int()`, then `Settings.from_xml` (each required element, each value as `float()` /
 /// `int()`), then `Library.from_xml`'s first pass and passes (an incomplete entry, an id
-/// read twice, as UUIDs). What it raises is the exception's class and `str()`.
-fn python_checks(root: &Element) -> std::result::Result<(), PyFailure> {
-    let version = py_int_of(Some(root.attribute("version").unwrap_or("0").to_owned()))?;
+/// read twice, as UUIDs). What it fails with is a [`ProfileLoadError`].
+fn python_checks(root: &Element) -> std::result::Result<(), ProfileLoadError> {
+    let version = whole_number_of(Some(root.attribute("version").unwrap_or("0").to_owned()))?;
     if !u32::try_from(version).is_ok_and(|v| profile_xml::READABLE_VERSIONS.contains(&v)) {
         return Ok(()); // the reader says which versions it reads
     }
@@ -363,17 +342,17 @@ fn python_checks(root: &Element) -> std::result::Result<(), PyFailure> {
         .find(|e| e.tag == "settings")
         .ok_or_else(|| profile_failure("Missing settings node in profile.".to_owned()))?;
     required(settings, "startup-mode")?;
-    py_float_of(required(settings, "macro-default-delay")?.text())?;
+    number_of(required(settings, "macro-default-delay")?.text())?;
     for node in settings.elements().filter(|e| e.tag == "vjoy-input-id") {
-        py_int_of(node.text())?;
+        whole_number_of(node.text())?;
     }
     for node in settings
         .elements()
         .filter(|e| e.tag == "vjoy-initial-value")
     {
-        py_int_of(required(node, "vjoy-id")?.text())?;
-        py_int_of(required(node, "axis-id")?.text())?;
-        py_float_of(required(node, "value")?.text())?;
+        whole_number_of(required(node, "vjoy-id")?.text())?;
+        whole_number_of(required(node, "axis-id")?.text())?;
+        number_of(required(node, "value")?.text())?;
     }
     let entries: Vec<&Element> = root
         .elements()
@@ -385,13 +364,13 @@ fn python_checks(root: &Element) -> std::result::Result<(), PyFailure> {
 }
 
 impl ProfileModel {
-    /// [`load`](Self::load) failing as Python's `Profile.from_xml` raises: the checks in
-    /// Python's order first, the exception's class and `str()` on failure.
+    /// [`load`](Self::load) failing as Python's `Profile.from_xml` does: the checks in
+    /// Python's order first, a [`ProfileLoadError`] on failure.
     pub fn load_python(
         text: &str,
         fpath: Option<PathBuf>,
         ctx: &LoadContext,
-    ) -> std::result::Result<Self, PyFailure> {
+    ) -> std::result::Result<Self, ProfileLoadError> {
         let body = text.strip_prefix('\u{feff}').unwrap_or(text);
         let checked = match profile_xml::parse_element(body) {
             Ok(root) => python_checks(&root),

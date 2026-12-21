@@ -1782,7 +1782,7 @@
    ],
    [
     "raised",
-    "ValueError"
+    "bad value: 99 is not an input type"
    ]
   ]
  },

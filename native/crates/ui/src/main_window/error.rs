@@ -119,21 +119,6 @@ impl MainError {
             _ => MainError::Internal(text),
         }
     }
-
-    /// A failure from an owner that still names its error kind the old way (the profile
-    /// owner's `LoadIssue`), as the variant for what happened.
-    pub fn of_class(class: &str, text: String) -> Self {
-        match class {
-            "KeyError" | "FileNotFoundError" => MainError::NotFound(text),
-            "TypeError" => MainError::WrongType(text),
-            "ValueError" => MainError::BadValue(text),
-            "IndexError" => MainError::OutOfRange(text),
-            "AttributeError" => MainError::NoSuchPart(text),
-            "GremlinError" => MainError::Refused(text),
-            "ProfileError" => MainError::ProfileData(text),
-            _ => MainError::Internal(text),
-        }
-    }
 }
 
 impl fmt::Display for MainError {

@@ -80,8 +80,10 @@ impl LibraryOs for Os {
         default
     }
     fn save_split(&self, _name: &str, _value: f64) {}
-    fn move_folder(&self, _target: &str) -> Result<(), (String, String)> {
-        Err(("ValueError".to_owned(), "not moved in a test".to_owned()))
+    fn move_folder(&self, _target: &str) -> Result<(), gremlin_core::library::MoveError> {
+        Err(gremlin_core::library::MoveError::FolderRefused(
+            "not moved in a test".to_owned(),
+        ))
     }
 }
 

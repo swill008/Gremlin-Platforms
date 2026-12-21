@@ -10,8 +10,9 @@
 //!
 //! A `GremlinError` Python makes is a [`RowError`]: its text is made by `ErrorText::made`, which logs
 //! unless the thread is [`Quiet`] (the Python `quiet()`), and reads as `repr(value)` as Python's
-//! `str(error)` does. A load that fails for another reason (`AttributeError`, `ValueError`
-//! of `int(...)`) is a [`Fail::Python`] with Python's text.
+//! `str(error)` does. A load that fails for another reason (an entry that isn't an object, an
+//! id that isn't a whole number) is a [`Fail::Unreadable`]; its text is told to the user in the
+//! load warning, so it keeps its old words.
 
 use std::sync::Arc;
 
@@ -91,16 +92,15 @@ fn err<T>(text: String) -> Result<T, RowError> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Fail {
     Gremlin(RowError),
-    /// Another Python exception the load catches (`AttributeError`, `TypeError`,
-    /// `ValueError`): its text.
-    Python(String),
+    /// An entry the load can't read for another reason: the text the load warning says.
+    Unreadable(String),
 }
 
 impl std::fmt::Display for Fail {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Fail::Gremlin(e) => e.fmt(f),
-            Fail::Python(text) => f.write_str(text),
+            Fail::Unreadable(text) => f.write_str(text),
         }
     }
 }
@@ -1060,7 +1060,7 @@ impl OscRows {
 
     fn load_entry(&mut self, entry: &Value) -> Result<(), Fail> {
         let Some(map) = entry.as_object() else {
-            return Err(Fail::Python(format!(
+            return Err(Fail::Unreadable(format!(
                 "'{}' object has no attribute 'get'",
                 py_type_of(entry)
             )));
@@ -1096,7 +1096,7 @@ impl OscRows {
             None | Some(Value::Null) => None,
             Some(v) => match py_int(v) {
                 Ok(n) => Some(n),
-                Err(text) => return Err(Fail::Python(text)),
+                Err(text) => return Err(Fail::Unreadable(text)),
             },
         };
         let label = map.get("label").cloned().unwrap_or_else(|| Value::from(""));

@@ -60,7 +60,7 @@ use gremlin_core::os_errors::{os_error_class, os_error_text, OsStyle};
 use gremlin_core::profile_model::ItemRef;
 use gremlin_core::profile_model::{
     normalize_uuid, ActionDefaults, ActionRules, CreateEnv, InputKey, LoadContext, OscLookup,
-    OutsideEdits, ProfileModel,
+    OutsideEdits, ProfileLoadError, ProfileModel,
 };
 use gremlin_core::profile_xml::Element;
 use gremlin_core::recovery::{Offer, ProfileRecovery, RecoveryTimer, INTERVAL};
@@ -174,13 +174,6 @@ fn python_os_error(error: &std::io::Error, path: &str) -> (String, String) {
         os_error_class(error).to_owned(),
         os_error_text(error, path, OsStyle::Errno),
     )
-}
-
-/// Why a profile didn't load (Python `Profile.from_xml` raising): class and `str()`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LoadIssue {
-    pub class: String,
-    pub text: String,
 }
 
 /// What Restore did (Python `Backend.restoreRecovery`).
@@ -612,7 +605,7 @@ impl ProfileHost {
     /// `new_profile.from_xml(Path(path))`. Python counts it as an edit (`note_edit()` before
     /// the read), traces the read (`READ | Profile | from_xml | <path> | ok/error`, error
     /// only when the XML can't be parsed) and raises what it couldn't read.
-    pub fn read_pending(&self, path: &Path) -> Result<(), LoadIssue> {
+    pub fn read_pending(&self, path: &Path) -> Result<(), ProfileLoadError> {
         self.outside.note();
         let bytes = match gremlin_core::trace_response::timed("profile.read_file", || {
             self.files.read(&path.to_string_lossy())
@@ -620,8 +613,12 @@ impl ProfileHost {
             Ok(bytes) => bytes,
             Err(error) => {
                 self.env.trace("READ", "Profile", "from_xml", path, "error");
-                let (class, text) = python_os_error(&error, &path.to_string_lossy());
-                return Err(LoadIssue { class, text });
+                let (_, text) = python_os_error(&error, &path.to_string_lossy());
+                return Err(if error.kind() == std::io::ErrorKind::NotFound {
+                    ProfileLoadError::FileMissing(text)
+                } else {
+                    ProfileLoadError::Disk(text)
+                });
             }
         };
         let text = String::from_utf8_lossy(&bytes).into_owned();
@@ -636,7 +633,7 @@ impl ProfileHost {
         text: &str,
         traced: &Path,
         fpath: Option<PathBuf>,
-    ) -> Result<ProfileModel, LoadIssue> {
+    ) -> Result<ProfileModel, ProfileLoadError> {
         let body = text.strip_prefix('\u{feff}').unwrap_or(text);
         let (parsed, result) = gremlin_core::trace_response::timed("profile.parse", || {
             let parsed = gremlin_core::profile_xml::parse_element(body).is_ok();
@@ -657,13 +654,12 @@ impl ProfileHost {
                 self.bind(&mut model);
                 Ok(model)
             }
-            Err((class, text)) => {
-                if class == "ProfileError" {
-                    // A GremlinError is logged where Python made it (`error.GremlinError`):
-                    // its value, `str()` without the quotes `repr` added.
-                    ::log::error!(target: "system", "{}", unquoted(&text));
+            Err(error) => {
+                if let ProfileLoadError::Profile(text) = &error {
+                    // A GremlinError is logged where Python made it (`error.GremlinError`).
+                    ::log::error!(target: "system", "{text}");
                 }
-                Err(LoadIssue { class, text })
+                Err(error)
             }
         }
     }
@@ -698,7 +694,7 @@ impl ProfileHost {
     /// Reads `path` and opens it (`create_pending`, `read_pending`, `adopt_pending`): the
     /// load warnings, or why it couldn't (the open profile stays).
     #[cfg(test)]
-    pub fn load(&self, path: &Path) -> Result<Vec<String>, LoadIssue> {
+    pub fn load(&self, path: &Path) -> Result<Vec<String>, ProfileLoadError> {
         self.create_pending();
         let read = self.read_pending(path);
         if read.is_err() {
@@ -852,15 +848,14 @@ impl ProfileHost {
     /// the open profile's text with its unfinished actions, then pruned as a save prunes
     /// (J1D2-RECOVERY-UNFINISHED: left out of the text, their parents couldn't be read).
     /// Why the copy couldn't be read, as Python raised it.
-    pub fn snapshot_text(&self) -> Result<String, LoadIssue> {
+    pub fn snapshot_text(&self) -> Result<String, ProfileLoadError> {
         let (text, fpath) = self.with_open(|open| {
             (
                 open.xml_text_keeping_unfinished(),
                 open.fpath().map(Path::to_path_buf),
             )
         });
-        let mut copy = ProfileModel::load_python(&text, fpath, &self.load_context())
-            .map_err(|(class, text)| LoadIssue { class, text })?;
+        let mut copy = ProfileModel::load_python(&text, fpath, &self.load_context())?;
         copy.prune_for_save();
         Ok(copy.xml_text())
     }
@@ -1173,16 +1168,6 @@ impl EditEnv for RuleNames<'_> {
             .iter()
             .find(|(name, id)| normalize_uuid(id) == wanted && !name.trim().is_empty())
             .map_or_else(|| self.env.driver_name(uid), |(name, _)| name.clone())
-    }
-}
-
-/// The value a `GremlinError` was made with, from its `str()` (`repr(value)`).
-fn unquoted(text: &str) -> &str {
-    let quoted = |q: char| text.len() >= 2 && text.starts_with(q) && text.ends_with(q);
-    if quoted('\'') || quoted('"') {
-        &text[1..text.len() - 1]
-    } else {
-        text
     }
 }
 
