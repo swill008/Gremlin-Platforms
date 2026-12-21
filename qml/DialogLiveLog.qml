@@ -19,11 +19,11 @@ import "confirm.js" as Confirm
 // how profiles, modules and other files load.
 // Debug: the diagnostic log files that Options → General → Diagnostics
 // writes; Live adds every line the program logs as it happens, whatever
-// the Diagnostic logs level (gremlin/log_feed.py).
+// the Diagnostic logs level (core log_feed.rs).
 // Input Monitor: each input the running profile handles and the actions it
-// ran (gremlin/input_monitor.py).
+// ran (core input_monitor.rs).
 // Trace: the ticked controls followed from the device to vJoy
-// (gremlin/trace.py, LiveLogTrace.qml); tracing keeps running when the
+// (core trace.rs, LiveLogTrace.qml); tracing keeps running when the
 // window closes.
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -237,21 +237,16 @@ ApplicationWindow {
         ])
     }
     property bool _choicesBack: false
-    // The open Clear Log question (01 S140), for tests.
-    property var _question: null
-
     // Asks once (01 S140, 01 S108); doClear runs only on the red button.
     function _askClear(title, text, doClear) {
-        _question = Confirm.ask(_tabs, {
+        Confirm.ask(_tabs, {
             title: title,
             text: text,
             undoable: false,
             action: "Clear Log",
             onAccept: function() {
-                _win._question = null
                 doClear()
-            },
-            onCancel: function() { _win._question = null }
+            }
         })
     }
     Component.onDestruction: { _stopAll(); _closeActions() }

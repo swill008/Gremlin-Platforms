@@ -1087,10 +1087,7 @@ ApplicationWindow {
         if (backend)
             leaveDisplayThen(function() {
                 guardUnsavedChanges(function() {
-                    if (typeof backend.loadRecentProfile === "function")
-                        backend.loadRecentProfile(file)
-                    else
-                        backend.loadProfile(file)
+                    backend.loadRecentProfile(file)
                 })
             })
     }
@@ -1191,7 +1188,7 @@ ApplicationWindow {
         ModelFactory.create("InputTesterLink", _root, {})
 
     // The device's background picture (07 S157): draws it, hidden, when
-    // devicePhotoMaker asks (gremlin/ui/device_photo.py).
+    // devicePhotoMaker asks (device_photo_model.rs).
     DevicePhotoHost {}
 
     // Search (D-01-SEARCH-INDEX): the one Search window, raised when open,
@@ -1229,7 +1226,7 @@ ApplicationWindow {
         "xbox": function(card, guid) { MainDevices.openDeviceBindingsNow(card) }
     })
 
-    // A Search result (a SearchRow's fields, gremlin/search_index.py) shown
+    // A Search result (a SearchRow's fields, core search_index.rs) shown
     // where it lives: "open" in the open profile (goToBinding); "profile",
     // another profile file: unsaved changes asked about first (Save /
     // Discard / Cancel), then that file opened and the row shown; "library":

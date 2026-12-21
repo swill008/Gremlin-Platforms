@@ -26,8 +26,6 @@ Window {
     // The mouse moves: [{ group: "Mouse", text, keys }].
     property var mouseRows: []
 
-    // The list inside, for tests.
-    readonly property alias list: _list
     // Pinned, it stays open when you click elsewhere; unpinned, a click
     // anywhere else closes it (user 2026-10-11). The owner keeps it.
     property bool pinned: false

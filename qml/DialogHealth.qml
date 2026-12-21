@@ -21,8 +21,8 @@ import "search/search_text.js" as SearchText
 // problem. Left: Look in and the four checks with counts; middle: the
 // lines grouped profile › device with the ⚠ and the "Not plugged in" chip
 // (SearchResultRow with showStatus); right: Why, the reason and what can
-// be done. The Rust HealthModel (native/crates/ui health_model.rs) holds the lines;
-// gremlin/health.py is the only owner of the findings. Right-click: Open,
+// be done. The Rust HealthModel (ui health_model.rs) holds the lines;
+// core health.rs is the only owner of the findings. Right-click: Open,
 // Change target…, Remove binding…, Copy as text; Ctrl/Shift+click pick
 // several; Ctrl+Z takes the last change back until the profile is saved or
 // closed. Opened by the command tools.health (toolbar Health button, menus).

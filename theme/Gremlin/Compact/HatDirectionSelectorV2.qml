@@ -11,7 +11,7 @@ import Gremlin.Style
 Item {
     id: _root
 
-    // A Python HatDirectionModel or a Rust hat list (Condition's comparator).
+    // A HatDirectionModel or a hat list (Condition's comparator).
     property QtObject directions
 
     implicitHeight: _checkboxes.height

@@ -41,8 +41,7 @@ ApplicationWindow {
         }
     }
 
-    // The Add window's model. Made by ModelFactory (PYSIDE-1407); lives as
-    // long as this window.
+    // The Add window's model. Owned by this window; lives as long as it.
     readonly property OscDeviceManagementModel _devices:
         ModelFactory.create("OscDeviceManagementModel", _win)
 

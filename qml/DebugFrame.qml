@@ -9,7 +9,7 @@ import Gremlin.UI
 import Gremlin.Menus
 import "helpers.js" as Helpers
 
-// Red debug mode (gremlin/ui/debug_mode.py adds this to every window): while
+// Red debug mode (debug_mode_model.rs; the program adds this to every window): while
 // Diagnostic logs is ALL or the Live log feed runs, a subtle red frame and a
 // DEBUG badge at the top. Only the badge takes clicks (it opens the Live Log
 // Reader); everything else passes through to the window.

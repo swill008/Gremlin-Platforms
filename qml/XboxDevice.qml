@@ -28,7 +28,6 @@ Item {
     // Pad number -> open; a pad not in it is open. Set from the saved state
     // when the page loads (no starting binding to overwrite).
     property var padOpenMap
-    readonly property int padSectionCount: _sections.count
     // The Find bar's "Show only bound controls" tick: on the first time,
     // then as last left (saved with the fold state).
     property bool findSending: true
@@ -72,15 +71,6 @@ Item {
         }))
     }
 
-    // That pad's control list, or null when it has no section.
-    function padList(pad) {
-        for (var i = 0; i < _sections.count; ++i) {
-            var section = _sections.itemAt(i)
-            if (section && section.padId === pad)
-                return section.list
-        }
-        return null
-    }
 
     // The saved fold state and tick, read once when the page is made.
     function _readState() {

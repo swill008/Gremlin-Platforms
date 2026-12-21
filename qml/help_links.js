@@ -28,10 +28,6 @@ function isOptionPage(id) {
     return _optionPages.indexOf(String(id)) >= 0
 }
 
-function allowedOpen() {
-    return _allowedOpen.slice()
-}
-
 function isAllowedOpen(id) {
     return _allowedOpen.indexOf(String(id)) >= 0
 }

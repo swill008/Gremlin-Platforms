@@ -667,11 +667,6 @@ ApplicationWindow {
         return isSetup ? [output]
             : [{ id: "swap", text: "Swap with Another Stick…", enabled: canSwap, tip: swapReason }, output]
     }
-    readonly property var _buttonRuns: ({
-        "save": openSave, "active": openMakeActive, "editBindings": editBindings, "copy": openCopy,
-        "export": exportNow, "swap": openSwap, "output": openOutput, "clear": askClearSetup,
-        "delete": askDelete, "remove": askDelete
-    })
 
     function openCopy() {
         // The question first: staying on a page keeps the selection.

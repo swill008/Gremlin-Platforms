@@ -52,9 +52,6 @@ ColumnLayout {
     function pointChosen(name, on) { view.setPoint(name, on) }
     // Keeps to the newest line while scrolled to the end.
     property bool follow: true
-    // The open Clear Trace File question (01 S140), for tests.
-    property var _question: null
-
     // The notice's "Go to line" (liveLog.trace.goToNotice).
     function goToNotice() {
         var at = _root.view.noticeLine()
@@ -67,18 +64,16 @@ ColumnLayout {
 
     // Asks once (01 S140); the file is emptied only on the red button.
     function _askClearFile() {
-        _question = Confirm.ask(_root, {
+        Confirm.ask(_root, {
             title: "Clear Trace File",
             text: "This deletes trace.log and its older copy, "
                 + "trace.log.1.",
             undoable: false,
             action: "Clear Trace File",
             onAccept: function() {
-                _root._question = null
                 _root.follow = true
                 _root.view.clearFile()
-            },
-            onCancel: function() { _root._question = null }
+            }
         })
     }
 

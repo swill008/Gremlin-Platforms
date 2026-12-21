@@ -8,8 +8,8 @@
 // in use and a hollow one on the other. Advanced: the square shows only the
 // two dots (the window lays the Response Curve editor's own grid under
 // them), so the chart never moves between Basic and Advanced; the bars sit right next to the
-// square in both (round 8). The values come from Python (one
-// place for the maths, axis_shaping); this only scales them. The bars' frames
+// square in both (round 8). The values come from Rust (one
+// place for the maths, actions math.rs); this only scales them. The bars' frames
 // always show; they fill once there is a live value. A click on the faint
 // curve (Basic, two curves) asks for it to be edited (round 4, item 3).
 

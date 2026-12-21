@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // Read-only graph of Axis Sensitivity's output against the unchanged line
-// (05 S151). The values come from Python (one place for the maths); this
+// (05 S151). The values come from Rust (one place for the maths, actions math.rs); this
 // only scales them to the square.
 
 import QtQuick

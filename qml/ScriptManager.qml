@@ -55,7 +55,7 @@ Item {
     implicitHeight: Math.max(_list.implicitHeight,
         _variablesShown ? _variables.implicitHeight : 0)
 
-    // One model per page; it reads the open profile's scripts through Python.
+    // One model per page; it reads the open profile's scripts through its Rust model.
 
     // Declared actions (13 S119-S125), added under the hosting window's owner
     // (a window that shows this page gives its owner token as actionOwner).

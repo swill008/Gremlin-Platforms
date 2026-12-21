@@ -54,7 +54,7 @@ function endPt(end) {
     return Qt.point(0, 0)
 }
 
-function _legacyLeader(n) {
+function _primaryLeader(n) {
     return {
         id: ((n && n.id) ? n.id : "n") + "_L0",
         from: fromEnd(n),
@@ -75,14 +75,14 @@ function leaderList(n) {
     }
     if (n.leaders)
         return n.leaders
-    return [_legacyLeader(n)]
+    return [_primaryLeader(n)]
 }
 
 function ensureLeaders(n) {
     if (!n || n.kind === "draw")
         return []
     if (n.leaders === undefined || n.leaders === null)
-        n.leaders = [_legacyLeader(n)]
+        n.leaders = [_primaryLeader(n)]
     return n.leaders
 }
 
@@ -243,7 +243,7 @@ function addLeader() {
     var ls = ensureLeaders(n)
     var src = ls.length ? (ls[selectedLeader] || ls[0]) : null
     if (!src) {
-        ls.push(_legacyLeader(n))
+        ls.push(_primaryLeader(n))
         selectedLeader = 0
         bump()
         return

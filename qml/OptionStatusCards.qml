@@ -46,7 +46,7 @@ Item {
     }
 
     // Only the reset; the card list itself lives on Home.
-    // Made by ModelFactory (PYSIDE-1407); it lives as long as this row.
+    // Owned by this row; it lives as long as the row.
     readonly property CardSizes _sizes: CardSizes {}
 
     RowLayout {

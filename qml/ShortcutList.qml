@@ -123,13 +123,6 @@ Item {
         _search.focusField()
     }
 
-    // Shown rows as "Group: Text (Keys)", headings as "# Group", for tests.
-    function describe() {
-        return shown.map(function(r) {
-            return r.heading ? "# " + r.group : r.group + ": " + r.text + " (" + r.keys + ")"
-        })
-    }
-
     onVisibleChanged: {
         if (visible)
             refresh()

@@ -25,7 +25,6 @@ ColumnLayout {
     // DialogInputViewer, which owns the declarations, 13 S119).
     property var runAction: function(id, args) {}
     // "Axes over time" for the window's viewer.axesOverTime action.
-    readonly property bool temporalOn: _temporal.checked
     function setTemporal(on) { _temporal.checked = on }
     property bool destEmpty: false
     // The Rust models (Gremlin.Backend); they live as long as this card.

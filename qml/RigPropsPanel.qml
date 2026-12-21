@@ -280,32 +280,4 @@ Rectangle {
         }
     }
     }
-
-    // Text lines of the fields, for tests.
-    function describe() {
-        var out = [model.title + (model.locked ? " (locked)" : "")]
-        var f = model.fields
-        for (var i = 0; i < f.length; i++) {
-            var v = f[i].value
-            if (f[i].kind === "heading" || f[i].kind === "button") {
-                out.push(f[i].label)
-                continue
-            }
-            out.push(f[i].label + ": " + (typeof v === "string" ? v : Math.round(v * 100) / 100) + (f[i].suffix || ""))
-        }
-        return out
-    }
-
-    // A field's number box, in window coordinates.
-    function fieldRect(label) {
-        for (var i = 0; i < _repeater.count; i++) {
-            var row = _repeater.itemAt(i)
-            if (row && row.field.label === label) {
-                var box = row.children[1]
-                var p = box.mapToItem(null, 0, 0)
-                return { x: p.x, y: p.y, w: box.width, h: box.height }
-            }
-        }
-        return null
-    }
 }

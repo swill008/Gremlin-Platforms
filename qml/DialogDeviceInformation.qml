@@ -54,8 +54,7 @@ ApplicationWindow {
     // 15 (01 S131): Esc closes the window.
     EscapeCloses { host: _info }
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this window.
+    // Owned by this window; it lives as long as the window.
     readonly property DeviceListModel _devices:
         DeviceListModel { deviceType: "information" }
 

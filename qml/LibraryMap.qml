@@ -26,8 +26,6 @@ ColumnLayout {
     // The map has the whole window (Open Larger).
     property bool large: false
 
-    signal sizeClicked()
-
     readonly property bool _hasMap: contents !== null && contents.hasMap === true
     readonly property var _modeNames: contents ? (contents.bindings || []).map(m => m.mode) : []
     property string _mode: ""

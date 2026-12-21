@@ -67,8 +67,7 @@ Item {
         Compact.TooltipComboBox { objectName: "vjoySelectorTemplate"; implicitContentWidthPolicy: ComboBox.WidestText }
     }
 
-    // Made by ModelFactory (PySide6 never frees QML-made Python objects,
-    // PYSIDE-1407); freed with this item.
+    // Made by ModelFactory with this item as its parent: freed with it.
     readonly property OutputModuleDevices _vjoy: ModelFactory.create("OutputModuleDevices", _root, {})
     Connections {
         target: _vjoy

@@ -18,7 +18,6 @@ Item {
     id: _root
 
     property ConditionModel action
-    readonly property int conditionLabelWidth: Style.dp(150)
 
     Component.onCompleted: ActionKinds.attach(_root, "condition", [
         ActionKinds.press("editor.condition.add.condition", "Add Condition",
