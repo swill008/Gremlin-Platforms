@@ -30,3 +30,4 @@ User: "what nameing schemes do the other keybinds use for button select, and bin
 - Remappers (confirmed for three): UCR "Click to bind" / "Press input device"; x360ce "Record" / "Click to record"; reWASD no button, "Press the button you want to add a mapping to". None confirmed uses Listen, Detect or Learn.
 - Joystick Gremlin: R13 "Please press the desired Button." and "Hold ESC for one second to abort."; develop (QML) button "Record Inputs", prompt "Waiting for user input. Hold ESC to abort."; GremlinEx "Listen" ("Listen for input").
 - This program today: Listen (Search, OSC: "Press a control, a key or an OSC button…", "Heard: …", Esc stops); Bind Button (Precision button).
+- missing-devices-R1.md, missing-devices-R2.md (2026-12-20): how other Elite keybind tools check missing devices and treat BindingLoadingErrors.log (BindForge and VoidCompass check live devices; JACoB trusts the log only when it is not older than the active binds).
