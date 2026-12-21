@@ -59,7 +59,8 @@ impl Fixture {
             ),
             (
                 "device-image.png",
-                &include_bytes!("../../device_zip/testdata/inputs_left/pictures/device-image.png")[..],
+                &include_bytes!("../../device_zip/testdata/inputs_left/pictures/device-image.png")
+                    [..],
             ),
             (
                 "unused.png",
