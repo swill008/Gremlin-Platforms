@@ -296,6 +296,9 @@ impl ViewerOwners for Owners {
     fn resolve_vjoy(&self, _name: &str, _guid: &str) -> i64 {
         1
     }
+    fn build(&self, f: &mut dyn FnMut(&dyn ModulePairingPort)) {
+        f(self);
+    }
     fn runtime_active(&self) -> bool {
         false
     }

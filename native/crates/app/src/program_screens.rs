@@ -19,6 +19,7 @@ use gremlin_core::notices::MainThread;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::owners::{ConfigOwner, OscFilesOwner};
 use gremlin_core::pairing::Pairing;
+use gremlin_core::usages::UsageFacts;
 use gremlin_ui::backends::edit_lock::{self, EditLockBackend};
 use gremlin_ui::backends::whats_new::{RustWhatsNewBackend, SystemLogLines};
 use gremlin_ui::backends::{device_library, device_map_pairing, device_pack, history};
@@ -453,6 +454,18 @@ pub(crate) fn install_updater_model(engine_address: usize) -> Option<usize> {
     gremlin_ui_shim::set_context_property(engine_address, "updater", model).then_some(model)
 }
 
+/// The viewer's lists' facts, one snapshot per build (`Engine::build_facts`): the joysticks and
+/// the vJoy devices are listed at most once for the build. With the engine gone (quitting), the
+/// program's facts that answer "nothing".
+fn viewer_build_facts(engine: &Arc<Engine>) -> viewer_owners::FactsForBuild {
+    let weak = Arc::downgrade(engine);
+    let quitting = engine.program_facts();
+    Arc::new(move |f: &mut dyn FnMut(&dyn UsageFacts)| match weak.upgrade() {
+        Some(engine) => f(&engine.build_facts()),
+        None => f(&*quitting),
+    })
+}
+
 /// The vJoy Viewer's and the Device Mapping Editor's lists: `AppViewerOwners` over the
 /// program's owners, installed as the Viewer's backend (TMP-240 closed).
 pub(crate) fn install_viewer(
@@ -485,7 +498,7 @@ pub(crate) fn install_viewer(
         engine.output_module(),
         engine.vjoy_devices(),
         Arc::clone(profile),
-        engine.program_facts(),
+        viewer_build_facts(engine),
         world,
     )
     .with_history(runtime.history().map(|h| Arc::clone(&h.history)));

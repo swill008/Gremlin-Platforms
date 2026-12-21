@@ -11,7 +11,7 @@
 use std::collections::BTreeSet;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use gremlin_core::event::{HatDirection, InputType};
@@ -27,6 +27,7 @@ use gremlin_core::run_scope::RunScope;
 use gremlin_core::store_host::{StoreEnv, StoreHost};
 use gremlin_core::wiring::LogicalDevice;
 use gremlin_drivers::fakes::{FakeVJoy, FakeXbox};
+use gremlin_drivers::vjoy_output::VJoyOutput;
 use gremlin_ui::input_viewer_window::{backend, Kind as ViewKind, ViewerBackend};
 
 use super::*;
@@ -278,6 +279,18 @@ fn rig(tag: &str) -> Rig {
 }
 
 fn rig_with(tag: &str, devices: Vec<DeviceInfo>) -> Rig {
+    let driver: Arc<dyn crate::runtime::drivers::VJoyDriver> = Arc::new(FakeVJoy::new(&[1]));
+    let facts: FactsForBuild = Arc::new(|f: &mut dyn FnMut(&dyn UsageFacts)| f(&QuietFacts));
+    rig_over(tag, devices, driver, facts)
+}
+
+/// The rig over this vJoy driver (under the output module and the owners) and these facts.
+fn rig_over(
+    tag: &str,
+    devices: Vec<DeviceInfo>,
+    driver: Arc<dyn crate::runtime::drivers::VJoyDriver>,
+    facts: FactsForBuild,
+) -> Rig {
     let w = world(tag, 0);
     let modules = w.dir.0.join("modules");
     write(
@@ -332,8 +345,6 @@ fn rig_with(tag: &str, devices: Vec<DeviceInfo>) -> Rig {
             context: Arc::clone(&context),
         }),
     ));
-    let fake = Arc::new(FakeVJoy::new(&[1]));
-    let driver: Arc<dyn crate::runtime::drivers::VJoyDriver> = fake.clone();
     let out = VJoyOut::new(driver);
     let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
     let output = OutputModule::new(
@@ -366,7 +377,7 @@ fn rig_with(tag: &str, devices: Vec<DeviceInfo>) -> Rig {
         output.clone(),
         Arc::new(out),
         Arc::clone(&w.host),
-        Arc::new(QuietFacts),
+        facts,
         world2.clone(),
     ));
     Rig {
@@ -1086,4 +1097,206 @@ fn a_hat_row_reads_hat_in_full() {
         hat.vjoy_label
     );
     assert_eq!(hat.partner, "H1", "the chip keeps its short half");
+}
+
+// ---- one list build reads the drivers once ---------------------------------------------------
+
+/// The fake vJoy driver, counting how often its device list is read (`dev.vjoy_list`).
+struct CountingVJoy {
+    fake: FakeVJoy,
+    lists: AtomicUsize,
+}
+
+impl CountingVJoy {
+    fn reads(&self) -> usize {
+        self.lists.load(Ordering::SeqCst)
+    }
+}
+
+impl VJoyOutput for CountingVJoy {
+    fn acquire(&self, vjoy_id: u32) -> gremlin_core::Result<()> {
+        self.fake.acquire(vjoy_id)
+    }
+    fn relinquish(&self, vjoy_id: u32) {
+        self.fake.relinquish(vjoy_id);
+    }
+    fn set_axis(&self, vjoy_id: u32, axis: u32, value: f64) -> gremlin_core::Result<()> {
+        self.fake.set_axis(vjoy_id, axis, value)
+    }
+    fn set_button(&self, vjoy_id: u32, button: u32, pressed: bool) -> gremlin_core::Result<()> {
+        self.fake.set_button(vjoy_id, button, pressed)
+    }
+    fn set_hat(
+        &self,
+        vjoy_id: u32,
+        hat: u32,
+        direction: gremlin_drivers::hat::HatDirection,
+    ) -> gremlin_core::Result<()> {
+        self.fake.set_hat(vjoy_id, hat, direction)
+    }
+    fn state(&self, vjoy_id: u32) -> Option<gremlin_drivers::vjoy_output::VJoyDeviceState> {
+        self.fake.state(vjoy_id)
+    }
+}
+
+impl crate::runtime::drivers::VJoyDriver for CountingVJoy {
+    fn ids(&self) -> Vec<u32> {
+        self.lists.fetch_add(1, Ordering::SeqCst);
+        self.fake.ids()
+    }
+    fn button_count(&self, vjoy_id: u32) -> u32 {
+        self.fake.button_count(vjoy_id)
+    }
+}
+
+/// One build's snapshot of the program's facts, as `Engine::build_facts` makes it: the vJoy
+/// devices are listed at the first question that needs them, once for the snapshot; the rest
+/// as [`QuietFacts`].
+struct SnapshotFacts {
+    driver: Arc<CountingVJoy>,
+    ids: std::cell::OnceCell<Vec<u32>>,
+}
+
+impl SnapshotFacts {
+    fn listed(&self, vjoy_id: u32) -> bool {
+        use crate::runtime::drivers::VJoyDriver;
+        self.ids.get_or_init(|| self.driver.ids()).contains(&vjoy_id)
+    }
+}
+
+impl Facts for SnapshotFacts {
+    fn plugged(&self, guid: &str, name: &str) -> bool {
+        QuietFacts.plugged(guid, name)
+    }
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        QuietFacts.device_name(guid, held)
+    }
+    fn vjoy_off(&self, vjoy_id: u32) -> bool {
+        !self.listed(vjoy_id)
+    }
+    fn vjoy_claim(&self, vjoy_id: u32) -> gremlin_core::modules::Claim {
+        QuietFacts.vjoy_claim(vjoy_id)
+    }
+    fn vjoy_driver_ids(&self, vjoy_id: u32, kind: gremlin_core::modules::Kind) -> BTreeSet<u32> {
+        if !self.listed(vjoy_id) {
+            return BTreeSet::new();
+        }
+        QuietFacts.vjoy_driver_ids(vjoy_id, kind)
+    }
+    fn xbox_pad_count(&self) -> u32 {
+        QuietFacts.xbox_pad_count()
+    }
+    fn xbox_pad_label(&self, pad: u32) -> String {
+        QuietFacts.xbox_pad_label(pad)
+    }
+    fn xbox_available(&self) -> bool {
+        QuietFacts.xbox_available()
+    }
+    fn osc_target_ids(&self) -> Vec<String> {
+        QuietFacts.osc_target_ids()
+    }
+    fn osc_output_enabled(&self) -> bool {
+        QuietFacts.osc_output_enabled()
+    }
+    fn osc_input(&self, uid: &str) -> Option<(InputType, i64)> {
+        QuietFacts.osc_input(uid)
+    }
+    fn file_accessible(&self, path: &str) -> bool {
+        QuietFacts.file_accessible(path)
+    }
+    fn logical(&self) -> LogicalDevice {
+        QuietFacts.logical()
+    }
+    fn key_name(&self, scan_code: u32, extended: bool) -> String {
+        QuietFacts.key_name(scan_code, extended)
+    }
+}
+
+impl UsageFacts for SnapshotFacts {}
+
+/// The most vJoy device list reads one build takes: the snapshot's one, and one to find which
+/// vJoy the output module "vJoy 1" drives. Never one per input or per row.
+const READS_PER_BUILD: usize = 2;
+
+/// The vJoy Viewer's builds (a card's axis and button rows, the vJoy devices a card watches,
+/// the card list, the Device Mapping Editor's list) each make one snapshot of the program's
+/// facts at the top and pass it down, and find the output modules once: at most two reads of
+/// the vJoy device list per build. The old code asked the program's facts afresh for every
+/// question of every input's walk (three walks per axis build) and resolved the output modules
+/// again for every row. Nothing is kept between builds: the next one reads again and sees a
+/// module file changed in between.
+#[test]
+fn one_viewer_build_reads_the_vjoy_list_at_most_twice_and_the_next_build_is_fresh() {
+    let driver = Arc::new(CountingVJoy {
+        fake: FakeVJoy::new(&[1]),
+        lists: AtomicUsize::new(0),
+    });
+    let snapshots = Arc::new(AtomicUsize::new(0));
+    let (made, counted) = (Arc::clone(&driver), Arc::clone(&snapshots));
+    let facts: FactsForBuild = Arc::new(move |f: &mut dyn FnMut(&dyn UsageFacts)| {
+        counted.fetch_add(1, Ordering::SeqCst);
+        f(&SnapshotFacts {
+            driver: Arc::clone(&made),
+            ids: std::cell::OnceCell::new(),
+        });
+    });
+    let r = rig_over(
+        "viewer-owners-build-reads",
+        vec![stick(), vjoy_device()],
+        driver.clone(),
+        facts,
+    );
+    let owners: Arc<dyn ViewerOwners> = r.owners.clone();
+    let viewer = RustViewerBackend::new(owners);
+    // The output module reads its claims once (its clock stands still here): not a build's.
+    let warm = viewer.mapped_rows(LEFT, "Left stick", ViewKind::Axis);
+    assert!(
+        warm.iter().any(|row| row.vjoy_id == 1 && row.dest_claimed),
+        "Left stick's axes send to vJoy 1's claimed axes"
+    );
+    let build = |what: &str, run: &dyn Fn()| {
+        let (reads, made) = (driver.reads(), snapshots.load(Ordering::SeqCst));
+        run();
+        let reads = driver.reads() - reads;
+        let made = snapshots.load(Ordering::SeqCst) - made;
+        assert!(
+            reads <= READS_PER_BUILD,
+            "{what}: {reads} reads of the vJoy list in one build"
+        );
+        assert_eq!(made, 1, "{what}: one snapshot of the facts for the build");
+        reads
+    };
+    let axes = build("axis rows", &|| {
+        let rows = viewer.mapped_rows(LEFT, "Left stick", ViewKind::Axis);
+        assert_eq!(rows, warm, "the same rows");
+    });
+    assert!(axes > 0, "the build reads the list itself");
+    build("button rows", &|| {
+        assert!(!viewer
+            .mapped_rows(LEFT, "Left stick", ViewKind::Button)
+            .is_empty());
+    });
+    build("watched vJoy devices", &|| {
+        assert_eq!(viewer.watched_vjoy(LEFT), vec![(guid_key(VJOY), 1)]);
+    });
+    build("card list", &|| {
+        assert!(!viewer.device_rows().is_empty());
+    });
+    build("editor list", &|| {
+        assert!(!viewer.viewer_device_rows().is_empty());
+    });
+    // vJoy 1's output module claims nothing now: the next build reads it again.
+    write(
+        &r.modules,
+        "vJoy 1",
+        None,
+        json!({"device": "vJoy 1", "direction": "dest", "claim": {}}),
+    );
+    build("axis rows after the change", &|| {
+        let rows = viewer.mapped_rows(LEFT, "Left stick", ViewKind::Axis);
+        assert!(
+            rows.iter().all(|row| row.vjoy_id != 1 || !row.dest_claimed),
+            "the new claim is read: {rows:?}"
+        );
+    });
 }

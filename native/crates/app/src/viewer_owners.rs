@@ -23,6 +23,9 @@
 //! the device list's shown names, OSC's input uids, the device database's input names, the
 //! event listener's Run state and the main-thread check.
 
+use std::cell::{OnceCell, RefCell};
+use std::collections::HashMap;
+use std::hash::Hash;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -43,7 +46,7 @@ use gremlin_core::pyfloat::python_int;
 use gremlin_core::references::{self, IdKey, Target};
 use gremlin_core::store_host::StoreHost;
 use gremlin_core::sync::lock;
-use gremlin_core::usages::{children_of, item_usages_alone, Ref, UsageFacts};
+use gremlin_core::usages::{children_of, item_usages_alone, AskOnce, Ref, UsageFacts};
 use gremlin_ui::backends::viewer::{install, RustViewerBackend, ViewerOwners};
 use gremlin_ui::input_viewer_window::claimed::DeviceShape;
 use gremlin_ui::input_viewer_window::live_state::{LiveDevice, StateEntry};
@@ -79,6 +82,11 @@ pub(crate) trait ViewerWorld: Send + Sync {
     fn assert_main(&self, what: &str) -> Option<String>;
 }
 
+/// Makes the program's facts for one build (`Engine::build_facts`) and calls `f` with them:
+/// one snapshot that lists the joysticks and the vJoy devices at most once, gone when `f`
+/// returns.
+pub(crate) type FactsForBuild = Arc<dyn Fn(&mut dyn FnMut(&dyn UsageFacts)) + Send + Sync>;
+
 /// The Viewer's and the editor's list owners over the app's.
 pub(crate) struct AppViewerOwners {
     devices: Arc<DeviceList>,
@@ -91,8 +99,9 @@ pub(crate) struct AppViewerOwners {
     /// The vJoy driver the output module writes through (what a held device has and holds).
     vjoy: Arc<dyn VJoyDevices>,
     profile: Arc<ProfileHost>,
-    /// What the program knows about devices, outputs and inputs (the refs' walk reads it).
-    facts: Arc<dyn UsageFacts + Send + Sync>,
+    /// What the program knows about devices, outputs and inputs (the refs' walk reads it),
+    /// one snapshot per build.
+    facts: FactsForBuild,
     world: Arc<dyn ViewerWorld>,
     /// The inputs the last `items` answered, for `item_refs(index)` (`_Rules._items`).
     items: Mutex<Vec<Input>>,
@@ -110,7 +119,7 @@ impl AppViewerOwners {
         output: gremlin_core::modules::OutputModule,
         vjoy: Arc<dyn VJoyDevices>,
         profile: Arc<ProfileHost>,
-        facts: Arc<dyn UsageFacts + Send + Sync>,
+        facts: FactsForBuild,
         world: Arc<dyn ViewerWorld>,
     ) -> Self {
         Self {
@@ -210,6 +219,54 @@ impl AppViewerOwners {
             }
         }
         found
+    }
+
+    /// `read`'s answer over one snapshot of the program's facts.
+    fn with_facts<T: Default>(&self, read: impl FnOnce(&dyn UsageFacts) -> T) -> T {
+        let mut read = Some(read);
+        let mut answer = None;
+        (self.facts)(&mut |facts| {
+            if let Some(read) = read.take() {
+                answer = Some(read(facts));
+            }
+        });
+        answer.unwrap_or_default()
+    }
+
+    /// `item_refs(index)` with the facts the walk asks (the build's snapshot).
+    fn refs_of(&self, index: usize, facts: &dyn UsageFacts) -> Result<Vec<RefRow>> {
+        let item = lock(&self.items)
+            .get(index)
+            .cloned()
+            .ok_or_else(|| out_of_range("no such item"))?;
+        let refs = gremlin_core::trace_response::timed("dev.input_refs", || {
+            self.profile.with_open(|model| {
+                let profile = model.document();
+                item_usages_alone(profile, facts, &item)
+            })
+        });
+        Ok(refs.iter().map(ref_row).collect())
+    }
+
+    /// The output modules, in folder order, as (the vJoy each resolves to, its folder); each
+    /// is resolved only when the iterator reaches it.
+    fn output_modules(&self) -> impl Iterator<Item = (i64, PathBuf)> + '_ {
+        read_modules(&self.modules)
+            .into_iter()
+            .filter(|m| m.is_output())
+            .map(move |m| (self.registry_resolve(&m.name, &m.bound_guid), m.dir))
+    }
+
+    /// `registry.output_for_vjoy`: the first of `outputs` (folder order) whose own name and
+    /// bound id resolve to this vJoy; its document (`None` inside when empty).
+    fn output_doc(
+        &self,
+        mut outputs: impl Iterator<Item = (i64, PathBuf)>,
+        vjoy_id: i64,
+    ) -> Option<Option<Json>> {
+        let (_, dir) = outputs.find(|(id, _)| *id == vjoy_id)?;
+        let doc = self.store.read_path(&dir.join(MODULE_FILE));
+        Some((!doc.is_empty()).then_some(Json::Object(doc)))
     }
 }
 
@@ -363,14 +420,8 @@ impl PairingPort for AppViewerOwners {
     }
 
     fn item_refs(&self, index: usize) -> Result<Vec<RefRow>> {
-        let item = lock(&self.items)
-            .get(index)
-            .cloned()
-            .ok_or_else(|| out_of_range("no such item"))?;
-        let refs = self
-            .profile
-            .with_open(|model| item_usages_alone(model.document(), &*self.facts, &item));
-        Ok(refs.iter().map(ref_row).collect())
+        let refs = self.with_facts(|facts| Some(self.refs_of(index, facts)));
+        refs.unwrap_or_else(|| Ok(Vec::new()))
     }
 
     fn vjoy_guid(&self, vjoy_id: i64) -> String {
@@ -482,14 +533,8 @@ impl ModulePairingPort for AppViewerOwners {
         (!doc.is_empty()).then_some(Json::Object(doc))
     }
 
-    /// `registry.output_for_vjoy`: the first output module (folder order) whose own name and
-    /// bound id resolve to this vJoy; its document (`None` inside when empty).
     fn output_module(&self, vjoy_id: i64) -> Option<Option<Json>> {
-        let module = read_modules(&self.modules)
-            .into_iter()
-            .find(|m| m.is_output() && self.registry_resolve(&m.name, &m.bound_guid) == vjoy_id)?;
-        let doc = self.store.read_path(&module.dir.join(MODULE_FILE));
-        Some((!doc.is_empty()).then_some(Json::Object(doc)))
+        self.output_doc(self.output_modules(), vjoy_id)
     }
 
     fn display_name(&self, key: &str, default: &str) -> String {
@@ -497,23 +542,7 @@ impl ModulePairingPort for AppViewerOwners {
     }
 
     fn builtin_label(&self, kind: &str, input_type: i64, hid: i64) -> String {
-        let axis = input_type == 2;
-        let word = if axis { "Axis" } else { "Button" };
-        match kind {
-            "osc" => format!("OSC {word} {hid}"),
-            "logical_device" => {
-                let kind = if axis {
-                    InputType::JoystickAxis
-                } else {
-                    InputType::JoystickButton
-                };
-                match u32::try_from(hid) {
-                    Ok(id) => self.facts.logical().choice_label(kind, id),
-                    Err(_) => format!("{word} {hid}"),
-                }
-            }
-            _ => String::new(),
-        }
+        self.with_facts(|facts| builtin_label(facts, kind, input_type, hid))
     }
 
     fn osc_uid(&self, kind: &str, number: i64) -> String {
@@ -569,6 +598,28 @@ impl ModulePairingPort for AppViewerOwners {
                 change_mode_word(profile, root, 0)
             })
         })
+    }
+}
+
+/// `module_pairing._builtin_label(kind, input_type, hid)`: OSC's and the Logical Device's own
+/// names for an input, "" for others.
+fn builtin_label(facts: &dyn UsageFacts, kind: &str, input_type: i64, hid: i64) -> String {
+    let axis = input_type == 2;
+    let word = if axis { "Axis" } else { "Button" };
+    match kind {
+        "osc" => format!("OSC {word} {hid}"),
+        "logical_device" => {
+            let kind = if axis {
+                InputType::JoystickAxis
+            } else {
+                InputType::JoystickButton
+            };
+            match u32::try_from(hid) {
+                Ok(id) => facts.logical().choice_label(kind, id),
+                Err(_) => format!("{word} {hid}"),
+            }
+        }
+        _ => String::new(),
     }
 }
 
@@ -749,8 +800,10 @@ impl ViewerOwners for AppViewerOwners {
 
     /// `common.input_to_ui_string(type, id)`.
     fn input_ui_string(&self, kind: &str, id: i64) -> String {
-        references::input_to_ui_string(&*self.facts, input_type_of(kind), &IdKey::Num(id))
-            .unwrap_or_default()
+        self.with_facts(|facts| {
+            references::input_to_ui_string(facts, input_type_of(kind), &IdKey::Num(id))
+                .unwrap_or_default()
+        })
     }
 
     /// `_description_from_item(profile.get_input_item(device, type, id, mode))`: the input's
@@ -812,6 +865,192 @@ impl ViewerOwners for AppViewerOwners {
 
     fn assert_main(&self, what: &str) -> Option<String> {
         self.world.assert_main(what)
+    }
+
+    /// One snapshot of the program's facts at the top of the build, asked once per question
+    /// for it, passed down to every row.
+    fn build(&self, f: &mut dyn FnMut(&dyn ModulePairingPort)) {
+        (self.facts)(&mut |facts| {
+            let snapshot = AskOnce::new(facts);
+            f(&ViewerBuild::new(self, &snapshot));
+        });
+    }
+}
+
+// ---- one list build ------------------------------------------------------------------------
+
+/// What one build was told, by question.
+type Told<K, V> = RefCell<HashMap<K, V>>;
+
+/// The kept answer for `key`, else `ask`'s, kept. Nothing is borrowed while `ask` runs.
+fn once<K: Eq + Hash, V: Clone>(told: &Told<K, V>, key: K, ask: impl FnOnce() -> V) -> V {
+    let known = told.borrow().get(&key).cloned();
+    if let Some(known) = known {
+        return known;
+    }
+    let answer = ask();
+    told.borrow_mut().insert(key, answer.clone());
+    answer
+}
+
+/// One list build of the vJoy Viewer or the Device Mapping Editor (a card's rows, the card
+/// list, the vJoy devices a source sends to, the editor's device list): the port the rules
+/// read through for that build. The program's facts are the build's one snapshot (`AskOnce`
+/// over the program's facts for the build); the output modules, the vJoy each drives and the
+/// module files are read once for the build. Nothing outlives the build: the next one reads
+/// again. The rest is the owners'.
+struct ViewerBuild<'a> {
+    owners: &'a AppViewerOwners,
+    facts: &'a dyn UsageFacts,
+    /// The output modules as (the vJoy each resolves to, its folder), read at the first need.
+    outputs: OnceCell<Vec<(i64, PathBuf)>>,
+    /// Each vJoy's output module and its document.
+    docs: Told<i64, Option<Option<Json>>>,
+    /// Each module file read, by (name, guid).
+    files: Told<(String, String), Option<Json>>,
+}
+
+impl<'a> ViewerBuild<'a> {
+    fn new(owners: &'a AppViewerOwners, facts: &'a dyn UsageFacts) -> Self {
+        Self {
+            owners,
+            facts,
+            outputs: OnceCell::new(),
+            docs: Told::default(),
+            files: Told::default(),
+        }
+    }
+}
+
+impl DestFacts for ViewerBuild<'_> {
+    fn vjoy_module_name(&self, vjoy_id: i64) -> String {
+        DestFacts::vjoy_module_name(self.owners, vjoy_id)
+    }
+
+    fn vjoy_claim(&self, vjoy_id: i64) -> Json {
+        DestFacts::vjoy_claim(self.owners, vjoy_id)
+    }
+}
+
+impl PairingPort for ViewerBuild<'_> {
+    fn items(&self, guid: &str) -> Result<Vec<ItemRow>> {
+        self.owners.items(guid)
+    }
+
+    fn item_refs(&self, index: usize) -> Result<Vec<RefRow>> {
+        self.owners.refs_of(index, self.facts)
+    }
+
+    fn vjoy_guid(&self, vjoy_id: i64) -> String {
+        self.owners.vjoy_guid(vjoy_id)
+    }
+
+    fn init_device_name(&self, uid: &str) -> Result<String> {
+        self.owners.init_device_name(uid)
+    }
+
+    fn device_name(&self, guid: &str) -> String {
+        PairingPort::device_name(self.owners, guid)
+    }
+
+    fn handled(&self) {
+        self.owners.handled();
+    }
+}
+
+impl ModulePairingPort for ViewerBuild<'_> {
+    fn physical_devices(&self) -> Vec<(String, String)> {
+        self.owners.physical_devices()
+    }
+
+    fn input_devices(&self) -> Vec<(String, String)> {
+        self.owners.input_devices()
+    }
+
+    fn joystick_devices(&self) -> Vec<(String, String)> {
+        self.owners.joystick_devices()
+    }
+
+    fn profile_devices(&self) -> Option<Vec<String>> {
+        self.owners.profile_devices()
+    }
+
+    fn device_kind(&self, guid: &str, name: &str) -> String {
+        self.owners.device_kind(guid, name)
+    }
+
+    fn home_key(&self, kind: &str) -> String {
+        self.owners.home_key(kind)
+    }
+
+    fn is_internal_kind(&self, kind: &str) -> bool {
+        self.owners.is_internal_kind(kind)
+    }
+
+    fn kind_display_name(&self, kind: &str) -> String {
+        self.owners.kind_display_name(kind)
+    }
+
+    fn module_devices(&self) -> Vec<(String, String)> {
+        self.owners.module_devices()
+    }
+
+    fn internal_inputs(&self) -> Vec<(String, String)> {
+        self.owners.internal_inputs()
+    }
+
+    fn store_exists(&self, name: &str, guid: &str) -> bool {
+        self.owners.store_exists(name, guid)
+    }
+
+    fn store_read(&self, name: &str, guid: &str) -> Option<Json> {
+        once(&self.files, (name.to_owned(), guid.to_owned()), || {
+            self.owners.store_read(name, guid)
+        })
+    }
+
+    /// The output modules are read and resolved once for the build.
+    fn output_module(&self, vjoy_id: i64) -> Option<Option<Json>> {
+        once(&self.docs, vjoy_id, || {
+            let outputs = self.outputs.get_or_init(|| {
+                gremlin_core::trace_response::timed("dev.output_modules", || {
+                    self.owners.output_modules().collect()
+                })
+            });
+            self.owners.output_doc(outputs.iter().cloned(), vjoy_id)
+        })
+    }
+
+    fn display_name(&self, key: &str, default: &str) -> String {
+        ModulePairingPort::display_name(self.owners, key, default)
+    }
+
+    fn builtin_label(&self, kind: &str, input_type: i64, hid: i64) -> String {
+        builtin_label(self.facts, kind, input_type, hid)
+    }
+
+    fn osc_uid(&self, kind: &str, number: i64) -> String {
+        ModulePairingPort::osc_uid(self.owners, kind, number)
+    }
+
+    fn item_mode(&self, index: usize) -> String {
+        self.owners.item_mode(index)
+    }
+
+    fn active_mode(&self) -> String {
+        self.owners.active_mode()
+    }
+
+    fn mode_chain(&self, mode: &str) -> Vec<String> {
+        self.owners.mode_chain(mode)
+    }
+
+    fn item_change_mode(&self, index: usize) -> Option<String> {
+        self.owners.item_change_mode(index)
+    }
+
+    fn item_has_actions(&self, index: usize) -> bool {
+        self.owners.item_has_actions(index)
     }
 }
 
