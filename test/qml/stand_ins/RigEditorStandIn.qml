@@ -18,6 +18,15 @@ Item {
     function nodeAt(id) { return RigChips.nodeAt(id) }
     function ensureLeaders(n) { return RigLeaders.ensureLeaders(n) }
     function currentLeader(n) { return RigLeaders.currentLeader(n) }
+    // The right-click context ({nodeId, leader, kind, seg}) or null.
+    property var _ctx: null
+    function ctxTarget() { return RigChips.nodeAt((_ctx && _ctx.nodeId) || selectedId) }
+    function ctxSpineIndex() {
+        if (_ctx && _ctx.kind === "spine" && _ctx.seg >= 0)
+            return _ctx.seg
+        return selectedSpine
+    }
     function bump() { bumps++ }
     function deleteSelection() { return RigSelection.deleteSelection() }
+    function deleteSelectedSpine() { return RigSelection.deleteSelectedSpine() }
 }

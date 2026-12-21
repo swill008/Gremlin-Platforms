@@ -39,6 +39,9 @@ use serde_json::{json, Map, Value};
 
 use crate::process_paths::{self, LocalTime};
 
+mod error;
+pub use error::DiagError;
+
 pub const USER: &str = "<user>";
 /// What a folder prefix becomes in the zip's texts (see [`scrub_folders`]).
 pub const USER_FOLDER: &str = "<user folder>";
@@ -438,26 +441,6 @@ pub fn versions(facts: &VersionFacts) -> Value {
     Value::Object(out)
 }
 
-/// An error as Python shows it: `{type(exc).__name__}: {exc}`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PyError {
-    pub kind: String,
-    pub text: String,
-}
-
-impl PyError {
-    pub fn new(kind: &str, text: &str) -> Self {
-        Self {
-            kind: kind.to_owned(),
-            text: text.to_owned(),
-        }
-    }
-
-    fn shown(&self) -> String {
-        format!("{}: {}", self.kind, self.text)
-    }
-}
-
 /// One device the input driver lists now.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeviceRow {
@@ -493,12 +476,12 @@ fn guid_text(value: &str) -> String {
 #[derive(Debug, Clone)]
 pub struct ListRead<T> {
     pub rows: Vec<T>,
-    pub error: Option<PyError>,
+    pub error: Option<DiagError>,
 }
 
-impl<T: Clone> From<&Result<Vec<T>, PyError>> for ListRead<T> {
+impl<T: Clone> From<&Result<Vec<T>, DiagError>> for ListRead<T> {
     /// A list read whole: its rows, or no rows and the failure.
-    fn from(result: &Result<Vec<T>, PyError>) -> Self {
+    fn from(result: &Result<Vec<T>, DiagError>) -> Self {
         match result {
             Ok(rows) => ListRead {
                 rows: rows.clone(),
@@ -517,9 +500,9 @@ impl<T: Clone> From<&Result<Vec<T>, PyError>> for ListRead<T> {
 /// is `hardware.device_connected`; an `Err` counts as not connected. The lists are read whole;
 /// [`devices_read`] takes the rows kept when a read failed midway.
 pub fn devices(
-    devices: &Result<Vec<DeviceRow>, PyError>,
-    modules: &Result<Vec<ModuleRow>, PyError>,
-    connected: &dyn Fn(&str) -> Result<bool, PyError>,
+    devices: &Result<Vec<DeviceRow>, DiagError>,
+    modules: &Result<Vec<ModuleRow>, DiagError>,
+    connected: &dyn Fn(&str) -> Result<bool, DiagError>,
 ) -> Value {
     devices_read(&devices.into(), &modules.into(), connected)
 }
@@ -529,7 +512,7 @@ pub fn devices(
 pub fn devices_read(
     devices: &ListRead<DeviceRow>,
     modules: &ListRead<ModuleRow>,
-    connected: &dyn Fn(&str) -> Result<bool, PyError>,
+    connected: &dyn Fn(&str) -> Result<bool, DiagError>,
 ) -> Value {
     let mut out = Map::new();
     let mut device_list = Vec::new();
@@ -574,10 +557,10 @@ pub fn devices_read(
     out.insert("devices".into(), Value::Array(device_list));
     out.insert("modules".into(), Value::Array(module_list));
     if let Some(error) = &devices.error {
-        out.insert("devicesError".into(), json!(error.shown()));
+        out.insert("devicesError".into(), json!(error.to_string()));
     }
     if let Some(error) = &modules.error {
-        out.insert("modulesError".into(), json!(error.shown()));
+        out.insert("modulesError".into(), json!(error.to_string()));
     }
     Value::Object(out)
 }
@@ -632,24 +615,24 @@ pub struct ProfileFacts {
     /// The profile's file ("" when it has none yet).
     pub fpath: String,
     /// Its text as it is now (unsaved changes included), or why that failed.
-    pub xml: Result<String, PyError>,
+    pub xml: Result<String, DiagError>,
 }
 
 /// What `collect` asks the running program (Python reads these from `util`, `trace`,
 /// `window_state`, `shared_state`, `input_tester_link`, the input side). A failing read is the
 /// exception Python caught.
 pub trait DiagSource {
-    fn logs_dir(&self) -> Result<PathBuf, PyError>;
+    fn logs_dir(&self) -> Result<PathBuf, DiagError>;
     /// `Path(util.userprofile_path()) / "configuration.json"`.
-    fn settings_path(&self) -> Result<PathBuf, PyError>;
-    fn tester_dir(&self) -> Result<PathBuf, PyError>;
+    fn settings_path(&self) -> Result<PathBuf, DiagError>;
+    fn tester_dir(&self) -> Result<PathBuf, DiagError>;
     fn devices(&self) -> Value;
     fn versions(&self) -> Value;
     /// `shared_state.current_profile`; `None` when none is open.
     fn profile(&self) -> Option<ProfileFacts>;
-    fn window_state(&self) -> Result<String, PyError>;
-    fn recent_lines(&self) -> Result<Vec<String>, PyError>;
-    fn snapshot_text(&self) -> Result<String, PyError>;
+    fn window_state(&self) -> Result<String, DiagError>;
+    fn recent_lines(&self) -> Result<Vec<String>, DiagError>;
+    fn snapshot_text(&self) -> Result<String, DiagError>;
     /// The program's own failure line (Python's `syslog.exception`).
     fn log_exception(&self, text: &str);
     /// The folders the zip's texts hide ([`scrub_folders`]): the data folder and the Library
@@ -742,7 +725,7 @@ pub fn collect_parts(
     };
     let window_state = source
         .window_state()
-        .unwrap_or_else(|e| format!("The window state isn't available: {}", e.shown()));
+        .unwrap_or_else(|e| format!("The window state isn't available: {e}"));
     let recent = source.recent_lines().unwrap_or_default();
     let recent_events = if recent.is_empty() {
         "No recent window events.".to_owned()
@@ -751,7 +734,7 @@ pub fn collect_parts(
     };
     let state = source
         .snapshot_text()
-        .unwrap_or_else(|e| format!("The state isn't available: {}", e.shown()));
+        .unwrap_or_else(|e| format!("The state isn't available: {e}"));
     Ok(Plan {
         logs: source.logs_dir().ok(),
         settings: source.settings_path().ok(),

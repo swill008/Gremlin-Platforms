@@ -6,22 +6,22 @@
 use super::*;
 
 /// `_samples`: the curve at 101 points, x from -1 to 1.
-pub fn samples(value: &dyn Fn(f64) -> Result<f64, PyError>) -> Result<Vec<f64>, PyError> {
+pub fn samples(value: &dyn Fn(f64) -> Result<f64, MathsError>) -> Result<Vec<f64>, MathsError> {
     let last = (GRAPH_SAMPLES - 1) as f64;
     (0..GRAPH_SAMPLES)
         .map(|i| value(-1.0 + 2.0 * (i as f64) / last))
         .collect()
 }
 
-/// `_percent`: rounded half away from zero (12.5 -> 13). `int(nan)` is Python's
-/// `ValueError`, `int(inf)` its `OverflowError`.
-pub fn percent(value: f64) -> Result<i64, PyError> {
+/// `_percent`: rounded half away from zero (12.5 -> 13). Not a number and infinity
+/// are errors.
+pub fn percent(value: f64) -> Result<i64, MathsError> {
     let scaled = (value.abs() * 100.0 + 0.5).floor();
     if scaled.is_nan() {
-        return Err(PyError::Value);
+        return Err(MathsError::NotANumber);
     }
     if scaled.is_infinite() {
-        return Err(PyError::Overflow);
+        return Err(MathsError::Infinite);
     }
     Ok(scaled.copysign(value) as i64)
 }
@@ -29,9 +29,9 @@ pub fn percent(value: f64) -> Result<i64, PyError> {
 /// `_stick_at`: output % at 25/50/75/100 % of the travel, signed from the center
 /// (Center) or 0..100 from the rest end (One end).
 pub fn stick_at(
-    value: &dyn Fn(f64) -> Result<f64, PyError>,
+    value: &dyn Fn(f64) -> Result<f64, MathsError>,
     shape: SensitivityShape,
-) -> Result<Vec<i64>, PyError> {
+) -> Result<Vec<i64>, MathsError> {
     let one_end = shape == SensitivityShape::OneEnd;
     STICK_AT
         .iter()

@@ -280,7 +280,7 @@ use serde_json::{json, Value};
 use crate::action_editor_models as editors_rs;
 use crate::sensitivity_backend as backend_port;
 use crate::sensitivity_window::{
-    self as win, Advanced, EditorEvent, Ev, Kind, Parked, PyError, Rules, Slot, Works,
+    self as win, Advanced, EditorEvent, Ev, Kind, Parked, MathsError, Rules, Slot, Works,
 };
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;

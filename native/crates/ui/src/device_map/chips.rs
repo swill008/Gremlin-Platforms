@@ -21,9 +21,8 @@ use serde_json::{json, Map, Value};
 
 use super::labels::{self, Kind, LabelProfile};
 
-/// What Python raised (`ValueError` or `TypeError`) where it is not caught.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PyError;
+mod error;
+pub use error::ChipsError;
 
 /// A control's kind as the chips name it (`InputType` of a joystick control).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,20 +103,21 @@ fn known_type(number: i64) -> bool {
     (1..=7).contains(&number)
 }
 
-/// `_maps_of`; Err when a vJoy target's type is no `InputType` (Python's `ValueError`).
-pub fn maps_of(refs: &[Ref]) -> Result<Vec<MapEntry>, PyError> {
+/// `_maps_of`; Err when a vJoy target's type is no `InputType`, or a target is no vJoy control
+/// or Xbox pad.
+pub fn maps_of(refs: &[Ref]) -> Result<Vec<MapEntry>, ChipsError> {
     use gremlin_core::references::Target;
     let mut out = Vec::new();
     for r in map_refs(refs) {
         match &r.target {
             Target::Vjoy(id, kind, control) => {
                 if !known_type(*kind) {
-                    return Err(PyError);
+                    return Err(ChipsError::UnknownControlType);
                 }
                 out.push((*id, Some(*kind), *control));
             }
             Target::Xbox(pad, _) => out.push((*pad, None, 0)),
-            _ => return Err(PyError),
+            _ => return Err(ChipsError::NotAMapTarget),
         }
     }
     Ok(out)
@@ -174,8 +174,12 @@ impl MappedRow {
     }
 }
 
-/// `_mapped_rows`; Err for Python's `ValueError` on a vJoy type that is no `InputType`.
-pub fn mapped_rows(p: &dyn Pairing, guid: &str, kind: ItemKind) -> Result<Vec<MappedRow>, PyError> {
+/// `_mapped_rows`; Err when [`maps_of`] is.
+pub fn mapped_rows(
+    p: &dyn Pairing,
+    guid: &str,
+    kind: ItemKind,
+) -> Result<Vec<MappedRow>, ChipsError> {
     let mut rows: Vec<MappedRow> = Vec::new();
     let mut seen: BTreeSet<i64> = BTreeSet::new();
     for item in p.items_for_guid(guid) {

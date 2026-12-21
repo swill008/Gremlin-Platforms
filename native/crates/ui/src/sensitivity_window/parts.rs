@@ -57,9 +57,9 @@ impl Advanced {
         response_value(&self.deadzone, &self.curve, x)
     }
 
-    /// The same, with Python's `ZeroDivisionError` as an error (the window's call sites).
-    pub fn try_value(&self, x: f64) -> Result<f64, PyError> {
-        try_response_value(&self.deadzone, &self.curve, x).ok_or(PyError::ZeroDivision)
+    /// The same, with the same-x division as an error (the window's call sites).
+    pub fn try_value(&self, x: f64) -> Result<f64, MathsError> {
+        try_response_value(&self.deadzone, &self.curve, x).ok_or(MathsError::SameX)
     }
 
     /// What tells two curves apart (Python: the data's XML).

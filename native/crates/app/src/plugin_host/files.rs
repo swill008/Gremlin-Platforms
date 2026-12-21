@@ -186,7 +186,7 @@ pub(crate) fn write_folders(manifest: &Manifest) -> Vec<PathBuf> {
 /// The folder the user typed into the plugin's settings and allowed it to write (the
 /// manifest's `writesTyped`): the settings' folder key, only while the allow key is `true`,
 /// as the system names it. A missing, damaged or too big settings file allows nothing.
-fn typed_write_folder(manifest: &Manifest, data: &Path) -> Option<PathBuf> {
+pub(crate) fn typed_write_folder(manifest: &Manifest, data: &Path) -> Option<PathBuf> {
     let (folder_key, allow_key) = manifest.writes_typed.as_ref()?;
     let file = data.join("settings.json");
     if std::fs::metadata(&file).ok()?.len() > MAX_SETTINGS_BYTES {

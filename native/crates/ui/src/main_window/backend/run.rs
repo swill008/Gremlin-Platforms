@@ -80,9 +80,16 @@ impl BackendRules {
             self.starting.set(true);
             self.wanted_active.set(true);
             let mode = self.ui_state.borrow().current_mode().to_owned();
-            // Inline: logged and shown by the runner, which has stopped.
-            if let Ok(queued) = Self::to_input(host, &InputCommand::Start { snapshot, mode }) {
-                self.note_queued(queued);
+            match Self::to_input(host, &InputCommand::Start { snapshot, mode }) {
+                Ok(queued) => self.note_queued(queued),
+                // Not queued (the input thread's queue is full or it is stopping): no answer
+                // will come, so the status shows what runs now (06 THR-QUICK-STOP). Inline:
+                // logged and shown by the runner, which has stopped.
+                Err(_) => {
+                    self.starting.set(false);
+                    let running = host.runner_is_running();
+                    self.wanted_active.set(running);
+                }
             }
             Ok(())
         } else {
@@ -99,10 +106,17 @@ impl BackendRules {
     /// Returns whether the start-failed error box is to be shown: not for an auto-load start
     /// that fails again with the same profile, program and error text (gripe 22).
     /// A stale answer (a Stop or Run pressed after it is still queued) leaves the status to
-    /// the last answer (06 THR-QUICK-STOP).
+    /// the last answer (06 THR-QUICK-STOP); a stale failed start is logged, not shown in a box
+    /// (06 section 12, question 12 a).
     pub fn on_run_started(&self, host: &mut dyn BackendHost, ok: bool, error: &str) -> bool {
         host.assert_main("Backend._on_run_started");
         let stale = self.answer_is_stale();
+        if !ok && stale {
+            log::warn!(
+                target: "system",
+                "A Run that a later Run or Stop replaced failed to start: {error}"
+            );
+        }
         if !ok && self.starting.get() && !stale {
             self.wanted_active.set(false);
         }
@@ -128,7 +142,7 @@ impl BackendRules {
             "runStartHandled",
             &[py_bool(ok).to_owned(), error.to_owned()],
         );
-        !repeat
+        !repeat && !stale
     }
 
     /// `_on_run_stopped()`.

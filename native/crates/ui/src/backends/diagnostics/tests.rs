@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
 use gremlin_core::clock::VirtualClock;
-use gremlin_os_win::diagnostics::{Plan as ZipPlan, ProfileFacts, PyError};
+use gremlin_os_win::diagnostics::{DiagError, Plan as ZipPlan, ProfileFacts};
 use serde_json::{json, Value};
 
 use super::*;
@@ -79,13 +79,13 @@ struct Facts {
 }
 
 impl DiagSource for Facts {
-    fn logs_dir(&self) -> Result<PathBuf, PyError> {
+    fn logs_dir(&self) -> Result<PathBuf, DiagError> {
         Ok(self.base.join("logs"))
     }
-    fn settings_path(&self) -> Result<PathBuf, PyError> {
+    fn settings_path(&self) -> Result<PathBuf, DiagError> {
         Ok(self.base.join("configuration.json"))
     }
-    fn tester_dir(&self) -> Result<PathBuf, PyError> {
+    fn tester_dir(&self) -> Result<PathBuf, DiagError> {
         Ok(self.base.join("tester"))
     }
     fn devices(&self) -> Value {
@@ -97,13 +97,13 @@ impl DiagSource for Facts {
     fn profile(&self) -> Option<ProfileFacts> {
         self.profile.clone()
     }
-    fn window_state(&self) -> Result<String, PyError> {
+    fn window_state(&self) -> Result<String, DiagError> {
         Ok("windows: 2".to_owned())
     }
-    fn recent_lines(&self) -> Result<Vec<String>, PyError> {
+    fn recent_lines(&self) -> Result<Vec<String>, DiagError> {
         Ok(vec!["ev1".to_owned(), "ev2".to_owned()])
     }
-    fn snapshot_text(&self) -> Result<String, PyError> {
+    fn snapshot_text(&self) -> Result<String, DiagError> {
         Ok("state line C:\\Users\\Zed\\x".to_owned())
     }
     fn log_exception(&self, text: &str) {
@@ -239,7 +239,7 @@ fn every_scenario_collects_saves_and_fails_as_python_did() {
             p => Some(ProfileFacts {
                 fpath: unmark(&s(&p["fpath"]), &base),
                 xml: if p["fails"] == json!(true) {
-                    Err(PyError::new("RuntimeError", "bad"))
+                    Err(DiagError::Failed("bad".to_owned()))
                 } else {
                     Ok(s(&p["text"]))
                 },

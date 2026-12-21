@@ -62,6 +62,12 @@ Popup {
     }
 
     function confirm(title, message, acceptLabel) {
+        _setUpConfirm(title, message, acceptLabel)
+        _openOrAnswer()
+    }
+
+    // Everything confirm() does before the question opens or is answered.
+    function _setUpConfirm(title, message, acceptLabel) {
         _onYes = null
         _onNo = null
         _mode = "confirm"
@@ -74,7 +80,6 @@ Popup {
         cancelText = "Cancel"
         destructive = false
         holdOpen = true
-        _openOrAnswer()
     }
 
     // confirm() with its follow-up as functions: onYes runs after the
@@ -84,10 +89,13 @@ Popup {
     property var _onNo: null
 
     function confirmThen(title, message, acceptLabel, onYes, onNo, isDestructive) {
-        confirm(title, message, acceptLabel)
+        // The follow-up is stored before the question opens: an answer armed by the
+        // control API (13 S123) runs it at once.
+        _setUpConfirm(title, message, acceptLabel)
         destructive = !!isDestructive
         _onYes = onYes || null
         _onNo = onNo || null
+        _openOrAnswer()
     }
 
     function _runThen(yes) {

@@ -64,12 +64,12 @@ pub(super) fn floats_of(items: &[f64]) -> QVariant {
     QVariant::from(&list)
 }
 
-pub(super) fn log_raise(name: &str, e: PyError) {
-    log::error!("{name} raised: {}: {}", e.class(), e.message());
+pub(super) fn log_raise(name: &str, e: MathsError) {
+    log::error!("{name} raised: {e}");
 }
 
-/// A value of a property getter that Python raised in: no value.
-pub(super) fn no_value(name: &str, e: PyError) -> QVariant {
+/// A value of a property getter that failed: no value.
+pub(super) fn no_value(name: &str, e: MathsError) -> QVariant {
     log_raise(name, e);
     QVariant::default()
 }

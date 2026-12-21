@@ -122,7 +122,8 @@ fn two_modes() -> String {
 fn start_and_stop_tell_the_window_in_pythons_order_on_the_main_thread() {
     let w = World::new("order", PROFILE);
     w.engine
-        .run_snapshot(PROFILE.to_owned(), None, "Default".to_owned());
+        .run_snapshot(PROFILE.to_owned(), None, "Default".to_owned())
+        .unwrap();
     assert!(w.engine.wait_input(WAIT));
     assert!(
         w.heard.said.lock().unwrap().is_empty(),
@@ -131,13 +132,13 @@ fn start_and_stop_tell_the_window_in_pythons_order_on_the_main_thread() {
     assert_eq!(w.heard(), ["mode Default", "started true "]);
     assert!(w.engine.run_active());
     assert_eq!(w.engine.run_mode(), "Default");
-    w.engine.run_stop();
+    w.engine.run_stop().unwrap();
     assert_eq!(w.heard(), ["stopped"]);
     assert!(!w.engine.run_active());
     let me = std::thread::current().id();
     assert!(w.heard.threads.lock().unwrap().iter().all(|t| *t == me));
     // Stop with nothing running still answers (`RunControl.stop` always emits).
-    w.engine.run_stop();
+    w.engine.run_stop().unwrap();
     assert_eq!(w.heard(), ["stopped"]);
 }
 
@@ -145,13 +146,15 @@ fn start_and_stop_tell_the_window_in_pythons_order_on_the_main_thread() {
 #[test]
 fn the_run_starts_in_the_mode_it_is_given() {
     let w = World::new("mode", &two_modes());
-    w.engine.run_snapshot(two_modes(), None, "Other".to_owned());
+    w.engine
+        .run_snapshot(two_modes(), None, "Other".to_owned())
+        .unwrap();
     assert_eq!(w.heard(), ["mode Other", "started true "]);
     assert_eq!(w.engine.run_mode(), "Other");
     // Button 1 is bound in Default only.
     w.press(true);
     assert_eq!(w.buttons(), json!([]));
-    w.engine.run_stop();
+    w.engine.run_stop().unwrap();
     w.heard();
 }
 
@@ -160,7 +163,8 @@ fn the_run_starts_in_the_mode_it_is_given() {
 fn a_run_that_fails_tells_its_error_and_nothing_runs() {
     let w = World::new("fails", PROFILE);
     w.engine
-        .run_snapshot("<profile".to_owned(), None, "Default".to_owned());
+        .run_snapshot("<profile".to_owned(), None, "Default".to_owned())
+        .unwrap();
     let heard = w.heard();
     assert_eq!(heard.len(), 1, "{heard:?}");
     assert!(heard[0].starts_with("started false "), "{heard:?}");
@@ -201,7 +205,8 @@ fn the_run_runs_the_windows_open_profile_with_its_unsaved_edits_not_the_file() {
     w.engine
         .follow_open_profile(snapshot.clone(), Some(path.clone()));
     w.engine
-        .run_snapshot(snapshot, Some(path), "Renamed".to_owned());
+        .run_snapshot(snapshot, Some(path), "Renamed".to_owned())
+        .unwrap();
     assert_eq!(w.heard(), ["mode Renamed", "started true "]);
     w.press(true);
     assert_eq!(
@@ -210,7 +215,7 @@ fn the_run_runs_the_windows_open_profile_with_its_unsaved_edits_not_the_file() {
         "the window's binding, in the renamed mode"
     );
     w.press(false);
-    w.engine.run_stop();
+    w.engine.run_stop().unwrap();
     w.heard();
 }
 
@@ -223,29 +228,30 @@ fn the_toolbar_mode_pick_switches_the_run_and_the_stopped_mode() {
     let w = World::new("switch", &two_modes());
     w.engine.follow_open_profile(two_modes(), None);
     w.heard();
-    w.engine.switch_mode("Other".to_owned());
+    w.engine.switch_mode("Other".to_owned()).unwrap();
     assert_eq!(w.heard(), ["mode Other"], "stopped");
     assert_eq!(w.engine.run_mode(), "Other");
-    w.engine.switch_mode("Missing".to_owned());
+    w.engine.switch_mode("Missing".to_owned()).unwrap();
     assert_eq!(w.heard(), Vec::<String>::new());
     w.engine
-        .run_snapshot(two_modes(), None, "Default".to_owned());
+        .run_snapshot(two_modes(), None, "Default".to_owned())
+        .unwrap();
     assert_eq!(w.heard(), ["mode Default", "started true "]);
     w.press(true);
     assert_eq!(w.buttons(), json!([5]));
     w.press(false);
-    w.engine.switch_mode("Default".to_owned());
+    w.engine.switch_mode("Default".to_owned()).unwrap();
     assert_eq!(w.heard(), Vec::<String>::new(), "already in Default");
-    w.engine.switch_mode("Other".to_owned());
+    w.engine.switch_mode("Other".to_owned()).unwrap();
     assert_eq!(w.heard(), ["mode Other"]);
     assert_eq!(w.engine.run_mode(), "Other");
     w.press(true);
     assert_eq!(w.buttons(), json!([]), "nothing bound in Other");
     w.press(false);
-    w.engine.switch_mode("Missing".to_owned());
+    w.engine.switch_mode("Missing".to_owned()).unwrap();
     assert_eq!(w.heard(), Vec::<String>::new());
     assert_eq!(w.engine.run_mode(), "Other");
-    w.engine.run_stop();
+    w.engine.run_stop().unwrap();
     assert_eq!(w.heard(), ["stopped"]);
 }
 
@@ -256,19 +262,21 @@ fn the_toolbar_mode_pick_switches_the_run_and_the_stopped_mode() {
 fn stop_and_quit_flush_the_last_mode_on_the_input_thread() {
     let w = World::new("flush", PROFILE);
     let flushes = || w.heard.flushes.lock().unwrap().clone();
-    w.engine.run_stop();
+    w.engine.run_stop().unwrap();
     w.heard();
     assert!(flushes().is_empty());
     w.engine
-        .run_snapshot(PROFILE.to_owned(), None, "Default".to_owned());
+        .run_snapshot(PROFILE.to_owned(), None, "Default".to_owned())
+        .unwrap();
     w.heard();
-    w.engine.run_stop();
+    w.engine.run_stop().unwrap();
     w.heard();
     let me = std::thread::current().id();
     assert_eq!(flushes().len(), 1);
     assert_ne!(flushes()[0], me, "on the input thread");
     w.engine
-        .run_snapshot(PROFILE.to_owned(), None, "Default".to_owned());
+        .run_snapshot(PROFILE.to_owned(), None, "Default".to_owned())
+        .unwrap();
     w.heard();
     w.engine.stop_for_quit(WAIT).unwrap();
     assert_eq!(flushes().len(), 2);
@@ -282,15 +290,17 @@ fn stop_and_quit_flush_the_last_mode_on_the_input_thread() {
 fn stop_during_start_and_a_mode_pick_during_stop_keep_their_order() {
     let w = World::new("races", &two_modes());
     w.engine
-        .run_snapshot(two_modes(), None, "Default".to_owned());
-    w.engine.run_stop();
+        .run_snapshot(two_modes(), None, "Default".to_owned())
+        .unwrap();
+    w.engine.run_stop().unwrap();
     assert_eq!(w.heard(), ["mode Default", "started true ", "stopped"]);
     assert!(!w.engine.run_active());
 
     w.engine
-        .run_snapshot(two_modes(), None, "Default".to_owned());
-    w.engine.run_stop();
-    w.engine.switch_mode("Other".to_owned());
+        .run_snapshot(two_modes(), None, "Default".to_owned())
+        .unwrap();
+    w.engine.run_stop().unwrap();
+    w.engine.switch_mode("Other".to_owned()).unwrap();
     assert_eq!(
         w.heard(),
         ["mode Default", "started true ", "stopped", "mode Other"]
@@ -298,9 +308,12 @@ fn stop_during_start_and_a_mode_pick_during_stop_keep_their_order() {
     assert!(!w.engine.run_active());
     assert_eq!(w.engine.run_mode(), "Other");
 
-    w.engine.run_snapshot(two_modes(), None, "Other".to_owned());
     w.engine
-        .run_snapshot(two_modes(), None, "Default".to_owned());
+        .run_snapshot(two_modes(), None, "Other".to_owned())
+        .unwrap();
+    w.engine
+        .run_snapshot(two_modes(), None, "Default".to_owned())
+        .unwrap();
     assert_eq!(
         w.heard(),
         [
@@ -315,10 +328,12 @@ fn stop_during_start_and_a_mode_pick_during_stop_keep_their_order() {
     // From another thread while this one starts a Run: whichever lands last decides, and
     // the window hears both.
     let engine = Arc::clone(&w.engine);
-    let stopper = gremlin_core::threads::start("test-stopper", move || engine.run_stop(), None)
-        .expect("thread");
+    let stopper =
+        gremlin_core::threads::start("test-stopper", move || engine.run_stop().unwrap(), None)
+            .expect("thread");
     w.engine
-        .run_snapshot(two_modes(), None, "Default".to_owned());
+        .run_snapshot(two_modes(), None, "Default".to_owned())
+        .unwrap();
     assert!(stopper.wait(WAIT), "the stopper is stuck");
     let heard = w.heard();
     let last = heard.last().cloned().unwrap_or_default();
@@ -328,7 +343,7 @@ fn stop_during_start_and_a_mode_pick_during_stop_keep_their_order() {
         last.starts_with("started true"),
         "{heard:?}"
     );
-    w.engine.run_stop();
+    w.engine.run_stop().unwrap();
     w.heard();
 }
 
@@ -361,7 +376,8 @@ const PAUSE_PROFILE: &str =
 fn pausing_and_resuming_the_run_tell_the_window() {
     let w = World::new("pause-told", PAUSE_PROFILE);
     w.engine
-        .run_snapshot(PAUSE_PROFILE.to_owned(), None, "Default".to_owned());
+        .run_snapshot(PAUSE_PROFILE.to_owned(), None, "Default".to_owned())
+        .unwrap();
     w.heard();
     let tap = |id: i64, pressed: bool| {
         let args: Map<String, Value> = serde_json::from_value(json!({
@@ -380,7 +396,7 @@ fn pausing_and_resuming_the_run_tell_the_window() {
     tap(2, true);
     assert_eq!(w.heard(), ["activity"]);
     assert!(!w.engine.run_paused());
-    w.engine.run_stop();
+    w.engine.run_stop().unwrap();
     w.heard();
 }
 
@@ -428,7 +444,8 @@ fn a_run_that_fails_to_start_shows_pythons_error_message() {
         hub: Arc::clone(&hub),
     }));
     w.engine
-        .run_snapshot("<profile".to_owned(), None, "Default".to_owned());
+        .run_snapshot("<profile".to_owned(), None, "Default".to_owned())
+        .unwrap();
     w.heard();
     {
         let sent = hub.sent.lock().unwrap();
@@ -443,13 +460,14 @@ fn a_run_that_fails_to_start_shows_pythons_error_message() {
     }
     hub.sent.lock().unwrap().clear();
     w.engine
-        .run_snapshot(PROFILE.to_owned(), None, "Default".to_owned());
+        .run_snapshot(PROFILE.to_owned(), None, "Default".to_owned())
+        .unwrap();
     w.heard();
     assert!(
         hub.sent.lock().unwrap().is_empty(),
         "a good start shows nothing"
     );
-    w.engine.run_stop();
+    w.engine.run_stop().unwrap();
 }
 
 /// Load Profile with no window (the headless test mode has no run events): the engine opens
@@ -468,7 +486,7 @@ fn without_a_window_load_profile_opens_and_runs_in_the_engine() {
     let a = include_str!("../../../../../../test/behaviour/profiles/amore_load_profile.xml")
         .replace("__B_PATH__", b_path.to_str().unwrap());
     let (engine, dir) = behaviour_engine("loadhead", &a);
-    engine.run_snapshot(a, None, "Default".to_owned());
+    engine.run_snapshot(a, None, "Default".to_owned()).unwrap();
     assert!(engine.wait_input(WAIT));
     let args: Map<String, Value> = serde_json::from_value(json!({
         "device": "Test Stick", "kind": "button", "id": 2, "value": true
@@ -485,6 +503,8 @@ fn without_a_window_load_profile_opens_and_runs_in_the_engine() {
     let _ = fs::remove_dir_all(&dir);
     let _ = fs::remove_dir_all(&b_dir);
 }
+
+mod run_answers;
 
 #[cfg(feature = "qt")]
 mod e2e;
