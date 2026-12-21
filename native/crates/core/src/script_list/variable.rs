@@ -326,10 +326,7 @@ pub struct Var {
 }
 
 fn no_attribute(class: Class, attribute: &str) -> ScriptError {
-    ScriptError::NoSuchPart(format!(
-        "a {} variable has no {attribute}",
-        class.class_name()
-    ))
+    ScriptError::NoSuchPart(format!("{} has no {attribute}", class.words()))
 }
 
 fn first_type(valid_types: &[InputType]) -> Result<InputType, String> {

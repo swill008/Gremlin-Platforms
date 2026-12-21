@@ -67,6 +67,8 @@ pub(crate) struct Env {
     pub(crate) outside: std::cell::RefCell<Option<(String, Vec<u8>)>>,
     /// Why Left stick's module file can't be read (None: it can).
     pub(crate) damage: std::cell::RefCell<Option<String>>,
+    /// The read failed only because another program holds the file (the module is busy).
+    pub(crate) busy: std::cell::Cell<bool>,
     /// The sounds this PC can read: (stored path, bytes).
     pub(crate) sounds: std::cell::RefCell<Vec<(String, Vec<u8>)>>,
     /// Left stick's `pictures/photo.png` after a test replaced it (None: the test file's).
@@ -82,6 +84,7 @@ impl Env {
                 .to_owned(),
             outside: std::cell::RefCell::new(None),
             damage: std::cell::RefCell::new(None),
+            busy: std::cell::Cell::new(false),
             sounds: std::cell::RefCell::new(Vec::new()),
             photo: std::cell::RefCell::new(None),
         }
@@ -171,7 +174,7 @@ impl GmapEnv for Env {
                     bytes,
                     doc,
                     damaged: self.damage.borrow().clone().unwrap_or_default(),
-                    busy: false,
+                    busy: self.busy.get(),
                 })
             }
             BROKEN => Some(ModuleSource {

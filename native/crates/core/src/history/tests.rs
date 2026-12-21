@@ -1063,6 +1063,7 @@ fn stored_text_numbers_are_read_as_python() {
 fn clear_with_an_unencodable_entry_shows_plain_words() {
     let (h, _, dir, _) = setup(FakeHost::default());
     let line = concat!(r#"{"id": "r", "kind": "cleared", "t": "\ud800"}"#, "\n");
+    std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("settings.jsonl"), line).unwrap();
     let (ok, msg, n, b) = h.clear_all();
     assert!(!ok && n == 0 && b == 0);

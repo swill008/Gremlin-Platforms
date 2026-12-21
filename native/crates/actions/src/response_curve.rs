@@ -392,10 +392,7 @@ mod tests {
         let error = crate::axis_common::harness::try_wiring(register, &["r"], &library)
             .err()
             .expect("the build fails");
-        assert!(
-            error.to_string().contains("index out of range"),
-            "{error}"
-        );
+        assert!(error.to_string().contains("index out of range"), "{error}");
         // With a good curve the malformed value is still the failure.
         let body = body.replace("CubicBezierSpline", "PiecewiseLinear");
         let library = [
@@ -420,11 +417,7 @@ mod tests {
     fn what_fails_at_load_fails_with_pythons_text() {
         for (kind, points, text) in [
             ("Foo", &[(-1.0, -1.0), (1.0, 1.0)][..], "'Foo'"),
-            (
-                "CubicBezierSpline",
-                &[(0.0, 0.0)][..],
-                "index out of range",
-            ),
+            ("CubicBezierSpline", &[(0.0, 0.0)][..], "index out of range"),
             ("CubicBezierSpline", &[][..], "index out of range"),
         ] {
             let library = [

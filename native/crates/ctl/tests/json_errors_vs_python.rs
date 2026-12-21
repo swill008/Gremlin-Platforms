@@ -21,7 +21,13 @@ fn unreadable(path: &std::path::Path) -> String {
     let e = client::connect(1.0, Some(path)).err().unwrap();
     assert_eq!(e.code(), "control_off");
     let t = e.text();
-    let from = t.find("(endpoint file unreadable: ").unwrap() + "(endpoint file unreadable: ".len();
+    // "(endpoint file unreadable (<path>): <reason>). ..." for a file the OS refuses;
+    // "(endpoint file unreadable: <reason>). ..." for a file that reads but isn't JSON.
+    let start = t.find("(endpoint file unreadable").unwrap();
+    let from = start
+        + t[start..]
+            .find("): ")
+            .map_or_else(|| "(endpoint file unreadable: ".len(), |i| i + "): ".len());
     let to = t.rfind("). ").unwrap();
     t[from..to].to_string()
 }
