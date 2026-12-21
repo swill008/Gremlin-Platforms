@@ -6,18 +6,14 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 16 |
+| OPEN | 15 |
 | PARTLY | 3 |
 | HANDS-ON | 7 |
 | PLANNED | 19 |
 | PARKED | 10 |
-| Total | 55 |
+| Total | 54 |
 
 ## Open concerns
-
-17. PARTLY (checked 2026-12-18) Some program files are very large, so changes in them clash and are slow to review.
-    Lines on 2026-12-18: native/crates/app/src/test_mode.rs 6625, ui/src/action_editor_models.rs 6367, core/src/library_copy.rs 6022, core/src/library.rs 5710, qml/DialogDeviceMappingEditor.qml 5538, core/src/wiring.rs 5415. The Python files this item was about are deleted.
-    Proof: `wc -l` on these files, 2026-12-18.
 
 18. PARTLY (checked 2026-12-16) There is no screenshot test suite across UI scales (70 to 200 %).
     The Python fit tests went with the Python program; the one fit test found is native/crates/ui/src/layout_qml_tests.rs:591, which runs at one scale. The window audit opens every window at one scale.
@@ -53,9 +49,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     The rest of FULLCHECK-FIX-BATCH was built and tried on the installed build on 2026-12-14 (952c62caf).
     Proof: claude/program-map/09-osc-sound-misc.md, gap OSC-LAST-SEEN-UPTIME-TEST-MODE.
 
-201. OPEN (checked 2026-12-19) The helper `truthy` is copied into 43 files of the Rust workspace, with other small helpers copied between `device_pack.rs` and `device_zip.rs`, so a fix in one copy misses the rest (gap LIB-DUP-TRUTHY).
-    One shared helper in core would replace them; a guard test could fail on a new copy.
-    Proof: `grep -rn "fn truthy" native/crates` lists 43 definitions, among them core/src/library.rs, core/src/library/record.rs, core/src/device_zip.rs and core/src/device_pack.rs, 2026-12-19.
+201. PARTLY (checked 2026-12-21) The helper `truthy` still has several copies in the Rust workspace (gap LIB-DUP-TRUTHY); `device_pack.rs` no longer repeats `device_zip.rs`'s helpers.
+    Fixed: commits affb0af0f, 7509b4178 and 6d821f2d9 moved the Library, config, device alias, screen saver and History copies to `core/src/json_value.rs`, and `device_pack/refs.rs` uses `device_zip`'s `normal_ref`, `picture_ref` and `layer_refs`. Left: 9 other `truthy` definitions, in core/src/osc.rs, ui/src/backends/update.rs, ui/src/osc_server_model.rs, ui/src/action_editors/macro/types.rs, ui/src/backends/screen_saver.rs, and actions/src/macro_action.rs, props.rs and tempo.rs (props.rs and tempo.rs already differ on a hat); each takes a different value type, so folding them needs a rule per type first.
+    Proof: `grep -rn "fn truthy" native/crates` lists 11 definitions (2 of them json_value.rs's own), 2026-12-21.
 
 202. OPEN (checked 2026-12-19) A configuration's vJoy counts are read back out of the stored display line, so a change of the line's words silently changes what `library.json` stores (gap LIB-VJOY-READBACK).
     Audit: claude/audits/2026-12-19-library-configurations/pack.md section 6, item 2. The counts should come from the wires.
@@ -248,7 +244,7 @@ Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TA
     An unfinished fix from 2026-12-12 (with its tests) is kept in claude/plans/patches/device-map-labels-timer.patch, made against 1f5bef580. It changes the labels timer in native/crates/ui/src/hardware_profile_model.rs (`bindings_changed`) so a late tick is dropped; its Python test file no longer exists, so the test must be written in Rust.
     Kept: the user agreed on 2026-12-15 to keep the fix as a patch and not build it now, when the old worktrees were deleted.
 
-- **Python program's own known gaps, after the Rust port** (user, 2026-12-11: "we will do it after the port is complete"): the open items in section 10 of program-map pages 01-13 (about 100 by a rough keyword count on 2026-12-11) are not worked during the port; Python stays the reference and the Rust port copies its behaviour. When the port is complete, triage them (page, effect, effort from timings.md) and fix the chosen ones in Rust.
+- **Open gaps in section 10 of the program-map pages** (user, 2026-12-11: "we will do it after the port is complete"): the port is complete and `reference/python` is deleted, so these gaps are now open work for Rust. The map README counts 99 open on 2026-12-21 (pages 01-10 and 12-15). To triage now: per gap the page, the effect and the effort from timings.md, then fix the chosen ones.
 
 13. PARKED (checked 2026-12-16) Startup time: load rarely used pages on first open, with a startup-time test.
     Measured before shelving (off-screen): window built and drawn about 0.9 s after start-up begins, the whole process about 2.0 s with an empty profile; the user's 386 KB profile about 0.92 s / 2.1 s. Removing single parts of Main.qml changed it by less than run-to-run noise. HidHide and the keyboard and mouse hooks were not measured.
@@ -256,7 +252,7 @@ Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TA
 
 39. PARKED (checked 2026-12-16) PySide6 is held below 6.12 because 6.12.0 crashed 24 off-screen program tests on CI (access violation) and changed menus; the cause is not fixed.
     `pyproject.toml` pins `PySide6 = ">=6.8, <6.12"` (717f5420). The study in claude/audits/2026-10-12-pyside-612.md points at Qt 6.12's separatorsCollapsible for the menus and lists Keyboard-page crash candidates. CI runs 37754952665 show the failures.
-    Today PySide6 is used only to make test answers; the program itself is built with Qt 6.11.2.
+    Today PySide6 is used only by Python test code (test/conftest.py, test/hang_trace/stall_watch.py and the Python tests that drive Qt in the test process); the program itself is Rust, built with Qt 6.11.2.
     Kept: the user's choice of 2026-10-12 ("2a": stay pinned below 6.12, no 6.12 trial now).
 
 143. PARKED (checked 2026-12-16) Should History record only devices and their configuration (profiles, modules, Device Library, Device Maps, HidHide device settings), with program preferences saved but not recorded?

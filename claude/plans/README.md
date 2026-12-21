@@ -116,4 +116,4 @@
 - `undo-import-one-owner.md` — design 2026-12-21 (page 08 gap #22, question 33 e, agent GF-UNDO): one owner for Module Setup's "Import from" Undo and Export / Import Device's Restore Import; today's two systems side by side, five differences (answered 2026-12-21, questions 35-39 a), the merged design and its estimate; built 2026-12-21
 | `patches/` | Saved patch files kept for reference (`device-map-labels-timer.patch`: a Hardware Profile model change, not applied as a patch) |
 | `rust-port-j3-gate.flag` | The J3 gate switch of the Rust port (2026-12-13): while this file exists, `test/unit/test_temporary_code.py` fails on any temporary-code row still open |
-- `handover-2026-12-21-port-cleanup.md` — newest handover (2026-12-21 06:40): port clean-up state, branches done/running/queued, approvals 1-45, the end steps
+- `handover-2026-12-21-port-cleanup.md` — newest handover (the file carries dated sections, the last is the newest): port clean-up state, branches done/running/queued, approvals 1-45, the end steps
