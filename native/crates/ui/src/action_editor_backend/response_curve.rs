@@ -12,8 +12,8 @@
 //! and written as `_to_xml` writes it. What depends on object identity is kept here per
 //! action and editor:
 //! - `state` answers None while the editor has seen what the data holds now; a curve
-//! object replaced by `rc_write(replace)` counts as another object (`new_object`), a
-//! Bezier fit as a new lookup;
+//!   object replaced by `rc_write(replace)` counts as another object (`new_object`), a
+//!   Bezier fit as a new lookup;
 //! - the editors' snapshots live in the calls, by handle, and go with `dispose`.
 //!
 //! Not here: the input feed itself (`CurveWorld`). The detached editor (the Sensitivity

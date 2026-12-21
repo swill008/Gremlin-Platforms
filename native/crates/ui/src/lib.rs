@@ -10,15 +10,15 @@
 //!
 //! QML modules:
 //! - cxx-qt-build 0.10 builds one QML module per crate (`CxxQtBuilder` holds a single
-//! `qml_module`), so the QML types made here register under one URI, [`QML_URI`]
-//! (`Gremlin.Backend` 1.0).
+//!   `qml_module`), so the QML types made here register under one URI, [`QML_URI`]
+//!   (`Gremlin.Backend` 1.0).
 //! - The program's other URIs (`Gremlin.UI`, `.Device`, `.Config`, `.Profile`, `.Script`,
-//! `.Tools`, `.Util`, `Gremlin.ActionPlugins`) are registered by the Rust program itself
-//! (`program_types.rs`). A Rust type never registers into a URI that a static qmldir module
-//! also registers into (a static qmldir module and `qmlRegisterType` sharing one URI is
-//! untested).
+//!   `.Tools`, `.Util`, `Gremlin.ActionPlugins`) are registered by the Rust program itself
+//!   (`program_types.rs`). A Rust type never registers into a URI that a static qmldir module
+//!   also registers into (a static qmldir module and `qmlRegisterType` sharing one URI is
+//!   untested).
 //! - A type's screen imports it with `import Gremlin.Backend 1.0`, so each name lives in one
-//! URI only.
+//!   URI only.
 //! - One Rust module per screen or model (`whats_new_model.rs`), listed in `build.rs` `files`.
 
 pub mod action_editor_backend; // ACT-HOSTS part 2: the editors' backend on Rust (rust_action_editors.py)

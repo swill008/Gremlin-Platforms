@@ -5,12 +5,12 @@
 //! `input_modules` and `output_modules` (the rows the two lists show):
 //!
 //! - **input modules**: every input module that claims at least one axis, button or hat; two
-//! modules are one device when their shown names match (case and spacing ignored) or their
-//! ids match (braces, dashes and case ignored), and that is transitive; of each group the
-//! module whose folder is the device's own folder is kept, else the first; sorted by name
-//! (case folded, stable);
+//!   modules are one device when their shown names match (case and spacing ignored) or their
+//!   ids match (braces, dashes and case ignored), and that is transitive; of each group the
+//!   module whose folder is the device's own folder is kept, else the first; sorted by name
+//!   (case folded, stable);
 //! - **output modules**: the vJoy output modules in vJoy number order, and every other vJoy
-//! device the driver lists as "vJoy N (no output module)", so none is missing (03 S119).
+//!   device the driver lists as "vJoy N (no output module)", so none is missing (03 S119).
 //!
 //! The registry (the module files, the claims) and the module store's folder lookup are the
 //! [`ModuleRegistry`] port: the app implements it over `gremlin_core::modules` and the store

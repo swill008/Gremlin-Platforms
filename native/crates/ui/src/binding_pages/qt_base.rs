@@ -15,17 +15,17 @@
 //! given to [`Driver::new`]) and sends the engine's stream into it, nothing else:
 //! - `Page::event` (or the page backend's `event`): `queue.event(event)`;
 //! - `Page::rows_changed` (Hardware/Keyboard: their backend's `rows_changed`):
-//! `queue.rows(change)`. Never send rows as `Event::DataChanged`/`RowsInserted`/
-//! `RowsRemoved`: the model can't bracket them (it logs and resets);
+//!   `queue.rows(change)`. Never send rows as `Event::DataChanged`/`RowsInserted`/
+//!   `RowsRemoved`: the model can't bracket them (it logs and resets);
 //! - the page's own signals (Logical `LogicalEvent`, Keyboard `KeyboardEvent`, Hardware
-//! `HardwareEvent`): `queue.page_signal("<qtSignalName>")` for a signal with no
-//! arguments; the base emits it on the subclass by name (`QMetaObject::invokeMethod`,
-//! direct). A page signal with one text argument (`followInput(parentKey)`):
-//! `queue.page_signal_text("<qtSignalName>", text)`; the base emits it by name
-//! (`TEXT_SEPARATOR` splits the two). Other arguments: tell the lead first.
+//!   `HardwareEvent`): `queue.page_signal("<qtSignalName>")` for a signal with no
+//!   arguments; the base emits it on the subclass by name (`QMetaObject::invokeMethod`,
+//!   direct). A page signal with one text argument (`followInput(parentKey)`):
+//!   `queue.page_signal_text("<qtSignalName>", text)`; the base emits it by name
+//!   (`TEXT_SEPARATOR` splits the two). Other arguments: tell the lead first.
 //! - The profile questions (`ProfileAccess`) come from [`crate::binding_pages`]'s profile
-//! backend for the page's device; a page's own backend may wrap it and add its own calls
-//! (Hardware: `item_note`; Logical: `links_for`...), through the same object.
+//!   backend for the page's device; a page's own backend may wrap it and add its own calls
+//!   (Hardware: `item_note`; Logical: `links_for`...), through the same object.
 //!
 //! **The page's QObject.** `LogicalLayoutModel`, `KeyboardLayoutModel`, `HardwareLayoutModel`
 //! are cxx-qt objects with `#[base = ControlLayoutModel]` (`include!` the generated
@@ -39,8 +39,8 @@
 //! slots ([`BaseCall`]). In its `Initialize` a page model:
 //! 1. builds its page over a new [`EventQueue`] and `ControlLayout::new(page)`;
 //! 2. makes `Rc::new(Driver::new(engine, queue))`, keeps one clone for its own slots and
-//! hands one to the base: `self.upcast_pin().install(driver.clone())`
-//! (`Rc<dyn LayoutDriver>`);
+//!   hands one to the base: `self.upcast_pin().install(driver.clone())`
+//!   (`Rc<dyn LayoutDriver>`);
 //! 3. runs its first rebuild through the base: `base.call(BaseCall::Rebuild)`.
 //!
 //! Its own slots run as one step each: `driver.step("<qtSlotName>", Call::Slot, sink, |e|

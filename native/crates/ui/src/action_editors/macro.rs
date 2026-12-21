@@ -10,37 +10,37 @@
 //! Part b contract (what the Qt model around this does):
 //!
 //! * Every call returns an [`Outcome`](super::Outcome): emit its effects in order, then
-//! raise the error if there is one (RUST-H8-SLOT-RAISE). `Signal("changed")` and
-//! `Signal("recordingChanged")` are signals of the macro model (each comes right after the
-//! `ActionsChanged` the base model sends for every property signal);
-//! `ItemSignal("step.changed", i)` is the `changed` signal of the step model at row `i` (a
-//! step model is no `ActionModel`: no `ActionsChanged` for it).
+//!   raise the error if there is one (RUST-H8-SLOT-RAISE). `Signal("changed")` and
+//!   `Signal("recordingChanged")` are signals of the macro model (each comes right after the
+//!   `ActionsChanged` the base model sends for every property signal);
+//!   `ItemSignal("step.changed", i)` is the `changed` signal of the step model at row `i` (a
+//!   step model is no `ActionModel`: no `ActionsChanged` for it).
 //! * List model: `Backend("list.rowsInserted", row)` / `list.rowsRemoved` /
-//! `list.rowsMoved` ("from>to", the destination as Qt's `rowsMoved` gives it) /
-//! `list.actionAdded` are the end of `beginInsertRows` / `beginRemoveRows` /
-//! `beginMoveRows` (the caller makes the matching "begin" itself) and `actionAdded`.
-//! `NoteEdit` is the list model's explicit `note_edit()` (append, remove, move);
-//! `EditNoted` is an `EditNoted` attribute of a step or of the macro data set to another
-//! value.
+//!   `list.rowsMoved` ("from>to", the destination as Qt's `rowsMoved` gives it) /
+//!   `list.actionAdded` are the end of `beginInsertRows` / `beginRemoveRows` /
+//!   `beginMoveRows` (the caller makes the matching "begin" itself) and `actionAdded`.
+//!   `NoteEdit` is the list model's explicit `note_edit()` (append, remove, move);
+//!   `EditNoted` is an `EditNoted` attribute of a step or of the macro data set to another
+//!   value.
 //! * Other backends, as `Backend(name, text)` lines in their order: `config.set`
-//! (`record-event-types=['key', 'mouse']`, `record-timings=True`: `Configuration().set`),
-//! `highlight.hold` / `highlight.release` (the recorder's holder name),
-//! `listener.connect` / `listener.disconnect` (`keyboard`, `mouse`, `joystick`; a
-//! disconnect is only attempted, failure is ignored), `mouse_hook.acquire` / `release`,
-//! `osc.add_recorder` / `osc.remove_recorder`, and `showNotification` ("Macro|text",
-//! `signal.showNotification.emit("Macro", text)`).
+//!   (`record-event-types=['key', 'mouse']`, `record-timings=True`: `Configuration().set`),
+//!   `highlight.hold` / `highlight.release` (the recorder's holder name),
+//!   `listener.connect` / `listener.disconnect` (`keyboard`, `mouse`, `joystick`; a
+//!   disconnect is only attempted, failure is ignored), `mouse_hook.acquire` / `release`,
+//!   `osc.add_recorder` / `osc.remove_recorder`, and `showNotification` ("Macro|text",
+//!   `signal.showNotification.emit("Macro", text)`).
 //! * What the model reads from outside comes through [`World`]: the Logical Device's
-//! controls and permanent ids, the OSC rows, the first claimed vJoy output, the joystick's
-//! label and the key table (`key_from_code`, with the layout). The caller reads them at
-//! the call.
+//!   controls and permanent ids, the OSC rows, the first claimed vJoy output, the joystick's
+//!   label and the key table (`key_from_code`, with the layout). The caller reads them at
+//!   the call.
 //! * The event hook: a hardware event is given to [`MacroEditor::queue_event`] (false: the
-//! event was synthetic and is dropped); when it returns true the caller calls
-//! [`MacroEditor::record_event`] on the next zero-delay timer turn (`QTimer.singleShot(0)`),
-//! with `now_ns` = `time.monotonic_ns()` then. OSC events: [`MacroEditor::record_osc`] the
-//! same way. A key the table can't resolve gives `KeyboardError` after a WARNING and an
-//! ERROR log (the error is the slot's, or the timer callback's, to print).
+//!   event was synthetic and is dropped); when it returns true the caller calls
+//!   [`MacroEditor::record_event`] on the next zero-delay timer turn (`QTimer.singleShot(0)`),
+//!   with `now_ns` = `time.monotonic_ns()` then. OSC events: [`MacroEditor::record_osc`] the
+//!   same way. A key the table can't resolve gives `KeyboardError` after a WARNING and an
+//!   ERROR log (the error is the slot's, or the timer callback's, to print).
 //! * The Qt property types coerce what QML sends (bool, float, int, string) before calling
-//! a setter; the setters here take them as [`Prop`].
+//!   a setter; the setters here take them as [`Prop`].
 //!
 //! Left to the caller: the QML-side `Joystick` / `Key` / mouse listeners (they give the
 //! recorded events; a Joystick step only takes joystick events, a Key step key events and a

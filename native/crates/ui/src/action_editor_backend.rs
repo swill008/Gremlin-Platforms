@@ -7,18 +7,18 @@
 //!
 //! Shape:
 //! - An editor is opened for a node of a binding's tree ([`RustEditorBackend::open_editor`]):
-//! its [`Record`] keeps the binding, the node, the action and the input's enumeration
-//! index. [`RustEditorBackend::close_editor`] lets it go.
+//!   its [`Record`] keeps the binding, the node, the action and the input's enumeration
+//!   index. [`RustEditorBackend::close_editor`] lets it go.
 //! - The calls every editor shares are typed methods by the editor's handle ([`base_calls`]).
-//! An action type's own calls are typed methods of its family's object, kept by type
-//! ([`RustEditorBackend::set_family`], each family's accessor such as
-//! [`RustEditorBackend::xbox`]) and reached through [`RustEditorBackend::on_editor`] or the
-//! models' [`editor_call`]. An action type that follows its editors' opening and closing
-//! registers [`TagCalls`] hooks for its tag ([`RustEditorBackend::register_tag`]).
+//!   An action type's own calls are typed methods of its family's object, kept by type
+//!   ([`RustEditorBackend::set_family`], each family's accessor such as
+//!   [`RustEditorBackend::xbox`]) and reached through [`RustEditorBackend::on_editor`] or the
+//!   models' [`editor_call`]. An action type that follows its editors' opening and closing
+//!   registers [`TagCalls`] hooks for its tag ([`RustEditorBackend::register_tag`]).
 //! - A table-driven editor's fields are read from and written to the action's XML by
-//! [`fields`].
+//!   [`fields`].
 //! - What lies outside the profile (device names, settings, the WINDOW trace, the Qt
-//! timer, the editor objects) is the [`EditorWorld`] the app gives.
+//!   timer, the editor objects) is the [`EditorWorld`] the app gives.
 //!
 //! Locks: no lock of the backend is held across a call into the port or the world (an
 //! editor redraw re-enters [`open_editor`](RustEditorBackend::open_editor)); the profile is

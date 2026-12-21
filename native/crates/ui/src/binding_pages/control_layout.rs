@@ -19,9 +19,9 @@
 //!
 //! Behaviours kept from the old model on purpose (each is pinned by the golden test):
 //! - `_clear_pane` emits `paneModelChanged` even when no pane model was open, so `endPane`
-//! always emits it.
+//!   always emits it.
 //! - `setFilter` strips the search with Python's `str.strip`; `_matches` lower-cases with
-//! Python's `str.lower`.
+//!   Python's `str.lower`.
 //! - `groups` counts every type that is not a button or axis as a hat.
 //! - `Undo` steps cap at 50 (the oldest goes first); a new step clears Redo.
 //! - A store call that raises inside an edit leaves no step and no rebuild.

@@ -27,16 +27,16 @@
 //!
 //! Part b (the Qt model) must:
 //! - pass the same [`Env`] to every call, built on the real owners (the stick list and its
-//! `GremlinError` log, device mappings, aliases, OSC rows, Logical Device, vJoy module
-//! names and first claimed output, the key table);
+//!   `GremlinError` log, device mappings, aliases, OSC rows, Logical Device, vJoy module
+//!   names and first claimed output, the key table);
 //! - read `states` through [`ConditionEditor::states`] (the stick lookup and its error log
-//! happen there) and emit `statesChanged(names)` with the names read at the same time;
+//!   happen there) and emit `statesChanged(names)` with the names read at the same time;
 //! - make a condition's editor and its comparator's editor before the first edit of it, and
-//! connect `deviceNamesChanged` to [`ConditionEditor::follow_names`] of each Joystick
-//! condition in list order (the old program's editor of a removed Joystick condition keeps
-//! following names and logging; Rust does not: a removed condition has no editor);
+//!   connect `deviceNamesChanged` to [`ConditionEditor::follow_names`] of each Joystick
+//!   condition in list order (the old program's editor of a removed Joystick condition keeps
+//!   following names and logging; Rust does not: a removed condition has no editor);
 //! - turn [`SlotError`] into the slot's raise (the `GremlinError` log line is already
-//! an [`Effect::Log`]).
+//!   an [`Effect::Log`]).
 
 use serde_json::{json, Value};
 

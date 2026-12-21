@@ -7,11 +7,11 @@
 //!
 //! - **rows**: the index's snapshot, each row with a handle ([`Snapshots`]);
 //! - **results** ([`HealthResults`]): the four rules over every row of the index, worked out
-//! once per snapshot and kept until the index or a device changes; a row's findings are
-//! looked up by its key, the counts are over the rows asked for;
+//!   once per snapshot and kept until the index or a device changes; a row's findings are
+//!   looked up by its key, the counts are over the rows asked for;
 //! - **edits and Undo** ([`Edits`]): a change to several lines is one Undo step;
 //! - **follow**: the first window follows plugging in and out, every window follows the
-//! index and Health's results; the last one to close lets go of the results.
+//!   index and Health's results; the last one to close lets go of the results.
 //!
 //! The rules themselves are `gremlin_core::health` (two row types: the index's rows reach it
 //! through [`health_row`]). The open profile is the [`EditHost`] port, the clipboard and the
