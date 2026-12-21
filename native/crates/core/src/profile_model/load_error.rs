@@ -49,14 +49,14 @@ impl ProfileLoadError {
     /// The words for what happened, put before the detail in the log.
     fn what(&self) -> &'static str {
         match self {
-            ProfileLoadError::FileMissing(_) => "file missing",
-            ProfileLoadError::Disk(_) => "disk",
-            ProfileLoadError::NotXml(_) => "not XML",
-            ProfileLoadError::Profile(_) => "profile data",
-            ProfileLoadError::Refused(_) => "refused",
-            ProfileLoadError::MissingNumber(_) => "missing number",
-            ProfileLoadError::BadNumber(_) => "bad number",
-            ProfileLoadError::Other(_) => "failed",
+            ProfileLoadError::FileMissing(_) => "The profile file isn't there",
+            ProfileLoadError::Disk(_) => "The profile file can't be read from the disk",
+            ProfileLoadError::NotXml(_) => "The file can't be read as a profile",
+            ProfileLoadError::Profile(_) => "The profile can't be used",
+            ProfileLoadError::Refused(_) => "The program refused to read the profile",
+            ProfileLoadError::MissingNumber(_) => "A setting that should be a number is empty",
+            ProfileLoadError::BadNumber(_) => "A setting isn't a number",
+            ProfileLoadError::Other(_) => "The profile couldn't be loaded",
         }
     }
 }
@@ -64,5 +64,35 @@ impl ProfileLoadError {
 impl fmt::Display for ProfileLoadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.what(), self.detail())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_words_are_plain_sentences_without_the_old_labels() {
+        let all = [
+            ProfileLoadError::FileMissing("a".into()),
+            ProfileLoadError::Disk("a".into()),
+            ProfileLoadError::NotXml("a".into()),
+            ProfileLoadError::Profile("a".into()),
+            ProfileLoadError::Refused("a".into()),
+            ProfileLoadError::MissingNumber("a".into()),
+            ProfileLoadError::BadNumber("a".into()),
+            ProfileLoadError::Other("a".into()),
+        ];
+        for e in &all {
+            let text = e.to_string();
+            assert!(text.ends_with(": a"), "{text}");
+            for old in ["not XML", "profile data", "bad number", "missing number", "file missing"] {
+                assert!(!text.contains(old), "{text}");
+            }
+        }
+        assert_eq!(
+            ProfileLoadError::NotXml("mismatched tag".into()).to_string(),
+            "The file can't be read as a profile: mismatched tag"
+        );
     }
 }

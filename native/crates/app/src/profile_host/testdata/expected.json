@@ -1431,7 +1431,7 @@
       "load",
       "broken.xml"
      ],
-     "answer": "not XML: mismatched tag: line 1, column 32",
+     "answer": "The file can't be read as a profile: mismatched tag: line 1, column 32",
      "events": [
       [
        "trace",
@@ -1449,7 +1449,7 @@
       "load",
       "old.xml"
      ],
-     "answer": "profile data: This profile is of version 13; only versions 14 and 15 and 16 can be read.",
+     "answer": "The profile can't be used: This profile is of version 13; only versions 14 and 15 and 16 can be read.",
      "events": [
       [
        "trace",
@@ -1492,7 +1492,7 @@
       "load",
       "dangling_button.xml"
      ],
-     "answer": "profile data: 11111111-1111-4111-8111-111111111111: button 3 links to an invalid library item aaaaaaaa-0000-4000-8000-000000000001",
+     "answer": "The profile can't be used: 11111111-1111-4111-8111-111111111111: button 3 links to an invalid library item aaaaaaaa-0000-4000-8000-000000000001",
      "events": [
       [
        "trace",
@@ -1510,7 +1510,7 @@
       "load",
       "dangling_key.xml"
      ],
-     "answer": "profile data: 11111111-1111-4111-8111-111111111111: key (30, True) links to an invalid library item aaaaaaaa-0000-4000-8000-000000000001",
+     "answer": "The profile can't be used: 11111111-1111-4111-8111-111111111111: key (30, True) links to an invalid library item aaaaaaaa-0000-4000-8000-000000000001",
      "events": [
       [
        "trace",
@@ -1528,7 +1528,7 @@
       "load",
       "no_settings.xml"
      ],
-     "answer": "profile data: Element settings has no subelement with name startup-mode",
+     "answer": "The profile can't be used: Element settings has no subelement with name startup-mode",
      "events": [
       [
        "trace",
@@ -1546,7 +1546,7 @@
       "load",
       "bad_delay.xml"
      ],
-     "answer": "bad number: 'x' is not a number",
+     "answer": "A setting isn't a number: 'x' is not a number",
      "events": [
       [
        "trace",
@@ -1564,7 +1564,7 @@
       "load",
       "empty_delay.xml"
      ],
-     "answer": "missing number: a number was expected, but the entry is empty",
+     "answer": "A setting that should be a number is empty: a number was expected, but the entry is empty",
      "events": [
       [
        "trace",
@@ -1582,7 +1582,7 @@
       "load",
       "bad_version.xml"
      ],
-     "answer": "bad number: 'x' is not a whole number",
+     "answer": "A setting isn't a number: 'x' is not a whole number",
      "events": [
       [
        "trace",
@@ -1600,7 +1600,7 @@
       "load",
       "bad_vjoy_input.xml"
      ],
-     "answer": "bad number: 'x' is not a whole number",
+     "answer": "A setting isn't a number: 'x' is not a whole number",
      "events": [
       [
        "trace",
@@ -1618,7 +1618,7 @@
       "load",
       "bad_initial.xml"
      ],
-     "answer": "bad number: 'y' is not a number",
+     "answer": "A setting isn't a number: 'y' is not a number",
      "events": [
       [
        "trace",
@@ -1636,7 +1636,7 @@
       "load",
       "no_axis_id.xml"
      ],
-     "answer": "profile data: Element vjoy-initial-value has no subelement with name axis-id",
+     "answer": "The profile can't be used: Element vjoy-initial-value has no subelement with name axis-id",
      "events": [
       [
        "trace",
@@ -1654,7 +1654,7 @@
       "load",
       "no_type_and_dangling.xml"
      ],
-     "answer": "profile data: Incomplete library action specification",
+     "answer": "The profile can't be used: Incomplete library action specification",
      "events": [
       [
        "trace",
@@ -1672,7 +1672,7 @@
       "load",
       "duplicate_and_dangling.xml"
      ],
-     "answer": "profile data: Duplicate library action entry with id 'aaaaaaaa-0000-4000-8000-000000000001'",
+     "answer": "The profile can't be used: Duplicate library action entry with id 'aaaaaaaa-0000-4000-8000-000000000001'",
      "events": [
       [
        "trace",
@@ -1690,7 +1690,7 @@
       "load",
       "settings_and_dangling.xml"
      ],
-     "answer": "profile data: Element settings has no subelement with name macro-default-delay",
+     "answer": "The profile can't be used: Element settings has no subelement with name macro-default-delay",
      "events": [
       [
        "trace",
