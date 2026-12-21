@@ -9,9 +9,10 @@ calls and `state`; nothing here imports the program's code.
 
 The Rust program answers `window.open`, `window.close`, `window.press` and
 `window.type` with "not built" for now (TMP-81), so the window is opened by
-clicking Tools > Screen Saver Mode…, a button is pressed with `window.click`
-on its name, text goes in with `window.key` on the focused box, and Escape
-closes the window (the window's own EscapeCloses)."""
+running the Tools > Screen Saver Mode… action, a button is pressed by running
+its action (`action.run`; the API is the default, a real click only where the
+click is what is tested), text goes in with `window.key` on the focused box,
+and Escape closes the window (the window's own EscapeCloses)."""
 
 from __future__ import annotations
 
@@ -30,6 +31,11 @@ MENU_ITEM = "Screen Saver Mode…"
 ORDER_WARNING = (
     "Power off comes at or before the screen saver: the screen saver won't show."
 )
+TAB_CHOICES = {
+    "ssmTabSettings": "Settings",
+    "ssmTabDevices": "Devices",
+    "ssmTabWake": "Wake PC",
+}
 STATUS_LABELS = [
     "Listener",
     "Your idle time",
@@ -50,9 +56,7 @@ def main_title(ui: Ui) -> str:
 
 def open_window(ui: Ui) -> list[Item]:
     """Tools > Screen Saver Mode…; returns the window's rows (with details)."""
-    main = main_title(ui)
-    wtools.click(ui, main, "Tools")
-    wtools.click(ui, main, MENU_ITEM)
+    ui.act(main_title(ui), "tools.screenSaverMode")
     ui.wait(TITLE, lambda items: True, "the Screen Saver Mode window")
     return wait_rows(ui, lambda r: has(r, "ssmEnabled"), "the window's switch")
 
@@ -106,13 +110,19 @@ def checked(items: list[Item], name: str) -> bool:
 
 
 def click(ui: Ui, name: str) -> None:
+    """A real click on a named item (only where the click is what is tested)."""
     wtools.click(ui, TITLE, name)
+
+
+def act(ui: Ui, action: str, **args: Any) -> Any:  # noqa: ANN401
+    """Runs one of the window's actions (`screenSaver.*`)."""
+    return ui.act(TITLE, action, **args)
 
 
 def type_into(ui: Ui, name: str, text: str, enter: bool = True) -> None:
     """Clicks the box, replaces its text and (by default) presses Enter,
     which saves a typed wait (the box also saves when it is left)."""
-    wtools.click(ui, TITLE, name)
+    wtools.click(ui, TITLE, name)  # real click: focuses the box to type in
     wtools.key(ui, TITLE, "ctrl+a", item=name)
     if text:
         wtools.key(ui, TITLE, " ".join(text), item=name)
@@ -141,8 +151,8 @@ def settle(
 
 
 def open_tab(ui: Ui, tab: str) -> list[Item]:
-    """Clicks a tab (ssmTabSettings, ssmTabDevices, ssmTabWake)."""
-    click(ui, tab)
+    """Shows a tab (ssmTabSettings, ssmTabDevices, ssmTabWake)."""
+    act(ui, "screenSaver.showTab", tab=TAB_CHOICES[tab])
     return wait_rows(ui, lambda r: checked(r, tab), f"the {tab} tab")
 
 

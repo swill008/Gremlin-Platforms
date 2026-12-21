@@ -45,7 +45,6 @@ from .test_share_devices import (  # noqa: F401 - the fixtures are used by name
     sender_module,
     sent,
     start,
-    still_row,
 )
 
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -126,18 +125,7 @@ def open_import(pc: PC, path: Path) -> list[Any]:
     """File > Import Device… on `path`; returns the import page's rows."""
     ui = pc.ui
     pc.p.call("test.answer_dialog", path=str(path))
-    wtools.click(ui, LIBRARY, [24, 16])
-    row = still_row(
-        ui,
-        LIBRARY,
-        lambda i: (
-            bool(i.get("popup"))
-            and i["kind"] == "button"
-            and i["text"] == "Import Device…"
-        ),
-        "File > Import Device…",
-    )
-    wtools.click(ui, LIBRARY, wtools.centre(row))
+    ui.act(LIBRARY, "library.import")
     lh.wait_page(ui, "import")
     return wtools.wait(
         ui,
@@ -148,7 +136,7 @@ def open_import(pc: PC, path: Path) -> list[Any]:
 
 
 def import_main(pc: PC) -> None:
-    pc.ui.press(LIBRARY, "libraryButton_main")
+    lh.press_button(pc.ui, "main")
     lh.wait_page_closed(pc.ui, "import", 30.0)
 
 
@@ -254,8 +242,9 @@ def test_the_three_edits_choices_each_do_what_they_say(
         lh.wait_has(ui, f"libraryEdits_{name}", f"the '{name}' choice")
     page = lh.shown(ui)
     assert "Two" in page, page
+    # real click: the page's radio choice has no action
     wtools.click(ui, LIBRARY, f"libraryEdits_{choice}")
-    ui.press(LIBRARY, "libraryButton_main")
+    lh.press_button(ui, "main")
     lh.wait_page_closed(ui, "active", 30.0)
     wait_until("One's bindings", lambda: buttons_now(pc) == [3, 40], 30.0)
     rec = rec_of(pc)
@@ -285,7 +274,7 @@ def test_the_edits_question_is_not_asked_without_edits(
     lh.press_button(pc.ui, "active")
     lh.wait_page(pc.ui, "active")
     assert not lh.has(pc.ui, "libraryEdits_new")
-    pc.ui.press(LIBRARY, "libraryButton_cancel")
+    lh.press_button(pc.ui, "cancel")
     lh.wait_page_closed(pc.ui, "active")
     assert lh.active_key(rec_of(pc)) != one
 
@@ -311,7 +300,7 @@ def test_make_active_puts_the_bindings_in_the_open_profile_and_they_play(
     text = lh.shown(ui)
     assert "open profile" in text, text  # the page says where they go
     assert "Default" in text, text  # and the modes it replaces
-    ui.press(LIBRARY, "libraryButton_main")
+    lh.press_button(ui, "main")
     lh.wait_page_closed(ui, "active", 30.0)
     wait_until("the bindings in the open profile", lambda: buttons_now(pc) == [3, 40])
     pc.start_run()
@@ -353,14 +342,14 @@ def test_undo_of_make_active_brings_the_earlier_active_one_back(
     lh.select_setup(ui, dev, one)
     lh.make_active(ui, "drop")
     assert lh.active_key(rec_of(pc)) == one
-    ui.press(LIBRARY, "undoBarUndo")
+    ui.act(LIBRARY, "library.undo")
     wait_until(
         "the earlier active configuration",
         lambda: lh.active_key(rec_of(pc)) == two,
         30.0,
     )
     wait_until("its bindings", lambda: buttons_now(pc) == [3, 40, 41], 30.0)
-    ui.press(LIBRARY, "undoBarRedo")
+    ui.act(LIBRARY, "library.redo")
     wait_until("Redo", lambda: lh.active_key(rec_of(pc)) == one, 30.0)
 
 
@@ -425,7 +414,7 @@ def test_a_file_with_no_name_shows_its_date(
     new = [s for s in rec["setups"] if s.get("origin") != "autosave"]
     assert len(new) == 1 and new[0]["name"] == "", new
     lh.select_device(ui, NAME)
-    wtools.click(ui, LIBRARY, f"libraryCaret_{dev}")
+    ui.act(LIBRARY, "library.toggle", row=dev)
     item = lh.wait_has(ui, f"libraryRowName_{new[0]['key']}")
     title = next(i for i in item if i["name"] == f"libraryRowName_{new[0]['key']}")
     assert DATE.fullmatch(str(title["text"])), title
@@ -517,18 +506,18 @@ def test_the_fold_is_closed_at_first_counts_right_and_search_opens_it(
         "two configurations, no autosaves counted",
     )
     if not lh.has(ui, f"libraryFold_{dev}"):
-        wtools.click(ui, LIBRARY, f"libraryCaret_{dev}")
+        ui.act(LIBRARY, "library.toggle", row=dev)
     lh.wait_has(ui, f"libraryFold_{dev}", "the fold line")
     match = FOLD.search(lh.shown(ui))
     assert match and int(match.group(1)) == len(auto), (lh.shown(ui), len(auto))
     for s in auto:
         assert not lh.has(ui, f"libraryRowName_{s['key']}"), "the fold starts closed"
     # Opened, it shows them with their own names.
-    wtools.click_when_still(ui, LIBRARY, f"libraryFold_{dev}")
+    ui.act(LIBRARY, "library.toggle", row=f"fold:{dev}")
     lh.wait_has(ui, f"libraryRowName_{auto[0]['key']}", "an autosaved configuration")
     title = str(wtools.first(lh.read(ui), f"libraryRowName_{auto[0]['key']}")["text"])
     # Closed again; a search for its title opens the fold.
-    wtools.click_when_still(ui, LIBRARY, f"libraryFold_{dev}")
+    ui.act(LIBRARY, "library.toggle", row=f"fold:{dev}")
     lh.wait_gone(ui, f"libraryRowName_{auto[0]['key']}")
     ui.type(LIBRARY, "searchField", title)
     lh.wait_has(ui, f"libraryRowName_{auto[0]['key']}", "the search to open the fold")
@@ -566,10 +555,11 @@ def test_the_bindings_tab_lists_what_the_configuration_binds(
         if tab != "compare":  # the active one has no edits: no Compare tab
             lh.wait_has(ui, f"libraryTab_{tab}", f"the {tab} tab")
     assert not lh.has(ui, "libraryTab_compare")
-    wtools.click(ui, LIBRARY, "libraryTab_bindings")
+    ui.act(LIBRARY, "library.tab.bindings")
     lh.wait_has(ui, "libraryBindingsFind")
     lh.wait_has(ui, "libraryBindingsMode")
     lh.wait_shown(ui, "Map to vJoy", "the action of the bound inputs")
+    # real click: puts the keyboard focus in the find box (typing is tested)
     wtools.click(ui, LIBRARY, "libraryBindingsFind")
     wt.typed(ui, LIBRARY, "zzzznosuchinput")
     lh.wait_not_shown(ui, "Map to vJoy", "the find box to filter")
@@ -589,7 +579,7 @@ def test_the_device_map_tab_shows_the_map_as_stored(
     dev = lh.select_device(pc.ui, NAME)
     lh.save_configuration(pc.ui, "Mapped")
     lh.select_setup(pc.ui, dev, lh.key_named(rec_of(pc), "Mapped"))
-    wtools.click(pc.ui, LIBRARY, "libraryTab_map")
+    pc.ui.act(LIBRARY, "library.tab.map")
     wtools.wait(
         pc.ui,
         LIBRARY,
@@ -613,7 +603,7 @@ def test_the_compare_tab_shows_the_differences_from_the_active_one(
     ui = pc.ui
     one, two = save_two(pc, dev)  # Two is active and holds button 41 more
     lh.select_setup(ui, dev, one)
-    wtools.click(ui, LIBRARY, "libraryTab_compare")
+    ui.act(LIBRARY, "library.tab.compare")
     lh.wait_has(ui, "libraryCompareWith")
     only = lh.wait_has(ui, "libraryOnlyDifferent")
     assert wtools.first(only, "libraryOnlyDifferent")["checked"] is True
@@ -627,6 +617,7 @@ def test_the_compare_tab_shows_the_differences_from_the_active_one(
     )
     assert "Bindings" in lh.shown(ui)
     few = len(lh.read(ui))
+    # real click: the checkbox has no action
     wtools.click(ui, LIBRARY, "libraryOnlyDifferent")
     wtools.wait(
         ui,
@@ -657,7 +648,7 @@ def test_edit_bindings_opens_device_bindings_and_for_a_stored_one_make_active(
     lh.select_setup(ui, dev, one)
     lh.press_button(ui, "editBindings")
     lh.wait_page(ui, "active")
-    ui.press(LIBRARY, "libraryButton_cancel")
+    lh.press_button(ui, "cancel")
     lh.wait_page_closed(ui, "active")
     assert lh.active_key(rec_of(pc)) == two
     # The active one: Device Bindings of the stick opens at once.
@@ -684,6 +675,7 @@ def test_pages_go_back_with_back_and_esc_and_ask_when_something_was_typed(
     ui = pc.ui
     lh.press_button(ui, "save")
     lh.wait_page(ui, "save")
+    # real click: the Back button itself is what is tested
     ui.press(LIBRARY, "libraryPageBack")
     lh.wait_page_closed(ui, "save")
     lh.press_button(ui, "save")
@@ -694,6 +686,7 @@ def test_pages_go_back_with_back_and_esc_and_ask_when_something_was_typed(
     lh.press_button(ui, "save")
     lh.wait_page(ui, "save")
     ui.type(LIBRARY, "libraryPageName", "Typed")
+    # real click: the Back button itself is what is tested
     ui.press(LIBRARY, "libraryPageBack")
     items = wtools.wait(
         ui,
@@ -703,6 +696,7 @@ def test_pages_go_back_with_back_and_esc_and_ask_when_something_was_typed(
     )
     assert lh.has(ui, "libraryPage_save"), "the page waits for the answer"
     answer = next(str(i["text"]) for i in items if str(i["text"]) in LEAVE_ASKS)
+    # real click: the question's own button is what is tested
     ui.press(LIBRARY, answer)
     lh.wait_page_closed(ui, "save")
     for rec in lh.records(pc.p):
@@ -728,7 +722,7 @@ def test_delete_and_f2_do_nothing_while_a_page_is_open(
         i for i in items if i.get("popup") and "delete" in str(i["text"]).lower()
     ], "Delete asked a question"
     assert lh.key_named(rec_of(pc), "Keep me") == key
-    ui.press(LIBRARY, "libraryButton_cancel")
+    lh.press_button(ui, "cancel")
     lh.wait_page_closed(ui, "save")
 
 

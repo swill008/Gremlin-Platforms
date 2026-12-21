@@ -50,8 +50,6 @@ BG = {
 CHIP = {"kind": "btn", "id": "b1", "label": "Button 1", "chipFx": 0.8, "chipFy": 0.2}
 
 
-
-
 class Stick:
     """The Test Stick's device folder and what the tests do to it."""
 
@@ -303,7 +301,7 @@ def test_module_setup_add_image_waits_for_save_then_names_it(
     assert named(items, "moduleSetupRemoveImage") is None
     before = stick.snapshot()
     answer(program, stick.pick(YELLOW))
-    ui.press(SETUP, "moduleSetupImage")
+    ui.act(SETUP, "moduleSetup.image")
     items = wtools.wait(
         ui, SETUP,
         lambda r: named(r, "moduleSetupRemoveImage") is not None,
@@ -312,7 +310,7 @@ def test_module_setup_add_image_waits_for_save_then_names_it(
     # Nothing in the device folder changes before Save (03 S52, 07 S107).
     assert stick.snapshot() == before and stick.ref() == ""
     assert named(items, "moduleSetupImage")["text"] == "Change Device Image…"  # type: ignore[index]
-    ui.press(SETUP, "Save Module")
+    ui.act(SETUP, "moduleSetup.save")
     until("the image named", lambda: stick.ref() != "")
     assert stick.ref() == "pictures/device-image.png"
     assert stick.which() == "yellow"
@@ -329,7 +327,7 @@ def test_module_setup_remove_image_waits_for_save_then_drops_it(
     items = open_setup(ui, program)
     assert named(items, "moduleSetupImage")["text"] == "Change Device Image…"  # type: ignore[index]
     assert named(items, "moduleSetupRemoveImage") is not None
-    ui.press(SETUP, "moduleSetupRemoveImage")
+    ui.act(SETUP, "moduleSetup.removeImage")
     wtools.wait(
         ui, SETUP,
         lambda r: named(r, "moduleSetupRemoveImage") is None,
@@ -337,7 +335,7 @@ def test_module_setup_remove_image_waits_for_save_then_drops_it(
     )  # fmt: skip
     # Nothing is gone until Save.
     assert stick.which() == "red"
-    ui.press(SETUP, "Save Module")
+    ui.act(SETUP, "moduleSetup.save")
     until("the image dropped", lambda: stick.ref() == "")
     assert stick.files() == []
     assert "deviceImage" not in stick.doc()
@@ -350,18 +348,19 @@ def test_module_setup_discard_leaves_the_folder_as_it_was(
     open_setup(ui, program)
     before = stick.snapshot()
     answer(program, stick.pick(WHITE))
-    ui.press(SETUP, "moduleSetupImage")
+    ui.act(SETUP, "moduleSetup.image")
     wtools.wait(
         ui, SETUP, lambda r: named(r, "moduleSetupRemoveImage") is not None, "the pick"
     )
     # Closing asks what to do with the change; Discard leaves it.
-    ui.press(SETUP, "Cancel")
+    ui.act(SETUP, "moduleSetup.cancel")
     asked = wtools.wait(
         ui, SETUP,
         lambda r: any(i.get("text") == "Discard" for i in r if i["kind"] == "button"),
         "the question",
     )  # fmt: skip
     assert any(i["text"] == "Discard" for i in asked)
+    # real click: Discard is a button of the question box
     ui.press(SETUP, "Discard")
     until("Module Setup closed", lambda: SETUP not in ui.titles())
     assert stick.snapshot() == before

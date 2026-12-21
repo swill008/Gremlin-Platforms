@@ -7,8 +7,8 @@ calls (D-RUST-J-WINDOW-TESTS, family F). The same checks as the window cases
 of test/unit/test_ssm_ui.py (read from a PySide6 window in a fake-model
 process) and the window-facing cases of test/unit/test_ssm_e2e.py (a Python
 journey); these see only what a person sees (`window.read` with details) and
-do only what a person does (`window.click`, `window.key`), plus the mode's
-`state`, and run against the Rust program in test mode.
+do what a person does through the action list (`action.run`) and
+`window.key`, plus the mode's `state`, and run against the Rust program in test mode.
 
 Test mode's Windows side is the fakes of `ssm.rs` (no screen saver file,
 Windows waits of "never", a listener that never listens, no Device Helper)
@@ -69,6 +69,7 @@ def _fakes_only(ui: Ui) -> None:
 
 def test_tools_item_sits_in_the_bottom_group_and_opens_the_window(ui: Ui) -> None:
     main = ss.main_title(ui)
+    # real click: the Tools menu's order and the item's position are what is tested
     wtools.click(ui, main, "Tools")
     ui.wait_for(main, text=ss.MENU_ITEM)
     popup = ui.popup_texts()
@@ -79,7 +80,7 @@ def test_tools_item_sits_in_the_bottom_group_and_opens_the_window(ui: Ui) -> Non
         "History",
         "Options",
     ]
-    wtools.click(ui, main, ss.MENU_ITEM)
+    wtools.click(ui, main, ss.MENU_ITEM)  # real click: the menu item opens it
     items = ui.wait(ss.TITLE, lambda r: True, "the Screen Saver Mode window")
     assert any(i.get("name") == "ssmEnabled" for i in wtools.read(ui, ss.TITLE))
     assert items
@@ -142,7 +143,7 @@ def get_placeholder(items: list, name: str) -> str:
 
 def test_window_controls_write_the_settings(ui: Ui) -> None:
     ss.open_window(ui)
-    ss.click(ui, "ssmEnabled")
+    ss.act(ui, "screenSaver.enable", on=True)
     state = ss.settle(ui, lambda s: s["enabled"], "the switch on")
     items = ss.rows(ui)
     assert ss.checked(items, "ssmEnabled")
@@ -153,17 +154,17 @@ def test_window_controls_write_the_settings(ui: Ui) -> None:
     assert "can't listen to the keyboard and mouse" in problem
     assert state["problem"] == "not_listening"
     # The saver switch off: saved (kept after reopening), the other stays on.
-    ss.click(ui, "ssmSaverOn")
+    ss.act(ui, "screenSaver.saver.enable", on=False)
     items = ss.rows(ui)
     assert not ss.checked(items, "ssmSaverOn") and ss.checked(items, "ssmOffOn")
     assert not ss.has(items, "ssmOrderWarning")
-    ss.click(ui, "ssmHoldFullscreen")
+    ss.act(ui, "screenSaver.holdFullscreen", on=False)
     items = ss.reopen(ui)
     assert ss.checked(items, "ssmEnabled")
     assert not ss.checked(items, "ssmSaverOn") and ss.checked(items, "ssmOffOn")
     assert not ss.checked(items, "ssmHoldFullscreen")
     # And off again (S2): the mode is off.
-    ss.click(ui, "ssmEnabled")
+    ss.act(ui, "screenSaver.enable", on=False)
     ss.settle(ui, lambda s: not s["enabled"], "the switch off")
     assert not ss.checked(ss.rows(ui), "ssmEnabled")
 
@@ -189,7 +190,7 @@ def test_window_controller_hold_rows(ui: Ui) -> None:
         ss.text_of(items, "ssmControllerMovement"),
         ss.text_of(items, "ssmControllerHold"),
     ) == ("12", "60")
-    ss.click(ui, "ssmHoldController")
+    ss.act(ui, "screenSaver.holdController", on=False)
     items = ss.reopen(ui)
     assert not ss.checked(items, "ssmHoldController")
     assert not ss.get(items, "ssmControllerMovement")["enabled"]
@@ -231,13 +232,15 @@ def test_window_wait_boxes_type_and_clear_per_row(ui: Ui) -> None:
     assert ss.text_of(items, "ssmOrderWarning") == ss.ORDER_WARNING
     assert state["off_wait_s"] == 900
     # Letters can't be typed in the box (it takes only a time).
-    wtools.click(ui, ss.TITLE, "ssmSaverWaitBox")
+    wtools.click(ui, ss.TITLE, "ssmSaverWaitBox")  # real click: focuses the box
     wtools.key(ui, ss.TITLE, "ctrl+a", item="ssmSaverWaitBox")
     wtools.key(ui, ss.TITLE, "x y", item="ssmSaverWaitBox")
     wtools.key(ui, ss.TITLE, "Return", item="ssmSaverWaitBox")
     assert ss.mode(ui)["saver_wait_s"] == 1200
     # Clearing the saver row goes back to Windows' time; the other row stays.
     ss.type_into(ui, "ssmSaverWaitBox", "20", enter=False)
+    # real click: the click moves focus out of the box holding unsaved text; the
+    # action leaves that box showing "20" (reported)
     ss.click(ui, "ssmSaverWaitClear")
     state = ss.settle(ui, lambda s: s["saver_wait_s"] == 0, "the cleared saver wait")
     items = ss.rows(ui)
@@ -246,7 +249,7 @@ def test_window_wait_boxes_type_and_clear_per_row(ui: Ui) -> None:
         items, "ssmOrderWarning"
     )
     assert state["off_wait_s"] == 900
-    ss.click(ui, "ssmOffWaitClear")
+    ss.act(ui, "screenSaver.off.clearWait")
     ss.settle(ui, lambda s: s["off_wait_s"] == 0, "the cleared power-off wait")
     assert ss.text_of(ss.rows(ui), "ssmOffWaitBox") == ""
 
@@ -256,8 +259,8 @@ def test_the_typed_waits_and_switches_carry_over_a_restart(
 ) -> None:
     ss.open_window(ui)
     ss.type_into(ui, "ssmOffWaitBox", "7")
-    ss.click(ui, "ssmOffOn")
-    ss.click(ui, "ssmEnabled")
+    ss.act(ui, "screenSaver.off.enable", on=False)
+    ss.act(ui, "screenSaver.enable", on=True)
     ss.settle(ui, lambda s: s["enabled"] and s["off_wait_s"] == 420, "the settings")
     # The settings file is written a second after the last change; flush
     # writes it now (the program is ended without a quit here, as a crash
@@ -287,11 +290,11 @@ def test_window_status_grid_has_the_nine_rows_in_order(ui: Ui) -> None:
 
 def test_window_test_now_button_and_countdown(ui: Ui) -> None:
     ss.open_window(ui)
-    ss.click(ui, "ssmEnabled")
+    ss.act(ui, "screenSaver.enable", on=True)
     ss.settle(ui, lambda s: s["enabled"], "the switch on")
     items = ss.rows(ui)
     assert ss.text_of(items, "ssmTestNow") == "Test now"
-    ss.click(ui, "ssmTestNow")
+    ss.act(ui, "screenSaver.test")
     items = wtools.wait(
         ui,
         ss.TITLE,
@@ -301,7 +304,7 @@ def test_window_test_now_button_and_countdown(ui: Ui) -> None:
     count = int(ss.text_of(items, "ssmTestNow").split("(")[1].rstrip(")"))
     assert 0 < count <= 5
     # Cancelled at once: the fake Windows side never starts anything.
-    ss.click(ui, "ssmTestNow")
+    ss.act(ui, "screenSaver.test")
     wtools.wait(
         ui,
         ss.TITLE,
@@ -319,11 +322,6 @@ def test_window_wait_for_devices_box(ui: Ui) -> None:
     assert ss.text_of(items, "ssmDevicesWait") == "25 s"
 
 
-def _click_first(ui: Ui, name: str) -> None:
-    """Every row has its own switch and buttons under one name: the first's."""
-    wtools.click(ui, ss.TITLE, wtools.centre(wtools.first(ss.rows(ui), name)))
-
-
 def _wake_on_a_keyboard(ui: Ui) -> None:
     """Python's mode holds "no wake device" until one keyboard or mouse is
     ticked on the Wake PC tab (`_hold`: `_wake` empty), before any other
@@ -333,7 +331,7 @@ def _wake_on_a_keyboard(ui: Ui) -> None:
     ss.open_window(ui)
     ss.open_tab(ui, "ssmTabWake")
     wtools.wait(ui, ss.TITLE, lambda r: ss.has(r, "ssmWakeTick"), "the keyboard row")
-    wtools.click_when_still(ui, ss.TITLE, "ssmWakeTick")
+    ss.act(ui, "screenSaver.wake.tick", row="Logitech G815", on=True)
     ss.open_tab(ui, "ssmTabSettings")
 
 
@@ -355,7 +353,7 @@ def test_window_status_texts(ui: Ui) -> None:
         display_off_wait_s=300,
     )
     _wake_on_a_keyboard(ui)
-    ss.click(ui, "ssmEnabled")
+    ss.act(ui, "screenSaver.enable", on=True)
     ui.program.call("test.step_clock", ms=161_000)
     items = wtools.wait(
         ui,
@@ -393,11 +391,11 @@ def test_a_hold_waits_and_the_hold_row_names_it(
 ) -> None:
     ss.fake_windows(ui, **reading)
     _wake_on_a_keyboard(ui)
-    ss.click(ui, "ssmEnabled")
+    ss.act(ui, "screenSaver.enable", on=True)
     # The mode ticks once a second of real time (the test clock only moves
     # the idle time): wait for the first tick that sees the hold.
     ss.settle(ui, lambda s: s["hold"] != "", "the hold")
-    items = wtools.wait(
+    wtools.wait(
         ui,
         ss.TITLE,
         lambda r: words.lower() in ss.text_of(r, "ssmStatusValue_6").lower(),
@@ -420,7 +418,7 @@ def test_the_two_timers_fire_in_order_each_once_and_wakes_are_counted(ui: Ui) ->
         display_off_wait_s=300,
     )
     ss.open_window(ui)
-    ss.click(ui, "ssmEnabled")
+    ss.act(ui, "screenSaver.enable", on=True)
     ui.program.call("test.step_clock", ms=125_000)
     assert ss.mode(ui)["saver_fired"] is True
     assert ss.mode(ui)["off_fired"] is False
@@ -483,10 +481,8 @@ def test_window_settings_devices_is_one_line_and_opens_the_tab(ui: Ui) -> None:
     """S12: the counts and Open Devices; the list is on the Devices tab."""
     items = ss.open_window(ui)
     assert ss.text_of(items, "ssmDevicesSummary") == "No devices yet"
-    # The button sits below the window's 820 px at first (the Settings tab scrolls): a click
-    # reaches only what is inside the window, so the window is made taller first.
-    wtools.resize(ui, ss.TITLE, 760, 1200)
-    ss.click(ui, "ssmOpenDevices")
+    assert ss.has(items, "ssmOpenDevices")
+    ss.act(ui, "screenSaver.devices.show")
     wtools.wait(
         ui,
         ss.TITLE,
@@ -520,7 +516,7 @@ def test_window_devices_tab_columns_rows_choices_and_remove(ui: Ui) -> None:
     )
     ss.open_window(ui)
     items = ss.open_tab(ui, "ssmTabDevices")
-    ss.click(ui, "ssmRefreshDevices")
+    ss.act(ui, "screenSaver.devices.refresh")
     items = wtools.wait(
         ui,
         ss.TITLE,
@@ -545,13 +541,18 @@ def test_window_devices_tab_columns_rows_choices_and_remove(ui: Ui) -> None:
     assert len(names) == 4
     assert len(wtools.named_all(items, "ssmDeviceVirtual")) == 1
     # One choice per row: Manual on the first row clears its Automatic.
-    _click_first(ui, "ssmDeviceManual")
+    ss.act(
+        ui,
+        "screenSaver.device.choose",
+        row="PD200X Microphone (buttons)",
+        choice="manual",
+    )
     # The summary line is on the Settings tab (virtual devices don't count).
     settings = ss.open_tab(ui, "ssmTabSettings")
     assert ss.text_of(settings, "ssmDevicesSummary") == "2 automatic · 1 manual"
     ss.open_tab(ui, "ssmTabDevices")
     # Remove forgets the row.
-    _click_first(ui, "ssmDeviceRemove")
+    ss.act(ui, "screenSaver.device.remove", row="PD200X Microphone (buttons)")
     rows_now = [i for i in ss.rows(ui) if i.get("name") == "ssmDeviceRow"]
     assert len(rows_now) == 3
 
@@ -572,7 +573,7 @@ def test_window_refresh_devices(ui: Ui) -> None:
     )
     ss.open_window(ui)
     ss.open_tab(ui, "ssmTabDevices")
-    ss.click(ui, "ssmRefreshDevices")
+    ss.act(ui, "screenSaver.devices.refresh")
     busy = ss.rows(ui)
     assert ss.text_of(busy, "ssmRefreshDevices") == "Checking… (4 s)"
     items = wtools.wait(
@@ -665,8 +666,7 @@ def test_window_refresh_programs_and_system_and_the_ignore_switch(ui: Ui) -> Non
         set_ignored="refused",
     )
     ss.open_window(ui)
-    wtools.resize(ui, ss.TITLE, 760, 1200)  # the buttons sit below the first 820 px
-    ss.click(ui, "ssmRefreshPrograms")
+    ss.act(ui, "screenSaver.programs.refresh")
     items = wtools.wait(
         ui,
         ss.TITLE,
@@ -680,30 +680,36 @@ def test_window_refresh_programs_and_system_and_the_ignore_switch(ui: Ui) -> Non
         for i in items
     )
     # Every row has the switch: the first row's (RustDesk.exe).
-    _click_first(ui, "ssmIgnoreSwitch")
+    ss.act(ui, "screenSaver.ignore", row="RustDesk.exe", on=True)
     items = wtools.wait(
         ui,
         ss.TITLE,
-        lambda r: ss.text_of(r, "ssmProgramsMessage")
-        == "Windows didn't get administrator permission. "
-        "Try again and choose Yes when Windows asks.",
+        lambda r: (
+            ss.text_of(r, "ssmProgramsMessage")
+            == "Windows didn't get administrator permission. "
+            "Try again and choose Yes when Windows asks."
+        ),
         "the refusal message",
     )
     ss.fake_scans(ui, set_ignored="accepted")
-    _click_first(ui, "ssmIgnoreSwitch")
+    ss.act(ui, "screenSaver.ignore", row="RustDesk.exe", on=True)
     wtools.wait(
         ui,
         ss.TITLE,
-        lambda r: ss.text_of(r, "ssmProgramsMessage")
-        == "RustDesk.exe is ignored: it no longer keeps the display on.",
+        lambda r: (
+            ss.text_of(r, "ssmProgramsMessage")
+            == "RustDesk.exe is ignored: it no longer keeps the display on."
+        ),
         "the accepted message",
     )
-    ss.click(ui, "ssmRefreshSystem")
+    ss.act(ui, "screenSaver.system.refresh")
     items = wtools.wait(
         ui,
         ss.TITLE,
-        lambda r: "(driver)"
-        in [str(i.get("text")) for i in r if i.get("name") == "ssmProgramKind"],
+        lambda r: (
+            "(driver)"
+            in [str(i.get("text")) for i in r if i.get("name") == "ssmProgramKind"]
+        ),
         "the System list's driver row",
     )
     assert "(driver)" in [
@@ -718,7 +724,7 @@ def test_window_helper_message_and_try_again_in_devices(ui: Ui) -> None:
         remembered=[{"id": "HID\\VID_1&PID_2\\1", "mode": "automatic"}],
     )
     ss.open_window(ui)
-    ss.click(ui, "ssmEnabled")
+    ss.act(ui, "screenSaver.enable", on=True)
     ss.open_tab(ui, "ssmTabDevices")
     # The helper's start is asked on a thread (refused at once in test mode).
     items = wtools.wait(
@@ -729,7 +735,7 @@ def test_window_helper_message_and_try_again_in_devices(ui: Ui) -> None:
         "Devices can't be disabled: the helper isn't running"
     )
     assert ss.text_of(items, "ssmHelperTryAgain") == "Try again"
-    ss.click(ui, "ssmHelperTryAgain")
+    ss.act(ui, "screenSaver.helper.tryAgain")
     assert not ss.has(ss.rows(ui), "ssmHelperMessage")
 
 
@@ -790,7 +796,7 @@ def test_window_settings_stay_after_closing_with_escape(ui: Ui) -> None:
     """Escape closes the window (the window's own EscapeCloses) and its
     switch and boxes come back as they were left."""
     ss.open_window(ui)
-    ss.click(ui, "ssmOffOn")
+    ss.act(ui, "screenSaver.off.enable", on=False)
     ss.close_window(ui)
     items = ss.open_window(ui)
     assert not ss.checked(items, "ssmOffOn")

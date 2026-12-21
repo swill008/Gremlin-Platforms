@@ -364,6 +364,7 @@ def open_list(ui: Ui, combo: str | list[int]) -> list[Item]:
     """Clicks a combo box (an item name or a point) until its list shows;
     returns the list's rows, in order."""
     for _ in range(4):
+        # real click: the combo box has no action
         wt.click(ui, TITLE, combo)
         deadline = time.monotonic() + 1.5
         while time.monotonic() < deadline:
@@ -393,6 +394,7 @@ def choose(ui: Ui, combo: str | list[int], label: str) -> None:
     shown = open_list(ui, combo)
     row = next((r for r in shown if r["text"] == label), None)
     assert row, (label, texts(shown))
+    # real click: a list row of the combo box has no action
     wt.click(ui, TITLE, centre(row))
     deadline = time.monotonic() + WAIT_S
     while popup_rows(rows(ui)):
@@ -477,10 +479,11 @@ def export_to(
     if note:
         ui.type(TITLE, "packNote", note)
     for mode in untick:
+        # real click: a mode tick has no action
         ui.press(TITLE, f"exportMode:{mode}")
     path.parent.mkdir(exist_ok=True)
     program.call("test.answer_dialog", path=str(path))
-    ui.press(TITLE, "packExportButton")
+    ui.act(TITLE, "devicePack.export")
     return wait_message(
         ui, "the export", lambda m: not m["text"].startswith("Exporting")
     )
@@ -490,9 +493,9 @@ def open_file(ui: Ui, program: Program, path: Path, tab: bool = True) -> list[It
     """On the Import tab: answers the file dialog with `path`, presses
     Choose File… and waits for the file's sections."""
     if tab:
-        ui.press(TITLE, "Import")
+        ui.act(TITLE, "devicePack.tab.import")
     program.call("test.answer_dialog", path=str(path))
-    ui.press(TITLE, "packChooseFile")
+    ui.act(TITLE, "devicePack.chooseFile")
     return wait_rows(
         ui,
         lambda r: (
@@ -538,6 +541,7 @@ def untick(ui: Ui, title: str) -> None:
             break
         check = now
     assert check["checked"], title
+    # real click: an import tick has no action
     wt.click(ui, TITLE, centre(check))
     deadline = time.monotonic() + WAIT_S
     while section_tick(rows(ui), title)["checked"]:
@@ -547,7 +551,7 @@ def untick(ui: Ui, title: str) -> None:
 
 def press_import(ui: Ui) -> list[Item]:
     """Presses Import and waits for the question; returns its rows."""
-    ui.press(TITLE, "packImport")
+    ui.act(TITLE, "devicePack.import")
     return wait_rows(
         ui, lambda r: named(r, "packReplace") is not None, "the Replace question"
     )
@@ -556,7 +560,7 @@ def press_import(ui: Ui) -> list[Item]:
 def import_question(ui: Ui) -> list[Item]:
     """Presses Import; returns the question's rows (Replace, or Import for a
     new device), or None-like empty list when the program refused at once."""
-    ui.press(TITLE, "packImport")
+    ui.act(TITLE, "devicePack.import")
     deadline = time.monotonic() + WAIT_S
     while True:
         items = rows(ui)

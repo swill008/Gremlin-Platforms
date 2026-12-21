@@ -35,7 +35,6 @@ _TIME_LINE = re.compile(r"^\d{2}:\d{2} · ")
 _PICK = "Pick a change to see what restoring it does."
 
 
-
 def make_changes(program: Program, count: int) -> None:
     """`count` changes in History: the option flips each time."""
     now = program.call("option.get", key=OPTION)["value"]
@@ -76,7 +75,7 @@ def open_with_changes(program: Program, ui: Ui, count: int = 2) -> list[Item]:
 
 
 def ask(ui: Ui) -> list[Item]:
-    ui.press(TITLE, "historyClear")
+    ui.act(TITLE, "history.clear")
     return ui.wait(
         TITLE,
         lambda items: named(items, "confirmTitle") is not None,
@@ -123,7 +122,7 @@ def test_cancel_changes_nothing(program: Program, ui: Ui) -> None:
     rows_before = history_rows(before)
     assert any(r.startswith("Changed ") for r in rows_before), rows_before
     ask(ui)
-    ui.press(TITLE, "confirmCancel")
+    ui.act(TITLE, "message.cancel")
     after = ui.wait(
         TITLE, lambda items: named(items, "confirmTitle") is None, "the question closed"
     )
@@ -135,7 +134,7 @@ def test_clearing_leaves_one_history_cleared_row(program: Program, ui: Ui) -> No
     open_with_changes(program, ui)
     value = program.call("option.get", key=OPTION)["value"]
     ask(ui)
-    ui.press(TITLE, "confirmAction")
+    ui.act(TITLE, "message.yes")
     after = ui.wait(
         TITLE,
         lambda items: (

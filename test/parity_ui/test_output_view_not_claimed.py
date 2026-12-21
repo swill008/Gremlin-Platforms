@@ -46,24 +46,13 @@ def open_output_view(ui: Ui, program: Program) -> str:
     if ui.find(main, "outputAppearanceButton"):
         ui.call("command.run", id="view.home")
         ui.wait_for(main, item="statusCard")
-    # Tall enough that every card is on screen (the click needs it on screen).
-    ui.call("window.resize", window=main, width=1600, height=2600)
-    ui.idle()
-    card = ch.wait_card(ui, program, "vJoy 1")
-    link = next(
-        i
-        for i in wt.rows(ui, main, record=False)
-        if i.get("text") == "Output View"
-        and i["name"] != "statusCard"
-        and card["x"] <= i["x"] < card["x"] + card["width"]
-        and card["y"] <= i["y"] < card["y"] + card["height"]
-    )
-    wt.click(ui, main, ph.centre(link))
+    ch.wait_card(ui, program, "vJoy 1")
+    ui.act(main, "home.card.outputView", row="vJoy 1")
     ui.wait_for(main, item=SECTION)
     return main
 
 
-def unclaim_button_five(program: Program) -> None:
+def unclaim_button_five(program: Program, ui: Ui) -> None:
     """vJoy 1's module claims no button, then a binding sends to button 5."""
     path = ph.modules(program) / "vJoy 1" / "module.json"
     doc = json.loads(path.read_text(encoding="utf-8"))
@@ -83,7 +72,7 @@ def unclaim_button_five(program: Program) -> None:
             and i.get("text") == "Test Stick: 1 binding output not found."
             for i in program.call("window.read", window=main, details=True)["items"]
         ):
-            program.call("window.press", window=main, button="OK")
+            ui.act(main, "message.ok")
             break
         time.sleep(POLL_S)
 
@@ -93,7 +82,7 @@ def test_the_not_claimed_section_names_the_count_and_has_one_claim_button(
 ) -> None:
     # Fails on the old code: the Output View had no such section, so the item never
     # appears.
-    unclaim_button_five(program)
+    unclaim_button_five(program, ui)
     main = open_output_view(ui, program)
     rows = wt.rows(ui, main)
     title = named(rows, TITLE)
@@ -104,9 +93,9 @@ def test_the_not_claimed_section_names_the_count_and_has_one_claim_button(
 
 def test_claim_makes_the_section_go_away(program: Program, ui: Ui, base: None) -> None:
     # Fails on the old code: no Claim button to press.
-    unclaim_button_five(program)
+    unclaim_button_five(program, ui)
     main = open_output_view(ui, program)
-    wt.click(ui, main, CLAIM)
+    ui.act(main, "outputView.claim")
     ui.wait_for(main, item=SECTION, gone=True)
     doc = json.loads(
         (ph.modules(program) / "vJoy 1" / "module.json").read_text(encoding="utf-8")
@@ -119,13 +108,13 @@ def test_the_appearance_has_no_button_style_choice(
 ) -> None:
     # Fails on the old code: the Buttons fold had the Tile / LED + number / Compact
     # choice.
-    unclaim_button_five(program)
+    unclaim_button_five(program, ui)
     main = open_output_view(ui, program)
     # The panel may be closed (the choice is remembered per device): open it, and see it
     # open, so the absence below is read from the open Appearance panel, not a closed
     # one.
     if not ui.find(main, "Output View \u2014 Appearance"):
-        wt.click(ui, main, "outputAppearanceButton")
+        ui.act(main, "main.outputAppearance.toggle")
     ui.wait_for(main, text="Output View \u2014 Appearance")
     texts = [str(i.get("text", "")) for i in wt.rows(ui, main)]
     for word in ("LED + number", "Compact"):
@@ -138,11 +127,11 @@ def test_claim_works_while_the_profile_runs(
     # 03 S158 (user 2026-12-20: "Claim should work during a Run"). Fails on the old
     # code: the Claim button was disabled while the profile ran, so the click did
     # nothing and the section stayed.
-    unclaim_button_five(program)
+    unclaim_button_five(program, ui)
     main = open_output_view(ui, program)
     program.call("run.start")
     try:
-        wt.click(ui, main, CLAIM)
+        ui.act(main, "outputView.claim")
         ui.wait_for(main, item=SECTION, gone=True)
     finally:
         program.call("run.stop")

@@ -52,7 +52,7 @@ def open_details(rig: Rig) -> None:
         lambda i: named(i, "eliteMissingDetails") is not None,
         "the Details button",
     )
-    rig.ui.press(ELITE_WINDOW, "eliteMissingDetails")
+    rig.ui.act(ELITE_WINDOW, "plugin.eliteDangerous.missing.details")
     rig.wait(
         ELITE_WINDOW,
         lambda i: named(i, "eliteNotFoundText_0") is not None,
@@ -93,6 +93,7 @@ def test_show_in_hardware_button_closes_details_and_shows_the_row(rig: Rig) -> N
     button = named(items, BUTTON)
     assert button is not None, texts(items)
     assert button["text"] == "Show in Hardware", button
+    # real click: the button itself is tested (its sibling test uses action.run)
     rig.ui.press(ELITE_WINDOW, BUTTON)
     wait_until("the Details popup to close", lambda: popup_closed(rig))
     assert_row_on_screen(rig)

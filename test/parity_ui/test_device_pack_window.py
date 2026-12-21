@@ -104,6 +104,7 @@ def _home_menu(ui: Ui, program: Program, card: str, entry: str) -> None:
         and i["y"] <= title["y"] < i["y"] + i["height"]
     )
     at = ph.centre(cardrow)
+    # real click: the right-click on the card opens its menu
     answer = program.call("window.click", window=main, at=at, button="right")
     ui.transcript.append({"click": main, "at": at, "button": "right", "answer": answer})
     # The Device submenu, opened when closed, then the entry (the shared card
@@ -216,7 +217,7 @@ def test_export_without_an_extension_is_a_gmap(
     ph.choose_device(ui, STICK)
     target = files(program) / "plain"
     program.call("test.answer_dialog", path=str(target))
-    ui.press(T, "packExportButton")
+    ui.act(T, "devicePack.export")
     shown = ph.wait_message(ui, "the export")
     assert shown["text"].startswith("Wrote "), shown
     assert shown["text"].rstrip(". )").split(" (")[0].endswith("plain.gmap"), shown
@@ -234,7 +235,7 @@ def test_export_keeps_a_dot_in_the_name_and_adds_gmap(
     ph.choose_device(ui, STICK)
     target = files(program) / "Throttle v2.1"
     program.call("test.answer_dialog", path=str(target))
-    ui.press(T, "packExportButton")
+    ui.act(T, "devicePack.export")
     shown = ph.wait_message(ui, "the export")
     assert shown["text"].startswith("Wrote "), shown
     assert (files(program) / "Throttle v2.1.gmap").is_file()
@@ -279,7 +280,7 @@ def test_import_shows_who_made_it_and_keeps_the_list_in_its_own_area(
     assert ph.sections(items)[:3] == ["Input module", "Map settings", "Actions"]
     # Every section and row open: the list stays below Open All, and Import
     # below the list (it used to draw over the buttons).
-    ui.press(T, "Open All")
+    ui.act(T, "devicePack.openAll")
     items = ph.wait_rows(ui, lambda r: len(ph.sections(r)) >= 3, "the open list")
     listing = named(items, "packList")
     open_all = next(i for i in items if i["text"] == "Open All")
@@ -300,7 +301,7 @@ def test_a_device_with_a_folder_goes_onto_it_and_the_ticks_show_for_both_targets
     assert named(items, HOME_COMBO)["value"] == STICK  # type: ignore[index]
     assert named(items, "packTargetName")["text"] == STICK  # type: ignore[index]
     assert "Input module" in ph.sections(items)
-    ui.press(T, "packTargetNew")
+    ui.act(T, "devicePack.target.new")
     items = ph.wait_rows(
         ui,
         lambda r: named(r, "packTargetNew")["checked"] is True,  # type: ignore[index]
@@ -356,7 +357,7 @@ def test_as_new_device_for_a_device_with_a_folder_is_refused(
     ph.open_window(ui)
     items = ph.open_file(ui, program, stick)
     assert named(items, "packTargetExisting")["checked"] is True  # type: ignore[index]
-    ui.press(T, "packTargetNew")
+    ui.act(T, "devicePack.target.new")
     # The refusal comes instead of the question (D-XI-FIXES, report G1): an
     # import that can't be done is never asked about first.
     asked = ph.import_question(ui)
@@ -383,7 +384,7 @@ def test_as_new_device_with_a_taken_name_makes_a_2_folder_and_restore_removes_it
     # No folder for the file's id, but one device of its name (08 S59a):
     # Onto an existing device is chosen; the user takes As a new device.
     assert named(items, "packTargetExisting")["checked"] is True  # type: ignore[index]
-    ui.press(T, "packTargetNew")
+    ui.act(T, "devicePack.target.new")
     items = ph.wait_rows(
         ui,
         lambda r: named(r, "packTargetNew")["checked"] is True,  # type: ignore[index]
@@ -398,7 +399,7 @@ def test_as_new_device_with_a_taken_name_makes_a_2_folder_and_restore_removes_it
         "You can remove the new device with Restore Import until an import "
         "changes something, you open another file or you close this window."
     ) in ph.warning(question)
-    ui.press(T, "packReplace")
+    ui.act(T, "devicePack.warn.confirm")
     ph.wait_message(ui, "the import", lambda m: "Test Stick" in m["text"])
     added = [f for f in ph.folders(program) if f not in before]
     assert added == [f"{STICK} (2)"], (added, ph.message(ui))
@@ -407,7 +408,7 @@ def test_as_new_device_with_a_taken_name_makes_a_2_folder_and_restore_removes_it
     assert module.read_bytes() == stick_before
     assert vjoy.read_bytes() == vjoy_before
     assert ph.message(ui)["link"] == "Restore Import"
-    ui.press(T, "packUndo")
+    ui.act(T, "devicePack.restoreImport")
     ph.wait_message(ui, "the restore", lambda m: m["text"].startswith("Restored"))
     assert [f for f in ph.folders(program) if f not in before] == []
 
@@ -451,14 +452,14 @@ def test_import_onto_existing_merges_after_the_warning_and_restore_puts_it_back(
         "import changes something, you open another file or you close this window."
     ) in text
     assert "Undo Import" not in text and "pack" not in text.lower(), text
-    ui.press(T, "packReplace")
+    ui.act(T, "devicePack.warn.confirm")
     shown = ph.wait_message(ui, "the import", lambda m: "Replaced" in m["text"])
     assert "Replaced the actions of Test Stick in Default" in shown["text"], shown
     assert shown["link"] == "Restore Import"
     assert named(ph.rows(ui), "packUndo") is not None
     # The file's Default wires replace this machine's (button 3 goes).
     assert ph.wires_of(program, pack) == {"Default": [1, 5], "Combat": [2]}
-    ui.press(T, "packUndo")
+    ui.act(T, "devicePack.restoreImport")
     undone = ph.wait_message(
         ui, "the restore", lambda m: m["text"].startswith("Restored")
     )
@@ -562,7 +563,7 @@ def test_a_failed_export_names_the_file_and_the_folder(
     blocker.write_text("not a folder", encoding="utf-8")
     missing = blocker / "nope.gmap"
     program.call("test.answer_dialog", path=str(missing))
-    ui.press(T, "packExportButton")
+    ui.act(T, "devicePack.export")
     shown = ph.wait_message(ui, "the failure")
     assert shown["text"].startswith(
         "Export failed. nope.gmap couldn't be written to "

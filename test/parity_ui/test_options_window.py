@@ -27,13 +27,11 @@ TITLE = "Options"
 SCALE_KEY = "ui/general/disable-windows-scaling"
 
 
-
-
 def open_page(ui: Ui, page: str) -> list[Item]:
     """Opens Options on `page` and returns its rows once the page has been
     built (two reads, a moment apart, show the same texts under its heading)."""
     ui.open("tools.options", TITLE)
-    ui.press(TITLE, page)
+    ui.act(TITLE, "options.showSection", section=page)
     # The page is built when the window shows it and two reads in a row are
     # the same (`window.wait` stable): no polling.
     ui.wait_for(TITLE, text=page, stable=True)
@@ -74,10 +72,10 @@ def test_windows_scaling_check_is_saved_at_once(program: Program, ui: Ui) -> Non
     name = "Ignore Windows display scaling"
     assert program.call("option.get", key=SCALE_KEY)["value"] is False
     assert checked(ui, name) == [False]
-    ui.press(TITLE, name)
+    ui.act(TITLE, "options.windowsScale.ignore", on=True)
     assert program.call("option.get", key=SCALE_KEY)["value"] is True
     assert checked(ui, name) == [True]
-    ui.press(TITLE, name)
+    ui.act(TITLE, "options.windowsScale.ignore", on=False)
     assert program.call("option.get", key=SCALE_KEY)["value"] is False
     assert checked(ui, name) == [False]
 
@@ -87,7 +85,7 @@ def test_highlight_speed_starts_slow_and_a_pick_is_kept(
 ) -> None:
     open_page(ui, "Interface")
     assert checked(ui, "Slow", "Medium", "Fast") == [True, False, False]
-    ui.press(TITLE, "Fast")
+    ui.act(TITLE, "options.highlightSpeed.set", speed="Fast")
     assert checked(ui, "Slow", "Medium", "Fast") == [False, False, True]
     # Saved: the window opened again shows it.
     reopen(ui, "Interface")
@@ -98,7 +96,7 @@ def test_log_level_starts_warning_and_is_one_setting(program: Program, ui: Ui) -
     levels = ("Off", "ALL", "Info", "Warning", "Error")
     open_page(ui, "General")
     assert checked(ui, *levels) == [False, False, False, True, False]
-    ui.press(TITLE, "Error")
+    ui.act(TITLE, "options.logLevel.set", level="Error")
     assert checked(ui, *levels) == [False, False, False, False, True]
     reopen(ui, "General")
     assert checked(ui, *levels) == [False, False, False, False, True]
@@ -229,6 +227,7 @@ def test_search_finds_the_page_of_every_shown_setting(program: Program, ui: Ui) 
 
 
 def _focus_search(ui: Ui) -> None:
+    # real click: the click gives the search box the keyboard focus
     wt.click(ui, TITLE, "searchField")
     assert wt.focused(ui, TITLE) == "searchField"
 
@@ -241,7 +240,7 @@ def test_options_click_away_leaves_search(program: Program, ui: Ui) -> None:
     ui.open("tools.options", TITLE)
     _focus_search(ui)
     _type(ui, "scale")
-    # A click on a blank spot (the page heading's text).
+    # real click: a click on a blank spot (the page heading's text) is what is tested
     wt.click(ui, TITLE, [300, 28])
     assert wt.focused(ui, TITLE) != "searchField"
     field = named(read_details(ui), "searchField")

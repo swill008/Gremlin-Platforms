@@ -36,8 +36,6 @@ BLANK_IN_MODULE = [200, 60]  # the explaining text under the title
 FRIENDLY_BOX = [632, 102]
 
 
-
-
 def field(ui: Ui, title: str, name: str) -> Item:
     found = named(wt.rows(ui, title), name)
     assert found is not None, name
@@ -46,6 +44,7 @@ def field(ui: Ui, title: str, name: str) -> Item:
 
 def open_library(ui: Ui) -> None:
     ui.open("tools.deviceLibrary", LIBRARY)
+    # real click: the row has no select action
     wt.click(ui, LIBRARY, STICK_ROW)
     ui.wait(
         LIBRARY,
@@ -55,6 +54,7 @@ def open_library(ui: Ui) -> None:
 
 
 def focus_description(ui: Ui) -> None:
+    # real click: the click gives the box the keyboard focus
     wt.click(ui, LIBRARY, "libraryDescription")
     assert wt.focused(ui, LIBRARY) == "libraryDescription"
     # Type at the end of what is there.
@@ -67,6 +67,7 @@ def test_library_description_click_away_leaves_and_saves(
     open_library(ui)
     focus_description(ui)
     wt.typed(ui, LIBRARY, "click")
+    # real click: the click on a blank spot is what is tested
     wt.click(ui, LIBRARY, BLANK_IN_LIBRARY)
     assert wt.focused(ui, LIBRARY) != "libraryDescription"
     text = str(field(ui, LIBRARY, "libraryDescription")["text"])
@@ -119,6 +120,7 @@ def open_module(ui: Ui) -> None:
 
 
 def focus_friendly(ui: Ui) -> None:
+    # real click: the click gives the box the keyboard focus
     wt.click(ui, MODULE, FRIENDLY_BOX)
     assert wt.focused(ui, MODULE) == "Friendly name"
 
@@ -147,6 +149,7 @@ def test_module_setup_click_away_leaves_and_saves(program: Program, ui: Ui) -> N
     open_module(ui)
     focus_friendly(ui)
     wt.typed(ui, MODULE, "Trigger")
+    # real click: the click on a blank spot is what is tested
     wt.click(ui, MODULE, BLANK_IN_MODULE)
     assert wt.focused(ui, MODULE) != "Friendly name"
     assert first_friendly(ui) == "Trigger"
@@ -155,6 +158,7 @@ def test_module_setup_click_away_leaves_and_saves(program: Program, ui: Ui) -> N
     assert undo_enabled(ui) is True
     # Close the window as a user would: its Cancel asks, Discard leaves; the
     # window may not stay open at the end (`window.close_all`).
+    # real click: the Cancel and Discard answers are the buttons themselves
     ui.press(MODULE, "Cancel")
     ui.wait_for(MODULE, item="Discard")
     ui.press(MODULE, "Discard")

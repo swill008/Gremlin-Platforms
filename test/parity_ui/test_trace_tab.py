@@ -81,7 +81,7 @@ def _main(ui: Ui) -> str:
 def _open_trace(ui: Ui) -> list[Item]:
     ui.open("debug.liveLog", LOG)
     wtools.resize(ui, LOG, *SIZE)
-    ui.press(LOG, "Trace")
+    ui.act(LOG, "liveLog.tab", value="Trace")
     return wtools.wait(
         ui,
         LOG,
@@ -95,9 +95,16 @@ def _tick(items: list[Item], prefix: str) -> Item:
     return next(i for i in items if str(i["name"]).startswith(prefix))
 
 
+def _api_tick(ui: Ui, prefix: str, checked: bool) -> None:
+    """Ticks or unticks the row whose tick box starts with `prefix`, by its action."""
+    name = str(_tick(wtools.read(ui, LOG), prefix)["name"])
+    ui.act(LOG, "liveLog.trace.tick", row=name.split("_", 2)[2], checked=checked)
+
+
 def _click_tick(ui: Ui, prefix: str) -> list[Item]:
     name = str(_tick(wtools.read(ui, LOG), prefix)["name"])
     before = wtools.first(wtools.read(ui, LOG), name)["color"]
+    # real click: the tick box's click and what it shows is what is tested
     wtools.click(ui, LOG, name)
     return wtools.wait(
         ui,
@@ -116,6 +123,7 @@ def _count_of_five(items: list[Item]) -> str:
 
 def _debug_menu_tracing_checked(ui: Ui) -> bool:
     """Opens the main window's Debug menu and reads the Tracing check."""
+    # real click: what the Debug menu shows
     ui.press(_main(ui), "Debug")
     items = wtools.wait(
         ui,
@@ -135,7 +143,7 @@ def _frame_shown(ui: Ui, title: str) -> bool:
 
 
 def _tracing_on(program: Program, ui: Ui) -> None:
-    ui.press(LOG, "traceSwitch")
+    ui.act(LOG, "liveLog.trace.switch", checked=True)
     assert program.call("state")["tracing"] is True
 
 
@@ -150,6 +158,7 @@ def test_trace_tab_opens_and_a_device_is_ticked_by_a_click(ui: Ui) -> None:
     # The device opens to its controls by a click on its name.
     row = device.replace("traceTick_", "traceRow_")
     if not wtools.named_all(items, "traceTick_control_X Axis"):
+        # real click: the click on its name opens the device
         wtools.click_when_still(ui, LOG, row)
     items = wtools.wait(
         ui,
@@ -190,6 +199,7 @@ def test_osc_row_and_areas_tick_by_click(ui: Ui) -> None:
     assert _count_of_five(nothing) == "0 of 5"
     assert wtools.first(nothing, "traceTick_osc_OSC")["color"] == none
     # The Points filter has an OSC choice.
+    # real click: what the Points menu shows
     ui.press(LOG, "Points: All \u25be")
     ui.wait_for(LOG, stable=True)
     assert "OSC" in ui.popup_texts()
@@ -237,7 +247,7 @@ def test_tracing_keeps_running_when_the_window_closes(program: Program, ui: Ui) 
 
 def test_trace_lines_show_in_the_tab(program: Program, ui: Ui) -> None:
     _open_trace(ui)
-    _click_tick(ui, "traceTick_device_")
+    _api_tick(ui, "traceTick_device_", True)
     _tracing_on(program, ui)
     items = wtools.wait(
         ui,
@@ -246,21 +256,21 @@ def test_trace_lines_show_in_the_tab(program: Program, ui: Ui) -> None:
         "the lines tracing writes when it starts",
     )
     assert "lines" in str(wtools.first(items, "traceStatusLines")["text"])
-    _click_tick(ui, "traceTick_device_")
+    _api_tick(ui, "traceTick_device_", False)
 
 
 def test_save_diagnostics_has_trace_log(
     program: Program, ui: Ui, tmp_path: pathlib.Path
 ) -> None:
     _open_trace(ui)
-    _click_tick(ui, "traceTick_device_")
+    _api_tick(ui, "traceTick_device_", True)
     _tracing_on(program, ui)
     wtools.wait(ui, LOG, lambda i: has_text(i, STARTED_LINES[1]), "trace lines")
-    _click_tick(ui, "traceTick_device_")
+    _api_tick(ui, "traceTick_device_", False)
     ui.open("help.diagnostics", "Save Diagnostics")
     dest = tmp_path / "diag.zip"
     program.call("test.answer_dialog", path=str(dest))
-    ui.press("Save Diagnostics", "Save\u2026")
+    ui.act("Save Diagnostics", "diagnostics.save")
     wtools.wait(
         ui,
         "Save Diagnostics",
@@ -279,6 +289,7 @@ def test_save_diagnostics_has_trace_log(
 def test_debug_menu_tracing_turns_it_off(program: Program, ui: Ui) -> None:
     _open_trace(ui)
     _tracing_on(program, ui)
+    # real click: what the Debug menu shows
     ui.press(_main(ui), "Debug")
     wtools.wait(
         ui,
@@ -286,6 +297,7 @@ def test_debug_menu_tracing_turns_it_off(program: Program, ui: Ui) -> None:
         lambda i: any(r.get("popup") and r["text"] == "Tracing" for r in i),
         "the Debug menu",
     )
+    # real click: the menu row is what is tested (no action call for it)
     ui.press(_main(ui), "Tracing")
     wtools.wait(ui, LOG, lambda i: has_text(i, "Tracing off"), "the switch off")
     assert program.call("state")["tracing"] is False
@@ -310,15 +322,15 @@ def test_no_qml_warnings_from_the_trace_tab(program: Program, ui: Ui) -> None:
 
 
 def test_osc_test_mode_switch_status_and_send_test_message(ui: Ui) -> None:
-    """09 S178-S180 (OSC-SWITCH): the OSC area's switch is off at start; on, it shows the
-    status line and Send test message, whose message comes back through the real receive
-    path; off, both go again. Off-screen like every window here (the harness runs the
-    program on the test desktop)."""
+    """09 S178-S180 (OSC-SWITCH): the OSC area's switch is off at start; on, it
+    shows the status line and Send test message, whose message comes back
+    through the real receive path; off, both go again. Off-screen like every
+    window here (the harness runs the program on the test desktop)."""
     items = _open_trace(ui)
     assert wtools.named_all(items, "traceOscTestMode"), "the switch is in the OSC area"
     assert not wtools.named_all(items, "traceOscSendTest"), "no button while off"
     assert not wtools.named_all(items, "traceOscTestStatus"), "no status line while off"
-    ui.press(LOG, "traceOscTestMode")
+    ui.act(LOG, "liveLog.trace.oscTestMode", checked=True)
     on = wtools.wait(
         ui,
         LOG,
@@ -330,7 +342,7 @@ def test_osc_test_mode_switch_status_and_send_test_message(ui: Ui) -> None:
     port = status.split("127.0.0.1:")[1].split(" ")[0]
     assert status == OSC_TEST_STATUS.format(port=port)
     assert wtools.named_all(on, "traceOscSendTest"), "the button shows while on"
-    ui.press(LOG, "traceOscSendTest")
+    ui.act(LOG, "liveLog.trace.oscSendTest")
     done = wtools.wait(
         ui,
         LOG,
@@ -338,8 +350,10 @@ def test_osc_test_mode_switch_status_and_send_test_message(ui: Ui) -> None:
         "the test message's result",
     )
     result = str(wtools.first(done, "traceOscTestResult")["text"])
-    assert result.startswith("Test message received in ") and result.endswith(" ms."), result
-    ui.press(LOG, "traceOscTestMode")
+    assert result.startswith("Test message received in ") and result.endswith(" ms."), (
+        result
+    )
+    ui.act(LOG, "liveLog.trace.oscTestMode", checked=False)
     off = wtools.wait(
         ui,
         LOG,

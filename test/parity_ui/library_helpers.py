@@ -208,58 +208,49 @@ def device_key(ui: Ui, name: str) -> str:
 
 def select_device(ui: Ui, name: str) -> str:
     item = device_item(ui, name)
-    wtools.click_when_still(ui, LIBRARY, item)
+    key = item[len("libraryRowName_") :]
+    ui.act(LIBRARY, "library.select", row=key)
     wait_has(ui, "libraryButton_save", "the pane's buttons")
-    return item[len("libraryRowName_") :]
+    return key
 
 
 def select_setup(ui: Ui, dev_key: str, key: str) -> None:
-    """Selects a configuration's row (the device's caret opens the rows)."""
+    """Selects a configuration's row (the device's rows are opened first)."""
     if not has(ui, f"libraryRowName_{key}"):
-        wtools.click(ui, LIBRARY, f"libraryCaret_{dev_key}")
-    wtools.click_when_still(ui, LIBRARY, f"libraryRowName_{key}")
+        ui.act(LIBRARY, "library.toggle", row=dev_key)
+    ui.act(LIBRARY, "library.select", row=key)
     wait_has(ui, "libraryButton_editBindings", "the pane's buttons")
 
 
 def open_fold(ui: Ui, dev_key: str) -> None:
     if not has(ui, f"libraryFold_{dev_key}"):
-        wtools.click(ui, LIBRARY, f"libraryCaret_{dev_key}")
-    wtools.click_when_still(ui, LIBRARY, f"libraryFold_{dev_key}")
+        ui.act(LIBRARY, "library.toggle", row=dev_key)
+    wait_has(ui, f"libraryFold_{dev_key}", "the fold line")
+    ui.act(LIBRARY, "library.toggle", row=f"fold:{dev_key}")
 
 
 # the pane's buttons and the pages
 
+# The action each pane button runs (qml/WindowDeviceLibrary.qml _buttonActions).
+BUTTON_ACTION = {
+    "save": "library.save",
+    "active": "library.makeActive",
+    "editBindings": "library.editBindings",
+    "copy": "library.copy",
+    "export": "library.export",
+    "swap": "library.swap",
+    "output": "library.output",
+    "clear": "library.clearSetup",
+    "delete": "library.delete",
+    "remove": "library.remove",
+    "main": "library.page.accept",
+    "cancel": "library.page.cancel",
+}
+
 
 def press_button(ui: Ui, button: str) -> None:
-    """Presses a pane button; one that doesn't fit is under More."""
-    name = f"libraryButton_{button}"
-    items = read(ui)
-    plain = [i for i in wtools.named_all(items, name) if not i.get("popup")]
-    if plain:
-        ui.press(LIBRARY, name)
-        return
-    ui.press(LIBRARY, "libraryButton_more")
-    text = MORE_TEXT.get(button, "")
-    deadline = time.monotonic() + WAIT_S
-    places: list[Any] = []
-    while True:
-        # (the menu's own container row also carries the first entry's text)
-        rows = [i for i in read(ui) if i.get("popup") and i["kind"] != "item"]
-        row = next(
-            (
-                i
-                for i in rows
-                if i.get("name") == name or (text and i.get("text") == text)
-            ),
-            None,
-        )
-        # The menu slides open: click once three reads agree on its place.
-        places.append((row["x"], row["y"]) if row else None)
-        if row and len(places) >= 3 and len(set(places[-3:])) == 1:
-            wtools.click(ui, LIBRARY, wtools.centre(row))
-            return
-        assert time.monotonic() < deadline, f"no '{button}' button or More entry"
-        time.sleep(POLL_S)
+    """Runs a pane button's action (the one under More too)."""
+    ui.act(LIBRARY, BUTTON_ACTION[button])
 
 
 def buttons(ui: Ui) -> list[str]:
@@ -299,7 +290,7 @@ def save_configuration(
         replace_text(ui, "libraryPageDescription", description)
     if profile is not None:
         wtools.set_value(ui, LIBRARY, "libraryPageProfile", profile)
-    ui.press(LIBRARY, "libraryButton_main")
+    press_button(ui, "main")
     wait_page_closed(ui, "save")
 
 
@@ -317,7 +308,7 @@ def make_active(ui: Ui, edits: str = "") -> list[Item]:
     if edits and has(ui, f"libraryEdits_{edits}"):
         wtools.click(ui, LIBRARY, f"libraryEdits_{edits}")
     items = read(ui)
-    ui.press(LIBRARY, "libraryButton_main")
+    press_button(ui, "main")
     wait_page_closed(ui, "active", WAIT_S * 3)
     return items
 
