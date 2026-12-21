@@ -62,7 +62,7 @@ function topics() {
                     "Choose <b>Plugins › Elite Dangerous: Commands</b>.",
                     "Pick a tab: <b>General</b>, <b>Ship</b>, <b>SRV</b> or <b>On Foot</b>. The window opens on <b>General</b> the first time, then on the tab you used last.",
                     "Open a group to see its commands, or type in <b>Find</b>. Groups with a match open by themselves.",
-                    "Right-click a command for <b>Map to Control…</b>, <b>Find uses…</b>, <b>Go to Binding</b>, <b>Remove Binding</b>, <b>Copy Name</b>, <b>Copy Key</b>, <b>Rebind in Elite…</b>, <b>Accept Not Bound</b> and <b>Undo</b>. Right-click a group heading for <b>Open All</b>, <b>Close All</b>, <b>Close Other Groups</b> and <b>Accept All Not Bound in This Group</b>."
+                    "Right-click a command for <b>Map to Control…</b>, <b>Find uses…</b>, <b>Go to Binding</b>, <b>Remove Binding</b>, <b>Copy Name</b>, <b>Copy Key</b>, <b>Rebind in Elite…</b> and <b>Undo</b>. A command with nothing bound also has <b>Accept Not Bound</b>. Right-click a group heading for <b>Open All</b>, <b>Close All</b>, <b>Close Other Groups</b> and <b>Accept All Not Bound in This Group</b>."
                 ])
                 + _see([
                     "Elite's own groups, in Elite's order. A closed group shows how many commands it holds.",
