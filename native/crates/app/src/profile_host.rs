@@ -116,17 +116,10 @@ impl StepFailure {
     /// (the file's name comes from `failed_file`), Windows' full text goes to the log
     /// (question 22 a).
     pub fn from_error(error: &gremlin_core::error::GremlinError) -> Self {
-        let text = match error {
-            gremlin_core::error::GremlinError::Io { source, .. } => {
-                ::log::info!(target: "system", "A file couldn't be written: {error}");
-                gremlin_core::os_errors::plain_reason(source).into_owned()
-            }
-            other => other.to_string(),
-        };
         Self {
             filename: None,
             strerror: None,
-            text,
+            text: gremlin_core::os_errors::plain_error_reason(error),
             class: "OSError".to_owned(),
         }
     }

@@ -604,6 +604,11 @@
     "out": "Days to keep changes"
    },
    {
+    "name": "flag",
+    "key": "global/ui/flag",
+    "out": "Flag"
+   },
+   {
     "name": "debug",
     "key": "global/general/debug",
     "out": "Diagnostic logs"

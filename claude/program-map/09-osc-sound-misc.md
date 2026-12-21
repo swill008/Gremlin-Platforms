@@ -846,7 +846,7 @@ Approved by the user as recommended (2026-10-06, blanket approval of the remaini
 |---|---|
 | S141, S172a changed | 2026-12-15 (D-09-OSC-UNSAVED-LIVE; user, gripe 9: "As soon as I add it"): a new or changed OSC input shows life and works in a Run at once, saved or not; built 2026-12-15 in gripe batch 1 |
 | All | As recommended in section 9 |
-| Play Sound | 2026-12-21: error texts, the Play Sound editor's "The device's folder couldn't be made: <plain reason>. Nothing was changed." is in plain words, never Windows' text or a doubled message; the full text goes to the log (user, question 22 a) |
+| Play Sound | 2026-12-21: error texts (the reason from `core::os_errors::plain_error_reason`, FIX-WDR-APP; an OSC file write that fails gives the same plain reason, `osc_files.rs`, no longer `store_failure_text`'s Python-form text), the Play Sound editor's "The device's folder couldn't be made: <plain reason>. Nothing was changed." is in plain words, never Windows' text or a doubled message; the full text goes to the log (user, question 22 a) |
 | Q4 (OSC) | 2026-12-21 (user, question 33a, "approved as recommended"): OSC stays outside the module system; its Module Setup shows no claim boxes (03 S42a) |
 | S51 | 2026-10-07 (D-09-S51-NEXTSOUND): a playback mode change applies from the next sound the player starts |
 | Q19 | 2026-10-07 (D-09-Q19-SUPERSEDED): fsm.py is used and stays |

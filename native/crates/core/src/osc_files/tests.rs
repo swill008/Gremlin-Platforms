@@ -25,6 +25,8 @@ struct FakeStore {
     doc: Mutex<Option<Doc>>,
     damaged: Mutex<bool>,
     fail: Mutex<bool>,
+    /// The write fails as Windows refuses it (code 5), with the store's Python-form context.
+    refused: Mutex<bool>,
     log: Log,
 }
 
@@ -56,6 +58,12 @@ impl ModuleStoreOwner for FakeStore {
         note(&self.log, format!("update by {who}"));
         if *self.damaged.lock().unwrap() {
             return Ok(false);
+        }
+        if *self.refused.lock().unwrap() {
+            return Err(crate::error::GremlinError::Io {
+                context: r"[WinError 5] Access is denied: 'C:\x\OSC\module.json.tmp'".into(),
+                source: std::io::Error::from_raw_os_error(5),
+            });
         }
         if *self.fail.lock().unwrap() {
             return Err(crate::error::GremlinError::Gremlin(
@@ -157,6 +165,7 @@ fn owner_with_trace_switch() -> (
         doc: Mutex::new(None),
         damaged: Mutex::new(false),
         fail: Mutex::new(false),
+        refused: Mutex::new(false),
         log: Arc::clone(&log),
     });
     let files = OscFiles::new(
@@ -392,21 +401,39 @@ fn a_raising_id_hook_stops_the_cleaner_before_the_file_is_touched() {
 }
 
 #[test]
-fn a_failed_write_gives_the_store_s_python_text_and_nothing_after_it() {
-    use crate::error::GremlinError;
-    let python = "[Errno 13] Permission denied: 'C:/x/OSC/module.json.ab12cd34.tmp'";
-    let io = GremlinError::Io {
-        context: python.to_owned(),
-        source: std::io::Error::from(std::io::ErrorKind::PermissionDenied),
+fn a_write_the_store_refuses_reads_in_plain_words() {
+    // File > Save Profile with an unwritable OSC file: the "not written" line takes this text
+    // (question 22 a), so it is the plain reason, never Windows' or Python's text.
+    let (files, store, _log) = owner();
+    *store.refused.lock().unwrap() = true;
+    let rows = SaveRows {
+        to_dict: json!({"inputs": [{"uid": "a"}]}),
+        unreadable: Vec::new(),
+        layout: json!({"groups": [], "order": [], "group_of": {}}),
+        names: Doc::new(),
+        loaded: Doc::new(),
     };
-    // `Display` adds the OS's words (`context: source`); the recorded text is only the store's own words.
-    assert_ne!(io.to_string(), python);
-    assert_eq!(store_failure_text(&io), python);
-    assert_eq!(
-        store_failure_text(&GremlinError::Gremlin(
-            // UNLOGGED: a test text, not a made error.
-            crate::error::ErrorText::unlogged("write failed")
-        )),
-        "write failed"
-    );
+    let saves = [
+        files.save_rows(&rows, "S").unwrap_err(),
+        files
+            .write_targets_json(&json!([{"name": "A"}]), "")
+            .unwrap_err(),
+        files
+            .write_server_json(&json!({"port": 9}), "")
+            .unwrap_err(),
+    ];
+    for error in saves {
+        let text = match error {
+            OscError::Hook(text) => text,
+            other => panic!("a refused write is a hook error: {other:?}"),
+        };
+        assert_eq!(
+            text,
+            "access was refused, because it's read-only or the program isn't allowed to write there"
+        );
+        assert!(
+            !text.contains("WinError") && !text.contains("Errno"),
+            "{text}"
+        );
+    }
 }

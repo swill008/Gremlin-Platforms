@@ -15,7 +15,7 @@ use crate::sync::lock;
 pub(super) enum LoadRefusal {
     /// A row load error: its text as is.
     Value(&'static str),
-    /// A `GremlinError`: shown in its repr form (`'text'`); its text logs when made.
+    /// A `GremlinError`: its text logs when made; the note shows it bare (27 a).
     Gremlin(crate::error::ErrorText),
     /// A `ValueError` with a text made for the row.
     Text(String),
@@ -26,7 +26,8 @@ impl LoadRefusal {
         match self {
             Self::Value(t) => (*t).to_owned(),
             Self::Text(t) => t.clone(),
-            Self::Gremlin(t) => crate::py_repr::str_repr(t.as_str()),
+            // The note says the reason in plain words, as the OSC note does.
+            Self::Gremlin(t) => t.as_str().to_owned(),
         }
     }
 }
@@ -47,10 +48,16 @@ pub(super) fn load_row(
         Some(J::String(name)) => {
             // `to_enum` lower-cases but doesn't trim.
             let ty = (name.trim() == name)
-                .then(|| InputType::from_name(name).ok())
+                .then(|| {
+                    // Quiet: the one ERROR line is the refusal's below.
+                    let _quiet = crate::error::Quiet::enter();
+                    InputType::from_name(name).ok()
+                })
                 .flatten()
                 .ok_or_else(|| {
-                    LoadRefusal::Gremlin(crate::error::ErrorText::made("Invalid type in lookup"))
+                    LoadRefusal::Gremlin(crate::error::ErrorText::made(
+                        "the type isn't one the program knows",
+                    ))
                 })?;
             if !matches!(
                 ty,
