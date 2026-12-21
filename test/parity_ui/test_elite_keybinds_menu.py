@@ -112,6 +112,12 @@ def test_the_menu_opens_on_right_click_and_lists_the_items(rig: Rig) -> None:
                  "Export", "Show in Folder", "Delete"):
         assert any(x.startswith(want) for x in t), (want, t)
     assert not any(x.startswith("Undo in Elite") for x in t), "only the active keybinds"
+    # The dividers between the groups are not rows: exactly the eight items are listed.
+    wants = ("Properties", "Rename", "Make Active", "Compare with Active", "Duplicate", "Export",
+             "Show in Folder", "Delete")
+    listed = [x for x in t if any(x.startswith(w) for w in wants)]
+    assert len(listed) == 8 and all(x.strip() for x in t), t
+    assert not any(r.get("separator") for r in rows), t
     SHOT.parent.mkdir(parents=True, exist_ok=True)
     rig.ui.screenshot(ELITE_WINDOW, str(SHOT))
     close_menus(rig)

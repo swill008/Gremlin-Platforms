@@ -486,7 +486,38 @@ fn scan_qml(text: &str) -> Scan {
         }
     }
     scan.ids.extend(helper_ids(&masked));
+    for (line, id) in option_ids(&masked) {
+        if !scan.ids.iter().any(|(_, i)| *i == id) {
+            scan.ids.push((line, id));
+        }
+    }
     scan
+}
+
+/// Ids named in a code object literal, `{ actionId: "a.b.c", ... }`: the options of a
+/// `MenuModel.action(...)` row built in code (15 S51's keybinds menu rows, the command menu).
+fn option_ids(masked: &str) -> Vec<(usize, String)> {
+    let key = "actionId:";
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(p) = masked[from..].find(key) {
+        let at = from + p;
+        from = at + key.len();
+        let before = masked[..at].chars().next_back();
+        if before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.') {
+            continue;
+        }
+        let Some(body) = masked[from..].trim_start().strip_prefix('"') else {
+            continue;
+        };
+        if let Some(end) = body.find('"') {
+            let id = &body[..end];
+            if id_matches_pattern(id) {
+                out.push((line_of(masked, at), id.to_owned()));
+            }
+        }
+    }
+    out
 }
 
 /// Ids declared through a helper function (to-do 219): a file defines `function NAME(id, ...)`
@@ -1497,6 +1528,17 @@ mod scanner {
         ));
         let ids: Vec<String> = s.ids.into_iter().map(|(_, i)| i).collect();
         assert_eq!(ids, vec!["library.page.accept", "library.page.cancel"]);
+    }
+
+    /// Fails on the old scanner: the `actionId` of a row built in code (`MenuModel.action(..,
+    /// { actionId: "a.b.c" })`) was not collected.
+    #[test]
+    fn ids_in_a_code_options_object_are_collected() {
+        let s = scan_qml(&wrap(
+            "property var m: MenuModel.action(\"Go\", f, true, { shownOff: true, actionId: \"plugin.x.keybinds.menu.go\" })",
+        ));
+        let ids: Vec<String> = s.ids.into_iter().map(|(_, i)| i).collect();
+        assert!(ids.contains(&"plugin.x.keybinds.menu.go".to_owned()), "{ids:?}");
     }
 
     /// Fails on the old scanner: a custom component's inline `property string actionId: "..."`
