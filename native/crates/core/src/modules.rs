@@ -17,8 +17,8 @@
 //! The Logical Device and OSC need no claim (03 S90b): their events pass the gate. No UI,
 //! no driver: the app implements [`VJoyDevices`] and [`XboxPads`] over `drivers`.
 
-/// OSC's device id (`gremlin/modules/ids.py` `OSC`).
-pub const UUID_OSC: &str = "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70";
+/// OSC's device id (owned by `device_class`, 03 S90b).
+pub use crate::device_class::UUID_OSC;
 
 /// A device's module file and id file in its folder (`store.MODULE_FILE`, `ID_FILE`).
 pub const MODULE_FILE: &str = "module.json";

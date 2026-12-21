@@ -9,8 +9,8 @@ use super::device::{ConnectedVJoy, DeviceContext};
 use super::files::Module;
 use super::folders::{folders_of, for_device_in, FolderEntry};
 use super::names::vjoy_id_from_name;
-use super::UUID_OSC;
-use crate::event::{InputId, InputType, UUID_LOGICAL_DEVICE};
+use crate::device_class::{fixed_ids_that, Can};
+use crate::event::{InputId, InputType};
 
 // ---- Input modules -------------------------------------------------------------------------
 
@@ -78,12 +78,9 @@ pub struct InputGate {
 }
 
 /// Devices whose inputs pass without a claim: OSC and the Logical Device
-/// (`runtime.always_forwarded`, 03 S90b).
+/// (`Can::NoClaimNeeded`, 03 S90b), as [`guid_key`]s.
 pub fn always_forwarded() -> HashSet<String> {
-    [UUID_OSC, UUID_LOGICAL_DEVICE]
-        .into_iter()
-        .map(guid_key)
-        .collect()
+    fixed_ids_that(Can::NoClaimNeeded).map(guid_key).collect()
 }
 
 impl InputGate {

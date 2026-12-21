@@ -5,10 +5,10 @@
 use std::path::{Path, PathBuf};
 
 use crate::clock::Clock;
-use crate::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use crate::device_class::INTERNAL_INPUTS;
 use crate::file_refs::{kept, SOUNDS};
 use crate::module_file_io::write_bytes_unnoted;
-use crate::modules::{dir_of_id, read_folders, UUID_OSC};
+use crate::modules::{dir_of_id, read_folders};
 
 /// The sound types Select File takes.
 pub const TYPES: [&str; 4] = ["wav", "mp3", "ogg", "flac"];
@@ -49,7 +49,9 @@ pub fn kept_note(path: &str) -> String {
     let Some(sound) = kept(path) else {
         return String::new();
     };
-    let own = [UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_OSC].contains(&sound.device.as_str());
+    let own = INTERNAL_INPUTS
+        .iter()
+        .any(|k| k.fixed_id() == Some(sound.device.as_str()));
     let (place, owner) = if own {
         ("device's", "device")
     } else {
@@ -110,7 +112,9 @@ pub fn keep(dir: &Path, source: &Path, clock: &dyn Clock) -> Result<String, Stri
 mod tests {
     use super::*;
     use crate::clock::SystemClock;
+    use crate::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
     use crate::file_refs::Kept;
+    use crate::modules::UUID_OSC;
 
     fn folder(name: &str) -> PathBuf {
         let dir =

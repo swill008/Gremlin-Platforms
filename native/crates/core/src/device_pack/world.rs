@@ -61,7 +61,7 @@ pub trait PackStore {
     fn archive_stamp(&self) -> String;
     /// `store.folder_name_for(shown)`.
     fn folder_name_for(&self, shown: &str) -> String;
-    /// `device_class.device_kind(guid, name)`: "keyboard", "osc", "logical_device",
+    /// `device_class::device_kind(guid, name)`: "keyboard", "osc", "logical_device",
     /// "xbox", "vjoy" or "" for an external device.
     fn device_kind(&self, guid: &str, name: &str) -> String;
     /// `_take_device_photo`'s test: the picture's embedded key equals

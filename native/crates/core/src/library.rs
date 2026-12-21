@@ -232,9 +232,9 @@ pub trait LibraryEnv: Send + Sync {
     /// True for the device id of a built-in input (`is_built_in_guid`).
     fn is_built_in_guid(&self, guid: &str) -> bool;
     /// The internal inputs always listed, those the Library lists only
-    /// (`device_class.INTERNAL_INPUTS` filtered by `can("library_builtin")`).
+    /// (`device_class::INTERNAL_INPUTS`, `Can::LibraryBuiltin`).
     fn internal_inputs(&self) -> Vec<InternalInput>;
-    /// The kind of a device (`device_class.device_kind`).
+    /// The kind of a device (`device_class::device_kind`).
     fn device_kind(&self, guid: &str, own_name: &str) -> String;
     /// The name the Home card shows (`_alias`).
     fn alias(&self, guid: &str, default: &str) -> String;

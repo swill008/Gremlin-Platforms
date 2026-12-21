@@ -9,15 +9,14 @@ use super::claims::{guid_key, stored_guid_key};
 use super::files::{collapsed, folder_name_for, norm_id, same_name};
 use super::folders::{dir_of_id, FolderEntry};
 use super::gate::ConnectedDevice;
-use super::names::{is_gremlin_xbox_name, is_output_name, plain_slug};
-use super::UUID_OSC;
-use crate::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use super::names::{is_output_name, plain_slug};
+use crate::device_class::{self, DeviceKind, ALL_KINDS};
 use crate::sync::lock;
 
 // ---- Device lookup: the connected devices (`registry`, `store`, `device_class`) -------------
 
-/// The fixed id of the program's Xbox pad (`vigem.ids.XBOX_TAB_GUID`).
-pub const UUID_XBOX_TAB: &str = "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60";
+/// The fixed id of the program's Xbox pad (owned by `device_class`, 03 S90b).
+pub use crate::device_class::UUID_XBOX_TAB;
 
 /// A vJoy device the driver lists now.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,39 +141,13 @@ impl DeviceContext {
         self.guid_filter(name, guid)
     }
 
-    /// `device_class.device_kind` for a connected device (no module file): "keyboard",
-    /// "osc", "logical_device", "xbox", "vjoy"; "" for an external device.
+    /// [`device_class::device_kind`] for a connected device (no module file), the live vJoy
+    /// devices from this context: "keyboard", "osc", "logical_device", "xbox", "vjoy"; "" for
+    /// an external device.
     pub fn device_kind(&self, guid: &str, name: &str) -> &'static str {
-        let key = guid_key(guid);
-        for (fixed, kind) in [
-            (UUID_KEYBOARD, "keyboard"),
-            (UUID_OSC, "osc"),
-            (UUID_LOGICAL_DEVICE, "logical_device"),
-            (UUID_XBOX_TAB, "xbox"),
-        ] {
-            if key == guid_key(fixed) {
-                return kind;
-            }
-        }
-        if !key.is_empty() && self.vjoys.iter().any(|v| guid_key(&v.guid) == key) {
-            return "vjoy";
-        }
-        if key.is_empty() && !name.is_empty() {
-            match collapsed(name).to_lowercase().as_str() {
-                "keyboard" => return "keyboard",
-                "osc" => return "osc",
-                "logical device" => return "logical_device",
-                _ => {}
-            }
-        }
-        if !name.is_empty() && is_output_name(name) {
-            return if is_gremlin_xbox_name(name) {
-                "xbox"
-            } else {
-                "vjoy"
-            };
-        }
-        ""
+        let is_live_vjoy = |key: &str| self.vjoys.iter().any(|v| guid_key(&v.guid) == key);
+        device_class::device_kind(guid, name, &is_live_vjoy, &device_class::output_kind)
+            .map_or("", DeviceKind::slug)
     }
 
     /// `store.id_key`: the key a device's folder is found by (device.json "id"): the
@@ -183,19 +156,13 @@ impl DeviceContext {
     pub fn id_key(&self, name: &str, guid: &str) -> String {
         let kind = self.device_kind(guid, name);
         let slug = plain_slug(name);
-        let input = matches!(kind, "keyboard" | "osc" | "logical_device");
-        if input
+        if device_class::is_input_kind(kind)
             || (kind == "xbox"
                 && (guid_key(guid) == guid_key(UUID_XBOX_TAB)
                     || matches!(slug.as_str(), "" | "xbox" | "xbox_360_controller")))
         {
-            let fixed = match kind {
-                "keyboard" => UUID_KEYBOARD,
-                "osc" => UUID_OSC,
-                "logical_device" => UUID_LOGICAL_DEVICE,
-                _ => UUID_XBOX_TAB,
-            };
-            return stored_guid_key(fixed);
+            let fixed = DeviceKind::from_slug(kind).and_then(DeviceKind::fixed_id);
+            return stored_guid_key(fixed.unwrap_or_default());
         }
         if !kind.is_empty() || is_output_name(name) {
             return if slug.is_empty() {
@@ -250,14 +217,10 @@ impl DeviceContext {
     pub fn shown_name_of(&self, device_name: &str, guid: &str) -> String {
         let name = collapsed(device_name);
         let kind = self.device_kind(guid, &name);
-        match kind {
-            "keyboard" => return "Keyboard".to_owned(),
-            "osc" => return "OSC".to_owned(),
-            "logical_device" => return "Logical Device".to_owned(),
-            "xbox" if self.id_key(&name, guid) == stored_guid_key(UUID_XBOX_TAB) => {
-                return "Xbox 360 Controller".to_owned()
-            }
-            _ => {}
+        if device_class::is_input_kind(kind)
+            || (kind == "xbox" && self.id_key(&name, guid) == stored_guid_key(UUID_XBOX_TAB))
+        {
+            return device_class::display_name(kind).to_owned();
         }
         let or_device = |text: &str| {
             if text.is_empty() {
@@ -360,9 +323,7 @@ pub(super) static TOLD_NAME_ONLY: Mutex<Vec<String>> = Mutex::new(Vec::new());
 pub(super) fn note_name_only(ctx: &DeviceContext, name: &str) {
     let slug = plain_slug(name);
     if slug.is_empty()
-        || ["vjoy", "keyboard", "osc", "logical_device", "xbox"]
-            .iter()
-            .any(|p| slug.starts_with(p))
+        || ALL_KINDS.iter().any(|k| slug.starts_with(k.slug()))
         || is_output_name(name)
     {
         return;

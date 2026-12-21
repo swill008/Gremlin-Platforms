@@ -38,13 +38,14 @@ use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
 
 use crate::clock::{Clock, SystemClock};
+use crate::device_class::DeviceKind;
 use crate::device_pack::wires_problem;
 use crate::device_zip::{truthy, GMAP_JSON};
-use crate::event::{InputType, UUID_KEYBOARD};
+use crate::event::InputType;
 use crate::library::Library;
 use crate::library_profiles::{DiskFiles, OpenProfile, OpenSlot, ProfileHistory, Profiles};
 use crate::log::panic_text;
-use crate::modules::{guid_key, UUID_OSC};
+use crate::modules::guid_key;
 use crate::os_errors::{os_error_text, OsStyle};
 use crate::plugins::bindings::Link;
 use crate::profile_model::{normalize_uuid, LoadContext, ProfileModel};
@@ -208,16 +209,13 @@ fn target_kind(target: &Target) -> Option<&'static str> {
     }
 }
 
-/// Quick-filter kind of a device (`DEVICE_KINDS` over `device_class.device_kind(guid)`:
-/// only the built-in ids decide, with no name given).
+/// Quick-filter kind of a device (`DEVICE_KINDS`): only its built-in id decides, with no
+/// name given.
 fn device_kind(guid: &str) -> Option<&'static str> {
-    let key = guid_key(guid);
-    if key == guid_key(UUID_KEYBOARD) {
-        Some("key")
-    } else if key == guid_key(UUID_OSC) {
-        Some("osc")
-    } else {
-        None
+    match DeviceKind::of_fixed_id(guid) {
+        Some(DeviceKind::Keyboard) => Some("key"),
+        Some(DeviceKind::Osc) => Some("osc"),
+        _ => None,
     }
 }
 
