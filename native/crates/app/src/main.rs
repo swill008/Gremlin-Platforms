@@ -448,11 +448,10 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
 
+    // The refusal itself. `run` also installs the process-wide logger, which the shared test
+    // helper (`log_capture`) may already own in this test process, so `run` is not called here.
     #[test]
-    fn without_test_mode_it_installs_hook_and_log_then_refuses() {
-        assert_eq!(run(&[], None), ExitCode::from(2));
-        // The log is the process's logger now: a second init is refused.
-        let again = SystemLog::new(None, 1, LevelFilter::Info).unwrap();
-        assert!(log::init(again).is_err());
+    fn without_test_mode_it_refuses() {
+        assert_eq!(run_headless(false, None), ExitCode::from(2));
     }
 }
