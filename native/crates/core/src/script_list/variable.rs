@@ -582,7 +582,7 @@ impl Var {
             Data::LogicalDevice { ident, uid, .. } => ctx
                 .logical
                 .label_of(Self::current(*ident, uid, ctx))
-                .map_err(|e| ScriptError::NotFound(e)),
+                .map_err(ScriptError::NotFound),
             _ => Err(no_attribute(self.class(), "value")),
         }
     }
@@ -674,7 +674,12 @@ impl Var {
         }
     }
 
-    pub fn set_physical(&mut self, new_guid: &str, kind: InputType, id: i64) -> Result<(), ScriptError> {
+    pub fn set_physical(
+        &mut self,
+        new_guid: &str,
+        kind: InputType,
+        id: i64,
+    ) -> Result<(), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::PhysicalInput {

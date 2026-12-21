@@ -348,7 +348,10 @@ fn allow_writing_to_the_typed_folder_belongs_to_that_folder() {
     );
     assert!(reply.get("error").is_none(), "{reply}");
     let reply = call(&mut p, "settings", json!({}));
-    assert_eq!(result(&reply)["bindingsFolder"], json!(third.to_string_lossy()));
+    assert_eq!(
+        result(&reply)["bindingsFolder"],
+        json!(third.to_string_lossy())
+    );
     assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(true));
 
     // Clearing the folder, then asking to allow with none typed: refused.

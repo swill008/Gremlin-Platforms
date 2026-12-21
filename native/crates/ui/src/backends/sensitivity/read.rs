@@ -277,9 +277,10 @@ pub(crate) fn curve_of_adv(adv: &Value) -> Result<(Curve, [f64; 4]), EditorError
         .and_then(Value::as_array)
         .ok_or_else(|| EditorError::NotFound("'points'".into()))?
     {
-        let pair = point.as_array().filter(|p| p.len() == 2).ok_or_else(|| {
-            EditorError::BadValue("not enough values to unpack (expected 2)".into())
-        })?;
+        let pair = point
+            .as_array()
+            .filter(|p| p.len() == 2)
+            .ok_or_else(|| EditorError::BadValue("a curve point is not an [x, y] pair".into()))?;
         points.push((float_of(&pair[0])?, float_of(&pair[1])?));
     }
     let as_point = |(x, y): (f64, f64)| Value::Array(vec![fill_number(x), fill_number(y)]);

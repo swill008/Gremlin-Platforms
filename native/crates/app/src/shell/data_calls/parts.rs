@@ -682,9 +682,7 @@ fn scripts_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError>
                     .copied()
                     .find(|h| player.info(*h).is_ok_and(|i| i.1 == *name))
                     .ok_or_else(|| format!("The script has no variable '{name}' any more."))?;
-                player
-                    .set_value(handle, value)
-                    .map_err(|e| e.to_string())?;
+                player.set_value(handle, value).map_err(|e| e.to_string())?;
             }
             Ok(())
         },

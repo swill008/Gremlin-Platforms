@@ -601,7 +601,12 @@ impl ScriptList {
 
     /// `manager.rename_script(path, old_name, new_name)`: a name another script of the file
     /// has is refused silently; a script that is not there is Python's `AttributeError`.
-    pub fn rename_script(&self, path: &str, old_name: &str, new_name: &str) -> Result<(), ScriptError> {
+    pub fn rename_script(
+        &self,
+        path: &str,
+        old_name: &str,
+        new_name: &str,
+    ) -> Result<(), ScriptError> {
         let _st = lock(&self.0.state);
         self.with_ctx(|model, _| {
             let model = model.ok_or_else(no_profile)?;
@@ -654,7 +659,9 @@ impl ScriptList {
             // A script's settings are not edited while a Run is going (04 S49): the value
             // stays as it was, in the list and in the profile.
             if model.as_deref().is_some_and(ProfileModel::refuse_edit) {
-                return Err(ScriptError::Refused(crate::profile_model::EDIT_REFUSED_TEXT.to_owned()));
+                return Err(ScriptError::Refused(
+                    crate::profile_model::EDIT_REFUSED_TEXT.to_owned(),
+                ));
             }
             let result = f(&mut st.entries[e].vars[v].1, ctx)?;
             match model {
@@ -674,7 +681,10 @@ impl ScriptList {
     }
 
     /// `(description, name, xml_tag, is_optional)`.
-    pub fn info(&self, handle: Handle) -> Result<(String, String, &'static str, bool), ScriptError> {
+    pub fn info(
+        &self,
+        handle: Handle,
+    ) -> Result<(String, String, &'static str, bool), ScriptError> {
         self.read(handle, |v, _| {
             Ok((
                 v.description.clone(),
@@ -746,7 +756,10 @@ impl ScriptList {
     }
 
     /// `(device guid, type, id)` of a physical input variable.
-    pub fn physical(&self, handle: Handle) -> Result<(Option<String>, InputType, i64), ScriptError> {
+    pub fn physical(
+        &self,
+        handle: Handle,
+    ) -> Result<(Option<String>, InputType, i64), ScriptError> {
         self.read(handle, |v, _| v.physical())
     }
 
@@ -830,7 +843,10 @@ fn build(
         let wanted = tag.and_then(Class::of_tag);
         match wanted {
             None => {
-                return Err(format!("Unknown variable type: {}", tag.unwrap_or("(none)")));
+                return Err(format!(
+                    "Unknown variable type: {}",
+                    tag.unwrap_or("(none)")
+                ));
             }
             Some(class) if class != var.class() => {
                 return Err(format!(

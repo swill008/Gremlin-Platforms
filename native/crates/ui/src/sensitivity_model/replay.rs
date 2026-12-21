@@ -189,7 +189,7 @@ impl qobject::SensitivityWindowModel {
                     })
                     .collect();
                 if let Err(e) = editors_rs::rc_restore_kept(editor.handle, items) {
-                    log::error!("restoreKept raised: {}", e.text);
+                    log::error!("restoreKept raised: {e}");
                 }
             }
         }

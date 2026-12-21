@@ -352,7 +352,7 @@ impl ScriptsBackend for Fake {
     }
     fn script_text(&self, row: usize, field: Field) -> Res<String> {
         let all = self.scripts.lock().unwrap();
-        let sc = all.get(row).ok_or_else(|| no_row())?;
+        let sc = all.get(row).ok_or_else(no_row)?;
         Ok(match field {
             Field::Path => sc.0.clone(),
             Field::Name => sc.1.clone(),
@@ -361,7 +361,7 @@ impl ScriptsBackend for Fake {
     }
     fn script_starting(&self, row: usize) -> Res<bool> {
         let all = self.scripts.lock().unwrap();
-        Ok(all.get(row).ok_or_else(|| no_row())?.4)
+        Ok(all.get(row).ok_or_else(no_row)?.4)
     }
     fn script_variables(&self, row: usize) -> Res<Vec<Handle>> {
         let keys = self
@@ -369,7 +369,7 @@ impl ScriptsBackend for Fake {
             .lock()
             .unwrap()
             .get(row)
-            .ok_or_else(|| no_row())?
+            .ok_or_else(no_row)?
             .2
             .clone();
         Ok(keys.iter().map(|k| self.handle(k)).collect())
@@ -533,7 +533,7 @@ impl ScriptsBackend for Fake {
             .key_names
             .get(&key)
             .cloned()
-            .ok_or_else(|| ScriptsError::NotFound(key))?;
+            .ok_or(ScriptsError::NotFound(key))?;
         self.with(var, |v| {
             v.state = State::Keyboard(Some(name));
             Ok(())

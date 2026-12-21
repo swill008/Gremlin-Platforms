@@ -256,9 +256,7 @@ impl InputItem {
                     .input(key)
                     .and_then(|i| i.bindings.get(mv.source))
                     .cloned()
-                    .ok_or_else(|| {
-                        SlotError::OutOfRange("no binding at that place".to_owned())
-                    })?;
+                    .ok_or_else(|| SlotError::OutOfRange("no binding at that place".to_owned()))?;
                 m.remove_binding(key, mv.source)
                     .and_then(|()| m.insert_binding(key, mv.fin, binding))
                     .map_err(|e| SlotError::gremlin(&e))

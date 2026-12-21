@@ -235,7 +235,7 @@ fn the_model_follows_the_python_model_step_by_step() {
         {
             let at = format!("{name} step {i}: {op}");
             be.set(&want["calls"]);
-            let done: Result<(Value, Vec<Event>), Raise> = match op["op"].as_str().unwrap() {
+            let done: Result<(Value, Vec<Event>), NumberError> = match op["op"].as_str().unwrap() {
                 "setting" => f
                     .set_setting(&be, op["key"].as_str().unwrap(), &arg_of(&op["value"]))
                     .map(|(ok, ev)| (json!(ok), ev)),

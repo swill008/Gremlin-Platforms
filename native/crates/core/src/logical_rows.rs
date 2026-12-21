@@ -331,8 +331,7 @@ impl LogicalRows {
     /// `self[identifier_or_label]`: the control's place.
     fn index(&self, what: Ref<'_>) -> RowsResult<usize> {
         let ident = self.resolve(what)?;
-        self.position(ident)
-            .ok_or_else(|| ident.missing())
+        self.position(ident).ok_or_else(|| ident.missing())
     }
 
     /// `self[identifier_or_label]`.
@@ -549,7 +548,10 @@ impl LogicalRows {
             }
         }
         if !is_control_kind(kind) {
-            return Err(RowsError::Key(format!("No such control: {}", kind_title(kind))));
+            return Err(RowsError::Key(format!(
+                "No such control: {}",
+                kind_title(kind)
+            )));
         }
         let id = match input_id {
             Some(id) if !self.inputs.iter().any(|r| r.kind == kind && r.id == id) => id,
@@ -619,9 +621,7 @@ impl LogicalRows {
                 "Input with label '{new}' already exists"
             )));
         }
-        let at = self
-            .position(ident)
-            .ok_or_else(|| ident.missing())?;
+        let at = self.position(ident).ok_or_else(|| ident.missing())?;
         new.clone_into(&mut self.inputs[at].label);
         self.labels.push((new.to_owned(), ident));
         self.labels.retain(|(l, _)| l != old);

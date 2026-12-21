@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::fingerprint::sha1_hex;
 use gremlin_ui::backends::device_pack::{Changed, RustPackBackend};
-use gremlin_ui::device_pack_window::{Assembled, PackBackend};
+use gremlin_ui::device_pack_window::{Assembled, PackBackend, PackError};
 use serde_json::{json, Map, Value};
 
 use super::*;
@@ -559,7 +559,7 @@ fn a_device_known_only_by_its_module_file_exports_and_previews_without_hanging()
         let planned = worker.plan_pack("OSC", None, &Map::new(), "");
         let written = match planned {
             Ok(Assembled::Built(plan)) => worker.write_pack(plan, &worker_dest),
-            other => Err(format!("the plan: {other:?}")),
+            other => Err(PackError::Internal(format!("the plan: {other:?}"))),
         };
         let selection = doc_of(&json!(
             r#"{"items": [], "outputs": {}, "createLogical": false}"#
