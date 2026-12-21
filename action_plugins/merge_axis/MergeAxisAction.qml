@@ -28,6 +28,14 @@ Item {
             function(n, a) { n.action.newMergeAxis() }),
         ActionKinds.press("editor.mergeAxis.rename.mergeAxis", "Rename",
             function(n, a) { n.openRename() }),
+        ActionKinds.press("editor.mergeAxis.rename.accept", "OK (Rename box)",
+            function(n, a) { n.acceptRename() },
+            { enabled: function(n) { return n.renameOpen },
+              reason: function(n) { return "The Rename box is not open." } }),
+        ActionKinds.press("editor.mergeAxis.rename.cancel", "Cancel (Rename box)",
+            function(n, a) { n.cancelRename() },
+            { enabled: function(n) { return n.renameOpen },
+              reason: function(n) { return "The Rename box is not open." } }),
         ActionKinds.press("editor.mergeAxis.set.axis.first", "Use This Axis (first axis)",
             function(n, a) { n.action.firstAxis = uiState.currentInput }),
         ActionKinds.press("editor.mergeAxis.set.axis.second", "Use This Axis (second axis)",
@@ -37,6 +45,9 @@ Item {
 
     // The Rename action's own step: the name box.
     function openRename() { _dialog.open() }
+    readonly property bool renameOpen: _dialog.opened
+    function acceptRename() { _dialog.accept() }
+    function cancelRename() { _dialog.reject() }
 
     implicitHeight: _content.height
 
@@ -55,7 +66,25 @@ Item {
 
         anchors.centerIn: Overlay.overlay
 
-        standardButtons: Dialog.Ok | Dialog.Cancel
+        // The program's own OK and Cancel (actions), not Qt's stock buttons.
+        footer: RowLayout {
+            Item { Layout.fillWidth: true }
+            Button {
+                objectName: "mergeAxisRenameCancel"
+                actionId: "editor.mergeAxis.rename.cancel"
+                text: "Cancel"
+                Layout.margins: Style.dp(8)
+                onClicked: _root.cancelRename()
+            }
+            Button {
+                objectName: "mergeAxisRenameOk"
+                actionId: "editor.mergeAxis.rename.accept"
+                text: "OK"
+                highlighted: true
+                Layout.margins: Style.dp(8)
+                onClicked: _root.acceptRename()
+            }
+        }
         modal: true
         focus: true
 

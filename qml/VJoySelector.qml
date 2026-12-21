@@ -60,11 +60,11 @@ Item {
     // "Button 128" are never cut (EW-2).
     Component {
         id: _baseVariant
-        Base.TooltipComboBox { implicitContentWidthPolicy: ComboBox.WidestText }
+        Base.TooltipComboBox { objectName: "vjoySelectorTemplate"; implicitContentWidthPolicy: ComboBox.WidestText }
     }
     Component {
         id: _compactVariant
-        Compact.TooltipComboBox { implicitContentWidthPolicy: ComboBox.WidestText }
+        Compact.TooltipComboBox { objectName: "vjoySelectorTemplate"; implicitContentWidthPolicy: ComboBox.WidestText }
     }
 
     // Made by ModelFactory (PySide6 never frees QML-made Python objects,

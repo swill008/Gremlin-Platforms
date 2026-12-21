@@ -36,10 +36,11 @@ Item {
 
     implicitHeight: _content.height
 
-    Component { id: _baseSpinBox;         Base.SpinBox         {} }
-    Component { id: _compactSpinBox;      Compact.SpinBox      {} }
-    Component { id: _baseFloatSpinBox;    Base.FloatSpinBox    {} }
-    Component { id: _compactFloatSpinBox; Compact.FloatSpinBox {} }
+    // Templates: each use is named by its Loader (mapToMouse...), so these names never show.
+    Component { id: _baseSpinBox;         Base.SpinBox         { objectName: "mapToMouseSpinBoxTemplate" } }
+    Component { id: _compactSpinBox;      Compact.SpinBox      { objectName: "mapToMouseSpinBoxTemplate" } }
+    Component { id: _baseFloatSpinBox;    Base.FloatSpinBox    { objectName: "mapToMouseFloatTemplate" } }
+    Component { id: _compactFloatSpinBox; Compact.FloatSpinBox { objectName: "mapToMouseFloatTemplate" } }
 
     ColumnLayout {
         id: _content

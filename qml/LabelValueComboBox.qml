@@ -56,6 +56,7 @@ Item {
     // associated value for storage
     component OptionDelegate : ItemDelegate {
         id: _option
+        noAction: "Only picks this value; the drop-down box itself is set through its name."
         required property int index
         required property string label
         required property string value

@@ -31,8 +31,9 @@ Item {
     implicitHeight: _content.height
     implicitWidth: _content.implicitWidth
 
-    Component { id: _baseVariant;    Base.TooltipComboBox    {} }
-    Component { id: _compactVariant; Compact.TooltipComboBox {} }
+    // Templates: the Loader names each use from the selector's objectName.
+    Component { id: _baseVariant;    Base.TooltipComboBox    { objectName: "logicalDeviceSelectorTemplate" } }
+    Component { id: _compactVariant; Compact.TooltipComboBox { objectName: "logicalDeviceSelectorTemplate" } }
 
     // A Rust model (Gremlin.Backend), freed with this item.
     readonly property LogicalDeviceSelectorModel _model: LogicalDeviceSelectorModel {}
