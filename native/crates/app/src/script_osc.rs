@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What a user script reaches of OSC: its output (`osc.send("target", "/address", 1.0)`, Python
-//! `gremlin.user_script.ScriptOsc`) and OSC's inputs (an `OscInputVariable` resolving its
-//! `uid`, Python `OscDevice().rows.by_uid`).
+//! What a user script reaches of OSC: its output (`osc.send("target", "/address", 1.0)`) and OSC's inputs (an `OscInputVariable` resolving its
+//! `uid` through OSC's rows).
 //!
 //! The output sends to a target by name only, through the program's OSC sender (the one the
 //! Send OSC action uses: the output switch, the Run check, the Monitor and the real or

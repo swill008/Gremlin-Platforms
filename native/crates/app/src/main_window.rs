@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MAIN-HOSTS (feature `qt`): the main window's `backend` and `uiState` over the app's
-//! owners. [`build`] makes the open profile's owner ([`ProfileHost`], Python `Backend.__init__`'s
-//! `Profile()` and `ProfileRecovery()`), implements the ports `gremlin_ui::backends::main_backend`
+//! owners. [`build`] makes the open profile's owner ([`ProfileHost`], with its profile recovery), implements the ports `gremlin_ui::backends::main_backend`
 //! asks for, and installs the two objects (`main_backend::install`); the shell sets them as the
 //! engine's context properties before `Main.qml` loads.
 //!
@@ -242,7 +241,7 @@ impl ProgramPort for AppProgram {
         lock(&self.script_path).insert(0, folder.to_owned());
     }
     fn profile_changed(&self) {
-        // `user_script.forget_other_scripts`: Python's script registries (callbacks, timers,
+        // Forgetting other scripts: the script registries (callbacks, timers,
         // saved variables of a profile before) are the Run's and the Scripts list's here; the
         // list starts the new profile's scripts when its `profileChanged` is heard
         // (`scripts_wiring::follow_profile`), and a Run has its own callbacks and timers.
@@ -461,8 +460,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
     };
     let installed = main_backend::install(ports, 0);
     backend_at.set(installed.backend);
-    // `EventListener().device_change_event.connect(self._relay.device_change)` (backend.py)
-    // and the device models' connections: each device change reaches the window (02 S32, S33).
+    // The device-change event and the device models' connections: each device change reaches the window (02 S32, S33).
     let backend = installed.backend;
     wire_device_change(
         engine.as_ref(),
@@ -701,7 +699,7 @@ pub(crate) fn install_program_types(
 /// Rust `WindowPlacement` (`rust_install._PlacementBackend`).
 pub(crate) struct AppPlacement {
     pub config: Arc<Config>,
-    /// The main window's address once `Main.qml` is up (Python's `app.main_window`).
+    /// The main window's address once `Main.qml` is up.
     pub main_window: Arc<std::sync::atomic::AtomicUsize>,
 }
 

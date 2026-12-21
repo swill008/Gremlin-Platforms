@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Condition editor's world (Python `action_plugins/condition/model.py` `_env`, the
-//! `cond_env` hook), typed: what the conditions read from the program (the Logical Device, OSC's
+//! The Condition editor's world (the `cond_env` hook), typed: what the conditions read from the program (the Logical Device, OSC's
 //! rows, the sticks, the output module, the key names, the Options > Input names), and the Qt
 //! objects of the editors (identifiers, the editor's `followNames`).
 

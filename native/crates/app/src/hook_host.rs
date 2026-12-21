@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The one owner of the keyboard and mouse hooks (HOOK-B; page 14 section 3, Python
-//! `gremlin/windows_event_hook.py` plus `EventListener.__init__/terminate` and
+//! The one owner of the keyboard and mouse hooks (HOOK-B; page 14 section 3, with the event listener's start and stop and
 //! `_mouse_handler`).
 //!
 //! - [`HookPort`]: what the hooks give the program. [`RealHooks`] wraps `os_win`'s
 //!   `KeyboardHook` / `MouseHook` (built only in the real program, never in a test);
 //!   [`NoHooks`] starts nothing (off-screen, test mode); `FakeHooks` (tests only) hands out
 //!   queues a test pushes into.
-//! - [`HookHost`]: Python's rules. The keyboard hook starts once, where the event listener is
+//! - [`HookHost`]: the old program's rules. The keyboard hook starts once, where the event listener is
 //!   built, unless `no_hooks`; the mouse hook is counted (`acquire` / `release`, the last one
 //!   out stops it); `stop` ends both at quit.
 //! - The hook callback wakes the input thread directly (`Wake`, D-HOOK-WAKE-DIRECT): no pump
@@ -293,7 +292,7 @@ impl HookHost {
     }
 
     /// The input thread's side of a mouse wake: converts each queued event and emits it on
-    /// the program bus, with no Run gating (Python has none). Returns how many were emitted.
+    /// the program bus, with no Run gating. Returns how many were emitted.
     pub(crate) fn drain_mouse(&self) -> usize {
         let mut taken = Vec::new();
         {
@@ -329,8 +328,7 @@ pub(crate) fn program_hooks() -> Option<Arc<HookHost>> {
     PROGRAM.get().cloned()
 }
 
-/// The Macro recorder's [`RecorderHooks`] (Python `MouseHook().acquire()/release()` and
-/// `shared_state.hold_input_highlighting`): the one [`HookHost`] and the program's one
+/// The Macro recorder's [`RecorderHooks`] (the mouse hook's acquire and release, and the input highlight hold): the one [`HookHost`] and the program's one
 /// [`Highlight`] holds. Both are read when asked for unless given (a test), so it can be made
 /// before the shell has kept them.
 pub(crate) struct ProgramRecorderHooks {

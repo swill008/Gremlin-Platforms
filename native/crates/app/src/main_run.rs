@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MAIN-RUN (feature `qt`): the main window's Run over the engine (TMP-83's Run, the
-//! modes and the input highlight). Python: `Backend.activate_gremlin`, `_to_input`,
-//! `_on_run_started` / `_on_run_stopped` / `_on_mode_changed` and `_highlight_input`
-//! (`gremlin/ui/backend.py`), `RunControl` (`gremlin/code_runner.py`).
+//! modes and the input highlight).
 //!
 //! - [`MainRun`] is the window's [`RunPort`]: the Run's facts (running, paused, the mode) are
 //!   the engine's, Run / Stop / the toolbar's mode pick go to the engine's input thread as
@@ -13,8 +11,7 @@
 //!   thread): `on_run_started`, `on_run_stopped` and `on_mode_changed` are called on the
 //!   Backend, which tells QML (`activityChanged`) and the control API's waiters ([`RunWaits`],
 //!   `runStartHandled` / `runStopHandled`).
-//! - The highlight feed: every hardware event the engine heard (`ProgramBus::emit_joystick`, Python's
-//!   `EventListener().joystick_event`) goes to the main thread and then to the Backend's
+//! - The highlight feed: every hardware event the engine heard (`ProgramBus::emit_joystick`, the event listener's joystick event) goes to the main thread and then to the Backend's
 //!   `highlight_input` and the axis series. The Backend asks `should_process(event)` for the
 //!   event it is highlighting; the answer is the program's one `Significance`
 //!   (`JoystickInputSignificant`, shared with the input listener).
@@ -263,7 +260,7 @@ impl RunEvents for WindowEvents {
         // The live device states ask again whether they are locked (`control.runStarted`).
         (self.run_watch)();
         if !ok && show_box {
-            // The box Python's `CodeRunner` showed: "Could not run the profile."
+            // The box the Run shows: "Could not run the profile."
             show_start_failed(&*self.notices, error);
         }
         if ok {

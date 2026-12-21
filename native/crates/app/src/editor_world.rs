@@ -95,7 +95,7 @@ pub struct EditorSources {
     pub claims: Arc<dyn OutputClaims>,
     /// `tts.TTSManager().speech_available()`.
     pub speech: Arc<dyn Fn() -> bool + Send + Sync>,
-    /// The program's `action_plugins` folder (Python's `core_plugins:` search path).
+    /// The program's `action_plugins` folder (the search path for core plugins).
     pub plugins_dir: PathBuf,
     /// Keeps a chosen sound in a device's own folder: the device's id and the file; the name
     /// it has there (03 S152).
@@ -487,7 +487,7 @@ mod tests {
             .unwrap_or_default()
     }
 
-    // action_plugins/axis_pair.py `start_new` / `next_label`.
+    // Axis Pair's `start_new` / `next_label` rules.
     #[test]
     fn a_new_axis_pair_takes_the_first_free_numbered_name_and_a_labelled_one_keeps_its_own() {
         let mut m = model();
@@ -509,7 +509,7 @@ mod tests {
         );
         start_axis_pair(&mut m, "merge-axis", "aaaaaaaa-0000-4000-8000-000000000004");
         assert_eq!(label(&m, "aaaaaaaa-0000-4000-8000-000000000004"), "Mine");
-        // Python's `label` assignment notes no edit (the editor's own note follows).
+        // Assigning the label notes no edit (the editor's own note follows).
         let _ = before;
     }
 
@@ -559,7 +559,7 @@ mod tests {
         .unwrap_or_default()
     }
 
-    // action_plugins/map_to_vjoy/__init__.py `start_new` (05 S115).
+    // Map to vJoy's `start_new` (05 S115).
     #[test]
     fn a_new_map_to_vjoy_starts_on_the_first_claimed_output_not_used_in_the_mode() {
         let mut m = model();

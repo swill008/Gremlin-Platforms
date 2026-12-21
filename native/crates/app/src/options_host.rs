@@ -4,8 +4,7 @@
 //! (`ui::backends::options_window`). The backend holds the list models' rules; this file is
 //! what it asks of the program, as permanent adapters over the Rust owners:
 //!
-//! - [`ProgramStartup`]: Start with Windows over `os_win::startup_entry` (Python
-//!   `settings_layout._start_with_windows_*`). Test mode never touches the real Run key or
+//! - [`ProgramStartup`]: Start with Windows over `os_win::startup_entry`. Test mode never touches the real Run key or
 //!   Windows' Settings: an in-memory entry and a recording opener stand in.
 //! - [`ProgramVoice`]: Voice Settings' panel (09 S181-S193; `VoicePanel`) over the program's
 //!   speech host, Microsoft online's factory and the voice files' owner
@@ -14,8 +13,7 @@
 //! - [`ProgramProcesses`]: `process_monitor.list_current_processes` over
 //!   `os_win::process_paths`; test mode lists one made-up program.
 //! - [`rows`]: the registered `MetaConfigOption` rows (the `MetaConfigOption().register(..)`
-//!   calls of `gremlin/ui/{option,device_map_options,log_option,osc_option,shell_option,
-//!   ui_scale_option,windows_scale_option}.py`), copied from the golden
+//!   calls of the option backends), copied from the golden
 //!   `test/golden_files/options_backend.json`.
 //!
 //! The Scripts page's backend is not installed here: its `ScriptHost` needs an owner for a
@@ -160,7 +158,7 @@ impl StartupEntry for ProgramStartup {
         match self.state()? {
             Ok(state) => Some(state == State::On),
             Err(error) => {
-                // Python: the OSError is not caught; the call fails and the row reads as the
+                // The OS error is not caught; the call fails and the row reads as the
                 // stored value.
                 log::error!("Options: start-with-windows read failed: {error}");
                 None
@@ -523,8 +521,7 @@ pub(crate) fn rows() -> Vec<RowOption> {
         .collect()
 }
 
-/// The rows with each `qml:` search-path name made a real file URL, as Python's
-/// `"file:///" + QFile("qml:Name.qml").fileName()` answers once the program has added the
+/// The rows with each `qml:` search-path name made a real file URL, as `QFile("qml:Name.qml").fileName()` answers once the program has added the
 /// `qml` search path (the golden rows keep the unresolved name: its generator had none).
 pub(crate) fn rows_in(root: &Path) -> Vec<RowOption> {
     let folder = root.join("qml").display().to_string().replace('\\', "/");

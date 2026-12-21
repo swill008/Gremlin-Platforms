@@ -3,10 +3,10 @@
 //! The four host services (`core::output` traits) the actions call: sound, speech, the OSC
 //! sender and the command launcher, over the program's [`Hosts`] (`runtime/hosts.rs`): the
 //! real ones in normal mode, recording ones in test mode (nothing plays, speaks, sends or
-//! starts; Python test mode fakes none of the four and so really plays, speaks and starts:
+//! starts; the old program's test mode faked none of the four and so really played, spoke and started:
 //! the recorder is the one deliberate difference, 13 D-13-TEST-MODE-RECORDS).
 //!
-//! The Run rules, as in Python, whichever hosts are installed:
+//! The Run rules, whichever hosts are installed:
 //! - sound is dropped while no Run is on (`AudioPlayer.enqueue`: `_is_ready`, 06 Q8);
 //! - speech follows `TTSManager` (the speech host's own rules: dropped while stopped, handed
 //!   to the main thread, dropped there if the Run ended on the way);

@@ -264,7 +264,7 @@ use gremlin_core::Result;
 /// Lines the system log keeps in memory.
 const LOG_CAPACITY: usize = 10_000;
 #[cfg(not(feature = "qt"))]
-/// The user folder below `%USERPROFILE%` (`gremlin_ctl/client.py` USER_DATA_FOLDER).
+/// The user folder below `%USERPROFILE%` (the same folder name gremlin-ctl uses).
 const USER_DATA_FOLDER: &str = "Gremlin Platforms";
 #[cfg(not(feature = "qt"))]
 /// The test guards' session limit in seconds (test/hang_trace): the program ends by then.

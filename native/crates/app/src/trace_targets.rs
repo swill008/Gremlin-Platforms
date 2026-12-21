@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the Trace tab reads from the program (Python `gremlin/trace_targets.py`): the
+//! What the Trace tab reads from the program: the
 //! connected joystick devices (not the keyboard) and, for one device, where each control goes
 //! in the open profile, from its Map to vJoy actions in any mode.
 
@@ -168,7 +168,7 @@ impl gremlin_ui::backends::trace::TraceTargets for ProgramTraceTargets {
                         .and_then(gremlin_core::profile_xml::Element::text)
                 })
                 .and_then(|t| gremlin_core::event::InputType::from_name(&t).ok());
-            // Python's `InputType` value; a missing type reads as a button (`dest_label`'s
+            // The input type value; a missing type reads as a button (`dest_label`'s
             // default).
             let type_value = match input_type {
                 Some(gremlin_core::event::InputType::Keyboard) => 1,

@@ -7,8 +7,7 @@
 //! `editor_install::install_program`, and the main window's `Gremlin.Profile` models take the
 //! same value through `profile_qml::install` (TMP-83's line "profile_qml::install").
 //!
-//! Python: `profile_qml.py`'s `shared_state.current_profile`, `signal.<name>.emit`,
-//! `binding_summary.editing_locked()`, `profile.options_macro_delay()`, `output.vjoy_axes()`,
+//! It reads the current profile, sends the profile signals, and asks about editing locks, the macro delay and the vJoy axes,
 //! `EventListener.instance.gremlin_active` and the `ModeManager` calls of a mode rename
 //! (stopped only: mode edits are refused while a Run goes, 04 S49; they reach
 //! [`ModeManager`]'s stored last mode and the window's mode follow).

@@ -102,7 +102,7 @@ impl OscHost for AppOscHost {
     fn post_inputs(&self, job: Box<dyn FnOnce() + Send>) {
         let input = lock(&self.input).clone();
         match input {
-            // Dropped when the input thread has ended (quit), as Python's RuntimeError.
+            // Dropped when the input thread has ended (quit), as before.
             Some(input) => {
                 let _ = input.call(job);
             }

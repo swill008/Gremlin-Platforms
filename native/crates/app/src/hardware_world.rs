@@ -3,8 +3,7 @@
 //! Feature `qt`: what the Device Mapping Editor's hardware host asks of the program
 //! (`gremlin_ui::backends::hardware_host::HardwareWorld`): the local time, the folders, the open
 //! profile's action labels, the profile generation the chips key on, the photo maker and the
-//! clipboard hook. Python: `rust_install._ProfileHardwareBackend` over
-//! `gremlin/ui/device_map_labels.py` and `hardware_profile.py`.
+//! clipboard hook.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Once, Weak};

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The selection lists and identifier objects of the editors (Python `LabelValueSelectionModel`
-//! kept in `rec.extra`, `input_identifier.make`): [`AppLists`] and [`AppIdentifiers`] over the
+//! The selection lists and identifier objects of the editors (label and value selection models): [`AppLists`] and [`AppIdentifiers`] over the
 //! program's Qt objects ([`EditorObjects`]). The objects are children of the editor's model
-//! (Python's `parent=editor`), so they go with it.
+//! (each is parented to its editor), so they go with it.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -200,7 +199,7 @@ impl Identifiers for AppIdentifiers {
     }
 
     /// Map to Logical Device's control picker: a QObject of its own, the editor's child
-    /// (Python `ControlPicker`), made when first asked and the editor's own after.
+    /// (the control picker), made when first asked and the editor's own after.
     fn control_picker(&self, record: &Record) -> u64 {
         let Some(parent) = self.objects.editor(record.handle) else {
             ::log::error!(

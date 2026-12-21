@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! WIRE-SCRIPTS: the program's side of Options > Scripts and of a script's OSC. One
-//! [`ScriptList`] (the open profile's scripts and their variables, Python `profile.ScriptManager`
-//! and `user_script.Script`) over the program's one `ProfileHost`, the scripts crate's loader,
+//! [`ScriptList`] (the open profile's scripts and their variables) over the program's one `ProfileHost`, the scripts crate's loader,
 //! the Logical Device's rows, OSC's rows and the program's key table; the Scripts page's
 //! backend over it ([`install_program`]); and OSC's targets for a Run's `osc.send` from the
 //! program's OSC file owner.
 //!
 //! The list starts every script again when another profile became the open one (a load, a new
-//! profile, a Restore: [`follow_profile`] on the profile's `profileChanged`, as Python's
+//! profile, a Restore: [`follow_profile`] on the profile's `profileChanged`, as the
 //! `_profile_change_handler` called `scripts_changed`) and shows the page's rows again after
 //! every `profileChanged`. A Run's own scripts (`scripts::load`) are the engine's, not this
 //! list's.
@@ -135,7 +134,7 @@ pub(crate) struct ProfileFollow {
     pub serial: Arc<dyn Fn() -> u64 + Send + Sync>,
     /// `ScriptList::reload`.
     pub reload: Arc<dyn Fn() + Send + Sync>,
-    /// `scripts_model::changed` (Python's `scripts_changed`).
+    /// `scripts_model::changed`.
     pub refresh: Arc<dyn Fn() + Send + Sync>,
 }
 

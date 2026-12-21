@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! OSC in the test-mode app: the input rows of OSC's module file and the host the OSC
-//! manager (`gremlin_os_win::osc_manager`) calls for each message (Python `gremlin/osc.py`
-//! `OscRuntime._apply` and what hangs off it, `gremlin/osc_rows.py` `OscRows`).
+//! manager (`gremlin_os_win::osc_manager`) calls for each message (applying a message, and the rows it reads).
 //!
 //! In test mode nothing listens on the network (13 S32), so no message arrives by itself and
 //! the control API has no call that injects one; the host is the same code the real program
@@ -22,9 +21,9 @@
 //! message there, queued in arrival order (`_on_input`); the live values, last addresses and
 //! Listen are noted on the manager's thread (`_on_main`).
 //!
-//! Differences from Python: events go to the input thread through a sink the engine gives
+//! Differences from the old program: events go to the input thread through a sink the engine gives
 //! ([`AppOscHost::set_sink`]; on the input thread the engine's sink hands them to the wiring
-//! at once, `InputThread::deliver_now`, as Python's emit there does). Recorders are called on
+//! at once, `InputThread::deliver_now`, as a direct emit does). Recorders are called on
 //! the thread that made the event, not carried to a main thread; during Stop the engine collects them instead
 //! ([`AppOscHost::collect_begin`]) and runs them through the wiring before it stops. There
 //! are no Qt signals: the live value is read with [`AppOscHost::live`]. Feedback's sync
@@ -80,7 +79,7 @@ pub enum Recorded {
     Axis(f64),
 }
 
-/// A recorder: (uid, what happened). Macro Record is the user in Python.
+/// A recorder: (uid, what happened). Macro Record is the user.
 pub type Recorder = Arc<dyn Fn(&str, Recorded) + Send + Sync>;
 
 /// An input's last value (`_note_live`).
@@ -156,7 +155,7 @@ struct Out {
     events: Vec<Event>,
     records: Vec<(String, Recorded)>,
     /// Made on the Run's thread by a message or an auto-release (`_on_input`, a timer there):
-    /// to the wiring at once, as Python's emit there is direct. A macro's play and Send Test
+    /// to the wiring at once, as the emit there is direct. A macro's play and Send Test
     /// are queued (`_playRequested`).
     now: bool,
 }
@@ -292,7 +291,7 @@ impl AppOscHost {
         self.reload();
     }
 
-    /// The hub an error to show goes to (`ui_signal.showError`, osc.py:755, 1026).
+    /// The hub an error to show goes to.
     #[cfg_attr(
         not(feature = "qt"),
         allow(dead_code, reason = "used by the Qt program (feature qt)")

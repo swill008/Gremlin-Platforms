@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Macro's world (Python `action_plugins/macro/model.py`: `_world`, `_clock`, `_record_config`,
-//! `_listener`, `_osc_recorder`, `_config_set`, the highlight and mouse-hook hooks): what the
+//! Macro's world (the world, clock, record config, listener, OSC recorder, config setter, highlight and mouse-hook hooks): what the
 //! step rules and the recorder read from the program, and the recorder's input: hardware
 //! events from the engine's input path, OSC messages from OSC's recorders, the keyboard,
 //! mouse and virtual-button events from the hooks the program passes ([`RecorderHooks`]).
@@ -309,7 +308,7 @@ impl MacroWorld for AppMacroWorld {
     fn listener(&self, connect: bool, kind: &str, handle: Handle) {
         let key = (handle, kind.to_owned());
         if !connect {
-            // A disconnect that finds nothing is ignored (Python's `RuntimeError`).
+            // A disconnect that finds nothing is ignored.
             // The guard drops here: the editor stops hearing that stream.
             let _ = lock(&self.listening).remove(&key);
             return;

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The engine's own scripts list, for an engine with no Scripts page behind it (test mode, the
-//! control API's `profile.load` before the program's list is handed over). Python's `Script`
-//! objects loaded with the profile whether or not a page showed them: each script started at
+//! control API's `profile.load` before the program's list is handed over). Scripts are loaded with the profile whether or not a page showed them: each script started at
 //! profile load and kept why it did not load, which a Run then read. This is that, over the
 //! one `ScriptList` the Scripts page uses: the profile the engine opened is read as a
 //! `ProfileModel` for it, and its scripts start at once, without anyone waiting.

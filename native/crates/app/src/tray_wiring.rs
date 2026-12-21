@@ -107,7 +107,7 @@ pub(crate) fn make(parts: &Parts<'_>) {
 /// The hidden window's memory release over Qt (`gremlin_ui::window_trace_model`, 01 S87, S199).
 struct QtTrayMemory;
 
-/// The names a gone window or engine is reported by (Python named its PySide wrapper types).
+/// The names a gone window or engine is reported by.
 const WINDOW_TYPE: &str = "QQuickWindow";
 const ENGINE_TYPE: &str = "QQmlApplicationEngine";
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Test mode (Python `gremlin/test_api.py`, spec 13 S32-S37): the program with fake
+//! Test mode (spec 13 S32-S37): the program with fake
 //! drivers (the "Test Stick", vJoy 1, Xbox pads), keys and mouse remembered instead of
 //! sent, and a clock only `test.step_clock` moves. Behaviour tests drive it through the
 //! control calls registered here; nothing reaches the PC.
@@ -105,15 +105,15 @@ pub fn vjoy_ids() -> &'static [u32] {
 pub fn check_vjoys_env() -> Result<(), String> {
     vjoy_specs_from(std::env::var(VJOYS_ENV).ok().as_deref()).map(|_| ())
 }
-/// The longest a call waits for the input thread (Python `INPUT_WAIT_S`).
+/// The longest a call waits for the input thread.
 const INPUT_WAIT: Duration = Duration::from_secs(5);
-/// Python's `SETTLE_LIMIT_S`: how long `send_input` waits for playing macros to reach a wait.
+/// How long `send_input` waits for playing macros to reach a wait.
 const SETTLE_LIMIT: Duration = Duration::from_secs(2);
 /// The longest run.start / run.stop / profile.load wait for the input thread.
 const RUN_WAIT: Duration = Duration::from_secs(10);
 /// Driver events the queue holds before it drops.
 const QUEUE_CAPACITY: usize = 10_000;
-/// The settings file, below the user folder (`config.py` `_config_file_path`).
+/// The settings file, below the user folder.
 const CONFIG_FILE: &str = "configuration.json";
 /// The Logical Device's module file, below the user folder (D-04-LD-FILE).
 const LOGICAL_DEVICE_FILE: [&str; 3] = ["modules", "Logical Device", "module.json"];
@@ -132,16 +132,15 @@ const PUMP_IDLE: Duration = Duration::from_millis(100);
 const PUMP_POLL: Duration = Duration::from_millis(25);
 /// The longest shutdown waits for the pump thread to end.
 const PUMP_STOP_WAIT: Duration = Duration::from_secs(2);
-/// The longest a gap between two presses of a key still counts as the key held down
-/// (Python `event_handler.REPEAT_GAP_S`).
+/// The longest a gap between two presses of a key still counts as the key held down.
 const REPEAT_GAP: Duration = Duration::from_millis(1200);
 
-/// Whether test mode was asked for (Python `test_api.requested`).
+/// Whether test mode was asked for.
 pub fn requested(args: &[String], env: Option<&str>) -> bool {
     args.iter().any(|a| a == FLAG) || env.is_some_and(|v| v.trim() == "1")
 }
 
-/// The GUID seed of the next `test.plug` stick (the Test Stick is 1), as Python's.
+/// The GUID seed of the next `test.plug` stick (the Test Stick is 1), as before.
 static NEXT_PLUG_SEED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(2);
 
 /// The Test Stick's input module as test mode seeds it (D-CTL-API-ADDITIONS 5): its folder's
@@ -240,7 +239,7 @@ fn set_driver(args: &Map<String, Value>) -> Result<Value, CallError> {
     Ok(json!({"driver": name, "state": state_text}))
 }
 
-/// A GUID as Python's `str(uuid)`: lower case, dashes, no braces.
+/// A GUID as text: lower case, dashes, no braces.
 pub fn guid_text(guid: &Guid) -> String {
     let d = guid.data4;
     format!(
@@ -259,7 +258,7 @@ pub fn device_name(summary: &DeviceSummary) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-/// Letters and digits only, upper case (Python `_norm`), so any GUID spelling matches.
+/// Letters and digits only, upper case, so any GUID spelling matches.
 fn norm(text: &str) -> String {
     text.chars()
         .filter(char::is_ascii_alphanumeric)
@@ -320,7 +319,7 @@ pub fn read_logical_device(user_folder: &Path) -> LogicalDevice {
             return LogicalDevice::default();
         }
     };
-    // The rows load as Python's `load_dict` loads them: refused rows are skipped and logged.
+    // The rows load as the file loader loads them: refused rows are skipped and logged.
     let rows = file
         .doc
         .get("logical-device")
@@ -386,7 +385,7 @@ pub(crate) fn device_info(summary: &DeviceSummary) -> DeviceInfo {
         .take(usize::try_from(summary.axis_count).unwrap_or(0))
         .map(|m| m.axis_index)
         .collect();
-    // Python's `axis_lookup` dict over all 8 slots: a repeated index keeps its first place
+    // The axis lookup over all 8 slots: a repeated index keeps its first place
     // and its last value.
     let mut axis_lookup: Vec<(u32, u32)> = Vec::new();
     for m in &summary.axis_map {

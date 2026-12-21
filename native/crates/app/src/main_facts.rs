@@ -3,10 +3,8 @@
 //! MAIN-FACTS: what the main window's identifiers, devices and Logical Device selector
 //! read from the program: the input labels, the OSC labels, the shown device names, the
 //! hardware counts, the device database's mapping and the profile's input descriptions.
-//! Python read them through `references.input_label`, `osc_persist.osc_label`,
-//! `device_aliases.display_name`, `hardware.device_info`, `DeviceDatabase().get_mapping`
-//! and `LogicalDevice()`; here they come from the owners of the Rust program, answering as
-//! Python did (spec page 14, the main window's labels and names).
+//! They come from the owners of the program and answer as the main window's labels and names
+//! did before (spec page 14).
 //!
 //! [`MainFacts`] implements the three ports `gremlin_ui` asks for ([`DeviceFacts`],
 //! [`DeviceInputFacts`], [`LogicalFacts`]) over a small private [`World`], so the tests drive
@@ -43,7 +41,7 @@ use crate::profile_host::ProfileHost;
 
 // ---- what the facts read ------------------------------------------------------------------
 
-/// The owners behind the facts: one method per thing Python asked of another module.
+/// The owners behind the facts: one method per thing the facts ask of another module.
 pub(crate) trait World: Send + Sync {
     /// `hardware.device_info(guid)` of a connected device (`guid`: any form of the id);
     /// `None` for a device that is not connected.
@@ -126,7 +124,7 @@ impl MainFacts {
         else {
             return plain;
         };
-        // A mapping that cannot name it shows the plain name (Python logs it on debug).
+        // A mapping that cannot name it shows the plain name (it is logged on debug).
         self.world
             .mapped_name(mapping, input_type, *id)
             .unwrap_or(plain)

@@ -114,7 +114,7 @@ impl AppOscHost {
             );
             return;
         }
-        // Python's round() is half-to-even.
+        // Rounding is half to even.
         let wanted = round_half_even(turn.abs()).max(1);
         let ticks = MAX_ENC_TICKS.min(wanted);
         if inner.state.timers.contains_key(key) {
@@ -142,7 +142,7 @@ impl AppOscHost {
     }
 }
 
-/// Python's `round()` of a non-negative number: half to even.
+/// The rounding of a non-negative number: half to even.
 fn round_half_even(value: f64) -> i64 {
     let floor = value.floor();
     let diff = value - floor;

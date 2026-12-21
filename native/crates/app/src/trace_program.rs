@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The trace's "Program" snapshot section (LOG; Python `gremlin/ui/trace_model.py`
-//! `_program_snapshot` and its `trace.register_snapshot("Program", ..)`, 01 S146-S150, S185):
+//! The trace's "Program" snapshot section (LOG; 01 S146-S150, S185):
 //! registered at start, before Keep tracing on turns tracing back on, so the snapshot written
 //! then carries it. The open profile and the Run are told later ([`set_open_profile`]), once the
 //! profile owner and the engine exist; until then the section reads "none open".
@@ -56,7 +55,7 @@ fn info_of(tracer: &Tracer, config: &Config, version: &str, build: &str) -> Prog
         profile_path,
         run_hint: tracer.run_hint(),
         profile_running,
-        // Python read the setting and showed "on" only for `True`.
+        // The setting is read and shown as "on" only for `True`.
         log_when_not_responding: matches!(
             config.value("global", "general", "log-when-not-responding"),
             Ok(Value::Bool(true))

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What OSC's file owner (`core::osc_files::OscFiles`) asks of the program (Python
-//! `gremlin/osc_device_file.py`'s `path`, `_write_path`, `_trace`, `new_id`): OSC's module file
+//! What OSC's file owner (`core::osc_files::OscFiles`) asks of the program (its path, write path, trace and new ids): OSC's module file
 //! in its device folder, made with its `device.json` before a write, the "Setup and files"
 //! trace lines, fresh ids, and the engine told when the file changed (09 S155).
 
@@ -44,7 +43,7 @@ impl AppOscFilesHooks {
     }
 }
 
-/// Python `uuid.uuid4().hex`: 16 random bytes with the version 4 and RFC 4122 variant bits.
+/// A random version 4 UUID in hex: 16 random bytes with the version 4 and RFC 4122 variant bits.
 pub(crate) fn uuid4_hex() -> OscResult<String> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|e| OscError::Hook(e.to_string()))?;
