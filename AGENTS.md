@@ -23,8 +23,8 @@ decision wins where they disagree). The plan and working rules are in
   before any code.
 - Code that differs from the spec is a gap to fix (failing test first), not a
   spec change.
-- Every commit touching `gremlin/`, `qml/`, `action_plugins/`, `dill/`,
-  `vigem/`, `native/` or `joystick_gremlin.py` carries `Spec: <page> <S/Q refs>` or
+- Every commit touching `qml/`, `action_plugins/`, `dill/`, `vigem/`, `vjoy/`,
+  `theme/`, `native/` or `plugins/` carries `Spec: <page> <S/Q refs>` or
   `Spec: none (no behaviour change)`; `test/unit/test_spec_line.py` checks it.
 
 ## Mandatory: test before you push

@@ -24,9 +24,9 @@ section 12; where they disagree, the decision wins). The plan is
 4. Follow "How we work" in `claude/system-maps.md`: trace end to end first, fix
    at the shared owner, tests that drive the real path and fail on the old
    code, independent re-trace, build in a batch then test.
-5. Every commit that touches program code (`gremlin/`, `qml/`,
+5. Every commit that touches program code (`qml/`,
    `action_plugins/`, `dill/`, `vigem/`, `vjoy/`, `theme/`,
-   `native/`, `plugins/`, `joystick_gremlin.py`, `input_tester.py`) has a line
+   `native/`, `plugins/`) has a line
    `Spec: <page> <S/Q refs>` naming what it implements, or
    `Spec: none (no behaviour change)`. `test/unit/test_spec_line.py` fails
    otherwise.

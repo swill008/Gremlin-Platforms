@@ -20,7 +20,6 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[2]
 _THIS = "test/unit/test_spec_line.py"
 _PROGRAM = (
-    "gremlin/",
     "qml/",
     "action_plugins/",
     "dill/",
@@ -30,7 +29,6 @@ _PROGRAM = (
     "native/",
     "plugins/",
 )
-_PROGRAM_FILES = ("joystick_gremlin.py", "input_tester.py")
 _SPEC = re.compile(r"^Spec:\s*\S", re.MULTILINE)
 
 # Commits allowed without a Spec line, each with the reason (user, 2026-12-20:
@@ -65,7 +63,7 @@ def _git(*args: str) -> str:
 
 
 def _touches_program(paths: list[str]) -> bool:
-    return any(p.startswith(_PROGRAM) or p in _PROGRAM_FILES for p in paths if p)
+    return any(p.startswith(_PROGRAM) for p in paths if p)
 
 
 def _commits_since_added() -> list[tuple[str, str, list[str]]]:
@@ -111,9 +109,10 @@ def test_the_rule_reads_spec_lines() -> None:
     assert _SPEC.search("Tidy\n\nSpec: none (no behaviour change)\n")
     assert not _SPEC.search("Fix a thing\n\nNo spec here\n")
     assert not _SPEC.search("Spec:\n")
-    assert _touches_program(["gremlin/profile.py"])
-    assert _touches_program(["joystick_gremlin.py"])
-    assert _touches_program(["vjoy/vjoy.py"])
+    assert _touches_program(["qml/Main.qml"])
+    assert _touches_program(["plugins/elite-dangerous/ui/Main.qml"])
+    assert _touches_program(["vjoy/vJoyInterface.dll"])
+    assert not _touches_program(["gremlin/profile.py", "joystick_gremlin.py"])
     assert _touches_program(["theme/Gremlin/Menus/ContextMenu.qml"])
     assert _touches_program(["native/crates/core/src/lib.rs"])
     assert _touches_program(["native/Cargo.lock"])
