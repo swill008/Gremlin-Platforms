@@ -25,6 +25,7 @@
 //! editor redraw re-enters [`open_editor`](RustEditorBackend::open_editor)); the profile is
 //! read and edited inside `ProfilePort::with_profile` only.
 
+use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -220,8 +221,8 @@ pub struct RustEditorBackend {
     hidden: Mutex<HashMap<String, fields::Hidden>>,
     /// The Sensitivity window's private Response Curve data, by editor handle ([`detached`]).
     detached: Mutex<HashMap<Handle, detached::Detached>>,
-    /// Map to Xbox's calls ([`map_to_xbox::register`]).
-    xbox: Mutex<Option<Arc<map_to_xbox::MapToXboxCalls>>>,
+    /// Each family's typed calls by their type ([`set_family`](Self::set_family)).
+    families: Mutex<HashMap<TypeId, Arc<dyn Any + Send + Sync>>>,
     next: AtomicU64,
 }
 
@@ -402,7 +403,7 @@ impl RustEditorBackend {
             tags: Mutex::new(HashMap::new()),
             hidden: Mutex::new(HashMap::new()),
             detached: Mutex::new(HashMap::new()),
-            xbox: Mutex::new(None),
+            families: Mutex::new(HashMap::new()),
             next: AtomicU64::new(1),
         }
     }
@@ -442,16 +443,23 @@ impl RustEditorBackend {
         }
     }
 
-    /// Map to Xbox's calls (replaces earlier ones).
-    pub fn set_xbox(&self, calls: Arc<map_to_xbox::MapToXboxCalls>) {
-        *lock(&self.xbox) = Some(calls);
+    /// Keeps a family's typed calls (its `register`; replaces earlier ones of the type).
+    pub fn set_family<T: Any + Send + Sync>(&self, calls: Arc<T>) {
+        lock(&self.families).insert(TypeId::of::<T>(), calls);
     }
 
-    /// Map to Xbox's calls; an error when none were registered.
-    pub fn xbox(&self) -> Result<Arc<map_to_xbox::MapToXboxCalls>, PyError> {
-        lock(&self.xbox)
-            .clone()
-            .ok_or_else(|| py_error("RuntimeError", "no Map to Xbox calls"))
+    /// A family's typed calls; an error when none were registered.
+    pub fn family<T: Any + Send + Sync>(&self) -> Result<Arc<T>, PyError> {
+        lock(&self.families)
+            .get(&TypeId::of::<T>())
+            .cloned()
+            .and_then(|calls| calls.downcast::<T>().ok())
+            .ok_or_else(|| {
+                py_error(
+                    "RuntimeError",
+                    format!("no {} calls", std::any::type_name::<T>()),
+                )
+            })
     }
 
     /// An action type's own calls (replaces earlier ones of the tag).

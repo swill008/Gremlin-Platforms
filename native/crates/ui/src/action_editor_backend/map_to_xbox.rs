@@ -114,7 +114,14 @@ pub struct MapToXboxCalls {
 
 /// Registers Map to Xbox's calls with the backend (Python `register_tag`).
 pub fn register(backend: &RustEditorBackend, world: Arc<dyn XboxWorld>) {
-    backend.set_xbox(Arc::new(MapToXboxCalls { world }));
+    backend.set_family(Arc::new(MapToXboxCalls { world }));
+}
+
+impl RustEditorBackend {
+    /// Map to Xbox's calls ([`register`]).
+    pub fn xbox(&self) -> Result<Arc<MapToXboxCalls>, PyError> {
+        self.family()
+    }
 }
 
 impl MapToXboxCalls {

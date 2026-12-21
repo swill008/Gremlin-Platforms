@@ -201,5 +201,17 @@ impl TagCalls for MapToLogicalDeviceCalls {
     }
 }
 
+/// This family's typed calls as golden steps (`tests::golden_call`): the recorded name's
+/// typed call with its answer in the recorded JSON shape; None for a name it doesn't answer.
+#[cfg(test)]
+pub(crate) fn golden(
+    _backend: &super::RustEditorBackend,
+    _handle: crate::action_editor_host::Handle,
+    _name: &str,
+    _args: &[serde_json::Value],
+) -> Option<Result<serde_json::Value, crate::action_editor_host::PyError>> {
+    None
+}
+
 #[cfg(test)]
 mod tests;

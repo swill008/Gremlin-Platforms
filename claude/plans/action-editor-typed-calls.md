@@ -174,3 +174,20 @@ Total: rough guess 10-16 agent-hours, plus one lead batch build per 3-5 groups.
 | G1 table extras | done (typed: `hat_actions_dropped_by`, `hat_set_button_count`, `mouse_button_names`, `play_sound::keep_sound`; `RustEditorBackend::on_editor`; golden replay through `tests::golden_call`) |
 | G2 Map to Xbox | done (`MapToXboxCalls::target/target_kind/target_choices/set_target/pad_choices/cant_send_text/pad_label`, typed slot `RustEditorBackend::xbox()`; model helpers `py_val`, `py_variant`, `py_setter_then` deleted). One visible difference, on an editor being freed only: a string property read after its binding is gone (or after a logged error) shows "" where the string-named path showed "nan" (the null answer went through the table's float reading) |
 | G3-G13 | not started |
+
+## 9. Shared shape for parallel group agents (2026-12-21, lead's request)
+
+Committed on `cu-editorcalls` before any group is handed out; group agents work from it:
+
+- A family's typed calls object is kept by type: its `register` calls
+  `backend.set_family(Arc::new(MyCalls { .. }))` and the family file adds its own accessor
+  `impl RustEditorBackend { pub fn my(&self) -> Result<Arc<MyCalls>, PyError> { self.family() } }`
+  (pattern: `map_to_xbox.rs`). Drop the family's `register_tag` when no string name and no
+  hook (`opened`, `closed`, `behavior`, `detached`, `simple_state`/`simple_write`) is left.
+- The models reach it with `editor_call(handle, "<what>", |cx| cx.backend.my()?.method(cx, ..))`
+  (`action_editor_models/simple_support.rs`; logs `<what> raised: <error>` as before) or
+  `editor_try` when the error text is needed.
+- Golden steps: each family file has `#[cfg(test)] pub(crate) fn golden(backend, handle,
+  name, args)`; the group agent fills it with its recorded names (pattern: the Xbox arms in
+  `tests.rs::golden_call`). `tests.rs` is the lead's (EDITORCALLS) file.
+- Error type stays `PyError` until G13.

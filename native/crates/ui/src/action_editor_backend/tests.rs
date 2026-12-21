@@ -257,9 +257,32 @@ pub(crate) fn golden_call(
         "padLabel" => on(backend, handle, |cx| {
             Ok(json!(cx.backend.xbox()?.pad_label(cx)?))
         }),
-        _ => backend.call(handle, name, args),
+        _ => {
+            for golden in FAMILY_GOLDEN {
+                if let Some(answer) = golden(backend, handle, name, &args) {
+                    return answer;
+                }
+            }
+            backend.call(handle, name, args)
+        }
     }
 }
+
+/// A family's golden steps (each family module's `golden`).
+type FamilyGolden =
+    fn(&RustEditorBackend, Handle, &str, &[Value]) -> Option<Result<Value, PyError>>;
+
+/// The families whose recorded names are typed calls in their own module.
+const FAMILY_GOLDEN: [FamilyGolden; 8] = [
+    map_to_logical_device::golden,
+    map_to_keyboard::golden,
+    send_osc::golden,
+    reference::golden,
+    axis_pair::golden,
+    merge_axis::golden,
+    response_curve::golden,
+    detached::golden,
+];
 
 /// A typed call of the editor `handle` as a golden step: an editor whose binding is gone
 /// answers null, as the string-named call did.
@@ -424,7 +447,12 @@ fn a_detached_response_curve_editor_answers_as_python() {
             if name == "trace_on" {
                 *world.trace_on.lock().unwrap() = step["answer"] == Value::Bool(true);
             }
-            let got = backend.call(handle, name, step["args"].as_array().unwrap().clone());
+            let got = golden_call(
+                &backend,
+                handle,
+                name,
+                step["args"].as_array().unwrap().clone(),
+            );
             match (&got, step.get("answer"), step.get("error")) {
                 (Ok(v), Some(want), None) => assert_eq!(v, want, "{what}"),
                 (Err(e), None, Some(want)) => assert_eq!(&e.to_string(), want, "{what}"),
