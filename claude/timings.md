@@ -3143,3 +3143,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | REVIEW-TEXTS: 5 text commits reviewed, 2 broken goldens + 3 wording points (Opus, read-only) | review | 5-10 min | 10 min | 08:55–09:05 |
 | 2026-12-21 | FIX-RF: 3 test fixes, errno map, folder wording, busy rule, update truthy bug (Opus, no cargo) | agent fix | ~15 min | 4 min | 09:02–09:06 |
 | 2026-12-21 | MERGE-PYERR: 5 branches merged, compile fixes, clippy clean, core/os_win/app tests (Sonnet, cargo) | merge | rough guess 20-30 min | 51 min | 08:15–09:06 |
+| 2026-12-21 | FIX-TEXTOF: update settings Json text via py_repr::value_str + test (Sonnet, no cargo) | agent fix | ~6 min | <1 min | 09:13 |
+| 2026-12-21 | FIX-RT: REVIEW-TEXTS 6 items + 27 a note reasons (Sonnet, no cargo) | agent fix | ~12 min | 7 min | 09:07–09:14 |
+| 2026-12-21 | Whole-day review workflow: 3 reviewers + 3 skeptics, 20 findings, 14 confirmed (Sonnet/inherit) | review | ~10 min | 9.5 min | 09:15–09:24 |

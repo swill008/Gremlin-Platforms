@@ -23,6 +23,7 @@ Read-only sweeps after the Rust port was finished and the Python program retired
 - `review/REVIEW-OSERR2.md` — review of the second 22 a error-text wave
 - `review/SCOUT-PYFORM.md` — sweep for Python-style text still shown on screen
 - `review/SCOUT-OLDNAMES.md` — comments citing the old code by name, without the word Python
+- `review/WHOLE-DAY-REVIEW.md` — whole-day review workflow: 20 findings, 14 confirmed by skeptics
 
 ## Spec audits (review/)
 
