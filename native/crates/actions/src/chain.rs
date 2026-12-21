@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Chain: each press runs the next sequence of actions; after a pause longer than the
-//! timeout it starts again from the first (action_plugins/chain/__init__.py).
+//! timeout it starts again from the first.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -13,7 +13,7 @@ use gremlin_core::wiring::{action_ids, Action, ActionContext, ActionFactory, Bui
 
 use crate::tempo::{read_activation, required_float, run_all, seconds, truthy, Children};
 
-/// `ChainFunctor`.
+/// The action's functor.
 struct Chain {
     sequences: Vec<Children>,
     /// Zero: no timeout.
@@ -21,12 +21,12 @@ struct Chain {
     current_index: usize,
     /// The step the current press went to: its release goes there too.
     pressed_index: Option<usize>,
-    /// `last_execution`: `ctx.monotonic()` of the last press or release (0 at first).
+    /// `ctx.monotonic()` of the last press or release (0 at first).
     last_execution: Duration,
 }
 
 impl Action for Chain {
-    /// `ChainFunctor.__call__` (:45).
+    /// Runs the action for one event.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         // Every sequence removed: nothing to run.
         let count = self.sequences.len();
@@ -41,7 +41,7 @@ impl Action for Chain {
         }
         let timed = self.timeout > Duration::ZERO;
         let index = if pressed {
-            // The timeout is checked on a press only (:63).
+            // The timeout is checked on a press only.
             if timed {
                 let now = ctx.monotonic();
                 if self.last_execution + self.timeout < now {
@@ -108,7 +108,7 @@ impl Action for Chain {
     }
 }
 
-/// `ChainData._from_xml` (:124): "timeout", and every `chain-N` child (empty ones too) in
+/// The data read from XML: "timeout", and every `chain-N` child (empty ones too) in
 /// the order of N; none at all is one empty sequence.
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     read_activation(element)?;
@@ -177,7 +177,7 @@ mod tests {
         profile(&[(1, "Default", "r")], &chain("0.2", &steps), ONE_MODE)
     }
 
-    /// `_step_presses`: button 1 pressed and released, vJoy `button` follows it.
+    /// Button 1 pressed and released, vJoy `button` follows it.
     fn step_presses(g: &mut Run, button: u32) {
         g.press(1);
         assert_eq!(g.buttons(), [button]);
@@ -185,7 +185,7 @@ mod tests {
         assert_eq!(g.buttons(), NONE);
     }
 
-    /// test_chain.py `test_cycling_wrap_around`.
+    /// Cycling wrap around.
     #[test]
     fn cycling_wrap_around() {
         let mut g = Run::new(&chain_profile());
@@ -195,7 +195,7 @@ mod tests {
         assert_eq!(g.buttons(), NONE);
     }
 
-    /// test_chain.py `test_no_early_timeout`.
+    /// No early timeout.
     #[test]
     fn no_early_timeout() {
         let mut g = Run::new(&chain_profile());
@@ -204,7 +204,7 @@ mod tests {
         step_presses(&mut g, 2);
     }
 
-    /// test_chain.py `test_timeout_reset`.
+    /// Timeout reset.
     #[test]
     fn timeout_reset() {
         let mut g = Run::new(&chain_profile());
@@ -213,7 +213,7 @@ mod tests {
         step_presses(&mut g, 1);
     }
 
-    /// Exactly the timeout is not past it (Python's strict `<`).
+    /// Exactly the timeout is not past it (a strict `<`).
     #[test]
     fn exactly_the_timeout_does_not_reset() {
         let mut g = Run::new(&chain_profile());
@@ -233,7 +233,7 @@ mod tests {
         step_presses(&mut g, 2);
     }
 
-    /// test_action_chain_sequences.py `test_empty_sequence_in_the_middle_keeps_its_place`.
+    /// Empty sequence in the middle keeps its place.
     #[test]
     fn an_empty_sequence_keeps_its_place() {
         let steps = format!(
@@ -263,8 +263,7 @@ mod tests {
         assert!(g.writes().is_empty());
     }
 
-    /// test_mode_change_release_containers.py
-    /// `test_chain_foreign_release_ends_the_step_and_advances`.
+    /// A foreign release ends the step and advances the chain.
     #[test]
     fn foreign_release_ends_the_step_and_advances() {
         let steps = format!("{}{}", ids("chain-0", &["v1"]), ids("chain-1", &["v2"]));
@@ -296,7 +295,7 @@ mod tests {
         assert!(build(&p).is_err());
     }
 
-    /// The timeout is read from the Run's clock (`clock.monotonic()`, :66): no timer is
+    /// The timeout is read from the Run's clock: no timer is
     /// left behind, and a pause on the clock alone resets the chain.
     #[test]
     fn the_timeout_reads_the_clock() {

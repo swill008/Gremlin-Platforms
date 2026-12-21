@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Tempo: a short press runs the short actions, a press held past the threshold the long
-//! ones (action_plugins/tempo/__init__.py). Also the helpers the timed containers share
+//! ones. Also the helpers the timed containers share
 //! (Double Tap, Smart Toggle, Chain): pulses, sequence values, slot reading.
 
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -25,10 +25,10 @@ use gremlin_core::wiring::{
 /// The children of one slot.
 pub(crate) type Children = Vec<Box<dyn Action>>;
 
-/// How long a pulse holds before its release (`base_classes.py` `_pulse_event`, :750).
+/// How long a pulse holds before its release.
 pub(crate) const PULSE: Duration = Duration::from_millis(50);
 
-/// `AbstractFunctor._process_event` (base_classes.py:694): every child runs.
+/// Every child runs.
 pub(crate) fn run_all(
     children: &mut [Box<dyn Action>],
     event: &Event,
@@ -44,7 +44,7 @@ pub(crate) fn run_all(
     acted
 }
 
-/// `AbstractFunctor._pulse_event` (base_classes.py:714): the children get the press now and
+/// A pulse: the children get the press now and
 /// its release 50 ms later from a Run timer that Stop fires at once. `select` finds the same
 /// children in the shared state when the release is due.
 pub(crate) fn pulse<S: Send + 'static>(
@@ -60,14 +60,14 @@ pub(crate) fn pulse<S: Send + 'static>(
     let mut event_release = event_press.clone();
     event_release.value = InputValue::Button(false);
     let shared = Arc::clone(shared);
-    // The release keeps the properties of the press (`_pulse_event`'s closure).
+    // The release keeps the properties of the press (the release closure).
     ctx.timer_keeping_properties("pulse release", PULSE, AtStop::Fire, move |ctx| {
         let mut state = lock(&shared);
         run_all(select(&mut state), &event_release, &mut value_release, ctx);
     });
 }
 
-/// `AbstractFunctor._sequence_value` (base_classes.py:825): the value as part of the
+/// The value as part of the
 /// sequence its press started, with the press's mode type.
 pub(crate) fn sequence_value(value: &Value, value_press: &Value) -> Value {
     let mut sequence = Value::new(value.raw(), value_press.mode_type());
@@ -75,7 +75,7 @@ pub(crate) fn sequence_value(value: &Value, value_press: &Value) -> Value {
     sequence
 }
 
-/// Python truthiness of `value.current`: an axis unless 0.0, a hat unless centred.
+/// Truthiness of `value.current`: an axis unless 0.0, a hat unless centred.
 pub(crate) fn truthy(current: InputValue) -> bool {
     match current {
         InputValue::Button(pressed) => pressed,
@@ -85,30 +85,30 @@ pub(crate) fn truthy(current: InputValue) -> bool {
 }
 
 /// Seconds from a profile as a timer delay; a negative or unreadable time is no delay
-/// (a Python timer with one fires at once).
+/// (a timer with one fires at once).
 pub(crate) fn seconds(value: f64) -> Duration {
     Duration::try_from_secs_f64(value.max(0.0)).unwrap_or(Duration::ZERO)
 }
 
-/// A required float property (`util.read_property(..., PropertyType.Float)`).
+/// A required float property (a Float).
 pub(crate) fn required_float(element: &Element, name: &str) -> Result<f64> {
     let text = required_text(element, name)?;
     python_float(&text)
         .ok_or_else(|| GremlinError::profile(format!("Property '{name}' is not a number: {text}")))
 }
 
-/// A required string property (`util._process_property` raises when it is missing).
+/// A required string property (a missing one is an error).
 pub(crate) fn required_text(element: &Element, name: &str) -> Result<String> {
     property_text(element, name)
         .ok_or_else(|| GremlinError::profile(format!("A property named '{name}' is missing.")))
 }
 
-/// The children of the slot element `tag` (`util.read_action_ids(node.find(tag))`; a
-/// missing slot raises in Python).
+/// The children of the slot element `tag` (a
+/// missing slot is an error).
 pub(crate) fn slot(element: &Element, tag: &str, ctx: &BuildContext<'_>) -> Result<Children> {
     let node = element.child(tag).ok_or_else(|| {
-        // Python's `find` gives None, then `read_action_ids` raises an AttributeError.
-        // UNLOGGED: not a GremlinError in Python.
+        // A missing slot node is a plain error.
+        // UNLOGGED: not a GremlinError.
         GremlinError::Profile(ErrorText::unlogged(format!(
             "Action has no '{tag}' element."
         )))
@@ -116,7 +116,7 @@ pub(crate) fn slot(element: &Element, tag: &str, ctx: &BuildContext<'_>) -> Resu
     ctx.build_ids(&action_ids(node))
 }
 
-/// The base `from_xml` reads the activation mode of every action (base_classes.py:265).
+/// The base `from_xml` reads the activation mode of every action.
 pub(crate) fn read_activation(element: &Element) -> Result<()> {
     Activation::from_element(element).map(|_| ())
 }
@@ -175,7 +175,7 @@ impl StateSource for LastPress {
     }
 }
 
-/// What the timer and the action share (`TempoFunctor`'s fields and its FSM).
+/// What the timer and the action share (the functor's fields and its FSM).
 struct Inner {
     last_press: Arc<LastPress>,
     activate_on: ActivateOn,
@@ -188,13 +188,13 @@ struct Inner {
     event_press: Option<Event>,
 }
 
-/// `TempoFunctor`.
+/// The action's functor.
 struct Tempo {
     shared: Arc<Mutex<Inner>>,
 }
 
 impl Inner {
-    /// `fsm.try_perform` over the table of `_create_fsm` (:115); false when there is no
+    /// Takes the transition for `step`; false when there is no
     /// transition. `input` is the event and value for a press or release.
     fn perform(
         &mut self,
@@ -222,7 +222,7 @@ impl Inner {
                 State::Wait
             }
             (OnPress, State::Short, Step::Release) => {
-                // `short_release` (:126): the state is still "short" here.
+                // `short_release`: the state is still "short" here.
                 self.last_press.set(false);
                 if let Some((event, value)) = input {
                     run_all(&mut self.short, event, value, ctx);
@@ -230,13 +230,13 @@ impl Inner {
                 State::Wait
             }
             (_, State::Short, Step::Timeout) => {
-                // `long_press` (:131) notes it before the long actions run.
+                // `long_press` notes it before the long actions run.
                 self.last_press.set(true);
                 self.press_slot(true, ctx);
                 State::Long
             }
             (_, State::Long, Step::Release) => {
-                // `short_release` after `long_release` (:124) finds the state "long": no
+                // `short_release` after `long_release` finds the state "long": no
                 // note, the last press stays long.
                 if let Some((event, value)) = input {
                     run_all(&mut self.long, event, value, ctx);
@@ -252,14 +252,14 @@ impl Inner {
         true
     }
 
-    /// `_start_timer` (:167).
+    /// Starts the timer, cancelling a running one.
     fn start_timer(&mut self, me: &Arc<Mutex<Inner>>, ctx: &mut ActionContext<'_>) {
         if let Some(timer) = self.timer.take() {
             timer.cancel();
         }
         let me = Arc::clone(me);
         self.timer = Some(ctx.timer("tempo", self.threshold, AtStop::Cancel, move |ctx| {
-            // `_timeout` (:180).
+            // The timer passed.
             let mut inner = lock(&me);
             if !inner.perform(&me, Step::Timeout, None, ctx) {
                 log::warn!(target: "event", "Tempo: Ignoring stale timeout for current FSM state.");
@@ -267,7 +267,7 @@ impl Inner {
         }));
     }
 
-    /// `short_press` / `long_press` (:121, :131): the slot gets the stored press.
+    /// `short_press` / `long_press`: the slot gets the stored press.
     fn press_slot(&mut self, long: bool, ctx: &mut ActionContext<'_>) {
         let Some(event) = self.event_press.clone() else {
             return;
@@ -280,7 +280,7 @@ impl Inner {
         run_all(children, &event, &mut self.value_press, ctx);
     }
 
-    /// `_short_pulse` (:172).
+    /// The short pulse.
     fn short_pulse(&mut self, me: &Arc<Mutex<Inner>>, ctx: &mut ActionContext<'_>) {
         self.last_press.set(false);
         if let Some(timer) = &self.timer {
@@ -299,7 +299,7 @@ impl Inner {
         );
     }
 
-    /// `_reset_fsm` (:96): back to the start, short then long actions get the event.
+    /// Back to the start, short then long actions get the event.
     fn reset_fsm(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
         log::warn!(target: "event", "Tempo: Resetting due to invalid FSM transition.");
         if let Some(timer) = &self.timer {
@@ -317,7 +317,7 @@ impl Inner {
 }
 
 impl Action for Tempo {
-    /// `TempoFunctor.__call__` (:67).
+    /// Runs the action for one event.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let InputValue::Button(pressed) = value.current else {
             log::warn!(
@@ -382,7 +382,7 @@ impl Action for Tempo {
     }
 }
 
-/// `TempoData._from_xml` (:222): the short and long slots, "threshold" and "activate-on"
+/// The data read from XML: the short and long slots, "threshold" and "activate-on"
 /// (press or release, else a ProfileError).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     read_activation(element)?;
@@ -398,7 +398,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
             )));
         }
     };
-    // Registered for Feedback under the action's id, as `AbstractFunctor.__init__` does.
+    // Registered for Feedback under the action's id.
     let last_press = Arc::new(LastPress::default());
     if let Some(id) = element.attribute("id") {
         let source: Weak<dyn StateSource> = Arc::downgrade(&last_press) as Weak<LastPress>;
@@ -445,7 +445,7 @@ pub(crate) mod test_util {
 
     pub const STICK: &str = "11111111-1111-4111-8111-111111111111";
     const LONG: Duration = Duration::from_secs(5);
-    /// `test/behaviour/timed.py` `EVERY_MS`.
+    /// The step of the timed runs, in ms.
     const EVERY_MS: u64 = 10;
     /// A Foreign value reaches the stand-in vJoy action as button + this.
     pub const FOREIGN: u32 = 100;
@@ -636,7 +636,7 @@ pub(crate) mod test_util {
             }
         }
 
-        /// vJoy 1's pressed buttons (`gremlin.buttons()`).
+        /// vJoy 1's pressed buttons.
         pub fn buttons(&mut self) -> Vec<u32> {
             self.pull();
             self.down.iter().copied().collect()
@@ -682,7 +682,7 @@ pub(crate) mod test_util {
     }
 
     /// The wiring alone (no input thread: timers are not started), for the Foreign checks
-    /// the Python unit tests make with `_start_timer` patched out.
+    /// the old unit tests made with the timer start patched out.
     pub struct Plain {
         pub w: Wiring,
         rec: Recorder,
@@ -791,7 +791,7 @@ mod tests {
         )
     }
 
-    /// test_action_state.py `test_tempo_reports_its_last_press_long_on_short_off`
+    /// Tempo reports its last press long on, short off
     /// (09 S157), on press and on release: "" and off before any press, "long" and on
     /// after a long one (also after its release), "short" and off after a short one.
     #[test]
@@ -836,7 +836,7 @@ mod tests {
 
     const THRESHOLD_MS: u64 = 200;
 
-    /// test_tempo.py `test_on_press_short`.
+    /// On press short.
     #[test]
     fn on_press_short() {
         let mut g = Run::new(&tempo_profile());
@@ -848,7 +848,7 @@ mod tests {
         assert_eq!(g.watch(THRESHOLD_MS * 2), [vec![] as Vec<u32>]);
     }
 
-    /// test_tempo.py `test_on_press_long`.
+    /// On press long.
     #[test]
     fn on_press_long() {
         let mut g = Run::new(&tempo_profile());
@@ -863,7 +863,7 @@ mod tests {
         assert_eq!(g.watch(500), [vec![] as Vec<u32>]);
     }
 
-    /// test_tempo.py `test_on_release_short_tap`.
+    /// On release short tap.
     #[test]
     fn on_release_short_tap() {
         let mut g = Run::new(&tempo_profile());
@@ -874,7 +874,7 @@ mod tests {
         assert_eq!(g.writes(), [(1, true), (1, false)]);
     }
 
-    /// test_tempo.py `test_on_release_short_hold`.
+    /// On release short hold.
     #[test]
     fn on_release_short_hold() {
         let mut g = Run::new(&tempo_profile());
@@ -885,7 +885,7 @@ mod tests {
         assert_eq!(g.watch(THRESHOLD_MS * 2), [vec![1], vec![]]);
     }
 
-    /// test_tempo.py `test_on_release_long`.
+    /// On release long.
     #[test]
     fn on_release_long() {
         let mut g = Run::new(&tempo_profile());
@@ -896,7 +896,7 @@ mod tests {
         assert_eq!(g.watch(300), [vec![] as Vec<u32>]);
     }
 
-    /// test_tempo.py `test_release_out_of_order`: the long hold changes the mode, its
+    /// The long hold changes the mode, its
     /// release comes in the other mode.
     #[test]
     fn release_out_of_order() {
@@ -915,7 +915,7 @@ mod tests {
         assert_eq!(g.mode(), "Default");
     }
 
-    /// test_condition_tempo.py's Tempo part: on release, 0.5 s.
+    /// A Tempo in a Condition: on release, 0.5 s.
     #[test]
     fn half_second_threshold_on_release() {
         let p = profile(
@@ -981,8 +981,7 @@ mod tests {
         profile(&inputs, &library, TWO_MODES)
     }
 
-    /// test_mode_change_release_containers.py
-    /// `test_tempo_foreign_release_ends_the_sequence_in_its_mode`: the release after a mode
+    /// A foreign release ends the sequence in its mode: the release after a mode
     /// change ends the sequence with the press's (Native) mode type.
     #[test]
     fn foreign_release_ends_the_sequence_in_its_mode() {
@@ -1025,7 +1024,7 @@ mod tests {
         assert!(g.writes().is_empty());
     }
 
-    /// `_reset_fsm`: a second press while held (no transition) resets and runs both slots.
+    /// A second press while held (no transition) resets and runs both slots.
     #[test]
     fn an_invalid_transition_resets_and_runs_both_slots() {
         let p = profile(

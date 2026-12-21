@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The action types the program offers, in the plugin order, with the input types each
-//! works on (Python `PluginManager`: the plugins' `tag`, `name` and `input_types`, the
-//! folders of `action_plugins/` in name order). `EditorWorld::actions_for` answers
-//! "Add Action" from it (`type_action_map`, minus what `can_create` refuses: Map to vJoy
-//! with no vJoy output). Equal to `test/golden_files/plugin_table_expected.json`, saved answers
-//! kept by hand, taken from Python's own registry.
+//! works on (each plugin's tag, name and input types, in plugin-folder name order). `EditorWorld::actions_for` answers
+//! "Add Action" from it (minus what a type's create check refuses: Map to vJoy
+//! with no vJoy output). Kept by hand, taken from the old program's own registry.
 
 use gremlin_core::event::InputType;
 
@@ -181,8 +179,8 @@ pub const PLUGINS: &[(&str, &str, &[InputType])] = &[
     ),
 ];
 
-/// `type_action_map[behavior]`: (name, tag) of every type that works on the input type, in
-/// the plugin order; `vjoy_output`: whether `MapToVjoyData.can_create` holds.
+/// (name, tag) of every type that works on the input type, in
+/// the plugin order; `vjoy_output`: whether Map to vJoy can be created.
 pub fn actions_for(behavior: InputType, vjoy_output: bool) -> Vec<(String, String)> {
     PLUGINS
         .iter()

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Double Tap: one set of actions for a single tap, another for two taps within the
-//! threshold, exclusive or combined (action_plugins/double_tap/__init__.py).
+//! threshold, exclusive or combined.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -18,7 +18,7 @@ use crate::tempo::{
     Children,
 };
 
-/// The FSM's states (`_create_fsm`, :126): "neutral", "p1", "p1+t", "p2+t", "t".
+/// The FSM's states: "neutral", "p1", "p1+t", "p2+t", "t".
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
     Neutral,
@@ -41,7 +41,7 @@ enum ActivateOn {
     Combined,
 }
 
-/// What the timer and the action share (`DoubleTapFunctor`'s fields and its FSM).
+/// What the timer and the action share (the functor's fields and its FSM).
 struct Inner {
     activate_on: ActivateOn,
     threshold: Duration,
@@ -53,13 +53,13 @@ struct Inner {
     event_press: Option<Event>,
 }
 
-/// `DoubleTapFunctor`.
+/// The action's functor.
 struct DoubleTap {
     shared: Arc<Mutex<Inner>>,
 }
 
 impl Inner {
-    /// `fsm.try_perform` over the tables of `_create_fsm` (:128 exclusive, :141 combined);
+    /// Takes the transition for `step` from the exclusive or combined table;
     /// false when there is no transition.
     fn perform(
         &mut self,
@@ -133,7 +133,7 @@ impl Inner {
         true
     }
 
-    /// `_start_timer` (:177).
+    /// Starts the threshold timer, cancelling a running one.
     fn start_timer(&mut self, me: &Arc<Mutex<Inner>>, ctx: &mut ActionContext<'_>) {
         if let Some(timer) = self.timer.take() {
             timer.cancel();
@@ -141,7 +141,7 @@ impl Inner {
         let me = Arc::clone(me);
         self.timer = Some(
             ctx.timer("double tap", self.threshold, AtStop::Cancel, move |ctx| {
-                // `_timeout` (:168).
+                // The threshold passed.
                 let mut inner = lock(&me);
                 if !inner.perform(&me, Step::Timeout, None, ctx) {
                     log::warn!(
@@ -153,7 +153,7 @@ impl Inner {
         );
     }
 
-    /// `single_press` / `double_press` (:102, :114): the slot gets the stored press.
+    /// `single_press` / `double_press`: the slot gets the stored press.
     fn press_slot(&mut self, double: bool, ctx: &mut ActionContext<'_>) {
         let (Some(event), Some(value)) = (self.event_press.clone(), self.value_press.as_mut())
         else {
@@ -167,7 +167,7 @@ impl Inner {
         run_all(children, &event, value, ctx);
     }
 
-    /// `single_pulse` (:95).
+    /// `single_pulse`.
     fn single_pulse(&mut self, me: &Arc<Mutex<Inner>>, ctx: &mut ActionContext<'_>) {
         let (Some(event), Some(value)) = (self.event_press.clone(), self.value_press.as_mut())
         else {
@@ -183,7 +183,7 @@ impl Inner {
         );
     }
 
-    /// `_reset_fsm` (:155): back to the start, single then double actions get the event.
+    /// Back to the start, single then double actions get the event.
     fn reset_fsm(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
         log::warn!(target: "event", "DoubleTap: Resetting due to invalid FSM transition.");
         if let Some(timer) = &self.timer {
@@ -201,7 +201,7 @@ impl Inner {
 }
 
 impl Action for DoubleTap {
-    /// `DoubleTapFunctor.__call__` (:52).
+    /// Runs the action for one event.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let InputValue::Button(pressed) = value.current else {
             log::warn!(
@@ -270,7 +270,7 @@ impl Action for DoubleTap {
     }
 }
 
-/// `DoubleTapData._from_xml` (:219): the single and double slots, "threshold" and
+/// The data read from XML: the single and double slots, "threshold" and
 /// "activate-on" (exclusive or combined, else a ProfileError).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     read_activation(element)?;
@@ -345,7 +345,7 @@ mod tests {
 
     const NONE: [u32; 0] = [];
 
-    /// test_double_tap.py `test_exclusive_single`.
+    /// Exclusive single.
     #[test]
     fn exclusive_single() {
         let mut g = Run::new(&double_tap_profile());
@@ -361,7 +361,7 @@ mod tests {
         assert_eq!(g.watch(500), [vec![] as Vec<u32>]);
     }
 
-    /// test_double_tap.py `test_exclusive_double`.
+    /// Exclusive double.
     #[test]
     fn exclusive_double() {
         let mut g = Run::new(&double_tap_profile());
@@ -375,7 +375,7 @@ mod tests {
         assert_eq!(g.writes(), [(2, true), (2, false)]);
     }
 
-    /// test_double_tap.py `test_combined_single`.
+    /// Combined single.
     #[test]
     fn combined_single() {
         let mut g = Run::new(&double_tap_profile());
@@ -392,7 +392,7 @@ mod tests {
         assert_eq!(g.watch(500), [vec![] as Vec<u32>]);
     }
 
-    /// test_double_tap.py `test_combined_double`.
+    /// Combined double.
     #[test]
     fn combined_double() {
         let mut g = Run::new(&double_tap_profile());
@@ -463,7 +463,7 @@ mod tests {
         seen.push(g.buttons());
     }
 
-    /// `_pressed_then_released`: `button` pressed then released and nothing else, once
+    /// `button` pressed then released and nothing else, once
     /// every timer ran.
     fn pressed_then_released(g: &mut Run, mut seen: Vec<Vec<u32>>, button: u32) {
         seen.extend(g.watch(AFTER_MS));
@@ -472,7 +472,7 @@ mod tests {
         assert_eq!(g.pending_timers(), 0);
     }
 
-    /// test_double_tap_tempo.py `test_single_tap_short`.
+    /// Single tap short.
     #[test]
     fn single_tap_short() {
         let mut g = Run::new(&double_tap_tempo_profile());
@@ -481,7 +481,7 @@ mod tests {
         pressed_then_released(&mut g, seen, 1);
     }
 
-    /// test_double_tap_tempo.py `test_single_tap_long`.
+    /// Single tap long.
     #[test]
     fn single_tap_long() {
         let mut g = Run::new(&double_tap_tempo_profile());
@@ -490,7 +490,7 @@ mod tests {
         pressed_then_released(&mut g, seen, 2);
     }
 
-    /// test_double_tap_tempo.py `test_double_tap_short`.
+    /// Double tap short.
     #[test]
     fn double_tap_short() {
         let mut g = Run::new(&double_tap_tempo_profile());
@@ -501,7 +501,7 @@ mod tests {
         pressed_then_released(&mut g, seen, 3);
     }
 
-    /// test_double_tap_tempo.py `test_double_tap_long`.
+    /// Double tap long.
     #[test]
     fn double_tap_long() {
         let mut g = Run::new(&double_tap_tempo_profile());
@@ -512,8 +512,7 @@ mod tests {
         pressed_then_released(&mut g, seen, 4);
     }
 
-    /// test_mode_change_release_containers.py
-    /// `test_double_tap_second_tap_after_a_mode_change_continues`.
+    /// The second tap after a mode change continues.
     #[test]
     fn second_tap_after_a_mode_change_continues() {
         let mut library = switchers();
@@ -548,7 +547,7 @@ mod tests {
     }
 
     /// Combined has no (neutral, release) transition: a stray release resets and reaches
-    /// both slots (`_reset_fsm`).
+    /// both slots.
     #[test]
     fn a_combined_stray_release_resets_through_both_slots() {
         let p = profile(

@@ -50,7 +50,7 @@ pub fn split_command(command: &str) -> Vec<String> {
     args
 }
 
-/// `RunCommandFunctor` (action_plugins/run_command/__init__.py:42).
+/// The action's functor.
 struct RunCommand {
     executable: String,
     arguments: String,
@@ -72,7 +72,7 @@ impl Action for RunCommand {
             .start_detached(&self.executable, &arguments)
         {
             // 05 S97: reported once in the user log; nothing else happens. One set for
-            // the program, keyed ("run-command-failed", executable) (log_once.py).
+            // the program, keyed ("run-command-failed", executable).
             log_once(
                 ctx,
                 "user",
@@ -91,13 +91,13 @@ impl Action for RunCommand {
     }
 }
 
-/// `RunCommandData._from_xml` (:118): "activation-mode" (base `from_xml`,
-/// base_classes.py:265), "executable" and "arguments" (String), all required.
+/// The data read from XML: "activation-mode" (base
+/// activation mode), "executable" and "arguments" (String), all required.
 fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let executable = read_string(element, "executable")?;
     let arguments = read_string(element, "arguments")?;
-    // Python `is_unfinished`: an error in its feedback leaves it out of the Run (05 Q3).
+    // An error in its feedback leaves it out of the Run (05 Q3).
     if !crate::validity::run_command(element).is_empty() {
         return Ok(None);
     }
@@ -167,7 +167,7 @@ mod tests {
         ));
     }
 
-    /// Mirrors test_action_run_command.py `test_functor_launches_with_split_arguments`.
+    /// Functor launches with split arguments.
     #[test]
     fn a_press_launches_with_split_arguments() {
         let (mut w, host) = wiring(
@@ -184,7 +184,7 @@ mod tests {
         );
     }
 
-    /// Mirrors `test_functor_skips_when_no_executable`.
+    /// Functor skips when no executable.
     #[test]
     fn no_executable_launches_nothing() {
         let (mut w, host) = wiring("", "--flag");
@@ -217,7 +217,7 @@ mod tests {
         assert!(crate::validity::run_command(action).is_empty());
     }
 
-    /// Mirrors `test_functor_skips_when_not_pressed`.
+    /// Functor skips when not pressed.
     #[test]
     fn a_release_launches_nothing() {
         let (mut w, host) = wiring("notepad.exe", "");
@@ -225,7 +225,7 @@ mod tests {
         assert!(host.take().is_empty());
     }
 
-    /// Mirrors `test_functor_failed_start_logged_once`: a program that cannot be started
+    /// Functor failed start logged once: a program that cannot be started
     /// does nothing else, press after press.
     #[test]
     fn a_failed_start_changes_nothing_else() {

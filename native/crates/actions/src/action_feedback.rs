@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What each action type says about itself in the editor (Python
-//! `AbstractActionData.user_feedback()`, one per action type in
-//! `action_plugins/<action>/__init__.py`): a list of (severity, text) the action editors
-//! show above the action. The errors (severity 3, which make `is_valid` false) are the
+//! What each action type says about itself in the editor: a list of (severity, text) the
+//! action editors show above the action. The errors (severity 3, which make `is_valid` false) are the
 //! action types' validity rules ([`crate::validity`], read through the model's
 //! [`ActionRules`](gremlin_core::profile_model::ActionRules)); this module adds the
 //! warnings (severity 2), which never make an action invalid, so a save keeps the action.
-//! No Python type has both an error and a warning at once, so a warning is only looked for
-//! when the rules found no error (Python's `elif`s).
+//! No action type has both an error and a warning at once, so a warning is only looked for
+//! when the rules found no error.
 //!
 //! What lies outside the profile (a file exists, ViGEm is present, Windows speech is
 //! present, the keyboard layout a Macro's key steps are read on) comes through
-//! [`FeedbackFacts`]. Python's types:
+//! [`FeedbackFacts`]. The types with warnings:
 //!
 //! | type | warnings |
 //! |---|---|
@@ -40,7 +38,7 @@ use crate::validity::text;
 #[cfg(test)]
 mod tests;
 
-/// Python `UserFeedback.FeedbackType`: the numbers are what the editors' QML compares.
+/// The severity of an entry: the numbers are what the editors' QML compares.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Severity {
     Info = 1,
@@ -48,7 +46,7 @@ pub enum Severity {
     Error = 3,
 }
 
-/// One entry of `user_feedback()`.
+/// One feedback entry.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Feedback {
     pub severity: Severity,
@@ -64,7 +62,7 @@ impl Feedback {
     }
 
     /// The entry as the editors get it: `{"type": <1|2|3>, "message": <text>}`
-    /// (`rust_action_editors.py` "userFeedback").
+    /// ("userFeedback" in the action editors).
     pub fn to_json(&self) -> Value {
         json!({"type": self.severity as u8, "message": self.text})
     }
@@ -82,8 +80,7 @@ pub trait FeedbackFacts {
     fn keys(&self) -> &KeyService;
 }
 
-/// `UnknownActionData.user_feedback` (gremlin/unknown_action.py:117), and the note of its
-/// editor (`unknown_note`, `gremlin/unknown_action.py:26`).
+/// The note an unknown action's editor shows.
 pub fn unknown_note(tag: &str) -> String {
     format!(
         "This program has no '{tag}' action. It is kept as it is and saved with the \
@@ -91,8 +88,7 @@ pub fn unknown_note(tag: &str) -> String {
     )
 }
 
-/// `AbstractActionData._empty_feedback` (gremlin/base_classes.py:351): a container with
-/// nothing in any of its slots would do nothing.
+/// A container with nothing in any of its slots would do nothing.
 fn empty_feedback(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
     let nothing = selectors(action)
         .iter()
@@ -106,7 +102,7 @@ fn empty_feedback(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
     }
 }
 
-/// `ChangeModeData.user_feedback` (action_plugins/change_mode/__init__.py:241).
+/// Change Mode's warnings.
 fn change_mode(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
     let Some((needs_target, targets)) = change_mode::feedback_data(action) else {
         return Vec::new();
@@ -132,7 +128,7 @@ fn change_mode(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
     out
 }
 
-/// `MacroData.user_feedback` (action_plugins/macro/__init__.py:221).
+/// Macro's warnings.
 fn macro_feedback(action: &Element, facts: &dyn FeedbackFacts) -> Vec<Feedback> {
     let (problems, steps) = macro_action::step_problems(action, facts.keys());
     if !problems.is_empty() {
@@ -196,7 +192,7 @@ fn warnings(model: &ProfileModel, action: &Element, facts: &dyn FeedbackFacts) -
     }
 }
 
-/// Python `action.user_feedback()` of the library action `action`: its errors (the
+/// The feedback of the library action `action`: its errors (the
 /// model's [`ActionRules`](gremlin_core::profile_model::ActionRules)), else its warnings.
 pub fn feedback(
     model: &ProfileModel,

@@ -23,7 +23,7 @@ enum ChangeType {
 }
 
 impl ChangeType {
-    /// `ChangeType.lookup` (action_plugins/change_mode/__init__.py:47): unknown means Switch.
+    /// Unknown means Switch.
     fn lookup(text: &str) -> Self {
         match text {
             "Cycle" => Self::Cycle,
@@ -35,13 +35,13 @@ impl ChangeType {
     }
 }
 
-/// `ChangeModeFunctor`.
+/// The action's functor.
 struct ChangeMode {
     change_type: ChangeType,
     target_modes: Vec<String>,
     activation: Activation,
     requests: Requests,
-    /// A Cycle's own position (`self._mode_sequence`, :69-71).
+    /// A Cycle's own position (its mode sequence).
     sequence: SharedModeSequence,
     /// A Temporary change pressed and not yet released.
     in_temporary: bool,
@@ -61,7 +61,7 @@ impl ChangeMode {
 }
 
 impl Action for ChangeMode {
-    /// `ChangeModeFunctor.__call__` (:81).
+    /// Runs the action for one event.
     fn process(&mut self, _event: &Event, value: &mut Value, _ctx: &mut ActionContext<'_>) -> bool {
         let temporary = self.change_type == ChangeType::Temporary;
         let pressed = match value.current {
@@ -95,7 +95,7 @@ impl Action for ChangeMode {
                     self.in_temporary = true;
                 } else if self.in_temporary {
                     // Unwinds only while the current mode is this temporary target
-                    // (`_release_temporary_mode`, :133); the release names its button.
+                    // (the temporary-mode release); the release names its button.
                     self.in_temporary = false;
                     self.ask(Request::ReleaseTemporary(self.target_modes[0].clone()));
                 }
@@ -110,7 +110,7 @@ impl Action for ChangeMode {
     }
 }
 
-/// Every `target-mode` at or below `element` (Python `node.iter("target-mode")`, :219).
+/// Every `target-mode` at or below `element` (a depth-first walk).
 fn collect_targets(element: &Element, out: &mut Vec<String>) -> Result<()> {
     if element.tag == "target-mode" {
         out.push(property_text(element, "name").ok_or_else(|| {
@@ -123,7 +123,7 @@ fn collect_targets(element: &Element, out: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
-/// What Change Mode's warnings read (`user_feedback`, :241): whether its type needs a target
+/// What Change Mode's warnings read: whether its type needs a target
 /// mode (Switch, Temporary, Cycle) and its target modes; None when the data can't be read.
 pub(crate) fn feedback_data(element: &Element) -> Option<(bool, Vec<String>)> {
     let change_type = ChangeType::lookup(&property_text(element, "change-type")?);
@@ -136,8 +136,8 @@ pub(crate) fn feedback_data(element: &Element) -> Option<(bool, Vec<String>)> {
     Some((needs_target, targets))
 }
 
-/// `ChangeModeData._from_xml` (:213): "change-type" (required), the `target-mode` nodes,
-/// and the base class's "activation-mode" (base_classes.py:265).
+/// The data read from XML: "change-type" (required), the `target-mode` nodes,
+/// and the base class's "activation-mode".
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let change_type = property_text(element, "change-type").ok_or_else(|| {
@@ -203,7 +203,7 @@ mod tests {
         )
     }
 
-    /// Mirrors test/behaviour/profiles/modes.xml: Default, Parent, Child 1 / Child 2 /
+    /// The modes of the old behaviour profile: Default, Parent, Child 1 / Child 2 /
     /// Child Child 1 below Parent, and the top-level Independant.
     const MODES: &str = "<mode>Default</mode><mode>Independant</mode>\
         <mode parent=\"Default\">Parent</mode>\
@@ -296,7 +296,7 @@ mod tests {
         (change(id, "Switch", "press", &[target]), id.to_owned())
     }
 
-    /// Mirrors test_modes.py `test_simple`: Switch, then Unwind back up.
+    /// Switch, then Unwind back up.
     #[test]
     fn switch_then_unwind() {
         let (s, sid) = switch("s", "Parent");
@@ -311,7 +311,7 @@ mod tests {
         assert_eq!(w.current_mode(), "Default");
     }
 
-    /// Mirrors test_change_mode.py `test_a_change_runs_on_the_press_only`.
+    /// A change runs on the press only.
     #[test]
     fn a_change_runs_on_the_press_only() {
         let (s, sid) = switch("s", "Parent");
@@ -346,7 +346,7 @@ mod tests {
         assert!(w.drain_mode_changes().is_empty());
     }
 
-    /// Mirrors test_change_mode.py `test_switch_to_the_current_mode_changes_nothing`.
+    /// Switch to the current mode changes nothing.
     #[test]
     fn switch_to_the_current_mode_changes_nothing() {
         let (s, sid) = switch("s", "Parent");
@@ -357,8 +357,7 @@ mod tests {
         assert_eq!(w.current_mode(), "Parent");
     }
 
-    /// Mirrors test_modes.py `test_cycling` and test_change_mode.py
-    /// `test_cycle_starts_at_the_first_mode_when_the_current_is_not_in_it`.
+    /// Cycling, and a cycle that starts at the first mode when the current one is not in it.
     #[test]
     fn cycle_starts_at_the_first_mode_and_wraps() {
         let c = change("c", "Cycle", "press", &["Parent", "Independant"]);
@@ -381,7 +380,7 @@ mod tests {
         }
     }
 
-    /// Mirrors test_modes.py `test_previous`: Previous swaps the top two modes.
+    /// Previous swaps the top two modes.
     #[test]
     fn previous_swaps_the_top_two_modes() {
         let (s, sid) = switch("s", "Parent");
@@ -397,7 +396,7 @@ mod tests {
         }
     }
 
-    /// Mirrors test_modes.py `test_temporary_no_inheritance`: the mode lasts while held.
+    /// The mode lasts while held.
     #[test]
     fn temporary_lasts_while_held() {
         let t = change("t", "Temporary", "both", &["Independant"]);
@@ -409,7 +408,7 @@ mod tests {
         assert_eq!(w.current_mode(), "Default");
     }
 
-    /// Mirrors test_modes.py `test_temporary_inheritance`: the hold button is bound in
+    /// The hold button is bound in
     /// Parent and the temporary mode is below it.
     #[test]
     fn temporary_from_a_child_mode_returns_to_it() {
@@ -423,8 +422,7 @@ mod tests {
         assert_eq!(w.current_mode(), "Parent");
     }
 
-    /// Mirrors test_change_mode.py
-    /// `test_a_button_held_over_a_mode_change_is_released_in_its_press_mode`: the button
+    /// A button held over a mode change is released in its press mode: the button
     /// is bound only in Default, so in Independant the release reaches the press mode's
     /// binding as Foreign (06 S38) and still ends the temporary mode.
     #[test]
@@ -437,7 +435,7 @@ mod tests {
         assert_eq!(w.current_mode(), "Default");
     }
 
-    /// `_release_temporary_mode` unwinds only from its own temporary mode: a Switch made
+    /// The temporary-mode release unwinds only from its own temporary mode: a Switch made
     /// while the Temporary button is held stays after the release.
     #[test]
     fn a_temporary_release_leaves_a_mode_changed_meanwhile() {

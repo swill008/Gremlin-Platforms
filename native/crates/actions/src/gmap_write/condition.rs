@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `condition`: what Python's `_from_xml` then `_to_xml` make of this action
-//! (action_plugins/condition/__init__.py and condition.py, comparator.py), for the
-//! `.gmap` wires (RUST-GMAP-DIFFS).
+//! `condition`: what writing this action to a `.gmap` file makes of it (RUST-GMAP-DIFFS).
 //!
 //! The world a state reads comes through `ctx.env`: a keyboard state is the key
 //! `keyboard.key_from_code` gives (a lookup that raises fails the action), a Logical Device
@@ -47,7 +45,7 @@ fn child_ids(action: &Element, name: &str, ctx: &WriteCtx<'_>) -> Option<Vec<Str
     ids.iter().all(|id| (ctx.has_action)(id)).then_some(ids)
 }
 
-/// A property of one of `kinds` whose text is one of `allowed` (the `to_enum` readers).
+/// A property of one of `kinds` whose text is one of `allowed`.
 fn read_enum(
     node: &Element,
     name: &str,
@@ -68,7 +66,7 @@ fn input_id(node: &Element) -> Option<PyInt> {
     action_write::read_int(node, "input-id")
 }
 
-/// `AbstractCondition._comparator_from_xml` then the comparator's `to_xml`.
+/// A comparator read from XML, then written.
 fn comparator(condition: &Element) -> Option<Element> {
     let node = condition.elements().find(|e| e.tag == "comparator")?;
     let kind = action_write::read_string(node, "comparator-type")?;
@@ -126,7 +124,7 @@ fn condition(entry: &Element, ctx: &WriteCtx<'_>) -> Option<Option<Element>> {
             "logical_device",
         ],
     );
-    // `ConditionType.to_enum` of the text: only these five read.
+    // The condition type of the text: only these five read.
     let kind = kind?;
     // `is_valid`: a condition with no comparator (Current Input too, 05 S45, GC-ACTIONS-2-2),
     // or (keyboard, joystick) with no states, is a draft the editor made; `to_xml` leaves it
@@ -244,7 +242,7 @@ fn condition(entry: &Element, ctx: &WriteCtx<'_>) -> Option<Option<Element>> {
     Some(Some(node))
 }
 
-/// Every `<condition>` below the node, document order (`node.iter("condition")`).
+/// Every `<condition>` below the node, document order.
 fn conditions<'a>(node: &'a Element, out: &mut Vec<&'a Element>) {
     for child in node.elements() {
         if child.tag == "condition" {
@@ -254,8 +252,8 @@ fn conditions<'a>(node: &'a Element, out: &mut Vec<&'a Element>) {
     }
 }
 
-/// The node `_to_xml` returns (no `action-label` / `activation-mode`: the core adds them);
-/// None: Python could not load or write this action.
+/// The node written (no `action-label` / `activation-mode`: the core adds them);
+/// None: this action cannot be loaded or written.
 pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     let id = action_write::read_action_id(action)?;
     let true_ids = child_ids(action, "true-actions", ctx)?;

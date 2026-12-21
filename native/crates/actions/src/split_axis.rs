@@ -13,12 +13,12 @@ use gremlin_core::wiring::{
 use crate::axis_common::float_property;
 use crate::math::{split_axis, split_axis_left_side, SplitSide};
 
-/// `SplitAxisFunctor` (action_plugins/split_axis/__init__.py:41).
+/// The action's functor.
 struct SplitAxis {
     split_value: f64,
     lower: ActionSequence,
     upper: ActionSequence,
-    /// `_side`: the half the input was in last time.
+    /// The half the input was in last time.
     side: Option<SplitSide>,
 }
 
@@ -32,7 +32,7 @@ impl SplitAxis {
 }
 
 impl Action for SplitAxis {
-    /// `__call__` (:50).
+    /// Runs the action for one event.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         if value.mode_type() == ModeType::Foreign {
             // Axis values never go to the old mode (06 S38a).
@@ -43,7 +43,7 @@ impl Action for SplitAxis {
         };
         let (side, half) = split_axis(current, self.split_value);
         if let Some(left) = split_axis_left_side(self.side, side) {
-            // Crossing the split: the half being left goes to rest (-1) (:56).
+            // Crossing the split: the half being left goes to rest (-1).
             let mut rest = *value;
             rest.current = InputValue::Axis(-1.0);
             self.list(left).process(event, &mut rest, ctx);
@@ -89,16 +89,16 @@ impl Action for SplitAxis {
     }
 }
 
-/// The action ids below a required child element (`util.read_action_ids(node.find(..))`).
+/// The action ids below a required child element.
 pub(crate) fn list_ids(element: &Element, name: &str) -> Result<Vec<String>> {
     element.child(name).map(action_ids).ok_or_else(|| {
-        // Python's `find` gives None, then `read_action_ids` raises an AttributeError.
-        // UNLOGGED: not a GremlinError in Python.
+        // A missing list node is a plain error.
+        // UNLOGGED: not a GremlinError.
         GremlinError::Profile(ErrorText::unlogged(format!("Missing '{name}' node")))
     })
 }
 
-/// `SplitAxisData._from_xml` (:92), with the base `from_xml` activation mode (unused).
+/// The data read from XML, with the base activation mode (unused).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     gremlin_core::wiring::Activation::from_element(element)?;
     let lower = ctx.build_ids(&list_ids(element, "lower-actions")?)?;
@@ -153,7 +153,7 @@ mod tests {
         )
     }
 
-    /// test_split_axis.py `test_split`: split at 0.5, lower half (inverted) to vJoy
+    /// Split at 0.5, lower half (inverted) to vJoy
     /// axis 1, upper half (inverted) to axis 2.
     #[test]
     fn split() {

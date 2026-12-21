@@ -197,7 +197,7 @@ pub fn hat(device: &str, id: u32, d: gremlin_core::event::HatDirection) -> Event
     )
 }
 
-/// OSC's rows and playback for tests (`osc_persist.osc_rows()`, `OscRuntime().play`): rows
+/// OSC's rows and playback for tests: rows
 /// are `(uid, type, number)`; every call is kept in `calls`.
 #[derive(Default)]
 pub struct FakeOsc {

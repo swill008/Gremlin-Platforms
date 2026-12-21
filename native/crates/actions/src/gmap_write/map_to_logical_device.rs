@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `map-to-logical-device`: what Python's `_from_xml` then `_to_xml` make of this action
-//! (action_plugins/map_to_logical_device/__init__.py), for the `.gmap` wires
-//! (RUST-GMAP-DIFFS).
+//! `map-to-logical-device`: what writing this action to a `.gmap` file makes of it (RUST-GMAP-DIFFS).
 //!
 //! `resolve_logical_reference` asks the Logical Device through `WriteEnv`: a uid wins (the
 //! control's current type and number; a uid it lacks keeps the saved ones), no uid looks
@@ -18,7 +16,7 @@ use gremlin_core::profile_xml::{Element, Node};
 /// Flip to true when `write` is done and its golden cases pass.
 pub(super) const DONE: bool = true;
 
-/// `InputType.to_enum(text.lower())` then `to_string`.
+/// The input type of the lower-cased text, written back as its name.
 fn input_type(text: &str) -> Option<&'static str> {
     let key = gremlin_core::pytext::lower(text);
     [
@@ -34,14 +32,14 @@ fn input_type(text: &str) -> Option<&'static str> {
     .find(|t| *t == key)
 }
 
-/// `AxisMode.to_enum(text.lower())` then `to_string`.
+/// The axis mode of the lower-cased text, written back as its name.
 fn axis_mode(text: &str) -> Option<&'static str> {
     let key = gremlin_core::pytext::lower(text);
     ["absolute", "relative"].into_iter().find(|t| *t == key)
 }
 
-/// The node `_to_xml` returns (no `action-label` / `activation-mode`: the core adds them);
-/// None: Python could not load or write this action.
+/// The node written (no `action-label` / `activation-mode`: the core adds them);
+/// None: this action cannot be loaded or written.
 pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     let id = read_action_id(action)?;
     let saved_number = read_int(action, "logical-input-id")?;

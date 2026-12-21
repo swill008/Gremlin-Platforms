@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Send OSC: hands one OSC message to the app's OSC output (D-09-OSC-OUTPUT). Conversion
-//! of the values, the target lookup and the socket are the output's job
-//! (`gremlin/osc_output.py`); the action checks the address and builds the request.
+//! of the values, the target lookup and the socket are the output's job; the action checks the address and builds the request.
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, InputValue, Value};
@@ -22,7 +21,7 @@ const BLANK: &str = "Enter an address.";
 const NO_PATTERN: &str =
     "An OSC address you send to can't contain pattern characters (* ? [ ] { }).";
 
-/// One `values` entry (`send_osc.clean_values`).
+/// One `values` entry.
 #[derive(Clone, Debug, PartialEq)]
 struct Entry {
     from_input: bool,
@@ -30,7 +29,7 @@ struct Entry {
     kind: OscType,
 }
 
-/// `str()` of a JSON value, as Python prints the loaded value.
+/// The text of a JSON value, as the loaded value prints.
 fn py_str(value: &serde_json::Value) -> String {
     use serde_json::Value as J;
     match value {
@@ -45,7 +44,7 @@ fn py_str(value: &serde_json::Value) -> String {
     }
 }
 
-/// `send_osc.clean_values` (:49): a JSON list of {source, value, type}; anything else is
+/// `send_osc.clean_values`: a JSON list of {source, value, type}; anything else is
 /// dropped, an unknown source is "fixed", an unknown type "auto".
 fn clean_values(text: &str) -> Vec<Entry> {
     let raw: serde_json::Value = serde_json::from_str(if text.is_empty() { "[]" } else { text })
@@ -73,7 +72,7 @@ fn clean_values(text: &str) -> Vec<Entry> {
         .collect()
 }
 
-/// `send_osc.address_error` (:67) with `osc_pattern.check(..., allow_pattern=False)`: why
+/// `send_osc.address_error` with `osc_pattern.check(..., allow_pattern=False)`: why
 /// the address can't be sent to ("" when it can).
 fn address_error(address: &str) -> &'static str {
     let address = address.trim();
@@ -92,7 +91,7 @@ fn address_error(address: &str) -> &'static str {
     }
 }
 
-/// `SendOscFunctor` (action_plugins/send_osc/__init__.py:95).
+/// The action's functor.
 struct SendOsc {
     target: String,
     address: String,
@@ -103,7 +102,7 @@ struct SendOsc {
 }
 
 impl SendOsc {
-    /// `SendOscFunctor.input_value` (:100): a button gives 1 or 0; an axis (-1..1) is
+    /// `SendOscFunctor.input_value`: a button gives 1 or 0; an axis (-1..1) is
     /// scaled to min..max; a hat is not a number (0).
     fn input_value(&self, value: &Value) -> f64 {
         match value.current {
@@ -128,7 +127,7 @@ impl Action for SendOsc {
         }
         let why = address_error(&self.address);
         if !why.is_empty() {
-            // E9: the refusal is not silent in Python's trace; the log has it here.
+            // E9: the refusal is not silent; the log has it.
             log::debug!(target: "system", "Send OSC refused: {:?}: {why}", self.address);
             return false;
         }
@@ -159,7 +158,7 @@ impl Action for SendOsc {
     }
 }
 
-/// A String property that may be absent (`read_property` with a default, util.py:522).
+/// A String property that may be absent (read with a default).
 fn string_or(element: &Element, name: &str, default: &str) -> Result<String> {
     if property_text(element, name).is_none() {
         return Ok(default.to_owned());
@@ -175,12 +174,12 @@ fn float_or(element: &Element, name: &str, default: f64) -> Result<f64> {
     read_float(element, name)
 }
 
-/// `SendOscData._from_xml` (:229): "activation-mode" (base `from_xml`, base_classes.py:265)
+/// The data read from XML: "activation-mode" (base activation mode)
 /// is required; "target" (default reply), "address", "values" (JSON), "input-min" (0) and
 /// "input-max" (1) may be absent. "target-name" only helps the editor.
 fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
-    // Python `is_unfinished`: an error in its feedback leaves it out of the Run (05 Q3).
+    // An error in its feedback leaves it out of the Run (05 Q3).
     if !crate::validity::send_osc(element).is_empty() {
         return Ok(None);
     }
@@ -261,7 +260,7 @@ mod tests {
 
     const FIXED_AND_INPUT: &str = r#"[{"source":"fixed","value":"2","type":"int"},{"source":"input","value":"","type":"auto"}]"#;
 
-    /// Mirrors test_osc_output.py `test_functor_sends_fixed_and_input_values` (button half).
+    /// The functor sends fixed and input values (button half).
     #[test]
     fn a_button_sends_its_fixed_and_input_values_on_the_press_only() {
         let (mut w, host) = wiring(
@@ -288,7 +287,7 @@ mod tests {
         );
     }
 
-    /// Mirrors the axis half: 0.5 with min 0, max 100 sends 75.0.
+    /// The axis half: 0.5 with min 0, max 100 sends 75.0.
     #[test]
     fn an_axis_is_scaled_to_min_and_max() {
         let (mut w, host) = wiring(
@@ -355,7 +354,7 @@ mod tests {
         );
     }
 
-    /// Mirrors test_osc_feedback_sources.py `test_send_osc_refuses_a_pattern_address`.
+    /// Send osc refuses a pattern address.
     #[test]
     fn a_bad_address_is_refused_before_the_output() {
         for address in ["/fader/*", "fader", "", "/a b", "/a#1", "/x[1]"] {

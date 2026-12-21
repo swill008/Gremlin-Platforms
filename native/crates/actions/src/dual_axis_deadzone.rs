@@ -15,7 +15,7 @@ use crate::axis_common::{axis_ref, axis_value, float_property, required, AxisRef
 use crate::math::dual_axis_deadzone;
 use crate::split_axis::list_ids;
 
-/// `DualAxisDeadzoneFunctor` (action_plugins/dual_axis_deadzone/__init__.py:41).
+/// The action's functor.
 struct DualAxisDeadzone {
     label: String,
     inner: f64,
@@ -27,9 +27,9 @@ struct DualAxisDeadzone {
 }
 
 impl Action for DualAxisDeadzone {
-    /// `__call__` (:48): both axes now through the input state, the deadzones applied,
+    /// Per event: both axes now through the input state, the deadzones applied,
     /// each result on its own copy of the value for its own list. The event is not
-    /// necessarily the one of the axis that is passed on (as in Python).
+    /// necessarily the one of the axis that is passed on.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let x = axis_value(ctx, &self.axis1);
         let y = axis_value(ctx, &self.axis2);
@@ -92,8 +92,8 @@ impl Action for DualAxisDeadzone {
     }
 }
 
-/// `DualAxisDeadzoneData._from_xml` (:117), with the base `from_xml` activation mode
-/// (unused). `is_valid` (:195): inner and outer closer than 0.01 leave the action out of
+/// The data read from XML, with the base activation mode
+/// (unused). `is_valid`: inner and outer closer than 0.01 leave the action out of
 /// the Run (05 Q3).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Activation::from_element(element)?;
@@ -189,7 +189,7 @@ mod tests {
         assert!(got.iter().all(|(_, v)| v.abs() < 0.001), "{got:?}");
     }
 
-    /// test_dual_axis_deadzone.py `_expected`.
+    /// The expected output.
     fn expected(x: f64, y: f64) -> (f64, f64) {
         let a = y.atan2(x);
         let (lx, ly) = ((a.cos() * INNER).abs(), (a.sin() * INNER).abs());
@@ -197,7 +197,7 @@ mod tests {
         (part(x, lx), part(y, ly))
     }
 
-    /// `_move`: Y first, then X, which runs the action; the last write to each vJoy axis.
+    /// Y first, then X, which runs the action; the last write to each vJoy axis.
     fn moved(
         w: &mut Wiring,
         rec: &Recorder,
@@ -248,7 +248,7 @@ mod tests {
         near(moved(&mut w, &rec, &s, -1.0, -1.0), (-1.0, -1.0));
     }
 
-    /// `user_feedback` (:195): limits closer than 0.01 are an error, so Run leaves the
+    /// `user_feedback`: limits closer than 0.01 are an error, so Run leaves the
     /// action out (the binding still builds and writes nothing).
     #[test]
     fn limits_too_close_leave_the_action_out() {

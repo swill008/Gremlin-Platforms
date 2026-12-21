@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Map to Xbox: buttons, sticks, triggers (full or upper half), the D-pad, and a hat on a
-//! stick, passed to the Xbox output (no claims, 05 S54). Python
-//! `action_plugins/map_to_xbox/__init__.py`.
+//! stick, passed to the Xbox output (no claims, 05 S54).
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, HatDirection, InputType, InputValue, Value};
@@ -13,7 +12,7 @@ use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, Bui
 use crate::math::clamp;
 use crate::props::{hat_pressed, read_bool, read_int, read_string};
 
-/// What a control needs (`XboxTarget.kind`, vigem/xbox.py:61).
+/// What a control needs.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Stick,
@@ -59,13 +58,13 @@ const ALL_TARGETS: [XboxTarget; 22] = [
     XboxTarget::Dpad,
 ];
 
-/// `XboxTarget.from_string` (vigem/xbox.py:70): trimmed, lower case, "-" as "_".
+/// `XboxTarget.from_string`: trimmed, lower case, "-" as "_".
 fn target_from_string(text: &str) -> Option<XboxTarget> {
     let key = text.trim().to_lowercase().replace('-', "_");
     ALL_TARGETS.iter().copied().find(|t| t.name() == key)
 }
 
-/// `_default_target` (:36-41): by the behaviour the action works as: an axis is Left Stick
+/// By the behaviour the action works as: an axis is Left Stick
 /// X, a hat is the D-pad, anything else button A.
 fn default_target(behavior: InputType) -> XboxTarget {
     match behavior {
@@ -81,7 +80,7 @@ enum TriggerRange {
     Upper,
 }
 
-/// `_trigger_value` (:60-68): a button, key or hat is a full pull or none; an axis in the
+/// A button, key or hat is a full pull or none; an axis in the
 /// upper half rests at 0 and pulls fully at +1.
 fn trigger_value(current: InputValue, range: TriggerRange) -> f64 {
     match current {
@@ -102,7 +101,7 @@ fn trigger_value(current: InputValue, range: TriggerRange) -> f64 {
     }
 }
 
-/// `_stick_value` (:71-79): a hat moves the stick with its x (X targets) or y (Y targets).
+/// A hat moves the stick with its x (X targets) or y (Y targets).
 fn stick_value(current: InputValue, target: XboxTarget) -> f64 {
     match current {
         InputValue::Hat(direction) => {
@@ -115,7 +114,7 @@ fn stick_value(current: InputValue, target: XboxTarget) -> f64 {
     }
 }
 
-/// `MapToXboxFunctor`.
+/// The action's functor.
 struct MapToXbox {
     pad_id: u32,
     target: XboxTarget,
@@ -146,7 +145,7 @@ impl Action for MapToXbox {
                     .write_xbox(pad, target, XboxValue::Axis(stick_value(current, target)));
             }
             Kind::Hat => {
-                // `_as_hat` (vigem/xbox.py:163): a pressed button is North, anything
+                // A pressed button is North, anything
                 // else not a hat is Center.
                 let direction = match current {
                     InputValue::Hat(d) => d,
@@ -165,14 +164,13 @@ impl Action for MapToXbox {
     }
 }
 
-/// `_read_xml_property`: a missing or unreadable property takes its default. Python's
-/// `except Exception: return default` is not inside `error.quiet()`, so the ProfileError
-/// of a missing property is logged when made (and is here too).
+/// A missing or unreadable property takes its default. The ProfileError
+/// of a missing property is logged when made.
 fn quiet<T>(read: Result<T>, default: T) -> T {
     read.unwrap_or(default)
 }
 
-/// `MapToXboxData._from_xml` (:184-209): "xbox-device-id" (1..4), "xbox-target",
+/// The data read from XML: "xbox-device-id" (1..4), "xbox-target",
 /// "button-inverted" and "trigger-range" ("upper" or anything else full).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
@@ -232,8 +230,7 @@ mod tests {
             .collect()
     }
 
-    /// Mirrors test_map_to_xbox.py `test_button_presses_and_releases_its_bit` and
-    /// `test_other_buttons`.
+    /// A button presses and releases its bit; the other buttons do the same.
     #[test]
     fn button_presses_and_releases() {
         for (name, target) in [
@@ -255,7 +252,7 @@ mod tests {
         }
     }
 
-    /// Mirrors `test_a_button_can_press_a_dpad_direction`.
+    /// A button can press a dpad direction.
     #[test]
     fn a_button_can_press_a_dpad_direction() {
         let (mut w, rec) = recorded(&one("button", "dpad_up", &[]), register);
@@ -270,7 +267,7 @@ mod tests {
         );
     }
 
-    /// Mirrors `test_inverted_button_is_down_until_pressed`.
+    /// Inverted button is down until pressed.
     #[test]
     fn inverted_button_is_down_until_pressed() {
         let p = one("button", "b", &[("button-inverted", "bool", "True")]);
@@ -286,7 +283,7 @@ mod tests {
         );
     }
 
-    /// Mirrors `test_stick_axes`: the value goes through as is (-1..1).
+    /// Stick axes: the value goes through as is (-1..1).
     #[test]
     fn stick_axes() {
         for (name, target) in [
@@ -310,7 +307,7 @@ mod tests {
         }
     }
 
-    /// Mirrors `test_trigger_full_range`.
+    /// Trigger full range.
     #[test]
     fn trigger_full_range() {
         let (mut w, rec) = recorded(&one("axis", "left_trigger", &[]), register);
@@ -325,7 +322,7 @@ mod tests {
         );
     }
 
-    /// Mirrors `test_trigger_upper_half_range`: at rest (0) and below is no pull.
+    /// Trigger upper half range: at rest (0) and below is no pull.
     #[test]
     fn trigger_upper_half_range() {
         let p = one(
@@ -349,7 +346,7 @@ mod tests {
         );
     }
 
-    /// Mirrors `test_button_pulls_a_trigger_fully` (05 S84).
+    /// Button pulls a trigger fully (05 S84).
     #[test]
     fn button_pulls_a_trigger_fully() {
         let (mut w, rec) = recorded(&one("button", "left_trigger", &[]), register);
@@ -364,7 +361,7 @@ mod tests {
         );
     }
 
-    /// Mirrors `test_hat_drives_the_dpad`.
+    /// Hat drives the dpad.
     #[test]
     fn hat_drives_the_dpad() {
         let (mut w, rec) = recorded(&one("hat", "dpad", &[]), register);
@@ -383,7 +380,7 @@ mod tests {
         assert_eq!(got, want);
     }
 
-    /// Mirrors `test_hat_moves_a_stick_in_its_direction` (05 S84): x on an X target; on a
+    /// Hat moves a stick in its direction (05 S84): x on an X target; on a
     /// Y target up is +1.
     #[test]
     fn hat_moves_a_stick_in_its_direction() {
@@ -407,7 +404,7 @@ mod tests {
         assert_eq!(got, [XboxValue::Axis(1.0), XboxValue::Axis(-1.0)]);
     }
 
-    /// A hat on a button target: pressed when off centre (`_is_pressed`).
+    /// A hat on a button target: pressed when off centre.
     #[test]
     fn a_hat_on_a_button_is_pressed_off_centre() {
         let (mut w, rec) = recorded(&one("hat", "x", &[]), register);
@@ -422,7 +419,7 @@ mod tests {
         );
     }
 
-    /// The pad id is clamped to 1..4 (:191); a missing or unknown target is quiet.
+    /// The pad id is clamped to 1..4; a missing or unknown target is quiet.
     #[test]
     fn pad_and_defaults_are_read_quietly() {
         let p = single(
@@ -448,7 +445,7 @@ mod tests {
         );
     }
 
-    /// `_default_target` (:36-41): an axis with no target is Left Stick X, a hat the D-pad,
+    /// An axis with no target is Left Stick X, a hat the D-pad,
     /// a button A; an unknown text takes the same default.
     #[test]
     fn a_missing_target_takes_the_behaviours_default() {

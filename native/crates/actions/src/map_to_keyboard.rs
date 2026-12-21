@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Map to Keyboard: holds its keys while the input is held (05 S85). Python
-//! `action_plugins/map_to_keyboard/__init__.py`.
+//! Map to Keyboard: holds its keys while the input is held (05 S85).
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, Value};
@@ -11,8 +10,8 @@ use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, Bui
 
 use crate::props::{read_bool, read_int, truthy};
 
-/// `MapToKeyboardFunctor`: keys go down in the stored order (modifiers first as recorded)
-/// and up in reverse (:50-56); `Outputs` holds them for Stop, as `keyboard.send_key_down`
+/// Keys go down in the stored order (modifiers first as recorded)
+/// and up in reverse; `Outputs` holds them for Stop, as `keyboard.send_key_down`
 /// notes them in `run_scope`.
 struct MapToKeyboard {
     keys: Vec<Key>,
@@ -41,13 +40,13 @@ impl Action for MapToKeyboard {
     }
 }
 
-/// `MapToKeyboardData._from_xml` (:90-97): every `<input>` child with "scan-code" and
+/// The data read from XML: every `<input>` child with "scan-code" and
 /// "is-extended", each looked up through `keyboard.key_from_code` (the built-in table first,
 /// then this PC's layout).
 ///
 /// # Errors
 /// `KeyboardError` ("Invalid scan code specified: (...)") for a key Windows has no virtual
-/// key for: Python raises it while the profile loads, so the profile does not build.
+/// key for: it is raised while the profile loads, so the profile does not build.
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let mut keys = Vec::new();
@@ -56,7 +55,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         let extended = read_bool(node, "is-extended")?;
         keys.push(ctx.keys().key_from_code(scan_code, extended)?);
     }
-    // Python `is_unfinished`: an error in its feedback leaves it out of the Run (05 Q3).
+    // An error in its feedback leaves it out of the Run (05 Q3).
     if !crate::validity::map_to_keyboard(element).is_empty() {
         return Ok(None);
     }
@@ -110,7 +109,7 @@ mod tests {
     }
 
     /// Button 1: K. Button 2: Right Shift (extended) + M. Button 3: O on the press and
-    /// again on the release (two actions, test_map_to_keyboard.py's profile).
+    /// again on the release (two actions).
     fn profile() -> Profile {
         let mut xml = String::from("<profile version=\"16\"><inputs>");
         for (id, r) in [(1, "r1"), (2, "r2"), (3, "r3")] {
@@ -141,7 +140,7 @@ mod tests {
         read(&xml).unwrap()
     }
 
-    /// Mirrors test_map_to_keyboard.py `test_single_key`.
+    /// Single key.
     #[test]
     fn single_key() {
         let (mut w, rec) = recorded(&profile(), register);
@@ -151,7 +150,7 @@ mod tests {
         assert_eq!(rec.take(), [key(37, false, true), key(37, false, false)]);
     }
 
-    /// Mirrors `test_key_combination`: modifiers down first, up last.
+    /// Key combination: modifiers down first, up last.
     #[test]
     fn key_combination() {
         let (mut w, rec) = recorded(&profile(), register);
@@ -161,7 +160,7 @@ mod tests {
         assert_eq!(rec.take(), [key(50, false, false), key(54, true, false)]);
     }
 
-    /// Mirrors `test_sequential`: the press action then the release action, so the key
+    /// Sequential: the press action then the release action, so the key
     /// is down, up, down, up on each tap.
     #[test]
     fn sequential() {
@@ -174,7 +173,7 @@ mod tests {
         }
     }
 
-    /// Mirrors test_map_to_keyboard_direct.py (keys go out at once and Stop releases
+    /// Direct sending (keys go out at once and Stop releases
     /// them, last pressed first).
     #[test]
     fn stop_releases_the_held_keys() {
@@ -185,7 +184,7 @@ mod tests {
         assert_eq!(rec.take(), [key(50, false, false), key(54, true, false)]);
     }
 
-    /// Mirrors the mode-change case of test_map_to_keyboard_direct.py (06 S38): the
+    /// Direct sending across a mode change (06 S38): the
     /// release in another mode still lets the keys go (activation Both).
     #[test]
     fn a_release_after_a_mode_change_lets_go() {
@@ -253,7 +252,7 @@ mod tests {
     }
 
     /// A key Windows has no virtual key for is refused when the profile builds
-    /// (Python: `KeyboardError` "Invalid scan code specified" at load), even beside good keys.
+    /// (`KeyboardError` "Invalid scan code specified" at load), even beside good keys.
     #[test]
     fn an_unknown_key_fails_the_build() {
         let err = keys_of(&[(37, false), (UNKNOWN_SCAN, false)]).unwrap_err();
@@ -265,7 +264,7 @@ mod tests {
         assert!(keys_of(&[(UNKNOWN_SCAN, true)]).is_err());
     }
 
-    /// An `<input>` without its "is-extended" property fails the build (`read_property`).
+    /// An `<input>` without its "is-extended" property fails the build.
     #[test]
     fn a_key_with_a_missing_property_fails_the_build() {
         let broken = profile_with_input(&prop("scan-code", "int", "5"));

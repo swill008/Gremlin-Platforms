@@ -13,7 +13,7 @@ use gremlin_core::wiring::{
 use crate::axis_common::int_property;
 use crate::math::{clamp_curvature, clamp_output_range, sensitivity, GentleEnd, SensitivityShape};
 
-/// `AxisSensitivityFunctor` (action_plugins/axis_sensitivity/__init__.py:41).
+/// The action's functor.
 struct AxisSensitivity {
     shape: SensitivityShape,
     gentle_end: GentleEnd,
@@ -22,7 +22,7 @@ struct AxisSensitivity {
 }
 
 impl Action for AxisSensitivity {
-    /// `__call__` (:50): a number is reshaped in place, later actions see it (S152); a
+    /// Per event: a number is reshaped in place, later actions see it (S152); a
     /// button or hat value is left alone.
     fn process(&mut self, _: &Event, value: &mut Value, _: &mut ActionContext<'_>) -> bool {
         let InputValue::Axis(current) = value.current else {
@@ -39,7 +39,7 @@ impl Action for AxisSensitivity {
     }
 }
 
-/// `AxisSensitivityData._from_xml` (:98): an unknown shape or gentle end reads as the
+/// The data read from XML: an unknown shape or gentle end reads as the
 /// default; out-of-range numbers are set to the nearest end (S151).
 fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Activation::from_element(element)?;
@@ -87,7 +87,7 @@ mod tests {
         )
     }
 
-    /// test_axis_sensitivity.py `_f`: the curve, the inverse by bisection below 0.
+    /// The curve, the inverse by bisection below 0.
     fn f(t: f64, curvature: i64) -> f64 {
         let k = curvature.abs() as f64 / 100.0;
         if curvature >= 0 {
@@ -105,7 +105,7 @@ mod tests {
         (low + high) / 2.0
     }
 
-    /// `_expected`.
+    /// The expected output.
     fn expected(x: f64, curvature: i64, output: i64, shape: &str, gentle: &str) -> f64 {
         let s = output as f64 / 100.0;
         if shape == "one-end" {

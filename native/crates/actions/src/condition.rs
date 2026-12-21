@@ -20,7 +20,7 @@ use gremlin_core::wiring::{
 
 use crate::props::{read_bool, read_float, read_int, read_named, read_string, truthy};
 
-// ---- Comparators (action_plugins/condition/comparator.py) --------------------------------
+// ---- Comparators --------------------------------
 
 #[derive(Clone, Debug, PartialEq)]
 enum Comparator {
@@ -34,7 +34,7 @@ enum Comparator {
 }
 
 impl Comparator {
-    /// `AbstractCondition._comparator_from_xml` (condition.py:574).
+    /// A comparator from its XML.
     fn from_condition(node: &Element) -> Result<Self> {
         let comp = node.child("comparator").ok_or_else(|| {
             GremlinError::profile(
@@ -44,7 +44,7 @@ impl Comparator {
         match read_string(comp, "comparator-type")?.as_str() {
             "pressed" => {
                 let is_pressed = read_bool(comp, "is-pressed")?;
-                // Saved before Switched on: no test, so Pressed (comparator.py:1455).
+                // Saved before Switched on: no test, so Pressed.
                 let test = match property_text(comp, "test") {
                     Some(_) => read_string(comp, "test")?,
                     None => "pressed".to_owned(),
@@ -64,7 +64,7 @@ impl Comparator {
                     if p.child("name").and_then(Element::text).as_deref() == Some("direction") {
                         let text = p.child("value").and_then(Element::text).unwrap_or_default();
                         directions.push(HatDirection::from_name(&text).map_err(|e| {
-                            // Python lets `HatDirection.to_enum`'s GremlinError pass as it is (types.py).
+                            // The hat name's GremlinError passes as it is.
                             // UNLOGGED: `from_name` already logged it.
                             GremlinError::Profile(ErrorText::unlogged(e.to_string()))
                         })?);
@@ -78,17 +78,17 @@ impl Comparator {
         }
     }
 
-    /// `__call__` of the comparators, with Python's comparisons of the state values: a
-    /// bool is 1 / 0 next to a number; a hat equals no bool or number. An `Err` is a
-    /// Python exception that is not a `GremlinError` (see [`Failure::Raised`]).
+    /// The comparators' test, with these comparisons of the state values: a bool is 1 / 0
+    /// next to a number; a hat equals no bool or number. An `Err` is a failure that is not
+    /// a `GremlinError` (see [`Failure::Raised`]).
     fn compare(&self, states: &[InputValue]) -> std::result::Result<bool, String> {
         match self {
             Self::Range { lower, upper } => {
                 let v = match states.first() {
                     Some(InputValue::Axis(v)) => *v,
                     Some(InputValue::Button(b)) => f64::from(u8::from(*b)),
-                    // The texts are Python's own exceptions: `lower <= HatDirection` is a
-                    // TypeError, `states[0]` of nothing an IndexError (comparator.py:62, 155).
+                    // The texts are kept as the old program's errors gave them: `lower <= HatDirection`
+                    // is a type error, `states[0]` of nothing an index error.
                     Some(InputValue::Hat(_)) => {
                         return Err(
                             "'<=' not supported between instances of 'float' and 'HatDirection'"
@@ -113,7 +113,7 @@ impl Comparator {
     }
 }
 
-// ---- Tests on states (action_plugins/condition/condition.py) -----------------------------
+// ---- Tests on states -----------------------------
 
 /// What one test reads (`AbstractState` subclasses).
 #[derive(Clone, Debug, PartialEq)]
@@ -152,7 +152,7 @@ enum ConditionType {
 }
 
 impl ConditionType {
-    /// `ConditionType.to_enum` (gremlin/types.py:526).
+    /// The condition type of its saved name.
     fn from_name(text: &str) -> Result<Self> {
         match text {
             "joystick" => Ok(Self::Joystick),
@@ -171,14 +171,14 @@ impl ConditionType {
 #[derive(Debug, PartialEq)]
 enum Failure {
     /// A `GremlinError` (a stick that is not there, a wrong input type): the Condition
-    /// catches it, logs it and runs neither list (`_select_functors`, :169-175).
+    /// catches it, logs it and runs neither list.
     Gremlin(String),
     /// A vJoy output whose driver fails (the reason): neither list runs and the profile
     /// pauses (06 Q10).
     VJoy(String),
-    /// Any other Python exception (a TypeError or IndexError from a malformed comparator):
-    /// nothing catches it in the Condition, so the binding's call ends and the event
-    /// handler logs it (`event_handler.py:816`).
+    /// Any other failure (a type or index error from a malformed comparator): nothing
+    /// catches it in the Condition, so the binding's call ends and the event handler logs
+    /// it.
     Raised(String),
 }
 
@@ -203,7 +203,7 @@ fn is_osc(device: &str) -> bool {
     guid_key(device) == guid_key(UUID_OSC)
 }
 
-/// `MissingOscInput`'s message (condition.py:656).
+/// `MissingOscInput`'s message.
 fn missing_osc(uid: Option<&str>) -> String {
     format!(
         "ConditionAction: OSC input {} not present.",
@@ -285,7 +285,7 @@ impl State {
         }
     }
 
-    /// `_refresh_osc` (condition.py:595) and the `MissingOscInput` of `get`: an OSC input's
+    /// An OSC input's
     /// type and number come from its uid now. A uid OSC's file no longer has (or an OSC
     /// state with no uid) is missing, never re-targeted by number (D-09-OSC-FILE 2): the
     /// host traces it, and the Condition runs neither list.
@@ -308,7 +308,7 @@ impl State {
     /// `AbstractState.get_switched`: stick buttons and keys have an on/off.
     fn get_switched(&self, reads: &Reads<'_>) -> bool {
         match self {
-            // An OSC input has no "Switched on" (condition.py:675).
+            // An OSC input has no "Switched on".
             Self::Joystick {
                 device,
                 input_type: InputType::JoystickButton,
@@ -348,7 +348,7 @@ impl Check {
         }
     }
 
-    /// `AbstractCondition.__call__` (condition.py:464) with the subclasses' guards: a check
+    /// One test with its guards: a check
     /// on an unplugged stick is false (05 S146), so is one on a missing Logical Device
     /// control.
     fn evaluate(&self, value: &Value, reads: &Reads<'_>) -> std::result::Result<bool, Failure> {
@@ -392,7 +392,7 @@ impl Check {
         self.comparator.compare(&states).map_err(Failure::Raised)
     }
 
-    /// `ConditionData._from_xml`'s per-type `from_xml` (condition.py:719-1296).
+    /// The test of each type, read from XML.
     fn from_element(
         node: &Element,
         logical: &LogicalDevice,
@@ -402,14 +402,14 @@ impl Check {
         let comparator = Comparator::from_condition(node)?;
         let input_type = |e: &Element| -> Result<InputType> {
             InputType::from_name(&read_named(e, "input-type", "input_type")?).map_err(|err| {
-                // UNLOGGED: `InputType.to_enum` raised (and logged) it already (types.py).
+                // UNLOGGED: the unknown input type was already logged when made.
                 GremlinError::Profile(ErrorText::unlogged(err.to_string()))
             })
         };
         let number = |e: &Element, name: &str| -> Result<u32> {
             let n = read_int(e, name)?;
             u32::try_from(n).map_err(|_| {
-                // UNLOGGED: Rust-only range check; Python keeps the int as it is.
+                // UNLOGGED: Rust-only range check.
                 GremlinError::Profile(ErrorText::unlogged(format!("Bad {name} {n}")))
             })
         };
@@ -498,11 +498,10 @@ enum Branch {
     Neither,
 }
 
-/// `ConditionFunctor`.
+/// The action's functor.
 struct Condition {
     activation: Activation,
-    /// `data.behavior_type`: the binding's input type (05 S164; Python sets it on load in
-    /// `Library.bind_behavior`), from `BuildContext::behavior`.
+    /// The binding's input type (05 S164), from `BuildContext::behavior`.
     behavior: InputType,
     operator: Operator,
     checks: Vec<Check>,
@@ -516,9 +515,8 @@ struct Condition {
 }
 
 impl Condition {
-    /// `_select_functors` and `_condition_truth_state` (condition/__init__.py:161-196):
-    /// every test runs, then All / Any; a `GremlinError` runs no list. Any other error
-    /// is raised as Python lets it go: the call ends (the core catches the panic and logs
+    /// Every test runs, then All / Any; a `GremlinError` runs no list. Any other error
+    /// is raised: the call ends (the core catches the panic and logs
     /// it), no list runs and the Condition's memory of the last list stays as it was.
     /// `Err`: a vJoy output's driver fails (the reason).
     fn select(
@@ -548,7 +546,7 @@ impl Condition {
                     Branch::False
                 }
             }
-            // `MissingOscInput` was logged (bounded) and traced where it was found (:169).
+            // `MissingOscInput` was logged (bounded) and traced where it was found.
             Err(Failure::Gremlin(e)) if is_missing_osc(&e) => Branch::Neither,
             Err(Failure::Gremlin(e)) => {
                 log::error!(target: "system", "ConditionAction: Error executing condition - {e}");
@@ -576,7 +574,7 @@ impl Condition {
         }
     }
 
-    /// `_process_event`: every action of the list runs with the same value.
+    /// Every action of the list runs with the same value.
     fn run(
         &mut self,
         branch: Branch,
@@ -598,10 +596,10 @@ impl Condition {
         }
     }
 
-    /// `_process_button` (:127): the press picks the list; the release goes to it, or is
+    /// A button: the press picks the list; the release goes to it, or is
     /// evaluated when no press was seen.
     fn process_button(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
-        // Python truthiness: a hat, centred too, is true.
+        // Truthiness: a hat, centred too, is true.
         if truthy(value.current) {
             let branch = self.pick(value, ctx);
             self.cache = Some(branch);
@@ -615,7 +613,7 @@ impl Condition {
         }
     }
 
-    /// `_process_axis` (:89): every move is evaluated; a change of list resets the old one
+    /// An axis: every move is evaluated; a change of list resets the old one
     /// so what it left running stops.
     fn process_axis(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
         let branch = self.pick(value, ctx);
@@ -630,7 +628,7 @@ impl Condition {
         self.run(branch, event, value, ctx);
     }
 
-    /// `_process_hat` (:142): centre goes to the list of the last push; a push that
+    /// A hat: centre goes to the list of the last push; a push that
     /// changes list first centres the old one.
     fn process_hat(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
         if value.current == InputValue::Hat(HatDirection::Center) {
@@ -657,7 +655,7 @@ impl Condition {
 }
 
 impl Action for Condition {
-    /// `ConditionFunctor.__call__` (condition/__init__.py:55).
+    /// Runs the action for one event.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         if !self.activation.should_execute(value, false) {
             return false;
@@ -679,7 +677,7 @@ impl Action for Condition {
     }
 
     /// Only a Condition acting on press and release passes the end of an activation on
-    /// (:82, 06 S38).
+    /// (06 S38).
     fn waits_for_end(&self) -> bool {
         if self.activation.mode != ActivationMode::Both {
             return false;
@@ -720,7 +718,7 @@ impl Action for Condition {
     }
 }
 
-/// Every `condition` element below `element`, in file order (`node.iter("condition")`).
+/// Every `condition` element below `element`, in file order.
 fn conditions<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
     for child in element.elements() {
         if child.tag == "condition" {
@@ -730,7 +728,7 @@ fn conditions<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
     }
 }
 
-/// `ConditionData._from_xml` (condition/__init__.py:234): the true and false action ids,
+/// The data read from XML: the true and false action ids,
 /// "logical-operator", every `condition`, and the base class's "activation-mode".
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     // An unfinished condition (no test, no key or input) leaves the whole Condition out of
@@ -745,8 +743,8 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
     let activation = Activation::from_element(element)?;
     let list = |tag: &str| -> Result<Vec<Box<dyn Action>>> {
         let node = element.child(tag).ok_or_else(|| {
-            // Python's `node.find(tag)` gives None, then an AttributeError (condition/__init__.py).
-            // UNLOGGED: not a GremlinError in Python.
+            // A missing list node is a plain error.
+            // UNLOGGED: not a GremlinError.
             GremlinError::Profile(ErrorText::unlogged(format!(
                 "Condition {}: no <{tag}>",
                 element.attribute("id").unwrap_or("?")

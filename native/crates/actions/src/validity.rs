@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What makes each action type unfinished (Python `user_feedback` entries of type Error,
-//! which make `is_valid` false): registered with the core's [`ActionRules`] the way
+//! What makes each action type unfinished (the feedback entries of type Error,
+//! which make an action invalid): registered with the core's [`ActionRules`] the way
 //! `register_all` registers builders. A save leaves an unfinished action out of the
 //! profile and the Run leaves it out (05 Q3, S34). Warnings never make an action
 //! invalid, so they are not here.
 //!
-//! An action's data is its XML, so "not set" is a missing or empty property (Python's
-//! `None`, which the file can't hold).
+//! An action's data is its XML, so "not set" is a missing or empty property (the file can't hold a
+//! `None`).
 
 use gremlin_core::event::InputType;
 use gremlin_core::osc;
@@ -26,12 +26,12 @@ pub(crate) fn value(action: &Element, name: &str) -> Option<String> {
         .and_then(Element::text)
 }
 
-/// The value text, "" when missing (Python's empty string).
+/// The value text, "" when missing (an empty string).
 pub(crate) fn text(action: &Element, name: &str) -> String {
     value(action, name).unwrap_or_default()
 }
 
-/// Python `axis_pair.is_set`: the axis' device and number are both chosen.
+/// An axis pair is set when the axis' device and number are both chosen.
 fn axis_is_set(action: &Element, prefix: &str) -> bool {
     ["guid", "axis"]
         .iter()
@@ -43,8 +43,8 @@ fn finished(_: &Element) -> Vec<String> {
 }
 
 /// The Condition's unfinished conditions: the ones the editor marks with the red "!"
-/// (`AbstractCondition.is_valid` false) and a save would drop. One error per condition.
-/// Not Python's `user_feedback` (it has none); spec 05 S45, decision 2a of the 2026-12-14
+/// and a save would drop. One error per condition.
+/// Spec 05 S45, decision 2a of the 2026-12-14
 /// full check. Every condition needs a comparator (a Current Input one too: a damaged file
 /// can lack it, GC-ACTIONS-2-2); a Keyboard or Joystick one also needs at least one input.
 pub(crate) fn condition_rule(action: &Element) -> Vec<String> {
@@ -80,7 +80,7 @@ pub(crate) fn condition_rule(action: &Element) -> Vec<String> {
     errors
 }
 
-/// `DualAxisDeadzoneData.user_feedback` (action_plugins/dual_axis_deadzone/__init__.py:201).
+/// Dual Axis Deadzone's errors.
 pub(crate) fn dual_axis_deadzone(action: &Element) -> Vec<String> {
     let mut errors = Vec::new();
     if !(axis_is_set(action, "axis1") && axis_is_set(action, "axis2")) {
@@ -100,7 +100,7 @@ pub(crate) fn dual_axis_deadzone(action: &Element) -> Vec<String> {
     errors
 }
 
-/// `LoadProfileData.user_feedback` (action_plugins/load_profile/__init__.py:140): no file
+/// Load Profile's errors: no file
 /// chosen is an error; a file missing now is only a warning.
 fn load_profile(action: &Element) -> Vec<String> {
     if text(action, "load-profile").is_empty() {
@@ -110,7 +110,7 @@ fn load_profile(action: &Element) -> Vec<String> {
     }
 }
 
-/// `MapToKeyboardData.user_feedback` (action_plugins/map_to_keyboard/__init__.py:115).
+/// Map to Keyboard's errors.
 pub(crate) fn map_to_keyboard(action: &Element) -> Vec<String> {
     if action.elements().any(|e| e.tag == "input") {
         Vec::new()
@@ -119,7 +119,7 @@ pub(crate) fn map_to_keyboard(action: &Element) -> Vec<String> {
     }
 }
 
-/// `MergeAxisData.user_feedback` (action_plugins/merge_axis/__init__.py:255).
+/// Merge Axis' errors.
 pub(crate) fn merge_axis(action: &Element) -> Vec<String> {
     if axis_is_set(action, "axis1") && axis_is_set(action, "axis2") {
         Vec::new()
@@ -128,7 +128,7 @@ pub(crate) fn merge_axis(action: &Element) -> Vec<String> {
     }
 }
 
-/// `PlaySoundData.user_feedback` (action_plugins/play_sound/__init__.py:127): no file is an
+/// Play Sound's errors: no file is an
 /// error; a file not found is a warning.
 pub(crate) fn play_sound(action: &Element) -> Vec<String> {
     if text(action, "filename").trim().is_empty() {
@@ -138,12 +138,12 @@ pub(crate) fn play_sound(action: &Element) -> Vec<String> {
     }
 }
 
-/// `ReferenceData.user_feedback` (action_plugins/reference/__init__.py:79): always an error.
+/// Reference: always an error.
 fn reference(_: &Element) -> Vec<String> {
     vec!["Always invalid, use to insert an existing action into the profile.".to_owned()]
 }
 
-/// `RunCommandData.user_feedback` (action_plugins/run_command/__init__.py:136).
+/// Run Command's errors.
 pub(crate) fn run_command(action: &Element) -> Vec<String> {
     if text(action, "executable").trim().is_empty() {
         vec!["Choose the program to run.".to_owned()]
@@ -152,8 +152,8 @@ pub(crate) fn run_command(action: &Element) -> Vec<String> {
     }
 }
 
-/// `SendOscData.user_feedback` (action_plugins/send_osc/__init__.py:267): why the address
-/// can't be sent to (`address_error`: `osc_pattern.check(address.strip(), allow_pattern=False)`).
+/// Send OSC's errors: why the address
+/// can't be sent to (the trimmed address checked as a plain address, no pattern).
 pub(crate) fn send_osc(action: &Element) -> Vec<String> {
     let why = osc::check(text(action, "address").trim(), false);
     if why.is_empty() {
@@ -163,7 +163,7 @@ pub(crate) fn send_osc(action: &Element) -> Vec<String> {
     }
 }
 
-/// `TextToSpeechData.user_feedback` (action_plugins/text_to_speech/__init__.py:131): empty
+/// Text to Speech's errors: empty
 /// text is an error; speech not available is a warning.
 pub(crate) fn text_to_speech(action: &Element) -> Vec<String> {
     if text(action, "text").trim().is_empty() {
@@ -212,7 +212,7 @@ pub(crate) fn map_to_vjoy(action: &Element) -> Vec<String> {
     errors
 }
 
-// ---- new actions (Python `Library.create`: `cls(behavior)` with the label set to the name) ----
+// ---- new actions (made for an input type, with the label set to the name) ----
 
 /// A new action element: its id (drawn here), then what `body` adds, then the label and
 /// the activation mode every action ends with.
@@ -311,8 +311,7 @@ fn double_tap(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     })
 }
 
-/// `DualAxisDeadzoneData` before its axes are chosen: Python can't write it yet
-/// (`to_xml(True)` is None); the axes are empty values here.
+/// Dual Axis Deadzone before its axes are chosen: it can't be written yet; the axes are empty values here.
 fn dual_axis_deadzone_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "dual-axis-deadzone", None, "disallowed", |a, _| {
         add(a, "string", "label", "");
@@ -366,9 +365,8 @@ fn control_type(behavior: InputType) -> InputType {
     }
 }
 
-/// `MapToLogicalDeviceData.__init__` (action_plugins/map_to_logical_device/__init__.py:217):
-/// the first control of the type, else number 1 with a new uid (drawn before the action's
-/// own id, as the Python run shows).
+/// Map to Logical Device: the first control of the type, else number 1 with a new uid (drawn before the action's
+/// own id).
 fn map_to_logical_device_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     let kind = control_type(ctx.behavior);
     let (number, uid, id) = match ctx.env.logical_first.clone() {
@@ -408,8 +406,7 @@ fn map_to_mouse_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     })
 }
 
-/// `MapToVjoyData.__init__` and `can_create` (action_plugins/map_to_vjoy/__init__.py:178,
-/// 207): the first vJoy output device (and, for an axis, its first axis); with none it
+/// Map to vJoy: the first vJoy output device (and, for an axis, its first axis); with none it
 /// can't be created.
 fn map_to_vjoy_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     let (device, first_axis) = ctx.env.vjoy_first?;
@@ -448,7 +445,7 @@ fn map_to_xbox_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     })
 }
 
-/// `MergeAxisData` before its axes are chosen: Python can't write it yet; the axes are empty
+/// Merge Axis before its axes are chosen: it can't be written yet; the axes are empty
 /// values here.
 fn merge_axis_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "merge-axis", None, "disallowed", |a, _| {
@@ -517,7 +514,7 @@ fn run_command_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     })
 }
 
-/// `SendOscData.__init__` (action_plugins/send_osc/__init__.py:179): OSC's first target, else
+/// Send OSC: OSC's first target, else
 /// the reply target.
 fn send_osc_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "send-osc", None, "press", |a, c| {
@@ -578,8 +575,8 @@ fn text_to_speech_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     })
 }
 
-/// Registers the validity rule of every action type: its tag, the name Python shows for it
-/// (`AbstractActionData.name`) and its errors. Types whose feedback is only warnings (or
+/// Registers the validity rule of every action type: its tag, the name shown for it
+/// and its errors. Types whose feedback is only warnings (or
 /// nothing) are registered with a rule that finds none, so their name is known.
 pub fn register_rules(rules: &mut ActionRules) {
     for (tag, name) in [
@@ -622,7 +619,7 @@ pub fn register_rules(rules: &mut ActionRules) {
     crate::gmap_write::register(rules);
 }
 
-/// How a new action of every type is made, with Python's defaults.
+/// How a new action of every type is made, with its defaults.
 fn register_templates(rules: &mut ActionRules) {
     for (tag, template) in [
         (
@@ -659,7 +656,7 @@ fn register_templates(rules: &mut ActionRules) {
     ] {
         rules.register_template(tag, template);
     }
-    // `ActionProperty.ReuseByDefault` (action_plugins/merge_axis/__init__.py:167).
+    // `ActionProperty.ReuseByDefault`.
     rules.register_reuse_by_default("merge-axis");
 }
 
@@ -694,7 +691,7 @@ mod tests {
         rules().errors(&action(tag, body))
     }
 
-    /// Every action type the old Python program had has a rule with the name Python showed
+    /// Every action type the old program had has a rule with the name it showed
     /// (the frozen list in `tests/common/mod.rs`), and nothing else is registered.
     #[test]
     fn every_python_action_type_has_its_name() {
@@ -775,7 +772,7 @@ mod tests {
         );
     }
 
-    /// `PlaySoundData.user_feedback`: "Choose a sound file." for a blank file name; a file
+    /// Play Sound: "Choose a sound file." for a blank file name; a file
     /// that doesn't exist is only a warning.
     #[test]
     fn play_sound_needs_a_file() {
@@ -796,7 +793,7 @@ mod tests {
             errors("load-profile", &prop("string", "load-profile", "")),
             ["Choose a profile file."]
         );
-        // The file name isn't trimmed (Python `not self.profile_filename`).
+        // The file name isn't trimmed (only an empty name is blank).
         assert!(errors("load-profile", &prop("string", "load-profile", " ")).is_empty());
         assert_eq!(
             errors("text-to-speech", &prop("string", "text", "\t")),
@@ -875,7 +872,7 @@ mod tests {
                 "The outer and inner deadzones are too close together. Move them further apart."
             ]
         );
-        // Limits left out are Python's defaults, 0.0 and 1.0.
+        // Limits left out are the defaults, 0.0 and 1.0.
         assert!(errors("dual-axis-deadzone", &axes(true, true)).is_empty());
     }
 
@@ -899,8 +896,8 @@ mod tests {
         assert_eq!(rules.unfinished_text(&action("chain", "")), None);
     }
 
-    /// The real rules on the shared scenario: what Python's `_xml_text`, `unfinished_actions`
-    /// and `prune_for_save` give (saved answers, kept by hand).
+    /// The real rules on the shared scenario: what the old program's text, unfinished-action list
+    /// and save pruning gave (saved answers, kept by hand).
     #[test]
     fn the_real_rules_leave_out_and_prune_what_python_does() {
         use gremlin_core::profile_model::{LoadContext, ProfileModel};
@@ -929,7 +926,7 @@ mod tests {
         );
     }
 
-    // ---- the builders leave unfinished actions out (Python `is_unfinished`, 05 Q3) ----
+    // ---- the builders leave unfinished actions out (05 Q3) ----
 
     static BUILT: std::sync::Mutex<Vec<(String, bool)>> = std::sync::Mutex::new(Vec::new());
 
@@ -1039,10 +1036,9 @@ mod tests {
         assert_eq!(got, want);
     }
 
-    /// `Library.create` (gremlin/profile.py:671): every type's defaults as Python writes them
-    /// (`to_xml(True)`), per input type, with the ids drawn in the same order. Merge Axis,
-    /// Dual Axis Deadzone and Reference are not writable in Python before they are set up
-    /// (`NONE unwritable`); theirs are checked for what Python's `__init__` sets.
+    /// Every type's defaults as the old program wrote them, per input type, with the ids drawn in the same order. Merge Axis,
+    /// Dual Axis Deadzone and Reference are not writable before they are set up
+    /// (`NONE unwritable`); theirs are checked for what their constructor sets.
     #[test]
     fn new_actions_follow_python() {
         use gremlin_core::event::InputType;
@@ -1077,7 +1073,7 @@ mod tests {
             );
             if body.starts_with("NONE unwritable") {
                 assert_eq!(made.attribute("type"), Some(tag));
-                // Not set up yet: unfinished, as Python's `is_valid` says.
+                // Not set up yet: unfinished.
                 assert!(!rules.is_valid(&made), "{tag}");
                 continue;
             }
@@ -1089,7 +1085,7 @@ mod tests {
             checked += 1;
         }
         assert!(checked >= 30, "{checked}");
-        // Map to vJoy starts on the first output device (a fake one in the Python run).
+        // Map to vJoy starts on the first output device (a fake one in the old run).
         let env = CreateEnv {
             vjoy_first: Some((2, Some(3))),
             ..env
@@ -1117,7 +1113,7 @@ mod tests {
         }
     }
 
-    /// Checks every block of a Python `create` file against what the rules make.
+    /// Checks every block of a create file against what the rules make.
     fn compare_created(
         text: &str,
         env_for: impl Fn(&str) -> gremlin_core::profile_model::CreateEnv,
@@ -1152,7 +1148,7 @@ mod tests {
     }
 
     /// Map to Logical Device when the Logical Device already has its first control: the
-    /// action takes it and draws only its own id (Python run after the controls exist).
+    /// action takes it and draws only its own id (the old run after the controls exist).
     #[test]
     fn new_logical_device_action_takes_the_existing_control() {
         use gremlin_core::profile_model::CreateEnv;
@@ -1255,7 +1251,7 @@ mod tests {
             Some(merge.as_str())
         );
         // An action no binding holds yet works as the type it was made with, and a
-        // Duplicate's copy as its original's (Python `behavior_type`).
+        // Duplicate's copy as its original's.
         assert_eq!(model.behavior_of(&play), Some(InputType::JoystickButton));
         let dup = model.duplicate(&play).unwrap();
         assert_eq!(model.behavior_of(&dup), Some(InputType::JoystickButton));
@@ -1271,7 +1267,7 @@ mod tests {
     }
 
     /// 05 (Options > Action defaults): a new Axis Delta, Double Tap, Tempo and Smart Toggle start
-    /// from the saved defaults (Python `Configuration().value("action", <tag>, ..)`), not from
+    /// from the saved defaults ("action", <tag>), not from
     /// fixed numbers. The old templates ignored them.
     #[test]
     fn new_timed_actions_start_from_the_options_defaults() {

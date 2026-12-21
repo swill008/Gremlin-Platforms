@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The action types' write hooks (RUST-GMAP-DIFFS): each action writes itself as Python's
-//! `to_xml()` does, for the `.gmap` wires (`gremlin_core::device_zip::normal_action`).
+//! The action types' write hooks (RUST-GMAP-DIFFS): each action writes itself in the
+//! form the `.gmap` wires carry (`gremlin_core::device_zip::normal_action`).
 //! One file per type, one owner each; the shared readers and writers are
 //! `gremlin_core::action_write`. Golden cases: `testdata/gmap_in/<tag>.xml`, the text
-//! Python wrote: `testdata/gmap_out/<tag>.json` (saved answers, kept by hand),
+//! the old program wrote: `testdata/gmap_out/<tag>.json` (saved answers, kept by hand),
 //! compared by `tests/gmap_write.rs`.
 
 use gremlin_core::profile_model::ActionRules;

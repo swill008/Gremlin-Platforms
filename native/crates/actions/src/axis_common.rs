@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the axis actions share: reading another axis's current value (Python
-//! `gremlin.modules.inputs.axis_value`) and reading typed `<property>` values.
+//! What the axis actions share: reading another axis's current value and reading typed `<property>` values.
 
 use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::normalize_guid;
@@ -26,7 +25,7 @@ pub fn axis_value(ctx: &ActionContext<'_>, axis: &AxisRef) -> f64 {
     ctx.inputs().axis_value(&axis.device_guid, &axis.axis)
 }
 
-/// `util.read_property` without a default: the text, or Python's ProfileError.
+/// A required property: the text, or a ProfileError.
 pub fn required(element: &Element, name: &str) -> Result<String> {
     property_text(element, name)
         .ok_or_else(|| GremlinError::profile(format!("A property named '{name}' is missing.")))

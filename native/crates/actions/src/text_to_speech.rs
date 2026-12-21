@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Text to Speech: hands words to the app's speech service, which passes them to the main
-//! thread (`gremlin/tts.py`). The voice is the service's option.
+//! thread. The voice is the service's option.
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, Value};
@@ -71,10 +71,10 @@ fn substitute_mode(text: &str, mode: &str) -> String {
     out
 }
 
-/// `TextToSpeechFunctor` (action_plugins/text_to_speech/__init__.py:40).
+/// The action's functor.
 struct TextToSpeech {
     text: String,
-    /// None: the profile's `queue-mode` is not a `TTSQueueMode` (Python raises at the press).
+    /// None: the profile's `queue-mode` is not a queue mode (it fails at the press).
     queue_mode: Option<SpeechQueueMode>,
     rate: f64,
     volume: f64,
@@ -113,8 +113,8 @@ impl Action for TextToSpeech {
     }
 }
 
-/// `TextToSpeechData._from_xml` (:101): "activation-mode" (base `from_xml`,
-/// base_classes.py:265), "text", "queue-mode" (String), "playback-rate", "playback-volume"
+/// The data read from XML: "activation-mode" (base
+/// activation mode), "text", "queue-mode" (String), "playback-rate", "playback-volume"
 /// and "playback-pitch" (Float), all required.
 fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
@@ -123,7 +123,7 @@ fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Ac
     let rate = read_float(element, "playback-rate")?;
     let volume = read_float(element, "playback-volume")?;
     let pitch = read_float(element, "playback-pitch")?;
-    // Python `is_unfinished`: an error in its feedback leaves it out of the Run (05 Q3).
+    // An error in its feedback leaves it out of the Run (05 Q3).
     if !crate::validity::text_to_speech(element).is_empty() {
         return Ok(None);
     }

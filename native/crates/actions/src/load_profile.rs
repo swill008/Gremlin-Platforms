@@ -3,7 +3,7 @@
 //! Load Profile: a press asks for another profile file to be Run (05 Load Profile, 06 S16,
 //! S105). The action only asks ([`Request::LoadProfile`]); the app does the hand-off on
 //! the main thread: the unsaved-edits check, the missing-file notice, then Stop, open and
-//! Run (`load_profile._load_on_main`, `profile_switch.run_profile`).
+//! Run.
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, Value};
@@ -15,14 +15,14 @@ use gremlin_core::wiring::{
 
 use crate::props::read_string;
 
-/// `LoadProfileFunctor`.
+/// The action's functor.
 struct LoadProfile {
     activation: Activation,
     path: String,
 }
 
 impl Action for LoadProfile {
-    /// `LoadProfileFunctor.__call__` (action_plugins/load_profile/__init__.py:48).
+    /// Runs the action for one event.
     fn process(&mut self, _: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         if !self.activation.should_execute(value, false) {
             return false;
@@ -39,15 +39,15 @@ impl Action for LoadProfile {
         self.activation.awaiting_end()
     }
 
-    /// `ActionProperty.AlwaysExecute` (:109): it works while paused.
+    /// `ActionProperty.AlwaysExecute`: it works while paused.
     fn always_execute(&self) -> bool {
         true
     }
 }
 
-/// `LoadProfileData._from_xml` (:121): "load-profile" (required). With no file chosen the
-/// feedback is an error (:142), so the action is unfinished and left out; a file missing
-/// now is only a warning (:146), kept, and found missing at the hand-off.
+/// The data read from XML: "load-profile" (required). With no file chosen the
+/// feedback is an error, so the action is unfinished and left out; a file missing
+/// now is only a warning, kept, and found missing at the hand-off.
 fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let path = read_string(element, "load-profile")?;

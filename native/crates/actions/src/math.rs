@@ -2,9 +2,10 @@
 
 //! The pure axis math of the actions: Response Curve (deadzone, Piecewise Linear, Cubic
 //! Spline and Cubic Bezier Spline), Axis Sensitivity, Dual Axis Deadzone, Merge Axis and Split Axis.
-//! Python's `min`/`max`/`clamp` NaN behaviour is kept, so results match the Python code.
+//! `min`/`max`/`clamp` keep the NaN behaviour of Python's builtins, so results are the
+//! same as the old program's.
 
-/// Python's `min(a, b)`: `b` only when `b < a` (the one owner).
+/// `min(a, b)` as Python's builtin: `b` only when `b < a` (the one owner).
 pub fn py_min(a: f64, b: f64) -> f64 {
     if b < a {
         b
@@ -13,7 +14,7 @@ pub fn py_min(a: f64, b: f64) -> f64 {
     }
 }
 
-/// Python's `max(a, b)`: `b` only when `b > a` (the one owner).
+/// `max(a, b)` as Python's builtin: `b` only when `b > a` (the one owner).
 pub fn py_max(a: f64, b: f64) -> f64 {
     if b > a {
         b
@@ -59,7 +60,7 @@ pub fn deadzone(value: f64, low: f64, low_center: f64, high_center: f64, high: f
     }
 }
 
-/// A Response Curve's curve (`gremlin/spline.py`).
+/// A Response Curve's curve.
 #[derive(Debug, Clone)]
 pub enum Curve {
     PiecewiseLinear(PiecewiseLinear),
@@ -69,9 +70,8 @@ pub enum Curve {
 
 impl Curve {
     /// The curve of the profile's `curve-type` through `points` (the profile's point list
-    /// in file order), made symmetric when `symmetric` (`AbstractCurve.is_symmetric`
-    /// setter). Errors where Python's load raises, and for a curve with too few points
-    /// to ever evaluate (Python raises at the first value).
+    /// in file order), made symmetric when `symmetric` ). Errors where loading fails, and for a curve with too few points
+    /// to ever evaluate.
     pub fn from_profile(
         kind: &str,
         points: &[(f64, f64)],
@@ -99,12 +99,12 @@ impl Curve {
         }
     }
 
-    /// The curve's value at `x`; NaN where Python raises (Bezier division by zero).
+    /// The curve's value at `x`; NaN where it cannot be evaluated (Bezier division by zero).
     pub fn eval(&self, x: f64) -> f64 {
         self.try_eval(x).unwrap_or(f64::NAN)
     }
 
-    /// The curve's value at `x`; `None` where Python raises ZeroDivisionError.
+    /// The curve's value at `x`; `None` on a division by zero.
     pub fn try_eval(&self, x: f64) -> Option<f64> {
         match self {
             Curve::PiecewiseLinear(c) => Some(c.eval(x)),
@@ -114,7 +114,7 @@ impl Curve {
     }
 }
 
-/// `_enforce_symmetry` of Piecewise Linear and Cubic Spline: the points are mirrored
+/// Symmetry of Piecewise Linear and Cubic Spline: the points are mirrored
 /// around the centre and a (0, 0) point is the middle one.
 fn enforce_symmetry(points: &mut Vec<(f64, f64)>) {
     let count = points.len();
@@ -157,8 +157,8 @@ impl PiecewiseLinear {
         }
     }
 
-    /// A curve through `points` kept in the order given (an editor's list, which Python
-    /// sorts with its own stable sort: -0.0 and NaN would sort differently here).
+    /// A curve through `points` kept in the order given (an editor's list, which the old program
+    /// sorted with its own stable sort: -0.0 and NaN would sort differently here).
     pub fn from_sorted(points: &[(f64, f64)]) -> Self {
         Self {
             points: points.to_vec(),
@@ -256,7 +256,7 @@ impl CubicSpline {
 pub enum BezierEvalError {
     /// A list index out of range.
     IndexOutOfRange,
-    /// ZeroDivisionError.
+    /// A division by zero.
     ZeroDivision,
 }
 
@@ -268,7 +268,7 @@ pub struct BezierPoint {
     pub handle_right: Option<(f64, f64)>,
 }
 
-/// The cubic Bezier spline through its knots (`gremlin/spline.py` `CubicBezierSpline`),
+/// The cubic Bezier spline through its knots,
 /// read as the profile stores it: left handle, knot, right handle for each knot.
 #[derive(Debug, Clone)]
 pub struct CubicBezierSpline {
@@ -294,7 +294,7 @@ fn bezier_at(p: &[(f64, f64); 4], t: f64) -> (f64, f64) {
 }
 
 impl CubicBezierSpline {
-    /// From the flat point list (`_process_points`), fitted, then made symmetric when asked.
+    /// From the flat point list fitted, then made symmetric when asked.
     pub fn new(flat: &[(f64, f64)], symmetric: bool) -> Result<Self, String> {
         if flat.len() < 2 {
             return Err("Cubic Bezier Spline: needs at least two points".to_owned());
@@ -341,14 +341,14 @@ impl CubicBezierSpline {
         Ok(spline)
     }
 
-    /// The lookup now held: per segment, its 101 `(x, y)` points (Python `_lookup` without
+    /// The lookup now held: per segment, its 101 `(x, y)` points (without
     /// the `t`).
     pub fn lookup(&self) -> &[Vec<(f64, f64)>] {
         &self.lookup
     }
 
-    /// A lookup Python already built (each segment's 101 `(x, y)` points), as a Python
-    /// curve object holds it after a failed `fit` left it behind: for
+    /// A lookup already built (each segment's 101 `(x, y)` points), as a curve
+    /// holds it after a failed `fit` left it behind: for
     /// [`Self::eval_with_centers`] only.
     pub fn from_lookup(lookup: Vec<Vec<(f64, f64)>>) -> Self {
         Self {
@@ -417,10 +417,10 @@ impl CubicBezierSpline {
         Ok(())
     }
 
-    /// `__call__` as Python runs it when the control points are not the ones the lookup was
+    /// Evaluation when the control points are not the ones the lookup was
     /// built from (a failed `fit` leaves the lookup behind): the segment is found among
     /// `centers` (the current control points' x, in list order) and read from this lookup.
-    /// Python's list indexing: a segment past the lookup is an IndexError.
+    /// A segment past the lookup is an index error.
     pub fn eval_with_centers(&self, centers: &[f64], x: f64) -> Result<f64, BezierEvalError> {
         let x = curve_x(x);
         let (Some(first), Some(last)) = (centers.first(), centers.last()) else {
@@ -466,7 +466,7 @@ impl CubicBezierSpline {
         ))
     }
 
-    /// The value at `x`; `None` where Python raises ZeroDivisionError.
+    /// The value at `x`; `None` on a division by zero.
     pub fn eval(&self, x: f64) -> Option<f64> {
         let x = curve_x(x);
         let last = self.lookup.len() - 1;
@@ -507,7 +507,7 @@ impl CubicBezierSpline {
     }
 }
 
-/// Response Curve with Python's ZeroDivisionError as `None`.
+/// Response Curve with a division by zero as `None`.
 pub fn try_response_value(deadzone_limits: &[f64; 4], curve: &Curve, value: f64) -> Option<f64> {
     let dz = deadzone(
         value,
@@ -557,7 +557,7 @@ pub fn clamp_output_range(value: f64) -> i64 {
 }
 
 fn cubic(t: f64, k: f64) -> f64 {
-    // `powf`, not `powi`: Python's `t**3` calls C `pow`; `powi(3)` is t*t*t, which can differ in
+    // `powf`, not `powi`: the old `t**3` called C `pow`; `powi(3)` is t*t*t, which can differ in
     // the last bit (and a slope taken from two nearby values magnifies that).
     (1.0 - k) * t + k * t.powf(3.0)
 }
@@ -623,7 +623,7 @@ pub fn sensitivity(
 }
 
 /// Dual Axis Deadzone: both axes after the inner circle and the outer square.
-/// `None` when the limits meet (Python's ZeroDivisionError): no output.
+/// `None` when the limits meet (a division by zero): no output.
 pub fn dual_axis_deadzone(x: f64, y: f64, inner: f64, outer: f64) -> Option<(f64, f64)> {
     let alpha = y.atan2(x);
     let lower_x = (alpha.cos() * inner).abs();
@@ -825,7 +825,7 @@ mod tests {
 
     #[test]
     fn a_bezier_with_a_missing_handle_fails_to_build() {
-        // Three knots whose middle one is an end point (no handles): Python raises.
+        // Three knots whose middle one is an end point (no handles): an error.
         let flat = [(-1.0, -1.0), (-0.5, -1.0), (0.0, 0.0), (1.0, 1.0)];
         assert!(Curve::from_profile("CubicBezierSpline", &flat[..1], false).is_err());
         assert!(Curve::from_profile("Nope", &flat, false).is_err());

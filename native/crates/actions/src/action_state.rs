@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The on/off state of running actions, read by OSC Feedback (09 S157-S158). Python
-//! `gremlin/action_state.py`: a functor with a `feedback_state` registers under its
+//! The on/off state of running actions, read by OSC Feedback (09 S157-S158). A functor with a `feedback_state` registers under its
 //! action's id; the readers ask by that id. Weak references: a dropped action leaves by
 //! itself, Run start and Stop clear the rest ([`clear`]).
 
@@ -25,7 +24,7 @@ type Registry = HashMap<String, Vec<Weak<dyn StateSource>>>;
 
 static REGISTRY: LazyLock<Mutex<Registry>> = LazyLock::new(|| Mutex::new(Registry::new()));
 
-/// Python reads an id as a UUID, so its case and braces do not matter.
+/// An id is read as a UUID, so its case and braces do not matter.
 fn key(action_id: &str) -> String {
     action_id
         .trim()

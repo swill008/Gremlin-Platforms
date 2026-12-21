@@ -2,15 +2,14 @@
 
 //! Macro: plays a list of steps (keys, mouse, vJoy, joystick, Logical Device, OSC, pauses)
 //! once, a number of times, while held or until toggled off, with exclusive and preemptive
-//! macros scheduled against each other (Python `action_plugins/macro/__init__.py` and
-//! `gremlin/macro.py` `MacroManager`).
+//! macros scheduled against each other.
 //!
-//! Python plays each run on its own thread that waits on the program's clock. Here a run
+//! Here a run
 //! is a small state machine on the input thread: its steps run with the action context
 //! (outputs, Logical Device sends) until it must wait, and every wait (a Pause, the
 //! repeat delay) is a Run timer on the input thread's clock. Program times, the order of
 //! steps between macros and Stop (05 S92: a run ends at once, its later steps never come)
-//! are Python's. A macro thread could not reach the context: it lives on the input thread.
+//! are the old program's. A macro thread could not reach the context: it lives on the input thread.
 
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -45,7 +44,7 @@ pub enum RepeatMode {
 }
 
 impl RepeatMode {
-    /// `MacroRepeatModes.lookup` (action_plugins/macro/__init__.py:47): case-insensitive.
+    /// `MacroRepeatModes.lookup`: case-insensitive.
     pub fn lookup(text: &str) -> Result<Self> {
         match text.to_lowercase().as_str() {
             "single" => Ok(Self::Single),
@@ -72,11 +71,11 @@ pub enum StepValue {
     Axis(f64, AxisMode),
     Button(bool),
     Hat(HatDirection),
-    /// An input type with no value (Python keeps the default and the step fails at Run).
+    /// An input type with no value (it keeps the default and the step fails at Run).
     None,
 }
 
-/// One macro step (gremlin/macro.py `STEP_TYPES`, :1341).
+/// One macro step.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Step {
     /// `JoystickAction`: an input event as if the device sent it.
@@ -122,7 +121,7 @@ impl Step {
     }
 }
 
-/// The macro's data as `MacroData._from_xml` reads it (action_plugins/macro/__init__.py:162).
+/// The macro's data as read from XML.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MacroData {
     pub is_exclusive: bool,
@@ -173,7 +172,7 @@ impl MacroData {
     }
 }
 
-/// Every `macro-action` below `element`, in file order (`node.iter("macro-action")`).
+/// Every `macro-action` below `element`, in file order.
 fn collect_steps<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
     for child in element.elements() {
         if child.tag == "macro-action" {
@@ -183,8 +182,8 @@ fn collect_steps<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
     }
 }
 
-/// Why each step of this macro can't be read (`RawMacroStep.problem`, in file order), and
-/// how many steps it has in all; nothing is logged (Python logs when the profile loads).
+/// Why each step of this macro can't be read (in file order), and
+/// how many steps it has in all; nothing is logged (the problem is not logged here).
 pub fn step_problems(element: &Element, keys: &KeyService) -> (Vec<String>, usize) {
     let mut entries = Vec::new();
     collect_steps(element, &mut entries);
@@ -196,7 +195,7 @@ pub fn step_problems(element: &Element, keys: &KeyService) -> (Vec<String>, usiz
 }
 
 /// One step (`STEP_TYPES[type].create().from_xml(entry)`); the error is the
-/// `RawMacroStep` problem text (gremlin/macro_raw.py:43-57).
+/// `RawMacroStep` problem text.
 fn read_step(entry: &Element, keys: &KeyService) -> std::result::Result<Step, String> {
     let kind = entry.attribute("type").unwrap_or("");
     let step = match kind {
@@ -215,7 +214,7 @@ fn read_step(entry: &Element, keys: &KeyService) -> std::result::Result<Step, St
         }
     };
     step.map_err(|err| {
-        // `{err}` is Python's `str(GremlinError)`: the message's `repr`.
+        // `{err}` is the error's message as its `repr`.
         format!(
             "This {kind} step can't be read ({}). The program kept it as it was, and it does nothing.",
             gremlin_core::py_repr::str_repr(&err.to_string())
@@ -223,7 +222,7 @@ fn read_step(entry: &Element, keys: &KeyService) -> std::result::Result<Step, St
     })
 }
 
-/// `JoystickAction.from_xml` (gremlin/macro.py:641).
+/// `JoystickAction.from_xml`.
 fn read_joystick(e: &Element) -> Result<Step> {
     let device_guid = normalize_guid(&read_named(e, "device-guid", "uuid")?);
     let input_type = read_input_type(e)?;
@@ -236,7 +235,7 @@ fn read_joystick(e: &Element) -> Result<Step> {
     })
 }
 
-/// `KeyAction.from_xml` (:727): `key_from_code` looks the key up on this PC's layout, and a
+/// `KeyAction.from_xml`: `key_from_code` looks the key up on this PC's layout, and a
 /// scan code Windows has no key for fails the step (an unreadable step, 05 S117).
 fn read_key(e: &Element, keys: &KeyService) -> Result<Step> {
     let scan_code = read_u32(e, "scan-code")?;
@@ -246,7 +245,7 @@ fn read_key(e: &Element, keys: &KeyService) -> Result<Step> {
     Ok(Step::Key { key, pressed })
 }
 
-/// `LogicalDeviceAction.from_xml` (:925): the uid is resolved at Run, against the Run's
+/// `LogicalDeviceAction.from_xml`: the uid is resolved at Run, against the Run's
 /// Logical Device.
 fn read_logical(e: &Element) -> Result<Step> {
     let input_type = read_input_type(e)?;
@@ -262,7 +261,7 @@ fn read_logical(e: &Element) -> Result<Step> {
     })
 }
 
-/// `MouseButtonAction.from_xml` (:1123): `MouseButton.to_enum` names.
+/// A mouse button step: the button names.
 fn read_mouse_button(e: &Element) -> Result<Step> {
     let name = read_string(e, "button")?;
     let button = match name.as_str() {
@@ -281,7 +280,7 @@ fn read_mouse_button(e: &Element) -> Result<Step> {
     })
 }
 
-/// `MouseMotionAction.from_xml` (:1170).
+/// `MouseMotionAction.from_xml`.
 fn read_motion(e: &Element) -> Result<Step> {
     Ok(Step::MouseMotion {
         dx: read_i32(e, "dx")?,
@@ -289,7 +288,7 @@ fn read_motion(e: &Element) -> Result<Step> {
     })
 }
 
-/// `OscAction.from_xml` (:1053).
+/// `OscAction.from_xml`.
 fn read_osc(e: &Element) -> Result<Step> {
     let input_type = read_input_type(e)?;
     let value = if input_type == InputType::JoystickAxis {
@@ -307,7 +306,7 @@ fn read_osc(e: &Element) -> Result<Step> {
     })
 }
 
-/// `VJoyAction.from_xml` (:1308).
+/// `VJoyAction.from_xml`.
 fn read_vjoy(e: &Element) -> Result<Step> {
     let vjoy_id = read_u32(e, "vjoy-id")?;
     let input_type = read_input_type(e)?;
@@ -353,7 +352,7 @@ fn read_input_type(e: &Element) -> Result<InputType> {
     InputType::from_name(&read_named(e, "input-type", "input_type")?)
 }
 
-// `util.read_property` for the types the macro uses (gremlin/util.py:502-587): a missing
+// Typed property reading for the types the macro uses: a missing
 // property, a missing value, a wrong `type` and an unparsable value are errors.
 
 fn read_u32(element: &Element, name: &str) -> Result<u32> {
@@ -365,12 +364,12 @@ fn read_i32(element: &Element, name: &str) -> Result<i32> {
 }
 
 fn unlogged_range(name: &str) -> GremlinError {
-    // UNLOGGED: Rust-only range check; Python's `read_property` int has no range.
+    // UNLOGGED: Rust-only range check.
     GremlinError::Profile(ErrorText::unlogged(format!("'{name}' is out of range")))
 }
 
 /// The profile's macro delay, or the Options default when it has none or says to use
-/// Options (`ProfileSettings.effective_macro_delay`, gremlin/profile.py:239-270).
+/// Options.
 fn default_delay(profile: &Profile, options_delay: f64) -> f64 {
     let settings = &profile.settings;
     let from_options = settings
@@ -389,10 +388,10 @@ fn default_delay(profile: &Profile, options_delay: f64) -> f64 {
 
 // ---- The scheduler (`MacroManager`) -------------------------------------------------------
 
-/// Unique per built macro (`Macro._next_macro_id`).
+/// Unique per built macro.
 static NEXT_MACRO_ID: AtomicU64 = AtomicU64::new(1);
 
-/// A macro as it plays (`gremlin.macro.Macro` and its repeat).
+/// A macro as it plays (with its repeat).
 struct MacroDef {
     id: u64,
     steps: Vec<Step>,
@@ -405,12 +404,12 @@ struct MacroDef {
 }
 
 impl MacroDef {
-    /// `_preempts_others`: exclusive and preemptive pauses every other macro.
+    /// Exclusive and preemptive pauses every other macro.
     fn preempts_others(&self) -> bool {
         self.exclusive && self.preemptive
     }
 
-    /// `_repeat`'s limit; None repeats until stopped.
+    /// The repeat limit; None repeats until stopped.
     fn limit(&self) -> Option<i64> {
         match self.repeat {
             RepeatMode::Single => Some(1),
@@ -429,7 +428,7 @@ impl MacroDef {
     }
 }
 
-/// `_with_default_pauses`: a pause of `delay` between consecutive steps that aren't pauses.
+/// A pause of `delay` between consecutive steps that aren't pauses.
 fn with_default_pauses(steps: &[Step], delay: f64) -> Vec<Step> {
     let mut spaced = Vec::with_capacity(steps.len() * 2);
     for (i, step) in steps.iter().enumerate() {
@@ -533,7 +532,7 @@ impl State {
         });
     }
 
-    /// `_is_active`: waiting, or running without a stop.
+    /// Waiting, or running without a stop.
     fn is_active(&self, macro_id: u64) -> bool {
         self.waiting.iter().any(|e| e.def.id == macro_id)
             || self
@@ -542,7 +541,7 @@ impl State {
                 .any(|e| e.def.id == macro_id && !e.stop_requested)
     }
 
-    /// `_stop`: drops the macro's waiting runs and asks its running one to stop. A run
+    /// Drops the macro's waiting runs and asks its running one to stop. A run
     /// in its repeat delay ends at once (05 S147): its id comes back to be played on.
     fn stop(&mut self, macro_id: u64) -> Vec<u64> {
         self.waiting.retain(|e| e.def.id != macro_id);
@@ -562,7 +561,7 @@ impl State {
         go
     }
 
-    /// `_can_start`: worked out from the running set (05 S149).
+    /// Worked out from the running set (05 S149).
     fn can_start(&self, def: &MacroDef, behind_exclusive: bool) -> bool {
         if self.running.iter().any(|e| e.def.id == def.id) {
             return false;
@@ -576,7 +575,7 @@ impl State {
         !behind_exclusive && !self.running.iter().any(|e| e.def.exclusive)
     }
 
-    /// `_dispatch_waiting`: starts every waiting run the rules allow, in order; the ids
+    /// Starts every waiting run the rules allow, in order; the ids
     /// of those started come back to be played.
     fn dispatch_waiting(&mut self) -> Vec<u64> {
         let mut behind_exclusive = false;
@@ -601,7 +600,7 @@ impl State {
         started
     }
 
-    /// The end of a run (`_execute`'s finally): runs held behind a preemptive macro go
+    /// The end of a run (its cleanup): runs held behind a preemptive macro go
     /// on when none is left, then waiting runs start.
     fn finish(&mut self, execution_id: u64) -> Vec<u64> {
         self.running.retain(|e| e.id != execution_id);
@@ -623,8 +622,7 @@ impl State {
 /// Macro runs being played right now, on any thread, with what waits for none to be.
 static PLAYING: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
 
-/// Held while a macro run plays its steps (not while it waits on a timer); Python's
-/// `MacroManager().playing_threads()` that are not asleep on the clock.
+/// Held while a macro run plays its steps (not while it waits on a timer): the runs that are not asleep on the clock.
 pub struct Playing(());
 
 impl Playing {
@@ -644,7 +642,7 @@ impl Drop for Playing {
 }
 
 /// Waits, at most `limit` of real time, until no macro run is playing (a run is playing
-/// only between its waits): true if none is (`test_api.settle_macros`).
+/// only between its waits): true if none is.
 pub fn wait_settled(limit: Duration) -> bool {
     let count = lock(&PLAYING.0);
     let (count, _) = PLAYING
@@ -745,7 +743,7 @@ impl Manager {
         self.advance(execution_id, ctx);
     }
 
-    /// Plays the run on until it must wait or ends (`_repeat` and `_steps`). The lock is
+    /// Plays the run on until it must wait or ends (the repeats and steps). The lock is
     /// never held while a step plays: a Logical Device send may reach another macro.
     fn advance(self: &Arc<Self>, execution_id: u64, ctx: &mut ActionContext<'_>) {
         let _playing = Playing::enter();
@@ -776,7 +774,7 @@ impl Manager {
                         return;
                     }
                 } else if execution.index < execution.sequence.len() {
-                    // `_wait_while_preempted`, before every step.
+                    // Waits while preempted, before every step.
                     if preempting && !execution.def.preempts_others() {
                         execution.phase = Phase::Held;
                         return;
@@ -812,7 +810,7 @@ impl Manager {
                     match outcome {
                         Ok(()) => false,
                         Err(payload) => {
-                            // A failing step ends this macro only (`_execute`).
+                            // A failing step ends this macro only.
                             let text = payload
                                 .downcast_ref::<&str>()
                                 .map(|s| (*s).to_owned())
@@ -820,7 +818,7 @@ impl Manager {
                                 .unwrap_or_default();
                             log::error!(target: "system", "A macro step failed: {text}");
                             // Ended early while its Run goes on: what it still holds goes
-                            // up now, not at Stop (`_execute`'s finally, macro.py:337-342).
+                            // up now, not at Stop.
                             ctx.outputs.release_owner(macro_id);
                             true
                         }
@@ -856,7 +854,7 @@ impl Manager {
     }
 }
 
-/// Plays one step (each `AbstractAction.__call__`).
+/// Plays one step.
 fn play(step: &Step, ctx: &mut ActionContext<'_>, logical: &LogicalDevice) {
     match step {
         Step::Key { key, pressed } => {
@@ -906,7 +904,7 @@ fn play(step: &Step, ctx: &mut ActionContext<'_>, logical: &LogicalDevice) {
             value,
         } => play_logical(ctx, logical, uid.as_deref(), *input_type, *input_id, *value),
         Step::Osc { uid, value, .. } => {
-            // `OscAction.__call__` (gremlin/macro.py:1010): the OSC runtime looks the input up
+            // An OSC step: the OSC runtime looks the input up
             // by its uid and plays it as its own kind (the recorded value is already shaped).
             let value = match value {
                 StepValue::Axis(v, _) => *v,
@@ -928,7 +926,7 @@ fn play(step: &Step, ctx: &mut ActionContext<'_>, logical: &LogicalDevice) {
     }
 }
 
-/// `VJoyAction.__call__` (gremlin/macro.py:1255): a relative axis moves from the output's
+/// A vJoy step: a relative axis moves from the output's
 /// value now, kept in -1..1.
 fn play_vjoy(
     ctx: &mut ActionContext<'_>,
@@ -955,7 +953,7 @@ fn play_vjoy(
     ctx.outputs.write_vjoy(vjoy_id, write);
 }
 
-/// `LogicalDeviceAction.__call__` (:839): sets the control (a relative axis moves by the
+/// A Logical Device step: sets the control (a relative axis moves by the
 /// value, kept in -1..1) and sends it into dispatch. A control the Logical Device lacks
 /// does nothing.
 fn play_logical(
@@ -991,10 +989,8 @@ fn play_logical(
     ));
 }
 
-/// The scheduler for the wiring being built, one per wiring (Python's `MacroManager`
-/// singleton); the Run's default delay is set on it (`code_runner`:
-/// `MacroManager().default_delay = settings.effective_macro_delay()`), the Options
-/// default read as `Configuration().value("action", "macro", "default-delay")`.
+/// The scheduler for the wiring being built, one per wiring (one manager); the Run's default
+/// delay is set on it, from the Options default ("action", "macro", "default-delay").
 fn manager_for(ctx: &BuildContext<'_>) -> Arc<Manager> {
     let manager = ctx.slot::<Manager>();
     lock(&manager.state).default_delay = default_delay(ctx.profile(), ctx.options_macro_delay());
@@ -1003,9 +999,8 @@ fn manager_for(ctx: &BuildContext<'_>) -> Arc<Manager> {
 
 // ---- Macros of user scripts -------------------------------------------------------------
 
-/// The scheduler of one wiring, for the macros user scripts start (`MacroManager()` is one
-/// singleton in Python, so a script's macros and a Macro action's schedule against each
-/// other).
+/// The scheduler of one wiring, for the macros user scripts start (it is one manager, so a
+/// script's macros and a Macro action's schedule against each other).
 #[derive(Clone)]
 pub struct MacroHandle(Arc<Manager>);
 
@@ -1078,9 +1073,9 @@ impl MacroHandle {
     }
 }
 
-// ---- The action (`MacroFunctor`) --------------------------------------------------------
+// ---- The action --------------------------------------------------------
 
-/// Python truthiness of `value.current` (a hat is an enum member: true).
+/// Truthiness of `value.current` (a hat is an enum member: true).
 fn truthy(value: InputValue) -> bool {
     match value {
         InputValue::Button(pressed) => pressed,
@@ -1089,7 +1084,7 @@ fn truthy(value: InputValue) -> bool {
     }
 }
 
-/// `MacroFunctor` (action_plugins/macro/__init__.py:69).
+/// The action's functor.
 struct MacroAction {
     def: Arc<MacroDef>,
     manager: Arc<Manager>,
@@ -1099,7 +1094,7 @@ struct MacroAction {
 }
 
 impl Action for MacroAction {
-    /// `MacroFunctor.__call__` (:94).
+    /// Runs the action for one event.
     fn process(&mut self, _event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let is_hold = self.def.repeat == RepeatMode::Hold;
         // A release stops a Hold macro, also one from the mode where the press happened
@@ -1140,8 +1135,8 @@ impl Action for MacroAction {
     }
 }
 
-/// `MacroData.from_xml` (base `activation-mode`, base_classes.py:265) and the functor's
-/// macro (`MacroFunctor.__init__`, :72-91). Never unfinished: its feedback is warnings only.
+/// The macro data read from XML (with the base `activation-mode`) and the functor's
+/// macro. Never unfinished: its feedback is warnings only.
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let data = MacroData::from_element(element, ctx.keys())?;

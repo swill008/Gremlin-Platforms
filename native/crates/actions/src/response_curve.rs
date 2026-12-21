@@ -11,27 +11,27 @@ use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, Bui
 use crate::axis_common::{bool_property, float_property, required};
 use crate::math::{try_response_value, Curve};
 
-/// What a Response Curve's curve is. Python builds a Piecewise Linear or Cubic Spline of
-/// any number of points without complaint (`spline.py` :154, :238) and only raises when a
-/// value goes through it, so a curve too short to evaluate is kept and raises then.
+/// What a Response Curve's curve is. A Piecewise Linear or Cubic Spline of
+/// any number of points builds without complaint and only fails when a value goes
+/// through it, so a curve too short to evaluate is kept and fails then.
 enum Shape {
     Curve(Curve),
-    /// A Piecewise Linear curve of one point: that point's y for every x (`__call__` :204).
+    /// A Piecewise Linear curve of one point: that point's y for every x.
     Constant(f64),
-    /// No point (Piecewise Linear), fewer than two (Cubic Spline): `points[0]` /
-    /// `points[i + 1]` is an IndexError at the first value.
+    /// No point (Piecewise Linear), fewer than two (Cubic Spline): an index error at the
+    /// first value.
     TooShort,
 }
 
-/// `ResponseCurveFunctor` (action_plugins/response_curve/__init__.py:51).
+/// The action's functor.
 struct ResponseCurve {
-    /// `ResponseCurveData.deadzone`: low, center-low, center-high, high.
+    /// The deadzone: low, center-low, center-high, high.
     deadzone: [f64; 4],
     shape: Shape,
 }
 
 impl Action for ResponseCurve {
-    /// `__call__` (:58): `value.current` becomes the deadzone, then curve, result.
+    /// Per event: `value.current` becomes the deadzone, then curve, result.
     fn process(&mut self, _: &Event, value: &mut Value, _: &mut ActionContext<'_>) -> bool {
         let InputValue::Axis(current) = value.current else {
             return false;
@@ -42,7 +42,7 @@ impl Action for ResponseCurve {
                 value.current = InputValue::Axis(*y);
                 return true;
             }
-            // Python raises: the call ends and the value stays as it was.
+            // The evaluation fails: the call ends and the value stays as it was.
             Shape::TooShort => panic!("list index out of range"),
         };
         match evaluate(&self.deadzone, curve, current) {
@@ -50,25 +50,25 @@ impl Action for ResponseCurve {
                 value.current = InputValue::Axis(shaped);
                 true
             }
-            // Python raises: the call ends, the value stays as it was, and the binding
+            // The evaluation fails: the call ends, the value stays as it was, and the binding
             // logs `An action for ... failed`.
             Err(text) => panic!("{text}"),
         }
     }
 }
 
-/// The deadzone, then the curve, as Python's `response_value`; the error is the text of
-/// the exception Python raises there.
+/// The deadzone, then the curve; the error is the text of
+/// the failure there.
 fn evaluate(
     deadzone: &[f64; 4],
     curve: &Curve,
     value: f64,
 ) -> std::result::Result<f64, &'static str> {
-    // ZeroDivisionError in the Bezier lookup (`spline.py` :585).
+    // A division by zero in the Bezier lookup.
     try_response_value(deadzone, curve, value).ok_or("float division by zero")
 }
 
-/// A `point` property value, `Point2D.from_string` (:`gremlin/types.py` 640).
+/// A `point` property value.
 fn point(text: &str) -> Result<(f64, f64)> {
     let parts: Vec<&str> = text.split(',').collect();
     let bad = || {
@@ -84,7 +84,7 @@ fn point(text: &str) -> Result<(f64, f64)> {
     Ok((x, y))
 }
 
-/// `ResponseCurveData._from_xml` (:175) with the base `from_xml` activation mode (the
+/// The data read from XML with the base activation mode (the
 /// functor does not use it).
 fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Activation::from_element(element)?;
@@ -111,8 +111,7 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
         }
     }
     let kind = required(element, "curve-type")?;
-    // Python builds the curve first (`lookup[curve-type](points)`), then reads `symmetric`
-    // and applies it: what the plain curve raises comes before a malformed `symmetric`.
+    // The curve is built first, then `symmetric` is read and applied: what the plain curve raises comes before a malformed `symmetric`.
     let plain = shape_of(&kind, &points, false)?;
     let shape = if bool_property(element, "symmetric", false)? {
         shape_of(&kind, &points, true)?
@@ -122,16 +121,16 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
     Ok(Some(Box::new(ResponseCurve { deadzone, shape })))
 }
 
-/// The curve as `_from_xml` (:175) builds it: it fails here only where Python's load does;
-/// a curve that Python builds but cannot evaluate is kept ([`Shape`]).
+/// The curve as loading builds it: it fails here only where the old program's load did;
+/// a curve that builds but cannot be evaluated is kept ([`Shape`]).
 fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape> {
-    // The texts passed are Python's IndexError, KeyError and AttributeError at load.
-    // UNLOGGED: not GremlinErrors in Python (spline.py, response_curve/__init__.py).
+    // The texts passed are the old index, key and attribute errors at load.
+    // UNLOGGED: not GremlinErrors.
     let fail = |text: &str| GremlinError::Profile(ErrorText::unlogged(text.to_owned()));
     match kind {
         "PiecewiseLinear" | "CubicSpline" => {
             // Symmetric makes at most one point out of none or one: (0, 0), the middle
-            // (`_enforce_symmetry`: odd count sets it, even count inserts it).
+            // (an odd count sets it, an even count inserts it).
             let count = if symmetric && points.len() < 2 {
                 1
             } else {
@@ -141,7 +140,7 @@ fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape>
                 return Curve::from_profile(kind, points, symmetric)
                     .map(Shape::Curve)
                     // Only "needs at least two points", which the `count >= 2` test above already excludes.
-                    // UNLOGGED: Rust-only guard, Python has no such error.
+                    // UNLOGGED: Rust-only guard.
                     .map_err(|text| GremlinError::Profile(ErrorText::unlogged(text)));
             }
             Ok(if kind == "PiecewiseLinear" && count == 1 {
@@ -150,12 +149,12 @@ fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape>
                 Shape::TooShort
             })
         }
-        // `_process_points` reads `points[0]` and `points[1]`: an IndexError at load.
+        // Loading reads `points[0]` and `points[1]`: an index error at load.
         "CubicBezierSpline" if points.len() < 2 => Err(fail("list index out of range")),
         "CubicBezierSpline" => Curve::from_profile(kind, points, symmetric)
             .map(Shape::Curve)
             .map_err(|text| {
-                // `_enforce_symmetry` of a middle knot without a handle (spline.py:437).
+                // Symmetry of a middle knot without a handle.
                 if text == "Cubic Bezier Spline: the middle point has no handles" {
                     fail("'NoneType' object has no attribute 'x'")
                 } else {
@@ -218,7 +217,7 @@ mod tests {
         assert!((got - want).abs() < 0.01, "got {got}, want {want}");
     }
 
-    /// test_response_curve.py `test_piecewise_linear_points_on_the_curve`.
+    /// Piecewise linear points on the curve.
     #[test]
     fn piecewise_linear_points_on_the_curve() {
         let pts = [(-1.0, -1.0), (0.0, 0.0), (0.5, 0.25), (1.0, 1.0)];
@@ -327,7 +326,7 @@ mod tests {
         near(through(&mut w, &rec, 0.3), 0.1);
     }
 
-    /// `spline.py` :154, :238: a Piecewise Linear or Cubic Spline of too few points builds
+    /// A Piecewise Linear or Cubic Spline of too few points builds
     /// and raises only when a value goes through it; a one-point Piecewise Linear is that
     /// point's y everywhere; symmetric makes the one point (0, 0).
     #[test]
@@ -354,7 +353,7 @@ mod tests {
         }
     }
 
-    /// `spline.py` :585: a Bezier segment whose lookup has no width raises ZeroDivisionError
+    /// A Bezier segment whose lookup has no width raises a division by zero
     /// (`float division by zero`) at the value, which ends the call as a failure of the whole
     /// action (`An action for ... failed`), like every other exception of the functor: no
     /// output, and the binding answers the next value (which here raises again).
@@ -371,7 +370,7 @@ mod tests {
         assert_eq!(error, "float division by zero");
     }
 
-    /// `_from_xml` builds the curve before it reads `symmetric`: a too-short Bezier with a
+    /// Loading builds the curve before it reads `symmetric`: a too-short Bezier with a
     /// malformed `symmetric` fails with the IndexError, not the bool text.
     #[test]
     fn the_curve_is_built_before_symmetric_is_read() {
@@ -415,7 +414,7 @@ mod tests {
         );
     }
 
-    /// Where Python's load raises, the build does with Python's text: an unknown curve type
+    /// Where the old load failed, the build does with the old text: an unknown curve type
     /// is a KeyError (`'Foo'`), a Bezier of fewer than two points an IndexError.
     #[test]
     fn what_fails_at_load_fails_with_pythons_text() {
@@ -440,7 +439,7 @@ mod tests {
         }
     }
 
-    /// A missing deadzone node fails the build (Python raises ProfileError).
+    /// A missing deadzone node fails the build (a ProfileError).
     #[test]
     fn missing_pieces_fail_the_build() {
         let no_dz = action(

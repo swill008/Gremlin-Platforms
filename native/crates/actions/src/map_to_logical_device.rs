@@ -23,10 +23,10 @@ use gremlin_core::wiring::{
 use crate::math::clamp;
 use crate::props::{read_bool, read_float, read_int, read_named};
 
-/// `RelativeAxisLoop` (action_plugins/common.py:30).
+/// `RelativeAxisLoop`.
 const SCALING_MULTIPLIER: f64 = 1.0 / 1000.0;
 const STEP: Duration = Duration::from_millis(10);
-/// A released stick stops the loop after this long without a new deflection (:156), on
+/// A released stick stops the loop after this long without a new deflection, on
 /// the Run's clock.
 const IDLE_STOP: Duration = Duration::from_secs(1);
 
@@ -44,14 +44,14 @@ struct Relative {
     delta: f64,
     /// `thread_last_update`: `ctx.now()` of the last deflection.
     last_update: Option<SystemTime>,
-    /// This loop's own token: a newer loop replaces it (`_loop_token`).
+    /// This loop's own token: a newer loop replaces it.
     token: u64,
-    /// `_relative_chain`: the Logical Device controls the event that last moved the loop came
+    /// The Logical Device controls the event that last moved the loop came
     /// through; its sends continue it, however slowly (06 S94a).
     chain: Vec<(InputType, u32)>,
 }
 
-/// `MapToLogicalDeviceFunctor`.
+/// The action's functor.
 struct MapToLogicalDevice {
     activation: Activation,
     logical: LogicalDevice,
@@ -60,7 +60,7 @@ struct MapToLogicalDevice {
     axis_mode: AxisMode,
     axis_scaling: f64,
     button_inverted: bool,
-    /// The last button update turned the control on (`_release_on_end`).
+    /// The last button update turned the control on.
     release_on_end: bool,
     relative: Arc<Mutex<Relative>>,
     /// Who holds the button: this action on this input (each input that shares a library
@@ -71,7 +71,7 @@ struct MapToLogicalDevice {
 /// The next [`MapToLogicalDevice::source`].
 static SOURCES: AtomicU64 = AtomicU64::new(0);
 
-/// A value as an axis position: Python stores a bool as 1 / 0 there.
+/// A value as an axis position: a bool is stored as 1 / 0 there.
 fn as_axis(value: InputValue) -> Option<f64> {
     match value {
         InputValue::Axis(v) => Some(v),
@@ -86,7 +86,7 @@ fn logical_event(input_type: InputType, id: u32, value: InputValue) -> Event {
 }
 
 impl MapToLogicalDevice {
-    /// The control now; None when it is missing (`_logical.exists`).
+    /// The control now; None when it is missing.
     fn live_control(&self) -> Option<(InputType, u32)> {
         self.control
             .filter(|(t, id)| self.logical.value(*t, *id).is_some())
@@ -105,7 +105,7 @@ impl MapToLogicalDevice {
         }
     }
 
-    /// `_relative_input` (common.py:66): a new deflection sets the step, starting the loop
+    /// A new deflection sets the step, starting the loop
     /// if it is not running.
     fn relative_input(
         &self,
@@ -151,7 +151,7 @@ impl MapToLogicalDevice {
     }
 }
 
-/// One step of the relative loop (`relative_axis_thread`, common.py:124).
+/// One step of the relative loop.
 struct LoopStep {
     relative: Arc<Mutex<Relative>>,
     logical: LogicalDevice,
@@ -165,7 +165,7 @@ impl LoopStep {
     fn step(mut self, ctx: &mut ActionContext<'_>) {
         let delta = {
             let mut state = lock(&self.relative);
-            // Asked to stop, or a newer loop replaced this one (`_current`).
+            // Asked to stop, or a newer loop replaced this one.
             if !state.running || state.token != self.token {
                 return;
             }
@@ -191,7 +191,7 @@ impl LoopStep {
             .update(InputType::JoystickAxis, self.id, position);
         // Not under the lock: the send may run this action's own binding. The guard follows
         // the chain of the event that moved the loop; a send it stops ends the loop too
-        // (`_relative_write`, 06 S94).
+        // (06 S94).
         let chain = lock(&self.relative).chain.clone();
         let event = logical_event(InputType::JoystickAxis, self.id, position);
         // The core words the notice and tells it once, as for every other send.
@@ -221,7 +221,7 @@ impl LoopStep {
 }
 
 impl Action for MapToLogicalDevice {
-    /// `MapToLogicalDeviceFunctor.__call__` (action_plugins/map_to_logical_device:83).
+    /// Runs the action for one event.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let Some((input_type, id)) = self.live_control() else {
             return false;
@@ -238,7 +238,7 @@ impl Action for MapToLogicalDevice {
                     self.relative_input(event.value, value.current, ctx);
                     return true;
                 }
-                // Absolute ignores the axis scaling (test_map_to_logical_device.py:49).
+                // Absolute ignores the axis scaling.
                 let Some(v) = as_axis(value.current) else {
                     return false;
                 };
@@ -249,7 +249,7 @@ impl Action for MapToLogicalDevice {
                 if self.button_inverted {
                     pressed = !pressed;
                 }
-                // Not when a parent holds it (DisableAutoRelease, :121).
+                // Not when a parent holds it (DisableAutoRelease).
                 self.release_on_end =
                     pressed && !ctx.has_property(ActionProperty::DisableAutoRelease);
                 InputValue::Button(pressed)
@@ -277,7 +277,7 @@ impl Action for MapToLogicalDevice {
     }
 
     /// True while the control is held: a button this action turned on, a hat off centre
-    /// (:69, 06 S38).
+    /// (06 S38).
     fn waits_for_end(&self) -> bool {
         let Some((input_type, id)) = self.live_control() else {
             return false;
@@ -290,13 +290,13 @@ impl Action for MapToLogicalDevice {
     }
 
     /// A Condition's axis branch changed away from this action: the loop stops
-    /// (common.py:103, 05 S145).
+    /// (05 S145).
     fn reset(&mut self) {
         lock(&self.relative).running = false;
     }
 }
 
-/// `MapToLogicalDeviceData._from_xml` (:325): "logical-input-id", "logical-input-type",
+/// The data read from XML: "logical-input-id", "logical-input-type",
 /// the optional "logical-input-uid" (a uid wins, `resolve_logical_reference`), for an
 /// axis "axis-mode" and "axis-scaling", for a button "button-inverted".
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
@@ -305,7 +305,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     let saved_type =
         InputType::from_name(&read_named(element, "logical-input-type", "input_type")?).map_err(
             |e| {
-                // UNLOGGED: `InputType.to_enum` raised (and logged) it already (types.py).
+                // UNLOGGED: the unknown input type was already logged when made.
                 GremlinError::Profile(ErrorText::unlogged(e.to_string()))
             },
         )?;
@@ -314,7 +314,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         None => String::new(),
     };
     let saved_id = u32::try_from(saved_id).map_err(|_| {
-        // UNLOGGED: Rust-only range check; Python keeps the int as it is.
+        // UNLOGGED: Rust-only range check.
         GremlinError::Profile(ErrorText::unlogged(format!(
             "Bad logical-input-id {saved_id}"
         )))
@@ -333,8 +333,8 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
             "absolute" => AxisMode::Absolute,
             "relative" => AxisMode::Relative,
             _ => {
-                // Python's `AxisMode.to_enum` raises (and logs) a GremlinError inside
-                // `read_property`, which then raises the ProfileError (util.py:585).
+                // An unknown axis mode is a GremlinError, logged when it is made, and the
+                // property read then fails with the ProfileError.
                 drop(GremlinError::gremlin("Invalid AxisMode in lookup"));
                 return Err(GremlinError::profile(
                     "Failed parsing property value which should be of type 'axis_mode'".to_owned(),
@@ -659,7 +659,7 @@ mod tests {
         );
     }
 
-    /// `_release_on_end` is off under a parent that passes DisableAutoRelease (:121-123):
+    /// Release-on-end is off under a parent that passes DisableAutoRelease:
     /// the held control does not keep the binding pending, so a release in another mode
     /// does not reach it.
     #[test]

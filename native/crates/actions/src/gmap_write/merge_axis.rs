@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `merge-axis`: what Python's `_from_xml` then `_to_xml` make of this action
-//! (action_plugins/merge_axis/__init__.py), for the `.gmap` wires (RUST-GMAP-DIFFS).
+//! `merge-axis`: what writing this action to a `.gmap` file makes of it (RUST-GMAP-DIFFS).
 
 use gremlin_core::action_write::{
     action_ids_node, action_node, first_property, property_node, push_all, py_uuid, raw_value,
@@ -52,8 +51,8 @@ pub(super) fn child_ids(action: &Element, name: &str, ctx: &WriteCtx<'_>) -> Opt
     ids.iter().all(|id| (ctx.has_action)(id)).then_some(ids)
 }
 
-/// The node `_to_xml` returns (no `action-label` / `activation-mode`: the core adds them);
-/// None: Python could not load or write this action.
+/// The node written (no `action-label` / `activation-mode`: the core adds them);
+/// None: this action cannot be loaded or written.
 pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     let id = read_action_id(action)?;
     let label = read_string(action, "label")?;

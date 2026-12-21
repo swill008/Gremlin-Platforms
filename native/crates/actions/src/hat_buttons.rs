@@ -16,7 +16,7 @@ use gremlin_core::wiring::{
 
 use crate::props::read_int;
 
-/// `HatButtonsData.name_list` (action_plugins/hat_buttons/__init__.py:174).
+/// The names of the direction buttons.
 const FOUR: [&str; 5] = ["North", "East", "South", "West", "Center"];
 const EIGHT: [&str; 9] = [
     "North",
@@ -30,7 +30,7 @@ const EIGHT: [&str; 9] = [
     "Center",
 ];
 
-/// `DirectionalButton` (:42): one direction's virtual button and actions.
+/// `DirectionalButton`: one direction's virtual button and actions.
 struct DirectionalButton {
     direction: HatDirection,
     identifier: u32,
@@ -39,7 +39,7 @@ struct DirectionalButton {
 }
 
 impl DirectionalButton {
-    /// `DirectionalButton.__call__` (:89).
+    /// Runs one direction button for one event.
     fn process(&mut self, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
         let is_pressed = event.value == InputValue::Hat(self.direction);
         // The press happened in another mode (06 S38, S38c): only a pressed direction
@@ -56,7 +56,7 @@ impl DirectionalButton {
         button.mode = event.mode.clone();
         // Made from the hat, not by the hardware (02 S44).
         button.synthetic = true;
-        // The up/down machine (:73): only a change runs the actions.
+        // The up/down machine: only a change runs the actions.
         if self.down != is_pressed {
             self.down = is_pressed;
             let mut button_value = Value::new(InputValue::Button(is_pressed), value.mode_type());
@@ -64,14 +64,14 @@ impl DirectionalButton {
                 action.process(&button, &mut button_value, ctx);
             }
         }
-        // `virtual_event.emit(virtual_btn_event)` (:116): after every call, a change or
+        // `virtual_event.emit(virtual_btn_event)`: after every call, a change or
         // not, the event goes through the event handler like any input, so the Input
         // Monitor sees it and a binding on this virtual button runs.
         ctx.send_logical(button);
     }
 }
 
-/// `HatButtonsFunctor` (:130).
+/// The action's functor.
 struct HatButtons {
     buttons: Vec<DirectionalButton>,
 }
@@ -85,7 +85,7 @@ impl Action for HatButtons {
     }
 
     /// A pressed direction waits for the hat to leave it, even when its actions act on
-    /// press only (:149, 06 S38).
+    /// press only (06 S38).
     fn waits_for_end(&self) -> bool {
         self.buttons
             .iter()
@@ -111,7 +111,7 @@ impl Action for HatButtons {
 }
 
 /// Every element at or below `element` that has an `action-id` child, by tag; a later
-/// one wins (`node.findall(".//action-id/..")`, :231).
+/// one wins.
 fn containers<'a>(element: &'a Element, out: &mut HashMap<String, &'a Element>) {
     for child in element.elements() {
         if child.elements().any(|e| e.tag == "action-id") {
@@ -121,7 +121,7 @@ fn containers<'a>(element: &'a Element, out: &mut HashMap<String, &'a Element>) 
     }
 }
 
-/// `HatButtonsData._from_xml` (:221): "button-count" 4 or 8 (else a profile error), each
+/// The data read from XML: "button-count" 4 or 8 (else a profile error), each
 /// direction's action ids under the element named after it, and the base class's
 /// "activation-mode" (unused: the action is ActivateDisabled).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
@@ -224,7 +224,7 @@ mod tests {
         );
     }
 
-    /// Python emits the direction button's virtual event after every call (:116), a change
+    /// The direction button's virtual event is emitted after every call, a change
     /// or not: it goes through the event handler, so a binding on that virtual button runs
     /// (the Input Monitor records the same event). North is the first virtual id (1).
     #[test]
@@ -256,7 +256,7 @@ mod tests {
             [VJoyWrite::Button(1, false), VJoyWrite::Button(7, false)]
         );
         // The hat moves on to South: North's button was already up, yet its virtual event
-        // (a release) is emitted again, as Python does.
+        // (a release) is emitted again.
         w.process_event(hat(STICK, 1, South));
         assert_eq!(writes(&rec), [VJoyWrite::Button(7, false)]);
     }
@@ -282,7 +282,7 @@ mod tests {
     fn transition_multiple() {
         // North and South both drive vJoy 1: South's press comes after North's release.
         // The buttons run in North, East, South, West order, so on East, East presses
-        // before South lets go (Python's order; its test checks only the end state).
+        // before South lets go (the order is fixed; the test checks only the end state).
         let (mut w, rec) = setup();
         w.process_event(hat(STICK, 1, North));
         w.process_event(hat(STICK, 1, South));
