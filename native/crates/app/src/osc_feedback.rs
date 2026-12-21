@@ -878,6 +878,16 @@ impl OscFeedback {
     }
 
     fn value(&self, row: &FeedbackRow) -> Option<Vec<Val>> {
+        // A numeric row on the mode name has nothing to send (G-OSC25): refused, once in the log.
+        if let Some(why) =
+            gremlin_ui::osc_feedback_window::mode_row_problem(&row.source.kind, &row.kind)
+        {
+            self.log_error(
+                &format!("osc-feedback-mode-row {}", row.id),
+                &format!("OSC feedback: row for {} not sent: {why}", row.address),
+            );
+            return None;
+        }
         let traced = self.on();
         value_of(row, &*self.sources, &mut |text, rgb| {
             if traced {

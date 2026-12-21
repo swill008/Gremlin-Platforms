@@ -423,6 +423,12 @@ impl AppOscHost {
         lock(&self.inner).state.live.get(uid).cloned()
     }
 
+    /// How long ago a `Live.last_seen` stamp was, on the host's own clock (the one that
+    /// stamped it; test mode's is the stepped test clock, not the program's).
+    pub fn age_of(&self, last_seen: Duration) -> Duration {
+        self.clock.monotonic().saturating_sub(last_seen)
+    }
+
     /// `last_address(uid)`.
     pub fn last_address(&self, uid: &str) -> Option<String> {
         lock(&self.inner).state.last_address.get(uid).cloned()

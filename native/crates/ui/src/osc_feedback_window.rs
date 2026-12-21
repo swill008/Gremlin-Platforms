@@ -261,6 +261,14 @@ pub fn backend() -> Option<Arc<dyn FeedbackBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
+/// Why a row can't send the mode name: the name is text, so a number, whole-number or on/off
+/// type has nothing to send (09 S103, G-OSC25, user 2026-12-21). One owner for the edit
+/// message and the Run's log line. None when the row is fine.
+pub fn mode_row_problem(source_kind: &str, row_type: &str) -> Option<&'static str> {
+    (source_kind == "mode" && matches!(row_type, "int" | "float" | "bool"))
+        .then_some("A mode name is text. Set Type to Auto or Text, or pick a different source.")
+}
+
 /// `check_address`: why text can't be an outgoing OSC address ("" when it can).
 pub fn check_address(be: &dyn FeedbackBackend, text: &str) -> String {
     let address = strip(text);
@@ -775,6 +783,14 @@ impl Feedback {
                 row.insert("type".into(), json!(value.text));
             }
             _ => return Ok((false, out)),
+        }
+        if matches!(key, "type" | "kind") {
+            let source_kind = source.get("kind").and_then(Value::as_str).unwrap_or("");
+            let row_type = row.get("type").and_then(Value::as_str).unwrap_or("auto");
+            if let Some(why) = mode_row_problem(source_kind, row_type) {
+                self.say(why, &mut out);
+                return Ok((false, out));
+            }
         }
         row.insert("source".into(), Value::Object(source));
         if py_eq(

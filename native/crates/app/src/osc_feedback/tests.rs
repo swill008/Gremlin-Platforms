@@ -963,3 +963,28 @@ fn the_poll_is_one_timer_on_the_real_clock() {
     feedback.stop();
     let _ = input.stop(Duration::from_secs(2));
 }
+
+/// G-OSC25 (user 2026-12-21, question 33c): a numeric row on the mode name is refused, not
+/// sent as text, and the log says so (capped by the limiter). Fails on the old code: it sent "Default" as text.
+#[test]
+fn a_numeric_row_on_the_mode_name_is_refused_and_logged() {
+    let rig = Rig::new(rows(json!([
+        {"id": "m", "source": {"kind": "mode"}, "address": "/mode", "type": "int"},
+        {"id": "t", "source": {"kind": "mode"}, "address": "/mode_text", "type": "text"}
+    ])));
+    rig.start("a.xml");
+    assert_eq!(
+        rig.sent.take(),
+        vec![("/mode_text".into(), "\"Default\"".into())],
+        "only the text row is sent"
+    );
+    rig.changed();
+    rig.step(10);
+    let logged = lock(&rig.feedback.logged).clone();
+    assert!(
+        !logged.is_empty() && logged.len() <= 10,
+        "said, and capped by the log limiter: {logged:?}"
+    );
+    assert!(logged.iter().all(|l| l
+        == "OSC feedback: row for /mode not sent: A mode name is text. Set Type to Auto or Text, or pick a different source."));
+}

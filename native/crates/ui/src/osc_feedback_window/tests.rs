@@ -291,3 +291,33 @@ fn flattening_a_row_matches_python() {
     assert_eq!(e["device"], 2);
     assert_eq!(e["showUnder"], "");
 }
+
+/// G-OSC25 (user 2026-12-21, question 33c): turning a mode-name row numeric, or a numeric
+/// row's source to the mode name, is refused with a message and writes nothing. Fails on the
+/// old code: the edit was written and the row sent the name as text.
+#[test]
+fn a_numeric_type_on_the_mode_name_is_refused_with_a_message() {
+    let be = Replay {
+        calls: Mutex::new(VecDeque::new()),
+        muted: AtomicBool::new(false),
+        choices: json!({"logical": [], "osc": [], "action": []}),
+        vjoy: vec![1],
+    };
+    let row = json!({"id": "m", "source": {"kind": "mode"}, "address": "/mode", "type": "auto"});
+    be.set(&json!([
+        {"m": "read_server", "a": [], "r": {}},
+        {"m": "read_feedback", "a": [], "r": [row]},
+        {"m": "read_targets", "a": [], "r": []}
+    ]));
+    let mut f = Feedback::new(&be);
+    let (ok, events) = f
+        .set_row_value(&be, 0, "type", &arg_of(&json!("int")))
+        .unwrap();
+    assert!(!ok);
+    assert_eq!(events, vec![Event::Message]);
+    assert_eq!(
+        f.message(),
+        "A mode name is text. Set Type to Auto or Text, or pick a different source."
+    );
+    assert_eq!(be.left(), 0, "nothing was written");
+}
