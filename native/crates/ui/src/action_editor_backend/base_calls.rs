@@ -1,0 +1,402 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The calls every editor shares (Python `_BASE_CALLS`), typed: the base rules' state
+//! ([`RustEditorBackend::base_state`]), the base properties QML reads ([`BaseProp`],
+//! [`RustEditorBackend::base_get`]), the label and activation writes, the shared-with and
+//! compatible-action facts, a new child action (`library_create`), a drop's `can_move`, the
+//! child editors' objects, and the program's notices an editor's flow sends.
+//!
+//! Each call takes the editor's handle. A detached editor (the Sensitivity window's private
+//! Response Curve, [`super::detached`]) answers from its private data; an editor whose
+//! binding is gone answers nothing (None), without an error; an unknown handle is an error.
+
+use std::sync::Arc;
+
+use serde_json::{json, Value};
+
+use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
+use gremlin_core::notices::{Notice, Topic};
+
+use super::{
+    display_name, fields, gremlin_err, icon, input_type_value, is_unknown, key_error, py_error,
+    qml_file, slot_err, tag_of_name, Record, RustEditorBackend, ACTIVATIONS, START_NEW,
+};
+use crate::action_editor_host::{Handle, PyError};
+use crate::action_editors::base::Created;
+
+/// What the base editor rules read of an editor (Python `_base_state`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BaseState {
+    /// The activation's `ActionActivationMode` name ("Both", "Press", ...).
+    pub activation: &'static str,
+    pub label: String,
+    /// The action is its binding's root.
+    pub is_root: bool,
+    /// The input's enumeration index.
+    pub enumeration_index: i64,
+    /// Reading the binding's root action fails (a detached editor): the error's text.
+    pub root_error: Option<String>,
+    /// The editor is detached (the Sensitivity window's Response Curve).
+    pub detached: bool,
+}
+
+/// A base property QML reads (`ActionModel`'s properties).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BaseProp {
+    InputType,
+    Name,
+    QmlPath,
+    Icon,
+    /// Only an action of an unknown type has one (`UnknownActionModel.note`).
+    Note,
+    UserFeedback,
+    IsValid,
+    Id,
+    SequenceIndex,
+    RootActionId,
+    LastInContainer,
+    ActionBehavior,
+}
+
+impl BaseProp {
+    /// The property's QML name (the `<what>` of a logged failure).
+    pub fn qml_name(self) -> &'static str {
+        match self {
+            BaseProp::InputType => "inputType",
+            BaseProp::Name => "name",
+            BaseProp::QmlPath => "qmlPath",
+            BaseProp::Icon => "icon",
+            BaseProp::Note => "note",
+            BaseProp::UserFeedback => "userFeedback",
+            BaseProp::IsValid => "isValid",
+            BaseProp::Id => "id",
+            BaseProp::SequenceIndex => "sequenceIndex",
+            BaseProp::RootActionId => "rootActionId",
+            BaseProp::LastInContainer => "lastInContainer",
+            BaseProp::ActionBehavior => "actionBehavior",
+        }
+    }
+}
+
+/// A new child action (`library_create`): the input's behavior and the action made (None:
+/// no action of that name could be made).
+#[derive(Clone, Debug)]
+pub struct LibraryCreated {
+    pub behavior: &'static str,
+    pub created: Option<Created>,
+}
+
+/// Another input that shares the editor's action: device, control and mode as shown.
+pub type SharedUser = (String, String, String);
+
+impl RustEditorBackend {
+    /// The record of `handle` for a base call: an error for an unknown handle, None when its
+    /// binding is gone.
+    fn base_record(&self, handle: Handle) -> Result<Option<Record>, PyError> {
+        let Some(record) = self.record(handle) else {
+            return Err(key_error(&handle.to_string()));
+        };
+        if self.outlived_binding(&record) {
+            return Ok(None);
+        }
+        Ok(Some(record))
+    }
+
+    /// The base rules' state of the editor.
+    pub fn base_state(&self, handle: Handle) -> Result<Option<BaseState>, PyError> {
+        if let Some(state) = self.detached_base_state(handle) {
+            return Ok(Some(state));
+        }
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let (activation, label) = self.with_profile(|m| {
+            let a = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
+            Ok((fields::activation_name(a), fields::label(a)))
+        })?;
+        Ok(Some(BaseState {
+            activation,
+            label,
+            is_root: r.action == r.at.root,
+            enumeration_index: r.enumeration_index,
+            root_error: None,
+            detached: false,
+        }))
+    }
+
+    /// A base property as QML reads it.
+    pub fn base_get(&self, handle: Handle, prop: BaseProp) -> Result<Option<Value>, PyError> {
+        if let Some(answer) = self.detached_base_get(handle, prop) {
+            return answer.map(Some);
+        }
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        Ok(Some(match prop {
+            BaseProp::InputType => {
+                let behavior = self.with_profile(|m| {
+                    Ok(r.at
+                        .binding(m)
+                        .and_then(|b| InputType::from_name(&b.behavior).ok()))
+                })?;
+                behavior.map_or(Value::Null, |t| json!(input_type_value(t)))
+            }
+            BaseProp::Name => json!(display_name(&r.tag)),
+            BaseProp::QmlPath => {
+                if r.tag == "root" {
+                    json!("")
+                } else {
+                    let path = match qml_file(&r.tag) {
+                        Some(file) => self.world.plugin_file(file),
+                        // An action of a type this program doesn't have: its editor is
+                        // `qml/UnknownAction.qml` (`UnknownActionModel._qml_path_impl`).
+                        None if is_unknown(&r.tag) => self.world.qml_file("UnknownAction.qml"),
+                        None => return Err(key_error(&r.tag)),
+                    };
+                    json!(format!("file:///{path}"))
+                }
+            }
+            BaseProp::Icon => json!(icon(&r.tag)),
+            BaseProp::Note if is_unknown(&r.tag) => {
+                json!(gremlin_actions::action_feedback::unknown_note(&r.tag))
+            }
+            BaseProp::Note => return Err(key_error("note")),
+            BaseProp::UserFeedback => {
+                let world = Arc::clone(&self.world);
+                let found = self.with_profile(|m| {
+                    let a = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
+                    Ok(world.action_feedback(m, a))
+                })?;
+                Value::Array(found)
+            }
+            BaseProp::IsValid => {
+                let valid = self.with_profile(|m| {
+                    let a = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
+                    Ok(m.rules().is_none_or(|rules| rules.is_valid(a)))
+                })?;
+                json!(valid)
+            }
+            BaseProp::Id => json!(r.action),
+            BaseProp::SequenceIndex => json!(r.node),
+            BaseProp::RootActionId => json!(r.at.root),
+            BaseProp::LastInContainer => json!(self
+                .tree(&r.at)
+                .is_last_in_container(r.node)
+                .map_err(slot_err)?),
+            BaseProp::ActionBehavior => json!(self.behavior_of(&r)?),
+        }))
+    }
+
+    /// `actionLabel = value`: the data's label.
+    pub fn set_label(&self, handle: Handle, value: &str) -> Result<Option<()>, PyError> {
+        if self.detached_set_label(handle, value) {
+            return Ok(Some(()));
+        }
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        self.with_profile(|m| {
+            m.edit_action(&r.action, |a| fields::set_label(a, value));
+            Ok(Some(()))
+        })
+    }
+
+    /// The activation by its `ActionActivationMode` name ("Both", "Press", ...).
+    pub fn set_activation(&self, handle: Handle, name: &str) -> Result<Option<()>, PyError> {
+        if let Some(answer) = self.detached_set_activation(handle, name) {
+            return answer.map(Some);
+        }
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let stored = ACTIVATIONS
+            .iter()
+            .find(|(_, n)| *n == name)
+            .map(|(s, _)| *s)
+            .ok_or_else(|| key_error(name))?;
+        self.with_profile(|m| {
+            m.edit_action(&r.action, |a| fields::set_activation(a, stored));
+            Ok(Some(()))
+        })
+    }
+
+    /// The other inputs that use the editor's action.
+    pub fn shared_with(&self, handle: Handle) -> Result<Option<Vec<SharedUser>>, PyError> {
+        if self.is_detached(handle) {
+            return Err(super::detached::no_attribute("input_item_binding"));
+        }
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let users = self.with_profile(|m| Ok(m.shared_with(&r.action, Some(&r.at.item))))?;
+        Ok(Some(
+            users
+                .into_iter()
+                .map(|k| {
+                    let device = if k.device_id == UUID_LOGICAL_DEVICE {
+                        "Logical Device".to_owned()
+                    } else {
+                        self.world.device_name(&k.device_id)
+                    };
+                    let control = self
+                        .world
+                        .input_label(k.input_type, k.input_id, &k.device_id);
+                    (device, control, k.mode)
+                })
+                .collect(),
+        ))
+    }
+
+    /// What `compatibleActions` reads: the "action-priorities" setting and the actions of the
+    /// editor's input type as (name, tag).
+    #[allow(clippy::type_complexity)]
+    pub fn compatible_inputs(
+        &self,
+        handle: Handle,
+    ) -> Result<Option<(Value, Vec<(String, String)>)>, PyError> {
+        let kind = if self.is_detached(handle) {
+            InputType::JoystickAxis
+        } else {
+            let Some(r) = self.base_record(handle)? else {
+                return Ok(None);
+            };
+            let behavior = self.behavior_of(&r)?;
+            InputType::from_name(&behavior).map_err(|e| gremlin_err(&e))?
+        };
+        Ok(Some((
+            self.world.action_priorities(),
+            self.world.actions_for(kind),
+        )))
+    }
+
+    /// A new action of the shown name `name` for the editor's children (Python
+    /// `library.create`); the editor keeps it for the `data.insert_action` that follows.
+    pub fn library_create(
+        &self,
+        handle: Handle,
+        name: &str,
+    ) -> Result<Option<LibraryCreated>, PyError> {
+        if self.is_detached(handle) {
+            return Err(key_error("library_create"));
+        }
+        let Some(mut r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let behavior = self.behavior_of(&r)?;
+        let kind = InputType::from_name(&behavior).map_err(|e| gremlin_err(&e))?;
+        let tag = tag_of_name(name).ok_or_else(|| key_error(name))?;
+        let env = self.world.create_env_for(tag, kind);
+        let made =
+            self.with_profile(|m| Ok(m.create_action(tag, kind, Some(&r.at.item), true, &env)))?;
+        r.pending = made.clone();
+        self.update_record(&r);
+        Ok(Some(LibraryCreated {
+            behavior: kind.name(),
+            created: made.map(|id| Created {
+                id,
+                start_new: START_NEW.contains(&tag),
+            }),
+        }))
+    }
+
+    /// Whether the action at `source` may move to `target` (`container`: the target's
+    /// container, None to append).
+    pub fn can_move(
+        &self,
+        handle: Handle,
+        source: i64,
+        target: i64,
+        container: Option<&str>,
+    ) -> Result<Option<bool>, PyError> {
+        if self.is_detached(handle) {
+            return Err(key_error("can_move"));
+        }
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let tree = self.tree(&r.at);
+        Ok(Some(tree.can_move(&*self.port, source, target, container)))
+    }
+
+    /// The editor objects' addresses of the editor's children under `selector`.
+    pub fn get_actions(&self, handle: Handle, selector: &str) -> Result<Option<Vec<u64>>, PyError> {
+        if self.is_detached(handle) {
+            return Err(key_error("get_actions"));
+        }
+        let Some(r) = self.base_record(handle)? else {
+            return Ok(None);
+        };
+        let nodes = self.tree(&r.at).child_actions(r.node, selector);
+        Ok(Some(self.world.editor_objects(&r.at, &nodes)))
+    }
+
+    // ---- the program's notices an editor's flow sends ----------------------------------
+
+    /// Whether the editor's notices go out: not from a record whose binding is gone. A closed
+    /// or detached editor's still do, as a notice reads no record: the editor's own slot may
+    /// have closed it, as a flow that changes the tree (`binding.sync_data`, move, remove)
+    /// redraws the binding, which makes its editors again (`action_tree_editors::remake`)
+    /// before the slot's last effect, `Later("inputItemChanged")`, is replayed. The input's
+    /// row still redraws, as Python's `QTimer.singleShot` did (FC-ACTIONS F5: this logged
+    /// `inputItemChanged raised: KeyError: '<handle>'` on every pane OK).
+    fn notices_reach(&self, handle: Handle) -> bool {
+        self.record(handle)
+            .is_none_or(|record| !self.outlived_binding(&record))
+    }
+
+    /// The program's `actionsChanged`.
+    pub fn actions_changed(&self, handle: Handle) {
+        if self.notices_reach(handle) {
+            self.port.send(Notice::Plain(Topic::ActionsChanged));
+        }
+    }
+
+    /// One edit of the open profile counted.
+    pub fn note_edit(&self, handle: Handle) -> Result<(), PyError> {
+        if !self.notices_reach(handle) {
+            return Ok(());
+        }
+        self.with_profile(|m| {
+            m.note_edit();
+            Ok(())
+        })
+    }
+
+    /// `trace.window(control, text)`.
+    pub fn trace(&self, handle: Handle, control: &str, text: &str) {
+        if self.notices_reach(handle) {
+            self.world.trace(control, text);
+        }
+    }
+
+    /// `trace.window_on()`.
+    pub fn trace_on(&self, handle: Handle) -> bool {
+        self.notices_reach(handle) && self.world.trace_on()
+    }
+
+    /// The program's `inputItemChanged(index)`.
+    pub fn item_changed(&self, handle: Handle, index: i64) {
+        if self.notices_reach(handle) {
+            self.port
+                .send(Notice::InputItemChanged(i32::try_from(index).unwrap_or(0)));
+        }
+    }
+
+    /// The program's notice of this name (`signal.<name>.emit()`).
+    pub fn program_notice(&self, handle: Handle, name: &str) -> Result<(), PyError> {
+        if !self.notices_reach(handle) {
+            return Ok(());
+        }
+        let topic = Topic::from_python_name(name)
+            .ok_or_else(|| py_error("AttributeError", format!("'Signal' has no '{name}'")))?;
+        self.port.send(Notice::Plain(topic));
+        Ok(())
+    }
+
+    /// The notice `name(arg)` once the current slot has returned.
+    pub fn later(&self, handle: Handle, name: &str, arg: i64) {
+        if self.notices_reach(handle) {
+            self.world.later(name, arg);
+        }
+    }
+}

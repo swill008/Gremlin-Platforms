@@ -33,9 +33,8 @@ use std::sync::{Arc, Mutex};
 use serde_json::{json, Value};
 
 use gremlin_core::action_tree::{self, Insertion, KNOWN_TAGS};
-use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
+use gremlin_core::event::InputType;
 use gremlin_core::health::action_name;
-use gremlin_core::notices::{Notice, Topic};
 use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::{CreateEnv, ProfileModel};
 use gremlin_core::profile_xml::Element;
@@ -46,6 +45,7 @@ use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
 
 pub mod axis_pair;
+pub mod base_calls;
 pub mod condition;
 pub mod detached;
 pub mod fields;
@@ -68,7 +68,7 @@ mod shared_vjoy_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]
-mod unknown_tests;
+pub(crate) mod unknown_tests;
 #[cfg(test)]
 mod vjoy_button_targets_tests;
 
@@ -595,17 +595,8 @@ impl RustEditorBackend {
     }
 
     /// Python `_behavior`: the tag's own (Axis Delta, Hat Buttons: "button"; Root: the
-    /// binding's; a registered tag's `behavior`), else the parent editor's.
+    /// binding's), else the parent editor's.
     pub fn behavior_of(&self, record: &Record) -> Result<String, PyError> {
-        if let Some(calls) = self.tag_calls(&record.tag) {
-            let cx = CallCx {
-                backend: self,
-                record: record.clone(),
-            };
-            if let Some(answer) = calls.call(&cx, "behavior", &[]) {
-                return answer.map(|v| v.as_str().unwrap_or_default().to_owned());
-            }
-        }
         match record.tag.as_str() {
             "axis-delta" | "hat-buttons" => return Ok("button".to_owned()),
             "root" => {
@@ -646,146 +637,11 @@ impl RustEditorBackend {
         self.behavior_of(&parent_record)
     }
 
-    fn detached(&self, record: &Record) -> bool {
-        self.tag_calls(&record.tag)
-            .and_then(|calls| {
-                let cx = CallCx {
-                    backend: self,
-                    record: record.clone(),
-                };
-                calls.call(&cx, "detached", &[])
-            })
-            .and_then(Result::ok)
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false)
-    }
-
     fn with_profile<T>(
         &self,
         f: impl FnOnce(&mut ProfileModel) -> Result<T, PyError>,
     ) -> Result<T, PyError> {
         with_open(&*self.port, f).unwrap_or_else(|| Err(no_profile()))
-    }
-
-    fn base_state(&self, r: &Record) -> Result<Value, PyError> {
-        let (activation, label) = self.with_profile(|m| {
-            let a = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
-            Ok((fields::activation_name(a), fields::label(a)))
-        })?;
-        Ok(json!([
-            activation,
-            label,
-            r.action == r.at.root,
-            r.enumeration_index,
-            Value::Null,
-            self.detached(r),
-        ]))
-    }
-
-    fn base_get(&self, r: &Record, name: &str) -> Result<Value, PyError> {
-        Ok(match name {
-            "inputType" => {
-                let behavior = self.with_profile(|m| {
-                    Ok(r.at
-                        .binding(m)
-                        .and_then(|b| InputType::from_name(&b.behavior).ok()))
-                })?;
-                behavior.map_or(Value::Null, |t| json!(input_type_value(t)))
-            }
-            "name" => json!(display_name(&r.tag)),
-            "qmlPath" => {
-                if r.tag == "root" {
-                    json!("")
-                } else {
-                    let path = match qml_file(&r.tag) {
-                        Some(file) => self.world.plugin_file(file),
-                        // An action of a type this program doesn't have: its editor is
-                        // `qml/UnknownAction.qml` (`UnknownActionModel._qml_path_impl`).
-                        None if is_unknown(&r.tag) => self.world.qml_file("UnknownAction.qml"),
-                        None => return Err(key_error(&r.tag)),
-                    };
-                    json!(format!("file:///{path}"))
-                }
-            }
-            "icon" => json!(icon(&r.tag)),
-            // `UnknownActionModel.note`: only an action of an unknown type has one.
-            "note" if is_unknown(&r.tag) => {
-                json!(gremlin_actions::action_feedback::unknown_note(&r.tag))
-            }
-            "userFeedback" => {
-                let world = Arc::clone(&self.world);
-                let found = self.with_profile(|m| {
-                    let a = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
-                    Ok(world.action_feedback(m, a))
-                })?;
-                Value::Array(found)
-            }
-            "isValid" => {
-                let valid = self.with_profile(|m| {
-                    let a = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
-                    Ok(m.rules().is_none_or(|rules| rules.is_valid(a)))
-                })?;
-                json!(valid)
-            }
-            "id" => json!(r.action),
-            "sequenceIndex" => json!(r.node),
-            "rootActionId" => json!(r.at.root),
-            "lastInContainer" => json!(self
-                .tree(&r.at)
-                .is_last_in_container(r.node)
-                .map_err(slot_err)?),
-            "actionBehavior" => json!(self.behavior_of(r)?),
-            other => return Err(key_error(other)),
-        })
-    }
-
-    fn shared_with(&self, r: &Record) -> Result<Value, PyError> {
-        let users = self.with_profile(|m| Ok(m.shared_with(&r.action, Some(&r.at.item))))?;
-        Ok(Value::Array(
-            users
-                .into_iter()
-                .map(|k| {
-                    let device = if k.device_id == UUID_LOGICAL_DEVICE {
-                        "Logical Device".to_owned()
-                    } else {
-                        self.world.device_name(&k.device_id)
-                    };
-                    let control = self
-                        .world
-                        .input_label(k.input_type, k.input_id, &k.device_id);
-                    json!([device, control, k.mode])
-                })
-                .collect(),
-        ))
-    }
-
-    fn compatible_inputs(&self, r: &Record) -> Result<Value, PyError> {
-        let behavior = self.behavior_of(r)?;
-        let kind = InputType::from_name(&behavior).map_err(|e| gremlin_err(&e))?;
-        let actions: Vec<Value> = self
-            .world
-            .actions_for(kind)
-            .into_iter()
-            .map(|(name, tag)| json!([name, tag]))
-            .collect();
-        Ok(json!([self.world.action_priorities(), actions]))
-    }
-
-    fn library_create(&self, r: &mut Record, name: &str) -> Result<Value, PyError> {
-        let behavior = self.behavior_of(r)?;
-        let kind = InputType::from_name(&behavior).map_err(|e| gremlin_err(&e))?;
-        let tag = tag_of_name(name).ok_or_else(|| key_error(name))?;
-        let env = self.world.create_env_for(tag, kind);
-        let made =
-            self.with_profile(|m| Ok(m.create_action(tag, kind, Some(&r.at.item), true, &env)))?;
-        r.pending = made.clone();
-        let mut out = serde_json::Map::new();
-        out.insert("behavior".into(), json!(kind.name()));
-        if let Some(id) = made {
-            out.insert("id".into(), json!(id));
-            out.insert("start_new".into(), json!(START_NEW.contains(&tag)));
-        }
-        Ok(Value::Object(out))
     }
 
     fn redraw(&self, at: &BindingAt) {
@@ -795,44 +651,6 @@ impl RustEditorBackend {
     /// One shared call (Python `_BASE_CALLS`).
     fn base_call(&self, r: &mut Record, name: &str, args: &[Value]) -> Result<Value, PyError> {
         match name {
-            "base_state" => self.base_state(r),
-            "base_get" => self.base_get(r, arg_str(args, 0)?),
-            "shared_with" => self.shared_with(r),
-            "compatible_inputs" => self.compatible_inputs(r),
-            "set_label" => {
-                let value = arg_str(args, 0)?.to_owned();
-                self.with_profile(|m| {
-                    m.edit_action(&r.action, |a| fields::set_label(a, &value));
-                    Ok(Value::Null)
-                })
-            }
-            "set_activation" => {
-                let name = arg_str(args, 0)?;
-                let stored = ACTIVATIONS
-                    .iter()
-                    .find(|(_, n)| *n == name)
-                    .map(|(s, _)| *s)
-                    .ok_or_else(|| key_error(name))?;
-                self.with_profile(|m| {
-                    m.edit_action(&r.action, |a| fields::set_activation(a, stored));
-                    Ok(Value::Null)
-                })
-            }
-            "library_create" => self.library_create(r, arg_str(args, 0)?),
-            "can_move" => {
-                let container = args.get(2).and_then(Value::as_str);
-                let tree = self.tree(&r.at);
-                Ok(json!(tree.can_move(
-                    &*self.port,
-                    arg_i64(args, 0)?,
-                    arg_i64(args, 1)?,
-                    container
-                )))
-            }
-            "get_actions" => {
-                let nodes = self.tree(&r.at).child_actions(r.node, arg_str(args, 0)?);
-                Ok(json!(self.world.editor_objects(&r.at, &nodes)))
-            }
             "simple_state" => {
                 let wanted: Vec<String> = args
                     .first()
@@ -966,60 +784,10 @@ impl RustEditorBackend {
                 }
                 Ok(Value::Null)
             }
-            other if NOTICE_CALLS.contains(&other) => self.notice_call(other, args),
-            other => Err(key_error(other)),
-        }
-    }
-
-    /// The calls that tell the program something (Python `_BASE_CALLS`' last block): none
-    /// reads an editor's record, so a detached editor makes them too ([`NOTICE_CALLS`]).
-    fn notice_call(&self, name: &str, args: &[Value]) -> Result<Value, PyError> {
-        match name {
-            "actions_changed" => {
-                self.port.send(Notice::Plain(Topic::ActionsChanged));
-                Ok(json!(true))
-            }
-            "note_edit" => self.with_profile(|m| {
-                m.note_edit();
-                Ok(Value::Null)
-            }),
-            "trace" => {
-                self.world.trace(arg_str(args, 0)?, arg_str(args, 1)?);
-                Ok(Value::Null)
-            }
-            "trace_on" => Ok(json!(self.world.trace_on())),
-            "item_changed" => {
-                let index = i32::try_from(arg_i64(args, 0)?).unwrap_or(0);
-                self.port.send(Notice::InputItemChanged(index));
-                Ok(json!(true))
-            }
-            "program" => {
-                let name = arg_str(args, 0)?;
-                let topic = Topic::from_python_name(name).ok_or_else(|| {
-                    py_error("AttributeError", format!("'Signal' has no '{name}'"))
-                })?;
-                self.port.send(Notice::Plain(topic));
-                Ok(json!(true))
-            }
-            "later" => {
-                self.world.later(arg_str(args, 0)?, arg_i64(args, 1)?);
-                Ok(Value::Null)
-            }
             other => Err(key_error(other)),
         }
     }
 }
-
-/// The names [`RustEditorBackend::notice_call`] answers.
-const NOTICE_CALLS: [&str; 7] = [
-    "actions_changed",
-    "note_edit",
-    "trace",
-    "trace_on",
-    "item_changed",
-    "program",
-    "later",
-];
 
 impl RustEditorBackend {
     /// The editor's binding is no longer in the profile (its pane's draft was discarded or
@@ -1038,15 +806,6 @@ impl EditorBackend for RustEditorBackend {
             return answer;
         }
         let Some(mut record) = self.record(handle) else {
-            // A notice call reads no record. The editor's own slot may have closed it: a flow
-            // that changes the tree (`binding.sync_data`, move, remove) redraws the binding,
-            // which makes its editors again (`action_tree_editors::remake`) before the slot's
-            // last effect, `Later("inputItemChanged")`, is replayed. The input's row still
-            // redraws, as Python's `QTimer.singleShot` did (FC-ACTIONS F5: this logged
-            // `inputItemChanged raised: KeyError: '<handle>'` on every pane OK).
-            if NOTICE_CALLS.contains(&name) {
-                return self.notice_call(name, &args);
-            }
             // The last line of a Merge Axis, Dual Axis Deadzone or Reference switch
             // (`binding.rootActionChanged`): the switch's own `binding.remove_action` has
             // redrawn the binding already, which closed this record and sent the signal

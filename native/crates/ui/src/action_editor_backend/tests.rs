@@ -220,6 +220,104 @@ pub(crate) fn golden_call(
                 Err(error) => json!({ "error": error }),
             })
         }),
+        "base_state" => base(backend.base_state(handle).map(|state| {
+            state.map(|s| {
+                json!([
+                    s.activation,
+                    s.label,
+                    s.is_root,
+                    s.enumeration_index,
+                    s.root_error,
+                    s.detached
+                ])
+            })
+        })),
+        "base_get" => {
+            let property = args.first().and_then(Value::as_str).unwrap_or_default();
+            match base_prop(property) {
+                Some(prop) => base(backend.base_get(handle, prop)),
+                None => Err(key_error(property)),
+            }
+        }
+        "shared_with" => base(backend.shared_with(handle).map(|users| {
+            users.map(|users| {
+                Value::Array(
+                    users
+                        .into_iter()
+                        .map(|(device, control, mode)| json!([device, control, mode]))
+                        .collect(),
+                )
+            })
+        })),
+        "compatible_inputs" => base(backend.compatible_inputs(handle).map(|facts| {
+            facts.map(|(priorities, actions)| {
+                let actions: Vec<Value> = actions
+                    .into_iter()
+                    .map(|(name, tag)| json!([name, tag]))
+                    .collect();
+                json!([priorities, actions])
+            })
+        })),
+        "set_label" => {
+            let value = arg_str(&args, 0)?;
+            base(backend.set_label(handle, value).map(|_| None))
+        }
+        "set_activation" => {
+            let name = arg_str(&args, 0)?;
+            base(backend.set_activation(handle, name).map(|_| None))
+        }
+        "library_create" => {
+            let name = arg_str(&args, 0)?;
+            base(backend.library_create(handle, name).map(|made| {
+                made.map(|made| {
+                    let mut out = serde_json::Map::new();
+                    out.insert("behavior".into(), json!(made.behavior));
+                    if let Some(created) = made.created {
+                        out.insert("id".into(), json!(created.id));
+                        out.insert("start_new".into(), json!(created.start_new));
+                    }
+                    Value::Object(out)
+                })
+            }))
+        }
+        "can_move" => {
+            let container = args.get(2).and_then(Value::as_str);
+            let (source, target) = (arg_i64(&args, 0)?, arg_i64(&args, 1)?);
+            base(
+                backend
+                    .can_move(handle, source, target, container)
+                    .map(|v| v.map(Value::from)),
+            )
+        }
+        "get_actions" => {
+            let selector = arg_str(&args, 0)?;
+            base(
+                backend
+                    .get_actions(handle, selector)
+                    .map(|v| v.map(|addresses| json!(addresses))),
+            )
+        }
+        "actions_changed" => {
+            backend.actions_changed(handle);
+            Ok(json!(true))
+        }
+        "note_edit" => backend.note_edit(handle).map(|()| Value::Null),
+        "trace" => {
+            backend.trace(handle, arg_str(&args, 0)?, arg_str(&args, 1)?);
+            Ok(Value::Null)
+        }
+        "trace_on" => Ok(json!(backend.trace_on(handle))),
+        "item_changed" => {
+            backend.item_changed(handle, arg_i64(&args, 0)?);
+            Ok(json!(true))
+        }
+        "program" => backend
+            .program_notice(handle, arg_str(&args, 0)?)
+            .map(|()| json!(true)),
+        "later" => {
+            backend.later(handle, arg_str(&args, 0)?, arg_i64(&args, 1)?);
+            Ok(Value::Null)
+        }
         "xboxTarget" => on(backend, handle, |cx| {
             Ok(json!(cx.backend.xbox()?.target(cx)?))
         }),
@@ -283,6 +381,32 @@ const FAMILY_GOLDEN: [FamilyGolden; 8] = [
     response_curve::golden,
     detached::golden,
 ];
+
+/// A base call's answer as a golden step: an editor whose binding is gone answers null.
+fn base(answer: Result<Option<Value>, PyError>) -> Result<Value, PyError> {
+    answer.map(|v| v.unwrap_or(Value::Null))
+}
+
+/// The base property of a recorded `base_get` (QML's name).
+fn base_prop(name: &str) -> Option<base_calls::BaseProp> {
+    use base_calls::BaseProp as P;
+    [
+        P::InputType,
+        P::Name,
+        P::QmlPath,
+        P::Icon,
+        P::Note,
+        P::UserFeedback,
+        P::IsValid,
+        P::Id,
+        P::SequenceIndex,
+        P::RootActionId,
+        P::LastInContainer,
+        P::ActionBehavior,
+    ]
+    .into_iter()
+    .find(|p| p.qml_name() == name)
+}
 
 /// A typed call of the editor `handle` as a golden step: an editor whose binding is gone
 /// answers null, as the string-named call did.
@@ -570,7 +694,10 @@ fn an_editor_whose_panes_draft_is_gone_is_read_without_an_error() {
             .unwrap(),
         None
     );
-    assert!(backend.call(handle, "id", vec![]).unwrap().is_null());
+    assert_eq!(
+        backend.base_get(handle, base_calls::BaseProp::Id).unwrap(),
+        None
+    );
 }
 
 /// FC-ACTIONS F5 (full check 2026-12-14; the user's log on the OSC page, Button 1 -
@@ -607,18 +734,13 @@ fn a_later_notice_from_an_editor_its_own_redraw_closed_goes_out_without_an_error
     // What the app's redraw does to the editors of that binding.
     backend.close_editor(handle);
     port.take();
-    let got = backend.call(
-        handle,
-        "later",
-        vec![json!("inputItemChanged"), json!(ENUMERATION_INDEX)],
-    );
-    assert_eq!(got, Ok(Value::Null));
+    backend.later(handle, "inputItemChanged", ENUMERATION_INDEX);
     assert_eq!(
         port.take(),
         vec![format!("later:inputItemChanged[{ENUMERATION_INDEX}]")]
     );
     // A call that reads the record still finds none.
-    assert!(backend.call(handle, "base_state", vec![]).is_err());
+    assert!(backend.base_state(handle).is_err());
 }
 
 /// GC-ACTIONS-3-2 (53, second part): pressing "+" in Merge Axis (and picking another

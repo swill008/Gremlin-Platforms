@@ -615,7 +615,7 @@ impl qobject::MergeAxisModel {
     }
 
     fn merge_action_get(&self) -> QString {
-        text_of(&host::base_get(self.handle(), "id"))
+        text_of(&host::base_get(self.handle(), BaseProp::Id))
     }
 
     fn merge_action_set(self: Pin<&mut Self>, value: &QString) {
@@ -755,7 +755,7 @@ impl qobject::DualAxisDeadzoneModel {
     }
 
     fn deadzone_get(&self) -> QString {
-        text_of(&host::base_get(self.handle(), "id"))
+        text_of(&host::base_get(self.handle(), BaseProp::Id))
     }
 
     fn deadzone_set(self: Pin<&mut Self>, value: &QString) {

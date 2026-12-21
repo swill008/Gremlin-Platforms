@@ -1,10 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The base flows and the replay over the real editors' backend: a profile with bindings
+//! (`actions_all.xml`), the fake port's log of notices and world lines, and the profile's
+//! data after each flow.
+
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde_json::{json, Value};
 
+use gremlin_core::profile_model::library_ops::ItemRef;
+use gremlin_core::profile_model::InputKey;
+
 use super::*;
+use crate::action_editor_backend::tests::FakeWorld;
+use crate::action_editor_backend::{self as editors, fields};
+use crate::action_editors::curve::{default_curve, Kind};
+use crate::profile_qml::bindings::BindingAt;
+use crate::profile_qml::fake::{self, FakePort};
+use crate::profile_qml::with_open;
 
 /// The backend is process-wide: tests that install one run one at a time.
 static SERIAL: Mutex<()> = Mutex::new(());
@@ -13,78 +26,88 @@ fn serial() -> MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// A Python stand-in: the data's label and activation, and every call in order.
-#[derive(Default)]
-struct Fake {
-    label: Mutex<String>,
-    activation: Mutex<String>,
-    calls: Mutex<Vec<String>>,
-    create: Mutex<Value>,
-    can_move: Mutex<bool>,
-    /// A detached editor: no root action to read.
-    detached: Mutex<bool>,
+/// The input's enumeration index the editors are opened with.
+const INDEX: i64 = 7;
+
+/// The installed backend over `actions_all.xml`, its port, and the first binding.
+struct Open {
+    port: Arc<FakePort>,
+    backend: Arc<RustEditorBackend>,
+    at: BindingAt,
 }
 
-impl EditorBackend for Fake {
-    fn call(&self, handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
-        let args_text: Vec<String> = args.iter().map(Value::to_string).collect();
-        self.calls
-            .lock()
-            .unwrap()
-            .push(format!("{handle}:{name}({})", args_text.join(",")));
-        Ok(match name {
-            "base_state" => {
-                let detached = *self.detached.lock().unwrap();
-                json!([
-                    *self.activation.lock().unwrap(),
-                    *self.label.lock().unwrap(),
-                    !detached,
-                    7,
-                    if detached {
-                        json!("'_DetachedBinding' object has no attribute 'root_action'")
-                    } else {
-                        Value::Null
-                    },
-                    detached
-                ])
-            }
-            "set_label" => {
-                *self.label.lock().unwrap() = args[0].as_str().unwrap().to_owned();
-                Value::Null
-            }
-            "set_activation" => {
-                *self.activation.lock().unwrap() = args[0].as_str().unwrap().to_owned();
-                Value::Null
-            }
-            "library_create" => self.create.lock().unwrap().clone(),
-            "can_move" => json!(*self.can_move.lock().unwrap()),
-            "compatible_inputs" => json!([
-                [["Map to vJoy", true], ["Macro", false]],
-                [
-                    ["Macro", "macro"],
-                    ["Root", "root"],
-                    ["Chain", "chain"],
-                    ["Map to vJoy", "map-to-vjoy"]
-                ]
-            ]),
-            "shared_with" => json!([[null, "Button 1", "Default"], ["Stick", "X Axis", "Fly"]]),
-            "boom" => {
-                return Err(PyError {
-                    class: "KeyError".into(),
-                    text: "'x'".into(),
-                })
-            }
-            _ => Value::Null,
-        })
+impl Open {
+    /// The editor of node `node` of the binding.
+    fn editor(&self, node: usize) -> Handle {
+        self.backend
+            .open_editor(&self.at, node, INDEX)
+            .expect("the editor")
+    }
+
+    /// The action of the editor `handle`.
+    fn action(&self, handle: Handle) -> String {
+        self.backend.record(handle).expect("the record").action
+    }
+
+    fn label(&self, handle: Handle) -> String {
+        let id = self.action(handle);
+        with_open(&*self.port, |m| m.action(&id).map(fields::label))
+            .flatten()
+            .unwrap_or_default()
+    }
+
+    fn nodes(&self) -> Vec<String> {
+        self.backend
+            .tree(&self.at)
+            .tree()
+            .nodes()
+            .iter()
+            .map(|n| n.action.clone())
+            .collect()
+    }
+
+    fn edits(&self) -> u64 {
+        with_open(&*self.port, |m| m.edit_count()).unwrap_or_default()
     }
 }
 
-fn fake() -> Arc<Fake> {
-    let f = Arc::new(Fake::default());
-    *f.label.lock().unwrap() = "old".into();
-    *f.activation.lock().unwrap() = "Both".into();
-    install(f.clone());
-    f
+fn open() -> Open {
+    let mut model = fake::load("actions_all.xml");
+    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+    let (key, root) = model
+        .inputs()
+        .find_map(|i| {
+            i.bindings
+                .first()
+                .map(|b| (InputKey::of(i), b.root_action.clone()))
+        })
+        .expect("a binding");
+    let port = Arc::new(FakePort::new(Some(model)));
+    // Every input type offers the same actions, in this order.
+    let actions = json!([
+        ["Macro", "macro"],
+        ["Root", "root"],
+        ["Chain", "chain"],
+        ["Map to vJoy", "map-to-vjoy"]
+    ]);
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: json!({
+            "priorities": [["Map to vJoy", true], ["Macro", false]],
+            "actions": {"axis": actions, "button": actions, "hat": actions, "key": actions},
+        }),
+        trace_on: Mutex::new(false),
+    });
+    let backend = Arc::new(RustEditorBackend::new(port.clone(), world));
+    editors::install(Arc::clone(&backend));
+    Open {
+        port,
+        backend,
+        at: BindingAt {
+            item: ItemRef::Input(key),
+            root,
+        },
+    }
 }
 
 /// What a QML handler does on a signal.
@@ -118,136 +141,115 @@ fn rec<'a>() -> Rec<'a> {
 #[test]
 fn a_label_is_written_before_the_signals_and_a_root_asks_for_a_later_refresh() {
     let _g = serial();
-    let f = fake();
+    let o = open();
+    let root = o.editor(0);
+    o.port.take();
     let mut sink = rec();
-    set_action_label(3, "new", &mut sink);
+    set_action_label(root, "new", &mut sink);
     assert_eq!(sink.seen, ["sig:actionChanged"]);
+    assert_eq!(o.label(root), "new");
     assert_eq!(
-        *f.calls.lock().unwrap(),
+        o.port.take(),
         [
-            "3:base_state()",
-            "3:set_label(\"new\")",
-            "3:actions_changed()",
-            "3:later(\"inputItemChanged\",7)",
+            "notice:actionsChanged".to_owned(),
+            format!("later:inputItemChanged[{INDEX}]")
         ]
     );
     // The same label again: nothing written, nothing sent.
-    f.calls.lock().unwrap().clear();
     let mut sink = rec();
-    set_action_label(3, "new", &mut sink);
+    set_action_label(root, "new", &mut sink);
     assert!(sink.seen.is_empty());
-    assert_eq!(*f.calls.lock().unwrap(), ["3:base_state()"]);
+    assert!(o.port.take().is_empty());
 }
 
 #[test]
 fn a_call_made_during_the_replay_sees_the_written_state() {
     let _g = serial();
-    let f = fake();
+    let o = open();
+    assert!(o.nodes().len() > 1, "the binding has a child action");
+    let child = o.editor(1);
+    o.backend
+        .set_activation(child, "Both")
+        .expect("the activation");
     // A QML handler on actionChanged switches release off: it must see press already off.
     let mut sink = Rec {
         seen: Vec::new(),
         on_signal: Some(Box::new(|seen: &mut Vec<String>| {
             if seen.len() == 1 {
                 let mut inner = rec();
-                set_activation(3, false, false, &mut inner);
+                set_activation(child, false, false, &mut inner);
                 seen.extend(inner.seen.into_iter().map(|s| format!("inner {s}")));
             }
         })),
     };
-    set_activation(3, true, false, &mut sink);
-    assert_eq!(*f.activation.lock().unwrap(), "Deactivated");
+    set_activation(child, true, false, &mut sink);
+    let state = o.backend.base_state(child).unwrap().unwrap();
+    assert_eq!(state.activation, "Deactivated");
     assert_eq!(sink.seen, ["sig:actionChanged", "inner sig:actionChanged"]);
 }
 
 #[test]
-fn append_asks_the_library_first_then_runs_the_lines_in_order() {
+fn append_asks_the_library_first_then_adds_the_action_to_the_tree() {
     let _g = serial();
-    let f = fake();
-    *f.create.lock().unwrap() = json!({"id": "a1", "start_new": true, "behavior": "button"});
+    let o = open();
+    let root = o.editor(0);
+    let before = o.nodes().len();
     let mut sink = rec();
-    append_action(3, "Map to vJoy", "children", &mut sink);
+    append_action(root, "Map to vJoy", "children", &mut sink);
     assert_eq!(
-        *f.calls.lock().unwrap(),
-        [
-            "3:base_state()",
-            "3:library_create(\"Map to vJoy\")",
-            "3:library.create(\"Map to vJoy,button\")",
-            "3:action.start_new(\"\")",
-            "3:data.insert_action(\"a1,children\")",
-            "3:binding.sync_data(\"\")",
-            "3:later(\"inputItemChanged\",7)",
-        ]
+        o.nodes().len(),
+        before + 1,
+        "the new action is in the binding's tree"
     );
 }
 
 #[test]
-fn a_failed_create_logs_python_s_error_and_changes_nothing() {
+fn a_failed_create_logs_the_error_and_changes_nothing() {
     let _g = serial();
-    let f = fake();
-    *f.create.lock().unwrap() = Value::Null;
+    let o = open();
+    let root = o.editor(0);
+    let (before, edits) = (o.nodes(), o.edits());
     let mut sink = rec();
-    append_action(3, "Nope", "children", &mut sink);
-    let calls = f.calls.lock().unwrap();
-    assert_eq!(calls.len(), 3, "{calls:?}");
+    append_action(root, "Nope", "children", &mut sink);
     assert!(sink.seen.is_empty());
+    assert_eq!(o.nodes(), before);
+    assert_eq!(o.edits(), edits);
 }
 
 #[test]
-fn drop_asks_can_move_only_for_another_target() {
+fn a_drop_on_its_own_place_moves_nothing() {
     let _g = serial();
-    let f = fake();
+    let o = open();
+    let root = o.editor(0);
+    let before = o.nodes();
     let mut sink = rec();
-    drop_action(3, 2, 2, "append", &mut sink);
-    assert_eq!(
-        *f.calls.lock().unwrap(),
-        ["3:base_state()", "3:binding.sync_data(\"\")"]
-    );
-    f.calls.lock().unwrap().clear();
-    *f.can_move.lock().unwrap() = true;
-    drop_action(3, 2, 0, "children", &mut sink);
-    assert_eq!(
-        *f.calls.lock().unwrap(),
-        [
-            "3:base_state()",
-            "3:can_move(2,0,\"children\")",
-            "3:binding.can_move_action(\"2,0,children\")",
-            "3:binding.move_action(\"2,0,children\")",
-            "3:program(\"reloadCurrentInputItem\")",
-            "3:later(\"inputItemChanged\",7)",
-        ]
-    );
+    drop_action(root, 1, 1, "append", &mut sink);
+    assert_eq!(o.nodes(), before);
 }
 
 #[test]
-fn compatible_actions_and_shared_with_use_the_rules() {
+fn compatible_actions_use_the_rules() {
     let _g = serial();
-    let _f = fake();
-    assert_eq!(compatible_actions(3), ["Map to vJoy", "Chain"]);
-    assert_eq!(
-        shared_with(3),
-        "Shared with Unknown device Button 1 (Default), Stick X Axis (Fly). OK changes it \
-         for every input that uses it."
-    );
+    let o = open();
+    let root = o.editor(0);
+    assert_eq!(compatible_actions(root), ["Map to vJoy", "Chain"]);
 }
 
 #[test]
-fn a_raising_backend_reads_as_nothing() {
+fn a_failed_read_reads_as_nothing() {
     let _g = serial();
-    let _f = fake();
-    assert_eq!(call(3, "x", "boom", Vec::new()), Value::Null);
-    assert_eq!(
-        try_call(3, "boom", Vec::new()),
-        Err(PyError {
-            class: "KeyError".into(),
-            text: "'x'".into()
-        })
-    );
+    let _o = open();
+    // No editor has this handle: the read fails (logged) and answers null.
+    assert_eq!(base_get(999_999, BaseProp::Id), Value::Null);
+    assert!(base_state(999_999, "actionLabel").is_none());
 }
 
 #[test]
 fn edit_noted_is_not_replayed_and_errors_come_after_the_effects() {
     let _g = serial();
-    let f = fake();
+    let o = open();
+    let root = o.editor(0);
+    let edits = o.edits();
     let mut sink = rec();
     let outcome: Outcome<()> = Outcome {
         effects: vec![
@@ -258,26 +260,28 @@ fn edit_noted_is_not_replayed_and_errors_come_after_the_effects() {
         ],
         result: Err(SlotError::index()),
     };
-    assert_eq!(finish(3, "slot", outcome, &mut sink), None);
-    assert_eq!(*f.calls.lock().unwrap(), ["3:note_edit()"]);
+    assert_eq!(finish(root, "slot", outcome, &mut sink), None);
+    // Only the NoteEdit counted an edit.
+    assert_eq!(o.edits(), edits + 1);
     assert_eq!(sink.seen, ["sig:changed", "sig:point.changed[2]"]);
 }
 
 #[test]
 fn a_detached_label_edit_says_edited_then_raises_python_s_attribute_error() {
     let _g = serial();
-    let f = fake();
-    *f.detached.lock().unwrap() = true;
+    let o = open();
+    let curve = default_curve(Kind::PiecewiseLinear).expect("a curve");
+    let handle = o
+        .backend
+        .open_detached("d1".to_owned(), curve, [-1.0, 0.0, 0.0, 1.0]);
     let mut sink = rec();
-    set_action_label(3, "new", &mut sink);
+    set_action_label(handle, "new", &mut sink);
     // `_action_edited` is the editor's `edited`, then QML's actionChanged; the label is
     // already written when the root read raises.
     assert_eq!(sink.seen, ["sig:edited", "sig:actionChanged"]);
-    assert_eq!(*f.label.lock().unwrap(), "new");
-    assert_eq!(
-        *f.calls.lock().unwrap(),
-        ["3:base_state()", "3:set_label(\"new\")"]
-    );
+    let state = o.backend.base_state(handle).unwrap().unwrap();
+    assert_eq!(state.label, "new");
+    assert!(state.detached);
 }
 
 /// 27 (05 S45): a change that goes out as the program's `actionsChanged` and then a
@@ -287,13 +291,14 @@ fn a_detached_label_edit_says_edited_then_raises_python_s_attribute_error() {
 #[test]
 fn every_change_of_the_editor_rereads_the_feedback() {
     let _g = serial();
-    let _f = fake();
+    let o = open();
+    let root = o.editor(0);
     let mut sink = rec();
     let outcome: Outcome<()> = Outcome {
         effects: vec![Effect::ActionsChanged, Effect::Signal("curveChanged")],
         result: Ok(()),
     };
-    finish(3, "slot", outcome, &mut sink);
+    finish(root, "slot", outcome, &mut sink);
     assert_eq!(sink.seen, ["sig:actionChanged", "sig:curveChanged"]);
 
     let mut sink = rec();
@@ -301,14 +306,15 @@ fn every_change_of_the_editor_rereads_the_feedback() {
         effects: vec![Effect::ActionsChanged, Effect::Signal("actionChanged")],
         result: Ok(()),
     };
-    finish(3, "slot", outcome, &mut sink);
+    finish(root, "slot", outcome, &mut sink);
     assert_eq!(sink.seen, ["sig:actionChanged"]);
 }
 
 #[test]
 fn a_changed_part_re_reads_the_feedback_once_and_an_unchanged_one_not_at_all() {
     let _g = serial();
-    let _f = fake();
+    let o = open();
+    let root = o.editor(0);
     // A condition's row or a macro's step written: its own signal, then one actionChanged.
     let part = |changed: bool, effects: Vec<Effect>| {
         let mut sink = rec();
@@ -316,7 +322,7 @@ fn a_changed_part_re_reads_the_feedback_once_and_an_unchanged_one_not_at_all() {
             effects,
             result: Ok(()),
         };
-        finish_changed(3, "slot", outcome, &mut sink, changed);
+        finish_changed(root, "slot", outcome, &mut sink, changed);
         sink.seen
     };
     assert_eq!(

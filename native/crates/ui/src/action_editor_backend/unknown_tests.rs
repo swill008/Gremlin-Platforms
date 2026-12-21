@@ -15,6 +15,7 @@ use serde_json::json;
 use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::{InputKey, LoadContext, ProfileModel};
 
+use super::base_calls::BaseProp;
 use super::tests::FakeWorld;
 use super::*;
 use crate::profile_qml::fake::FakePort;
@@ -22,12 +23,13 @@ use crate::profile_qml::fake::FakePort;
 const FIXTURE: &str = include_str!("../../../core/src/action_tree/testdata/expected.json");
 
 /// `gremlin.unknown_action.unknown_note("future-thing")`, as Python's text reads.
-const NOTE: &str = "This program has no 'future-thing' action. It is kept as it is and saved \
+pub(crate) const NOTE: &str =
+    "This program has no 'future-thing' action. It is kept as it is and saved \
                     with the profile, but does nothing.";
 
 /// A profile with an unknown action (`type="future-thing"`) under Button 1's tree, and a
 /// backend over it.
-fn open() -> (Arc<FakePort>, RustEditorBackend) {
+pub(crate) fn open() -> (Arc<FakePort>, RustEditorBackend) {
     let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
     let text = fixture["fake"].as_str().unwrap();
     let model = ProfileModel::load(text, None, &LoadContext::default()).unwrap();
@@ -42,7 +44,7 @@ fn open() -> (Arc<FakePort>, RustEditorBackend) {
 }
 
 /// The editors of every node of every binding: (tag, handle).
-fn editors(port: &FakePort, backend: &RustEditorBackend) -> Vec<(String, Handle)> {
+pub(crate) fn editors(port: &FakePort, backend: &RustEditorBackend) -> Vec<(String, Handle)> {
     let ats: Vec<BindingAt> = with_open(port, |m| {
         m.inputs()
             .flat_map(|i| {
@@ -78,33 +80,26 @@ fn an_unknown_actions_editor_page_and_note_are_pythons() {
         .expect("the unknown action has an editor");
     // Python: `UnknownActionModel._qml_path_impl` is the program's `qml:UnknownAction.qml`.
     assert_eq!(
-        backend
-            .call(*unknown, "base_get", vec![json!("qmlPath")])
-            .unwrap(),
-        json!("file:///qml:UnknownAction.qml")
+        backend.base_get(*unknown, BaseProp::QmlPath).unwrap(),
+        Some(json!("file:///qml:UnknownAction.qml"))
     );
     assert_eq!(
-        backend
-            .call(*unknown, "base_get", vec![json!("note")])
-            .unwrap(),
-        json!(NOTE)
+        backend.base_get(*unknown, BaseProp::Note).unwrap(),
+        Some(json!(NOTE))
     );
     assert_eq!(
-        backend
-            .call(*unknown, "base_get", vec![json!("name")])
-            .unwrap(),
-        json!("Unknown Action")
+        backend.base_get(*unknown, BaseProp::Name).unwrap(),
+        Some(json!("Unknown Action"))
     );
     // The action's own warning is the same text.
     let feedback = backend
-        .call(*unknown, "base_get", vec![json!("userFeedback")])
+        .base_get(*unknown, BaseProp::UserFeedback)
+        .unwrap()
         .unwrap();
     assert_eq!(feedback[0]["message"], json!(NOTE));
     // Only an unknown action has a note: a known one still answers KeyError.
     let (_, known) = all.iter().find(|(tag, _)| tag == "description").unwrap();
-    let err = backend
-        .call(*known, "base_get", vec![json!("note")])
-        .unwrap_err();
+    let err = backend.base_get(*known, BaseProp::Note).unwrap_err();
     assert_eq!(err.to_string(), "KeyError: 'note'");
 }
 
@@ -115,8 +110,15 @@ fn an_unknown_action_is_saved_back_as_the_file_had_it() {
     assert!(before.contains("type=\"future-thing\""), "{before}");
     let all = editors(&port, &backend);
     for (_, handle) in &all {
-        for name in ["qmlPath", "note", "name", "icon", "userFeedback", "isValid"] {
-            let _ = backend.call(*handle, "base_get", vec![json!(name)]);
+        for prop in [
+            BaseProp::QmlPath,
+            BaseProp::Note,
+            BaseProp::Name,
+            BaseProp::Icon,
+            BaseProp::UserFeedback,
+            BaseProp::IsValid,
+        ] {
+            let _ = backend.base_get(*handle, prop);
         }
     }
     assert_eq!(port.xml(), before, "reading the editors changed the data");

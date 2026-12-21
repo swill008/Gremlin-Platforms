@@ -4077,6 +4077,7 @@ use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QPointF, QString, QStringList, QVariant};
 use serde_json::{json, Map, Value};
 
+use crate::action_editor_backend::base_calls::BaseProp;
 use crate::action_editor_backend::{editor_call, editor_try};
 use crate::action_editor_host::{self as host, Handle, Sink};
 use crate::action_editors::curve_json::{rc_curve_json, rc_curve_of, rc_deadzone_of};
@@ -4132,7 +4133,7 @@ mod unknown_tests;
 
 impl qobject::UnknownActionModel {
     fn note_get(&self) -> QString {
-        text_of(&host::base_get(self.handle(), "note"))
+        text_of(&host::base_get(self.handle(), BaseProp::Note))
     }
 }
 
