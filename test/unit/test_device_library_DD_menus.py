@@ -132,20 +132,21 @@ def test_the_card_routes_to_main_s_open_device_library() -> None:
     card = _text("qml/StatusCard.qml")
     page = _text("qml/StatusPage.qml")
     main = _text("qml/Main.qml")
+    host = _text("qml/MainPageHost.qml")
     assert "signal openDeviceLibrary(string action)" in card
     assert "assignHardware" not in card and "assignHardware" not in page
     assert "signal openDeviceLibrary(var card, string action)" in page
     assert "_page.openDeviceLibrary(_page.pack(card), action)" in page
     # Main hands it to the Device Library's opener (LU's script).
     assert 'import "device_library_open.js" as DeviceLibraryOpen' in main
-    assert "onOpenDeviceLibrary: function(card, action)" in main
+    assert "onOpenDeviceLibrary: function(card, action)" in host
     assert "DeviceLibraryOpen.openDeviceLibrary(" in main
 
 
 def test_the_toolbar_has_the_device_library_button_not_home() -> None:
     # 01 S58, S58a; 10 S2: the toolbar button (moved from Home 2026-10-09).
     page = _text("qml/StatusPage.qml")
-    main = _text("qml/Main.qml")
+    main = _text("qml/MainToolbar.qml")
     assert "homeDeviceLibraryButton" not in page
     assert 'text: "Device Library…"' not in page
     block = main[main.index("id: _deviceLibraryButton"):]
@@ -161,7 +162,7 @@ def test_the_toolbar_has_the_device_library_button_not_home() -> None:
 
 def test_tools_device_setup_has_device_library_not_swap_devices() -> None:
     commands = _text("qml/main_commands.js")
-    main = _text("qml/Main.qml")
+    main = _text("qml/Main.qml") + _text("qml/MainMenuBar.qml")
     assert "tools.swapDevices" not in commands and "tools.swapDevices" not in main
     entry = commands[commands.index('id: "tools.deviceLibrary"'):]
     entry = entry[: entry.index("} },") + 4]

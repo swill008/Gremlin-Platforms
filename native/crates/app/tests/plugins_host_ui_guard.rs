@@ -54,11 +54,16 @@ fn plugins_window_is_a_narrow_list_with_bullets() {
 #[test]
 fn notices_show_in_the_footer_and_in_health_but_not_in_the_red_number() {
     let main = code("qml/Main.qml");
-    assert!(main.contains("objectName: \"pluginNoticeLine\""));
+    // The footer and the toolbar are pieces of the main window (to-do 224).
+    let footer = code("qml/MainFooter.qml");
+    let toolbar = code("qml/MainToolbar.qml");
+    assert!(footer.contains("objectName: \"pluginNoticeLine\""));
     assert!(main.contains("readonly property bool pluginNoticesInRedNumber: false"));
-    assert!(main.contains("(_root.pluginNoticesInRedNumber ? _root.pluginNotices.length : 0)"));
-    let line_at = main.find("objectName: \"pluginNoticeLine\"").unwrap();
-    let line = &main[line_at..line_at + 1200];
+    assert!(toolbar.contains(
+        "(mainWindow.pluginNoticesInRedNumber ? mainWindow.pluginNotices.length : 0)"
+    ));
+    let line_at = footer.find("objectName: \"pluginNoticeLine\"").unwrap();
+    let line = &footer[line_at..(line_at + 1200).min(footer.len())];
     assert!(
         line.contains("textFormat: Text.PlainText"),
         "a plugin's text is untrusted"
