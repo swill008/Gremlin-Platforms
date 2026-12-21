@@ -362,7 +362,8 @@ fn detail_row(tree: &Tree, item: &Item, up: &[&Item], kind: &str, base: Option<c
 }
 
 /// `window.read`'s rows with the details (S42): the rows of [`cw::read_items`] in the same
-/// order, plus a row of kind `item` for every other shown item with an objectName.
+/// order, plus a row of kind `choice` for every drop-down and of kind `item` for every other shown item
+/// with an objectName.
 pub fn detail_rows(tree: &Tree) -> Vec<Value> {
     let mut rows = Vec::new();
     let mut stack: Vec<(&Item, Vec<&Item>)> = vec![(&tree.root, Vec::new())];
@@ -375,6 +376,14 @@ pub fn detail_rows(tree: &Tree) -> Vec<Value> {
             if k != Kind::Text {
                 continue;
             }
+        } else if it.classes & class::COMBO_BOX != 0 {
+            // A drop-down is a value row (13 S129): kind `choice`, its shown entry as `text`
+            // (and `value`), listed with or without a name so a tool can read it back.
+            let mut row = detail_row(tree, it, &up, "choice", None);
+            if let Some(shown) = tree.extra(it.id).value.as_str() {
+                row["text"] = json!(shown);
+            }
+            rows.push(row);
         } else if !it.object_name.is_empty() {
             rows.push(detail_row(tree, it, &up, "item", None));
         }

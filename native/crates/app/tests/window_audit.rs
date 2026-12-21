@@ -321,6 +321,7 @@ fn check_action_rows(read: &Value, list: &Value, window: &str) -> Vec<String> {
         }
     }
     let mut gaps: std::collections::BTreeMap<(String, String), Vec<String>> = Default::default();
+    let mut item_names: Vec<String> = Vec::new();
     let mut field_names: std::collections::BTreeMap<String, usize> = Default::default();
     let rows = read["items"].as_array().map_or(&[][..], Vec::as_slice);
     for row in rows {
@@ -331,10 +332,22 @@ fn check_action_rows(read: &Value, list: &Value, window: &str) -> Vec<String> {
         }
         // A named drop-down, number box or slider is an `item` row with a `value` (an unnamed
         // one is no row; the source guard finds that): its name counts for uniqueness too.
+        if row["kind"].as_str() == Some("choice") {
+            let name = row["name"].as_str().unwrap_or("");
+            if name.is_empty() {
+                gaps.entry(("choice".to_owned(), String::new()))
+                    .or_default()
+                    .push(row_label(row));
+            } else {
+                *field_names.entry(name.to_owned()).or_default() += 1;
+            }
+            continue;
+        }
         if row["kind"].as_str() == Some("item") && row.get("value").is_some() {
+            // a named spin box also has a field row of the same name: not a second box
             let name = row["name"].as_str().unwrap_or("");
             if !name.is_empty() {
-                *field_names.entry(name.to_owned()).or_default() += 1;
+                item_names.push(name.to_owned());
             }
             continue;
         }
@@ -368,6 +381,11 @@ fn check_action_rows(read: &Value, list: &Value, window: &str) -> Vec<String> {
             let kind = row["kind"].as_str().unwrap_or("").to_owned();
             let name = row["name"].as_str().unwrap_or("").to_owned();
             gaps.entry((kind, name)).or_default().push(row_label(row));
+        }
+    }
+    for name in item_names.iter() {
+        if !field_names.contains_key(name) {
+            *field_names.entry(name.clone()).or_default() += 1;
         }
     }
     for (name, n) in field_names {
@@ -1340,7 +1358,7 @@ fn a_field_row_needs_an_action_too() {
     // a named drop-down or slider shares the rule with the text boxes
     let mixed = json!({"items": [
         {"kind": "field", "name": "a", "text": "5"},
-        {"kind": "item", "name": "a", "value": "x"},
+        {"kind": "choice", "name": "a", "value": "x"},
         {"kind": "item", "name": "b", "value": 3},
         {"kind": "item", "name": "card"},
     ]});
