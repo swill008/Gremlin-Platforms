@@ -84,6 +84,7 @@ Popup {
         }
         ComboBox {
             id: _accelBox
+            objectName: "oscAcceleration"
             model: parent.labels
             currentIndex: parent.chosen
             displayText: currentIndex < 0 ? "Differs" : currentText

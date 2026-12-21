@@ -158,6 +158,7 @@ Popup {
 
             JGTextField {
                 id: _input
+                objectName: "textInput"
 
                 Layout.fillWidth: true
                 focus: true

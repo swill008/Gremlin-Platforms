@@ -280,6 +280,7 @@ ColumnLayout {
 
         Label { text: "Show" }
         ComboBox {
+            objectName: "traceShow"
             implicitContentWidthPolicy: ComboBox.WidestText
             model: ["All", "Warnings"]
             currentIndex: _root.view.warningsOnly ? 1 : 0

@@ -2589,6 +2589,7 @@ ApplicationWindow {
 
                     TooltipComboBox {
                         id: _modeSelector
+                        objectName: "modeSelector"
 
                         // Narrows (down to its minimum) only when the toolbar is short of room.
                         Layout.fillWidth: true

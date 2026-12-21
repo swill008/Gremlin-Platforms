@@ -374,6 +374,7 @@ Item {
             readonly property bool wanted: writerId.length > 0 && (axisMode.length > 0 || canInvert)
             spacing: Style.dp(6)
             ComboBox {
+                objectName: _writer.writerId.length > 0 ? "logicalAxisMode_" + _writer.writerId : ""
                 property bool ownsPress: true
                 visible: _writer.writerId.length > 0 && _writer.axisMode.length > 0
                 enabled: !_root.editorLocked
@@ -384,6 +385,7 @@ Item {
                 onActivated: _layout.setAxisMode(_writer.writerId, currentText)
             }
             SpinBox {
+                objectName: _writer.writerId.length > 0 ? "logicalAxisScale_" + _writer.writerId : ""
                 property bool ownsPress: true
                 visible: _writer.writerId.length > 0 && _writer.axisMode.length > 0
                 enabled: !_root.editorLocked

@@ -141,6 +141,7 @@ ColumnLayout {
         }
         ComboBox {
             id: _findType
+            objectName: _bar.namePrefix + "FindType"
             Layout.alignment: Qt.AlignTop
             model: _bar.typeChoices.map((c) => c.label)
             onActivated: _bar.changed()

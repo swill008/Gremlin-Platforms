@@ -124,6 +124,7 @@ Rectangle {
                 // A number: type it and press Enter (or leave the box).
                 TextField {
                     id: _num
+                    objectName: "propNumber_" + _row.field.key
                     visible: _row.field.kind === "number"
                     Layout.preferredWidth: Style.dp(72)
                     Layout.preferredHeight: _panel.rowH

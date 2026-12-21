@@ -255,6 +255,7 @@ Item {
                                     onToggled: _panel.host.act("option.toggle", {key: _row.modelData.key, on: checked})
                                 }
                                 ComboBox {
+                                    objectName: "optionChoice:" + _row.modelData.key
                                     enabled: _row.on
                                     visible: _row.modelData.kind === "choice"
                                     Layout.preferredWidth: Style.dp(150)
@@ -266,6 +267,7 @@ Item {
                                     onActivated: (i) => _panel.opts.set(_row.modelData.key, _row.modelData.choices[i])
                                 }
                                 SpinBox {
+                                    objectName: "optionInt:" + _row.modelData.key
                                     enabled: _row.on
                                     visible: _row.modelData.kind === "int"
                                     Layout.preferredWidth: Style.dp(130)
@@ -295,6 +297,7 @@ Item {
                                     }
                                 }
                                 TextField {
+                                    objectName: "optionText:" + _row.modelData.key
                                     enabled: _row.on
                                     visible: _row.modelData.kind === "text"
                                     Layout.preferredWidth: Style.dp(150)
