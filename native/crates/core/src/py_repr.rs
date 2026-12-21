@@ -197,6 +197,35 @@ mod tests {
 
     use super::*;
 
+    /// The removed copies of this function (`stores::python_float_text`, the
+    /// body of `profile_xml::py_float`) gave these results; `py_float` is now
+    /// this function, and `py_bool` is the one bool spelling.
+    #[test]
+    fn float_repr_gives_what_the_removed_copies_gave() {
+        for (value, text) in [
+            (1e-05, "1e-05"),
+            (1e16, "1e+16"),
+            (1.5e16, "1.5e+16"),
+            (1e15, "1000000000000000.0"),
+            (0.0001, "0.0001"),
+            (0.30000000000000004, "0.30000000000000004"),
+            (123.456, "123.456"),
+            (-2.5, "-2.5"),
+            (1.2345e-7, "1.2345e-07"),
+            (1e100, "1e+100"),
+            (0.0, "0.0"),
+            (-0.0, "-0.0"),
+            (f64::INFINITY, "inf"),
+            (f64::NEG_INFINITY, "-inf"),
+            (f64::NAN, "nan"),
+        ] {
+            assert_eq!(float_repr(value), text);
+            assert_eq!(crate::profile_xml::py_float(value), text);
+        }
+        assert_eq!(crate::profile_xml::py_bool(true), "True");
+        assert_eq!(crate::profile_xml::py_bool(false), "False");
+    }
+
     #[test]
     fn matches_python() {
         // Expected texts are what CPython prints.

@@ -176,13 +176,7 @@ pub fn backend() -> Option<Arc<dyn HidHideBackend>> {
 // ---- helpers (Python's module functions) ----------------------------------------------------
 
 /// Python `bool` as `str(...)`.
-pub fn py_bool(b: bool) -> &'static str {
-    if b {
-        "True"
-    } else {
-        "False"
-    }
-}
+pub use gremlin_core::profile_xml::py_bool;
 
 fn row_get<'a>(row: &'a Row, key: &str) -> Option<&'a Value> {
     row.iter().find(|(k, _)| k == key).map(|(_, v)| v)

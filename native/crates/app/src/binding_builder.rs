@@ -13,7 +13,7 @@
 use gremlin_core::action_write::{first_property, property_node};
 use gremlin_core::event::InputType;
 use gremlin_core::profile_model::{CreateEnv, InputKey, ItemRef, ProfileModel};
-use gremlin_core::profile_xml::{Element, Node};
+use gremlin_core::profile_xml::{py_bool, Element, Node};
 
 pub(crate) const RUNNING: &str =
     "The profile is running. Stop it first: nothing in it can change while it runs.";
@@ -192,11 +192,3 @@ pub(crate) fn property_text(action: &Element, name: &str) -> Option<String> {
         .map(|v| v.text().unwrap_or_default())
 }
 
-/// Python's spelling of a bool in a profile.
-pub(crate) fn py_bool(value: bool) -> &'static str {
-    if value {
-        "True"
-    } else {
-        "False"
-    }
-}

@@ -39,6 +39,7 @@ use super::ui_state::{CurrentInput, UiEmit, UiStateRules};
 use super::{path_name, py_truthy, py_uuid, PyError};
 use gremlin_core::event::{Event, HatDirection, InputId, InputType, InputValue};
 use gremlin_core::modules::{guid_key, UUID_OSC};
+use gremlin_core::profile_xml::py_bool;
 use gremlin_core::py_repr::{str_repr, value_repr, value_str};
 use gremlin_core::references::IdKey;
 use serde_json::Value;
@@ -259,10 +260,6 @@ pub fn ntpath_dirname(path: &str) -> String {
     let trimmed = head.trim_end_matches(['\\', '/']);
     let head = if trimmed.is_empty() { head } else { trimmed };
     format!("{drive}{head}")
-}
-
-fn py_bool(value: bool) -> String {
-    if value { "True" } else { "False" }.to_owned()
 }
 
 /// `Backend`'s state and rules.
@@ -532,7 +529,7 @@ impl BackendRules {
         self.starting.set(false);
         Self::sync_run_highlight_hold(host);
         host.emit("activityChanged", &[]);
-        host.emit("runStartHandled", &[py_bool(ok), error.to_owned()]);
+        host.emit("runStartHandled", &[py_bool(ok).to_owned(), error.to_owned()]);
         !repeat
     }
 

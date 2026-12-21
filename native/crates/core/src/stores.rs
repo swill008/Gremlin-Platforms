@@ -20,7 +20,6 @@ use serde_json::{Map, Value};
 
 use crate::device_pack::xml_error::{plain_read_reason, FileKind};
 use crate::error::{ErrorText, GremlinError, Result};
-use crate::fingerprint::python_json_dumps_sorted;
 
 fn bad(what: &str, why: &str) -> GremlinError {
     // UNLOGGED: Rust's reader of the store files; Python reads these with its own
@@ -193,26 +192,6 @@ impl Setting {
             "False" => Some(false),
             _ => None,
         }
-    }
-}
-
-/// Python's `str(float)`: `1e-05`, `1e+16`, `1.0`, `inf`, `nan`.
-pub fn python_float_text(f: f64) -> String {
-    if f.is_nan() {
-        "nan".into()
-    } else if f.is_infinite() {
-        if f > 0.0 { "inf" } else { "-inf" }.into()
-    } else {
-        python_json_dumps_sorted(&Value::from(f))
-    }
-}
-
-/// Python's `str(bool)`.
-pub fn python_bool_text(b: bool) -> &'static str {
-    if b {
-        "True"
-    } else {
-        "False"
     }
 }
 

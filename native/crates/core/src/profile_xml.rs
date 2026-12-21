@@ -246,56 +246,8 @@ pub fn py_bool(value: bool) -> &'static str {
     }
 }
 
-/// Python `str(value)` / `repr(value)` for a float: shortest round-trip
-/// digits, exponent form below 1e-4 and from 1e16 (`1e-05`, `1e+16`), `.0` on
-/// whole numbers, `inf`, `-inf`, `nan`.
-pub fn py_float(value: f64) -> String {
-    if value.is_nan() {
-        return "nan".to_owned();
-    }
-    if value.is_infinite() {
-        return if value > 0.0 { "inf" } else { "-inf" }.to_owned();
-    }
-    if value == 0.0 {
-        return if value.is_sign_negative() {
-            "-0.0"
-        } else {
-            "0.0"
-        }
-        .to_owned();
-    }
-    // Rust's `{:e}` gives the same shortest round-trip digits as Python's repr.
-    let sci = format!("{value:e}");
-    let (mantissa, exponent) = sci.split_once('e').unwrap_or((sci.as_str(), "0"));
-    let exponent: i32 = exponent.parse().unwrap_or(0);
-    let (sign, mantissa) = match mantissa.strip_prefix('-') {
-        Some(rest) => ("-", rest),
-        None => ("", mantissa),
-    };
-    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
-    let body = if !(-4..16).contains(&exponent) {
-        let (first, rest) = digits.split_at(1);
-        let mantissa = if rest.is_empty() {
-            first.to_owned()
-        } else {
-            format!("{first}.{rest}")
-        };
-        let exp_sign = if exponent < 0 { '-' } else { '+' };
-        format!("{mantissa}e{exp_sign}{:02}", exponent.unsigned_abs())
-    } else if exponent >= 0 {
-        let whole = usize::try_from(exponent).unwrap_or(0) + 1;
-        if digits.len() <= whole {
-            format!("{digits}{}.0", "0".repeat(whole - digits.len()))
-        } else {
-            let (int_part, frac) = digits.split_at(whole);
-            format!("{int_part}.{frac}")
-        }
-    } else {
-        let zeros = usize::try_from(-exponent - 1).unwrap_or(0);
-        format!("0.{}{digits}", "0".repeat(zeros))
-    };
-    format!("{sign}{body}")
-}
+/// Python `str(value)` / `repr(value)` for a float (owner: [`crate::py_repr::float_repr`]).
+pub use crate::py_repr::float_repr as py_float;
 
 /// Python's `float(text)` of a profile value (`lambda x: float(x.text)`, `PropertyType.Float`,
 /// `util.read_property`): the one owner is [`crate::pyfloat::python_float`], so `1_0.5` and

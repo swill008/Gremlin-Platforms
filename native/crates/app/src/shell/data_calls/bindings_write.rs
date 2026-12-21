@@ -26,11 +26,11 @@ pub(super) fn value_text(kind: &str, value: &Value) -> Option<String> {
             }),
         "bool" => value
             .as_bool()
-            .map(|b| crate::binding_builder::py_bool(b).to_owned()),
+            .map(|b| gremlin_core::profile_xml::py_bool(b).to_owned()),
         _ => match value {
             Value::String(s) => Some(s.clone()),
             Value::Number(n) => Some(n.to_string()),
-            Value::Bool(b) => Some(crate::binding_builder::py_bool(*b).to_owned()),
+            Value::Bool(b) => Some(gremlin_core::profile_xml::py_bool(*b).to_owned()),
             _ => None,
         },
     }

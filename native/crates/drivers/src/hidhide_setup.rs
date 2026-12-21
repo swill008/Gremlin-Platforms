@@ -22,6 +22,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::config::{Config, PropertyType, Value as ConfigValue};
+use gremlin_core::profile_xml::py_bool;
 use gremlin_core::py_repr::{str_repr, value_str};
 use gremlin_core::pyjson::{self, Style};
 use gremlin_core::pytext;
@@ -781,14 +782,6 @@ impl<'a> Setup<'a> {
             self.env.log_exception("HidHide change not noted");
         }
         Ok(())
-    }
-}
-
-fn py_bool(value: bool) -> &'static str {
-    if value {
-        "True"
-    } else {
-        "False"
     }
 }
 
