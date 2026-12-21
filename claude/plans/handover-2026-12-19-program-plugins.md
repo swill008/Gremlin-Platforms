@@ -110,3 +110,9 @@ Not done: nothing merged into rust-port; nothing pushed; worktrees g-*, h-*, a-c
 - Final checks before the push: window 317, behaviour 214, Python unit 1,978, CI's Rust steps clean. Installed on the PC 17:54 (2.0.7).
 - Next: to-do 215 (convert the window tests from clicks to actions), the Input Tester's own action list (to-do 214 open item), pin helper-declared action ids, remove the many E:\RustBuild\wt worktrees once merged.
 - Trap: `cargo test --release -p gremlin_app` without the qt feature overwrites E:\RustBuild\j3\release\gremlin_app.exe with a non-Qt build; rebuild with act-build.sh before packaging.
+
+## 2026-12-20 18:12: release 2.0.7 ON HOLD (Elite window crash and missing names)
+
+- Pushed (rust-port aa889ccc1) but NOT published. The installed 2.0.7 crashes when a group heading in the Elite Dangerous: Commands list is clicked (Qt deletes the section delegate during its own click; reproduced 5/5, E:/RustBuild/tmp/repro/test_repro_elite.py; dumps E:/RustBuild/tmp/crash-2026-12-20/), and every Elite row lost its command name (fixed on act/eliterows 599c766ee). The first crash fix (deferring rebuild) was not enough; ELITEROWS is deferring the whole heading handler.
+- Waiting to merge into act/merge: act/eliterows, act/notfound (full "not found" message, 15 S43), act/elitetest (user's real keybinds as committed test data + tests), act/winsmoke (open-every-window test), act/crashscan (audit: no other window has the pattern).
+- Then: build, open-every-window test first, full suites + CI mirror, reinstall, user check, push, CI, publish (user approved). Full step list: the lead's hand-off note in the shared notes folder (HANDOFF-2026-12-20-1812.md).
