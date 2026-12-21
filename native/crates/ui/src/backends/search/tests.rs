@@ -233,6 +233,27 @@ fn the_parent_modes_are_the_open_profiles_nearest_first() {
 }
 
 #[test]
+fn the_parent_modes_are_the_core_mode_chain_without_the_mode_itself() {
+    // 01; 07 G12: one inheritance rule. A loaded profile has no loop or missing parent
+    // (the loader repairs them), so every mode is checked against the core chain.
+    let xml = include_str!("../../../../../../test/unit/xml/profile_mode_hierarchy.xml");
+    let m = made_with(FakeProfile::with_xml(xml), "open");
+    let mut modes = Vec::new();
+    {
+        let model = lock(&m.profile.model);
+        let doc = model.as_ref().expect("open").document();
+        for mode in &doc.modes {
+            let chain = doc.mode_chain(&mode.name);
+            modes.push((mode.name.clone(), chain[1..].join("|")));
+        }
+    }
+    assert!(modes.len() > 3);
+    for (mode, parents) in modes {
+        assert_eq!(m.backend.parent_modes(&mode).join("|"), parents, "{mode}");
+    }
+}
+
+#[test]
 fn each_edit_is_its_own_undo_step_and_undo_goes_back_one() {
     let m = made();
     m.backend.follow();

@@ -160,42 +160,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "description",
-         "Description"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ],
-        [
-         "tempo",
-         "Tempo"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ],
-        [
-         "double-tap",
-         "Double Tap"
-        ],
-        [
-         "pause-resume",
-         "Pause and Resume"
-        ],
-        [
-         "change-mode",
-         "Change Mode"
-        ]
-       ]
       ]
      ],
      [
@@ -562,54 +526,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "smart-toggle",
-         "Smart Toggle"
-        ],
-        [
-         "map-to-keyboard",
-         "Map to Keyboard"
-        ],
-        [
-         "chain",
-         "Chain"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "play-sound",
-         "Play Sound"
-        ],
-        [
-         "run-command",
-         "Run Command"
-        ],
-        [
-         "condition",
-         "Condition"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ],
-        [
-         "description",
-         "Description"
-        ],
-        [
-         "macro",
-         "Macro"
-        ]
-       ]
       ]
      ],
      [
@@ -868,50 +784,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-keyboard",
-         "Map to Keyboard"
-        ],
-        [
-         "pause-resume",
-         "Pause and Resume"
-        ],
-        [
-         "change-mode",
-         "Change Mode"
-        ],
-        [
-         "load-profile",
-         "Load Profile"
-        ],
-        [
-         "text-to-speech",
-         "Text to Speech"
-        ],
-        [
-         "send-osc",
-         "Send OSC"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ],
-        [
-         "map-to-mouse",
-         "Map to Mouse"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ]
-       ]
       ]
      ],
      [
@@ -964,18 +836,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "change-mode",
-         "Change Mode"
         ]
        ]
       ]
@@ -1152,46 +1012,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "axis-sensitivity",
-         "Axis Sensitivity"
-        ],
-        [
-         "response-curve",
-         "Response Curve"
-        ],
-        [
-         "axis-delta",
-         "Axis Delta"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "split-axis",
-         "Split Axis"
-        ],
-        [
-         "map-to-mouse",
-         "Map to Mouse"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ]
-       ]
       ]
      ],
      [
@@ -1376,38 +1196,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "dual-axis-deadzone",
-         "Dual Axis Deadzone"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "merge-axis",
-         "Merge Axis"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ],
-        [
-         "axis-delta",
-         "Axis Delta"
         ]
        ]
       ]
@@ -1608,46 +1396,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "hat-buttons",
-         "Hat as Buttons"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ],
-        [
-         "description",
-         "Description"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ]
-       ]
       ]
      ]
     ],
@@ -1702,18 +1450,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
         ]
        ]
       ]
@@ -1838,30 +1574,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ],
-        [
-         "description",
-         "Description"
-        ],
-        [
-         "tempo",
-         "Tempo"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ]
-       ]
       ]
      ],
      [
@@ -1914,22 +1626,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "description",
-         "Description"
-        ],
-        [
-         "macro",
-         "Macro"
         ]
        ]
       ]
@@ -2012,22 +1708,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ]
-       ]
       ]
      ],
      [
@@ -2080,18 +1760,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
         ]
        ]
       ]
@@ -2146,18 +1814,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
         ]
        ]
       ]
@@ -2216,18 +1872,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ]
-       ]
       ]
      ],
      [
@@ -2280,18 +1924,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
         ]
        ]
       ]
@@ -2348,18 +1980,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
         ]
        ]
       ]
@@ -2419,18 +2039,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ]
-       ]
       ]
      ],
      [
@@ -2483,18 +2091,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
         ]
        ]
       ]
@@ -2786,34 +2382,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ],
-        [
-         "map-to-keyboard",
-         "Map to Keyboard"
-        ],
-        [
-         "map-to-mouse",
-         "Map to Mouse"
-        ],
-        [
-         "change-mode",
-         "Change Mode"
-        ],
-        [
-         "macro",
-         "Macro"
-        ]
-       ]
       ]
      ],
      [
@@ -2866,18 +2434,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
         ]
        ]
       ]
@@ -3052,44 +2608,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ]
-       ],
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ],
-        [
-         "send-osc",
-         "Send OSC"
-        ],
-        [
-         "send-osc",
-         "Send OSC"
         ]
        ]
       ]
@@ -3374,38 +2892,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "merge-axis",
-         "Merge Axis"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ],
-        [
-         "dual-axis-deadzone",
-         "Dual Axis Deadzone"
-        ],
-        [
-         "condition",
-         "Condition"
-        ],
-        [
-         "map-to-keyboard",
-         "Map to Keyboard"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ]
-       ]
       ]
      ],
      [
@@ -3434,14 +2920,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
         ]
        ]
       ]
@@ -3498,18 +2976,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
         ]
        ]
       ]
@@ -3700,42 +3166,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "map-to-mouse",
-         "Map to Mouse"
-        ],
-        [
-         "map-to-mouse",
-         "Map to Mouse"
-        ],
-        [
-         "map-to-keyboard",
-         "Map to Keyboard"
-        ]
-       ]
       ]
      ],
      [
@@ -3922,42 +3352,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "map-to-logical-device",
-         "Map to Logical Device"
-        ],
-        [
-         "map-to-mouse",
-         "Map to Mouse"
-        ],
-        [
-         "map-to-mouse",
-         "Map to Mouse"
-        ],
-        [
-         "map-to-keyboard",
-         "Map to Keyboard"
-        ]
-       ]
       ]
      ]
     ],
@@ -4109,46 +3503,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "chain",
-         "Chain"
-        ],
-        [
-         "map-to-xbox",
-         "Map to Xbox"
-        ],
-        [
-         "run-command",
-         "Run Command"
-        ],
-        [
-         "tempo",
-         "Tempo"
-        ],
-        [
-         "text-to-speech",
-         "Text to Speech"
-        ],
-        [
-         "play-sound",
-         "Play Sound"
-        ],
-        [
-         "load-profile",
-         "Load Profile"
-        ],
-        [
-         "load-profile",
-         "Load Profile"
         ]
        ]
       ]
@@ -4315,50 +3669,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "description",
-         "Description"
-        ],
-        [
-         "text-to-speech",
-         "Text to Speech"
-        ],
-        [
-         "run-command",
-         "Run Command"
-        ],
-        [
-         "run-command",
-         "Run Command"
-        ],
-        [
-         "play-sound",
-         "Play Sound"
-        ],
-        [
-         "macro",
-         "Macro"
-        ],
-        [
-         "change-mode",
-         "Change Mode"
-        ],
-        [
-         "change-mode",
-         "Change Mode"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ]
-       ]
       ]
      ]
     ],
@@ -4428,18 +3738,6 @@
          ""
         ]
        ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
-        ]
-       ]
       ]
      ],
      [
@@ -4492,18 +3790,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
         ]
        ]
       ]
@@ -4558,18 +3844,6 @@
          0,
          0,
          ""
-        ]
-       ]
-      ],
-      [
-       [
-        [
-         "root",
-         "Root"
-        ],
-        [
-         "map-to-vjoy",
-         "Map to vJoy"
         ]
        ]
       ]
