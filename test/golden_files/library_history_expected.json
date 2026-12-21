@@ -1353,7 +1353,7 @@
         "Phantom stick/Configuration 2026-12-11 103120.gmap": "pack",
         "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
         "Right stick/Configuration 2026-12-11 103040.gmap": "pack",
-        "library.json": "84bc10034232bc5e3c34fef7aa7ede7a1ffa3583"
+        "library.json": "b5900e742fc886bf5bb8a018deb399041d14a21a"
       },
       "profiles": {
         "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
@@ -1407,7 +1407,7 @@
                 "keptFile": ""
               }
             ],
-            "text": "84bc10034232bc5e3c34fef7aa7ede7a1ffa3583"
+            "text": "b5900e742fc886bf5bb8a018deb399041d14a21a"
           },
           "after": {
             "files": [
@@ -1417,7 +1417,7 @@
                 "keptFile": "<kept>.gmap"
               }
             ],
-            "text": "b289b28ec27e95009ec629df6e1731230bc82d4f"
+            "text": "621b43ee3b4ded72c0a5a71c295893554a6c32d7"
           }
         }
       ],
@@ -3512,7 +3512,7 @@
             "keptFile": ""
           }
         ],
-        "text": "84bc10034232bc5e3c34fef7aa7ede7a1ffa3583"
+        "text": "b5900e742fc886bf5bb8a018deb399041d14a21a"
       },
       "after": {
         "files": [
@@ -3522,7 +3522,7 @@
             "keptFile": "<kept>.gmap"
           }
         ],
-        "text": "b289b28ec27e95009ec629df6e1731230bc82d4f"
+        "text": "621b43ee3b4ded72c0a5a71c295893554a6c32d7"
       }
     },
     {
