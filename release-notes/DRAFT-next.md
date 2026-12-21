@@ -25,7 +25,17 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Device Pack.** A pack keeps the twin-numbered device name, and the map view's Width/Height link travels with it. Old temporary folders left by a pack preview are removed when the program starts.
 
-- **Internal clean-up.** Many large program files were split by subject, and duplicate code now has one owner. Nothing you see changes.
+- **Copy Undo and Make Active Undo do a full undo.** They also remove the pictures, folders and an empty sounds folder the Copy or Make Active added. If a file was saved again since, they ask first ("Undo the Copy?" / "Undo Make Active?") before changing it.
+
+- **Questions work with the control API.** Module Setup's **Undo Import** asks before it overwrites a changed file, and a program driving the control API now gets the automatic answer to such questions.
+
+- **Messages and logs use the program's own words.** Failures no longer show Python error names. This covers the "could not start" box, the Tools window, the Scripts page, Device Pack import, the Input Tester and the Logical Device page.
+
+- **Device Library: "can't save there" reads the same everywhere.** The reason for a folder that can't be written is worded alike in every window.
+
+- **Print preview keeps the page's shape.**
+
+- **Internal clean-up.** Many large program files were split by subject (no program file is now over 1,500 lines), and duplicate code now has one owner. Nothing you see changes.
 
 ### 🐛 Fixes
 
@@ -38,3 +48,13 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **Device Library: a changed picture counts as edited.** When no profile could be changed, the message names each profile and why.
 
 - **Export's default file name** is asked together with the device, so it matches the device you exported.
+
+- **Run then Stop quickly** no longer shows a stale "start failed" box.
+
+- **A refused Run or Stop** leaves the status right, and the control API answers at once instead of waiting.
+
+- **Screen Saver Mode: two sticks of the same model** keep working after you unplug and replug one.
+
+- **Allow writing to this folder** now works when you tick it together with a new folder.
+
+- **Delete Spine in the menu bar** acts on the spine you right-clicked.
