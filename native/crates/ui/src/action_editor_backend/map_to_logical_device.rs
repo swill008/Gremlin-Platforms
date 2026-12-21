@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Map to Logical Device's own backend calls
-//! (`action_plugins/map_to_logical_device/model.py`), typed: the control picker object
+//! Map to Logical Device's own backend calls, typed: the control picker object
 //! ([`MapToLogicalDeviceCalls::control_picker`]), the identifier of the target
 //! (`identifier`) and the two calls that read and take an identifier object
 //! (`identifier_fields`, `set_identifier`).
@@ -31,7 +30,7 @@ pub struct MapToLogicalDeviceCalls {
     ids: Arc<dyn Identifiers>,
 }
 
-/// Registers Map to Logical Device's calls with the backend (Python `register_tag`).
+/// Registers Map to Logical Device's calls with the backend.
 pub fn register(backend: &RustEditorBackend, ids: Arc<dyn Identifiers>) {
     backend.set_family(Arc::new(MapToLogicalDeviceCalls { ids }));
 }

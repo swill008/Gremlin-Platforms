@@ -52,7 +52,7 @@ pub enum Kind {
     Output,
 }
 
-/// What the lists need from the module owner (Python's `gremlin.modules.auto_mapping_tool`).
+/// What the lists need from the module owner.
 pub trait AutoMappingBackend: Send + Sync {
     /// The rows of one list; `Err` carries the text of the exception the loader raised.
     fn modules(&self, kind: Kind) -> Result<Vec<RawRow>, String>;

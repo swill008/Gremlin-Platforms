@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `SendOscModel` (`action_plugins/send_osc/model.py`): the target, address, values and the
+//! `SendOscModel`: the target, address, values and the
 //! input range of one Send OSC action. The OSC address check is core's
 //! ([`gremlin_core::osc::check`]); the targets (the device file's list) are passed in.
 

@@ -192,7 +192,7 @@ fn file_name(p: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// `str(path.parent)`: "." for a bare name (Python's `Path("x").parent`).
+/// `str(path.parent)`: "." for a bare name.
 fn parent_text(p: &Path) -> String {
     match p.parent() {
         Some(d) if !d.as_os_str().is_empty() => d.display().to_string(),

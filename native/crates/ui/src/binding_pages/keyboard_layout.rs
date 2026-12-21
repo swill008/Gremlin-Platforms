@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Keyboard page's rules (05 S128, CF-Q7; moved from `gremlin/ui/keyboard_layout.py`): the
+//! The Keyboard page's rules (05 S128, CF-Q7): the
 //! key list's store (order, groups, your names), the page hooks (Delete rules, Add Key, live
 //! tint) and the texts. The shared rows, filters, Undo and pane are
 //! [`ControlLayout`](super::control_layout::ControlLayout); this page is a

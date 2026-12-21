@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Live tint and follow for the Logical Device and Keyboard pages (05 S131,
-//! D-05-FOLLOW-ALL-PAGES; moved from `gremlin/ui/live_follow.py`): each input's held value
+//! D-05-FOLLOW-ALL-PAGES): each input's held value
 //! by its row's `liveIndex` (ControlTree's `liveState` reads `kindAt` and `valueAt`), and when
 //! a press moves the page to its row. No Qt.
 

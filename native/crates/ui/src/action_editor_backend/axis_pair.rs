@@ -87,7 +87,7 @@ pub struct AxisPairCalls {
     lists: Arc<dyn SelectionLists>,
     tokens: Arc<Tokens>,
     /// The instance `library.get_action` found, until `library.adopt` and
-    /// `binding.append_action` have put it in place (Python `rec.extra["picked"]`).
+    /// `binding.append_action` have put it in place.
     picked: Mutex<HashMap<Handle, String>>,
 }
 

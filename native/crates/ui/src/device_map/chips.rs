@@ -264,7 +264,7 @@ pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, DestError> {
 
 /// `chips_for_guid`: one chip per input this device's module reports, its `dest` what the
 /// open profile's bindings of it do (`profile`: the open profile as the chip labels read it,
-/// [`labels::pool_text`]). Err: the claim's list is a bare number, raised out of the slot as Python did.
+/// [`labels::pool_text`]). Err: the claim's list is a bare number, raised out of the slot.
 pub fn chips_for_guid(
     p: &dyn Pairing,
     guid: &str,

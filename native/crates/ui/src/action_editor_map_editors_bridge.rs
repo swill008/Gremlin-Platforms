@@ -113,7 +113,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MapToVjoyModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MapToVjoyModel>);
 
@@ -272,7 +272,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut AxisSensitivityModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut AxisSensitivityModel>);
 
@@ -388,7 +388,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MapToMouseModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MapToMouseModel>);
 
@@ -516,7 +516,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MapToLogicalDeviceModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MapToLogicalDeviceModel>);
 
@@ -645,7 +645,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MapToXboxModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MapToXboxModel>);
 

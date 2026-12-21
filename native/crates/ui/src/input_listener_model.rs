@@ -11,7 +11,7 @@
 //! each event that passed its filters by calling `heard(kind, spec)` on the Qt thread.
 //!
 //! `listeningTerminated` carries the inputs as plain maps (`deviceGuid`, `eventType`,
-//! `identifier`), the form `InputListener.qml`'s `plain` slot made (Python's carried events).
+//! `identifier`), the form `InputListener.qml`'s `plain` slot made.
 //! `currentInput` reads the way Python's list of events did in a QML label: one U+FFFF per
 //! input.
 

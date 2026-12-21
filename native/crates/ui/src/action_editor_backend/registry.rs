@@ -2,7 +2,7 @@
 
 //! Every action type's own editor calls, registered in one place (ACT-INSTALL): the 10
 //! families (each one's `register`) over the worlds the program supplies. Python registered
-//! them where each action's model module was imported (`action_plugins/*/model.py`); the
+//! them where each action's model module was imported; the
 //! tags with no calls of their own (the table-driven editors) are answered by `fields`.
 
 use std::sync::Arc;

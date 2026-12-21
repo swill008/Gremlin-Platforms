@@ -7,13 +7,13 @@
 //! has its own backend ([`super::voice_settings`]).
 //!
 //! - The sections, groups, titles and shown words are `gremlin/settings_layout.py`, ported in
-//!   [`layout`]; its golden is `test/golden_files/options_backend.json`, made from Python's
-//!   own answers (saved answers, kept by hand).
+//! [`layout`]; its golden is `test/golden_files/options_backend.json`, made from Python's
+//! own answers (saved answers, kept by hand).
 //! - The settings: [`ConfigOwner`] (`core::config::Config` in the program).
 //! - The rows that are not stored settings (`MetaConfigOption`): [`RowOption`], given by
-//!   J1-F's option registry.
+//! J1-F's option registry.
 //! - Ports to owners that are not Rust yet: [`StartupEntry`] (Start with Windows, J1-G's
-//!   `startup_entry`), [`ProcessList`] (J1-G's `process_paths`).
+//! `startup_entry`), [`ProcessList`] (J1-G's `process_paths`).
 //!
 //! A call that fails is logged as `Options: <call> raised: <what>: <detail>` and reads as
 //! nothing there, as `PyOptionsWindowBackend` did.

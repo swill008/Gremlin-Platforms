@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Map to Xbox's own backend calls (`action_plugins/map_to_xbox/model.py`), typed: the
+//! Map to Xbox's own backend calls, typed: the
 //! target ([`MapToXboxCalls::target`], `set_target`, `target_kind`, `target_choices`) and
 //! what the output layer knows of the pads (`pad_choices`, `cant_send_text`, `pad_label`,
 //! from [`XboxWorld`]).
@@ -112,7 +112,7 @@ pub struct MapToXboxCalls {
     world: Arc<dyn XboxWorld>,
 }
 
-/// Registers Map to Xbox's calls with the backend (Python `register_tag`).
+/// Registers Map to Xbox's calls with the backend.
 pub fn register(backend: &RustEditorBackend, world: Arc<dyn XboxWorld>) {
     backend.set_family(Arc::new(MapToXboxCalls { world }));
 }

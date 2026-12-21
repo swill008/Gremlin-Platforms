@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `DeviceLiveState` (03; moved from `gremlin/ui/live_input.py`): the live axis, button and hat
+//! `DeviceLiveState` (03): the live axis, button and hat
 //! values of one device, from the input module feed or, for a vJoy output page, from what
 //! the vJoy output module sent. The 33 ms axis repaint step and the 33 ms output poll are
 //! the model's timers; this holds their rules.

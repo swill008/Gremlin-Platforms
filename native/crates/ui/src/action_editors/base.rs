@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The base of every action editor (`gremlin/ui/action_model.py`, `ActionModel`): the
+//! The base of every action editor: the
 //! activation switches, the label, the menu of compatible actions, the "shared with" note
 //! and the append, drop and remove flows. No Qt: [`Effect`]s as in the other editors. What
 //! the editor asks of its binding and library comes as [`Effect::Backend`] lines in the order

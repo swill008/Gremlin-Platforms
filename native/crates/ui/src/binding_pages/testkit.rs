@@ -40,7 +40,7 @@ pub(crate) fn kind_of(word: &str) -> InputType {
     }
 }
 
-/// Python's `fmt`: arguments joined by commas, `None` as `-`.
+/// Arguments joined by commas, `None` as `-`.
 pub(crate) fn fmt(args: &[Option<String>]) -> String {
     args.iter()
         .map(|a| a.clone().unwrap_or_else(|| "-".into()))

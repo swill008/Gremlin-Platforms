@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Reference editor (`action_plugins/reference/model.py`): the list of actions it offers
+//! The Reference editor: the list of actions it offers
 //! (`actions`: ancestors left out, only the input's behaviour, each action once under the
 //! first input that holds it as "[mode] device - input › action", inputs sorted with numbers
 //! by value) and the two flows that replace the placeholder (`referenceAction`,
@@ -8,18 +8,18 @@
 //!
 //! Part b (the Qt model) must:
 //! - give [`ReferenceEditor::actions`] the library's actions (`actions_by_predicate`
-//!   reads: every action with its children), the pick list as a closure over the library's
-//!   `pick_list(selector, self.data, item)` (the library owns what "mine + in use" means), the
-//!   pane's input (`item`, in a pane its draft) and the library's inputs (`_inputs()`, the
-//!   item among them flagged `is_item`), with each input's shown names from
-//!   `references.place_parts` and its root action ids from `Profile.roots_of`;
+//! reads: every action with its children), the pick list as a closure over the library's
+//! `pick_list(selector, self.data, item)` (the library owns what "mine + in use" means), the
+//! pane's input (`item`, in a pane its draft) and the library's inputs (`_inputs()`, the
+//! item among them flagged `is_item`), with each input's shown names from
+//! `references.place_parts` and its root action ids from `Profile.roots_of`;
 //! - keep the returned [`Listing`] as the list handed to QML: a listing with `reused: true`
-//!   is the one it already holds, a new one replaces it (the old one is `deleteLater()`d and
-//!   its selected value is kept in the new one by the rule here);
+//! is the one it already holds, a new one replaces it (the old one is `deleteLater()`d and
+//! its selected value is kept in the new one by the rule here);
 //! - for `referenceAction`/`duplicateAction`, perform the [`Effect::Backend`] lines in the
-//!   order given, passing in what `library.get_action`, `library.adopt` and `library.duplicate`
-//!   answered (a missing action makes `get_action` log `Invalid key for library action: <id>`,
-//!   done here when `exists` is false); none of them emits a Qt signal.
+//! order given, passing in what `library.get_action`, `library.adopt` and `library.duplicate`
+//! answered (a missing action makes `get_action` log `Invalid key for library action: <id>`,
+//! done here when `exists` is false); none of them emits a Qt signal.
 
 use std::collections::HashSet;
 

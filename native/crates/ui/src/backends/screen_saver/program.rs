@@ -5,14 +5,14 @@
 //! helper state (refused, starting) and its last apply, as the one Python module did.
 //!
 //! - [`RustScreenSaverBackend::start`] (`start`, called once after the window, start-up step
-//!   85): apply the saved settings, register the state snapshot, follow `configChanged` (History's
-//!   Restore), set the device hooks, follow the device list's changes for the arrival retry, and
-//!   start the Device Helper when it is wanted.
+//! 85): apply the saved settings, register the state snapshot, follow `configChanged` (History's
+//! Restore), set the device hooks, follow the device list's changes for the arrival retry, and
+//! start the Device Helper when it is wanted.
 //! - [`RustScreenSaverBackend::shutdown`] (`shutdown`, S9): stop following, clear the hooks, end
-//!   the mode. [`RustScreenSaverBackend::stop_helper`] (S11) and
-//!   [`RustScreenSaverBackend::recover_at_start`] (S24, `joystick_gremlin._recover_devices`).
+//! the mode. [`RustScreenSaverBackend::stop_helper`] (S11) and
+//! [`RustScreenSaverBackend::recover_at_start`] (S24, `joystick_gremlin._recover_devices`).
 //! - The tray's calls: [`RustScreenSaverBackend::ssm_enabled`],
-//!   [`RustScreenSaverBackend::set_ssm_enabled`], [`RustScreenSaverBackend::turn_displays_off_now`].
+//! [`RustScreenSaverBackend::set_ssm_enabled`], [`RustScreenSaverBackend::turn_displays_off_now`].
 //!
 //! The device hooks run on the main thread under the mode's lock (the core's rule): they read
 //! the settings and the HID list and queue a disabler job, and never call the mode.

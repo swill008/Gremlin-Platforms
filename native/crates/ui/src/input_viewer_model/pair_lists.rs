@@ -98,7 +98,7 @@ macro_rules! mapped_model {
                 self.count_changed();
             }
 
-            /// A notice came: read once for the burst (Python's zero-length single-shot timer).
+            /// A notice came: read once for the burst.
             pub(super) fn reload_soon(mut self: Pin<&mut Self>) {
                 if self.soon {
                     return;

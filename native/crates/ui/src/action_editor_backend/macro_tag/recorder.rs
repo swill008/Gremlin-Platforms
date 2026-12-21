@@ -7,8 +7,8 @@ use super::*;
 
 impl MacroTag {
     /// What an input listener calls for an event (any thread): an event the program made
-    /// itself (`synthetic`) is not recorded; the rest reaches the editor on the Qt thread
-    /// (Python `_queue_event_recording`). `event` is the event as `recordEvent` takes it.
+    /// itself (`synthetic`) is not recorded; the rest reaches the editor on the Qt thread.
+    /// `event` is the event as `recordEvent` takes it.
     pub fn queue_event(self: &Arc<Self>, handle: Handle, event: Value) {
         if event
             .get("synthetic")
@@ -50,7 +50,7 @@ impl MacroTag {
         self.deliver(handle, Entry::Osc(uid, kind, value), "recordOsc", args);
     }
 
-    /// A queued event to the editor (Python `_deliver`). An editor deleted while recording
+    /// A queued event to the editor. An editor deleted while recording
     /// still has its listeners: its rules decide.
     pub(super) fn deliver(&self, handle: Handle, entry: Entry, slot: &str, args: Vec<Value>) {
         let orphan = {

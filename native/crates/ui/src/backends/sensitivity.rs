@@ -91,7 +91,7 @@ impl PageItem {
     }
 }
 
-/// What the page held when a write began (Python `rec.held`): while the page runs its one
+/// What the page held when a write began: while the page runs its one
 /// Undo step its slots cannot be asked, so what the edit reads of it is read first.
 #[derive(Clone, Debug)]
 pub struct Held {
@@ -184,7 +184,7 @@ pub trait EditorViews: Send + Sync {
     fn dispose(&self, handle: Handle);
 }
 
-/// One window model's state (Python `_SensitivityRecord`).
+/// One window model's state.
 #[derive(Default)]
 pub(crate) struct Record {
     pub(crate) page: Option<Arc<dyn SensitivityPage>>,
@@ -272,7 +272,7 @@ impl SensitivityRust {
         self.record(handle, |rec| rec.held = held);
     }
 
-    /// Runs `f` on the record of `handle`, made at the first call (Python's `call`).
+    /// Runs `f` on the record of `handle`, made at the first call.
     pub(crate) fn record<T>(&self, handle: u64, f: impl FnOnce(&mut Record) -> T) -> T {
         f(lock(&self.records).entry(handle).or_default())
     }
@@ -567,7 +567,7 @@ pub(crate) fn kind_word(kind: Kind) -> &'static str {
 }
 
 /// The page as a write asks it ([`write::WritePage`]) over the page the window sits beside;
-/// with no page every ask answers nothing, as Python's `_layout(rec) is None` did.
+/// with no page every ask answers nothing.
 struct PageForWrite(Option<Arc<dyn SensitivityPage>>);
 
 impl write::WritePage for PageForWrite {

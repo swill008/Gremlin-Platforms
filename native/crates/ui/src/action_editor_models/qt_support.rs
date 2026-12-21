@@ -118,7 +118,7 @@ pub(super) fn map_of(map: &Map<String, Value>) -> VariantMap {
     out
 }
 
-/// What QML handed in, as JSON (Python got the same values from PySide6).
+/// What QML handed in, as JSON.
 pub(super) fn json_of(variant: &QVariant) -> Value {
     match variant.type_name() {
         "" | "std::nullptr_t" => Value::Null,
@@ -155,7 +155,7 @@ pub(super) fn text_of(value: &Value) -> QString {
 }
 
 /// Emits a signal of the object at `address` (signals go out by name, so a property read
-/// can send them as Python's did; the binding model's `rootActionChanged`).
+/// can send them; the binding model's `rootActionChanged`).
 pub fn emit(address: usize, name: &str) {
     qobject::editor_emit(address, &QString::from(name));
 }

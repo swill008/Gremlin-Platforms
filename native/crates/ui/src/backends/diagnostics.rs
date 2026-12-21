@@ -2,7 +2,7 @@
 
 //! Save Diagnostics (01 S132), Rust backend (J2-W5): [`RustDiagnosticsBackend`] is
 //! [`DiagnosticsBackend`] over the zip owner (`gremlin_os_win::diagnostics`: what a zip holds,
-//! writing it, the failure texts). Python: `rust_install._DiagnosticsBackend`, which called
+//! writing it, the failure texts)., which called
 //! `gremlin.diagnostics` (`collect`, `save`, `failure_text`, `desktop_folder`, `default_name`).
 //!
 //! What stays a port: the running program's facts (`DiagSource`: logs folder, settings file,
@@ -145,7 +145,7 @@ impl RustDiagnosticsBackend {
     }
 
     /// `datetime.fromtimestamp(clock.now())`: the program clock's time as a local time
-    /// (microseconds rounded to the nearest, halves to even, as Python does).
+    /// (microseconds rounded to the nearest, halves to even).
     fn now(&self) -> Option<LocalTime> {
         let since = self
             .clock

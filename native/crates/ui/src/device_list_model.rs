@@ -10,7 +10,7 @@
 //! `gremlin_ui.device_list_deliver(kind)`, now in the sender's thread (a queued call from
 //! another thread), as the Python connections did.
 //!
-//! A reset is sent around the change as Python did: `beginResetModel`, the lists are read and
+//! A reset is sent around the change: `beginResetModel`, the lists are read and
 //! the rules change, `endResetModel` (also when the read raised, so a reset never stays
 //! open), so `modelAboutToBeReset` listeners still see the old list. The rules queue the same two signals for the golden tests;
 //! the model skips those two and sends them itself at the right moments.

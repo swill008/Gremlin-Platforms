@@ -103,7 +103,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut AxisDeltaModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut AxisDeltaModel>);
 
@@ -208,7 +208,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut SmartToggleModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut SmartToggleModel>);
 
@@ -313,7 +313,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut LoadProfileModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut LoadProfileModel>);
 
@@ -418,7 +418,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut DescriptionModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut DescriptionModel>);
 
@@ -523,7 +523,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut PauseResumeModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut PauseResumeModel>);
 
@@ -619,7 +619,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut SplitAxisModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut SplitAxisModel>);
 
@@ -716,7 +716,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut DoubleTapModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut DoubleTapModel>);
 
@@ -824,7 +824,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut TempoModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut TempoModel>);
 

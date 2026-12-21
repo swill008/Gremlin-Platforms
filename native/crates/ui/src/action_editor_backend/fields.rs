@@ -548,7 +548,7 @@ fn whole(action: &Element, hidden: &[Element], table: &[Field]) -> Element {
     out
 }
 
-/// One field written into the whole action (Python's attribute assignment and setter).
+/// One field written into the whole action.
 fn write_one(
     action: &mut Element,
     field: &Field,
@@ -630,7 +630,7 @@ fn write_one(
     Ok(Vec::new())
 }
 
-/// Python `_simple_write`: the changed fields into the action, in order (an assignment
+/// The changed fields into the action, in order (an assignment
 /// that raises stops the rest; the ones before it stay), then the action as `_to_xml`
 /// writes it. Gives the new action, the properties to keep aside, the ids a list field
 /// took out (for `library.release`) and the error, if one was raised.

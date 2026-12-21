@@ -64,7 +64,7 @@ pub trait MacroWorld: Send + Sync {
     fn orphan_record(&self, handle: Handle, kind: &str, args: Value);
 }
 
-/// What a listener queued: the recorded step's source (Python `rec.extra["events"]`).
+/// What a listener queued: the recorded step's source.
 #[derive(Debug, Clone)]
 pub(super) enum Entry {
     /// The event as `recordEvent` takes it (`kind`, `guid`, `synthetic`, the kind's fields).
@@ -73,7 +73,7 @@ pub(super) enum Entry {
     Osc(String, String, Value),
 }
 
-/// The record settings an editor was made with (Python `extra["config"]`).
+/// The record settings an editor was made with.
 #[derive(Debug, Clone, Default)]
 pub(super) struct RecordDefaults {
     pub(super) events: Vec<String>,
@@ -114,7 +114,7 @@ pub struct MacroSettings {
 /// A step's fields under the Python attribute names (`device_guid`, `input_type`, ...).
 pub type StepFields = Map<String, Value>;
 
-/// A new step the editor asks for (Python `_new_step`'s spec).
+/// A new step the editor asks for.
 #[derive(Debug, Clone)]
 pub enum NewStep {
     /// `create()` of the kind `tag`, then the fields that differ from it assigned.
@@ -125,10 +125,10 @@ pub enum NewStep {
     Recorded { token: u64 },
 }
 
-/// One editor's state (Python `rec.extra`).
+/// One editor's state.
 #[derive(Default)]
 pub(super) struct EditorState {
-    /// Python `extra["config"]`: the record settings when the editor was made.
+    /// The record settings when the editor was made.
     pub(super) config: RecordDefaults,
     /// The keys of the step models by place in the list: one place may have several.
     pub(super) slots: Vec<Vec<u64>>,

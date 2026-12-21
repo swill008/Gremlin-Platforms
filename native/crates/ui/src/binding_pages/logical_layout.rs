@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device page's rules (05 S131, S142; moved from `gremlin/ui/logical_layout.py`,
+//! The Logical Device page's rules (05 S131, S142,
 //! `LogicalLayoutModel`): writer rows, the Assign Hardware list and its links, adding inputs,
 //! the writers' axis settings, the live tint and follow. The shared rows, filters, Undo and pane
 //! are [`ControlLayout`]; this page is a [`Page`] over a [`LogicalBackend`].

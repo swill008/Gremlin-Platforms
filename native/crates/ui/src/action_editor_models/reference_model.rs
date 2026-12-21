@@ -2,7 +2,7 @@
 
 // The bridge and Rust impl of the Reference editor model (`ReferenceModel`) on the rules in
 // `action_editors/reference.rs`: the library's actions, inputs and pick list are read from
-// the backend's Reference calls on each read of `actions` (the Python model read them live),
+// the backend's Reference calls on each read of `actions`,
 // the rules decide the list, and the backend keeps the `LabelValueSelectionModel` handed to
 // QML (`ReferenceCalls::listing`). The two flows replace the placeholder through the rules'
 // own lines (`library.get_action`, `library.adopt` / `library.duplicate`,

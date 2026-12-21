@@ -5,7 +5,7 @@
 use serde_json::Value;
 
 /// What the model reads from the Library's owner (`api.library`). Each returns `None` where
-/// the owner has no such function, gave nothing or raised (Python logs and goes on with "").
+/// the owner has no such function, gave nothing or raised.
 pub trait Reads {
     /// `library.search(text)`: the keys of the matching devices and saved setups. `None`: it
     /// failed (the matches are then empty).

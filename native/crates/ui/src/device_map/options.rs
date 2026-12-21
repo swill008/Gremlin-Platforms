@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Mapping Editor's options (`gremlin/ui/device_map_options.py`): the option table,
+//! The Device Mapping Editor's options: the option table,
 //! the favourites, the side panels, the saved styles and the slot rules of `DeviceMapOptions`,
 //! over the settings ([`Settings`]): the program's `Configuration` through the model's backend in
 //! the app, a core [`Config`] in the tests. A slot raises where a setting is missing or the wrong
@@ -494,7 +494,7 @@ pub fn favourites_shown(cfg: &dyn Settings) -> i64 {
     let Ok(v) = value(cfg, "favourites-shown") else {
         return 5;
     };
-    // Python `int(x)`: whole numbers and whole-number text.
+    // Whole numbers and whole-number text.
     let n = match &v {
         Json::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f.trunc() as i64)),
         Json::Bool(b) => Some(i64::from(*b)),
@@ -847,7 +847,7 @@ pub fn set_slot(cfg: &dyn Settings, key: &str, new: &Json) -> Res<bool> {
         let Some(f) = pynum::float_of(&new) else {
             return Ok(false);
         };
-        // Python `max(0.0, min(1.0, f))`: NaN stays NaN.
+        // NaN stays NaN.
         let clamped = if f.is_nan() { f } else { f.clamp(0.0, 1.0) };
         new = serde_json::Number::from_f64(clamped).map_or(Json::Null, Json::Number);
     }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `ModuleClaimedInputModel` (03; moved from `gremlin/ui/module_inputs.py`): the controls an
+//! `ModuleClaimedInputModel` (03): the controls an
 //! input module passes, in the order axes, buttons, hats, each with its place in the device's
 //! own list. Which names to show, the module file and the descriptions come from the owners.
 

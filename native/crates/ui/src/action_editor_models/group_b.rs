@@ -281,7 +281,7 @@ impl qobject::SendOscModel {
     fn target_set(self: Pin<&mut Self>, value: &QString) {
         let value = value.to_string();
         // The data's own setter reads the targets file (once, and only when the target
-        // changes and is not "reply"), as Python's did.
+        // changes and is not "reply").
         self.osc_step("target", Targets::Never, |e, targets| {
             e.set_target(&value, targets)
         });

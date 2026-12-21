@@ -137,7 +137,7 @@ impl SplitShares for PlacementSplits {
 
     fn save(&self, name: &str, share: f64) {
         let mut map = self.map();
-        // Python's `round(share, 4)`: the shortest decimal of the exactly rounded double.
+        // The shortest decimal of the exactly rounded double.
         let rounded = format!("{share:.4}").parse::<f64>().unwrap_or(share);
         map.insert(name.to_owned(), serde_json::Value::from(rounded));
         let text = gremlin_core::pyjson::dumps(

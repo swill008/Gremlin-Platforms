@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `ResponseCurveModel` (`action_plugins/response_curve/model.py`) and its `Deadzone`: the
+//! `ResponseCurveModel` and its `Deadzone`: the
 //! editor of one Response Curve (05 S155 and the Curve screens). The point and handle moves,
 //! Shift + drag scaling, kept curves per type, the live dot, the cached control-point objects
 //! and the order of every signal. No Qt: see [`Effect`] and [`SlotError`].
@@ -104,7 +104,7 @@ pub struct ResponseCurveEditor {
     /// `trace.window_on()`: set by the caller before each call.
     pub trace_on: bool,
     curve: Curve,
-    /// Bumped whenever the data's curve object is replaced (Python's `is not` test).
+    /// Bumped whenever the data's curve object is replaced.
     curve_gen: u64,
     deadzone: [f64; 4],
     deadzone_made: bool,

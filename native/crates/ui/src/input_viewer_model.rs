@@ -429,7 +429,7 @@ pub mod qobject {
         #[cxx_name = "_deviceListChanged"]
         fn device_list_changed(self: Pin<&mut ModuleClaimedInputModel>);
 
-        /// A test hook: whether the device was read (Python's `_device is not None`).
+        /// A test hook: whether the device was read.
         #[qinvokable]
         #[cxx_name = "_hasDevice"]
         fn has_device(self: &ModuleClaimedInputModel) -> bool;
@@ -554,7 +554,7 @@ pub mod qobject {
         #[cxx_name = "_flushAxes"]
         fn flush_axes(self: Pin<&mut DeviceLiveState>);
 
-        /// Python's `_notify_locked`: a Run started or stopped.
+        /// A Run started or stopped.
         #[qinvokable]
         #[cxx_name = "_notifyLocked"]
         fn notify_locked(self: Pin<&mut DeviceLiveState>);
@@ -698,7 +698,7 @@ pub fn run_changed(queued: bool) {
 
 /// Python told the models something changed (0 bindings, 1 config, 2 device names, 3 a device
 /// change; 5 profile, 6 input item; 4 is unused): each model's slot is called now on the models' thread, queued
-/// from another thread (Python's bound-slot connections).
+/// from another thread.
 pub fn notice(kind: i32) {
     qobject::viewer_notice(kind);
 }

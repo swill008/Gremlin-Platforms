@@ -121,7 +121,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MacroModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MacroModel>);
 

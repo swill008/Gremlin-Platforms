@@ -66,7 +66,7 @@ impl Files {
 
     fn write_failure(&self, kind: &str, who: &str) -> OscResult<()> {
         if *lock(&self.write_fails) {
-            // The store's error (Python's `OSError` text as its context), through the owner's
+            // The store's error, through the owner's
             // own rule for what text a failed write gives.
             let failed = gremlin_core::error::GremlinError::Io {
                 context: lock(&self.write_text).clone(),

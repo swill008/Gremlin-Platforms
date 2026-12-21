@@ -6,12 +6,12 @@
 //! `output.xbox_bindings_on_pads`), line by line:
 //!
 //! - the count is the highest pad that has its own Xbox output module, 1 when none
-//!   (`xbox_pad_count`);
+//! (`xbox_pad_count`);
 //! - turning pads 1 to `n` on makes the missing "Xbox 360 N" modules, deletes the Xbox
-//!   modules above `n` (bindings to them are kept), in one History step, then reads the
-//!   output modules again and sends `xboxPadsChanged` (`set_xbox_pad_count`);
+//! modules above `n` (bindings to them are kept), in one History step, then reads the
+//! output modules again and sends `xboxPadsChanged` (`set_xbox_pad_count`);
 //! - the question before pads are turned off lists every Map to Xbox in the open profile
-//!   that sends to those pads (`xbox_bindings_on_pads`).
+//! that sends to those pads (`xbox_bindings_on_pads`).
 //!
 //! What this file holds is the rule. The module files are read from the modules folder
 //! (`modules::read_modules`, the output module's own read) and made and deleted through the

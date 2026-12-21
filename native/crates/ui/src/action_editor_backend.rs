@@ -7,18 +7,18 @@
 //!
 //! Shape:
 //! - An editor is opened for a node of a binding's tree ([`RustEditorBackend::open_editor`]):
-//!   its [`Record`] keeps the binding, the node, the action and the input's enumeration
-//!   index. [`RustEditorBackend::close_editor`] lets it go.
+//! its [`Record`] keeps the binding, the node, the action and the input's enumeration
+//! index. [`RustEditorBackend::close_editor`] lets it go.
 //! - The calls every editor shares are typed methods by the editor's handle ([`base_calls`]).
-//!   An action type's own calls are typed methods of its family's object, kept by type
-//!   ([`RustEditorBackend::set_family`], each family's accessor such as
-//!   [`RustEditorBackend::xbox`]) and reached through [`RustEditorBackend::on_editor`] or the
-//!   models' [`editor_call`]. An action type that follows its editors' opening and closing
-//!   registers [`TagCalls`] hooks for its tag ([`RustEditorBackend::register_tag`]).
+//! An action type's own calls are typed methods of its family's object, kept by type
+//! ([`RustEditorBackend::set_family`], each family's accessor such as
+//! [`RustEditorBackend::xbox`]) and reached through [`RustEditorBackend::on_editor`] or the
+//! models' [`editor_call`]. An action type that follows its editors' opening and closing
+//! registers [`TagCalls`] hooks for its tag ([`RustEditorBackend::register_tag`]).
 //! - A table-driven editor's fields are read from and written to the action's XML by
-//!   [`fields`].
+//! [`fields`].
 //! - What lies outside the profile (device names, settings, the WINDOW trace, the Qt
-//!   timer, the editor objects) is the [`EditorWorld`] the app gives.
+//! timer, the editor objects) is the [`EditorWorld`] the app gives.
 //!
 //! Locks: no lock of the backend is held across a call into the port or the world (an
 //! editor redraw re-enters [`open_editor`](RustEditorBackend::open_editor)); the profile is
@@ -72,7 +72,7 @@ pub(crate) mod unknown_tests;
 #[cfg(test)]
 mod vjoy_button_targets_tests;
 
-/// What the editors need from outside the profile (Python read these from singletons).
+/// What the editors need from outside the profile.
 pub trait EditorWorld: Send + Sync {
     /// `input_monitor.device_name(guid)`.
     fn device_name(&self, guid: &str) -> String;
@@ -109,7 +109,7 @@ pub trait EditorWorld: Send + Sync {
     /// current slot has returned.
     fn later(&self, name: &str, arg: i64);
     /// The binding's tree changed: its editors are made again and the binding model sends
-    /// `rootActionChanged` (Python `_create_action_models` + the signal).
+    /// `rootActionChanged`.
     fn binding_redrawn(&self, at: &BindingAt);
     /// The editor objects' addresses of these nodes of the binding (QML gets their
     /// `QObject`s from `getActions`).
@@ -167,7 +167,7 @@ pub fn editor_call<T>(
     }
 }
 
-/// One open editor (Python `_Record`).
+/// One open editor.
 #[derive(Debug, Clone)]
 pub struct Record {
     pub handle: Handle,
@@ -186,7 +186,7 @@ pub struct Record {
     pub released: Vec<String>,
 }
 
-/// What an action type's own calls get (Python's `rec` and the program around it).
+/// What an action type's own calls get.
 pub struct CallCx<'a> {
     pub backend: &'a RustEditorBackend,
     pub record: Record,
@@ -201,7 +201,7 @@ impl CallCx<'_> {
         &*self.backend.world
     }
 
-    /// Runs `f` over the open profile and this editor's action (Python `rec.data`).
+    /// Runs `f` over the open profile and this editor's action.
     pub fn with_action<T>(
         &self,
         f: impl FnOnce(&mut ProfileModel, &str) -> Result<T, EditorError>,
@@ -327,7 +327,7 @@ pub fn icon(tag: &str) -> &'static str {
     }
 }
 
-/// An action of a type this program doesn't have (Python `UnknownActionData`): not one of
+/// An action of a type this program doesn't have: not one of
 /// the plugin tags and not the binding's root.
 pub fn is_unknown(tag: &str) -> bool {
     tag != "root" && !KNOWN_TAGS.contains(&tag)
@@ -492,7 +492,7 @@ impl RustEditorBackend {
         lock(&self.trees).insert(tree.at().root.clone(), tree);
     }
 
-    /// Opens an editor for the node `node` of the binding `at` (Python `RustModel(...)`):
+    /// Opens an editor for the node `node` of the binding `at`:
     /// its handle, or None when the binding's tree has no such node.
     pub fn open_editor(
         &self,
@@ -530,7 +530,7 @@ impl RustEditorBackend {
         Some(handle)
     }
 
-    /// The editor is gone (Python `_released`), unless its action type keeps the record.
+    /// The editor is gone, unless its action type keeps the record.
     pub fn close_editor(&self, handle: Handle) {
         let Some(record) = self.record(handle) else {
             lock(&self.detached).remove(&handle);
@@ -570,7 +570,7 @@ impl RustEditorBackend {
         lock(&self.tags).get(tag).cloned()
     }
 
-    /// Python `_behavior`: the tag's own (Axis Delta, Hat Buttons: "button"; Root: the
+    /// The tag's own (Axis Delta, Hat Buttons: "button"; Root: the
     /// binding's), else the parent editor's.
     pub fn behavior_of(&self, record: &Record) -> Result<String, EditorError> {
         match record.tag.as_str() {
@@ -635,7 +635,7 @@ impl RustEditorBackend {
     }
 }
 
-/// Hat Buttons' `actionsDroppedBy(count)` (`action_plugins/hat_buttons/model.py`): how many
+/// Hat Buttons' `actionsDroppedBy(count)`: how many
 /// of its actions a change to `count` buttons would drop.
 pub fn hat_actions_dropped_by(cx: &CallCx<'_>, count: i64) -> Result<i64, EditorError> {
     cx.with_action(|m, id| {

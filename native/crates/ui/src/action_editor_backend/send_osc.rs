@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Send OSC's own backend calls (`action_plugins/send_osc/model.py`), typed: the action's
+//! Send OSC's own backend calls, typed: the action's
 //! fields as `_from_xml` reads them ([`SendOscCalls::state`]), the targets of the OSC device
 //! file (`targets`), why the action can't send (`cant_send_text`) and writing what the
 //! editor's rule changed (`write`). Nothing is sent: the targets and the can't-send
@@ -51,7 +51,7 @@ pub struct SendOscCalls {
     world: Arc<dyn OscWorld>,
 }
 
-/// Registers Send OSC's calls with the backend (Python `register_tag`).
+/// Registers Send OSC's calls with the backend.
 pub fn register(backend: &RustEditorBackend, world: Arc<dyn OscWorld>) {
     backend.set_family(Arc::new(SendOscCalls { world }));
 }

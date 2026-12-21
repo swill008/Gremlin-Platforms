@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS: `InputTesterLink` (`gremlin/ui/input_tester_model.py`), the QML object
+//! MAIN-HOSTS: `InputTesterLink`, the QML object
 //! behind Tools > Input Tester... (`main_commands.js`), registered in `Gremlin.UI` by
 //! `program_types` and made by `ModelFactory` only: `launch()` -> "" or the message to
 //! show, `built`, `resultChanged`. The link itself (`gremlin.input_tester_link`) is the

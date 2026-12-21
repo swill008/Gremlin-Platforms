@@ -2,7 +2,7 @@
 
 //! The action editors whose model is a table of properties over the action's fields: one
 //! engine, one table per model (`MODELS`). Each row is a QML property with its notify signal
-//! and the rule its setter follows in Python (`action_plugins/<tag>/model.py`). The few
+//! and the rule its setter follows in Python. The few
 //! slots that go beyond a property (Chain's sequences, Change Mode's target modes, Hat
 //! Buttons' names) are [`SimpleEditor::call`]. Every edit also tells the program
 //! (`ActionModel._report_edits`), so `emit` puts [`Effect::ActionsChanged`] before the
@@ -1021,7 +1021,7 @@ impl SimpleEditor {
                         modes.len()
                     )));
                 }
-                // Python's `del modes[i]`: a negative index counts from the end.
+                // A negative index counts from the end.
                 let at = if i < 0 { i + modes.len() as i64 } else { i };
                 if at < 0 {
                     return Err(SlotError::OutOfRange("index out of range".into()));

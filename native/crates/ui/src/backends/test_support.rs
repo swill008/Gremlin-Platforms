@@ -244,7 +244,7 @@ impl HistoryOwner for FakeHistory {
 
 // ---- a program state with nothing in it, an index over a few rows, an open profile ----------
 
-/// The fixture profile: one button input in the Default mode (`test/unit/xml/profile_simple.xml`).
+/// The fixture profile: one button input in the Default mode.
 pub const PROFILE_XML: &str = include_str!("../../../../../test/unit/xml/profile_simple.xml");
 
 /// The program's facts with nothing plugged in unless told, counting how often each device

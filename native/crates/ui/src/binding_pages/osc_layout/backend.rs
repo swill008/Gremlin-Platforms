@@ -152,7 +152,7 @@ pub enum OscNotice {
 /// What the OSC page needs from the program (each call one Python owner's function).
 pub trait OscBackend: ProfileAccess {
     /// The notices that came in during the last call into the program, oldest first (the page
-    /// runs their handlers right after the call, nested in its step, as Python did).
+    /// runs their handlers right after the call, nested in its step).
     fn take_notices(&self) -> Vec<OscNotice> {
         Vec::new()
     }

@@ -15,7 +15,7 @@ pub struct Link {
     pub key: Option<InputKey>,
     pub before: Option<Value>,
     pub after: Option<Value>,
-    /// The mode a page record names (Python `link.get("mode")`).
+    /// The mode a page record names.
     pub mode: Option<String>,
     /// The rest of a page's record.
     pub data: Value,

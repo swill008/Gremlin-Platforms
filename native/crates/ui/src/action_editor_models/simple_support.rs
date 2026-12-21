@@ -246,7 +246,7 @@ pub(super) fn set_logical_identifier(handle: Handle, address: usize, value: &QVa
     let Some(fields) = editor_call(handle, "identifierFields", |cx| {
         Ok(cx.backend.logical_device()?.identifier_fields(object))
     }) else {
-        // The read failed (logged by the call): the setter stops, as Python's did.
+        // The read failed (logged by the call): the setter stops.
         return;
     };
     if let Some((kind, id)) = fields {

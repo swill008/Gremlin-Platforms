@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! A Response Curve's state as JSON, as `rc_state` and `rc_write` of the editors' backend
-//! carry it (`action_plugins/response_curve/model.py` `_curve_state`, `_fill`): numbers keep
+//! carry it: numbers keep
 //! being ints or floats, a NaN coordinate crosses as `null` and an infinite one as `"inf"` / `"-inf"`. Qt-free; the editor model
 //! (`action_editor_models.rs`) and the backend's detached record share it.
 
@@ -12,7 +12,7 @@ use super::Num;
 
 pub fn rc_num(v: &Value) -> Num {
     // An infinite coordinate crosses as the text "inf" / "-inf" (a JSON number cannot hold
-    // it; the Sensitivity window's Advanced curves may carry one, as Python's did).
+    // it; the Sensitivity window's Advanced curves may carry one).
     match v.as_str() {
         Some("inf") => return Num::f(f64::INFINITY),
         Some("-inf") => return Num::f(f64::NEG_INFINITY),

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `DebugMode`: whether red debug mode is on (01 S125; moved from `gremlin/ui/debug_mode.py`,
+//! `DebugMode`: whether red debug mode is on (01 S125,
 //! the same name, `DebugMode {}` in `DebugFrame.qml`, `import Gremlin.Backend`). The rule is
 //! [`crate::diagnostics_window::debug_mode_active`]; what it reads stays Python's behind
 //! [`DebugModeEnv`] (installed by `gremlin.ui.rust_install.install_live_log`).

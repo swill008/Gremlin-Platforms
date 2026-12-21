@@ -208,7 +208,7 @@ pub struct Item {
     pub label: String,
     pub row_title: String,
     pub choice_label: String,
-    /// `None`: the store's items have no such attribute (Python `getattr` default).
+    /// `None`: the store's items have no such attribute.
     pub hide_system: Option<bool>,
     /// The Keyboard page's key as the profile holds it: (scan code, extended).
     pub code: Option<(i64, bool)>,
@@ -220,7 +220,7 @@ impl Item {
     }
 }
 
-/// An input in a mode (Python `(device_id, input_type, input_id, mode)`).
+/// An input in a mode.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct InputKey {
     pub device: String,
@@ -359,7 +359,7 @@ impl Row {
         }
     }
 
-    /// A row that has only these roles (Python built it from a dict literal): every other
+    /// A row that has only these roles: every other
     /// role, the page's own included, reads as missing.
     pub fn only(extra_defaults: &[(String, Value)], present: &[&str]) -> Self {
         let mut row = Self::new(extra_defaults);

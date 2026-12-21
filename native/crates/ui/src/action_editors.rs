@@ -7,7 +7,7 @@
 //! effects before the error were already emitted; state changed before it stays changed).
 //!
 //! One module per model, named after the action's tag. Golden tests drive the real Python
-//! model over fakes (`testdata/gen_*.py`) and compare every step's effects and properties.
+//! model over fakes and compare every step's effects and properties.
 
 use gremlin_core::py_repr::float_repr;
 

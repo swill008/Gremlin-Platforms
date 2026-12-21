@@ -12,8 +12,8 @@
 //! with is handed to `done` after the lock is let go, so `done` may post to the Qt thread.
 //!
 //! Differences from the Python relay: events are handled on the thread the program
-//! delivers them on (Python queued them to the Qt thread); the Esc timer runs on the
-//! program clock's timer thread (Python's was a main-thread timer).
+//! delivers them on; the Esc timer runs on the
+//! program clock's timer thread.
 
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
@@ -329,7 +329,7 @@ impl InputListener {
         let heard = heard_of(event);
         let done = {
             let mut state = lock(&self.state);
-            // A late event after the connection went (Python's queued ones got through).
+            // A late event after the connection went.
             if !state.listening {
                 return;
             }

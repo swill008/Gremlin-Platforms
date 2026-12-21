@@ -38,7 +38,7 @@ pub(super) fn hat_text(v: &Value) -> String {
         .to_owned()
 }
 
-/// The value properties of a step by its input type (Python `to_xml`), plus the axis mode
+/// The value properties of a step by its input type, plus the axis mode
 /// of a step that isn't an axis step when it isn't the default.
 pub(super) fn value_props(f: &StepFields, input_type: &str, out: &mut Vec<Element>) {
     let null = Value::Null;
@@ -228,7 +228,7 @@ pub(super) fn created(
     Ok((f, noted))
 }
 
-/// A field the editor sends back, as the step holds it (Python `_py_value`).
+/// A field the editor sends back, as the step holds it.
 pub(super) fn py_value(
     name: &str,
     value: &Value,

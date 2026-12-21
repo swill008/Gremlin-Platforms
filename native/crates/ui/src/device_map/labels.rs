@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Action labels for the Device Mapping Editor's chips (`gremlin/ui/device_map_labels.py`):
+//! Action labels for the Device Mapping Editor's chips:
 //! what each control does in a mode.
 //!
 //! A control's label is made from the actions the profile runs for it in that mode, or, when

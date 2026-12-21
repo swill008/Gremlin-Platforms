@@ -259,7 +259,7 @@ impl qobject::ResponseCurveModel {
 
     fn live_value_get(&self) -> f64 {
         let (h, a) = self.at();
-        // `_connect_feed` on every read, as Python did (it connects once).
+        // `_connect_feed` on every read (it connects once).
         rc_call("liveValue", |b| b.curve_editor_connect_feed(h));
         rc_read(h, a, f64::NAN, ResponseCurveEditor::live_value)
     }

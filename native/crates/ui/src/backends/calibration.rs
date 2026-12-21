@@ -10,7 +10,7 @@
 //! The rules of which sticks are listed (`calibration._source_modules`) are core's module
 //! lookup ([`gremlin_core::modules`]) read fresh on every call, as the Python module did.
 //!
-//! The live feed (Python's `joystick_event` and `device_change_event` connections) is
+//! The live feed is
 //! [`CalibrationFeed`]: the runtime hands it each joystick event and each device change, and
 //! it passes on what the Calibration models show (hardware axes only, GL-244).
 

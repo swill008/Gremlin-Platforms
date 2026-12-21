@@ -14,7 +14,7 @@
 //! attribute `unfinished="true"` and the properties it has (Python kept it as an object and
 //! left it out of the saved file, `_never_filled_in`).
 //!
-//! The editor's key for a step (Python `rec.extra["steps"]`), its new steps not yet in the
+//! The editor's key for a step, its new steps not yet in the
 //! list (`pending`) and the recorder's queued events are per editor, in [`EditorState`];
 //! the state is made when the editor opens ([`TagCalls::opened`]) and goes when it is
 //! closed, unless it was deleted while recording ([`TagCalls::closed`]).

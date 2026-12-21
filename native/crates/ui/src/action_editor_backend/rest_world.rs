@@ -71,7 +71,7 @@ pub struct PickerFacts {
     pub missing: bool,
 }
 
-/// The `InputIdentifier` objects the editors make and read (Python `input_identifier`).
+/// The `InputIdentifier` objects the editors make and read.
 pub trait Identifiers: Send + Sync {
     /// `input_identifier.make(guid, kind, id, parent=editor)`: a new identifier owned by the
     /// editor `handle`; its address.

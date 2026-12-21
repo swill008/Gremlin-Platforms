@@ -69,7 +69,7 @@ pub fn refresh(host: &mut dyn Host) {
 }
 
 /// `_now`: the quick write, then its step (stepsChanged), the refresh (changed) and the
-/// Result, each sent before the next runs, as Python did. `slot` names it when Python raised.
+/// Result, each sent before the next runs. `slot` names it when Python raised.
 pub fn now(
     host: &mut dyn Host,
     slot: &str,
@@ -107,7 +107,7 @@ pub fn run_main(host: &mut dyn Host, job: Job) {
 
 /// `_finish`: a change's value is back (on the Qt thread). Busy goes off (busyChanged), the
 /// step is taken (stepsChanged), the list is read again (changed), the Result goes out, each
-/// sent before the next runs as Python did; then the plans asked for meanwhile run.
+/// sent before the next runs; then the plans asked for meanwhile run.
 pub fn finish(host: &mut dyn Host, op: &str, ticket: i64, value: &Value, change: bool) {
     let res = match with(host, |ops, be| {
         ops.finish_begin(be, op, ticket, value, change)
@@ -172,7 +172,7 @@ pub fn run_plan(host: &mut dyn Host, op: &str) {
     with(host, |ops, _| ops.plans_settled());
 }
 
-/// The Remove from Library group's time limit ran out (Python's single shot `_end`).
+/// The Remove from Library group's time limit ran out.
 pub fn group_timeout(host: &mut dyn Host, token: &str) {
     if let Some(Err(failure)) = with(host, |ops, be| ops.end(be, token)) {
         raised("_end", &failure);

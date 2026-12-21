@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Response Curve's own backend calls (`action_plugins/response_curve/model.py`), typed: the
+//! Response Curve's own backend calls, typed: the
 //! action's curve and deadzone for the editor ([`ResponseCurveCalls::state`], Python
 //! `rc_state`), the editor's changes back into the action (`write`, `rc_write`), and the
 //! live dot's input feed (`connect_feed`, `dispose`). The editor model reaches them through
@@ -12,8 +12,8 @@
 //! same rules as `spline.py`) and written as `_to_xml` writes it. What Python knew from
 //! object identity is kept here per action and editor:
 //! - `state` answers None while the editor has seen what the data holds now; a curve
-//!   object replaced by `rc_write(replace)` counts as another object (`new_object`), a
-//!   Bezier fit as a new lookup (Python's `is` tests);
+//! object replaced by `rc_write(replace)` counts as another object (`new_object`), a
+//! Bezier fit as a new lookup;
 //! - the editors' snapshots live in the calls, by handle, and go with `dispose`.
 //!
 //! Not here: the input feed itself (`CurveWorld`). The detached editor (the Sensitivity
@@ -60,7 +60,7 @@ pub struct RcState {
     /// The curve as the editor reads it ([`curve_state`] with the lookup).
     pub curve: Value,
     pub deadzone: [f64; 4],
-    /// Another curve object than the one the editor last saw (Python's `is` test).
+    /// Another curve object than the one the editor last saw.
     pub new_object: bool,
     /// The editor is a detached one (the Sensitivity window's private data).
     pub detached: bool,
@@ -92,7 +92,7 @@ pub struct ResponseCurveCalls {
     seen: Mutex<Seen>,
 }
 
-/// Registers Response Curve's calls (Python `register_tag`).
+/// Registers Response Curve's calls.
 pub fn register(backend: &RustEditorBackend, world: Arc<dyn CurveWorld>) {
     backend.set_family(Arc::new(ResponseCurveCalls {
         world,

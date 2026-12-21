@@ -55,7 +55,7 @@ pub struct Ops {
     busy_keys: Vec<String>,
     since: Option<f64>,
     action: Option<Action>,
-    /// op -> the newest plan asked for, in the order first asked (Python's dict).
+    /// op -> the newest plan asked for, in the order first asked.
     plans: Vec<(String, Plan)>,
     plan_running: HashSet<String>,
     timers: Vec<(String, PlanTimer)>,

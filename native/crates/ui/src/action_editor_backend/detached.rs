@@ -101,7 +101,7 @@ impl Detached {
             Kind::from_name(name).ok_or_else(|| key_error(name))?
         } else {
             // `_fill` reads the points its own curve class keeps: a state of another curve
-            // type has none (Python's `KeyError` after the Symmetric flag was set).
+            // type has none.
             let key = if self.curve.kind == Kind::CubicBezierSpline {
                 "knots"
             } else {

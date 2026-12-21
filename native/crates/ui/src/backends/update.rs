@@ -135,7 +135,7 @@ fn text_of(value: &Value) -> String {
 
 impl RustUpdateBackend {
     /// Registers the settings the update keeps between runs (registering again changes
-    /// nothing); `Err` is a settings file that refuses them, as Python raised.
+    /// nothing); `Err` is a settings file that refuses them.
     pub fn new(
         config: Arc<Config>,
         folders: Arc<DataFolders>,

@@ -371,7 +371,7 @@ type ProfileGroup = (
     Vec<((String, String), Vec<Pair>)>,
 );
 
-/// The window's state (the Python model's fields).
+/// The window's state.
 pub struct HealthWindow {
     pub look_in: String,
     checks_on: BTreeSet<String>,
@@ -556,7 +556,7 @@ impl HealthWindow {
     }
 
     fn layout(&mut self, shown: Vec<Pair>) -> Changes {
-        // Groups keep the order their first line came in (Python dicts).
+        // Groups keep the order their first line came in.
         let mut groups: Vec<ProfileGroup> = Vec::new();
         for pair in shown {
             let row = pair.0.clone();

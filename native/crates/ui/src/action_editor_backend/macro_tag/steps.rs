@@ -5,7 +5,7 @@
 use super::*;
 
 impl MacroTag {
-    /// A step the spec makes (Python `_new_step`): the element and the edits its
+    /// A step the spec makes: the element and the edits its
     /// assignments noted.
     pub(super) fn new_step(
         &self,
@@ -42,7 +42,7 @@ impl MacroTag {
         }
     }
 
-    /// The step the recorder made of a queued event (Python `_recorded_step`).
+    /// The step the recorder made of a queued event.
     pub(super) fn recorded_step(&self, entry: Entry) -> Result<Element, EditorError> {
         let mut f = StepFields::new();
         let mut put = |k: &str, v: Value| {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The calls every editor shares (Python `_BASE_CALLS`), typed: the base rules' state
+//! The calls every editor shares, typed: the base rules' state
 //! ([`RustEditorBackend::base_state`]), the base properties QML reads ([`BaseProp`],
 //! [`RustEditorBackend::base_get`]), the label and activation writes, the shared-with and
 //! compatible-action facts, a new child action (`library_create`), a drop's `can_move`, the
@@ -26,7 +26,7 @@ use crate::action_editor_host::Handle;
 use crate::action_editors::base::Created;
 use crate::editor_error::EditorError;
 
-/// What the base editor rules read of an editor (Python `_base_state`).
+/// What the base editor rules read of an editor.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BaseState {
     /// The activation's `ActionActivationMode` name ("Both", "Press", ...).
@@ -88,7 +88,7 @@ pub struct LibraryCreated {
     pub created: Option<Created>,
 }
 
-/// What a table-driven editor reads (Python `_simple_state`): the wanted fields by name, the
+/// What a table-driven editor reads: the wanted fields by name, the
 /// profile's first mode and the input's enumeration index.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SimpleState {
@@ -369,7 +369,7 @@ impl RustEditorBackend {
         })
     }
 
-    /// A table-driven editor's changed fields into the action (Python `_simple_write`); the
+    /// A table-driven editor's changed fields into the action; the
     /// ids a list field let go are kept for the `library.release` that follows. Merge Axis
     /// writes its operation by the stored name ([`super::merge_axis::simple_write`]).
     pub fn simple_write(
@@ -544,7 +544,7 @@ impl RustEditorBackend {
     /// have closed it, as a flow that changes the tree (`binding.sync_data`, move, remove)
     /// redraws the binding, which makes its editors again (`action_tree_editors::remake`)
     /// before the slot's last effect, `Later("inputItemChanged")`, is replayed. The input's
-    /// row still redraws, as Python's `QTimer.singleShot` did (FC-ACTIONS F5: this logged
+    /// row still redraws (FC-ACTIONS F5: this logged
     /// `inputItemChanged raised: KeyError: '<handle>'` on every pane OK).
     fn notices_reach(&self, handle: Handle) -> bool {
         self.record(handle)

@@ -56,7 +56,7 @@ pub(super) fn list_value(value: &Value) -> QList<QVariant> {
     }
 }
 
-/// What QML handed in, as JSON (Python got the same values from PySide6).
+/// What QML handed in, as JSON.
 pub(crate) fn json_of(variant: &QVariant) -> Value {
     match variant.type_name() {
         "" | "std::nullptr_t" => Value::Null,

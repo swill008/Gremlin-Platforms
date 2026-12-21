@@ -15,7 +15,7 @@
 //!
 //! `setCommandBridge(list, run)` keeps the two JavaScript functions (as QVariants of QJSValue)
 //! here and calls them through C++ (`src/backend.cpp`); `setActionBridge(list, run)` keeps the
-//! action list's two (`qml/action_bridge.js`, 13 S118), called with the request's JSON text.
+//! action list's two, called with the request's JSON text.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -954,7 +954,7 @@ fn dispatch(
             rules.flush_ui(host);
             Ok(Value::Null)
         }
-        // The program's start (Python's constructor ends with `profileChanged.emit()`).
+        // The program's start.
         "profile_changed" => {
             host.emit("profileChanged", &[]);
             Ok(Value::Null)

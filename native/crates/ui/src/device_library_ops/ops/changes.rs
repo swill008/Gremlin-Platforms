@@ -67,7 +67,7 @@ impl Ops {
     }
 
     /// `_finish`'s start: a Remove from Library's group ends, busy goes off. Returns the
-    /// Result map (Python raised out of `_finish` when the group's end raised).
+    /// Result map.
     pub fn finish_begin(
         &mut self,
         be: &dyn Backend,

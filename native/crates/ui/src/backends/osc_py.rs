@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn a_time_tag_reads_as_the_python_osc_tuple_does() {
-        // Expected texts from Python: `str((datetime(1900, 1, 1) + timedelta(seconds=s), f))`.
+        // Expected texts from.
         for (seconds, fraction, text) in [
             (0, 0, "(datetime.datetime(1900, 1, 1, 0, 0), 0)"),
             (1, 5, "(datetime.datetime(1900, 1, 1, 0, 0, 1), 5)"),

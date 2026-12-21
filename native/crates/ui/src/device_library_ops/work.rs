@@ -122,7 +122,7 @@ pub fn grouped(be: &dyn Backend, title: &str, work: Work) -> Work {
 }
 
 impl Work {
-    /// Runs it; a raise ends it there (the caller logs it once, as Python's `work()` did).
+    /// Runs it; a raise ends it there (the caller logs it once).
     pub fn run(&self, be: &dyn Backend) -> Result<Value, Failure> {
         match self {
             Work::Call { method, args } => be.call(method, args.clone()),

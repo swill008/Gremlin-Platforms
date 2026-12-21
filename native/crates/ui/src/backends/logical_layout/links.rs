@@ -30,7 +30,7 @@ use crate::binding_pages::control_layout::{PageError, Res};
 use crate::binding_pages::logical_layout::{LinkSource, SrcId};
 
 const TAG: &str = "map-to-logical-device";
-/// The Root action's list (Python's selector "children").
+/// The Root action's list.
 const ROOT_LIST: &str = "actions";
 
 /// The open profile, for the links (`ProfileHost::with_open`; `None` with no profile).
@@ -118,7 +118,7 @@ struct Found {
     action: String,
 }
 
-/// What a link's action says (Python's object state after `_from_xml`).
+/// What a link's action says.
 struct LinkState {
     kind: InputType,
     id: i64,
@@ -498,7 +498,7 @@ impl ProfileLinks {
     }
 
     fn add(&self, model: &mut ProfileModel, record: &Value) -> bool {
-        // An OSC input takes its uid at once (Python's `item.osc_uid = osc_uid`).
+        // An OSC input takes its uid at once.
         let Some((key, osc_uid)) = self.record_key(record) else {
             return false;
         };

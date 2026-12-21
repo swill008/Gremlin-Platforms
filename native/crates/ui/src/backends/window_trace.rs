@@ -7,8 +7,8 @@
 //! WINDOW lines) and the program's clock. Python: `rust_install._WindowTraceBackend` and
 //! `_MemoryReleaseBackend` over `gremlin.window_state` and `gremlin.trace`.
 //!
-//! Differences from Python: the memory release has no garbage collection of its own to run
-//! (Python's `gc.collect()`); a destroyed main window reads as "the main window was destroyed"
+//! Differences from Python: the memory release has no garbage collection of its own to run;
+//! a destroyed main window reads as "the main window was destroyed"
 //! (PySide's "already deleted" text names a Python wrapper); Screen Saver Mode's text is read
 //! through a port ([`ScreenSaverText`]), "off" when the program gives none (Python's manager was
 //! None before Screen Saver Mode ran).

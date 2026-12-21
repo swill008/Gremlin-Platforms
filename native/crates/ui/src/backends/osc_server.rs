@@ -2,7 +2,7 @@
 
 //! OSC's Module Setup Server section, Rust backend (J2-W3A; 09 S96, S97, S160,
 //! D-09-OSC-FILE, D-09-OSC-DISCOVERY): [`ServerBackend`] over OSC's file owner, discovery,
-//! this PC's addresses, the clipboard and the tracer. Python: `rust_install._OscServerBackend`
+//! this PC's addresses, the clipboard and the tracer.
 //! (with `osc_option.add_sender`, `remove_sender` and `read_pc_addresses`).
 //!
 //! The hub's `oscServerSettingsChanged`, `oscDeviceReloaded` and `oscDevicesFound` notices
