@@ -873,5 +873,6 @@ works.set
 xboxSetup.cancel
 xboxSetup.ok
 xboxSetup.openDrivers
+xboxSetup.output
 xboxSetup.testDriver
 xboxView.pad.toggle
