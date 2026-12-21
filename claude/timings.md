@@ -3139,3 +3139,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | POLISH-HELD-UI: ~110 garbled/thin ui comments fixed, 30 wraps (Sonnet) | agent docs | ~10 min | 3 min | 09:01–09:04 |
 | 2026-12-21 | POLISH-HELD-CORE: ~55 core comment fixes, 30 wraps (Sonnet) | agent docs | ~8 min | 2 min | 09:02–09:04 |
 | 2026-12-21 | DOC-TIMINGS: rules of thumb re-checked against today's ~115 rows (Sonnet) | agent docs | ~6 min | <1 min | 09:04 |
+| 2026-12-21 | REVIEW-MERGE: 33 merge commits checked, 4 small findings (Opus, read-only) | review | ~12 min | 5 min | 09:00–09:05 |
+| 2026-12-21 | REVIEW-TEXTS: 5 text commits reviewed, 2 broken goldens + 3 wording points (Opus, read-only) | review | 5-10 min | 10 min | 08:55–09:05 |
+| 2026-12-21 | FIX-RF: 3 test fixes, errno map, folder wording, busy rule, update truthy bug (Opus, no cargo) | agent fix | ~15 min | 4 min | 09:02–09:06 |
+| 2026-12-21 | MERGE-PYERR: 5 branches merged, compile fixes, clippy clean, core/os_win/app tests (Sonnet, cargo) | merge | rough guess 20-30 min | 51 min | 08:15–09:06 |

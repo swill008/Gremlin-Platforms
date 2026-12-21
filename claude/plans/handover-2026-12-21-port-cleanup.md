@@ -125,3 +125,5 @@ keep-files-split (CLAUDE.md + test_file_sizes.py), keep-ten-agents-busy (CLAUDE.
 - Next: merge-big compiles+tests → merge batch-2, held-core, fix-rf → compile + tests again → fast-forward act/stage2 → whole-day review
   workflow (ultracode on) → end sequence (build from the merged tree, open every window, full run, CI mirror, picture compare, living docs,
   installer, ask the user, push with the user).
+- 09:10 answers: 27 a (OSC / Logical Device note reasons reworded: given to FIX-RT on branch fix-rt), 28 a (save to a missing folder keeps
+  "its folder isn't there"; FIX-RF 6a992dd8a reworded spec 04 S13 accordingly). fix-rf and fix-rt join merge-big after its compile.
