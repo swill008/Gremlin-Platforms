@@ -7,6 +7,7 @@ use gremlin_core::pytext;
 use serde_json::{json, Value};
 
 use super::events::{Event, Link};
+use super::page_error::PageError;
 use super::rows::{input_type_value, InputKey, Item, Res};
 use super::rows_build::item_for;
 use super::state::ControlLayout;
@@ -81,15 +82,15 @@ impl<P: Page> ControlLayout<P> {
         Ok(())
     }
 
-    /// `renameGroup`: a refused name (`GremlinError`) is shown as a notification.
+    /// `renameGroup`: a refused name is shown as a notification.
     pub fn rename_group(&mut self, old: &str, new: &str) -> Res<()> {
         let (o, n) = (old.to_owned(), new.to_owned());
         match self.apply(&format!("Rename Group {old} to {new}"), |p| {
             p.rename_group(&o, &n)?;
             Ok(vec![])
         }) {
-            Err(e) if e.kind == "GremlinError" => {
-                self.emit(Event::Notify("Rename Group".into(), e.message));
+            Err(PageError::Refused(text)) => {
+                self.emit(Event::Notify("Rename Group".into(), text));
                 Ok(())
             }
             other => other.map(|_| ()),

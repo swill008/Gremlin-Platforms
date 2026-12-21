@@ -47,29 +47,19 @@ impl Ident {
         Self { kind, id }
     }
 
-    /// `repr(Identifier(...))`, as a `KeyError` shows it.
-    pub fn repr(self) -> String {
-        format!("Identifier(type={}, id={})", enum_repr(self.kind), self.id)
+    /// The words the program shows when no control has this identifier.
+    fn missing(self) -> RowsError {
+        RowsError::Key(format!(
+            "No such control: {} {}",
+            kind_title(self.kind),
+            self.id
+        ))
     }
 
     /// The Run's key (control numbers are u32 there, RUST-LD-BIGID).
     fn run_key(self) -> Option<(InputType, u32)> {
         u32::try_from(self.id).ok().map(|id| (self.kind, id))
     }
-}
-
-/// `repr(InputType.X)`: `<InputType.JoystickButton: 3>`.
-fn enum_repr(kind: InputType) -> String {
-    let (name, value) = match kind {
-        InputType::Keyboard => ("Keyboard", 1),
-        InputType::JoystickAxis => ("JoystickAxis", 2),
-        InputType::JoystickButton => ("JoystickButton", 3),
-        InputType::JoystickHat => ("JoystickHat", 4),
-        InputType::Mouse => ("Mouse", 5),
-        InputType::VirtualButton => ("VirtualButton", 6),
-        InputType::Invalid => ("Invalid", 7),
-    };
-    format!("<InputType.{name}: {value}>")
 }
 
 /// `InputType.to_string(kind).capitalize()`.
@@ -199,9 +189,9 @@ pub enum Ref<'a> {
 /// What an edit raised.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RowsError {
-    /// `GremlinError` (logged when made).
+    /// The program refused the step (logged when made).
     Gremlin(RowError),
-    /// `KeyError`: an identifier that isn't there; its `repr`.
+    /// A control that isn't there, as the program shows it ("No such control: Button 3").
     Key(String),
 }
 
@@ -210,15 +200,7 @@ impl RowsError {
         Self::Gremlin(RowError::new(text))
     }
 
-    /// The Python exception's class name.
-    pub fn class_name(&self) -> &'static str {
-        match self {
-            Self::Gremlin(_) => "GremlinError",
-            Self::Key(_) => "KeyError",
-        }
-    }
-
-    /// The text the program shows (`GremlinError.value`, the key's repr).
+    /// The text the program shows (`GremlinError.value`, or the missing control's words).
     pub fn value(&self) -> &str {
         match self {
             Self::Gremlin(e) => &e.value,
@@ -349,8 +331,7 @@ impl LogicalRows {
     /// `self[identifier_or_label]`: the control's place.
     fn index(&self, what: Ref<'_>) -> RowsResult<usize> {
         let ident = self.resolve(what)?;
-        self.position(ident)
-            .ok_or_else(|| RowsError::Key(ident.repr()))
+        self.position(ident).ok_or_else(|| ident.missing())
     }
 
     /// `self[identifier_or_label]`.
@@ -567,7 +548,10 @@ impl LogicalRows {
             }
         }
         if !is_control_kind(kind) {
-            return Err(RowsError::Key(enum_repr(kind)));
+            return Err(RowsError::Key(format!(
+                "No such control: {}",
+                kind_title(kind)
+            )));
         }
         let id = match input_id {
             Some(id) if !self.inputs.iter().any(|r| r.kind == kind && r.id == id) => id,
@@ -637,9 +621,7 @@ impl LogicalRows {
                 "Input with label '{new}' already exists"
             )));
         }
-        let at = self
-            .position(ident)
-            .ok_or_else(|| RowsError::Key(ident.repr()))?;
+        let at = self.position(ident).ok_or_else(|| ident.missing())?;
         new.clone_into(&mut self.inputs[at].label);
         self.labels.push((new.to_owned(), ident));
         self.labels.retain(|(l, _)| l != old);

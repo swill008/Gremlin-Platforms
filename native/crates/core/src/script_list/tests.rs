@@ -402,8 +402,8 @@ fn a_script_removed_while_it_starts_is_dropped_and_its_handles_go_stale() {
     let stale = mine + 1000;
     let error = rig.list.value(stale).unwrap_err();
     assert_eq!(
-        (error.class.as_str(), error.text.as_str()),
-        ("IndexError", "list index out of range")
+        error,
+        ScriptError::OutOfRange("no script or variable at that place".to_owned())
     );
     assert!(rig.list.class(stale).is_none());
     let _ = std::fs::remove_dir_all(&rig.folder);
@@ -434,9 +434,9 @@ fn renaming_a_script_that_is_not_there_says_what_index_of_says() {
         .list
         .rename_script(&path, "Nobody", "Other")
         .unwrap_err();
-    assert_eq!(error.class, "GremlinError");
+    assert!(matches!(error, ScriptError::Refused(_)));
     assert_eq!(
-        error.text,
+        error.detail(),
         format!("Unable to find script {path} with name 'Nobody'")
     );
     let _ = std::fs::remove_dir_all(&rig.folder);

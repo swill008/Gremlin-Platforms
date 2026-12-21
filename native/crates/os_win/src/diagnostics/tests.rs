@@ -124,7 +124,8 @@ fn versions_match_python() {
 fn devices_match_python() {
     let g = golden();
     for case in g["devices"].as_array().expect("cases") {
-        let devs: Result<Vec<DeviceRow>, DiagError> = if case["device_fail"].as_bool() == Some(true) {
+        let devs: Result<Vec<DeviceRow>, DiagError> = if case["device_fail"].as_bool() == Some(true)
+        {
             Err(DiagError::Failed("no devices".to_owned()))
         } else {
             Ok(case["device_rows"]
@@ -143,7 +144,8 @@ fn devices_match_python() {
                 })
                 .collect())
         };
-        let mods: Result<Vec<ModuleRow>, DiagError> = if case["module_fail"].as_bool() == Some(true) {
+        let mods: Result<Vec<ModuleRow>, DiagError> = if case["module_fail"].as_bool() == Some(true)
+        {
             Err(DiagError::Failed("no modules".to_owned()))
         } else {
             Ok(case["module_rows"]

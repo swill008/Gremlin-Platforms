@@ -73,7 +73,7 @@ impl WritePage for FakePage {
         self.ask("applyEdit", &[key, label]);
         let edit = self.pending.borrow().clone();
         if let Some(edit) = edit {
-            edit().map_err(|e| EditorError::Refused(e.message))?;
+            edit().map_err(|e| EditorError::Refused(e.detail().to_owned()))?;
         }
         Ok(true)
     }

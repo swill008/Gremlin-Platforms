@@ -43,13 +43,13 @@ impl RustOscInfoBackend {
     }
 }
 
-/// `f"{t['name']} {t['host']}:{t['port']}"`; a missing key is Python's `KeyError`.
+/// `f"{t['name']} {t['host']}:{t['port']}"`; a missing key is "not found: '<key>'".
 fn target_text(target: &Doc) -> Result<String, String> {
     let part = |key: &str| {
         target
             .get(key)
             .map(py_str)
-            .ok_or_else(|| format!("KeyError: '{key}'"))
+            .ok_or_else(|| format!("not found: '{key}'"))
     };
     Ok(format!(
         "{} {}:{}",

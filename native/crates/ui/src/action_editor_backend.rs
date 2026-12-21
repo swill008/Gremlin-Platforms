@@ -670,7 +670,9 @@ pub fn mouse_button_names(events: &[Value]) -> Result<Vec<String>, EditorError> 
                 .iter()
                 .find(|(v, _)| *v == value)
                 .map(|(_, n)| (*n).to_owned())
-                .ok_or_else(|| EditorError::BadValue(format!("{value} is not a valid MouseButton")))
+                .ok_or_else(|| {
+                    EditorError::BadValue(format!("{value} is not a valid mouse button"))
+                })
         })
         .collect()
 }

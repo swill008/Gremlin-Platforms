@@ -30,13 +30,13 @@
 //! hold only whether each is set; the model holds and calls them through
 //! [`BackendHost::js_call_list`] and [`BackendHost::js_call_run`]).
 //!
-//! Where Python raises, the rules return a [`PyError`]; nothing is changed that Python had
+//! Where Python raises, the rules return a [`MainError`]; nothing is changed that Python had
 //! not changed before it raised (the Run state after `activate_gremlin`'s `finally` block,
 //! for one).
 
 use super::device::{DeviceFacts, InputIdentifier};
 use super::ui_state::{CurrentInput, UiEmit, UiStateRules};
-use super::{path_name, py_truthy, py_uuid, PyError};
+use super::{path_name, py_truthy, py_uuid, MainError};
 use gremlin_core::event::{Event, HatDirection, InputId, InputType, InputValue};
 use gremlin_core::modules::{guid_key, UUID_OSC};
 use gremlin_core::profile_xml::py_bool;

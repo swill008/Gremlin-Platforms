@@ -445,7 +445,7 @@ fn rule_line(
         }
         "binding.remove_action" => match arg.parse::<i64>() {
             Ok(index) => base(backend.remove_action(handle, index).map(|_| None)),
-            Err(_) => Err(EditorError::BadValue("invalid literal for int()".into())),
+            Err(_) => Err(EditorError::BadValue("not a whole number".into())),
         },
         other => Err(key_error(other)),
     }

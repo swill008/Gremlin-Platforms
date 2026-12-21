@@ -42,7 +42,7 @@ use gremlin_core::usages::{item_usages_alone, Ref, UsageFacts};
 use serde_json::{json, Value};
 
 use crate::binding_pages::control_layout::{
-    DraftInfo, InputKey, InputScan, Leaf, ProfileAccess, Raise, Res,
+    DraftInfo, InputKey, InputScan, Leaf, PageError, ProfileAccess, Res,
 };
 use crate::binding_pages::qt_base::LayoutHost;
 
@@ -137,38 +137,31 @@ fn key_repr(key: Option<&InputKey>) -> String {
     }
 }
 
-/// A `GremlinError` made here: Python's constructor logs it (`logging.getLogger("system")`,
+/// A refused step made here: Python's `GremlinError` constructor logs it (`logging.getLogger("system")`,
 /// no traceback: the accepted difference of 2026-12-12) and `str(exc)` is `repr(value)`.
-fn gremlin_error(kind: &str, text: &str) -> Raise {
+fn gremlin_error(make: fn(String) -> PageError, text: &str) -> PageError {
     log::error!(target: "system", "{text}");
-    Raise::new(kind, &str_repr(text))
+    make(str_repr(text))
 }
 
-fn no_input(key: Option<&InputKey>) -> Raise {
+fn no_input(key: Option<&InputKey>) -> PageError {
     gremlin_error(
-        "GremlinError",
+        PageError::Refused,
         &format!("No input {} in the open profile", key_repr(key)),
     )
 }
 
-/// The Python exception a program error of the core owners stands for.
-fn raise(error: &GremlinError) -> Raise {
-    let kind = if is_draft_outdated(error) {
-        "DraftOutdated"
+/// What a program error of the core owners stands for: an out-of-date action editor copy,
+/// bad profile data, or a refused step (every other error).
+fn raise(error: &GremlinError) -> PageError {
+    let make = if is_draft_outdated(error) {
+        PageError::Outdated
+    } else if matches!(error, GremlinError::Profile(_)) {
+        PageError::ProfileData
     } else {
-        match error {
-            GremlinError::Profile(_) => "ProfileError",
-            GremlinError::Keyboard(_) => "KeyboardError",
-            GremlinError::Mouse(_) => "MouseError",
-            GremlinError::MissingImplementation(_) => "MissingImplementationError",
-            GremlinError::VJoy(_) => "VJoyError",
-            GremlinError::VJoyBusy(_) => "VJoyBusyError",
-            GremlinError::VJoyConcurrency(_) => "VJoyConcurrencyError",
-            GremlinError::Plugin(_) => "PluginError",
-            _ => "GremlinError",
-        }
+        PageError::Refused
     };
-    gremlin_error(kind, &error.to_string())
+    gremlin_error(make, &error.to_string())
 }
 
 fn snapshot_json(snapshot: &InputSnapshot) -> Value {
@@ -181,11 +174,11 @@ fn snapshot_of(side: &Value) -> Res<InputSnapshot> {
     let input = side
         .get("input")
         .and_then(text)
-        .ok_or_else(|| Raise::new("KeyError", "'input'"))?;
+        .ok_or_else(|| PageError::NotFound("'input'".into()))?;
     let actions = side
         .get("actions")
         .and_then(Value::as_array)
-        .ok_or_else(|| Raise::new("KeyError", "'actions'"))?
+        .ok_or_else(|| PageError::NotFound("'actions'".into()))?
         .iter()
         .filter_map(text)
         .collect();
@@ -339,8 +332,8 @@ impl RustLayoutProfile {
     }
 
     /// The leaves of the binding `index` of an input (`collect_leaves(root)`); the Python
-    /// call raised `IndexError` for an input or binding that is not there, which reads as no
-    /// leaves here (logged).
+    /// call raised for an input or binding that is not there, which reads as no leaves here
+    /// (logged).
     pub fn sequence_leaves(&self, real: &InputKey, index: usize) -> Vec<Leaf> {
         let Some(facts) = self.world.facts() else {
             return Vec::new();
@@ -356,7 +349,7 @@ impl RustLayoutProfile {
         });
         found.flatten().unwrap_or_else(|| {
             log::error!(
-                "Binding page: sequence_leaves raised: IndexError: list index out of range"
+                "Binding page: sequence_leaves raised: out of range: no binding at that place"
             );
             Vec::new()
         })
@@ -486,7 +479,7 @@ impl ProfileAccess for RustLayoutProfile {
                 .input(key)
                 .and_then(|i| i.bindings.get(index))
                 .map(|b| b.root_action.clone())
-                .ok_or_else(|| Raise::new("IndexError", "list index out of range"))?;
+                .ok_or_else(|| PageError::OutOfRange("no binding at that place".into()))?;
             model.remove_binding(key, index).map_err(|e| raise(&e))?;
             model.release(&[root]);
             Ok(())
@@ -563,7 +556,7 @@ impl ProfileAccess for RustLayoutProfile {
         let done = self.run(|model| {
             if model.id() != open.profile {
                 return Err(gremlin_error(
-                    "GremlinError",
+                    PageError::Refused,
                     "That action editor copy is closed.",
                 ));
             }

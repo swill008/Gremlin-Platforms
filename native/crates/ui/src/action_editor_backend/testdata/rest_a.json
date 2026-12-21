@@ -1771,7 +1771,7 @@
        "input_min": "abc"
       }
      ],
-     "error": "bad value: could not convert string to float: 'abc'",
+     "error": "bad value: not a number: 'abc'",
      "log": [],
      "tree": [
       "c1fa5804-999e-551d-9458-99666909908e",

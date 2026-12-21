@@ -299,22 +299,22 @@ pub(crate) trait StartWindow {
     fn minimize(&mut self) -> Result<(), CallFailed>;
 }
 
-/// A Backend call of the command line that raised (Python: the exception left `__init__`).
+/// A Backend call of the command line that failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CallFailed {
     /// The call's name.
     pub call: String,
-    /// The exception's class name.
-    pub class: String,
-    /// The exception's text.
+    /// What happened, in the program's words (`MainError::what`).
+    pub what: String,
+    /// The error's text.
     pub message: String,
 }
 
 impl From<CallFailed> for StartupError {
-    /// What `main` shows for an exception that is not a `StartupError`: `Class: text`.
+    /// What `main` shows for a call that failed: `<what>: <text>`.
     fn from(failed: CallFailed) -> Self {
         Self::new(
-            format!("{}: {}", failed.class, failed.message),
+            format!("{}: {}", failed.what, failed.message),
             format!("Start: {} failed: {}", failed.call, failed.message),
         )
     }

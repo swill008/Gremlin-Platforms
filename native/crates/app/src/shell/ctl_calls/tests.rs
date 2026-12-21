@@ -454,10 +454,10 @@ fn an_owner_error_answers_as_python_answers_an_unexpected_fault() {
         None,
     );
     let failing = handle.lock().unwrap().clone().unwrap();
-    // option.get: "<exception class>: <text>", code failed (Python: type(error).__name__).
+    // option.get: the error's own text, code failed.
     failing.value.store(true, Ordering::SeqCst);
     let got = api.dispatch("option.get", Some(&json!({"key": "global/general/debug"})));
-    assert_eq!(got["error"], json!("GremlinError: the file is damaged"));
+    assert_eq!(got["error"], json!("the file is damaged"));
     assert_eq!(got["code"], json!("failed"));
     failing.value.store(false, Ordering::SeqCst);
     // option.set: the owner's own error, not "The setting was not changed.".

@@ -735,3 +735,5 @@ of correct for this subsystem.
 | error texts | 2026-12-21: Reset Devices shows Windows file errors in plain words: a per-device row that fails on a work file reads "failed: <reason> (<file name>)"; Windows' full text and the path go to the log (user, question 22 a) |
 | error texts | 2026-12-21 (follow-up): Reset Devices shows "the device name has a character Windows can't use here" instead of Python's mbcs codec text, "no free name was found for the work folder" instead of "[Errno 17] ...", and "Windows couldn't start the elevated step: <reason>" instead of "[Errno n] ShellExecuteExW failed"; the old text goes to the log (user, question 22 a) |
 | error texts | 2026-12-21 (follow-up 2): Reset Devices shows a work folder Windows refuses as "<reason> (<folder name>)", and a failed random name as "no free name was found for the work folder", never "CreateDirectory failed: ..." or Rust's random-number error; the full text goes to the log (user, question 22 a) |
+
+[decided 2026-12-21] Input Tester launch with no tester "'NoneType' object has no attribute 'launch'" → "The Input Tester isn't available." (user, question 17 a)

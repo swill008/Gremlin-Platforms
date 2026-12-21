@@ -30,7 +30,7 @@ impl MainBackend {
                 };
                 Err(CallFailed {
                     call: name.to_owned(),
-                    class: text("class"),
+                    what: text("what"),
                     message: text("message"),
                 })
             }

@@ -647,8 +647,8 @@ impl qobject::ModuleListModel {
     }
 
     /// `cardWidth` / `cardHeight`: `int(_sizes().get(slug, (0, 0))[i])` through a Qt `int`
-    /// result. A saved size past 32 bits raised in PySide's conversion (OverflowError and its
-    /// warning on stderr, an error in the QML call): the same here.
+    /// result. A saved size past 32 bits can't be a Qt `int`: it is logged and the QML call
+    /// fails, as in PySide's conversion.
     fn card_side(&self, slug: &str, width: bool) -> i32 {
         let Some(be) = backend() else { return 0 };
         let Some((w, h)) = mw::sizes(be.status()).get(slug) else {

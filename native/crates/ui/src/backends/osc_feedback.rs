@@ -99,10 +99,7 @@ impl RustOscFeedbackBackend {
 
     /// A call that raised something that is not a written-file error.
     fn raised(slot: &str, error: &OscError) {
-        match error {
-            OscError::Overflow(why) => log::error!("{slot} raised: OverflowError: {why}"),
-            OscError::Hook(why) => log::error!("{slot} raised: {why}"),
-        }
+        log::error!("{slot} raised: {}", super::osc_error::log_text(error));
     }
 
     /// Makes every live model read again on the hub's notices (`oscFeedbackChanged`,

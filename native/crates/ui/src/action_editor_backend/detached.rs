@@ -25,9 +25,7 @@ const ACTIVATION_NAMES: [&str; 5] = ["Both", "Press", "Release", "Deactivated", 
 
 /// What the stand-in binding (`_DetachedBinding`) lacks, as Python's `AttributeError`s said.
 pub(super) fn no_attribute(name: &str) -> EditorError {
-    EditorError::NoSuchPart(format!(
-        "'_DetachedBinding' object has no attribute '{name}'"
-    ))
+    EditorError::NoSuchPart(format!("the detached binding has no {name}"))
 }
 
 /// What the editor last read (`rec.extra["snap"]`).
@@ -85,9 +83,7 @@ impl Detached {
         let zone = state.get("deadzone").ok_or_else(|| key_error("deadzone"))?;
         if let Some(list) = zone.as_array() {
             if list.len() > 4 {
-                return Err(EditorError::OutOfRange(
-                    "list assignment index out of range".into(),
-                ));
+                return Err(EditorError::OutOfRange("index out of range".into()));
             }
             for (slot, v) in self.deadzone.iter_mut().zip(list) {
                 let value = rc_num(v).v;
@@ -286,7 +282,9 @@ pub(crate) fn golden(
                     args.get(1).and_then(Value::as_bool).unwrap_or(false),
                 )
                 .map(|()| Value::Null),
-            None => Err(EditorError::WrongType("argument 0 must be a state".into())),
+            None => Err(EditorError::WrongType(
+                "the first argument must be a state".into(),
+            )),
         },
         "rc_connect_feed" => backend
             .curve_editor_connect_feed(handle)

@@ -138,20 +138,20 @@ pub fn py_float_of(value: &Value) -> Result<f64, EditorError> {
     match value {
         Value::Number(n) => n
             .as_f64()
-            .ok_or_else(|| EditorError::OutOfRange("int too large to convert to float".into())),
+            .ok_or_else(|| EditorError::OutOfRange("number too large".into())),
         Value::Bool(b) => Ok(f64::from(u8::from(*b))),
         Value::String(s) => gremlin_core::pyfloat::python_float(s).ok_or_else(|| {
             EditorError::BadValue(format!(
-                "could not convert string to float: {}",
+                "not a number: {}",
                 gremlin_core::py_repr::str_repr(s)
             ))
         }),
         other => Err(EditorError::WrongType(format!(
-            "float() argument must be a string or a real number, not '{}'",
+            "not a number: it is {}",
             match other {
-                Value::Null => "NoneType",
-                Value::Array(_) => "list",
-                _ => "dict",
+                Value::Null => "missing",
+                Value::Array(_) => "a list",
+                _ => "a dict",
             }
         ))),
     }

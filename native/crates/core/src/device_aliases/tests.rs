@@ -51,7 +51,7 @@ struct FakePort {
 }
 
 fn hook(text: &str) -> GremlinError {
-    // UNLOGGED: a fake hook raising whatever exception Python's hook raised.
+    // UNLOGGED: a fake hook failing as a hook may, not a GremlinError.
     GremlinError::Gremlin(crate::error::ErrorText::unlogged(text))
 }
 
@@ -65,7 +65,7 @@ impl FakePort {
         world.devices[uid]
             .get(field)
             .cloned()
-            .ok_or_else(|| hook(&format!("KeyError {uid}")))
+            .ok_or_else(|| hook(&format!("not found: {uid}")))
     }
 }
 
@@ -107,7 +107,7 @@ impl AliasPort for FakePort {
             .config
             .get("devices/display/aliases")
             .cloned()
-            .ok_or_else(|| hook("KeyError aliases"))
+            .ok_or_else(|| hook("not found: aliases"))
     }
 
     fn set(&self, rows: &Json) -> Result<()> {

@@ -882,7 +882,7 @@ impl ConditionCalls {
             2 => "all",
             other => {
                 return Err(EditorError::BadValue(format!(
-                    "{other} is not a valid LogicalOperator"
+                    "{other} is not a valid logical operator"
                 )))
             }
         };
@@ -930,7 +930,7 @@ impl ConditionCalls {
         let count = list.len() as i64;
         let at = if index < 0 { index + count } else { index };
         if at < 0 || at >= count {
-            return Err(EditorError::OutOfRange("list index out of range".into()));
+            return Err(EditorError::OutOfRange("index out of range".into()));
         }
         let at = at as usize;
         let removed = self.read_cond(list[at])?;
@@ -996,18 +996,16 @@ impl ConditionCalls {
         if let Some(rest) = name.strip_prefix("showNotification:") {
             let mut parts = rest.splitn(2, ':');
             let (title, text) = (parts.next().unwrap_or_default(), parts.next());
-            let text = text.ok_or_else(|| {
-                EditorError::BadValue("not enough values to unpack (expected 3, got 2)".into())
-            })?;
+            let text =
+                text.ok_or_else(|| EditorError::BadValue("expected 3 values, got 2".into()))?;
             cx.port().send(Notice::ShowNotification {
                 title: title.to_owned(),
                 text: text.to_owned(),
             });
             return Ok(());
         }
-        let topic = Topic::from_name(name).ok_or_else(|| {
-            EditorError::NoSuchPart(format!("'Signal' object has no attribute '{name}'"))
-        })?;
+        let topic = Topic::from_name(name)
+            .ok_or_else(|| EditorError::NoSuchPart(format!("no signal named '{name}'")))?;
         cx.port().send(Notice::Plain(topic));
         Ok(())
     }

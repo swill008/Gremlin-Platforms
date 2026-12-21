@@ -349,9 +349,8 @@ impl Curve {
         if self.symmetric {
             let len = self.points.len();
             if len.is_multiple_of(2) {
-                return Err(SlotError::new(
-                    "AssertionError",
-                    "Symmetric curves must have odd number of points",
+                return Err(SlotError::Internal(
+                    "Symmetric curves must have odd number of points".into(),
                 ));
             }
             self.points[len - idx - 1].x = Num::f(-x);
@@ -425,9 +424,7 @@ impl Curve {
                 if count % 2 == 1 {
                     let mid = &mut self.knots[count / 2];
                     mid.center = P::new(0.0, 0.0);
-                    let none = || {
-                        SlotError::new("AttributeError", "'NoneType' object has no attribute 'x'")
-                    };
+                    let none = || SlotError::NoSuchPart("the middle point has no handles".into());
                     let right = mid.right.ok_or_else(none)?;
                     let left = mid.left.as_mut().ok_or_else(none)?;
                     left.x = right.x.negated();
@@ -541,17 +538,15 @@ pub fn bezier_through(points: &[(f64, f64)], slopes: Option<&[f64]>) -> Result<C
     let mut pts = points.to_vec();
     py_sort(&mut pts, |p| p.0);
     if pts.len() < 2 {
-        return Err(SlotError::new(
-            "ValueError",
-            "bezier_through needs at least 2 points",
+        return Err(SlotError::BadValue(
+            "bezier_through needs at least 2 points".into(),
         ));
     }
     let slopes: Vec<f64> = match slopes {
         None => estimated_slopes(&pts),
         Some(s) if s.len() != pts.len() => {
-            return Err(SlotError::new(
-                "ValueError",
-                "bezier_through needs one slope per point",
+            return Err(SlotError::BadValue(
+                "bezier_through needs one slope per point".into(),
             ))
         }
         Some(s) => s.to_vec(),

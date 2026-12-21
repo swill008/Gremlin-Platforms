@@ -118,7 +118,7 @@ pub enum RequestsResult {
     Rows(Vec<ProgramInfo>),
     /// The check was refused (`result.error`, "" when none).
     Refused(String),
-    /// Building the rows raised ("Type: message"): Python did that on the Qt thread, in the
+    /// Building the rows raised ("<what>: <detail>"): Python did that on the Qt thread, in the
     /// result slot, and the slot raised.
     Raised(String),
 }

@@ -17,7 +17,7 @@ use super::text::{
     action_missing, feedback_key, feedback_title, filtering, float_of, obj, pattern_line,
     placement, settings_line, text_of,
 };
-use crate::binding_pages::control_layout::{Event, Filter, Item, Raise, Row};
+use crate::binding_pages::control_layout::{Event, Filter, Item, PageError, Row};
 use crate::osc_feedback_window as fw;
 
 /// The pane's Feedback editor: the stored row and its draft.
@@ -90,9 +90,9 @@ impl<B: OscBackend> OscPage<B> {
         self.patterns_only
     }
 
-    pub(super) fn gremlin(&self, message: &str) -> Raise {
+    pub(super) fn gremlin(&self, message: &str) -> PageError {
         self.b.event(&Event::Log("error", message.to_owned()));
-        Raise::new("GremlinError", &gremlin_core::py_repr::str_repr(message))
+        PageError::Refused(gremlin_core::py_repr::str_repr(message))
     }
 
     pub(super) fn osc_row(&self, item: Option<&Item>) -> Option<OscInput> {

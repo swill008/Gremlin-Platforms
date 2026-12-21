@@ -669,7 +669,7 @@ impl qobject::HardwareProfile {
             match chips::chips_for_guid(p.as_ref(), &guid, profile.as_ref()) {
                 Ok(rows) => QVariant::from(&variant_list(&rows)),
                 Err(e) => {
-                    log::error!("chips raised: {}: {}", e.class, e.text);
+                    log::error!("chips raised: {e}");
                     QVariant::default()
                 }
             }
@@ -738,7 +738,7 @@ impl qobject::HardwareProfile {
                 Ok(Value::Object(map)) => qjson::map_of(&map),
                 Ok(_) => VariantMap::default(),
                 Err(e) => {
-                    log::error!("deviceControls raised: {}: {}", e.class, e.text);
+                    log::error!("deviceControls raised: {e}");
                     VariantMap::default()
                 }
             }

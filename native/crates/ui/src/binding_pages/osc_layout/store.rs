@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 use super::backend::{OscBackend, OscInput, KEY_PREFIX, TYPE_ORDER};
 use super::text::text_of;
-use crate::binding_pages::control_layout::{input_type_value, Item, Raise, Res};
+use crate::binding_pages::control_layout::{input_type_value, Item, PageError, Res};
 use crate::binding_pages::hardware_layout::{normalize, smap_get, smap_set};
 use crate::binding_pages::keyboard_layout::{squash, KeyLayout};
 
@@ -106,8 +106,7 @@ impl OscStore {
         let stored = Value::Array(b.stored_feedback());
         if !gremlin_core::json_value::py_eq(&stored, &memo["feedback"]) {
             let rows: Vec<Value> = memo["feedback"].as_array().cloned().unwrap_or_default();
-            b.write_feedback(&rows)
-                .map_err(|e| Raise::new("OSError", &e))?;
+            b.write_feedback(&rows).map_err(PageError::File)?;
         }
         let strs = |v: &Value| -> Vec<String> {
             v.as_array()

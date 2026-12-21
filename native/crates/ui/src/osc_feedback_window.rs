@@ -18,7 +18,8 @@ use gremlin_core::pytext::strip;
 use serde_json::{json, Map, Value};
 
 use crate::py_value::{
-    float_of, float_value, int_of_float, int_of_non_finite, plain_number, py_str, PyInt, Raise,
+    float_of, float_value, int_of_float, int_of_non_finite, plain_number, py_str, NumberError,
+    PyInt,
 };
 
 pub const WHO: &str = "OSC Module Setup";
@@ -100,9 +101,9 @@ pub fn number(text: &str) -> Option<f64> {
     python_float(&text.replace(',', ""))
 }
 
-/// `_whole(text)`: a whole number of any size; `None` when it isn't one. Python raises when the
-/// text is `inf` or `nan` (`int()` of an infinity or a `nan`): that is the `Err`.
-pub fn whole(text: &str) -> Result<Option<PyInt>, Raise> {
+/// `_whole(text)`: a whole number of any size; `None` when it isn't one. The text `inf` or
+/// `nan` has no whole number: that is the `Err`.
+pub fn whole(text: &str) -> Result<Option<PyInt>, NumberError> {
     let Some(n) = number(text) else {
         return Ok(None);
     };
@@ -278,11 +279,11 @@ pub fn check_address(be: &dyn FeedbackBackend, text: &str) -> String {
     be.check_pattern(address)
 }
 
-/// Why a template row or an edit stops: a text for the page, or what Python raises.
+/// Why a template row or an edit stops: a text for the page, or a number with no whole number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fail {
     Why(String),
-    Raise(Raise),
+    Number(NumberError),
 }
 
 impl From<String> for Fail {
@@ -297,9 +298,9 @@ impl From<&str> for Fail {
     }
 }
 
-impl From<Raise> for Fail {
-    fn from(r: Raise) -> Fail {
-        Fail::Raise(r)
+impl From<NumberError> for Fail {
+    fn from(r: NumberError) -> Fail {
+        Fail::Number(r)
     }
 }
 
@@ -515,7 +516,7 @@ impl Feedback {
         be: &dyn FeedbackBackend,
         key: &str,
         value: &Arg,
-    ) -> Result<(bool, Vec<Event>), Raise> {
+    ) -> Result<(bool, Vec<Event>), NumberError> {
         let mut out = Vec::new();
         let new = if FLAGS.contains(&key) {
             json!(value.truthy)
@@ -589,7 +590,7 @@ impl Feedback {
         be: &dyn FeedbackBackend,
         kind: &str,
         params: &Map<String, Value>,
-    ) -> Result<(String, Vec<Event>), Raise> {
+    ) -> Result<(String, Vec<Event>), NumberError> {
         if kind == "blank" {
             let (ok, out) = self.add_row(be);
             return Ok((
@@ -610,7 +611,7 @@ impl Feedback {
                 self.say(&why, &mut out);
                 return Ok((why, out));
             }
-            Err(Fail::Raise(raise)) => return Err(raise),
+            Err(Fail::Number(e)) => return Err(e),
             Ok(_) => {}
         }
         let target = be.companion_target(&self.targets);
@@ -662,7 +663,7 @@ impl Feedback {
         index: i64,
         key: &str,
         value: &Arg,
-    ) -> Result<(bool, Vec<Event>), Raise> {
+    ) -> Result<(bool, Vec<Event>), NumberError> {
         let mut out = Vec::new();
         let Some(i) = usize::try_from(index).ok().filter(|i| *i < self.rows.len()) else {
             return Ok((false, out));

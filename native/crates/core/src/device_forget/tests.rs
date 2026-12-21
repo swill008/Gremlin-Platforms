@@ -71,8 +71,8 @@ impl ForgetPort for FakePort {
             .unwrap()
             .get(&text(key))
             .cloned()
-            // UNLOGGED: Python's KeyError, not a GremlinError.
-            .ok_or_else(|| GremlinError::Gremlin(crate::error::ErrorText::unlogged("KeyError")))
+            // UNLOGGED: a setting missing in a fake world, not a GremlinError.
+            .ok_or_else(|| GremlinError::Gremlin(crate::error::ErrorText::unlogged("not found")))
     }
 
     fn entries(&self, section: &str, group: &str) -> Result<Vec<String>> {

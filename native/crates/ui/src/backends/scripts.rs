@@ -24,9 +24,8 @@ use gremlin_core::error::GremlinError;
 use gremlin_core::event::InputType;
 use gremlin_core::keys::Key;
 
-use crate::facade::python_exception;
 use crate::scripts_window::{
-    Field, Handle, JoystickEvent, Kind, PyError, Res, ScriptsBackend, Val, VarInfo,
+    Field, Handle, JoystickEvent, Kind, Res, ScriptsBackend, ScriptsError, Val, VarInfo,
 };
 
 /// One script of the profile as the page shows it.
@@ -45,7 +44,7 @@ pub struct ScriptRow {
 }
 
 /// The script host: the profile's scripts, their variables and the manager. Every call
-/// raises as Python did: [`PyError`] holds the class name and text.
+/// fails with a [`ScriptsError`]: what happened and its detail.
 pub trait ScriptHost: Send + Sync {
     /// `len(manager.scripts)`.
     fn script_count(&self) -> usize;
@@ -138,21 +137,16 @@ pub struct RustScriptsBackend {
     identifiers: Arc<dyn IdentifierObjects>,
 }
 
-fn row_error() -> PyError {
-    PyError::new("IndexError", "list index out of range")
-}
-
-/// A Python exception for an error of the program.
-pub fn py_error(error: &GremlinError) -> PyError {
-    PyError::new(python_exception(error).1, error.to_string())
+fn no_row(row: usize) -> ScriptsError {
+    ScriptsError::OutOfRange(format!("no row {row}"))
 }
 
 /// `InputType.to_enum(text)`.
 fn input_type(text: &str) -> Res<InputType> {
-    InputType::from_name(text).map_err(|e| py_error(&e))
+    InputType::from_name(text).map_err(|e| ScriptsError::from(&e))
 }
 
-/// Python's `uuid.UUID(text)`: the canonical text, `ValueError` for anything but 32 hex digits
+/// Python's `uuid.UUID(text)`: the canonical text, a bad value for anything but 32 hex digits
 /// once `urn:uuid:`, braces and hyphens are taken out.
 fn python_uuid(text: &str) -> Res<String> {
     let lower = text.to_lowercase();
@@ -164,10 +158,7 @@ fn python_uuid(text: &str) -> Res<String> {
         .filter(|c| *c != '-')
         .collect();
     if hex.len() != 32 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(PyError::new(
-            "ValueError",
-            "badly formed hexadecimal UUID string",
-        ));
+        return Err(ScriptsError::BadValue("not a valid device id".to_owned()));
     }
     Ok(format!(
         "{}-{}-{}-{}-{}",
@@ -211,7 +202,7 @@ impl RustScriptsBackend {
     }
 
     fn row(&self, row: usize) -> Res<ScriptRow> {
-        self.host.script(row).ok_or_else(row_error)
+        self.host.script(row).ok_or_else(|| no_row(row))
     }
 }
 
@@ -238,9 +229,9 @@ impl ScriptsBackend for RustScriptsBackend {
     }
 
     fn kind(&self, var: Handle) -> Res<Kind> {
-        self.host
-            .kind(var)
-            .ok_or_else(|| PyError::new("KeyError", "kind"))
+        self.host.kind(var).ok_or_else(|| {
+            ScriptsError::NotFound("no settings for this kind of variable".to_owned())
+        })
     }
 
     fn add_script(&self, qml_url: &str) -> Res<()> {
@@ -299,14 +290,16 @@ impl ScriptsBackend for RustScriptsBackend {
 
     fn set_key(&self, var: Handle, identifier: &[i64]) -> Res<()> {
         let (Some(scan), Some(extended)) = (identifier.first(), identifier.get(1)) else {
-            return Err(row_error());
+            return Err(ScriptsError::OutOfRange(
+                "a key needs a scan code and an extended flag".to_owned(),
+            ));
         };
         let scan = u32::try_from(*scan)
-            .map_err(|_| PyError::new("OverflowError", "can't convert negative int to unsigned"))?;
+            .map_err(|_| ScriptsError::BadValue("a scan code can't be negative".to_owned()))?;
         let key = self
             .keys
             .key_from_code(scan, *extended != 0)
-            .map_err(|e| py_error(&e))?;
+            .map_err(|e| ScriptsError::from(&e))?;
         self.host.set_key(var, &key)
     }
 

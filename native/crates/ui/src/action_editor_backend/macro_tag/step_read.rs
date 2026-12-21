@@ -104,7 +104,7 @@ pub(super) fn read_known(
     match tag {
         "joystick" => {
             let guid = text_prop(e, "device-guid", "uuid")?;
-            let guid = py_uuid(&guid).ok_or("badly formed hexadecimal UUID string")?;
+            let guid = py_uuid(&guid).ok_or("not a valid device id")?;
             let t = enum_prop(e, "input-type", "input_type", &INPUT_TYPES)?;
             f.insert("device_guid".into(), json!(guid));
             f.insert("input_type".into(), json!(t));

@@ -80,8 +80,10 @@ impl LibraryOs for Os {
         default
     }
     fn save_split(&self, _name: &str, _value: f64) {}
-    fn move_folder(&self, _target: &str) -> Result<(), (String, String)> {
-        Err(("ValueError".to_owned(), "not moved in a test".to_owned()))
+    fn move_folder(&self, _target: &str) -> Result<(), gremlin_core::library::MoveError> {
+        Err(gremlin_core::library::MoveError::FolderRefused(
+            "not moved in a test".to_owned(),
+        ))
     }
 }
 
@@ -455,7 +457,7 @@ fn every_library_change_is_the_recorded_history_entry_and_undo_redo_put_it_back(
                 let out = rig
                     .backend
                     .call(&method, args)
-                    .unwrap_or_else(|f| json!({"raised": format!("{}: {}", f.kind, f.message)}));
+                    .unwrap_or_else(|f| json!({"raised": f.to_string()}));
                 let noted = steps.note(since, "", None, None);
                 (out, json!(noted))
             }

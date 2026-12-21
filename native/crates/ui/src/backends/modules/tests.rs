@@ -697,20 +697,24 @@ fn the_set_order_is_the_one_cpython_iterates_in() {
 }
 
 #[test]
-fn windows_errors_are_the_classes_and_numbers_python_raises() {
+fn windows_errors_are_the_words_for_the_kinds_python_raises() {
     for case in expected()["os_error_repr"].as_array().unwrap() {
         let code = case["winerror"].as_i64().unwrap() as i32;
-        let text = os_error_repr(&io::Error::from_raw_os_error(code));
-        let want = format!(
-            "{}({}, ",
-            case["cls"].as_str().unwrap(),
-            case["errno"].as_i64().unwrap()
-        );
+        let text = os_error_words(&io::Error::from_raw_os_error(code));
+        let what = match case["cls"].as_str().unwrap() {
+            "FileNotFoundError" => "file not found",
+            "PermissionError" => "no permission",
+            "FileExistsError" => "already exists",
+            "NotADirectoryError" => "not a folder",
+            "OSError" => "system error",
+            other => panic!("no words for {other}"),
+        };
+        let want = format!("{what}: ");
         assert!(text.starts_with(&want), "{code}: {text}");
     }
     assert_eq!(
-        os_error_repr(&io::Error::from_raw_os_error(5)),
-        "PermissionError(13, 'Access is denied')"
+        os_error_words(&io::Error::from_raw_os_error(5)),
+        "no permission: Access is denied"
     );
 }
 

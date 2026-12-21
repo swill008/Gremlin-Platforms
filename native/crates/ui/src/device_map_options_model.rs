@@ -14,7 +14,7 @@
 //! at once (`device_map_live.cpp`). A model whose own slot sent `configChanged` takes it at
 //! the end of that slot (its state can't be entered twice), before the slot returns.
 //!
-//! A raise of the settings (RUST-H8-SLOT-RAISE): logged as `<slot> raised: <Class>: <text>`;
+//! A raise of the settings (RUST-H8-SLOT-RAISE): logged as `<slot> raised: <what>: <detail>`;
 //! the slot returns its default.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
@@ -149,7 +149,7 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QList, QString, QVariant};
 use serde_json::Value as Json;
 
-use crate::device_map::options::{self as opts, Raise, Settings};
+use crate::device_map::options::{self as opts, OptionError, Settings};
 use crate::qjson::{self, VariantMap};
 
 /// What the options read and write (Python's `Configuration`), the settings' own titles,
@@ -182,19 +182,19 @@ pub(crate) fn host() -> Option<Arc<dyn OptionsHost>> {
     HOST.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// Logs a raise as the slot's traceback line (RUST-H8-SLOT-RAISE).
-fn log_raise(slot: &str, raise: &Raise) {
-    let (class, text) = match raise {
-        Raise::Key(k) => ("KeyError", gremlin_core::py_repr::str_repr(k)),
-        Raise::Gremlin(t) => ("GremlinError", gremlin_core::py_repr::str_repr(t)),
-    };
-    log::error!("{slot} raised: {class}: {text}");
+/// Logs a failed slot (RUST-H8-SLOT-RAISE): `<slot> raised: <what>: <detail>`.
+fn log_raise(slot: &str, raise: &OptionError) {
+    log::error!("{slot} raised: {raise}");
 }
 
 /// Runs a rule over the settings for model `id` (busy meanwhile: a `configChanged` Python
 /// sends during the call reaches the other models at once and this one after it); None (and
 /// the raise logged) when it raised or no host.
-fn with<T>(id: u64, slot: &str, f: impl FnOnce(&dyn OptionsHost) -> Result<T, Raise>) -> Option<T> {
+fn with<T>(
+    id: u64,
+    slot: &str,
+    f: impl FnOnce(&dyn OptionsHost) -> Result<T, OptionError>,
+) -> Option<T> {
     let Some(host) = host() else {
         // A missing host is a start-up wiring fault: say so, never answer for it.
         log::error!("{slot}: no options host is installed");

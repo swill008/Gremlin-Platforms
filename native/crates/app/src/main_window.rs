@@ -19,13 +19,14 @@ use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::ConfigOwner;
+use gremlin_core::profile_model::ProfileLoadError;
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::{
     self, Installed, MainPorts, ProfilePort, ProgramPort, Restored, RustFacts,
 };
 use gremlin_ui::main_window::backend::SaveIssue;
 use gremlin_ui::main_window::device::{DeviceRow, DeviceSource};
-use gremlin_ui::main_window::PyError;
+use gremlin_ui::main_window::MainError;
 use serde_json::Value;
 
 use crate::listener_host::HighlightHolds;
@@ -36,12 +37,23 @@ use crate::runtime::devices::{DeviceInfo, DeviceList};
 
 struct AppProfile(Arc<ProfileHost>);
 
-fn issue(issue: crate::profile_host::LoadIssue) -> PyError {
-    PyError::new(&issue.class, issue.text)
+/// A profile that didn't load, as the main window's error for what happened.
+pub(crate) fn issue(error: ProfileLoadError) -> MainError {
+    let text = error.detail().to_owned();
+    match error {
+        ProfileLoadError::FileMissing(_) => MainError::NotFound(text),
+        ProfileLoadError::MissingNumber(_) => MainError::WrongType(text),
+        ProfileLoadError::BadNumber(_) => MainError::BadValue(text),
+        ProfileLoadError::Refused(_) => MainError::Refused(text),
+        ProfileLoadError::Profile(_) => MainError::ProfileData(text),
+        ProfileLoadError::Disk(_) | ProfileLoadError::NotXml(_) | ProfileLoadError::Other(_) => {
+            MainError::Internal(text)
+        }
+    }
 }
 
 impl ProfilePort for AppProfile {
-    fn snapshot(&self) -> Result<String, PyError> {
+    fn snapshot(&self) -> Result<String, MainError> {
         self.0.snapshot_text().map_err(issue)
     }
     fn mode_names(&self) -> Vec<String> {
@@ -65,14 +77,14 @@ impl ProfilePort for AppProfile {
                 SaveIssue::Incomplete { message, failed }
             }
             crate::profile_host::SaveIssue::Failed { class, text } => {
-                SaveIssue::Failed(PyError::new(&class, text))
+                SaveIssue::Failed { class, text }
             }
         })
     }
     fn create_pending(&self) {
         self.0.create_pending();
     }
-    fn read_pending(&self, path: &str) -> Result<(), PyError> {
+    fn read_pending(&self, path: &str) -> Result<(), MainError> {
         self.0.read_pending(Path::new(path)).map_err(issue)
     }
     fn adopt_pending(&self) {
@@ -112,7 +124,7 @@ impl ProfilePort for AppProfile {
         self.0.adopt_restored();
     }
     /// `output.cant_send_bindings(loaded)`: the open profile's uses that can't be sent.
-    fn cant_send_bindings(&self) -> Result<Vec<Value>, PyError> {
+    fn cant_send_bindings(&self) -> Result<Vec<Value>, MainError> {
         let Some(engine) = crate::listener_host::program_engine() else {
             return Ok(Vec::new());
         };
@@ -127,7 +139,7 @@ impl ProfilePort for AppProfile {
     fn binding_device_name(&self, guid: &str) -> String {
         self.0.connected_name(guid).unwrap_or_default()
     }
-    fn unfinished_actions(&self) -> Result<Vec<String>, PyError> {
+    fn unfinished_actions(&self) -> Result<Vec<String>, MainError> {
         Ok(self.0.unfinished_actions())
     }
 }
@@ -243,9 +255,7 @@ impl ProgramPort for AppProgram {
             Ok(text) => engine.follow_open_profile(text, self.profile.profile_path()),
             Err(error) => ::log::warn!(
                 target: "system",
-                "The Run could not follow the open profile: {}: {}",
-                error.class,
-                error.text
+                "The Run could not follow the open profile: {error}"
             ),
         }
     }
@@ -311,7 +321,7 @@ struct AppDevices {
 }
 
 impl DeviceSource for AppDevices {
-    fn input_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn input_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         // `input_devices`: the physical devices and the vJoy devices the open profile marks as
         // inputs; a new profile marks none.
         let as_input: std::collections::BTreeSet<i64> = self
@@ -327,22 +337,22 @@ impl DeviceSource for AppDevices {
             .map(row)
             .collect())
     }
-    fn physical_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn physical_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(self.list.physical_devices().iter().map(row).collect())
     }
-    fn has_module(&self, guid: &str) -> Result<bool, PyError> {
+    fn has_module(&self, guid: &str) -> Result<bool, MainError> {
         Ok(self
             .controls
             .as_ref()
             .is_some_and(|c| c.of(guid, "").is_some()))
     }
-    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(self.list.vjoy_devices().iter().map(row).collect())
     }
-    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(self.list.joystick_devices().iter().map(row).collect())
     }
-    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, PyError> {
+    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, MainError> {
         Ok(self
             .list
             .information_devices()
@@ -351,7 +361,7 @@ impl DeviceSource for AppDevices {
             .collect())
     }
     /// The one naming rule's answer for the open profile (02 S151).
-    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, guid: &str) -> Result<String, MainError> {
         Ok(self.profile.device_name(guid, ""))
     }
 }
@@ -534,22 +544,22 @@ fn wire_device_change(
 struct NoDevices;
 
 impl DeviceSource for NoDevices {
-    fn input_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn input_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(Vec::new())
     }
-    fn physical_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn physical_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(Vec::new())
     }
-    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(Vec::new())
     }
-    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(Vec::new())
     }
-    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, PyError> {
+    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, MainError> {
         Ok(Vec::new())
     }
-    fn shown_name(&self, _: &str) -> Result<String, PyError> {
+    fn shown_name(&self, _: &str) -> Result<String, MainError> {
         Ok(String::new())
     }
 }

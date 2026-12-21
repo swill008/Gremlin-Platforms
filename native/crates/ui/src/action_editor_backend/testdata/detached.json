@@ -255,7 +255,7 @@
       "",
       false,
       0,
-      "'_DetachedBinding' object has no attribute 'root_action'",
+      "the detached binding has no root_action",
       true
      ],
      "log": [],
@@ -518,7 +518,7 @@
      "args": [
       "rootActionId"
      ],
-     "error": "no such part: '_DetachedBinding' object has no attribute 'root_action'",
+     "error": "no such part: the detached binding has no root_action",
      "log": [],
      "data": {
       "deadzone": [
@@ -547,7 +547,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: '_DetachedBinding' object has no attribute 'is_last_action_in_container'",
+     "error": "no such part: the detached binding has no is_last_action_in_container",
      "log": [],
      "data": {
       "deadzone": [
@@ -741,7 +741,7 @@
       "Normal curve",
       false,
       0,
-      "'_DetachedBinding' object has no attribute 'root_action'",
+      "the detached binding has no root_action",
       true
      ],
      "log": [],
@@ -804,7 +804,7 @@
       "Normal curve",
       false,
       0,
-      "'_DetachedBinding' object has no attribute 'root_action'",
+      "the detached binding has no root_action",
       true
      ],
      "log": [],
@@ -7550,7 +7550,7 @@
      "who": "detached:default",
      "name": "shared_with",
      "args": [],
-     "error": "no such part: '_DetachedBinding' object has no attribute 'input_item_binding'",
+     "error": "no such part: the detached binding has no input_item_binding",
      "log": [],
      "data": {
       "deadzone": [
@@ -7743,7 +7743,7 @@
       "",
       false,
       0,
-      "'_DetachedBinding' object has no attribute 'root_action'",
+      "the detached binding has no root_action",
       true
      ],
      "log": [],
@@ -8078,7 +8078,7 @@
      "args": [
       "rootActionId"
      ],
-     "error": "no such part: '_DetachedBinding' object has no attribute 'root_action'",
+     "error": "no such part: the detached binding has no root_action",
      "log": [],
      "data": {
       "deadzone": [
@@ -8115,7 +8115,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: '_DetachedBinding' object has no attribute 'is_last_action_in_container'",
+     "error": "no such part: the detached binding has no is_last_action_in_container",
      "log": [],
      "data": {
       "deadzone": [
@@ -8365,7 +8365,7 @@
       "Normal curve",
       false,
       0,
-      "'_DetachedBinding' object has no attribute 'root_action'",
+      "the detached binding has no root_action",
       true
      ],
      "log": [],
@@ -8444,7 +8444,7 @@
       "Normal curve",
       false,
       0,
-      "'_DetachedBinding' object has no attribute 'root_action'",
+      "the detached binding has no root_action",
       true
      ],
      "log": [],
@@ -15230,7 +15230,7 @@
      "who": "detached:spline",
      "name": "shared_with",
      "args": [],
-     "error": "no such part: '_DetachedBinding' object has no attribute 'input_item_binding'",
+     "error": "no such part: the detached binding has no input_item_binding",
      "log": [],
      "data": {
       "deadzone": [
@@ -16257,7 +16257,7 @@
       "",
       false,
       0,
-      "'_DetachedBinding' object has no attribute 'root_action'",
+      "the detached binding has no root_action",
       true
      ],
      "log": [],
@@ -24098,7 +24098,7 @@
      "args": [
       "rootActionId"
      ],
-     "error": "no such part: '_DetachedBinding' object has no attribute 'root_action'",
+     "error": "no such part: the detached binding has no root_action",
      "log": [],
      "data": {
       "deadzone": [
@@ -24969,7 +24969,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: '_DetachedBinding' object has no attribute 'is_last_action_in_container'",
+     "error": "no such part: the detached binding has no is_last_action_in_container",
      "log": [],
      "data": {
       "deadzone": [
@@ -31057,7 +31057,7 @@
       "Normal curve",
       false,
       0,
-      "'_DetachedBinding' object has no attribute 'root_action'",
+      "the detached binding has no root_action",
       true
      ],
      "log": [],
@@ -32804,7 +32804,7 @@
       "Normal curve",
       false,
       0,
-      "'_DetachedBinding' object has no attribute 'root_action'",
+      "the detached binding has no root_action",
       true
      ],
      "log": [],
@@ -46301,7 +46301,7 @@
      "who": "detached:bezier",
      "name": "shared_with",
      "args": [],
-     "error": "no such part: '_DetachedBinding' object has no attribute 'input_item_binding'",
+     "error": "no such part: the detached binding has no input_item_binding",
      "log": [],
      "data": {
       "deadzone": [

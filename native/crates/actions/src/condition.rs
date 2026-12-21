@@ -87,15 +87,12 @@ impl Comparator {
                 let v = match states.first() {
                     Some(InputValue::Axis(v)) => *v,
                     Some(InputValue::Button(b)) => f64::from(u8::from(*b)),
-                    // The texts are kept as the old program's errors gave them: `lower <= HatDirection`
-                    // is a type error, `states[0]` of nothing an index error.
+                    // Python raised for both: `lower <= HatDirection` has no meaning, and
+                    // `states[0]` of nothing is outside the list (comparator.py:62, 155).
                     Some(InputValue::Hat(_)) => {
-                        return Err(
-                            "'<=' not supported between instances of 'float' and 'HatDirection'"
-                                .to_owned(),
-                        );
+                        return Err("a range can't be tested against a hat direction".to_owned());
                     }
-                    None => return Err("list index out of range".to_owned()),
+                    None => return Err("index out of range".to_owned()),
                 };
                 Ok(*lower <= v && v <= *upper)
             }
@@ -107,7 +104,7 @@ impl Comparator {
             Self::Direction(directions) => match states.first() {
                 Some(InputValue::Hat(d)) => Ok(directions.contains(d)),
                 Some(_) => Ok(false),
-                None => Err("list index out of range".to_owned()),
+                None => Err("index out of range".to_owned()),
             },
         }
     }

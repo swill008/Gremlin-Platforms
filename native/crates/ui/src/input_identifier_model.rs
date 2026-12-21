@@ -151,7 +151,7 @@ impl qobject::InputIdentifier {
                 qobject::identifier_raise(
                     self,
                     &QString::from("label"),
-                    &QString::from(e.message.as_str()),
+                    &QString::from(e.detail()),
                 );
                 QString::default()
             }
@@ -174,7 +174,7 @@ impl qobject::InputIdentifier {
     fn get_linear_index_error(&self) -> QString {
         match self.rust().rules.linear_index(facts().identifier()) {
             Ok(_) => QString::default(),
-            Err(e) => QString::from(format!("{}\n{}", e.class, e.message).as_str()),
+            Err(e) => QString::from(e.to_string().as_str()),
         }
     }
 
@@ -259,13 +259,12 @@ impl crate::backends::scripts::IdentifierObjects for QtIdentifiers {
             .map(|s| s.to_string())
             .collect();
         let rules = decode_fields(&parts).ok_or_else(|| {
-            crate::scripts_window::PyError::new("ValueError", "not an input identifier")
+            crate::scripts_window::ScriptsError::BadValue("not an input identifier".to_owned())
         })?;
         match (rules.input_type(), rules.input_id()) {
             (Some(kind), Some(IdKey::Num(id))) => Ok((kind, *id)),
-            _ => Err(crate::scripts_window::PyError::new(
-                "TypeError",
-                "the identifier has no type or number",
+            _ => Err(crate::scripts_window::ScriptsError::WrongType(
+                "the identifier has no type or number".to_owned(),
             )),
         }
     }

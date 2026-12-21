@@ -74,9 +74,8 @@ impl BindingAt {
         m: &mut ProfileModel,
         button: Element,
     ) -> Result<(), SlotError> {
-        let index = self.index(m).ok_or_else(|| SlotError {
-            class: "ProfileError",
-            text: "The binding is no longer in its input".to_owned(),
+        let index = self.index(m).ok_or_else(|| {
+            SlotError::ProfileData("The binding is no longer in its input".to_owned())
         })?;
         match &self.item {
             ItemRef::Input(key) => m
@@ -257,10 +256,7 @@ impl InputItem {
                     .input(key)
                     .and_then(|i| i.bindings.get(mv.source))
                     .cloned()
-                    .ok_or_else(|| SlotError {
-                        class: "IndexError",
-                        text: "pop index out of range".to_owned(),
-                    })?;
+                    .ok_or_else(|| SlotError::OutOfRange("no binding at that place".to_owned()))?;
                 m.remove_binding(key, mv.source)
                     .and_then(|()| m.insert_binding(key, mv.fin, binding))
                     .map_err(|e| SlotError::gremlin(&e))

@@ -66,7 +66,7 @@ impl MapperSlot {
         let port = lock(&self.0).clone();
         match port {
             Some(port) => port.run(sources, dests, options),
-            None => Err("RuntimeError: the program's open profile is not available".to_owned()),
+            None => Err("No profile is open, so the run can't be undone.".to_owned()),
         }
     }
 
@@ -81,7 +81,7 @@ impl MapperSlot {
         let port = lock(&self.0).clone();
         match port {
             Some(port) => port.undo(),
-            None => Err("RuntimeError: the program's open profile is not available".to_owned()),
+            None => Err("No profile is open, so the run can't be undone.".to_owned()),
         }
     }
 }

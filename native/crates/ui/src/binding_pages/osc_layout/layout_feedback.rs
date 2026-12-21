@@ -9,7 +9,7 @@ use super::backend::OscBackend;
 use super::page::OscPage;
 use super::page_trait::index_of;
 use super::text::{feedback_id, feedback_key, text_of};
-use crate::binding_pages::control_layout::{ControlLayout, Raise, Res};
+use crate::binding_pages::control_layout::{ControlLayout, PageError, Res};
 use crate::osc_feedback_window as fw;
 
 impl<B: OscBackend> ControlLayout<OscPage<B>> {
@@ -29,10 +29,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
                 let mut rows = e.page.b.read_feedback();
                 let out = change(&e.page.b, &mut rows);
                 if !out.is_empty() {
-                    e.page
-                        .b
-                        .write_feedback(&rows)
-                        .map_err(|m| Raise::new("OSError", &m))?;
+                    e.page.b.write_feedback(&rows).map_err(PageError::File)?;
                     e.drain_notices();
                 }
                 result = Some(out);
@@ -40,7 +37,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
             })
         });
         match outcome {
-            Err(e) if e.kind == "OSError" => {
+            Err(PageError::File(_)) => {
                 self.page
                     .say(&gremlin_core::stores::last_write_failure_notice());
                 self.rebuild();

@@ -2249,7 +2249,7 @@
      "args": [
       "bogus"
      ],
-     "error": "bad value: badly formed hexadecimal UUID string",
+     "error": "bad value: not a valid device id",
      "log": [],
      "tree": [
       "b7de6ac8-5f37-55b7-86d6-a79750c56659",
@@ -2309,7 +2309,7 @@
      "args": [
       "bogus"
      ],
-     "error": "bad value: badly formed hexadecimal UUID string",
+     "error": "bad value: not a valid device id",
      "log": [],
      "tree": [
       "b7de6ac8-5f37-55b7-86d6-a79750c56659",

@@ -544,13 +544,10 @@ impl qobject::DebugLog {
     fn open_folder(self: Pin<&mut Self>) {
         let folder = self.read_mut(|st| st.folder());
         if let Err(e) = std::fs::create_dir_all(&folder) {
-            // Python: the OSError of `mkdir` left the slot (`[WinError n] ...: 'folder'`).
+            // Python: the error of `mkdir` left the slot.
             if let Some(env) = log_backend() {
-                use gremlin_core::os_errors::{os_error_class, os_error_text, OsStyle};
                 env.log_error(&format!(
-                    "openFolder raised: {}: {}",
-                    os_error_class(&e),
-                    os_error_text(&e, &folder, OsStyle::WinError)
+                    "openFolder raised: file: the folder '{folder}' can't be made: {e}"
                 ));
             }
             return;

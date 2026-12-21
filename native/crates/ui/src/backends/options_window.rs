@@ -15,7 +15,7 @@
 //! - Ports to owners that are not Rust yet: [`StartupEntry`] (Start with Windows, J1-G's
 //!   `startup_entry`), [`ProcessList`] (J1-G's `process_paths`).
 //!
-//! A call that fails is logged as `Options: <call> raised: <Type>: <text>` and reads as
+//! A call that fails is logged as `Options: <call> raised: <what>: <detail>` and reads as
 //! nothing there, as `PyOptionsWindowBackend` did.
 
 pub mod layout;
@@ -29,7 +29,7 @@ use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use gremlin_core::owners::ConfigOwner;
 use serde_json::Value as Json;
 
-use crate::facade::python_exception;
+use super::option::error::OptionsError;
 use crate::options_window::{
     AutoLoad, DisplayGroup, EntryRole, GroupRow, Key, OptionsBackend, Section, Value,
 };
@@ -150,16 +150,13 @@ fn json_truthy(json: &Json) -> bool {
     }
 }
 
-/// `ERROR: Options: <call> raised: <Type>: <text>` (RUST-H8-SLOT-RAISE).
+/// `ERROR: Options: <call> raised: <what>: <detail>` (RUST-H8-SLOT-RAISE).
 fn log_raised(call: &str, error: &GremlinError) {
-    log::error!(
-        "Options: {call} raised: {}: {error}",
-        python_exception(error).1
-    );
+    log_failed(call, &OptionsError::from(error));
 }
 
-fn log_failed(call: &str, kind: &str, text: &str) {
-    log::error!("Options: {call} raised: {kind}: {text}");
+fn log_failed(call: &str, error: &OptionsError) {
+    log::error!("Options: {call} raised: {error}");
 }
 
 fn tuple(key: (&str, &str, &str)) -> Key {
@@ -330,10 +327,11 @@ impl RustOptionsWindowBackend {
             match value {
                 Value::Text(text) => Setting::path(text),
                 other => {
-                    // UNLOGGED: Python's `Path(value)` raises a TypeError here, not a GremlinError.
+                    // UNLOGGED: Python's `Path(value)` refused a non-text value here, not as a Gremlin
+                    // error.
                     return Err(GremlinError::Gremlin(ErrorText::unlogged(format!(
-                        "expected str, bytes or os.PathLike object, not {}",
-                        python_kind(other)
+                        "a path setting needs text, not {}",
+                        kind_word(other)
                     ))));
                 }
             }
@@ -372,16 +370,16 @@ impl RustOptionsWindowBackend {
     }
 }
 
-/// The Python type name of a model value, for the error text.
-fn python_kind(value: &Value) -> &'static str {
+/// What kind of value a model value is, in plain words, for the error text.
+fn kind_word(value: &Value) -> &'static str {
     match value {
-        Value::None => "NoneType",
-        Value::Bool(_) => "bool",
-        Value::Int(_) => "int",
-        Value::Float(_) => "float",
-        Value::Text(_) => "str",
-        Value::List(_) => "list",
-        Value::Map(_) => "dict",
+        Value::None => "nothing",
+        Value::Bool(_) => "a yes/no value",
+        Value::Int(_) => "a whole number",
+        Value::Float(_) => "a number with a fraction",
+        Value::Text(_) => "text",
+        Value::List(_) => "a list",
+        Value::Map(_) => "a table",
     }
 }
 
@@ -566,7 +564,10 @@ impl RustOptionsWindowBackend {
         let value = match self.stored(key) {
             Ok(Setting::Json(Json::Array(rows))) => rows,
             Ok(_) => {
-                log_failed(call, "TypeError", "the setting is not a list");
+                log_failed(
+                    call,
+                    &OptionsError::WrongType("the setting is not a list".into()),
+                );
                 return None;
             }
             Err(error) => {
@@ -578,7 +579,7 @@ impl RustOptionsWindowBackend {
         for row in &value {
             let parsed = row.as_array().and_then(&parse);
             let Some(parsed) = parsed else {
-                log_failed(call, "ValueError", "a row does not fit");
+                log_failed(call, &OptionsError::BadValue("a row does not fit".into()));
                 return None;
             };
             out.push(parsed);

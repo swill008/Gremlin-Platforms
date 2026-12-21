@@ -122,20 +122,20 @@ use crate::input_identifier_model::decode_fields;
 use crate::main_window::device::uuid_text;
 use crate::main_window::hosts::facts;
 use crate::main_window::ui_state::{CurrentInput, UiEmit, UiFacts, UiStateRules};
-use crate::main_window::PyError;
+use crate::main_window::MainError;
 
 /// The physical devices, from the installed device lists.
 struct Facts;
 
 impl UiFacts for Facts {
-    fn physical_devices(&self) -> Result<Vec<String>, PyError> {
+    fn physical_devices(&self) -> Result<Vec<String>, MainError> {
         facts()
             .source()
             .physical_devices()
             .map(|rows| rows.into_iter().map(|r| uuid_text(&r.guid)).collect())
     }
 
-    fn has_module(&self, guid: &str) -> Result<bool, PyError> {
+    fn has_module(&self, guid: &str) -> Result<bool, MainError> {
         facts().source().has_module(guid)
     }
 }

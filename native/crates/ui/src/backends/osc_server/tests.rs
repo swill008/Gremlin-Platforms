@@ -392,10 +392,10 @@ fn an_overflow_is_logged_by_the_slot_and_reads_as_not_written() {
     let answer = be.add_sender("192.168.1.5");
     assert!(!answer.ok && !answer.error && answer.why.is_empty());
     assert!(logged(
-        "ERROR: OscServerModel.setValue raised: OverflowError: cannot convert float infinity to integer"
+        "ERROR: OscServerModel.setValue raised: bad value: cannot convert float infinity to integer"
     ));
     assert!(logged(
-        "ERROR: OscServerModel.addSender raised: OverflowError: cannot convert float infinity to integer"
+        "ERROR: OscServerModel.addSender raised: bad value: cannot convert float infinity to integer"
     ));
     // An overflow is not a written-file error: nothing is traced.
     assert!(f.traced().is_empty());

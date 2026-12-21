@@ -146,25 +146,39 @@ pub fn py_str(v: &Value) -> String {
     }
 }
 
-/// What Python raises where Rust returns an error: its type name and message.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Raise {
-    pub kind: &'static str,
-    pub message: &'static str,
+/// A number that has no whole number (`int()` of it fails): a NaN or an infinity. Logged as
+/// "bad value: <detail>" (replaced Python's `ValueError`/`OverflowError` on 2026-12-21, user,
+/// question 13 a).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NumberError {
+    /// The number is NaN.
+    NotANumber,
+    /// The number is an infinity.
+    Infinite,
+}
+
+impl NumberError {
+    /// The error's own text, without "bad value".
+    pub fn detail(&self) -> &'static str {
+        match self {
+            NumberError::NotANumber => "NaN has no whole number",
+            NumberError::Infinite => "an infinite number has no whole number",
+        }
+    }
+}
+
+impl std::fmt::Display for NumberError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "bad value: {}", self.detail())
+    }
 }
 
 /// `int(float)` of an infinity or a `nan`.
-pub fn int_of_non_finite(n: f64) -> Raise {
+pub fn int_of_non_finite(n: f64) -> NumberError {
     if n.is_nan() {
-        Raise {
-            kind: "ValueError",
-            message: "cannot convert float NaN to integer",
-        }
+        NumberError::NotANumber
     } else {
-        Raise {
-            kind: "OverflowError",
-            message: "cannot convert float infinity to integer",
-        }
+        NumberError::Infinite
     }
 }
 

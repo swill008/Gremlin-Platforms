@@ -56,7 +56,7 @@ impl HardwareNotes for ProfileNotes {
     }
 
     fn sequence_leaves(&self, real: &InputKey, index: usize) -> Vec<Leaf> {
-        // Python: `sequences[index]` raises IndexError (logged by the caller, `[]` answered).
+        // Python: `sequences[index]` raised past the last binding (logged by the caller, `[]` answered).
         let mut found = true;
         let leaves = self.with_item(
             Some(real),
@@ -74,7 +74,7 @@ impl HardwareNotes for ProfileNotes {
             },
         );
         if !found {
-            log::error!("Device Bindings page: sequence_leaves raised: list index out of range");
+            log::error!("Device Bindings page: sequence_leaves raised: out of range: no binding at that place");
         }
         leaves
     }

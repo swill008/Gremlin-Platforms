@@ -168,8 +168,7 @@ impl WindowState {
         lock(&self.inner).state_reader = reader;
     }
 
-    /// The Save Window State block; None when the UI side has not registered its reader (Python
-    /// raised `RuntimeError("window trace not installed")`).
+    /// The Save Window State block; None when the UI side has not registered its reader.
     pub fn state_text(&self) -> Option<String> {
         let reader = lock(&self.inner).state_reader.clone();
         reader.map(|read| read())

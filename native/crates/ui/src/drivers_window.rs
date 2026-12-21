@@ -957,8 +957,8 @@ impl DriversWindow {
         };
         self.hidhide_new = Some(object.clone());
         let Some(file) = object.get("file").and_then(Value::as_str) else {
-            // `entry["file"]` raised KeyError in Python and the slot returned false.
-            log::error!("finishHidHide raised: KeyError: 'file'");
+            // The entry has no "file": the slot logs it and returns false.
+            log::error!("finishHidHide raised: not found: 'file'");
             return false;
         };
         let kind = object

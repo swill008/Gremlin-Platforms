@@ -180,7 +180,7 @@ fn dumps_sorted(value: &Value) -> String {
 
 // ---- Python's value rules ----------------------------------------------------------------
 
-/// `int(v)`: `None` when Python raises `TypeError` or `ValueError`.
+/// `int(v)`: `None` when Python refuses the value (a wrong kind or a bad number).
 fn py_int_of(v: &Value) -> Option<i64> {
     match v {
         Value::Bool(b) => Some(i64::from(*b)),

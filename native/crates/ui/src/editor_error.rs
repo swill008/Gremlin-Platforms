@@ -6,9 +6,8 @@
 //! couldn't be kept: <detail>." ([`EditorError::detail`]).
 //!
 //! Replaced the Python-style `PyError` (a class name such as `KeyError` and its text) on
-//! 2026-12-21 (user, question 19 a). The rules' own errors (`action_editors::SlotError`,
-//! `profile_qml::SlotError`) still name a Python class; [`From`] turns them into the variant
-//! for what happened.
+//! 2026-12-21 (user, question 19 a). The action rules' own error (`action_editors::SlotError`)
+//! is this type under that name (question 13 a). `profile_qml::SlotError` is already plain.
 
 use std::fmt;
 
@@ -84,22 +83,6 @@ impl EditorError {
         })
     }
 
-    /// A rule's error by the Python class it still names.
-    fn of_class(class: &str, text: String) -> Self {
-        match class {
-            "KeyError" => EditorError::NotFound(text),
-            "TypeError" => EditorError::WrongType(text),
-            "ValueError" => EditorError::BadValue(text),
-            "IndexError" => EditorError::OutOfRange(text),
-            "AttributeError" => EditorError::NoSuchPart(text),
-            "ZeroDivisionError" => EditorError::Maths(text),
-            "GremlinError" => EditorError::Refused(text),
-            "ProfileError" => EditorError::ProfileData(text),
-            "KeyboardError" => EditorError::Keyboard(text),
-            _ => EditorError::Internal(text),
-        }
-    }
-
     /// A saved answer's error text read back (the golden transcripts' recorded answers).
     #[cfg(test)]
     pub(crate) fn from_text(text: &str) -> Self {
@@ -137,17 +120,16 @@ impl fmt::Display for EditorError {
     }
 }
 
-impl From<crate::action_editors::SlotError> for EditorError {
-    fn from(e: crate::action_editors::SlotError) -> Self {
-        // A Gremlin error's text is Python's repr of its message; the message itself is kept.
-        let text = e.logged.unwrap_or(e.text);
-        EditorError::of_class(e.class, text)
-    }
-}
-
 impl From<crate::profile_qml::SlotError> for EditorError {
     fn from(e: crate::profile_qml::SlotError) -> Self {
-        EditorError::of_class(e.class, e.text)
+        use crate::profile_qml::SlotError as S;
+        match e {
+            S::NotFound(t) => EditorError::NotFound(t),
+            S::OutOfRange(t) => EditorError::OutOfRange(t),
+            S::NoSuchPart(t) => EditorError::NoSuchPart(t),
+            S::ProfileData(t) => EditorError::ProfileData(t),
+            S::Refused(t) => EditorError::Refused(t),
+        }
     }
 }
 

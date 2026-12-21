@@ -22,7 +22,11 @@ fn num(v: &Value) -> f64 {
 
 /// The property failed the same way: the same log text.
 fn assert_error(got: MathsError, want: &Value, at: &str) {
-    assert_eq!(want["error"].as_str(), Some(got.to_string().as_str()), "{at}: its text");
+    assert_eq!(
+        want["error"].as_str(),
+        Some(got.to_string().as_str()),
+        "{at}: its text"
+    );
 }
 
 /// A number in an op: a JSON number, or the text "nan".
@@ -417,10 +421,7 @@ fn the_faint_other_curve_raises_where_python_does() {
     .unwrap();
     h.rules.curve_edited("precision", bad);
     // Normal's editor shows the Precision curve: its evaluation raises in the slot.
-    assert_eq!(
-        h.rules.extra_curve(Slot::Normal),
-        Err(MathsError::SameX)
-    );
+    assert_eq!(h.rules.extra_curve(Slot::Normal), Err(MathsError::SameX));
     assert!(h.rules.extra_curve(Slot::Precision).unwrap().is_some());
     // The actions crate's own evaluation still gives NaN (Run's path).
     assert!(h

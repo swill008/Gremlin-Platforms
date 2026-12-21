@@ -904,18 +904,18 @@
   ],
   "unreadable": [
    {
-    "error": "libshiboken: Internal C++ object (PySide6.QtGui.QWindow) already deleted.",
+    "error": "the window was already deleted.",
     "recent": [],
     "recent_max": 200,
-    "text": "Window state (asked for):\n  (could not read all of it: RuntimeError: libshiboken: Internal C++ object (PySide6.QtGui.QWindow) already deleted.)\n  Recent window events (last 200):\n    (none)"
+    "text": "Window state (asked for):\n  (could not read all of it: the window was already deleted.)\n  Recent window events (last 200):\n    (none)"
    },
    {
-    "error": "libshiboken: Internal C++ object (PySide6.QtGui.QWindow) already deleted.",
+    "error": "the window was already deleted.",
     "recent": [
      "12:00:00 Main window  hidden"
     ],
     "recent_max": 200,
-    "text": "Window state (asked for):\n  (could not read all of it: RuntimeError: libshiboken: Internal C++ object (PySide6.QtGui.QWindow) already deleted.)\n  Recent window events (last 200):\n    12:00:00 Main window  hidden"
+    "text": "Window state (asked for):\n  (could not read all of it: the window was already deleted.)\n  Recent window events (last 200):\n    12:00:00 Main window  hidden"
    }
   ],
   "gates": [

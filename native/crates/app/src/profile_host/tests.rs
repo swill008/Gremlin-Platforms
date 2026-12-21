@@ -395,14 +395,14 @@ fn step(world: &World, op: &[Value]) -> Value {
         }
         "load" => match host.load(&world.dir.0.join(arg(1))) {
             Ok(warnings) => json!({"ok": true, "warnings": warnings}),
-            Err(LoadIssue { class, text }) => json!({"class": class, "text": text}),
+            Err(error) => json!(error.to_string()),
         },
         "profile_names" => json!(host.profile_names()),
         "mode_names" => json!(host.mode_names()),
         "unfinished" => json!(host.unfinished_actions()),
         "snapshot" => match host.snapshot_text() {
             Ok(text) => json!({"sha1": sha1_hex(text.as_bytes(), 40)}),
-            Err(LoadIssue { class, text }) => json!({"class": class, "text": text}),
+            Err(error) => json!(error.to_string()),
         },
         "recovery_saved" => {
             host.recovery_saved(text_of(full(world, &arg(1)).as_ref()).as_deref());
@@ -570,16 +570,15 @@ fn a_profile_that_cant_be_written_says_why_and_stays_unsaved() {
 }
 
 #[test]
-fn a_file_that_isnt_there_is_a_python_file_not_found() {
+fn a_file_that_isnt_there_is_a_missing_file_error() {
     let w = world("missing", 0);
     let issue = w.host.load(&w.dir.0.join("gone.xml")).unwrap_err();
-    assert_eq!(issue.class, "FileNotFoundError");
+    assert!(matches!(issue, ProfileLoadError::FileMissing(_)), "{issue}");
     assert!(
         issue
-            .text
+            .detail()
             .starts_with("[Errno 2] No such file or directory: '"),
-        "{}",
-        issue.text
+        "{issue}"
     );
     // The open profile stays.
     assert_eq!(w.host.profile_path(), None);

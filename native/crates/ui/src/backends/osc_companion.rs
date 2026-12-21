@@ -79,7 +79,7 @@ impl CompanionBackend for RustOscCompanionBackend {
             .map(Line::from_value)
             .collect::<Option<Vec<_>>>()
         else {
-            log::error!("OscCompanionCheck.run raised: KeyError: a check line is not complete");
+            log::error!("OscCompanionCheck.run raised: bad value: a check line is not complete");
             return;
         };
         check::trace_lines(&self.tracer, &lines);

@@ -27,6 +27,9 @@ pub mod buttons; // VirtualButtonModel, HatDirectionModel
 pub mod modes; // ModeListModel, ModeHierarchyModel, every mode edit and its Undo
 pub mod selection; // LabelValueSelectionModel
 pub mod settings; // StartupModeModel, ProfileSettingsModel, the vJoy models
+mod slot_error; // SlotError: what a slot's failure was
+
+pub use slot_error::SlotError;
 
 #[cfg(test)]
 pub(crate) mod fake; // the test port
@@ -89,34 +92,6 @@ pub enum Out {
     RowsRemoved(usize, usize),
     /// `beginMoveRows(src, src, destination)` ... `endMoveRows()`.
     RowsMoved { source: usize, destination: usize },
-}
-
-/// A slot's failure as Python raised it (the Qt object logs it as
-/// `<slot> raised: <class>: <text>`, RUST-H8-SLOT-RAISE).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SlotError {
-    pub class: &'static str,
-    pub text: String,
-}
-
-impl SlotError {
-    /// The Gremlin error Python raised, with its class (`GremlinError`, `ProfileError`).
-    pub fn gremlin(error: &gremlin_core::error::GremlinError) -> Self {
-        use gremlin_core::error::GremlinError as E;
-        Self {
-            class: match error {
-                E::Profile(_) => "ProfileError",
-                _ => "GremlinError",
-            },
-            text: error.to_string(),
-        }
-    }
-}
-
-impl std::fmt::Display for SlotError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.class, self.text)
-    }
 }
 
 /// Reads or edits the open profile; `None` when there is none.

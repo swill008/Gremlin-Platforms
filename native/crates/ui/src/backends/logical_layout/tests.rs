@@ -226,7 +226,7 @@ fn tuple(item: &Item) -> Value {
 fn res(result: Res<()>) -> Value {
     match result {
         Ok(()) => json!({"ok": null}),
-        Err(e) => json!({"error": [e.kind, e.message]}),
+        Err(e) => json!({"error": e.to_string()}),
     }
 }
 
@@ -559,7 +559,7 @@ mod links_golden {
                 "set_axis_mode" => {
                     let got = match links.set_axis_mode(&id_arg(1), call[2].as_str().unwrap()) {
                         Ok(()) => json!({"ok": null}),
-                        Err(e) => json!({"error": [e.kind, e.message]}),
+                        Err(e) => json!({"error": e.to_string()}),
                     };
                     let want = if step.get("error").is_some() {
                         json!({"error": step["error"]})

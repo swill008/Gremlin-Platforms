@@ -493,7 +493,7 @@ fn last_time_away_reads_the_trace_and_the_local_time_each_time_the_row_is_read()
 #[test]
 fn a_failed_save_logs_the_slot_and_changes_nothing_else() {
     let be = Fake::default();
-    *be.set_error.lock().unwrap() = Some("OSError: disk full".into());
+    *be.set_error.lock().unwrap() = Some("file: disk full".into());
     let mut st = ScreenSaverState::new(&be);
     st.take_emits();
     let name = crate::screen_saver_window::ENABLED;
@@ -517,10 +517,10 @@ fn a_failed_save_logs_the_slot_and_changes_nothing_else() {
     assert_eq!(
         errors,
         vec![
-            "setEnabled raised: OSError: disk full",
-            "setHoldController raised: OSError: disk full",
-            "setDevicesWaitS raised: OSError: disk full",
-            "setSaverWaitText raised: OSError: disk full",
+            "setEnabled raised: file: disk full",
+            "setHoldController raised: file: disk full",
+            "setDevicesWaitS raised: file: disk full",
+            "setSaverWaitText raised: file: disk full",
         ]
     );
     // Python raised before `_changed`: no change call, no signal.
@@ -569,7 +569,7 @@ fn rows_that_cannot_be_built_raise_out_of_the_result_slot() {
         &be,
         Done::Requests(
             PROGRAMS,
-            RequestsResult::Raised("TypeError: bad row".into()),
+            RequestsResult::Raised("bad value: bad row".into()),
         ),
     );
     assert!(!st.scanning_programs());
@@ -577,7 +577,7 @@ fn rows_that_cannot_be_built_raise_out_of_the_result_slot() {
         be.logs.lock().unwrap().last().unwrap(),
         &(
             "error".to_string(),
-            "_take_requests raised: TypeError: bad row".to_string()
+            "_take_requests raised: bad value: bad row".to_string()
         )
     );
     // Python's slot raised after clearing the flag: no message, no trace, no signal.

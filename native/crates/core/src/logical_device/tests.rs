@@ -242,7 +242,14 @@ fn value_of(op: &Value) -> InputValue {
 fn answer<T>(result: RowsResult<T>, ok: impl FnOnce(T) -> Value) -> Value {
     match result {
         Ok(v) => json!({"ok": ok(v)}),
-        Err(e) => json!({"error": [e.class_name(), e.to_string()]}),
+        // The golden file (made by the Python program) names the Python class.
+        Err(e) => json!({"error": [
+            match e {
+                RowsError::Gremlin(_) => "GremlinError",
+                RowsError::Key(_) => "KeyError",
+            },
+            e.to_string()
+        ]}),
     }
 }
 

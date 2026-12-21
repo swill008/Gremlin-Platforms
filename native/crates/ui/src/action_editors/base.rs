@@ -124,12 +124,8 @@ impl ActionBase {
     fn run<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T, SlotError>) -> Outcome<T> {
         self.out.clear();
         let result = f(self);
-        if let Err(SlotError {
-            logged: Some(message),
-            ..
-        }) = &result
-        {
-            self.out.push(Effect::Log("ERROR", message.clone()));
+        if let Some(message) = result.as_ref().err().and_then(SlotError::logged) {
+            self.out.push(Effect::Log("ERROR", message.to_owned()));
         }
         Outcome {
             effects: std::mem::take(&mut self.out),
@@ -320,15 +316,14 @@ pub fn compatible_actions(
             .collect(),
         _ => Vec::new(),
     };
-    // Python keys a dict and a set by name: a list or dict name raises TypeError.
+    // Python keys a dict and a set by name: a list or dict name can't be one.
     let mut position: HashMap<String, usize> = HashMap::new();
     let mut hidden: Vec<String> = Vec::new();
     let key = |v: &Value| -> Result<String, SlotError> {
         match unhashable(v) {
-            Some(kind) => Err(SlotError::new(
-                "TypeError",
-                format!("unhashable type: '{kind}'"),
-            )),
+            Some(kind) => Err(SlotError::WrongType(format!(
+                "a {kind} can't be used as a name"
+            ))),
             None => Ok(v.to_string()),
         }
     };

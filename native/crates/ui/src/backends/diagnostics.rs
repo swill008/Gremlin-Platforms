@@ -267,7 +267,7 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
     }
 
     fn log_start_failed(&self, error: &str) {
-        // Python: `syslog.exception("Diagnostics: could not start")` for a `RuntimeError`.
+        // Python: `syslog.exception("Diagnostics: could not start")` when the worker can't start.
         let _ = error;
         log::error!("Diagnostics: could not start");
     }

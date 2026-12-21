@@ -534,7 +534,7 @@ fn live_rows_for_a_deleted_debug_view_log_python_s_raise_and_stop_the_step() {
     assert!(log.take_events().is_empty());
     assert_eq!(
         fake.state.lock().unwrap().errors,
-        [format!("refresh raised: {VIEW_DELETED}")]
+        ["refresh raised: gone: the log view was already deleted"]
     );
     // The row was still taken into what is shown (Python extended `_shown` first).
     assert!(log.shown_text().contains("new line"));
@@ -554,7 +554,7 @@ fn undecodable_activity_log_logs_the_python_error_and_keeps_the_text() {
     assert!(log.take_events().is_empty());
     assert_eq!(
         fake.state.lock().unwrap().errors,
-        ["refresh raised: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 2: invalid start byte"]
+        ["refresh raised: bad value: the log file is not valid text (byte 2 can't be read)"]
     );
 }
 

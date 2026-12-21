@@ -841,7 +841,7 @@ fn a_pending_entry_without_a_file_raises_as_python_did() {
     )
     .unwrap();
     assert!(!w.finish_hidhide(&fake));
-    assert!(logged("ERROR: finishHidHide raised: KeyError: 'file'"));
+    assert!(logged("ERROR: finishHidHide raised: not found: 'file'"));
     // Python had set the step before the entry failed.
     assert_eq!(w.hidhide_step, "install");
     assert!(fake.launched.lock().unwrap().is_empty());

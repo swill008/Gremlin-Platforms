@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::fingerprint::sha1_hex;
 use gremlin_ui::backends::device_pack::{Changed, RustPackBackend};
-use gremlin_ui::device_pack_window::{Assembled, PackBackend};
+use gremlin_ui::device_pack_window::{Assembled, PackBackend, PackError};
 use serde_json::{json, Map, Value};
 
 use super::*;
@@ -302,7 +302,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
             "is_inside" => json!(b.is_inside(&s(0)).unwrap()),
             "file_size" => match b.file_size(&s(0)) {
                 Ok(n) => json!(n),
-                Err(e) => json!({"raised": format!("FileNotFoundError: {e}")}),
+                Err(e) => json!({"raised": format!("FileNotFoundError: {}", e.detail())}),
             },
             "export_refusal" => json!(b.export_refusal(&s(0)).unwrap()),
             "read_module" => json!(b.read_module(&s(0)).unwrap()),
@@ -559,7 +559,7 @@ fn a_device_known_only_by_its_module_file_exports_and_previews_without_hanging()
         let planned = worker.plan_pack("OSC", None, &Map::new(), "");
         let written = match planned {
             Ok(Assembled::Built(plan)) => worker.write_pack(plan, &worker_dest),
-            other => Err(format!("the plan: {other:?}")),
+            other => Err(PackError::Internal(format!("the plan: {other:?}"))),
         };
         let selection = doc_of(&json!(
             r#"{"items": [], "outputs": {}, "createLogical": false}"#

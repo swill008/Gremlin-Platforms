@@ -129,7 +129,7 @@ fn matches_the_python_models_step_by_step() {
             };
             let effects: Vec<String> = effects.iter().map(Effect::text).collect();
             assert_eq!(effects, texts(&want["effects"]), "effects: {ctx}");
-            let error = error.map(|x| format!("{}: {}", x.class, x.text));
+            let error = error.map(|x| x.to_string());
             assert_eq!(error.as_deref(), want["error"].as_str(), "error: {ctx}");
             let want_ret = if want["ret"].is_null() {
                 None

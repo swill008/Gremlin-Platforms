@@ -19,7 +19,8 @@ use std::sync::{Arc, Weak};
 use serde_json::Value as Json;
 
 use crate::burst::{Burst, Turns};
-use crate::dest_text::{int_of, DestFacts, PyRaise};
+use crate::dest_error::DestError;
+use crate::dest_text::{int_of, DestFacts};
 use crate::device_aliases::python_uuid;
 use crate::error::Result;
 use crate::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
@@ -80,8 +81,8 @@ pub fn map_refs(refs: &[RefRow]) -> Vec<usize> {
 }
 
 /// `_maps_of`: (vJoy id, input type, control) per Map to vJoy; (pad, None, 0) per Map to
-/// Xbox. Err: `InputType(target[2])` is not an input type (`ValueError`), or a short target.
-pub fn maps_of(refs: &[RefRow]) -> std::result::Result<Vec<Mapping>, PyRaise> {
+/// Xbox. Err: `InputType(target[2])` is not an input type, or a short target.
+pub fn maps_of(refs: &[RefRow]) -> std::result::Result<Vec<Mapping>, DestError> {
     let mut out = Vec::new();
     for index in map_refs(refs) {
         let target = &refs[index].target;
@@ -100,20 +101,16 @@ pub fn maps_of(refs: &[RefRow]) -> std::result::Result<Vec<Mapping>, PyRaise> {
     Ok(out)
 }
 
-fn input_type(value: Option<&Json>) -> std::result::Result<i64, PyRaise> {
+fn input_type(value: Option<&Json>) -> std::result::Result<i64, DestError> {
     let number = match value {
         Some(v) => int_of(v)?,
         None => None,
     };
     match number {
         Some(n) if (1..=7).contains(&n) => Ok(n as i64),
-        _ => Err(PyRaise {
-            class: "ValueError",
-            text: format!(
-                "{} is not a valid InputType",
-                value.map_or("None".to_owned(), crate::py_repr::value_repr)
-            ),
-        }),
+        _ => Err(DestError::NotAnInputType(
+            value.map_or("None".to_owned(), crate::py_repr::value_repr),
+        )),
     }
 }
 

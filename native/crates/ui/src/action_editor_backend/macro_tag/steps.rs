@@ -264,7 +264,7 @@ impl MacroTag {
             None => Err(key_error("pending")),
             Some(p) => p
                 .pop_front()
-                .ok_or_else(|| EditorError::OutOfRange("pop from empty list".into())),
+                .ok_or_else(|| EditorError::OutOfRange("the list is empty".into())),
         })?;
         let tag = step.attribute("type").unwrap_or_default().to_owned();
         let key = self.next_key();
@@ -292,9 +292,8 @@ impl MacroTag {
         let handle = cx.record.handle;
         let removed = cx.with_action(|m, id| {
             let len = step_positions(m.action(id).ok_or_else(|| key_error(id))?).len();
-            let place = index_of(row, len).ok_or_else(|| {
-                EditorError::OutOfRange("list assignment index out of range".into())
-            })?;
+            let place = index_of(row, len)
+                .ok_or_else(|| EditorError::OutOfRange("index out of range".into()))?;
             let mut taken = None;
             m.edit_action_unnoted(id, |a| {
                 let at = step_positions(a)[place];
@@ -329,7 +328,7 @@ impl MacroTag {
         let (from, to) = cx.with_action(|m, id| {
             let len = step_positions(m.action(id).ok_or_else(|| key_error(id))?).len();
             let from = index_of(source, len)
-                .ok_or_else(|| EditorError::OutOfRange("pop index out of range".into()))?;
+                .ok_or_else(|| EditorError::OutOfRange("index out of range".into()))?;
             let target = if destination > source {
                 destination - 1
             } else {

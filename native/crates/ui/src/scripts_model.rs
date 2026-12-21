@@ -9,8 +9,8 @@
 //!
 //! The scripts and their variables stay in Python (`profile.ScriptManager`, `user_script`);
 //! a variable model holds the backend's handle for its variable and reads it live. A raising
-//! backend call cannot raise into Python or QML: it is logged (`ERROR: <name> raised: <class>:
-//! <text>`) and reads as nothing (RUST-H8-SLOT-RAISE).
+//! backend call cannot raise into Python or QML: it is logged (`ERROR: <name> raised: <what>:
+//! <detail>`, a `ScriptsError`) and reads as nothing (RUST-H8-SLOT-RAISE).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

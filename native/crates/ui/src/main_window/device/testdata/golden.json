@@ -9,12 +9,12 @@
      "guid": "Unknown",
      "identifiers": {
       "-1": {
-       "error": "AttributeError",
-       "message": "'NoneType' object has no attribute 'device_guid'"
+       "error": "not found",
+       "message": "no device is shown"
       },
       "0": {
-       "error": "AttributeError",
-       "message": "'NoneType' object has no attribute 'device_guid'"
+       "error": "not found",
+       "message": "no device is shown"
       }
      },
      "kinds": {
@@ -53,12 +53,12 @@
      "guid": "Unknown",
      "identifiers": {
       "-1": {
-       "error": "AttributeError",
-       "message": "'NoneType' object has no attribute 'device_guid'"
+       "error": "not found",
+       "message": "no device is shown"
       },
       "0": {
-       "error": "AttributeError",
-       "message": "'NoneType' object has no attribute 'device_guid'"
+       "error": "not found",
+       "message": "no device is shown"
       }
      },
      "kinds": {
@@ -97,12 +97,12 @@
      "guid": "Unknown",
      "identifiers": {
       "-1": {
-       "error": "AttributeError",
-       "message": "'NoneType' object has no attribute 'device_guid'"
+       "error": "not found",
+       "message": "no device is shown"
       },
       "0": {
-       "error": "AttributeError",
-       "message": "'NoneType' object has no attribute 'device_guid'"
+       "error": "not found",
+       "message": "no device is shown"
       }
      },
      "kinds": {
@@ -141,12 +141,12 @@
      "guid": "Unknown",
      "identifiers": {
       "-1": {
-       "error": "AttributeError",
-       "message": "'NoneType' object has no attribute 'device_guid'"
+       "error": "not found",
+       "message": "no device is shown"
       },
       "0": {
-       "error": "AttributeError",
-       "message": "'NoneType' object has no attribute 'device_guid'"
+       "error": "not found",
+       "message": "no device is shown"
       }
      },
      "kinds": {
@@ -2034,8 +2034,8 @@
      "guid": "22222222-2222-3333-4444-555555555555",
      "identifiers": {
       "-1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "created": true,
@@ -2081,8 +2081,8 @@
      "guid": "22222222-2222-3333-4444-555555555555",
      "identifiers": {
       "-1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "created": false,
@@ -2741,12 +2741,12 @@
      "guid": "Unknown",
      "identifiers": {
       "-1": {
-       "error": "AttributeError",
-       "message": "'NoneType' object has no attribute 'device_guid'"
+       "error": "not found",
+       "message": "no device is shown"
       },
       "0": {
-       "error": "AttributeError",
-       "message": "'NoneType' object has no attribute 'device_guid'"
+       "error": "not found",
+       "message": "no device is shown"
       }
      },
      "kinds": {
@@ -3228,8 +3228,8 @@
    "label": "No input",
    "label_calls": [],
    "linear": {
-    "error": "GremlinError",
-    "message": "'Cannot compute linear index of invalid input'"
+    "error": "refused",
+    "message": "Cannot compute linear index of invalid input"
    },
    "linear_calls": [],
    "type": null,
@@ -3242,8 +3242,8 @@
    "label": "No input",
    "label_calls": [],
    "linear": {
-    "error": "GremlinError",
-    "message": "'Cannot compute linear index of invalid input'"
+    "error": "refused",
+    "message": "Cannot compute linear index of invalid input"
    },
    "linear_calls": [],
    "type": null,
@@ -3256,8 +3256,8 @@
    "label": "No input",
    "label_calls": [],
    "linear": {
-    "error": "GremlinError",
-    "message": "'Cannot compute linear index of invalid input'"
+    "error": "refused",
+    "message": "Cannot compute linear index of invalid input"
    },
    "linear_calls": [],
    "type": "axis",
@@ -3270,8 +3270,8 @@
    "label": "No input",
    "label_calls": [],
    "linear": {
-    "error": "GremlinError",
-    "message": "'Cannot compute linear index of invalid input'"
+    "error": "refused",
+    "message": "Cannot compute linear index of invalid input"
    },
    "linear_calls": [],
    "type": "axis",
@@ -3319,8 +3319,8 @@
     "input_label:axis:3:11111111-2222-3333-4444-555555555555:None"
    ],
    "linear": {
-    "error": "GremlinError",
-    "message": "'Invalid axis id for device'"
+    "error": "refused",
+    "message": "Invalid axis id for device"
    },
    "linear_calls": [
     "device_info:11111111-2222-3333-4444-555555555555"
@@ -3386,8 +3386,8 @@
     "input_label:key:4:11111111-2222-3333-4444-555555555555:None"
    ],
    "linear": {
-    "error": "GremlinError",
-    "message": "'Invalid input type for device'"
+    "error": "refused",
+    "message": "Invalid input type for device"
    },
    "linear_calls": [
     "device_info:11111111-2222-3333-4444-555555555555"
@@ -3405,8 +3405,8 @@
     "input_label:mouse:1:11111111-2222-3333-4444-555555555555:None"
    ],
    "linear": {
-    "error": "GremlinError",
-    "message": "'Invalid input type for device'"
+    "error": "refused",
+    "message": "Invalid input type for device"
    },
    "linear_calls": [
     "device_info:11111111-2222-3333-4444-555555555555"
@@ -3424,8 +3424,8 @@
     "input_label:virtual-button:1:11111111-2222-3333-4444-555555555555:None"
    ],
    "linear": {
-    "error": "GremlinError",
-    "message": "'Invalid input type for device'"
+    "error": "refused",
+    "message": "Invalid input type for device"
    },
    "linear_calls": [
     "device_info:11111111-2222-3333-4444-555555555555"
@@ -3438,7 +3438,7 @@
    "guid": "11111111-2222-3333-4444-555555555555",
    "id": 77,
    "label": {
-    "error": "RuntimeError",
+    "error": "internal",
     "message": "boom"
    },
    "label_calls": [
@@ -3457,14 +3457,14 @@
    "guid": "33333333-2222-3333-4444-555555555555",
    "id": 1,
    "label": {
-    "error": "ValueError",
+    "error": "bad value",
     "message": "no name"
    },
    "label_calls": [
     "shown_name:33333333-2222-3333-4444-555555555555"
    ],
    "linear": {
-    "error": "ValueError",
+    "error": "bad value",
     "message": "device not found"
    },
    "linear_calls": [
@@ -3483,8 +3483,8 @@
     "input_label:axis:1:22222222-2222-3333-4444-555555555555:None"
    ],
    "linear": {
-    "error": "GremlinError",
-    "message": "'Invalid axis id for device'"
+    "error": "refused",
+    "message": "Invalid axis id for device"
    },
    "linear_calls": [
     "device_info:22222222-2222-3333-4444-555555555555"
@@ -3502,7 +3502,7 @@
     "input_label:button:1:44444444-2222-3333-4444-555555555555:None"
    ],
    "linear": {
-    "error": "ValueError",
+    "error": "bad value",
     "message": "device not found"
    },
    "linear_calls": [
@@ -3558,13 +3558,13 @@
     false
    ],
    "label": {
-    "error": "TypeError",
-    "message": "int() argument must be a string, a bytes-like object or a real number, not 'tuple'"
+    "error": "wrong type",
+    "message": "a key has no input number"
    },
    "label_calls": [],
    "linear": {
-    "error": "TypeError",
-    "message": "int() argument must be a string, a bytes-like object or a real number, not 'tuple'"
+    "error": "wrong type",
+    "message": "a key has no input number"
    },
    "linear_calls": [],
    "type": "button",
@@ -3579,7 +3579,7 @@
     "input_label:button:2:f0af472f-8e17-493b-a1eb-7333ee8543f2:None"
    ],
    "linear": {
-    "error": "ValueError",
+    "error": "bad value",
     "message": "device not found"
    },
    "linear_calls": [
@@ -3597,7 +3597,7 @@
     "input_label:axis:1:f0af472f-8e17-493b-a1eb-7333ee8543f2:None"
    ],
    "linear": {
-    "error": "ValueError",
+    "error": "bad value",
     "message": "device not found"
    },
    "linear_calls": [
@@ -3618,7 +3618,7 @@
     "input_label:key:(30, False):6f1d2b61-d5a0-11cf-bfc7-444553540000:None"
    ],
    "linear": {
-    "error": "ValueError",
+    "error": "bad value",
     "message": "device not found"
    },
    "linear_calls": [
@@ -3639,7 +3639,7 @@
     "input_label:key:(30, True):6f1d2b61-d5a0-11cf-bfc7-444553540000:None"
    ],
    "linear": {
-    "error": "ValueError",
+    "error": "bad value",
     "message": "device not found"
    },
    "linear_calls": [
@@ -3661,8 +3661,8 @@
     "input_label:button:(30, False):11111111-2222-3333-4444-555555555555:None"
    ],
    "linear": {
-    "error": "TypeError",
-    "message": "unsupported operand type(s) for -: 'tuple' and 'int'"
+    "error": "wrong type",
+    "message": "a key has no input number"
    },
    "linear_calls": [
     "device_info:11111111-2222-3333-4444-555555555555"
@@ -3683,8 +3683,8 @@
     "input_label:axis:(30, False):11111111-2222-3333-4444-555555555555:None"
    ],
    "linear": {
-    "error": "GremlinError",
-    "message": "'Invalid axis id for device'"
+    "error": "refused",
+    "message": "Invalid axis id for device"
    },
    "linear_calls": [
     "device_info:11111111-2222-3333-4444-555555555555"
@@ -3705,8 +3705,8 @@
     "input_label:hat:(30, False):11111111-2222-3333-4444-555555555555:None"
    ],
    "linear": {
-    "error": "TypeError",
-    "message": "unsupported operand type(s) for -: 'tuple' and 'int'"
+    "error": "wrong type",
+    "message": "a key has no input number"
    },
    "linear_calls": [
     "device_info:11111111-2222-3333-4444-555555555555"
@@ -3914,8 +3914,8 @@
        "value": 4
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -4083,44 +4083,44 @@
        "value": "Unknown"
       },
       "4:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:267": {
        "value": "Unknown"
@@ -4187,8 +4187,8 @@
        "value": 4
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -4356,44 +4356,44 @@
        "value": "Unknown"
       },
       "4:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:267": {
        "value": "Unknown"
@@ -4448,8 +4448,8 @@
        "value": 3
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -4578,44 +4578,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -4673,8 +4673,8 @@
        "value": 3
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -4803,44 +4803,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -4894,8 +4894,8 @@
        "value": 3
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -5024,44 +5024,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -5115,8 +5115,8 @@
        "value": 3
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -5245,44 +5245,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -5336,8 +5336,8 @@
        "value": 3
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -5466,44 +5466,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -5557,8 +5557,8 @@
        "value": 3
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -5687,44 +5687,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -5778,8 +5778,8 @@
        "value": 3
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -5908,44 +5908,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -6009,8 +6009,8 @@
        "value": 3
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -6139,44 +6139,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -6232,8 +6232,8 @@
        "value": 4
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -6284,44 +6284,44 @@
        "value": "Unknown"
       },
       "1:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:267": {
        "value": "Unknown"
@@ -6379,8 +6379,8 @@
        "value": -1
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -6470,44 +6470,44 @@
        "value": "Unknown"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:267": {
        "value": "Unknown"
@@ -6695,44 +6695,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -6919,44 +6919,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -7149,44 +7149,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -7243,8 +7243,8 @@
        "value": 7
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -7373,44 +7373,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -7468,8 +7468,8 @@
        "value": 7
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -7598,44 +7598,44 @@
        "value": "Unknown"
       },
       "3:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3:267": {
        "value": "Unknown"
@@ -7694,8 +7694,8 @@
        "value": 4
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -7863,44 +7863,44 @@
        "value": "Unknown"
       },
       "4:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:267": {
        "value": "Unknown"
@@ -7926,44 +7926,44 @@
        "value": "Unknown"
       },
       "-1:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -7975,44 +7975,44 @@
        "value": "Unknown"
       },
       "0:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:267": {
        "value": "Unknown"
@@ -8034,44 +8034,44 @@
        "value": "Unknown"
       },
       "-1:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -8083,44 +8083,44 @@
        "value": "Unknown"
       },
       "0:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0:267": {
        "value": "Unknown"
@@ -8176,8 +8176,8 @@
        "value": 4
       },
       "-1:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-1:267": {
        "value": "Unknown"
@@ -8345,44 +8345,44 @@
        "value": "Unknown"
       },
       "4:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:260": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:261": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:262": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:263": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:264": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:265": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:266": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:267": {
        "value": "Unknown"
@@ -8430,12 +8430,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Hat 1"
@@ -8447,16 +8447,16 @@
        "value": "hat"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -8468,16 +8468,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -8489,16 +8489,16 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
        "value": "Logical Button 1"
@@ -8510,16 +8510,16 @@
        "value": "button"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "3:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "3:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "3:257": {
        "value": "Logical Button 2"
@@ -8531,16 +8531,16 @@
        "value": "button"
       },
       "3:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "4:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "4:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "4:257": {
        "value": "Logical Hat 1"
@@ -8552,32 +8552,32 @@
        "value": "hat"
       },
       "4:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "5:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "5:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "5:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -8611,12 +8611,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -8628,16 +8628,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -8649,16 +8649,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -8670,32 +8670,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -8735,12 +8735,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -8752,16 +8752,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -8773,16 +8773,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -8794,32 +8794,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -8863,12 +8863,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Button 2"
@@ -8880,16 +8880,16 @@
        "value": "button"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -8901,16 +8901,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -8922,16 +8922,16 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
        "value": "Logical Button 1"
@@ -8943,16 +8943,16 @@
        "value": "button"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "3:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "3:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "3:257": {
        "value": "Logical Button 2"
@@ -8964,32 +8964,32 @@
        "value": "button"
       },
       "3:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "4:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "4:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "4:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -9032,12 +9032,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Button 2"
@@ -9049,16 +9049,16 @@
        "value": "button"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Button 1"
@@ -9070,16 +9070,16 @@
        "value": "button"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Button 2"
@@ -9091,32 +9091,32 @@
        "value": "button"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -9156,12 +9156,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Button 2"
@@ -9173,16 +9173,16 @@
        "value": "button"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Button 1"
@@ -9194,16 +9194,16 @@
        "value": "button"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Button 2"
@@ -9215,37 +9215,37 @@
        "value": "button"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": {
-      "error": "GremlinError",
-      "message": "'Invalid type in lookup'"
+      "error": "refused",
+      "message": "Invalid type in lookup"
      },
      "events": [],
      "identifier": {
@@ -9289,12 +9289,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Hat 1"
@@ -9306,16 +9306,16 @@
        "value": "hat"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -9327,16 +9327,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -9348,16 +9348,16 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
        "value": "Logical Button 1"
@@ -9369,16 +9369,16 @@
        "value": "button"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "3:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "3:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "3:257": {
        "value": "Logical Button 2"
@@ -9390,16 +9390,16 @@
        "value": "button"
       },
       "3:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "4:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "4:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "4:257": {
        "value": "Logical Hat 1"
@@ -9411,32 +9411,32 @@
        "value": "hat"
       },
       "4:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "5:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "5:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "5:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -9488,12 +9488,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Hat 1"
@@ -9505,16 +9505,16 @@
        "value": "hat"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -9526,16 +9526,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -9547,16 +9547,16 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
        "value": "Logical Button 1"
@@ -9568,16 +9568,16 @@
        "value": "button"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "3:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "3:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "3:257": {
        "value": "Logical Button 2"
@@ -9589,16 +9589,16 @@
        "value": "button"
       },
       "3:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "4:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "4:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "4:257": {
        "value": "Logical Hat 1"
@@ -9610,32 +9610,32 @@
        "value": "hat"
       },
       "4:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "5:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "5:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "5:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -9670,12 +9670,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Hat 1"
@@ -9687,16 +9687,16 @@
        "value": "hat"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Hat 1"
@@ -9708,32 +9708,32 @@
        "value": "hat"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -9774,12 +9774,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -9791,16 +9791,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -9812,16 +9812,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -9833,32 +9833,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -9898,12 +9898,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -9915,16 +9915,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -9936,16 +9936,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -9957,32 +9957,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -10019,12 +10019,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -10036,16 +10036,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -10057,16 +10057,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -10078,32 +10078,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -10141,12 +10141,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -10158,16 +10158,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -10179,16 +10179,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -10200,32 +10200,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -10262,12 +10262,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -10279,16 +10279,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -10300,16 +10300,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -10321,37 +10321,37 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": {
-      "error": "IndexError",
-      "message": "list index out of range"
+      "error": "out of range",
+      "message": "no such row"
      },
      "events": [],
      "identifier": {
@@ -10386,12 +10386,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -10403,16 +10403,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -10424,16 +10424,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -10445,32 +10445,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -10509,12 +10509,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -10526,16 +10526,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -10547,16 +10547,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -10568,32 +10568,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -10632,12 +10632,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -10649,16 +10649,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -10670,16 +10670,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -10691,37 +10691,37 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": {
-      "error": "IndexError",
-      "message": "list index out of range"
+      "error": "out of range",
+      "message": "no such row"
      },
      "events": [],
      "identifier": {
@@ -10756,12 +10756,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -10773,16 +10773,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -10794,16 +10794,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -10815,37 +10815,37 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": {
-      "error": "IndexError",
-      "message": "list index out of range"
+      "error": "out of range",
+      "message": "no such row"
      },
      "events": [],
      "identifier": {
@@ -10881,12 +10881,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -10898,16 +10898,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -10919,16 +10919,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -10940,32 +10940,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -11003,12 +11003,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -11020,16 +11020,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -11041,16 +11041,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -11062,32 +11062,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -11124,12 +11124,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -11141,16 +11141,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -11162,16 +11162,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -11183,32 +11183,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -11245,12 +11245,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -11262,16 +11262,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -11283,16 +11283,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -11304,32 +11304,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -11367,12 +11367,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Axis 2"
@@ -11384,16 +11384,16 @@
        "value": "axis"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -11405,16 +11405,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -11426,32 +11426,32 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -11499,12 +11499,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Hat 1"
@@ -11516,16 +11516,16 @@
        "value": "hat"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -11537,16 +11537,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -11558,16 +11558,16 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
        "value": "Logical Button 1"
@@ -11579,16 +11579,16 @@
        "value": "button"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "3:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "3:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "3:257": {
        "value": "Logical Button 2"
@@ -11600,16 +11600,16 @@
        "value": "button"
       },
       "3:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "4:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "4:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "4:257": {
        "value": "Logical Hat 1"
@@ -11621,32 +11621,32 @@
        "value": "hat"
       },
       "4:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "5:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "5:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "5:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -11699,12 +11699,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Hat 1"
@@ -11716,16 +11716,16 @@
        "value": "hat"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -11737,16 +11737,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -11758,16 +11758,16 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
        "value": "Logical Button 1"
@@ -11779,16 +11779,16 @@
        "value": "button"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "3:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "3:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "3:257": {
        "value": "Logical Button 2"
@@ -11800,16 +11800,16 @@
        "value": "button"
       },
       "3:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "4:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "4:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "4:257": {
        "value": "Logical Hat 1"
@@ -11821,32 +11821,32 @@
        "value": "hat"
       },
       "4:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "5:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "5:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "5:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -11895,12 +11895,12 @@
      ],
      "cells": {
       "-1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "-1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "-1:257": {
        "value": "Logical Hat 1"
@@ -11912,16 +11912,16 @@
        "value": "hat"
       },
       "-1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "0:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "0:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "0:257": {
        "value": "Logical Axis 1"
@@ -11933,16 +11933,16 @@
        "value": "axis"
       },
       "0:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "1:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "1:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "1:257": {
        "value": "Logical Axis 2"
@@ -11954,16 +11954,16 @@
        "value": "axis"
       },
       "1:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "2:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "2:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "2:257": {
        "value": "Logical Button 1"
@@ -11975,16 +11975,16 @@
        "value": "button"
       },
       "2:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "3:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "3:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "3:257": {
        "value": "Logical Button 2"
@@ -11996,16 +11996,16 @@
        "value": "button"
       },
       "3:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "4:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "4:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "4:257": {
        "value": "Logical Hat 1"
@@ -12017,32 +12017,32 @@
        "value": "hat"
       },
       "4:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       },
       "5:0": {
-       "error": "GremlinError",
-       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 0 in LogicalDeviceSelectorModel"
       },
       "5:256": {
-       "error": "GremlinError",
-       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 256 in LogicalDeviceSelectorModel"
       },
       "5:257": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:258": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:259": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "5:260": {
-       "error": "GremlinError",
-       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+       "error": "refused",
+       "message": "Invalid role 260 in LogicalDeviceSelectorModel"
       }
      },
      "error": null,
@@ -12073,8 +12073,8 @@
    "steps": [
     {
      "axis_count": {
-      "error": "AttributeError",
-      "message": "'NoneType' object has no attribute 'axis_count'"
+      "error": "not found",
+      "message": "no device is shown"
      },
      "calls": [],
      "error": null,
@@ -12082,40 +12082,40 @@
      "guid": "",
      "identifiers": {
       "-1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12129,52 +12129,52 @@
     },
     {
      "axis_count": {
-      "error": "AttributeError",
-      "message": "'NoneType' object has no attribute 'axis_count'"
+      "error": "not found",
+      "message": "no device is shown"
      },
      "calls": [],
      "error": {
-      "error": "IndexError",
-      "message": "list index out of range"
+      "error": "out of range",
+      "message": "no such row"
      },
      "events": [],
      "guid": "",
      "identifiers": {
       "-1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12188,8 +12188,8 @@
     },
     {
      "axis_count": {
-      "error": "AttributeError",
-      "message": "'NoneType' object has no attribute 'axis_count'"
+      "error": "not found",
+      "message": "no device is shown"
      },
      "calls": [
       "device_info:"
@@ -12201,40 +12201,40 @@
      "guid": "",
      "identifiers": {
       "-1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12269,8 +12269,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12282,12 +12282,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12318,8 +12318,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12331,12 +12331,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12350,8 +12350,8 @@
     },
     {
      "axis_count": {
-      "error": "AttributeError",
-      "message": "'NoneType' object has no attribute 'axis_count'"
+      "error": "not found",
+      "message": "no device is shown"
      },
      "calls": [
       "device_info:44444444-2222-3333-4444-555555555555"
@@ -12363,40 +12363,40 @@
      "guid": "",
      "identifiers": {
       "-1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12410,8 +12410,8 @@
     },
     {
      "axis_count": {
-      "error": "AttributeError",
-      "message": "'NoneType' object has no attribute 'axis_count'"
+      "error": "not found",
+      "message": "no device is shown"
      },
      "calls": [
       "device_info:44444444-2222-3333-4444-555555555555"
@@ -12423,40 +12423,40 @@
      "guid": "",
      "identifiers": {
       "-1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12491,8 +12491,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12504,12 +12504,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12540,8 +12540,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12553,12 +12553,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12591,8 +12591,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12604,12 +12604,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12640,8 +12640,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12653,12 +12653,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12685,8 +12685,8 @@
      },
      "calls": [],
      "error": {
-      "error": "IndexError",
-      "message": "list index out of range"
+      "error": "out of range",
+      "message": "no such row"
      },
      "events": [],
      "guid": "11111111-2222-3333-4444-555555555555",
@@ -12701,8 +12701,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12714,12 +12714,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12750,8 +12750,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12763,12 +12763,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12810,8 +12810,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12823,12 +12823,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12867,8 +12867,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12880,12 +12880,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12922,8 +12922,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12935,12 +12935,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -12977,8 +12977,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -12990,12 +12990,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13032,8 +13032,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13045,12 +13045,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13087,8 +13087,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13100,12 +13100,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13144,8 +13144,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13157,12 +13157,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13201,8 +13201,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13214,12 +13214,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13258,8 +13258,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13271,12 +13271,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13315,8 +13315,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13328,12 +13328,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13391,8 +13391,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13404,12 +13404,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13467,8 +13467,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13480,12 +13480,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13543,8 +13543,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13556,12 +13556,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13601,8 +13601,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13614,12 +13614,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13659,8 +13659,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13672,12 +13672,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13717,8 +13717,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13730,12 +13730,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13777,8 +13777,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13790,12 +13790,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13834,8 +13834,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13847,12 +13847,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13891,8 +13891,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13904,12 +13904,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13942,8 +13942,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -13955,12 +13955,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -13995,40 +13995,40 @@
      "guid": "22222222-2222-3333-4444-555555555555",
      "identifiers": {
       "-1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "1": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "2": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {
@@ -14063,8 +14063,8 @@
        "value": 1
       },
       "-4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "0": {
        "value": 1
@@ -14076,12 +14076,12 @@
        "value": 4
       },
       "3": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       },
       "4": {
-       "error": "IndexError",
-       "message": "list index out of range"
+       "error": "out of range",
+       "message": "no such row"
       }
      },
      "info": {

@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 
 use super::control_layout::{
     default_filtering, invalid_type_log, kind_word, parent_key, parse_parent_with, py_int, Event,
-    Filter, InputKey, Item, Leaf, Link, Page, ProfileAccess, Raise, Res, Row, RowChange,
+    Filter, InputKey, Item, Leaf, Link, Page, PageError, ProfileAccess, Res, Row, RowChange,
 };
 use super::keyboard_layout::{squash, KeyLayout};
 use super::logical_layout::{uuid_text, Claim};
@@ -667,9 +667,9 @@ impl<B: HardwareBackend> HardwarePage<B> {
         &self.dest_choices
     }
 
-    fn gremlin(&self, message: &str) -> Raise {
+    fn gremlin(&self, message: &str) -> PageError {
         self.b.event(&Event::Log("error", message.to_owned()));
-        Raise::new("GremlinError", &gremlin_core::py_repr::str_repr(message))
+        PageError::Refused(gremlin_core::py_repr::str_repr(message))
     }
 
     fn action_filtering(&self) -> bool {

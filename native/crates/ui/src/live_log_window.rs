@@ -18,7 +18,10 @@
 //! (`gremlin.input_monitor`), the activity log (`gremlin.activity_log`), the profile-running
 //! check and the logging handlers `clear()` empties.
 
-use gremlin_core::{pyfloat, pyjson, pytext, search_tags};
+pub mod error;
+
+use error::LiveLogError;
+use gremlin_core::{pyfloat, pytext, search_tags};
 
 pub use gremlin_core::pytext::splitlines;
 
@@ -273,11 +276,6 @@ pub enum Event {
     DocDrop(usize),
 }
 
-/// Python's `str()` of the RuntimeError `textDocument()` raised on a Debug view whose C++
-/// object Qt had deleted.
-pub const VIEW_DELETED: &str =
-    "RuntimeError: Internal C++ object (PySide6.QtQuick.QQuickTextDocument) already deleted.";
-
 /// A line the log feed caught.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FeedEntry {
@@ -400,10 +398,12 @@ impl LiveLog {
                     // `read_text` reads in text mode: "\r\n" and "\r" end lines as "\n".
                     Ok(text) => text.replace("\r\n", "\n").replace('\r', "\n"),
                     Err(err) => {
-                        // Python: UnicodeDecodeError out of the slot.
-                        let why = pyjson::utf8_error_text(err.as_bytes()).unwrap_or_default();
-                        self.env
-                            .log_error(&format!("refresh raised: UnicodeDecodeError: {why}"));
+                        // The file's bytes are not valid text (Python let the decode error out).
+                        let at = err.utf8_error().valid_up_to();
+                        let error = LiveLogError::BadValue(format!(
+                            "the log file is not valid text (byte {at} can't be read)"
+                        ));
+                        self.env.log_error(&format!("refresh raised: {error}"));
                         return;
                     }
                 },
@@ -755,8 +755,8 @@ impl DebugLog {
         }
         if self.view_deleted {
             // Python raised out of `refresh` here: nothing else of the step followed.
-            self.env
-                .log_error(&format!("refresh raised: {VIEW_DELETED}"));
+            let error = LiveLogError::Gone("the log view was already deleted".into());
+            self.env.log_error(&format!("refresh raised: {error}"));
             return;
         }
         if !self.view || !self.drawn {

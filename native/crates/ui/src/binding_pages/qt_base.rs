@@ -74,7 +74,7 @@ use gremlin_core::event::InputType;
 use serde_json::{json, Value};
 
 use super::control_layout::{
-    ControlLayout, Event, InputKey, Item, Page, ProfileAccess, Raise, Res, Row, RowChange,
+    ControlLayout, Event, InputKey, Item, Page, PageError, ProfileAccess, Res, Row, RowChange,
     USER_ROLE,
 };
 
@@ -317,7 +317,7 @@ pub trait LayoutDriver {
     /// `data(index, role)` from the shown rows; `None`: no such row or role.
     fn data(&self, row: i64, role: i32) -> Option<Value>;
     /// A base slot or notice as one step; the slot's value (`Null` for none). A slot that
-    /// raised is logged (`<slot> raised: <Kind>: <message>`) and returns its default.
+    /// failed is logged (`<slot> raised: <what>: <detail>`) and returns its default.
     fn call(&self, call: BaseCall, sink: &mut dyn QtSink) -> Value;
     /// A base property (`Null` while a step runs, logged).
     fn property(&self, property: BaseProperty) -> Value;
@@ -426,8 +426,8 @@ impl<P: Page> Driver<P> {
         let queue = self.queue.clone();
         self.step(slot, Call::Slot, sink, move |e| match f(e) {
             Ok(v) => Some(v),
-            Err(raise) => {
-                queue.event(&Event::Log("error", raise_line(&raise, slot)));
+            Err(error) => {
+                queue.event(&Event::Log("error", error.slot_line(slot)));
                 None
             }
         })
@@ -582,10 +582,6 @@ impl<P: Page> Driver<P> {
     pub fn shown_rows(&self) -> Vec<Row> {
         self.shown.borrow().clone()
     }
-}
-
-fn raise_line(raise: &Raise, slot: &str) -> String {
-    raise.slot_line(slot)
 }
 
 /// An Undo or Redo list for the test helper: each step's label and links (`op`, `key` as
@@ -806,7 +802,7 @@ impl<A: ProfileAccess> MemoryPage<A> {
         self.items
             .iter()
             .position(|i| i.identifier == identifier)
-            .ok_or_else(|| Raise::new("KeyError", &format!("'{identifier}'")))
+            .ok_or_else(|| PageError::NotFound(format!("'{identifier}'")))
     }
 }
 
@@ -900,7 +896,7 @@ impl<A: ProfileAccess> Page for MemoryPage<A> {
     }
     fn ensure_group(&mut self, name: &str) -> Res<()> {
         if name.is_empty() {
-            return Err(Raise::new("GremlinError", "'Give the group a name'"));
+            return Err(PageError::Refused("'Give the group a name'".into()));
         }
         if !self.groups.iter().any(|g| g == name) {
             self.groups.push(name.to_owned());
@@ -909,7 +905,7 @@ impl<A: ProfileAccess> Page for MemoryPage<A> {
     }
     fn rename_group(&mut self, old: &str, new: &str) -> Res<()> {
         if new.is_empty() || self.groups.iter().any(|g| g == new) {
-            return Err(Raise::new("GremlinError", "'That name is taken'"));
+            return Err(PageError::Refused("'That name is taken'".into()));
         }
         for g in &mut self.groups {
             if g == old {

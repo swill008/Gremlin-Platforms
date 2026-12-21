@@ -382,7 +382,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: the root action has no parent",
      "log": []
     },
     {
@@ -3603,7 +3603,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: the root action has no parent",
      "log": []
     },
     {
@@ -6360,7 +6360,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: the root action has no parent",
      "log": []
     },
     {
@@ -8831,7 +8831,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: the root action has no parent",
      "log": []
     },
     {
@@ -9335,7 +9335,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: the root action has no parent",
      "log": []
     },
     {
@@ -11686,7 +11686,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: the root action has no parent",
      "log": []
     },
     {
@@ -14034,7 +14034,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: the root action has no parent",
      "log": []
     },
     {
@@ -16167,7 +16167,7 @@
      "args": [
       "lastInContainer"
      ],
-     "error": "no such part: 'NoneType' object has no attribute 'index'",
+     "error": "no such part: the root action has no parent",
      "log": []
     },
     {

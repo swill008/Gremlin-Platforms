@@ -19,32 +19,7 @@ use crate::profile_xml::{py_bool, Element, Node};
 use crate::py_repr::{float_repr, str_repr};
 use crate::pyfloat::{python_float, python_int};
 
-/// A Python exception the page raises: the class name and `str(error)`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PyFail {
-    pub class: String,
-    pub text: String,
-}
-
-impl PyFail {
-    pub fn new(class: &str, text: impl Into<String>) -> Self {
-        Self {
-            class: class.to_owned(),
-            text: text.into(),
-        }
-    }
-}
-
-impl From<&GremlinError> for PyFail {
-    fn from(error: &GremlinError) -> Self {
-        let class = match error {
-            GremlinError::Profile(_) => "ProfileError",
-            GremlinError::Keyboard(_) => "KeyboardError",
-            _ => "GremlinError",
-        };
-        Self::new(class, error.to_string())
-    }
-}
+use super::error::ScriptError;
 
 /// A value as the page passes it (the Python types a variable holds).
 #[derive(Clone, Debug)]
@@ -333,40 +308,34 @@ pub struct Var {
     pub data: Data,
 }
 
-fn no_attribute(class: Class, attribute: &str) -> PyFail {
-    PyFail::new(
-        "AttributeError",
-        format!(
-            "'{}' object has no attribute '{attribute}'",
-            class.class_name()
-        ),
-    )
+fn no_attribute(class: Class, attribute: &str) -> ScriptError {
+    ScriptError::NoSuchPart(format!(
+        "a {} variable has no {attribute}",
+        class.class_name()
+    ))
 }
 
 fn first_type(valid_types: &[InputType]) -> Result<InputType, String> {
     valid_types
         .first()
         .copied()
-        .ok_or_else(|| "IndexError: list index out of range".to_owned())
+        .ok_or_else(|| "This variable has no input type it can use.".to_owned())
 }
 
 /// `clamp_value(value, min, max)` with Python's `max` and `min` picking (the first of equals).
-fn clamp(value: &Value, lo: Value, hi: Value) -> Result<Value, PyFail> {
+fn clamp(value: &Value, lo: Value, hi: Value) -> Result<Value, ScriptError> {
     let (lo, hi) = match (lo.number(), hi.number()) {
         (Some(l), Some(h)) if l > h => (hi, lo),
         _ => (lo, hi),
     };
-    let above = |a: &Value, b: &Value| -> Result<bool, PyFail> {
+    let above = |a: &Value, b: &Value| -> Result<bool, ScriptError> {
         match (a.number(), b.number()) {
             (Some(x), Some(y)) => Ok(x > y),
-            _ => Err(PyFail::new(
-                "TypeError",
-                format!(
-                    "'>' not supported between instances of '{}' and '{}'",
-                    a.type_name(),
-                    b.type_name()
-                ),
-            )),
+            _ => Err(ScriptError::WrongType(format!(
+                "can't compare a {} with a {}",
+                a.type_name(),
+                b.type_name()
+            ))),
         }
     };
     // max(min_val, value): the later one only when it is larger.
@@ -511,7 +480,7 @@ impl Var {
     // ---- values ------------------------------------------------------------------------
 
     /// `variable.value` of a bool, float, int, string, mode or selection variable.
-    pub fn value(&self) -> Result<Value, PyFail> {
+    pub fn value(&self) -> Result<Value, ScriptError> {
         match &self.data {
             Data::Bool(v) | Data::Text(v) => Ok(v.clone()),
             Data::Float { value, .. } | Data::Int { value, .. } => Ok(value.clone()),
@@ -526,7 +495,7 @@ impl Var {
     /// # Errors
     /// A text that is no option (`ValueError`), a text where a number is clamped
     /// (`TypeError`).
-    pub fn set_value(&mut self, value: Value) -> Result<(), PyFail> {
+    pub fn set_value(&mut self, value: Value) -> Result<(), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::Bool(v) | Data::Text(v) => *v = value,
@@ -552,7 +521,7 @@ impl Var {
                     _ => None,
                 };
                 *index = found.ok_or_else(|| {
-                    PyFail::new("ValueError", format!("{} is not in list", value.repr()))
+                    ScriptError::BadValue(format!("{} is not one of the options", value.repr()))
                 })?;
             }
             _ => return Err(no_attribute(class, "value")),
@@ -561,7 +530,7 @@ impl Var {
     }
 
     /// `(min_value, max_value)` of a float or int variable.
-    pub fn range(&self) -> Result<(f64, f64), PyFail> {
+    pub fn range(&self) -> Result<(f64, f64), ScriptError> {
         match &self.data {
             Data::Float { min, max, .. } => Ok((*min, *max)),
             Data::Int { min, max, .. } => Ok((*min as f64, *max as f64)),
@@ -570,7 +539,7 @@ impl Var {
     }
 
     /// `SelectionVariable.options`.
-    pub fn options(&self) -> Result<Vec<String>, PyFail> {
+    pub fn options(&self) -> Result<Vec<String>, ScriptError> {
         match &self.data {
             Data::Selection { options, .. } => Ok(options.clone()),
             _ => Err(no_attribute(self.class(), "options")),
@@ -578,7 +547,7 @@ impl Var {
     }
 
     /// `variable.valid_types`.
-    pub fn valid_types(&self) -> Result<Vec<InputType>, PyFail> {
+    pub fn valid_types(&self) -> Result<Vec<InputType>, ScriptError> {
         match &self.data {
             Data::LogicalDevice { valid_types, .. }
             | Data::OscInput { valid_types, .. }
@@ -589,14 +558,14 @@ impl Var {
     }
 
     /// The chosen key, none when no key is chosen.
-    pub fn key(&self) -> Result<Option<Key>, PyFail> {
+    pub fn key(&self) -> Result<Option<Key>, ScriptError> {
         match &self.data {
             Data::Keyboard(key) => Ok(key.clone()),
             _ => Err(no_attribute(self.class(), "value")),
         }
     }
 
-    pub fn set_key(&mut self, key: Key) -> Result<(), PyFail> {
+    pub fn set_key(&mut self, key: Key) -> Result<(), ScriptError> {
         match &mut self.data {
             Data::Keyboard(held) => {
                 *held = Some(key);
@@ -608,18 +577,18 @@ impl Var {
 
     /// `variable.value.label` of a Logical Device variable (`KeyError` when the control is
     /// not there).
-    pub fn ld_label(&self, ctx: &Ctx<'_>) -> Result<String, PyFail> {
+    pub fn ld_label(&self, ctx: &Ctx<'_>) -> Result<String, ScriptError> {
         match &self.data {
             Data::LogicalDevice { ident, uid, .. } => ctx
                 .logical
                 .label_of(Self::current(*ident, uid, ctx))
-                .map_err(|e| PyFail::new("KeyError", e)),
+                .map_err(ScriptError::NotFound),
             _ => Err(no_attribute(self.class(), "value")),
         }
     }
 
     /// The control the variable shows now (`_shown_logical`).
-    pub fn ld_shown(&self, ctx: &Ctx<'_>) -> Result<(InputType, i64), PyFail> {
+    pub fn ld_shown(&self, ctx: &Ctx<'_>) -> Result<(InputType, i64), ScriptError> {
         match &self.data {
             Data::LogicalDevice { ident, uid, .. } => {
                 let shown = Self::current(*ident, uid, ctx);
@@ -630,7 +599,7 @@ impl Var {
     }
 
     /// Points the variable at the control and stores its permanent id.
-    pub fn ld_set(&mut self, kind: InputType, id: i64, ctx: &Ctx<'_>) -> Result<(), PyFail> {
+    pub fn ld_set(&mut self, kind: InputType, id: i64, ctx: &Ctx<'_>) -> Result<(), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::LogicalDevice { ident, uid, .. } => {
@@ -643,7 +612,7 @@ impl Var {
     }
 
     /// `variable.choices()` as (permanent id, label), by label.
-    pub fn osc_choices(&self, ctx: &Ctx<'_>) -> Result<Vec<(String, String)>, PyFail> {
+    pub fn osc_choices(&self, ctx: &Ctx<'_>) -> Result<Vec<(String, String)>, ScriptError> {
         match &self.data {
             Data::OscInput { valid_types, .. } => {
                 let mut rows: Vec<OscRow> = ctx
@@ -667,21 +636,21 @@ impl Var {
         }
     }
 
-    pub fn osc_is_missing(&self, ctx: &Ctx<'_>) -> Result<bool, PyFail> {
+    pub fn osc_is_missing(&self, ctx: &Ctx<'_>) -> Result<bool, ScriptError> {
         match &self.data {
             Data::OscInput { uid, .. } => Ok(uid.is_some() && Self::osc_row(uid, ctx).is_none()),
             _ => Err(no_attribute(self.class(), "is_missing")),
         }
     }
 
-    pub fn osc_uid(&self) -> Result<Option<String>, PyFail> {
+    pub fn osc_uid(&self) -> Result<Option<String>, ScriptError> {
         match &self.data {
             Data::OscInput { uid, .. } => Ok(uid.clone()),
             _ => Err(no_attribute(self.class(), "uid")),
         }
     }
 
-    pub fn set_osc_uid(&mut self, text: &str) -> Result<(), PyFail> {
+    pub fn set_osc_uid(&mut self, text: &str) -> Result<(), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::OscInput { uid, .. } => {
@@ -693,7 +662,7 @@ impl Var {
     }
 
     /// `(device guid, type, id)` of a physical input variable.
-    pub fn physical(&self) -> Result<(Option<String>, InputType, i64), PyFail> {
+    pub fn physical(&self) -> Result<(Option<String>, InputType, i64), ScriptError> {
         match &self.data {
             Data::PhysicalInput {
                 guid,
@@ -705,7 +674,12 @@ impl Var {
         }
     }
 
-    pub fn set_physical(&mut self, new_guid: &str, kind: InputType, id: i64) -> Result<(), PyFail> {
+    pub fn set_physical(
+        &mut self,
+        new_guid: &str,
+        kind: InputType,
+        id: i64,
+    ) -> Result<(), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::PhysicalInput {
@@ -723,7 +697,7 @@ impl Var {
         }
     }
 
-    fn virtual_parts(&mut self) -> Result<(&mut i64, &mut InputType, &mut i64), PyFail> {
+    fn virtual_parts(&mut self) -> Result<(&mut i64, &mut InputType, &mut i64), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::VirtualInput {
@@ -736,38 +710,38 @@ impl Var {
         }
     }
 
-    pub fn virtual_type(&self) -> Result<InputType, PyFail> {
+    pub fn virtual_type(&self) -> Result<InputType, ScriptError> {
         match &self.data {
             Data::VirtualInput { input_type, .. } => Ok(*input_type),
             _ => Err(no_attribute(self.class(), "_input_type")),
         }
     }
 
-    pub fn set_virtual_type(&mut self, kind: InputType) -> Result<(), PyFail> {
+    pub fn set_virtual_type(&mut self, kind: InputType) -> Result<(), ScriptError> {
         *self.virtual_parts()?.1 = kind;
         Ok(())
     }
 
-    pub fn virtual_input_id(&self) -> Result<i64, PyFail> {
+    pub fn virtual_input_id(&self) -> Result<i64, ScriptError> {
         match &self.data {
             Data::VirtualInput { input_id, .. } => Ok(*input_id),
             _ => Err(no_attribute(self.class(), "input_id")),
         }
     }
 
-    pub fn set_virtual_input_id(&mut self, id: i64) -> Result<(), PyFail> {
+    pub fn set_virtual_input_id(&mut self, id: i64) -> Result<(), ScriptError> {
         *self.virtual_parts()?.2 = id;
         Ok(())
     }
 
-    pub fn vjoy_id(&self) -> Result<i64, PyFail> {
+    pub fn vjoy_id(&self) -> Result<i64, ScriptError> {
         match &self.data {
             Data::VirtualInput { vjoy_id, .. } => Ok(*vjoy_id),
             _ => Err(no_attribute(self.class(), "vjoy_id")),
         }
     }
 
-    pub fn set_vjoy_id(&mut self, id: i64) -> Result<(), PyFail> {
+    pub fn set_vjoy_id(&mut self, id: i64) -> Result<(), ScriptError> {
         *self.virtual_parts()?.0 = id;
         Ok(())
     }

@@ -26,7 +26,7 @@ use gremlin_core::wiring::property_text;
 use serde_json::{json, Map, Value};
 
 use super::{is_osc, LogicalLinks};
-use crate::binding_pages::control_layout::{Raise, Res};
+use crate::binding_pages::control_layout::{PageError, Res};
 use crate::binding_pages::logical_layout::{LinkSource, SrcId};
 
 const TAG: &str = "map-to-logical-device";
@@ -753,7 +753,7 @@ impl LogicalLinks for ProfileLinks {
         if mode != "absolute" && mode != "relative" {
             let made =
                 gremlin_core::osc_rows::RowError::new("Invalid AxisMode in lookup".to_owned());
-            return Err(Raise::new("GremlinError", &made.to_string()));
+            return Err(PageError::Refused(made.to_string()));
         }
         self.set(id, "axis-mode", &mode);
         Ok(())

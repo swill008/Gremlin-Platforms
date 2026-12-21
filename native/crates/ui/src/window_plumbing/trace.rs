@@ -298,13 +298,13 @@ pub fn state_text(window: Option<&WindowRead>, inputs: &StateInputs) -> String {
     lines.join("\n")
 }
 
-/// The Save Window State block when reading the window raised (Python's
-/// `except Exception as exc` around the window, tray, pages, displays and Screen Saver Mode
-/// lines): the header, the error, then the recent events.
-pub fn state_text_unreadable(error_class: &str, error: &str, inputs: &StateInputs) -> String {
+/// The Save Window State block when reading the window failed (around the window, tray,
+/// pages, displays and Screen Saver Mode lines): the header, what went wrong, then the recent
+/// events.
+pub fn state_text_unreadable(error: &str, inputs: &StateInputs) -> String {
     let mut lines = vec![
         "Window state (asked for):".to_owned(),
-        format!("  (could not read all of it: {error_class}: {error})"),
+        format!("  (could not read all of it: {error})"),
     ];
     push_recent(&mut lines, inputs);
     lines.join("\n")

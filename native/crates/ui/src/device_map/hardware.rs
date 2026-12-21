@@ -51,7 +51,7 @@ pub fn page_size() -> Map<String, Value> {
         .unwrap_or_default()
 }
 
-/// A store failure as Python's `str(OSError)` would show it (the store renders the text).
+/// A store failure: the system's own message, as the store renders it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StoreError(pub String);
 

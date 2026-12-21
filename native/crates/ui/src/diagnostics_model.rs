@@ -6,7 +6,7 @@
 //! collect runs on the calling (Qt) thread, the zip is written on a `gremlin_core::threads`
 //! worker ("Save diagnostics") and `saved(ok, message)` comes back on the Qt thread. If the
 //! window closed while the zip was written, the result is dropped (Python caught the
-//! RuntimeError of the deleted object the same way).
+//! error of the deleted object the same way).
 //!
 //! Behind [`DiagnosticsBackend`] (the program's owners implement it): what a zip holds,
 //! where the Desktop is, the failure text, and the local path of a picked URL.

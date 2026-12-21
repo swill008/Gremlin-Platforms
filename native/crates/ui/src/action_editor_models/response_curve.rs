@@ -544,7 +544,7 @@ pub fn rc_restore_kept(handle: Handle, kept: Vec<(String, Value)>) -> Result<(),
     };
     let mut curves = Vec::new();
     for (name, v) in kept {
-        let curve = rc_curve_of(&v).ok_or_else(|| SlotError::new("ValueError", "bad curve"))?;
+        let curve = rc_curve_of(&v).ok_or_else(|| SlotError::BadValue("bad curve".into()))?;
         curves.push((name, curve));
     }
     let Ok(mut rules) = shared.rules.try_borrow_mut() else {

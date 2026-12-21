@@ -686,12 +686,8 @@ impl SimpleEditor {
     fn run<T>(&mut self, body: impl FnOnce(&mut Self) -> Result<T, SlotError>) -> Outcome<T> {
         self.out.clear();
         let result = body(self);
-        if let Err(SlotError {
-            logged: Some(message),
-            ..
-        }) = &result
-        {
-            self.out.push(Effect::Log("ERROR", message.clone()));
+        if let Some(message) = result.as_ref().err().and_then(SlotError::logged) {
+            self.out.push(Effect::Log("ERROR", message.to_owned()));
         }
         Outcome {
             effects: std::mem::take(&mut self.out),
@@ -753,10 +749,9 @@ impl SimpleEditor {
     pub fn set(&mut self, qml: &str, value: Val) -> Outcome {
         self.run(|e| {
             let Some(prop) = e.prop(qml) else {
-                return Err(SlotError::new(
-                    "AttributeError",
-                    format!("property {qml} can't be set"),
-                ));
+                return Err(SlotError::NoSuchPart(format!(
+                    "property {qml} can't be set"
+                )));
             };
             e.apply(prop, value)
         })
@@ -828,10 +823,10 @@ impl SimpleEditor {
         let field = prop.field;
         match prop.rule {
             Rule::ReadOnly => {
-                return Err(SlotError::new(
-                    "AttributeError",
-                    format!("property '{}' of object has no setter", prop.qml),
-                ))
+                return Err(SlotError::NoSuchPart(format!(
+                    "property '{}' is read only",
+                    prop.qml
+                )))
             }
             Rule::Plain | Rule::Str => {
                 let value = if matches!(prop.rule, Rule::Str) {
@@ -1029,10 +1024,7 @@ impl SimpleEditor {
                 // Python's `del modes[i]`: a negative index counts from the end.
                 let at = if i < 0 { i + modes.len() as i64 } else { i };
                 if at < 0 {
-                    return Err(SlotError::new(
-                        "IndexError",
-                        "list assignment index out of range",
-                    ));
+                    return Err(SlotError::OutOfRange("index out of range".into()));
                 }
                 modes.remove(at as usize);
                 e.put_in_place("target_modes", Val::L(modes.clone()));
@@ -1056,7 +1048,7 @@ impl SimpleEditor {
                 }
                 let at = if i < 0 { i + modes.len() as i64 } else { i };
                 if at < 0 {
-                    return Err(SlotError::index_text("list index out of range"));
+                    return Err(SlotError::index_text("index out of range"));
                 }
                 if modes[at as usize] != mode {
                     modes[at as usize] = mode;
@@ -1107,14 +1099,11 @@ impl SimpleEditor {
                             "WARNING",
                             format!("Invalid button name lookup in HatButtons: ({count}, {i})"),
                         ));
-                        Err(SlotError::new("KeyError", format!("({count}, {i})")))
+                        Err(SlotError::NotFound(format!("hat button ({count}, {i})")))
                     }
                 }
             }
-            _ => Err(SlotError::new(
-                "AttributeError",
-                format!("no slot {slot} on {}", e.spec.name),
-            )),
+            _ => Err(SlotError::NoSuchPart(format!("no slot {slot} on {}", e.spec.name))),
         })
     }
 

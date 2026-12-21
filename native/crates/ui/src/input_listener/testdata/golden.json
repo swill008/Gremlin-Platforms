@@ -2501,7 +2501,7 @@
      "calls": [],
      "emitted": [],
      "enabled": false,
-     "error": "GremlinError: 'Invalid type in lookup'",
+     "error": "bad value: Invalid type in lookup",
      "inputs": 0,
      "multiple": false,
      "signals": {

@@ -832,7 +832,7 @@ false
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -3234,7 +3234,7 @@ false
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -3559,7 +3559,7 @@ false
 },
 {
 "effects": [],
-"error": "AttributeError: Attribute is read only",
+"error": "no such part: this value is read only",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -3881,7 +3881,7 @@ false
 },
 {
 "effects": [],
-"error": "AttributeError: Attribute is read only",
+"error": "no such part: this value is read only",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -18515,7 +18515,7 @@ false
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -20811,7 +20811,7 @@ false
 "log:WARNING:Invalid scan code specified: (123, True)",
 "log:ERROR:Invalid scan code specified: (123, True)"
 ],
-"error": "KeyboardError: 'Invalid scan code specified: (123, True)'",
+"error": "keyboard: Invalid scan code specified: (123, True)",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -36151,7 +36151,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -36293,7 +36293,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -36435,7 +36435,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -36580,7 +36580,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -36743,7 +36743,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -36918,7 +36918,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -37098,7 +37098,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -37276,7 +37276,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -37451,7 +37451,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -37630,7 +37630,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -37822,7 +37822,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -38017,7 +38017,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -38209,7 +38209,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -38401,7 +38401,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -38593,7 +38593,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -38789,7 +38789,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -38998,7 +38998,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -39207,7 +39207,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -39419,7 +39419,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -39628,7 +39628,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -39841,7 +39841,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -40073,7 +40073,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -40299,7 +40299,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -40525,7 +40525,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -40755,7 +40755,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -41001,7 +41001,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -41247,7 +41247,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -41490,7 +41490,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -41733,7 +41733,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -41976,7 +41976,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -42219,7 +42219,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -42462,7 +42462,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -42709,7 +42709,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -42956,7 +42956,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -43161,7 +43161,7 @@ false
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -43201,7 +43201,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -43444,7 +43444,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -43691,7 +43691,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -43951,7 +43951,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -44211,7 +44211,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -44471,7 +44471,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -44735,7 +44735,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -44995,7 +44995,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -45258,7 +45258,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -45523,7 +45523,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -45769,7 +45769,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -46012,7 +46012,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -46217,7 +46217,7 @@ false
 "effects": [
 "log:ERROR:Invalid HatDirection in lookup"
 ],
-"error": "GremlinError: 'Invalid HatDirection in lookup'",
+"error": "refused: Invalid HatDirection in lookup",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -46257,7 +46257,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -46500,7 +46500,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -46743,7 +46743,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -46990,7 +46990,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -47250,7 +47250,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -47518,7 +47518,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -47778,7 +47778,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -48901,7 +48901,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -49148,7 +49148,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -49393,7 +49393,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -49636,7 +49636,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -49879,7 +49879,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -50122,7 +50122,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -50365,7 +50365,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -50608,7 +50608,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -50851,7 +50851,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -51094,7 +51094,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -51337,7 +51337,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -51587,7 +51587,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -51849,7 +51849,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -52111,7 +52111,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -52373,7 +52373,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -52635,7 +52635,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -52897,7 +52897,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -53159,7 +53159,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -53421,7 +53421,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -53689,7 +53689,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -53951,7 +53951,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -54216,7 +54216,7 @@ false
 "label": "'<11111111-1111-1111-1111-111111111111|JoystickHat|1>'",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -54284,7 +54284,7 @@ false
 "label": "''",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -54552,7 +54552,7 @@ false
 "label": "''",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -54818,7 +54818,7 @@ false
 "label": "''",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -55086,7 +55086,7 @@ false
 "label": "''",
 "isPressed": "False",
 "axisValue": "0.0",
-"hatDirection": "ERR:GremlinError:'Invalid HatDirection in lookup'"
+"hatDirection": "ERR:refused: Invalid HatDirection in lookup"
 }
 },
 {
@@ -57512,7 +57512,7 @@ false
 "log:WARNING:Invalid scan code specified: (123, True)",
 "log:ERROR:Invalid scan code specified: (123, True)"
 ],
-"error": "KeyboardError: 'Invalid scan code specified: (123, True)'",
+"error": "keyboard: Invalid scan code specified: (123, True)",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -60687,7 +60687,7 @@ false
 "log:WARNING:Invalid scan code specified: (123, True)",
 "log:ERROR:Invalid scan code specified: (123, True)"
 ],
-"error": "KeyboardError: 'Invalid scan code specified: (123, True)'",
+"error": "keyboard: Invalid scan code specified: (123, True)",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -61858,7 +61858,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'bogus'",
+"error": "not found: 'bogus'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -63027,7 +63027,7 @@ false
 "effects": [
 "log:ERROR:Invalid HatDirection in lookup"
 ],
-"error": "GremlinError: 'Invalid HatDirection in lookup'",
+"error": "refused: Invalid HatDirection in lookup",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -71520,7 +71520,7 @@ true
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -75532,7 +75532,7 @@ true
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -78105,7 +78105,7 @@ false
 "effects": [
 "log:ERROR:Invalid macro repeat mode: nope"
 ],
-"error": "GremlinError: 'Invalid macro repeat mode: nope'",
+"error": "refused: Invalid macro repeat mode: nope",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -78237,7 +78237,7 @@ false
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -85269,7 +85269,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'bogus'",
+"error": "not found: 'bogus'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -96314,7 +96314,7 @@ false
 },
 {
 "effects": [],
-"error": "AttributeError: Attribute is read only",
+"error": "no such part: this value is read only",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -99366,7 +99366,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'bogus'",
+"error": "not found: 'bogus'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -101733,7 +101733,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'bogus'",
+"error": "not found: 'bogus'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -103013,7 +103013,7 @@ false
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -103689,7 +103689,7 @@ false
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -103772,7 +103772,7 @@ false
 },
 {
 "effects": [],
-"error": "KeyError: 'bogus'",
+"error": "not found: 'bogus'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -107200,7 +107200,7 @@ false
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -110713,7 +110713,7 @@ false
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -111502,7 +111502,7 @@ false
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -114802,7 +114802,7 @@ false
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -118124,7 +118124,7 @@ false
 "log:WARNING:Invalid scan code specified: (123, True)",
 "log:ERROR:Invalid scan code specified: (123, True)"
 ],
-"error": "KeyboardError: 'Invalid scan code specified: (123, True)'",
+"error": "keyboard: Invalid scan code specified: (123, True)",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -125911,7 +125911,7 @@ true
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -128048,7 +128048,7 @@ true
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -130064,7 +130064,7 @@ true
 "effects": [
 "log:ERROR:Macro: Invalid insertion mode 'bad'"
 ],
-"error": "GremlinError: \"Macro: Invalid insertion mode 'bad'\"",
+"error": "refused: Macro: Invalid insertion mode 'bad'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -133640,7 +133640,7 @@ true
 },
 {
 "effects": [],
-"error": "KeyError: 'bogus'",
+"error": "not found: 'bogus'",
 "queued": null,
 "flush_errors": null,
 "state": {

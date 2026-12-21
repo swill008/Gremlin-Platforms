@@ -97,7 +97,7 @@ use crate::main_window::device::{AxisEvent, AxisSeriesRules, Emit, SeriesUpdate}
 use crate::main_window::hosts::facts;
 
 /// Reports an error as the program reports one (the installed facts).
-fn report(error: &crate::main_window::PyError) {
+fn report(error: &crate::main_window::MainError) {
     facts().report(error);
 }
 
@@ -174,7 +174,7 @@ impl qobject::DeviceAxisSeries {
                 qobject::axis_series_raise(
                     self,
                     &QString::from("axisCount"),
-                    &QString::from(e.message.as_str()),
+                    &QString::from(e.detail()),
                 );
                 0
             }

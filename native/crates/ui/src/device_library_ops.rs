@@ -28,6 +28,7 @@ pub use crate::device_library_window::{GROUP_LIMIT_MS, PLAN_SETTLE_MS};
 
 mod backend;
 mod effects;
+mod error;
 mod host;
 mod ops;
 mod reads;
@@ -39,6 +40,7 @@ pub use backend::{
     STICK_GONE_TEXT,
 };
 pub use effects::{Effect, Now};
+pub use error::LibraryError;
 pub use host::{
     finish, group_timeout, measure, now, plan_timeout, refresh, refresh_stale, run_main, run_plan,
     take_size, with, Host,
