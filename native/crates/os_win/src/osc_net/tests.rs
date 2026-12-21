@@ -2,7 +2,6 @@ use std::net::Ipv4Addr;
 
 use super::net_rules::{is_in_use, table_pids};
 use super::*;
-use gremlin_core::library::getaddrinfo_text;
 use gremlin_core::osc::{Message, Timestamp};
 use gremlin_core::output::{OscArg, OscRequest, OscSender, OscType, OscValue};
 use gremlin_core::stores::ModuleFile;
