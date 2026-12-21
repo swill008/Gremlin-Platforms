@@ -4,12 +4,15 @@
 // editor models of group B (H24 part b step 6.2): Map to Keyboard, Send OSC
 // and the two Axis Pair editors. The bridges are kept by hand (kind
 // `custom`); the rules are in `crate::action_editors::{map_to_keyboard, send_osc,
-// axis_pair}`. Each call reads the data from Python, runs the rule with no borrow across
-// a Python call, writes the changes back before anything is replayed, then replays the
-// rule's effects in Python's order (see `action_editor_host`).
+// axis_pair}`. Each call reads the data through the backend's typed calls, runs the rule
+// with no borrow across a backend call, writes the changes back before anything is
+// replayed, then replays the rule's effects in Python's order (see `action_editor_host`).
 
+use crate::action_editor_backend::axis_pair::SwitchFacts;
+use crate::action_editor_backend::map_to_keyboard::{code_of, KeyCode};
+use crate::action_editor_backend::send_osc::OscChanges;
 use crate::action_editors::axis_pair::{AxisId, AxisPairEditor};
-use crate::action_editors::map_to_keyboard::{MapToKeyboardEditor, ResolvedKey};
+use crate::action_editors::map_to_keyboard::MapToKeyboardEditor;
 use crate::action_editors::send_osc::{SendOscEditor, Target, ValueRow, REPLY};
 
 // ---- Map to Keyboard ----------------------------------------------------------------------
@@ -25,31 +28,13 @@ impl Behavior for MapToKeyboardModelRust {}
 
 action_base!(MapToKeyboardModel);
 
-/// The key names the action holds now (read live from its data).
-fn kb_names(handle: Handle, what: &str) -> Vec<String> {
-    host::call(handle, what, "kb_keys", Vec::new())
-        .as_array()
-        .map(|list| {
-            list.iter()
-                .map(|n| n.as_str().unwrap_or_default().to_owned())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// A recorded input's `[scan code, extended]` (`event.identifier`).
-fn kb_code(event: &Value) -> Value {
-    let ident = event.get("identifier").cloned().unwrap_or(Value::Null);
-    json!([
-        ident.get(0).cloned().unwrap_or(Value::Null),
-        ident.get(1).cloned().unwrap_or(Value::Null)
-    ])
-}
-
 impl qobject::MapToKeyboardModel {
     fn key_combination_get(&self) -> QString {
-        let names = kb_names(self.handle(), "keyCombination");
-        QString::from(MapToKeyboardEditor::new(names).key_combination().as_str())
+        let names = editor_call(self.handle(), "keyCombination", |cx| {
+            cx.backend.keyboard()?.keys(cx)
+        });
+        let editor = MapToKeyboardEditor::new(names.unwrap_or_default());
+        QString::from(editor.key_combination().as_str())
     }
 
     fn update_inputs(self: Pin<&mut Self>, data: &QList<QVariant>) {
@@ -69,60 +54,41 @@ impl qobject::MapToKeyboardModel {
             );
             return;
         }
-        let codes: Vec<Value> = events.iter().map(kb_code).collect();
-        // The keys the key table makes of the codes (a raise there happens before any change).
-        let found = match host::try_call(handle, "kb_resolve", vec![Value::Array(codes.clone())]) {
-            Ok(found) => found,
+        // The recorded codes (`event.identifier`) and the keys the key table makes of them
+        // (a raise there happens before any change).
+        let found = editor_try(handle, |cx| {
+            let codes = events
+                .iter()
+                .map(|e| code_of(e.get("identifier").unwrap_or(&Value::Null)))
+                .collect::<Result<Vec<KeyCode>, PyError>>()?;
+            let (current, resolved) = cx.backend.keyboard()?.resolve(cx, &codes)?;
+            Ok((codes, current, resolved))
+        });
+        // An editor whose binding is gone reads no keys.
+        let (codes, current, resolved) = match found {
+            Ok(found) => found.unwrap_or_default(),
             Err(e) => {
                 log::error!("updateInputs raised: {e}");
                 return;
             }
         };
-        let current: Vec<String> = found
-            .get("keys")
-            .and_then(Value::as_array)
-            .map(|l| {
-                l.iter()
-                    .map(|n| n.as_str().unwrap_or_default().to_owned())
-                    .collect()
-            })
-            .unwrap_or_default();
-        let resolved: Vec<ResolvedKey> = found
-            .get("resolved")
-            .and_then(Value::as_array)
-            .map(|l| {
-                l.iter()
-                    .map(|k| ResolvedKey {
-                        name: k
-                            .get(0)
-                            .and_then(Value::as_str)
-                            .unwrap_or_default()
-                            .to_owned(),
-                        modifier: k.get(1).and_then(Value::as_bool).unwrap_or(false),
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
         let mut editor = MapToKeyboardEditor::new(current);
         let outcome = editor.update_inputs(&resolved);
         // `data.keys = ...` goes in before the signals (an assignment counts the edit when
         // the keys differ, as Python's own did).
-        let ordered: Vec<Value> = editor
+        let ordered: Vec<KeyCode> = editor
             .keys()
             .iter()
             .filter_map(|name| {
                 resolved
                     .iter()
                     .position(|k| &k.name == name)
-                    .map(|i| codes[i].clone())
+                    .map(|i| codes[i])
             })
             .collect();
-        host::call(
-            handle,
-            "updateInputs",
-            "kb_write",
-            vec![Value::Array(ordered)],
-        );
+        editor_call(handle, "updateInputs", |cx| {
+            cx.backend.keyboard()?.write(cx, &ordered)
+        });
         host::finish(handle, "updateInputs", outcome, &mut self.sink());
     }
 }
@@ -172,55 +138,40 @@ impl OscFields {
     }
 }
 
-fn osc_text(v: &Value, key: &str) -> String {
-    v.get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
-}
-
-/// The editor on the action's data as it is now (`osc_state`).
+/// The editor on the action's data as it is now (`osc_state`). An editor whose binding is
+/// gone reads as an empty action (limits 0 to 1).
 fn osc_editor(handle: Handle, what: &str) -> Option<SendOscEditor> {
-    let state = match host::try_call(handle, "osc_state", Vec::new()) {
+    let state = match editor_try(handle, |cx| cx.backend.osc()?.state(cx)) {
         Ok(state) => state,
         Err(e) => {
             log::error!("{what} raised: {e}");
             return None;
         }
     };
-    let values = state
-        .get("values")
-        .and_then(Value::as_array)
-        .map(|rows| {
-            rows.iter()
-                .map(|r| ValueRow {
-                    source: osc_text(r, "source"),
-                    value: osc_text(r, "value"),
-                    kind: osc_text(r, "type"),
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    Some(SendOscEditor::new(
-        osc_text(&state, "target"),
-        osc_text(&state, "target_name"),
-        osc_text(&state, "address"),
-        values,
-        state
-            .get("input_min")
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0),
-        state
-            .get("input_max")
-            .and_then(Value::as_f64)
-            .unwrap_or(1.0),
-    ))
+    Some(match state {
+        Some(s) => SendOscEditor::new(
+            s.target,
+            s.target_name,
+            s.address,
+            s.values,
+            s.input_min,
+            s.input_max,
+        ),
+        None => SendOscEditor::new(
+            String::new(),
+            String::new(),
+            String::new(),
+            Vec::new(),
+            0.0,
+            1.0,
+        ),
+    })
 }
 
 /// The targets of the OSC device file (`_targets()`), read now.
 fn osc_targets(handle: Handle, what: &str) -> Option<Vec<Target>> {
-    let found = match host::try_call(handle, "osc_targets", Vec::new()) {
-        Ok(found) => found,
+    let found = match editor_try(handle, |cx| Ok(cx.backend.osc()?.targets())) {
+        Ok(found) => found.unwrap_or_default(),
         Err(e) => {
             log::error!("{what} raised: {e}");
             return None;
@@ -228,18 +179,14 @@ fn osc_targets(handle: Handle, what: &str) -> Option<Vec<Target>> {
     };
     Some(
         found
-            .as_array()
-            .map(|list| {
-                list.iter()
-                    .map(|t| Target {
-                        id: osc_text(t, "id"),
-                        name: osc_text(t, "name"),
-                        host: osc_text(t, "host"),
-                        port: osc_text(t, "port"),
-                    })
-                    .collect()
+            .into_iter()
+            .map(|t| Target {
+                id: t.id,
+                name: t.name,
+                host: t.host,
+                port: t.port,
             })
-            .unwrap_or_default(),
+            .collect(),
     )
 }
 
@@ -251,28 +198,25 @@ fn osc_write(handle: Handle, what: &str, before: &OscFields, editor: &SendOscEdi
     if &after == before {
         return;
     }
-    let mut changed = Map::new();
+    let mut changed = OscChanges::default();
     if after.target != before.target {
-        changed.insert("target".to_owned(), json!(after.target));
+        changed.target = Some(after.target);
     } else if after.target_name != before.target_name {
-        changed.insert("target_name".to_owned(), json!(after.target_name));
+        changed.target_name = Some(after.target_name);
     }
     if after.address != before.address {
-        changed.insert("address".to_owned(), json!(after.address));
+        changed.address = Some(after.address);
     }
     if after.values != before.values {
-        changed.insert(
-            "values".to_owned(),
-            Value::Array(after.values.iter().map(ValueRow::json).collect()),
-        );
+        changed.values = Some(after.values);
     }
     if after.input_min != before.input_min {
-        changed.insert("input_min".to_owned(), json!(after.input_min));
+        changed.input_min = Some(after.input_min);
     }
     if after.input_max != before.input_max {
-        changed.insert("input_max".to_owned(), json!(after.input_max));
+        changed.input_max = Some(after.input_max);
     }
-    host::call(handle, what, "osc_write", vec![Value::Object(changed)]);
+    editor_call(handle, what, |cx| cx.backend.osc()?.write(cx, &changed));
 }
 
 impl qobject::SendOscModel {
@@ -315,12 +259,10 @@ impl qobject::SendOscModel {
     }
 
     fn cant_send_text_get(&self) -> QString {
-        text_of(&host::call(
-            self.handle(),
-            "cantSendText",
-            "osc_cant_send",
-            Vec::new(),
-        ))
+        let text = editor_call(self.handle(), "cantSendText", |cx| {
+            cx.backend.osc()?.cant_send_text(cx)
+        });
+        QString::from(text.unwrap_or_default().as_str())
     }
 
     fn target_get(&self) -> QString {
@@ -411,18 +353,9 @@ impl qobject::SendOscModel {
 
 // ---- Axis Pair (Merge Axis and Dual Axis Deadzone) ------------------------------------------
 
-/// An axis as the backend sends it: `[device guid or null, input type name or null, input
-/// number or null]` (an input id that is not a number goes by a number the backend gives it).
-fn ap_axis_of(v: &Value) -> AxisId {
-    AxisId {
-        device_guid: v.get(0).and_then(Value::as_str).map(str::to_owned),
-        input_type: v.get(1).and_then(Value::as_str).map(str::to_owned),
-        input_id: v.get(2).and_then(Value::as_i64),
-    }
-}
-
-fn ap_axis_json(a: &AxisId) -> Value {
-    json!([a.device_guid, a.input_type, a.input_id])
+/// An axis index (1 or 2) as the backend takes it.
+fn ap_index(idx: usize) -> i64 {
+    i64::try_from(idx).unwrap_or_default()
 }
 
 /// Replays an axis flow. A raise in one of its backend lines (`library.get_action` ...)
@@ -457,20 +390,19 @@ impl Sink for AxisSink {
     }
 }
 
-/// The axes and their views as they are now.
+/// The axes and their views as they are now (an editor whose binding is gone has none).
 fn ap_editor(handle: Handle, slot: &str) -> Option<AxisPairEditor> {
-    let state = match host::try_call(handle, "ap_state", Vec::new()) {
-        Ok(state) => state,
+    let state = editor_try(handle, |cx| cx.backend.axis_pair()?.of(cx)?.state(cx));
+    match state {
+        Ok(state) => {
+            let state = state.unwrap_or_default();
+            Some(AxisPairEditor::with_views(state.axes, state.views))
+        }
         Err(e) => {
             log::error!("{slot} raised: {e}");
-            return None;
+            None
         }
-    };
-    let pair = |key: &str| {
-        let list = state.get(key).cloned().unwrap_or(Value::Null);
-        [ap_axis_of(&list[0]), ap_axis_of(&list[1])]
-    };
-    Some(AxisPairEditor::with_views(pair("axes"), pair("views")))
+    }
 }
 
 /// `firstAxis` / `secondAxis` read: the one view object, brought up to the axis.
@@ -480,12 +412,12 @@ fn ap_show(handle: Handle, address: usize, idx: usize, slot: &str) -> QVariant {
     };
     let outcome = editor.show(idx);
     if !outcome.effects.is_empty() {
-        host::call(
-            handle,
-            slot,
-            "ap_view_write",
-            vec![json!(idx), ap_axis_json(editor.view(idx))],
-        );
+        editor_call(handle, slot, |cx| {
+            cx.backend
+                .axis_pair()?
+                .of(cx)?
+                .view_write(cx, ap_index(idx), editor.view(idx))
+        });
     }
     let mut sink = AxisSink {
         address,
@@ -493,15 +425,24 @@ fn ap_show(handle: Handle, address: usize, idx: usize, slot: &str) -> QVariant {
         failed: false,
     };
     host::finish(handle, slot, outcome, &mut sink);
-    let found = host::call(handle, slot, "ap_view_address", vec![json!(idx)]);
-    qobject::editor_object_variant(usize::try_from(found.as_u64().unwrap_or(0)).unwrap_or(0))
+    let found = editor_call(handle, slot, |cx| {
+        Ok(cx
+            .backend
+            .axis_pair()?
+            .of(cx)?
+            .view_address(cx, ap_index(idx)))
+    });
+    qobject::editor_object_variant(usize::try_from(found.unwrap_or(0)).unwrap_or(0))
 }
 
 /// `firstAxis = value` / `secondAxis = value`: a copy of the page's input.
 fn ap_set(handle: Handle, address: usize, idx: usize, value: &QVariant, slot: &str) {
     let object = qobject::editor_variant_object(value);
-    let fields = match host::try_call(handle, "ap_axis_of", vec![json!(object)]) {
-        Ok(fields) => fields,
+    let object = u64::try_from(object).unwrap_or(0);
+    let axis = match editor_try(handle, |cx| {
+        Ok(cx.backend.axis_pair()?.of(cx)?.axis_of(object))
+    }) {
+        Ok(axis) => axis.unwrap_or_default(),
         Err(e) => {
             log::error!("{slot} raised: {e}");
             return;
@@ -510,14 +451,14 @@ fn ap_set(handle: Handle, address: usize, idx: usize, value: &QVariant, slot: &s
     let Some(mut editor) = ap_editor(handle, slot) else {
         return;
     };
-    let outcome = editor.set_axis(idx, ap_axis_of(&fields));
+    let outcome = editor.set_axis(idx, axis.clone());
     if !outcome.effects.is_empty() {
-        host::call(
-            handle,
-            slot,
-            "ap_axis_write",
-            vec![json!(idx), fields.clone()],
-        );
+        editor_call(handle, slot, |cx| {
+            cx.backend
+                .axis_pair()?
+                .of(cx)?
+                .axis_write(cx, ap_index(idx), &axis)
+        });
     }
     let mut sink = AxisSink {
         address,
@@ -529,17 +470,21 @@ fn ap_set(handle: Handle, address: usize, idx: usize, value: &QVariant, slot: &s
 
 /// Shows the instance `uuid` in this editor's place (`switch_instance`).
 fn ap_switch(handle: Handle, address: usize, uuid: &str, slot: &str) {
-    let facts = match host::try_call(handle, "ap_switch_facts", vec![json!(uuid)]) {
-        Ok(facts) => facts,
+    let facts = editor_try(handle, |cx| {
+        cx.backend.axis_pair()?.of(cx)?.switch_facts(cx, uuid)
+    });
+    // An editor whose binding is gone knows nothing of the instance.
+    let (same, used, here, seq) = match facts {
+        Ok(Some(SwitchFacts::Same)) => (true, false, AxisId::default(), 0),
+        Ok(Some(SwitchFacts::Other { used, here, seq })) => {
+            (false, used, here, i64::try_from(seq).unwrap_or_default())
+        }
+        Ok(None) => (false, false, AxisId::default(), 0),
         Err(e) => {
             log::error!("{slot} raised: {e}");
             return;
         }
     };
-    let same = facts.get("same").and_then(Value::as_bool).unwrap_or(false);
-    let used = facts.get("used").and_then(Value::as_bool).unwrap_or(false);
-    let here = facts.get("here").map(ap_axis_of).unwrap_or_default();
-    let seq = facts.get("seq").and_then(Value::as_i64).unwrap_or(0);
     let Some(mut editor) = ap_editor(handle, slot) else {
         return;
     };
@@ -548,12 +493,12 @@ fn ap_switch(handle: Handle, address: usize, uuid: &str, slot: &str) {
     // This input comes off the instance left behind before the picked one is looked up.
     for idx in 1..=2 {
         if editor.axis(idx) != &before[idx - 1] {
-            host::call(
-                handle,
-                slot,
-                "ap_axis_write",
-                vec![json!(idx), ap_axis_json(editor.axis(idx))],
-            );
+            editor_call(handle, slot, |cx| {
+                cx.backend
+                    .axis_pair()?
+                    .of(cx)?
+                    .axis_write(cx, ap_index(idx), editor.axis(idx))
+            });
         }
     }
     let mut sink = AxisSink {
@@ -566,17 +511,24 @@ fn ap_switch(handle: Handle, address: usize, uuid: &str, slot: &str) {
 
 /// "+": always a new instance, then shown as when picked from the list.
 fn ap_new(handle: Handle, address: usize, slot: &str) {
-    match host::try_call(handle, "ap_new_instance", Vec::new()) {
-        Ok(Value::String(id)) => ap_switch(handle, address, &id, slot),
+    match editor_try(handle, |cx| {
+        cx.backend.axis_pair()?.of(cx)?.new_instance(cx)
+    }) {
+        Ok(Some(Some(id))) => ap_switch(handle, address, &id, slot),
         Ok(_) => {}
         Err(e) => log::error!("{slot} raised: {e}"),
     }
 }
 
-/// A list the editor hands QML (a Python selection model owned by the editor).
-fn ap_list(handle: Handle, name: &str, slot: &str) -> QVariant {
-    let found = host::call(handle, slot, name, Vec::new());
-    qobject::editor_object_variant(usize::try_from(found.as_u64().unwrap_or(0)).unwrap_or(0))
+/// A list the editor hands QML (a selection model owned by the editor): `list` gives its
+/// address.
+fn ap_list(
+    handle: Handle,
+    slot: &str,
+    list: impl FnOnce(&CallCx<'_>) -> Result<u64, PyError>,
+) -> QVariant {
+    let found = editor_call(handle, slot, list).unwrap_or(0);
+    qobject::editor_object_variant(usize::try_from(found).unwrap_or(0))
 }
 
 /// Rust state behind `MergeAxisModel`.
@@ -592,11 +544,15 @@ action_base!(MergeAxisModel);
 
 impl qobject::MergeAxisModel {
     fn operation_list_get(&self) -> QVariant {
-        ap_list(self.handle(), "ap_operation_list", "operationList")
+        ap_list(self.handle(), "operationList", |cx| {
+            Ok(cx.backend.axis_pair()?.operation_list(cx))
+        })
     }
 
     fn merge_action_list_get(&self) -> QVariant {
-        ap_list(self.handle(), "ap_pick_list", "mergeActionList")
+        ap_list(self.handle(), "mergeActionList", |cx| {
+            cx.backend.axis_pair()?.of(cx)?.pick_list(cx)
+        })
     }
 
     fn label_get(&self) -> QString {
@@ -680,7 +636,9 @@ impl qobject::DualAxisDeadzoneModel {
     }
 
     fn deadzone_action_list_get(&self) -> QVariant {
-        ap_list(self.handle(), "ap_pick_list", "deadzoneActionList")
+        ap_list(self.handle(), "deadzoneActionList", |cx| {
+            cx.backend.axis_pair()?.of(cx)?.pick_list(cx)
+        })
     }
 
     fn inner_deadzone_get(&self) -> f64 {
