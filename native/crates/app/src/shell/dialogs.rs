@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Windows boxes the shell shows before the program's own windows exist: the second-copy
-//! question (01 S18) and "could not start" (01 S14). The words are Python's
-//! (`joystick_gremlin.py` `_confirm_second_instance`, `tell_could_not_start`), checked
-//! against it by `test/golden_files/make_shell_expected.py`.
+//! question (01 S18) and "could not start" (01 S14). The words are the old
+//! program's (`_confirm_second_instance`, `tell_could_not_start`), held to saved answers
+//! (`test/golden_files/shell_expected.json`, kept by hand).
 //!
 //! Off-screen (tests, screen checks; 01 S21) no box is shown: the text is logged and the
 //! answer is Cancel (2).

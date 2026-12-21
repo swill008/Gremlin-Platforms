@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3-BACKEND-WIRING group 2 (WIRE-2): the Search and Health windows' program side. The two
+//! BACKEND-WIRING group 2 (WIRE-2): the Search and Health windows' program side. The two
 //! Rust backends (`gremlin_ui::backends::{search, health}`) read the program through small
 //! ports; this file implements them over the Rust owners and installs both:
 //!

@@ -59,7 +59,7 @@ mod tests {
     use super::*;
 
     /// The steps in `testdata/space_key_golden.json` were run through the real
-    /// `DeviceMapSpaceKey.eventFilter` (`testdata/gen_space_key.py`) over fake events.
+    /// `DeviceMapSpaceKey.eventFilter` (saved answers, kept by hand) over fake events.
     const GOLDEN: &str = include_str!("testdata/space_key_golden.json");
 
     #[test]

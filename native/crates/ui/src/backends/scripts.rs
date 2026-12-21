@@ -404,7 +404,7 @@ pub fn install(backend: &Arc<RustScriptsBackend>) {
 }
 
 /// What the program supplies for the Scripts page: the scripts owner (over the one open
-/// profile, J3), the label of a physical input, the key tables and the identifier objects.
+/// profile), the label of a physical input, the key tables and the identifier objects.
 pub struct ScriptsParts {
     pub list: gremlin_core::script_list::ScriptList,
     pub labels: Arc<dyn owner::PhysicalLabels>,

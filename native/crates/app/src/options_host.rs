@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 wiring group 5 (WIRE-5): the program's side of the Options window
+//! Wiring group 5 (WIRE-5): the program's side of the Options window
 //! (`ui::backends::options_window`). The backend holds the list models' rules; this file is
 //! what it asks of the program, as permanent adapters over the Rust owners:
 //!
@@ -552,7 +552,7 @@ fn install_voice_settings(config: &Arc<dyn ConfigOwner>, host: Host) {
     )));
 }
 
-/// The Options window's backend over the owners (J3 wiring group 5).
+/// The Options window's backend over the owners (wiring group 5).
 pub(crate) fn backend(
     config: Arc<dyn ConfigOwner>,
     notices: Arc<dyn NoticeHub>,

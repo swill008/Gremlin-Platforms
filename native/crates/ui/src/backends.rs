@@ -7,7 +7,7 @@
 //!
 //! Where an owner the screen needs is not in the app context yet (the open profile, the
 //! module store's writers, the search index), the backend names it as a small port trait in
-//! its own file; the app implements the port when the owner lands, and the tests use fakes.
+//! its own file; the app implements the port, and the tests use fakes.
 //!
 //! Each backend that follows notices has a `follow(hub, sink)` function: the sink is the
 //! screen's model entry points (the Qt side implements it under `qt_base`), so the
@@ -64,7 +64,7 @@ pub(crate) mod osc_test_files; // J2-W3A: OSC's file in memory, for the tests
 pub mod hardware_layout;
 // PG-K: the Keyboard page.
 pub mod keyboard_layout;
-// MAIN-HOSTS (J3): the main window's `backend` and the device models' facts.
+// MAIN-HOSTS: the main window's `backend` and the device models' facts.
 pub mod main_backend;
 
 // J2-W5 (Live Log, Trace, Save Diagnostics, red debug mode, Screen Saver Mode): one block of its own.
@@ -89,7 +89,7 @@ pub mod map_store; // J2-W9B
 // MAIN-HOSTS (DME-HOST): the Device Mapping Editor's `HardwareProfile` host (the model is `qt_base`).
 #[cfg(feature = "qt_base")]
 pub mod hardware_host;
-// MH-WIN (J3): the window trace and memory release hosts over the window state store.
+// MH-WIN: the window trace and memory release hosts over the window state store.
 #[cfg(feature = "qt_base")]
 pub mod window_trace;
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The main window's facts over a fake [`World`], against what Python answered
-//! (`testdata/golden.json`, made by `gen_golden.py`) and the Scripts page's labels over them.
+//! (`testdata/golden.json`, saved answers, kept by hand) and the Scripts page's labels over them.
 
 use gremlin_core::logical_rows::LogicalRow;
 use gremlin_ui::backends::scripts::owner::{DeviceLabels, PhysicalLabels};

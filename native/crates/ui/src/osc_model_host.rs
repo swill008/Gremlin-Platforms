@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! QML-TYPES (J3): what the OSC models' QML types read, without Qt: the program's OSC rows
+//! QML-TYPES: what the OSC models' QML types read, without Qt: the program's OSC rows
 //! ([`OscDevice`]), the OSC runtime's Listen ([`OscManager`]) and the clipboard, installed once
 //! by the app ([`install`]); and the model's rules that need no Qt object
 //! (`gremlin/ui/osc_device_model.py`: `read_import_text`, `learned_settings`, `_ordered`).

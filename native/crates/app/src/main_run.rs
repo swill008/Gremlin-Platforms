@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-RUN (J3, feature `qt`): the main window's Run over the engine (TMP-83's Run, the
+//! MAIN-RUN (feature `qt`): the main window's Run over the engine (TMP-83's Run, the
 //! modes and the input highlight). Python: `Backend.activate_gremlin`, `_to_input`,
 //! `_on_run_started` / `_on_run_stopped` / `_on_mode_changed` and `_highlight_input`
 //! (`gremlin/ui/backend.py`), `RunControl` (`gremlin/code_runner.py`).

@@ -2,7 +2,7 @@
 
 //! The quit, step by step (`claude/plans/rust-port-stage-j.md` 2b; Python `main()` after
 //! `app.exec()`, `shutdown_cleanup`, `release_qt`; 01 S154). The order is Python's, taken
-//! by running its quit over fakes (`test/golden_files/make_shell_expected.py`):
+//! by running its quit over fakes (saved answers, kept by hand):
 //!
 //! | Step | What | Where |
 //! |---|---|---|

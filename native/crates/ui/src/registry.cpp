@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Live objects by class number, and direct delivery of Python's signals to them.
+// Live objects by class number, and direct delivery of the program's signals to them.
 #include "gremlin_ui_registry.h"
 
 #include <QtCharts/QXYSeries>

@@ -5,7 +5,7 @@
 //! device disabler, the device scan, the power request list and the keyboard and mouse list.
 //! Nothing here turns a display off, changes a power setting, locks the PC or reads a real
 //! device. Expected values come from `rust_install._ScreenSaverBackend` over the Python model
-//! (`test/golden_files/make_ssm_backend_expected.py`), replayed step by step.
+//! (saved answers, kept by hand), replayed step by step.
 
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, SystemTime};

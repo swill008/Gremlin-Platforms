@@ -2,8 +2,7 @@
 
 //! The Scripts page's Rust owner (`core::script_list`, the scripts crate's loader, the UI
 //! crate's host and backend) against what Python's `_ScriptsBackend` over `ScriptManager` and
-//! `Script` did (`test/golden_files/scripts_owner_expected.json`, made by
-//! `make_scripts_owner_expected.py`): 202 calls over eight scripts (the fixtures of
+//! `Script` did (`test/golden_files/scripts_owner_expected.json`, saved answers, kept by hand): 202 calls over eight scripts (the fixtures of
 //! `test/golden_files/scripts_owner_fixtures`), each with the answer, the scripts as the page
 //! shows them while the starts are held and once they ended, and the `<scripts>` element a
 //! save writes.

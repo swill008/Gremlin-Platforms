@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What OSC's file owner (`core::osc_files::OscFiles`) asks of the program (J3; Python
+//! What OSC's file owner (`core::osc_files::OscFiles`) asks of the program (Python
 //! `gremlin/osc_device_file.py`'s `path`, `_write_path`, `_trace`, `new_id`): OSC's module file
 //! in its device folder, made with its `device.json` before a write, the "Setup and files"
 //! trace lines, fresh ids, and the engine told when the file changed (09 S155).

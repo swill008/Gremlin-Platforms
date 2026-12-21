@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The editor's store and the photo maker's store against the Python program's own backends
-//! (`test/golden_files/make_map_store_expected.py`: `rust_install._ProfileHardwareBackend` and
+//! The editor's store and the photo maker's store against saved answers
+//! (kept by hand; first recorded from `rust_install._ProfileHardwareBackend` and
 //! `_PhotoBackend` over `gremlin.modules.store`): each case's results, the events in order and
 //! the files afterwards; then the races: a photo regenerated while the map saves, two edits
 //! of one device, a module file read while it is saved.

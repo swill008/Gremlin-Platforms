@@ -12,8 +12,7 @@
 //! `core::store_host::StoreHost` (every write: History, `device.json`, the burst notice) and
 //! [`Outside`], the things the module store reads from the rest of the program: the device
 //! list, the open profile's devices, the aliases, the drivers' state, the Logical Device and
-//! OSC. Those have no Rust owner yet (the Logical Device's rows move with the Logical
-//! layout screen in J2 wave 3, OSC's rows with the OSC model), so they are one seam; the
+//! OSC. The program supplies those through one seam; the
 //! module-store rules are all here.
 
 mod env;

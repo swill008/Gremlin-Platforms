@@ -57,8 +57,8 @@ pub enum StageSrc<'a> {
 }
 
 /// What `store.update_path` / `store.commit_edit` let edit the module file's document: owned
-/// and `Send`, so the model can hand it to Python as a callable that Python calls under the
-/// store's own lock, as it called the Python function.
+/// and `Send`, so the model can hand it on as a callable that is called under the
+/// store's own lock.
 pub type Change = Box<dyn FnMut(&mut Map<String, Value>) -> bool + Send>;
 
 /// Told a signal's name when it is sent.

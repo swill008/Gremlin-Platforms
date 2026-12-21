@@ -245,7 +245,7 @@ pub struct RustOscBackend<P: ProfileAccess> {
     notices: Notices,
 }
 
-/// What the program gives the OSC page (made once at start, J3).
+/// What the program gives the OSC page (made once at start).
 pub struct OscPageParts {
     /// OSC's rows and their file (the program's one OSC device, `app::program_owners`).
     pub device: Arc<OscDevice>,
@@ -266,7 +266,7 @@ pub struct OscPageParts {
 
 /// The backend of one new `OscLayoutModel`: `profile` is the page's `ProfileAccess` (PG-P's
 /// `backends/layout_profile.rs`), `queue` the model's event queue and `notices` the list the
-/// model keeps a notice in while a step runs. At J3 `osc_layout_model.rs` builds its page as
+/// model keeps a notice in while a step runs. `osc_layout_model.rs` builds its page as
 /// `OscPage::new(install(..))`, subscribes [`follow`] once, and forwards the runtime's
 /// `liveChanged(uid)` as `OscNotice::Live`.
 pub fn install<P: ProfileAccess>(

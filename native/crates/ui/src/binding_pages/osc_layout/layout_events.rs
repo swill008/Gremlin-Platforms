@@ -38,7 +38,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
 
     // --- Notices.
 
-    /// Runs the handlers of the notices a call into Python caused, in order (nested).
+    /// Runs the handlers of the notices a call into the program caused, in order (nested).
     fn drain_notices(&mut self) {
         loop {
             let notices = self.page.b.take_notices();

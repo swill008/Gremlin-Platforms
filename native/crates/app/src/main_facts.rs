@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-FACTS (J3): what the main window's identifiers, devices and Logical Device selector
+//! MAIN-FACTS: what the main window's identifiers, devices and Logical Device selector
 //! read from the program: the input labels, the OSC labels, the shown device names, the
 //! hardware counts, the device database's mapping and the profile's input descriptions.
 //! Python read them through `references.input_label`, `osc_persist.osc_label`,

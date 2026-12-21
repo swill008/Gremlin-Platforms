@@ -94,7 +94,7 @@ pub fn real_holder() -> PortHolder {
     })
 }
 
-/// The program's wiring (J3): installs the backend; `is_open` is the OSC manager's.
+/// The program's wiring: installs the backend; `is_open` is the OSC manager's.
 #[cfg(feature = "qt_base")]
 pub fn install(files: Arc<dyn OscFilesOwner>, is_open: IsOpen, holder: PortHolder, tracer: Tracer) {
     crate::osc_companion_window::set_backend(Arc::new(RustOscCompanionBackend::new(

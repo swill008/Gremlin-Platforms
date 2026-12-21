@@ -2,8 +2,7 @@
 
 //! The Keyboard page's Rust backend: its calls against what Python's `_KeyboardBackend` answered
 //! over the real module store and a fake key layout
-//! (`test/golden_files/keyboard_page_backend_expected.json`, made by
-//! `make_keyboard_page_backend_expected.py`), the page's signals and notes, the page's rules
+//! (`test/golden_files/keyboard_page_backend_expected.json`, saved answers, kept by hand), the page's signals and notes, the page's rules
 //! over the Rust backend (journey j11's random walk, over the real profile questions too) and
 //! a race: a save, a discard and a key layout change during page edits.
 

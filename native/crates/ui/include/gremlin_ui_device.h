@@ -13,7 +13,7 @@ class Device;
 // A new Device owned by the QObject at `parent` (0: none).
 Device* gremlin_ui_new_device(std::size_t parent);
 
-// Lists a Device so Python's signals reach it now.
+// Lists a Device so the program's signals reach it now.
 void gremlin_ui_device_register(const Device& device);
 
 // Calls the slot for `kind` (0 device change event, 1 profile changed, 2 input item changed with

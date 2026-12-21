@@ -4,14 +4,14 @@
 //! `xbox_viewer.py` and `xbox_maps.py`): the ViGEmBus check line, the Output View's list (one
 //! parent row per pad control, one child row per bound source), the pad sections, the chip rows
 //! of one pad and the live values of a pad. No Qt and no timers: a model calls these and owns
-//! the timers (50 ms live poll, the axis repaint step), the signals and Python.
+//! the timers (50 ms live poll, the axis repaint step), the signals.
 //!
-//! What stays with Python (the backend, `_XboxBackend` in `gremlin/ui/rust_install.py`): reading
+//! What the backend supplies ([`XboxBackend`]): reading
 //! the open profile (which input maps to which pad control, `gremlin.usages`), the readable
 //! device and input names (`gremlin.pairing`, the Logical Device registry), the output module
 //! (`output.xbox_state`, `xbox_pads_on`, the driver checks) and opening the download page.
 //! The backend hands the rules plain data ([`Device`], [`Item`], [`MapRef`]); the rules are
-//! checked against the real Python models over fakes (`xbox_device_window/testdata`).
+//! checked against saved answers over fakes (`xbox_device_window/testdata`).
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -135,11 +135,11 @@ pub fn role_default(name: &str) -> Value {
     }
 }
 
-// ---- What the page needs from Python ----
+// ---- What the page needs from the program ----
 
-/// The Python side of the Xbox page (`_XboxBackend` in `gremlin/ui/rust_install.py`): the open
+/// The program's side of the Xbox page: the open
 /// profile, the output module and the two places the page can open. One call each; a
-/// raising Python method is logged by the caller and reads as nothing there.
+/// raising call is logged by the caller and reads as nothing there.
 pub trait XboxBackend: Send + Sync {
     /// The devices of the open profile that have a Map to Xbox, with only the inputs that have
     /// one (no profile: none).
@@ -163,7 +163,7 @@ pub trait XboxBackend: Send + Sync {
 static BACKEND: std::sync::Mutex<Option<std::sync::Arc<dyn XboxBackend>>> =
     std::sync::Mutex::new(None);
 
-/// Installs the Python side (at start-up); replaces an earlier one.
+/// Installs the program's side (at start-up); replaces an earlier one.
 pub fn set_backend(backend: std::sync::Arc<dyn XboxBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }

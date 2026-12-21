@@ -3,7 +3,7 @@
 //! The Trace tab backend over the real tracer (its settings in a temporary profile, its file
 //! in a temporary logs folder, a virtual program clock). Expected values come from
 //! `rust_install._TraceBackend` over `gremlin.trace`
-//! (`test/golden_files/make_trace_backend_expected.py`).
+//! (saved answers, kept by hand).
 
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};

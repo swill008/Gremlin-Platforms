@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The open profile's owner against the Python it replaces: `testdata/expected.json` was made
-//! by `test/golden_files/make_profile_host_expected.py --old` from commit 4cb9187a's
-//! `gremlin.profile` and `gremlin.profile_recovery` (with the Backend's restore rule) over
-//! the same fakes; each scenario is replayed here step by step and every answer, event,
+//! The open profile's owner against the Python it replaces: `testdata/expected.json` holds
+//! saved answers, kept by hand (first recorded from commit 4cb9187a's
+//! `gremlin.profile` and `gremlin.profile_recovery`, with the Backend's restore rule, over
+//! fakes); each scenario is replayed here step by step and every answer, event,
 //! file and recovery copy compared. Then the races: a save during a load, an outside edit
 //! while saving, a recovery tick during a save.
 

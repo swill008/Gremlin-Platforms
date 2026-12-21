@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What Save Diagnostics reads from the program (J3; Python `gremlin/diagnostics.py`
+//! What Save Diagnostics reads from the program (Python `gremlin/diagnostics.py`
 //! `collect`, `devices`, `versions`, `_profile`, `_window_state`, `_recent_events`,
 //! `_state_text`): the logs folder, the settings file, the Input Tester's folder, the device
 //! list and the module files, the open profile, the trace's recent lines and snapshot. The

@@ -1,38 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! H25: the main window's Python models (`gremlin/ui/device.py`, `gremlin/ui/backend.py`) as
-//! Qt-free rules. Part a only: nothing here is wired to QML yet.
+//! H25: the main window's models (`gremlin/ui/device.py`, `gremlin/ui/backend.py`) as
+//! Qt-free rules (the Qt objects over them are in `main_window/`'s part b).
 //!
 //! - [`device`]: `InputIdentifier`, `DeviceListModel`, `Device` (the per-device input list
 //!   with the identifier cache).
 //! - [`backend`]: `UIState` and the pure logic of `Backend`.
 //!
-//! # Part b contract: `InputIdentifier` as a Rust QObject
+//! # `InputIdentifier` as a Rust QObject
 //!
-//! The Rust object (type `InputIdentifier`, registered in `Gremlin.Backend`; the Python
-//! registration of the name goes in the same step) has the three fields (`device_guid` as
-//! text, `input_type`, `input_id` as a number or a (scan code, extended) pair), the properties
-//! `label` and `isValid` with a `changed` notify (re-sent on `deviceNamesChanged`), and the
-//! invokables `linearIndex()`, `equals(other)`. Python code creates and reads identifiers
-//! through plain functions in `gremlin_ui` (a module `input_identifier`), not through
-//! Python attributes, because a Rust-made QObject wrapped by shiboken (`wrapInstance`) has no
-//! Python attributes: `make(parent_addr, guid, type, id) -> addr` (the pattern of
-//! `rust_install.identifier_object`), `fields(addr) -> (guid, type, id)`,
-//! `set_fields(addr, guid, type, id)` (sends `changed`), `label(addr)`,
-//! `linear_index(addr)` (raises `GremlinError` text as Python does), `equal(a, b)`.
-//! The Python callers that make or mutate identifiers today and move to these functions:
-//! `gremlin/ui/device.py` (`Device.inputIdentifier`, `LogicalDeviceSelectorModel`),
-//! `gremlin/ui/backend.py` (`UIState` defaults, `Backend._highlight_input`),
-//! `gremlin/ui/axis_pair_view.py` (`AxisView`, mutates the three fields),
-//! `gremlin/ui/osc_device_model.py` (`inputIdentifier`, sets the fields),
-//! `gremlin/ui/rust_install.py` (`identifier_object`, `identifier_fields`,
-//! `physical_label`), and the action models `condition`, `macro`, `map_to_logical_device`,
-//! `dual_axis_deadzone`, `merge_axis`, `axis_pair` (`AxisRef.of(identifier)` reads the
-//! fields). Python's `InputIdentifier.__eq__` is the three-field comparison
-//! ([`device::InputIdentifier`]'s `==`).
+//! The Rust object (type `InputIdentifier`, registered in `Gremlin.Backend`) has the three
+//! fields (`device_guid` as text, `input_type`, `input_id` as a number or a (scan code,
+//! extended) pair), the properties `label` and `isValid` with a `changed` notify (re-sent on
+//! `deviceNamesChanged`), and the invokables `linearIndex()`, `equals(other)`. The program's
+//! code makes, reads and changes identifiers through the plain functions of
+//! `input_identifier_model` (`new_address`, `rules_at`, `set_rules_at`). The comparison is the
+//! three-field one ([`device::InputIdentifier`]'s `==`).
 //!
-//! Where Python raises, the rules return a [`PyError`] (class name and text) and the model
-//! turns it into Python's behaviour (RUST-H8-SLOT-RAISE).
+//! Where an operation fails, the rules return a [`PyError`] (class name and text) and the model
+//! layer logs it as a failing slot (RUST-H8-SLOT-RAISE).
 
 pub mod backend;
 pub mod device;

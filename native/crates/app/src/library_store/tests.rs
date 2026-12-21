@@ -2,7 +2,7 @@
 
 //! The Library's store ports over a real module-folder layout in a temporary folder, replayed
 //! against what Python's module store answered for the same layout and calls
-//! (`test/golden_files/make_library_store_expected.py`, `testdata/library_store.json`), plus
+//! (`testdata/library_store.json`), plus
 //! the races of the Library's operations (Copy or Swap while a profile loads, a folder sync,
 //! two operations at once).
 

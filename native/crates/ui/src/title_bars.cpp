@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Title bars (01 S57; see include/gremlin_ui_title_bars.h): built with `qt_base`, so the Rust
-// program starts them too, not only the Python-hosted build.
+// Title bars (01 S57; see include/gremlin_ui_title_bars.h): built with `qt_base`, so the
+// program starts them.
 #include "gremlin_ui_title_bars.h"
 #include "gremlin_ui/src/title_bars.cxxqt.h"
 

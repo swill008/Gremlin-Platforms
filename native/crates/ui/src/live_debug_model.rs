@@ -201,12 +201,12 @@ use crate::live_log_window::{self as rules, Event, LogEnv, MonitorEnv};
 static LOG_BACKEND: Mutex<Option<Arc<dyn LogEnv>>> = Mutex::new(None);
 static MONITOR_BACKEND: Mutex<Option<Arc<dyn MonitorEnv>>> = Mutex::new(None);
 
-/// Installs the Python side of the Config and Debug tabs; replaces an earlier one.
+/// Installs the program's side of the Config and Debug tabs; replaces an earlier one.
 pub fn set_log_backend(backend: Arc<dyn LogEnv>) {
     *LOG_BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// Installs the Python side of the Input Monitor tab; replaces an earlier one.
+/// Installs the program's side of the Input Monitor tab; replaces an earlier one.
 pub fn set_monitor_backend(backend: Arc<dyn MonitorEnv>) {
     *MONITOR_BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }

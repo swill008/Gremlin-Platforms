@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Auto Mapping Tool backend: golden rows from Python's `auto_mapping_tool.input_modules` /
-//! `output_modules` (`testdata/gen_golden.py`), the error channel, and the hub subscriptions.
+//! `output_modules` (saved answers, kept by hand), the error channel, and the hub subscriptions.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};

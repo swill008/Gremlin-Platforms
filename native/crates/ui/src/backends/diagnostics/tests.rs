@@ -2,7 +2,7 @@
 
 //! The Save Diagnostics backend over fake program facts and real files in a folder named
 //! `Zed`. Expected values come from `rust_install._DiagnosticsBackend`
-//! (`test/golden_files/make_diagnostics_backend_expected.py`): each case's plan, the zip it
+//! (saved answers, kept by hand): each case's plan, the zip it
 //! wrote (names, text, compression), the messages and the log lines.
 
 use std::io::Read;
@@ -72,7 +72,7 @@ fn write_files(base: &Path, g: &Value) {
     std::fs::write(base.join("Bad.xml"), b"\xff\xfe\xfa not utf-8").expect("bad");
 }
 
-/// The program's facts as `make_diagnostics_backend_expected.py` patched them.
+/// The program's facts as the saved answers' fakes give them.
 struct Facts {
     base: PathBuf,
     profile: Option<ProfileFacts>,

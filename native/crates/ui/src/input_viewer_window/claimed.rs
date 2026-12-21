@@ -2,7 +2,7 @@
 
 //! `ModuleClaimedInputModel` (03; moved from `gremlin/ui/module_inputs.py`): the controls an
 //! input module passes, in the order axes, buttons, hats, each with its place in the device's
-//! own list. Which names to show, the module file and the descriptions stay with Python.
+//! own list. Which names to show, the module file and the descriptions come from the owners.
 
 use std::sync::Mutex;
 
@@ -87,7 +87,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// The claimed list of one model (`owner` names it to Python, which keeps the device it
+/// The claimed list of one model (`owner` names it to the program, which keeps the device it
 /// read for that model). Steps are free functions over the shared state: no lock is held
 /// while a signal is sent or Python is called.
 #[derive(Debug, Clone)]

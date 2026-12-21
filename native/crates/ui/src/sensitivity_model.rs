@@ -9,7 +9,7 @@
 //! program installs it): reading the axis back from the
 //! profile, Save and Remove (the page's `applyEdit` step), the page model's slots (the row,
 //! the panes), the precision button's objects, the live input feed, the two timers and the
-//! Advanced curves' data. Python's side calls back into this object through its invokables
+//! Advanced curves' data. The program's side calls back into this object through its invokables
 //! (`onPaneChanged`, `onCurveEdited`, `flushLive`, `pollPrecision`, `heardAxis`,
 //! `heardButton`, `heardKey`, `refresh`), at once on the Qt thread.
 //!
@@ -232,7 +232,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove(self: Pin<&mut SensitivityWindowModel>) -> bool;
 
-        // What the Python side and the tests call (they were private slots of the Python model).
+        // What the program's side and the tests call (they were private slots of the Python model).
         #[qinvokable]
         fn on_pane_changed(self: Pin<&mut SensitivityWindowModel>);
         #[qinvokable]
@@ -1636,7 +1636,7 @@ impl qobject::SensitivityWindowModel {
         done
     }
 
-    // ---- what Python's relay and the tests call -------------------------------------------
+    // ---- what the program's relay and the tests call -------------------------------------------
 
     /// `_on_pane_changed`: a pane the write waited on closed.
     fn on_pane_changed(mut self: Pin<&mut Self>) {

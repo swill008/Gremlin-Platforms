@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: `testdata/chips_golden.json` ("delete" and "open_paths") was made by running the
-//! real `hardware_profile.py` delete functions (`testdata/gen_chips.py`) over a fake Device
+//! real `hardware_profile.py` delete functions (saved answers, kept by hand) over a fake Device
 //! Library and store; the calls made, in order, and the answers must be the same.
 
 use std::cell::RefCell;

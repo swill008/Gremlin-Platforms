@@ -15,7 +15,7 @@
 //!
 //! Order: a slot runs its rules, then their effects in order. Where Python read the list in
 //! the middle of a slot after a reload (`dropSlugBefore`, `deleteDevice`) the effects run
-//! there too. Python's notices (`signal.configChanged` and the rest) reach every model at once
+//! there too. the program's notices (`signal.configChanged` and the rest) reach every model at once
 //! through the C++ registry (`module_model_live.cpp`); one that comes while a model's rules
 //! hold it waits for them to let go ([`Gate`]). Timers (reload 200 ms, refresh 50 ms, output
 //! poll 50 ms) run on the program clock and queue to the model's thread.

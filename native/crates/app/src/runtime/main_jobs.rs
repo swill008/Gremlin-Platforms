@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The main thread's job queue: Python's `threads.main_call` and Qt's queued calls. Without
-//! Qt (the headless test mode) the loop in `main` runs the jobs; with the Qt event loop (J3)
+//! Qt (the headless test mode) the loop in `main` runs the jobs; with the Qt event loop
 //! a waker asks Qt's main thread to run them on its next turn ([`MainJobs::set_waker`]). It
 //! is the notice hub's [`MainThread`] without Qt (the Qt GUI thread's twin is
 //! `ui/src/main_thread_qt.rs`).
@@ -15,7 +15,7 @@ use gremlin_core::notices::MainThread;
 use gremlin_core::sync::{lock, Event as Signal};
 
 type Job = Box<dyn FnOnce() + Send>;
-/// What asks the main thread to run the queue (J3: a queued call into Qt's event loop).
+/// What asks the main thread to run the queue (a queued call into Qt's event loop).
 type Waker = Box<dyn Fn() + Send + Sync>;
 
 /// Jobs for the main thread, run in the order they were posted.
@@ -55,7 +55,7 @@ impl MainJobs {
         allow(dead_code, reason = "the Qt event loop (feature qt) wakes the queue")
     )]
     /// From now on each post also calls `waker`, which must make the main thread call
-    /// [`MainJobs::run_pending`] (the Qt event loop's queued call, J3).
+    /// [`MainJobs::run_pending`] (the Qt event loop's queued call).
     pub fn set_waker(&self, waker: Waker) {
         *lock(&self.waker) = Some(waker);
     }

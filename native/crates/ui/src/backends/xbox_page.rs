@@ -329,7 +329,7 @@ impl XboxBackend for RustXboxBackend {
     }
 }
 
-/// The program's wiring (J3): the page's backend. Installing again replaces the first.
+/// The program's wiring: the page's backend. Installing again replaces the first.
 pub fn install(backend: Arc<RustXboxBackend>) {
     crate::xbox_device_window::set_backend(backend);
 }

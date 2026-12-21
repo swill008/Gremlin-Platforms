@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The History backend against today's Python: every call of `rust_install._HistoryBackend`
-//! recorded by `test/golden_files/make_history_window_backend_expected.py` over 69 planted
+//! saved answers, kept by hand; first recorded over 69 planted
 //! entries (the describe golden's cases and restore lists), replayed in order over a real
 //! History owner on a temporary folder, with a host that answers what Python's other owners
 //! answered. Then two races: the writer thread writing while the window reads, and the

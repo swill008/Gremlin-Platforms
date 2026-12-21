@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The window trace and the memory release, Rust hosts (MH-WIN, J3; 01 S175-S178, S199):
+//! The window trace and the memory release, Rust hosts (MH-WIN; 01 S175-S178, S199):
 //! [`RustWindowTraceHost`] is [`WindowTraceHost`] and [`RustMemoryReleaseHost`] is
 //! [`MemoryReleaseHost`] over the window state store ([`WindowState`], moved from
 //! `gremlin/window_state.py`), the tracer (`core::trace::Tracer`: the recent events and the

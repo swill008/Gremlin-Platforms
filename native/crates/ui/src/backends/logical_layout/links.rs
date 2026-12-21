@@ -32,7 +32,7 @@ const TAG: &str = "map-to-logical-device";
 /// The Root action's list (Python's selector "children").
 const ROOT_LIST: &str = "actions";
 
-/// The open profile, for the links (J3: `ProfileHost::with_open`; `None` with no profile).
+/// The open profile, for the links (`ProfileHost::with_open`; `None` with no profile).
 pub trait ProfileModels {
     /// Calls `f` once with the open profile.
     fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>));

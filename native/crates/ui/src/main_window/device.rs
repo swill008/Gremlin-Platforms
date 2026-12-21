@@ -2,11 +2,11 @@
 
 //! `gremlin/ui/device.py` as Qt-free rules (H25 part a; spec 01 S-main-window, 02 S10, S-input
 //! labels): `InputIdentifier`, `DeviceListModel` and `Device` (the per-device input list and
-//! its identifier cache). Each Python method has the same name in snake case; the file and
-//! line of the Python code is named where it is not obvious.
+//! its identifier cache). Each method has the same name in snake case as the old Python method; the file and
+//! line of the old code is named where it is not obvious.
 //!
-//! No Qt. What Python reads from outside the file comes in through two small traits, so the
-//! tests can drive the rules over fakes and the Qt model later implements them over the
+//! No Qt. What the rules read from outside the file comes in through two small traits, so the
+//! tests can drive the rules over fakes and the Qt model implements them over the
 //! owners (hardware, the device database, the profile, the OSC rows, the shown-name rule):
 //!
 //! - [`DeviceFacts`]: names, labels and hardware counts ([`InputIdentifier`], [`Device`]).

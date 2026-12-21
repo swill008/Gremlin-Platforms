@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Xbox Setup backend against fakes: the rules of `output.set_xbox_pad_count`,
-//! `xbox_pad_count` and `xbox_bindings_on_pads` (`gremlin/modules/output.py`;
-//! `test/unit/test_xbox_pads.py`, `test_xbox_setup.py`), and the hub subscription.
+//! `xbox_pad_count` and `xbox_bindings_on_pads` (`gremlin/modules/output.py`), and the hub subscription.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

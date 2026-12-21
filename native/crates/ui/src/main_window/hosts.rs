@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS (J3): what the main window's Qt objects read from outside, as installed hosts,
+//! MAIN-HOSTS: what the main window's Qt objects read from outside, as installed hosts,
 //! so the objects themselves need no Python (`qt_base`). Two kinds:
 //!
 //! - [`MainWindowFacts`]: the device lists, the identifier and device facts, the Logical

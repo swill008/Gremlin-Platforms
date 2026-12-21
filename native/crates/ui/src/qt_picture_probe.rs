@@ -7,7 +7,7 @@
 //! JPEG, BMP, GIF, ICO, SVG, and WebP, TIFF, TGA and the rest when `qtimageformats`' plugins are
 //! deployed), exactly as Python did, where core's own `HeaderProbe` knows four.
 //!
-//! The app gives it to the store at J3 (page 14, gap R26): in its `StoreEnv` impl
+//! The app gives it to the store (`app/src/store_env.rs`): in its `StoreEnv` impl
 //! `fn picture_probe(&self) -> &dyn PictureProbe { gremlin_ui::qt_picture_probe::qt_picture_probe() }`.
 //! The reader needs the Qt library paths, which the program's `QGuiApplication` sets; it needs
 //! no screen and may be called from any thread.

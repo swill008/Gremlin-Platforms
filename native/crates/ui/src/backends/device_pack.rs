@@ -5,7 +5,7 @@
 //! `ImportUndo`) and the module store. It replaces `rust_install._DevicePackBackend`.
 //!
 //! What it does itself: the marshalling (the window's selection document into a
-//! [`Selection`], an outcome into Python's result dict), the plans and built packs kept by
+//! [`Selection`], an outcome into the program's result dict), the plans and built packs kept by
 //! number until Export saves or writes them, the one Restore Import record, and the
 //! background export thread. What it takes from the program is [`PackOwners`]: the module
 //! store (`PackStore`), the Logical Device's and OSC's files (`PackWorld`), the export

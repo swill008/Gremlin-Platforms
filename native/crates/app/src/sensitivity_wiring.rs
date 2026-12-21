@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Sensitivity window's program side (J3 PACK-SENS piece F): what the window's backend
+//! The Sensitivity window's program side (PACK-SENS piece F): what the window's backend
 //! asks of the program, over the engine and the open profile.
 //!
 //! Two worlds, one per half of the window:

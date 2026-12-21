@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Rust link against the Python program's own behaviour
-//! (`test/golden_files/main_backend_expected.json`, made by `make_main_backend_expected.py` from
+//! (`test/golden_files/main_backend_expected.json`, saved answers, kept by hand from
 //! `gremlin/ui/backend_host.py` and `gremlin/ui/backend.py`), plus races of the link's calls.
 
 use std::path::PathBuf;
@@ -622,7 +622,7 @@ fn concurrent_property_reads_and_slots_do_not_interfere() {
 }
 
 /// The golden's file-system cases: a folder `Real Folder\P.xml` and a junction `link` to it,
-/// as `make_main_backend_expected.py` makes them; "{T}" is the fixture's folder.
+/// as the saved answers hold them; "{T}" is the fixture's folder.
 #[test]
 fn paths_follow_links_and_the_stored_case_as_python_resolve_does() {
     let root = std::env::temp_dir().join(format!("main_backend_fs_{}", std::process::id()));

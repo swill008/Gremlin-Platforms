@@ -111,7 +111,7 @@ pub enum Kind {
     Button,
 }
 
-/// The value of a hat event, as Python's side reads it.
+/// The value of a hat event, as the program's side reads it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum HatValue {
     /// A list or tuple of at least two entries: the first two as numbers (`None` when one is
@@ -130,7 +130,7 @@ pub enum EventKind {
     Other,
 }
 
-/// One input module event, read by Python's side: a field Python could not read (a number
+/// One input module event, read by the program's side: a field Python could not read (a number
 /// that is not one) is `None`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LiveEvent {
@@ -220,7 +220,7 @@ pub fn owner_dropped(owner: u64) {
     lock(&DROPPED).push(owner);
 }
 
-/// The dropped owners not yet told to Python.
+/// The dropped owners not yet told to the program.
 pub fn take_dropped() -> Vec<u64> {
     std::mem::take(&mut *lock(&DROPPED))
 }

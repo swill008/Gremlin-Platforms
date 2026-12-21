@@ -9,7 +9,7 @@
 
 class LogicalDeviceSelectorModel;
 
-// Lists a selector for Python's signals (the registry takes any QObject).
+// Lists a selector for the program's signals (the registry takes any QObject).
 void gremlin_ui_registry_add_selector(const LogicalDeviceSelectorModel& object);
 
 LogicalDeviceSelectorModel* gremlin_ui_new_logical_selector(std::size_t parent);

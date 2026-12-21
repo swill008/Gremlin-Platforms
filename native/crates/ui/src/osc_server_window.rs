@@ -6,8 +6,8 @@
 //! shows and the message line.
 //!
 //! No Qt. OSC's file (read and write, with the "OSC file could not be saved" log and trace
-//! lines), the allow-list edits, discovery and the clipboard stay with their owners in Python
-//! until stage J (RUST-OSC-FILE); the model reaches them through [`ServerBackend`].
+//! lines), the allow-list edits, discovery and the clipboard stay with their owners
+//! (RUST-OSC-FILE); the model reaches them through [`ServerBackend`].
 
 use std::sync::{Arc, Mutex};
 
@@ -171,7 +171,7 @@ pub struct SenderResult {
     pub error: bool,
 }
 
-/// A notice Python's signals sent while a call into Python was running (its nested handlers).
+/// A notice the program's signals sent while a call into the program was running (its nested handlers).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Notice {
     /// `oscServerSettingsChanged` / `oscDeviceReloaded`: read OSC's file again.

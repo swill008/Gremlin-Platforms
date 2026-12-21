@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: `testdata/hardware_golden.json` was made by running the real
-//! `gremlin/ui/hardware_profile.py` (`testdata/gen_hardware.py`) over a fake module store on a
+//! `gremlin/ui/hardware_profile.py` (saved answers, kept by hand) over a fake module store on a
 //! temporary folder. The same fake store and the same starting files are built here; every
 //! step's result, the object's state, the files changed, the log lines and the signals must be
 //! the same.

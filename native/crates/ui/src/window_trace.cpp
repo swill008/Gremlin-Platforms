@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// MH-WIN (J3): the unused-QML-memory release and the window trace's Qt parts (see
+// MH-WIN: the unused-QML-memory release and the window trace's Qt parts (see
 // include/gremlin_ui_window_trace.h); the Rust side is src/window_trace_model.rs.
 #include "gremlin_ui_window_trace.h"
 #include "gremlin_ui/src/window_trace_model.cxxqt.h"

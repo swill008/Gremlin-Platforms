@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Modules page's backend against the Python program's own results
-//! (`test/golden_files/make_modules_backend_expected.py`): each case's results, the events in
+//! (saved answers, kept by hand): each case's results, the events in
 //! order (trace lines, `Persist ...` lines, History's calls, log lines, refused-save dialog,
 //! folder index resets) and the files afterwards (real PNGs, as SHA-1 and size); the small
 //! tables (CPython's set order, `OSError` classes, `Path.as_uri`); the cards' claim caches

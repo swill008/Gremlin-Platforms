@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What a Run start and stop write to the logs (J3 LOG; Python `gremlin/code_runner.py`
+//! What a Run start and stop write to the logs (LOG; Python `gremlin/code_runner.py`
 //! `_Marks`, `_profile_name`, `CodeRunner.start` / `stop`, 06 S190, 01 S184): the slow-step
 //! line, the profile's shown name and the trace and system log lines named there.
 

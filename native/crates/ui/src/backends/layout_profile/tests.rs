@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `RustLayoutProfile` against the Python it replaces
-//! (`rust_install._LayoutProfileBackend`): `testdata/expected.json` was made by
-//! `test/golden_files/make_layout_profile_expected.py` over the profile fixtures and the
+//! (`rust_install._LayoutProfileBackend`): `testdata/expected.json` holds saved answers, kept by hand; first recorded over the profile fixtures and the
 //! usages generator's faked program states. Each run replays a script of calls and compares,
 //! after every call, the answer (or the exception's class and `str(exc)`), the pane's mode
 //! and the profile's XML text.

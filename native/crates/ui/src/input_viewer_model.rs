@@ -3,7 +3,7 @@
 //! The vJoy Viewer's four QML types (02 S122), made by QML (`import Gremlin.Backend`):
 //! `ModulePairDeviceModel`, `ModulePairAxisModel`, `ModulePairButtonModel` and
 //! `PairLiveThrottle`. Moved from `gremlin/ui/module_pairing.py` and `gremlin/ui/pair_live.py`
-//! under the same QML names; the rules are in [`crate::input_viewer_window`] and Python's side
+//! under the same QML names; the rules are in [`crate::input_viewer_window`] and the program's side
 //! is its `ViewerBackend` (`_ViewerBackend` in `gremlin/ui/rust_install.py`).
 //!
 //! Python tells the models when something changed: `gremlin_ui.viewer_notice(kind)` for the
@@ -1123,7 +1123,7 @@ impl qobject::ViewerDeviceModel {
 
 // ---- ModuleClaimedInputModel ----
 
-/// Names a claimed model to Python, which keeps the device it read for each.
+/// Names a claimed model to the program, which keeps the device it read for each.
 static OWNERS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
 /// Rust state behind `ModuleClaimedInputModel`.
@@ -1605,7 +1605,7 @@ impl qobject::DeviceLiveState {
     }
 }
 
-// ---- What Python calls ----
+// ---- What the program calls ----
 
 /// An input module event for the live device states.
 #[allow(clippy::too_many_arguments)]

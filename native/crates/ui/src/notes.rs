@@ -602,7 +602,7 @@ mod tests {
         assert_eq!(py_strip("\u{1c} x \u{a0}"), "x");
     }
 
-    /// Every case in `unescape_golden.txt` (made by `gen_unescape.py` from Python 3.13's
+    /// Every case in `unescape_golden.txt` (saved answers, kept by hand from Python 3.13's
     /// `html.unescape`) gives the same bytes.
     #[test]
     fn unescape_matches_python_golden() {

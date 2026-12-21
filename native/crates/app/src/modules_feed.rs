@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 (feature `qt`): the live presses Home's cards and Configure Module's list show
+//! Feature `qt`: the live presses Home's cards and Configure Module's list show
 //! (03 S41). Python: `rust_install._home_joy`, `_joy_spec`, `_input_joy`, `_input_key` and
 //! `_ModulesFeed`. Home hears the input module feed (`InputModuleRuntime().event`, after the
 //! modules' gate); Configure Module's list hears the raw joystick and keyboard streams

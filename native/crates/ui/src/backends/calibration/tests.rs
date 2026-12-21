@@ -3,7 +3,7 @@
 //! The Calibration backend over real module folders in a temporary directory, a fake world
 //! (sticks, axes), a module store that reads and writes those files and a settings map.
 //! Expected values follow `gremlin.modules.calibration` and `rust_install._CalibrationBackend`
-//! (`test_batch1_module_pages.py`, `test_twin_devices.py`, `test_calibration_device_id.py`).
+//! (the old program's code, kept as history).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -652,7 +652,7 @@ fn only_hardware_axis_events_with_a_raw_value_reach_the_models() {
 
 // ---- the Python program's answers -------------------------------------------------------
 
-/// `test/golden_files/calibration_expected.json`, made by `make_calibration_expected.py`
+/// `test/golden_files/calibration_expected.json`, saved answers, kept by hand
 /// from Python's `rust_install._CalibrationBackend` over temp module folders and fakes.
 const GOLDEN: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),

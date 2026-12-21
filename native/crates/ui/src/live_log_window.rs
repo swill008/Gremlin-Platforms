@@ -12,8 +12,8 @@
 //! (`DocAppend`, `DocDrop`). The model layer delivers them at the end of the step, the way
 //! Python's emits ran inside the slot.
 //!
-//! What stays with Python until stage J, behind [`LogEnv`] / [`MonitorEnv`]: the file system
-//! reads (plain, but the golden tests replay the Python model over a fake), the settings
+//! What the program's owners supply, behind [`LogEnv`] / [`MonitorEnv`]: the file system
+//! reads (plain, but the golden tests replay the model over a fake), the settings
 //! (`gremlin.config`), the log feed (`gremlin.log_feed`), the Input Monitor capture
 //! (`gremlin.input_monitor`), the activity log (`gremlin.activity_log`), the profile-running
 //! check and the logging handlers `clear()` empties.

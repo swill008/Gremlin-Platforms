@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Health window rules against the real Python `HealthModel`: `testdata/expected.json` is
-//! its state after each operation (with the signals it emitted, in order), written by
-//! `testdata/make_health_window.py` over a stand-in index and `gremlin.health` and fakes for
+//! The Health window rules against saved answers of the old Python `HealthModel`: `testdata/expected.json` is
+//! its state after each operation (with the signals it emitted, in order), saved answers, kept by hand; first recorded over a stand-in index and `gremlin.health` and fakes for
 //! what the program supplies. The same operations run here over the same fakes and every
 //! state must be equal (rows and their roles, checks and counts, status, picked lines,
 //! clipboard, edits made, Undo state, refused boxes, signals).

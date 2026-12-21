@@ -30,7 +30,7 @@ void gremlin_ui_modules_clear();
 bool gremlin_ui_modules_typing();
 
 // Calls `_gremlinNotice(kind, a, b, n)` on every listed model of class `cls` (0 Home cards,
-// 1 Configure Module list, 2 module file watch), now, as a Python signal handler ran. False
+// 1 Configure Module list, 2 module file watch), now, as a signal handler ran. False
 // (nothing called) when the calling thread is not the models' thread.
 bool gremlin_ui_modules_deliver(int32_t cls, const QString& kind, const QString& a,
                                 const QString& b, double n);

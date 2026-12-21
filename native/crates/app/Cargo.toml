@@ -10,10 +10,10 @@ publish.workspace = true
 workspace = true
 
 [features]
-# The whole program's Qt side (J1-A shell, J3 assembly): the QApplication, Qt's message
+# The whole program's Qt side (the shell and the assembly): the QApplication, Qt's message
 # handler, the QML engine, the screens' Rust backends and the window calls over ui_shim and
-# gremlin_ui (`qt_base`, no Python). Off by default so the workspace builds and tests without
-# Qt (and `--test-api` stays the headless engine CI's parity corpus runs); J3 turns it on.
+# gremlin_ui (`qt_base`). Off by default so the workspace builds and tests without
+# Qt (and `--test-api` stays the headless engine CI's corpus runs); the program is built with it.
 qt = ["dep:gremlin_ui_shim", "gremlin_ui_shim/qt", "gremlin_ui/qt_base"]
 
 [dependencies]
@@ -28,7 +28,7 @@ gremlin_scripting = { path = "../scripting" }
 gremlin_ui = { path = "../ui" }
 log.workspace = true
 serde_json.workspace = true
-# OSC ids (`uuid.uuid4().hex`, J3 osc_files_env.rs).
+# OSC ids (`osc_files_env.rs`).
 getrandom.workspace = true
 # 15 S27: a plugin's file plan carries the bytes as base64 (plugin_host/files.rs).
 base64.workspace = true

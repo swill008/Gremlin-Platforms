@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Reading an axis back from the open profile for the Sensitivity window (J3 PACK-SENS piece
+//! Reading an axis back from the open profile for the Sensitivity window (PACK-SENS piece
 //! B; Python `c_read`, `_ours`, `_read_curve`, `_left_out_names`, `_sens_adv`
 //! and `_sens_data`; 05 S157, S160): the window's pieces on the axis's binding (found by
 //! `core::binding_summary::recognise`), each slot as Basic values or an Advanced curve

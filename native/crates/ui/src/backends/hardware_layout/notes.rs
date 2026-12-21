@@ -14,7 +14,7 @@ use super::HardwareNotes;
 use crate::backends::logical_layout::ProfileModels;
 use crate::binding_pages::control_layout::{InputKey, Leaf};
 
-/// The notes over the open profile (J3: `ProfileHost::with_open`).
+/// The notes over the open profile (`ProfileHost::with_open`).
 pub struct ProfileNotes {
     profile: Rc<dyn ProfileModels>,
     facts: Rc<dyn UsageFacts>,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Configure Module input list's rules against the "input" part of
-//! `module_window/testdata/golden.json`, which `gen_golden.py` wrote by running the real
+//! `module_window/testdata/golden.json`, kept by hand by running the real
 //! `DriverInputModel` (over fakes for the module file, the device info, the keyboard tables
 //! and OSC's rows). Every step is replayed here and must come out the same, including the
 //! order of the model's signals and the module files a Save writes.

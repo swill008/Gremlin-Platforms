@@ -5,14 +5,14 @@
 //! Add Key and Search's Listen): which events count, single or multiple inputs, the press and
 //! release rules, the Esc rules, and what ends listening.
 //!
-//! No Qt, no Python. What the program does stays Python's behind [`Effect`]s, which the model
+//! No Qt, no Python. What the program does stays with the program behind [`Effect`]s, which the model
 //! carries out in the order given: holding input highlighting, connecting to and
 //! disconnecting from the program's event signals (and the shared mouse hook), the 1 s Esc
 //! abort timer, and releasing highlighting. The stateful input-thread filters (the
 //! synthetic check, the program's own outputs, `JoystickInputSignificant`) and the Esc timer
-//! decision stay in Python's relay (`rust_install._ListenerRelay`); it forwards each event that
-//! passed as one call below. The rules are compared with the real Python class over a recorded
-//! script (`testdata/golden.json`, written by `testdata/gen_golden.py` over a frozen copy).
+//! decision stay in the program's relay ([`relay`]); it forwards each event that
+//! passed as one call below. The rules are held to a recorded
+//! script (`testdata/golden.json`, saved answers, kept by hand).
 
 use serde_json::{json, Value};
 

@@ -70,7 +70,7 @@ int32_t gremlin_ui_st_invoke_toggle_run(uint64_t glue);
 // Calls the tray's `_later(which, arg)` from the event loop (a zero timer on the tray).
 void gremlin_ui_st_later(uint64_t glue, int32_t which, const QString& arg);
 
-// ---- Python entry points (tray address; nothing when it is not alive) ---------------------
+// ---- Entry points (tray address; nothing when it is not alive) ---------------------
 
 // Takes the native filter away, unregisters the display reports, destroys the tray window
 // (its WM_DESTROY takes the icon away), the class and the icons.

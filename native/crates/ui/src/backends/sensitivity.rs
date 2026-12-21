@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Sensitivity window's Rust backend (J3 PACK-SENS pieces B and D; 05 S155-S160; Python
+//! The Sensitivity window's Rust backend (PACK-SENS pieces B and D; 05 S155-S160; Python
 //! `gremlin.ui.rust_install._SensitivityBackend`): what [`SensitivityBackend::call`] answers
 //! for one window model's `handle`.
 //!
@@ -9,7 +9,7 @@
 //! `editor_new`, `editor_drop`, `data_state`); `read.rs` reads an axis back from the open
 //! profile; `button.rs` is the Precision button (`make_button`, `button_name`,
 //! `button_test`, and the Condition built for it). Held to `testdata/expected.json`,
-//! written by `test/golden_files/make_sensitivity_backend_expected.py` from today's Python.
+//! saved answers, kept by hand from today's Python.
 //!
 //! Three ports keep the backend free of Qt and of the program: [`SensitivityPage`] (what
 //! the Device Bindings page's model answers: one ask per Python `layout_call`),

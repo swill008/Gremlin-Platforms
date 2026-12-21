@@ -208,7 +208,7 @@ impl<P: ProfileAccess> KeyboardBackend for RustKeyboardBackend<P> {
     }
 }
 
-/// What the program gives the Keyboard page (made once at start, J3).
+/// What the program gives the Keyboard page (made once at start).
 pub struct KeyboardPageParts {
     /// The held layouts' owner (one per program, the Device Bindings page's too).
     pub held: Arc<HeldLayouts>,
@@ -223,7 +223,7 @@ pub struct KeyboardPageParts {
 /// The backend of one new `KeyboardLayoutModel` (what `keyboard_python::new_parts` did over
 /// Python): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`, made
 /// for the Keyboard's id), `notes` its notes over the open profile
-/// ([`super::hardware_layout::ProfileNotes`]), `queue` the model's event queue. At J3 the model
+/// ([`super::hardware_layout::ProfileNotes`]), `queue` the model's event queue. The model
 /// builds `KeyboardCore::new(backend, queue, backend.hooks(), live)` over it.
 pub fn install<P: ProfileAccess>(
     parts: &KeyboardPageParts,

@@ -5,7 +5,7 @@
 //!
 //! No Qt. What the tool does to the open profile (the mapper, the notices, the settings) stays
 //! with its owners in Python; this file is the order of the calls and the choices between them,
-//! checked against the real Python class in `tests.rs`.
+//! checked against saved answers of the old class in `tests.rs`.
 
 use std::sync::{Arc, Mutex};
 

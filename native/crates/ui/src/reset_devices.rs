@@ -80,7 +80,7 @@ pub trait ResetBackend: Send + Sync {
 
 static BACKEND: Mutex<Option<Arc<dyn ResetBackend>>> = Mutex::new(None);
 
-/// Installs Python's side (at start-up); replaces an earlier one.
+/// Installs the program's side (at start-up); replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn ResetBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }

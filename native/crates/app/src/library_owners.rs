@@ -6,7 +6,7 @@
 //! Swap and the profiles they change), the module store ([`LibraryStore`]), History, the
 //! open profile (through the host) and the disk (`DiskExport`), and the few things only the
 //! running program does ([`LibraryOs`]: forgetting a device, the vJoy numbers, the divider,
-//! moving the Library's folder). Permanent: the J3 assembly builds one over the real owners.
+//! moving the Library's folder). Permanent: the program's assembly builds one over the real owners.
 #![cfg_attr(
     not(any(test, feature = "qt")),
     allow(dead_code, reason = "built by the Qt program (feature qt)")

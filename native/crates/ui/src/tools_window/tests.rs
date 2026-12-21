@@ -3,8 +3,8 @@
 use super::*;
 use serde_json::{json, Value};
 
-/// What the real Python `Tools` did over fake collaborators (`testdata/gen_golden.py`, over the
-/// frozen copy of `gremlin/ui/tools.py`): its result and every call it made, in order.
+/// What the real Python `Tools` did over fake collaborators (saved answers,
+/// kept by hand): its result and every call it made, in order.
 const GOLDEN: &str = include_str!("testdata/golden.json");
 
 /// Fakes that write the same log lines the generator's fakes wrote.

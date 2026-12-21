@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The app's History host against the Python program (`testdata/expected.json`, made by
-//! `test/golden_files/make_history_host_expected.py`): the texts it gives History (module
+//! The app's History host against saved answers (`testdata/expected.json`, kept by hand): the texts it gives History (module
 //! files in the Device Pack's words, Options names and choices, Device Library lines, plug-in
 //! names) and what each restore leaves behind (the modules folder, the settings, the open
 //! profile). The same real owners the program holds sit behind it: a real History with its

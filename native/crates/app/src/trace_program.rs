@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The trace's "Program" snapshot section (J3 LOG; Python `gremlin/ui/trace_model.py`
+//! The trace's "Program" snapshot section (LOG; Python `gremlin/ui/trace_model.py`
 //! `_program_snapshot` and its `trace.register_snapshot("Program", ..)`, 01 S146-S150, S185):
 //! registered at start, before Keep tracing on turns tracing back on, so the snapshot written
 //! then carries it. The open profile and the Run are told later ([`set_open_profile`]), once the

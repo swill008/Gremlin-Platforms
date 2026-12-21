@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the Trace tab reads from the program (J3; Python `gremlin/trace_targets.py`): the
+//! What the Trace tab reads from the program (Python `gremlin/trace_targets.py`): the
 //! connected joystick devices (not the keyboard) and, for one device, where each control goes
 //! in the open profile, from its Map to vJoy actions in any mode.
 

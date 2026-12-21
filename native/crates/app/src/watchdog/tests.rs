@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The watchdog's loop on a `VirtualClock` with a fake reporter and a fake input thread
-//! (01 S112, S113; Python `test_watchdog.py`, `test_watchdog_input_thread.py`).
+//! (01 S112, S113).
 
 use std::collections::BTreeMap;
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 MAPPER (D-J3-GATE-2026-12-13-B, answer 11; TMP-83): the Auto Mapping Tool's mapper over
+//! MAPPER (D-J3-GATE-2026-12-13-B, answer 11; TMP-83): the Auto Mapping Tool's mapper over
 //! the program. The mapping itself is `gremlin_core::auto_mapping::generate` over the open
 //! profile; this file is what it reads from the program ([`AppMapperWorld`]: the module lists,
 //! the plugged-in devices, the vJoy driver, the output module's file) and the one slot the

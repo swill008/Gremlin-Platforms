@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3: the program's one History (`history.get_history()`): the store over its folder, its app
+//! The program's one History (`history.get_history()`): the store over its folder, its app
 //! host ([`AppHistoryHost`]) and the module files' History view, built once by the runtime
 //! (before the module store, which records through it) and bound to the owners a restore puts
 //! things back into once they exist ([`bind`]).

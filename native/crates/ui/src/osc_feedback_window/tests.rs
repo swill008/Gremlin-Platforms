@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests: `testdata/golden.json` is what the Python `OscFeedbackModel` (frozen copy in
-//! `testdata/`) said and asked of OSC's file and its other owners for the same steps
-//! (`testdata/gen_golden.py`). The backend here replays the recorded answers and fails when a
+//! Golden tests: `testdata/golden.json` is what the old Python `OscFeedbackModel` said and asked of OSC's file and its other owners for the same steps
+//! (saved answers, kept by hand). The backend here replays the recorded answers and fails when a
 //! call comes in another order or with other arguments.
 
 use super::*;

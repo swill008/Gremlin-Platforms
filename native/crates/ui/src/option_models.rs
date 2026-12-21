@@ -22,7 +22,7 @@ pub const SPEEDS: [&str; 3] = ["Slow", "Medium", "Fast"];
 /// Highlight speed when none is saved or the saved one is unknown.
 pub const SPEED_DEFAULT: &str = "Slow";
 
-/// What the option rows need from the Python side.
+/// What the option rows need from the program's side.
 pub trait OptionBackend: Send + Sync {
     /// Saved UI scale (`ui_scale_option.saved_scale`).
     fn ui_scale(&self) -> i32;
@@ -46,7 +46,7 @@ pub trait OptionBackend: Send + Sync {
 
 static BACKEND: Mutex<Option<Arc<dyn OptionBackend>>> = Mutex::new(None);
 
-/// Installs the Python side (at start-up); replaces an earlier one.
+/// Installs the program's side (at start-up); replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn OptionBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }

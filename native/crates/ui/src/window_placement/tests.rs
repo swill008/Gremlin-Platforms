@@ -6,7 +6,7 @@ use super::*;
 use serde_json::json;
 
 /// What the real Python `WindowPlacement` did over fake settings, screens and windows
-/// (`testdata/gen_golden.py`, over the frozen copy of `gremlin/ui/window_placement.py`): its
+/// (saved answers, kept by hand): its
 /// result, every call on the settings and the window, in order, and the settings afterwards.
 const GOLDEN: &str = include_str!("testdata/golden.json");
 

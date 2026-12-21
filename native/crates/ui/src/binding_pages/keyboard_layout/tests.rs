@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Keyboard page against the real Python `KeyboardLayoutModel` and its store (golden.json,
-//! made by `testdata/gen_golden.py`): the key list, groups, names, Undo, Add Key, Delete and
+//! The Keyboard page against saved answers of the old Python `KeyboardLayoutModel` and its store (golden.json,
+//! saved answers, kept by hand): the key list, groups, names, Undo, Add Key, Delete and
 //! the live tint, step by step.
 
 use std::cell::{Cell, RefCell};

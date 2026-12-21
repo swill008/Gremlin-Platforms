@@ -5,8 +5,8 @@
 //! and of `event_handler.EventListener`'s hot-plug handling (`_joystick_device_handler`,
 //! `_run_device_list_update`, start-up steps 37-39).
 //!
-//! Golden: `test/golden_files/device_init_expected.json` (`make_device_init_expected.py`,
-//! today's Python over fakes); `runtime/tests.rs` replays it.
+//! Golden: `test/golden_files/device_init_expected.json` (saved answers,
+//! kept by hand); `runtime/tests.rs` replays it.
 //!
 //! The drivers and every other owner are reached through [`DeviceDriver`], [`VJoySetup`]
 //! and [`DeviceEnv`]; notices go through the notice hub; settings and folder work run on

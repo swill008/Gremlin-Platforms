@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Scripts window's rules against `testdata/golden.json`, made by `testdata/gen_golden.py`
-//! from the real Python models (`gremlin/ui/script.py`) over real variables and the real
+//! The Scripts window's rules against `testdata/golden.json`, saved answers, kept by hand
+//! from the old Python models (`gremlin/ui/script.py`) over real variables and the real
 //! `ScriptManager` with the Logical Device, OSC rows and modes faked. Each step of each
 //! scenario is replayed here through the rules over a fake backend that keeps the same state
 //! the Python variables keep; the result (or error), the signals with the variable's state

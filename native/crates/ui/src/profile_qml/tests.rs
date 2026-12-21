@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests: the same steps as `test/golden_files/make_profile_qml_expected.py` drove
-//! the Python models through, over the Rust profile model. Each step's log (notices, the
+//! Golden tests: the same steps the saved answers hold (`test/golden_files/`, kept by hand),
+//! first run through the old Python models, over the Rust profile model. Each step's log (notices, the
 //! model's own signals, row events, running-mode and main-window calls) must read as
 //! Python's, in order, and so must the answers, the rows and the saved profile.
 //!
@@ -898,7 +898,7 @@ fn warnings_refresh_for_their_own_input_at_most_every_tenth_of_a_second() {
     assert_eq!(orphan.on_input_item_changed(3, ms(5000)), Vec::new());
 }
 
-/// The crafted profile of the action analysis golden (`make_action_analysis_expected.py`).
+/// The crafted profile of the action analysis golden (saved answers, kept by hand).
 const ANALYSIS: &str = include_str!("../../../core/src/action_analysis/testdata/expected.json");
 
 #[test]

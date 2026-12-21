@@ -221,7 +221,7 @@ void qt_info(rust::Str message)
     qInfo().noquote() << text(message);
 }
 
-// ---- The QML engine (J3: Python `JoystickGremlinApp.__init__`'s engine steps) ----------------
+// ---- The QML engine (Python `JoystickGremlinApp.__init__`'s engine steps) ----------------
 
 std::size_t engine_create(const rust::Vec<rust::String>& import_paths, rust::Str style_qml,
                           const rust::Vec<rust::String>& search_paths)

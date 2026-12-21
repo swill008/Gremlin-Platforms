@@ -6,8 +6,8 @@
 //!
 //! The owners: the settings file (`gremlin_core::config::Config`), the data folders
 //! (`DataFolders::updates_dir`), the install kind (`gremlin_core::updater::install_kind`) and
-//! the HTTP client (`gremlin_os_win::http::HttpClient`, whose texts and behaviour are checked
-//! against `urllib` by `make_http_expected.py`). This file does what the Python class did on
+//! the HTTP client (`gremlin_os_win::http::HttpClient`, whose texts and behaviour are held
+//! to saved answers from `urllib`). This file does what the Python class did on
 //! top of them: the settings it reads and writes (as text and flags), registering the two
 //! pending-update settings, the `GREMLIN_OFFLINE` switch read on every call, `save_now` that
 //! logs and carries on, and handing the installer and the release page to the shell.

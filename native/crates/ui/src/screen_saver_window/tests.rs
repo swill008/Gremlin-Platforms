@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests: `testdata/golden.json` is what the real Python model
-//! (`gremlin/ui/screen_saver_mode_model.py`) answered over fakes, made by
-//! `testdata/gen_golden.py`. Every case calls the Rust rule with the same input and compares.
+//! Golden tests: `testdata/golden.json` is what the old Python model
+//! (`gremlin/ui/screen_saver_mode_model.py`) answered over fakes, saved answers, kept by hand. Every case calls the Rust rule with the same input and compares.
 
 use super::*;
 use serde_json::Value;

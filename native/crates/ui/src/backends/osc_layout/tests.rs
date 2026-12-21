@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The OSC page's Rust backend: its calls against what Python's `_OscLayoutBackend` answered
-//! (`test/golden_files/osc_page_backend_expected.json`, made by
-//! `make_osc_page_backend_expected.py`: six walks of 100 steps over OSC's rows and file), the
+//! (`test/golden_files/osc_page_backend_expected.json`, saved answers, kept by hand: six walks of 100 steps over OSC's rows and file), the
 //! pass-through ports, the hub's notices, journey j11's random walk over the real owners and
 //! the races (`walk.rs`, `races.rs`).
 //!

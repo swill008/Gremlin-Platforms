@@ -3,8 +3,8 @@
 use super::*;
 use serde_json::Value;
 
-/// What the real Python list model gave for fake rows (`testdata/gen_golden.py`, over the
-/// frozen copy of `gremlin/ui/auto_mapping_tool_modules.py`).
+/// What the real Python list model gave for fake rows (saved answers, `testdata/golden.json`,
+/// kept by hand).
 const GOLDEN: &str = include_str!("testdata/golden.json");
 
 struct Fake {

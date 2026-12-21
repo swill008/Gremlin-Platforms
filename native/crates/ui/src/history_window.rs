@@ -6,7 +6,7 @@
 //! recorded meanwhile wait as "N new changes" until Show).
 //!
 //! No Qt. What an entry says (its title, area, dates, effect, the filter and search match,
-//! the details and Restore) stays with the History owner in Python until stage J
+//! the details and Restore) stays with the History owner
 //! (RUST-HISTORY-WRITER): describing an entry needs the settings layout, the Device Pack
 //! words, the plug-in names and the open profile, and Restore writes through the same save
 //! paths as the editors. The window reaches it through [`HistoryBackend`].

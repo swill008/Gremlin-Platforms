@@ -3,7 +3,7 @@
 //! `logs/qt.log`: Qt's own messages (QML warnings, binding notices, plugin errors) with the
 //! time (01 S101, S98a; Python `gremlin/qt_log.py`).
 //!
-//! The rules are Python's, checked against it by `test/golden_files/make_shell_expected.py`:
+//! The rules, held to saved answers (`test/golden_files/shell_expected.json`, kept by hand):
 //! * qt.log moves to qt.log.1 at start once it is over [`MAX_BYTES`] (the old qt.log.1 goes);
 //! * one session writes at most [`CAP_BYTES`], then one line saying so (the console still
 //!   gets the rest);

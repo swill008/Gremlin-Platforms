@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Live Log Reader rules against golden.json: what the real Python models
-//! (`testdata/frozen_live_debug.py`, a copy of `gremlin/ui/live_debug.py`) did for the same
-//! scripted scenarios over fakes (`testdata/gen_golden.py` rewrites the file).
+//! The Live Log Reader rules against golden.json: what the old Python models
+//! (`gremlin/ui/live_debug.py`) did for the same
+//! scripted scenarios over fakes (the file is kept by hand).
 
 use super::*;
 use serde_json::{json, Value};

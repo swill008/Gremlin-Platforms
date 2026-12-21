@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J3 (feature `qt`): what the Device Mapping Editor's hardware host asks of the program
+//! Feature `qt`: what the Device Mapping Editor's hardware host asks of the program
 //! (`gremlin_ui::backends::hardware_host::HardwareWorld`): the local time, the folders, the open
 //! profile's action labels, the profile generation the chips key on, the photo maker and the
 //! clipboard hook. Python: `rust_install._ProfileHardwareBackend` over

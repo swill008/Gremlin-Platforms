@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The QML types the Rust program registers under Python's URIs (src/program_types.rs);
+// The QML types the Rust program registers under the program's URIs (src/program_types.rs);
 // defined in src/program_types.cpp.
 #pragma once
 

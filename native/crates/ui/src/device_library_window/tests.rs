@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Library window's rules. `testdata/golden.json` was made by `gen_golden.py` from
+//! The Device Library window's rules. `testdata/golden.json` holds saved answers, kept by hand from
 //! `gremlin/ui/device_library_model.py` (since removed): every helper that did not change on
 //! many inputs, and every library state with a list of model operations whose filters,
 //! search, sticks and queries must come out as Python made them (text compared with key

@@ -6,8 +6,7 @@
 //!
 //! No Qt. The settings, the screens and the window are reached through [`Store`], [`Host`] and
 //! [`Window`]; the calls are made in the order the Python class made them (`tests.rs` checks
-//! them, call by call, against the real Python class over fakes). The module-level functions
-//! of `window_placement.py` stay in Python: other Python code calls them.
+//! them, call by call, against saved answers over fakes).
 
 use std::sync::{Arc, Mutex};
 

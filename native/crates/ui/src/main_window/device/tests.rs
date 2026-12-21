@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against the real Python `InputIdentifier`, `DeviceListModel` and `Device`
-//! (golden.json, written by `testdata/gen_golden.py` over fakes): every label, linear index
+//! The rules against saved answers of the old Python `InputIdentifier`, `DeviceListModel` and `Device`
+//! (golden.json, saved answers, kept by hand; first recorded over fakes): every label, linear index
 //! and error text, the signals in order, every cell of every role, and the fake calls the
 //! Python made, in order. The fakes here repeat the generator's formulas.
 

@@ -10,7 +10,7 @@
 //! No Qt. Matching, scoring, spans, "Did you mean" and suggestions are
 //! `gremlin_core::search_query`'s; the rows are `gremlin_core::search_index`'s (the window
 //! reads them as [`WindowRow`], which is built from a core `SearchRow` or from the JSON of
-//! Python's `SearchRow` while the index is still Python's). What stays with the program
+//! a `SearchRow`). What stays with the program
 //! comes through [`SearchBackend`]: the rows and the index status, the remembered state, the
 //! clipboard, device facts (plugged in, device name, the open profile's mode chain), the
 //! binding edits with their Undo records (`gremlin.binding_edit`) and Listen's listeners.

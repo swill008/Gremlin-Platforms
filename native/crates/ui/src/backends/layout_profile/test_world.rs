@@ -42,7 +42,7 @@ pub(crate) fn repo_file(relative: &str) -> String {
 
 type VjoyFake = (bool, Claim, BTreeMap<&'static str, BTreeSet<u32>>);
 
-/// The program's state as `make_usages_expected.py` fakes it (`SCENARIOS`), read from the
+/// The program's state as the saved answers fake it (`SCENARIOS`), read from the
 /// scenario's JSON.
 #[derive(Default)]
 pub(crate) struct ScenarioFacts {

@@ -9,7 +9,7 @@
 //! Response Curve with its Cubic Bezier Spline); this file only ports `basic_to_bezier`
 //! (`gremlin/axis_shaping.py`) and `bezier_through` (`gremlin/spline.py`, with slopes given).
 //!
-//! What stays with Python until the window's model moves (see the contract in the report):
+//! What the window's model and the program's owners hold (see the contract in the report):
 //! reading the axis back from the profile (`recognise`), writing it (Save, Remove, one Undo
 //! step on the page), the page's pane checks, the Advanced curve editors
 //! (`ResponseCurveModel`: the live dot, the faint other curve, the kept curves per Curve
@@ -17,8 +17,8 @@
 //! rules through the plain inputs below (`running`, `live`, `item_present`, `pane_holds`, the
 //! button test and the Advanced curves the editors hand back).
 //!
-//! Every method that Python calls a slot or a property getter has the same name in snake
-//! case. Signals the Python model emits are counted in [`Rules::signals`] so the model can
+//! Every method that is a slot or a property getter has the same name in snake
+//! case. Signals the model emits are counted in [`Rules::signals`] so the model can
 //! emit them again in the same order; the trace lines it writes are collected in
 //! [`Rules::trace`] (the model drains them when the Window row is ticked).
 

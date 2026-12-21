@@ -313,7 +313,7 @@ impl TrayBackend for TrayHost {
     }
 }
 
-/// The window's and the Backend's calls, given by the program's wiring (J3-WIRE).
+/// The window's and the Backend's calls, given by the program's wiring (WIRE).
 pub(crate) struct WindowCalls {
     /// `Backend.gremlinActive`.
     pub active: Arc<dyn Fn() -> bool + Send + Sync>,

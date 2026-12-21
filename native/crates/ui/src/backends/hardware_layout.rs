@@ -394,7 +394,7 @@ impl<P: ProfileAccess + FollowsDevice> HardwareBackend for RustHardwareBackend<P
     }
 }
 
-/// What the program gives the Device Bindings page (made once at start, J3).
+/// What the program gives the Device Bindings page (made once at start).
 pub struct HardwarePageParts {
     /// The held layouts' owner (one per program).
     pub held: Arc<HeldLayouts>,
@@ -408,7 +408,7 @@ pub struct HardwarePageParts {
 /// The backend of one new `HardwareLayoutModel` (what `hardware_python::make_backend` did over
 /// Python): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`),
 /// `notes` its notes over the open profile ([`ProfileNotes`]), `queue` the model's event queue,
-/// `inputs` the model's announced indices. At J3 `hardware_layout_model.rs` builds its page as
+/// `inputs` the model's announced indices. `hardware_layout_model.rs` builds its page as
 /// `HardwarePage::new(install(..))`, calls [`RustHardwareBackend::emit_next_announced`] on the
 /// `_emitInputItemChanged` page signal (with its `announcing` flag set) and follows the hub
 /// with [`follow`].

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Search window rules against the real Python `SearchModel`: `testdata/expected.json` is
-//! its state after each operation, written by `testdata/make_search_window.py` over a
+//! The Search window rules against saved answers of the old Python `SearchModel`: `testdata/expected.json` is
+//! its state after each operation, saved answers, kept by hand; first recorded over a
 //! stand-in index and fakes for what the program supplies. The same operations run here over
 //! the same fakes and every state must be equal (rows, counts, hints, status, filters,
 //! recent, suggestions, remembered state, clipboard, refused boxes).

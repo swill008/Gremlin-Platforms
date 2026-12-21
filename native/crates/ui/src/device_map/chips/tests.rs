@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: `testdata/chips_golden.json` was made by running the real `pairing.py`,
-//! `input_pairing.py` and `hardware_profile.py` (`testdata/gen_chips.py`) over fake profile
+//! `input_pairing.py` and `hardware_profile.py` (saved answers, kept by hand) over fake profile
 //! items and a fake store described in the same data this test reads.
 
 use gremlin_core::references::{IdKey, Target};

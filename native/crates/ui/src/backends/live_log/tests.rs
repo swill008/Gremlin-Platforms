@@ -3,7 +3,7 @@
 //! The Live Log Reader backend over a temporary logs folder, a settings owner over a map,
 //! the real activity log and log files, and stand-ins for the feed and the Input Monitor.
 //! Expected values come from `rust_install._LiveLogBackend` / `_InputMonitorBackend`
-//! (`test/golden_files/make_live_log_backend_expected.py`).
+//! (saved answers, kept by hand).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;

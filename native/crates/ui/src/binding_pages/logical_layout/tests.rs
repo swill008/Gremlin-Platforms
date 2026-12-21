@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device page against the real Python `LogicalLayoutModel` (golden.json, made by
-//! `testdata/gen_golden.py`): writer rows, Assign Hardware, links and their Undo, the writers'
+//! The Logical Device page against saved answers of the old Python `LogicalLayoutModel` (golden.json, saved answers, kept by hand): writer rows, Assign Hardware, links and their Undo, the writers'
 //! axis settings, adding inputs and the live tint, step by step.
 
 use std::cell::{Cell, RefCell};

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests: `testdata/golden.json` is what the Python OSC Monitor model, card line and
-//! Add window text (frozen copies in `testdata/`) said for the same inputs, over fakes
-//! (`testdata/gen_golden.py`). The Qt models only add Qt's signals around these rules.
+//! Add window text (copies kept in the old program) said for the same inputs, over fakes
+//! (saved answers, kept by hand). The Qt models only add Qt's signals around these rules.
 
 use super::*;
 use serde_json::Value;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The edit lock over the Run's scope against `gremlin.binding_summary.editing_locked`
-//! (`test/golden_files/make_edit_lock_expected.py`), and the lock read while Runs start and
+//! (saved answers, kept by hand), and the lock read while Runs start and
 //! stop on other threads.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

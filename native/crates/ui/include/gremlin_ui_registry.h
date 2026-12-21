@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Live objects by class number, and direct delivery of Python's signals to them
+// Live objects by class number, and direct delivery of the program's signals to them
 // (src/registry.cpp); used by the Logical Device selector and the axis series.
 #pragma once
 
@@ -24,7 +24,7 @@ void gremlin_ui_registry_axis_event(int cls, const QString& guid, int type, int 
 
 // A failed property read: warns as PySide did ("libpyside: An error occurred executing the
 // property metacall ReadProperty on property ...") and throws `message` into the QML binding that
-// is reading `property` of `object` (`class_name` is its Python class).
+// is reading `property` of `object` (`class_name` is its class name).
 void gremlin_ui_registry_raise(const QObject& object, const QString& class_name,
                                const QString& property, const QString& message);
 

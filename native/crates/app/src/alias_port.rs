@@ -8,7 +8,7 @@
 //! The seams the owner's own tests fake are the traits [`AliasDevices`] and [`AliasStore`];
 //! the settings are a real `Config` over a temporary folder in the tests.
 //!
-//! Hooking up (J3): the device scan's end calls `DeviceAliases::scanned()`
+//! Hooking up: the device scan's end calls `DeviceAliases::scanned()`
 //! ([`AppAliasPort::connect_device_change`] only notes that the owner listens), and the
 //! settings' change notice calls `settings_changed()` (Python's `Configuration` change
 //! signal reached `_settings_changed`); see page 14 DEV-DB.

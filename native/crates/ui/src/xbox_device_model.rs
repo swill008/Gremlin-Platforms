@@ -3,7 +3,7 @@
 //! The Xbox page's five QML types (06), made by QML (`import Gremlin.Backend`): `XboxDriverStatus`,
 //! `XboxOutputListModel`, `XboxPadSectionsModel`, `XboxPadChipsModel` and `XboxPadLive`. Moved
 //! from `gremlin/ui/xbox_device_model.py`, `xbox_output_list.py` and `xbox_viewer.py` under the
-//! same QML names; the rules are in [`crate::xbox_device_window`] and Python's side is its
+//! same QML names; the rules are in [`crate::xbox_device_window`] and the program's side is its
 //! `XboxBackend` (`_XboxBackend` in `gremlin/ui/rust_install.py`).
 //!
 //! Python tells the page when something changed: `gremlin_ui.xbox_page_changed(kind)` for the
@@ -515,7 +515,7 @@ impl qobject::XboxDriverStatus {
     }
 }
 
-// ---- Which models hear Python's notices ----
+// ---- Which models hear the program's notices ----
 
 /// What changed in Python (`gremlin_ui.xbox_page_changed`).
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1147,7 +1147,7 @@ impl qobject::XboxPadLive {
     }
 }
 
-// ---- What Python calls ----
+// ---- What the program calls ----
 
 /// Python's signal hub told the page something changed: each model's slot is called now on
 /// the models' thread, queued from another thread (Python's bound-slot connections).

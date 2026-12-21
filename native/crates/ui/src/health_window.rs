@@ -8,10 +8,10 @@
 //!
 //! No Qt. The check names and labels are `gremlin_core::health`'s; the rows are the search
 //! index's, read as [`WindowRow`] (Search's); the findings and counts come from the program
-//! (`gremlin.health` is still Python's while the index is) through [`HealthBackend`], with
+//! (the program's owners) through [`HealthBackend`], with
 //! the binding edits and their Undo records (`gremlin.binding_edit`), the clipboard, the
 //! index and the open profile's re-reading. A call returns [`Changes`]: the signals the
-//! Python model emitted, in the order it emitted them (the model emits them the same way),
+//! window emits, in the order it emits them (the model emits them the same way),
 //! and what to do with its one timer.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};

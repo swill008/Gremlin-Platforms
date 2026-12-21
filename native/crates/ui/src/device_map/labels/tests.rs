@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: `testdata/labels_golden.json` was made by running the real
-//! `gremlin/ui/device_map_labels.py` (`testdata/gen_labels.py`) over fake profile objects built
+//! `gremlin/ui/device_map_labels.py` (saved answers, kept by hand) over fake profile objects built
 //! from the same description this test reads.
 
 use serde_json::Value;

@@ -8,20 +8,18 @@
 //! the QML types registered under [`QML_URI`] and the C++ shim, no Python. Feature tests
 //! (`cargo test -p gremlin_ui --features qt_base`) need the Qt `bin` folder on `PATH`.
 //!
-//! QML module naming plan:
+//! QML modules:
 //! - cxx-qt-build 0.10 builds one QML module per crate (`CxxQtBuilder` holds a single
-//!   `qml_module`), so every Rust QML type registers under one URI, [`QML_URI`]
-//!   (`Gremlin.Backend` 1.0), from this crate.
-//! - Python's URIs (`Gremlin.UI`, `.Device`, `.Config`, `.Profile`, `.Script`, `.Tools`,
-//!   `.Util`, `Gremlin.ActionPlugins`) stay Python's while both run. A Rust type never
-//!   registers into a URI that Python also registers into (a static qmldir module and
-//!   `qmlRegisterType` sharing one URI is untested).
-//! - A moved type keeps its Python class name. Its screen's QML adds
-//!   `import Gremlin.Backend 1.0` and the Python registration of that name goes in the same
-//!   step, so each name lives in one URI only.
-//! - One Rust module per moved Python file, named after it (`whats_new_model.py` becomes
-//!   `whats_new_model.rs`), listed in `build.rs` `files`.
-//! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
+//!   `qml_module`), so the QML types made here register under one URI, [`QML_URI`]
+//!   (`Gremlin.Backend` 1.0).
+//! - The program's other URIs (`Gremlin.UI`, `.Device`, `.Config`, `.Profile`, `.Script`,
+//!   `.Tools`, `.Util`, `Gremlin.ActionPlugins`) are registered by the Rust program itself
+//!   (`program_types.rs`). A Rust type never registers into a URI that a static qmldir module
+//!   also registers into (a static qmldir module and `qmlRegisterType` sharing one URI is
+//!   untested).
+//! - A type's screen imports it with `import Gremlin.Backend 1.0`, so each name lives in one
+//!   URI only.
+//! - One Rust module per screen or model (`whats_new_model.rs`), listed in `build.rs` `files`.
 
 pub mod action_editor_backend; // ACT-HOSTS part 2: the editors' backend on Rust (rust_action_editors.py)
 pub mod action_editor_host; // H24 part b: backend and replay of the action editor models
@@ -148,30 +146,30 @@ pub mod history_model;
 #[cfg(feature = "qt_base")]
 pub mod input_listener_model;
 // H23 (Device Mapping Editor)
-// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+// MAIN-HOSTS: no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod device_map_options_model;
-// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+// MAIN-HOSTS: no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod device_photo_model;
-// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+// MAIN-HOSTS: no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod hardware_profile_model;
-// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+// MAIN-HOSTS: no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod mapped_model;
-// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+// MAIN-HOSTS: no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod qjson;
 #[cfg(feature = "qt_base")]
 pub mod screen_saver_model; // H13; J2-W5: no Python adapter inside
-                            // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+                            // MAIN-HOSTS: no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod space_key_model; // H23 (Space key filter)
 
 // H14 (Device Library window); LIB-VIEW: no Python adapter inside, `backends::device_library`
 // H14 (Device Library window)
-// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+// MAIN-HOSTS: no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod device_library_model;
 // H18 (Auto Mapping Tool lists)
@@ -200,8 +198,8 @@ pub mod mode_notice_model;
 #[cfg(feature = "qt_base")]
 pub mod trace_model;
 
-// H19 (Xbox page); J3 WIRE-3: Rust backend `backends::xbox_page`, no Python adapter
-// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+// H19 (Xbox page); WIRE-3: Rust backend `backends::xbox_page`, no Python adapter
+// MAIN-HOSTS: no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod xbox_device_model;
 
@@ -229,19 +227,19 @@ pub mod osc_monitor_model; // J2-W2A
 pub mod osc_server_model; // J2-W3A: no Python adapter inside
 
 // H17 (vJoy Viewer)
-// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+// MAIN-HOSTS: no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod input_viewer_model;
 
 // H22 (Home status cards, Configure Module's list)
-// MAIN-HOSTS (J3): no Python inside the models (the backend is a trait).
+// MAIN-HOSTS: no Python inside the models (the backend is a trait).
 #[cfg(feature = "qt_base")]
 pub mod module_model;
 
-// H24 (binding pages); MAIN-HOSTS (J3): `EditLock` has no Python adapter (J2-W6 backend).
+// H24 (binding pages); MAIN-HOSTS: `EditLock` has no Python adapter (J2-W6 backend).
 #[cfg(feature = "qt_base")]
 pub mod binding_catalog;
-// J3 WIRE-PAGES: the four pages' models make their backends through `layout_pages` (no Python).
+// WIRE-PAGES: the four pages' models make their backends through `layout_pages` (no Python).
 #[cfg(feature = "qt_base")]
 pub mod control_layout_model; // H24 part A: the binding pages' base QObject
 #[cfg(feature = "qt_base")]
@@ -255,24 +253,24 @@ pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
 #[cfg(feature = "qt_base")]
 pub mod osc_layout_model; // OSC page: the page's QObject
 
-// H21 part b (Sensitivity window); J3 PACK-SENS: the model builds with `qt_base`, over the
+// H21 part b (Sensitivity window); PACK-SENS: the model builds with `qt_base`, over the
 // backend port (`sensitivity_backend`).
 pub mod sensitivity_backend;
 #[cfg(feature = "qt_base")]
 pub mod sensitivity_model;
-// J3 PACK-SENS piece E: the window's Qt side (the page, the timers, the feed, the editors' objects).
+// PACK-SENS piece E: the window's Qt side (the page, the timers, the feed, the editors' objects).
 #[cfg(feature = "qt_base")]
 pub mod sensitivity_world;
 
 // H25 (Tools)
-// MAIN-HOSTS (J3): no Python inside (the backend is a trait).
+// MAIN-HOSTS: no Python inside (the backend is a trait).
 #[cfg(feature = "qt_base")]
 pub mod tools_model;
-// MAIN-HOSTS (J3): no Python adapter inside (the backend is a trait).
+// MAIN-HOSTS: no Python adapter inside (the backend is a trait).
 #[cfg(feature = "qt_base")]
 pub mod window_placement_model;
 
-// H25 part b (the main window's models); MAIN-HOSTS (J3): the models read installed hosts
+// H25 part b (the main window's models); MAIN-HOSTS: the models read installed hosts
 // (`main_window::hosts`), so they build with `qt_base`.
 #[cfg(feature = "qt_base")]
 pub mod axis_series_model;
@@ -291,7 +289,7 @@ pub mod logical_selector_model;
 #[cfg(feature = "qt_base")]
 pub mod ui_state_model;
 
-// MAIN-HOSTS (J3): the QML types the Rust program registers under Python's URIs.
+// MAIN-HOSTS: the QML types the Rust program registers under the program's URIs.
 #[cfg(feature = "qt_base")]
 pub mod folder_memory_model;
 #[cfg(feature = "qt_base")]
@@ -370,10 +368,10 @@ pub mod plugin_bridge;
 #[cfg(feature = "qt_base")]
 pub mod plugins_model;
 
-// MAIN-HOSTS (J3): the `signal` context property over the notice hub.
+// MAIN-HOSTS: the `signal` context property over the notice hub.
 #[cfg(feature = "qt_base")]
 pub mod signal_object;
-// MH-WIN (J3): the `memoryRelease` and `windowTrace` context properties (hosts are traits).
+// MH-WIN: the `memoryRelease` and `windowTrace` context properties (hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod window_trace_model;
 
