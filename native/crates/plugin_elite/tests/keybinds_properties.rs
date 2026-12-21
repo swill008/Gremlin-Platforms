@@ -148,19 +148,39 @@ fn a_friendly_name_shows_in_the_list_and_properties_survives_a_reload_and_an_emp
 }
 
 #[test]
-fn your_own_keybinds_and_unknown_ones_cannot_be_given_a_friendly_name() {
-    let (mut p, _, _) = real("props_refuse");
+fn your_own_keybinds_can_be_named_and_cleared_and_unknown_ones_cannot() {
+    // Failed on the old code: Elite's own keybinds were refused (code `refused`).
+    let (mut p, data, _) = real("props_own_name");
+    let game = |p: &mut Plugin| -> (Value, Value) {
+        let list = call(p, "keybinds", json!({}));
+        let items = result(&list)["items"].as_array().unwrap().clone();
+        let g = items.iter().find(|i| i["id"] == json!("game")).unwrap();
+        (g["friendlyName"].clone(), props(p, "game")["friendlyName"].clone())
+    };
     for id in ["game", "active", ""] {
         let r = call(
             &mut p,
             "set_friendly_name",
-            json!({"keybinds": id, "name": "X"}),
+            json!({"keybinds": id, "name": " My ship "}),
         );
-        assert_eq!(r["ok"], json!(false), "{r}");
-        assert_eq!(r["error"]["code"], json!("refused"), "{r}");
+        assert_eq!(result(&r)["friendlyName"], json!("My ship"), "{r}");
+        assert_eq!(game(&mut p), (json!("My ship"), json!("My ship")));
     }
+    // It survives a reload; an empty name clears it back to "Your keybinds".
+    let mut q = Plugin::new();
+    result(&call(
+        &mut q,
+        "start",
+        json!({"interface": 1, "dataFolder": data.to_string_lossy(), "testMode": true, "programVersion": "0.0.0"}),
+    ));
+    assert_eq!(game(&mut q), (json!("My ship"), json!("My ship")));
+    result(&call(&mut q, "set_friendly_name", json!({"keybinds": "game", "name": ""})));
+    assert_eq!(game(&mut q), (json!(""), json!("")));
+    // Delete stays refused for your own keybinds.
+    let r = call(&mut q, "delete_keybinds", json!({"id": "game"}));
+    assert_eq!(r["error"]["code"], json!("refused"), "{r}");
     let r = call(
-        &mut p,
+        &mut q,
         "set_friendly_name",
         json!({"keybinds": "nope", "name": "X"}),
     );

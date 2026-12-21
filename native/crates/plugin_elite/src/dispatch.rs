@@ -726,7 +726,8 @@ impl Plugin {
         let mut items = vec![json!({
             "id": "game", "name": game_name,
             "from": "", "date": "", "note": "", "source": "game",
-            "friendlyName": "", "active": active == "game",
+            "friendlyName": friendly.get("game").cloned().unwrap_or_default(),
+            "active": active == "game",
         })];
         for e in &store.items {
             items.push(json!({
@@ -928,17 +929,15 @@ impl Plugin {
 
     /// `set_friendly_name {keybinds, name}` -> `{keybinds, friendlyName}` (S50). The name is kept
     /// in the plugin's settings under the keybinds' id; an empty name clears it. Elite's own
-    /// keybinds can't be renamed (`refused`); unknown ids are `no_keybinds`.
+    /// keybinds are named too, kept under "game" (Gremlin only shows it); unknown ids are
+    /// `no_keybinds`.
     fn set_friendly_name(&self, args: &Value) -> Res {
         let id = text_arg(args, "keybinds").unwrap_or("");
-        if is_active_name(id) {
-            return Err(err(
-                "refused",
-                "Elite's own keybinds can't be renamed here.",
-            ));
-        }
+        let id = if is_active_name(id) { "game" } else { id };
         let data = self.data()?;
-        self.imported(id)?;
+        if id != "game" {
+            self.imported(id)?;
+        }
         let name = store::clean_text(text_arg(args, "name").unwrap_or(""));
         let mut stored = settings::Settings::load(data);
         if name.is_empty() {
@@ -987,7 +986,11 @@ impl Plugin {
                     file,
                     shown.join(", "),
                     Value::Null,
-                    String::new(),
+                    settings::Settings::load(self.data()?)
+                        .friendly_names
+                        .get("game")
+                        .cloned()
+                        .unwrap_or_default(),
                 )
             }
             Set::Imported(entry, path) => {

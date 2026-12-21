@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // Keybinds Properties (15 S50): the box the Properties… button opens for the keybinds chosen in
-// the drop-down. A Name box for a friendly name (read-only for your own keybinds), then the
+// the drop-down. A Name box for a friendly name (your own keybinds can be named too), then the
 // file, Elite's preset name, when and from where they were imported, how many commands there are
 // and how many are bound, each device they use with its command count, and whether they are
 // active in Elite.
@@ -29,6 +29,8 @@ Popup {
 
     readonly property var _p: props || ({})
     readonly property bool _own: !!props && props.imported === null
+    // What the Name box shows for your own keybinds until they are named; an empty box brings it back.
+    readonly property string _default: _own ? qsTr("Your keybinds") : ""
     readonly property var _imp: (props && props.imported) ? props.imported : null
 
     function _when() {
@@ -54,8 +56,8 @@ Popup {
 
     background: Rectangle { color: Style.background; border.color: Style.line; border.width: 1 }
 
-    onOpened: if (focusName && !_own) { _name.forceActiveFocus(); _name.selectAll() }
-    onAboutToShow: _name.text = _own ? qsTr("Your keybinds") : (_p.friendlyName || "")
+    onOpened: if (focusName) { _name.forceActiveFocus(); _name.selectAll() }
+    onAboutToShow: _name.text = _p.friendlyName || _default
 
     contentItem: ColumnLayout {
         spacing: Style.dp(10)
@@ -79,19 +81,19 @@ Popup {
             property string actionId: "plugin.eliteDangerous.keybinds.rename"
             Layout.fillWidth: true
             Layout.preferredHeight: Style.dp(36)
-            readOnly: _root._own
             selectByMouse: true
             // Enter or leaving the box saves; an unchanged name sends nothing.
             onEditingFinished: {
-                if (!_root._own && text !== (_root._p.friendlyName || ""))
-                    _root.renameRequested(text)
+                var shown = (_root._own && text === _root._default) ? "" : text
+                if (shown !== (_root._p.friendlyName || ""))
+                    _root.renameRequested(shown)
             }
         }
         Label {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Style.fgMuted
-            text: qsTr("Only the name Gremlin shows. Elite's file keeps its own name.")
+            text: qsTr("Only the name Gremlin shows. Elite's files keep their own names.")
         }
         Rectangle { Layout.fillWidth: true; height: 1; color: Style.line }
 

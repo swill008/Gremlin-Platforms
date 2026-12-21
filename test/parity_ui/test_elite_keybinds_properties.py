@@ -5,7 +5,7 @@
 """Elite window, Keybinds Properties and friendly names (15 S50).
 
 A Properties... button after Import Keybinds... opens a box for the chosen keybinds: a Name
-box (read-only for your own keybinds), the file, Elite's preset name, when and from where they
+box (your own keybinds can be named too), the file, Elite's preset name, when and from where they
 were imported, the command totals, each device with its command count, and whether they are
 active. A friendly name typed there is what the Keybinds drop-down shows first, with Elite's name
 and "imported" after it. Also through `action.run` (`keybinds.properties`, `keybinds.rename`).
@@ -177,30 +177,30 @@ def test_a_friendly_name_shows_first_in_the_drop_down_and_is_kept(rig: Rig) -> N
     close_box(rig)
 
 
-def test_your_own_keybinds_have_a_read_only_name(rig: Rig) -> None:
-    """S50: Elite's own keybinds show "Your keybinds" in a read-only Name box, active."""
+def test_your_own_keybinds_can_be_named_and_cleared(rig: Rig) -> None:
+    """S50: Elite's own keybinds show "Your keybinds" in the Name box, active; typing a name
+    puts it in the drop-down in place of "Your keybinds" (the presets stay in brackets); an empty
+    name brings "Your keybinds" back. Failed on the old build: the Name box was read-only and
+    the rename was refused."""
     ensure_imported(rig)
     reopen(rig)
+    own = next(t for t in dropdown(rig) if t.startswith("Your keybinds"))
+    suffix = own.removeprefix("Your keybinds")
     items = open_box(rig)
     name = named(items, "eliteKeybindsName")
     assert name["text"] == "Your keybinds", name
     assert named(items, "eliteKeybindsImported") is None or not named(items, "eliteKeybindsImported")["visible"]
     assert str(named(items, "eliteKeybindsActive")["text"]) == "Active in Elite."
-    try:  # the program refuses to type into a read-only field
-        rig.ui.type(ELITE_WINDOW, "eliteKeybindsName", "Nope")
-    except Exception:  # noqa: BLE001
-        pass
-    time.sleep(0.3)
-    assert named(rig.read(ELITE_WINDOW), "eliteKeybindsName")["text"] == "Your keybinds"
+    rig.ui.type(ELITE_WINDOW, "eliteKeybindsName", "My ship")
+    wtools.key(rig.ui, ELITE_WINDOW, "Return", "eliteKeybindsName")
+    wait_until("the own name in the drop-down", lambda: f"My ship{suffix}" in dropdown(rig))
+    assert own not in dropdown(rig)
     close_box(rig)
-    answer = None
-    try:
-        answer = rig.ui.act(ELITE_WINDOW, RENAME, name="Nope")
-    except Exception:  # noqa: BLE001 - the program's refusal
-        answer = {"ran": False}
-    assert (answer or {}).get("ran") is not True, answer
-    rig.ui.wait_for(ELITE_WINDOW, stable=True)
-    assert "Nope" not in "".join(dropdown(rig))
+    reopen(rig)
+    assert f"My ship{suffix}" in dropdown(rig), "kept after the window is reopened"
+    answer = rig.ui.act(ELITE_WINDOW, RENAME, name="")
+    assert answer.get("ran") is True, answer
+    wait_until("Your keybinds back", lambda: own in dropdown(rig))
 
 
 def test_properties_and_rename_through_the_control_api(rig: Rig) -> None:
