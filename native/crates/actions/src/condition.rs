@@ -87,8 +87,8 @@ impl Comparator {
                 let v = match states.first() {
                     Some(InputValue::Axis(v)) => *v,
                     Some(InputValue::Button(b)) => f64::from(u8::from(*b)),
-                    // Python raised for both: `lower <= HatDirection` has no meaning, and
-                    // `states[0]` of nothing is outside the list (comparator.py:62, 155).
+                    // Both fail: `lower <= HatDirection` has no meaning, and `states[0]` of
+                    // nothing is outside the list.
                     Some(InputValue::Hat(_)) => {
                         return Err("a range can't be tested against a hat direction".to_owned());
                     }
