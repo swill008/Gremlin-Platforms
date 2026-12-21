@@ -20,7 +20,8 @@ use crate::settings::{self, Ctx, SettingsError, START_PRESET_FILE};
 use crate::store::{self, Entry, Store};
 use crate::vjoy_order::VjoyOrder;
 use crate::{
-    compare, conflicts, device_check, in_use, recommend, snapshots, INTERFACE_VERSION, PLUGIN_ID,
+    accepted_unbound, compare, conflicts, device_check, in_use, recommend, snapshots,
+    INTERFACE_VERSION, PLUGIN_ID,
 };
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
@@ -195,6 +196,10 @@ impl Plugin {
             "snapshots" => snapshots::list(self, args),
             "restore_plan" => snapshots::restore_plan(self, args),
             "conflicts" => conflicts::run(self, args),
+            "accepted_unbound" => accepted_unbound::list(self, args),
+            "accept_unbound" => accepted_unbound::change(self, args, true),
+            "undo_unbound" => accepted_unbound::change(self, args, false),
+            "unbound_commands" => accepted_unbound::group_ids(self, args),
             "save_settings" => self.save_settings(args),
             "dismiss_report" => {
                 let ctx = self.ctx()?;
@@ -424,6 +429,7 @@ impl Plugin {
     fn areas(&self, args: &Value) -> Res {
         self.data()?;
         let set = self.set_of(args)?;
+        let accepted = self.accepted_unbound_ids()?;
         let mut cache = Cache::new();
         let mut out = Vec::new();
         for (idx, (id, shown)) in AREAS.iter().enumerate() {
@@ -431,20 +437,29 @@ impl Plugin {
                 Ok((file, items)) => {
                     let unbound = items
                         .iter()
-                        .filter(|(_, _, c)| c.bound_slots().is_empty())
+                        .filter(|(_, i, c)| c.bound_slots().is_empty() && !accepted.contains(&i.id))
+                        .count();
+                    let accepted_here = items
+                        .iter()
+                        .filter(|(_, i, c)| c.bound_slots().is_empty() && accepted.contains(&i.id))
                         .count();
                     out.push(json!({
                         "id": id, "name": shown, "file": file, "count": items.len(),
-                        "unbound": unbound,
+                        "unbound": unbound, "acceptedUnbound": accepted_here,
                     }));
                 }
                 Err(e) => out.push(json!({
-                    "id": id, "name": shown, "file": "", "count": 0, "unbound": 0,
+                    "id": id, "name": shown, "file": "", "count": 0, "unbound": 0, "acceptedUnbound": 0,
                     "problem": e.text,
                 })),
             }
         }
         Ok(Value::Array(out))
+    }
+
+    /// The command ids accepted as unbound (S53).
+    pub(crate) fn accepted_unbound_ids(&self) -> Result<Vec<String>, PluginError> {
+        Ok(settings::Settings::load(self.data()?).accepted_unbound)
     }
 
     pub(crate) fn order(&self) -> Result<VjoyOrder, PluginError> {
@@ -464,6 +479,7 @@ impl Plugin {
             Set::Imported(entry, _) => Some(self.swaps_of(entry, args)?),
             Set::Game(_) => None,
         };
+        let accepted = self.accepted_unbound_ids()?;
         let mut cache = Cache::new();
         let (_, items) = self.area_commands(&set, idx, &mut cache)?;
         let table = commands::table();
@@ -507,6 +523,8 @@ impl Plugin {
                     row["theirs"] = t;
                     row["mine"] = m;
                     row["mineFrom"] = from;
+                    row["acceptedUnbound"] =
+                        json!(cmd.bound_slots().is_empty() && accepted.contains(&info.id));
                     row
                 })
                 .collect();
