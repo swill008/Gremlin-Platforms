@@ -2,7 +2,8 @@
 """Turns EliteIntel's ActionCatalog.json into the Elite plugin's commands table.
 
     python tools/elite_catalog_to_table.py ActionCatalog.json \
-        [-o plugins/elite-dangerous/data/commands.json]
+        [-o plugins/elite-dangerous/data/commands.json] \
+        [--additions tools/elite_catalog_additions.json]
 
 Input: docs/02-features/bindforge/reference-data/ActionCatalog.json of
 SudoKrondor/EliteIntel (GPL-3.0, like this program; its data comes from ED:Bindings by
@@ -13,6 +14,12 @@ Layout read: {"sections": [{"area": "General Controls", "categories": [
 `xmlElement` is the command's name in the .binds file, `name` the shown name. Areas and
 groups keep the catalogue's order; a command's order is its place in its group, 1-based.
 An unknown area or a command id seen twice stops the script (exit 2).
+
+The catalogue predates some commands of the current game. Those are listed in
+tools/elite_catalog_additions.json ({"additions": [{"id", "area", "group", "after", "name"}]}):
+each is put after the command `after` (same area and group) and the order numbers of the
+group are made again, so a new run keeps them. A missing anchor or a repeated id stops the
+script (exit 2).
 
 Output: the table in plugins/elite-dangerous/data/commands.json's format:
     {"format": 1, "about": ..., "groupOrder": {area: [group, ...]}, "commands": [
@@ -74,11 +81,40 @@ def convert(data: dict[str, object]) -> dict[str, object]:
             "Made by tools/elite_catalog_to_table.py from EliteIntel's "
             "ActionCatalog.json (GPL-3.0, generated "
             f"{data.get('generatedDate', '?')}), whose data comes from ED:Bindings "
-            "by ghorsey (MIT, licenses/edbindings.txt)."
+            "by ghorsey (MIT, licenses/edbindings.txt), plus the commands in "
+            "tools/elite_catalog_additions.json."
         ),
         "groupOrder": group_order,
         "commands": commands,
     }
+
+
+def add_additions(table: dict[str, object], additions: list[dict[str, object]]) -> None:
+    """Puts each addition after its anchor and numbers every group again from 1."""
+    commands: list[dict[str, object]] = table["commands"]  # type: ignore[assignment]
+    for add in additions:
+        cid = str(add["id"])
+        if any(c["id"] == cid for c in commands):
+            fail(f"addition {cid} is already in the table")
+        at = next(
+            (
+                i
+                for i, c in enumerate(commands)
+                if c["id"] == add["after"] and c["area"] == add["area"] and c["group"] == add["group"]
+            ),
+            None,
+        )
+        if at is None:
+            fail(f"addition {cid}: no command {add['after']} in {add['area']} / {add['group']}")
+        commands.insert(
+            at + 1,
+            {"id": cid, "area": add["area"], "group": add["group"], "order": 0, "name": add["name"]},
+        )
+    count: dict[tuple[object, object], int] = {}
+    for c in commands:
+        key = (c["area"], c["group"])
+        count[key] = count.get(key, 0) + 1
+        c["order"] = count[key]
 
 
 def main() -> None:
@@ -90,8 +126,15 @@ def main() -> None:
         type=Path,
         default=Path("plugins/elite-dangerous/data/commands.json"),
     )
+    parser.add_argument(
+        "--additions",
+        type=Path,
+        default=Path(__file__).with_name("elite_catalog_additions.json"),
+        help="commands the catalogue lacks (default: tools/elite_catalog_additions.json)",
+    )
     args = parser.parse_args()
     table = convert(json.loads(args.catalog.read_text(encoding="utf-8")))
+    add_additions(table, json.loads(args.additions.read_text(encoding="utf-8"))["additions"])
     lines = [
         "{",
         f' "format": {table["format"]},',

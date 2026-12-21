@@ -74,6 +74,25 @@ ColumnLayout {
             onClicked: win.act("folder.open")
         }
     }
+    // A folder typed in can be read; Gremlin writes into it (Make Active, Rebind) only when
+    // this is ticked (33b). The standard folder needs no permission.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Style.dp(10)
+        visible: win._typedFolder
+        CheckBox {
+            objectName: "eliteAllowWrite"
+            actionId: "plugin.eliteDangerous.folder.allowWrite"
+            text: qsTr("Allow writing to this folder")
+            checked: win._settings.allowWriteBindingsFolder === true
+            onToggled: win.act("folder.allowWrite", { value: checked })
+        }
+        HelpMark {
+            noAction: "Only shows its help text; nothing to run"
+            text: qsTr("Gremlin changes Elite's keybinds files (Make Active, Rebind in Elite) only in Elite's standard Bindings folder unless you tick this for the folder you typed. Choosing another folder clears it.")
+        }
+        Item { Layout.fillWidth: true }
+    }
     RowLayout {
         Layout.fillWidth: true
         spacing: Style.dp(10)

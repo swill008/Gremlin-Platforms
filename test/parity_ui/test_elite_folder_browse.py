@@ -65,3 +65,32 @@ def test_browse_buttons_exist_and_the_actions_fill_the_boxes(rig: Rig) -> None:
     assert answer.get("ran") is True, answer
     wait_until("the game box filled", lambda: field(rig, "eliteGameFolderField") == str(game))
     alive(rig)
+
+
+def test_a_typed_folder_has_allow_writing_to_this_folder(rig: Rig) -> None:
+    """33b: a typed Bindings folder shows "Allow writing to this folder" (off at first);
+    ticking it, through the action, is kept; another folder clears it. The old build had
+    neither the box nor the action."""
+    elite_ready(rig)
+    folder = rig.base / "allow-write" / "Bindings"
+    folder.mkdir(parents=True, exist_ok=True)
+    for f in REAL.iterdir():
+        shutil.copyfile(f, folder / f.name)
+    rig.ui.act(ELITE_WINDOW, P + "folder.use", path=str(folder))
+    items = rig.wait(ELITE_WINDOW, lambda i: named(i, "eliteAllowWrite") is not None,
+                     "the Allow writing box")
+    box = named(items, "eliteAllowWrite")
+    assert str(box["text"]) == "Allow writing to this folder", box
+    assert box.get("checked") is not True, box
+    answer = rig.ui.act(ELITE_WINDOW, P + "folder.allowWrite", value=True)
+    assert answer.get("ran") is True, answer
+    rig.wait(ELITE_WINDOW, lambda i: (named(i, "eliteAllowWrite") or {}).get("checked") is True,
+             "the box ticked")
+    other = rig.base / "allow-write-2" / "Bindings"
+    other.mkdir(parents=True, exist_ok=True)
+    for f in REAL.iterdir():
+        shutil.copyfile(f, other / f.name)
+    rig.ui.act(ELITE_WINDOW, P + "folder.use", path=str(other))
+    rig.wait(ELITE_WINDOW, lambda i: (named(i, "eliteAllowWrite") or {}).get("checked") is not True,
+             "the box cleared by another folder")
+    alive(rig)

@@ -1,0 +1,24 @@
+{
+ "about": "Commands the current game knows that EliteIntel's ActionCatalog.json lacks (added 2026-12-20, found by comparing the catalogue with Frontier's shipped presets and the game's own rewrite of Custom.4.2.binds). tools/elite_catalog_to_table.py puts each one after the command named in 'after' (same area and group) and numbers the groups again. Names and groups of the guessed ones are for the user to confirm.",
+ "additions": [
+  {"id": "ToggleVanityCamera", "area": "general", "group": "Camera Suite", "after": "PhotoCameraToggle_Humanoid", "name": "Ship - Toggle Vanity Camera"},
+  {"id": "ToggleVanityCamera_Buggy", "area": "general", "group": "Camera Suite", "after": "ToggleVanityCamera", "name": "SRV - Toggle Vanity Camera"},
+  {"id": "FocusDistanceInc", "area": "general", "group": "Free Camera", "after": "FStopInc", "name": "Increase Focus Distance"},
+  {"id": "FocusDistanceDec", "area": "general", "group": "Free Camera", "after": "FocusDistanceInc", "name": "Decrease Focus Distance"},
+  {"id": "StorePitchCameraUp", "area": "general", "group": "Store Camera", "after": "StorePitchCamera", "name": "Pitch Up"},
+  {"id": "StorePitchCameraDown", "area": "general", "group": "Store Camera", "after": "StorePitchCameraUp", "name": "Pitch Down"},
+  {"id": "StoreYawCameraLeft", "area": "general", "group": "Store Camera", "after": "StoreYawCamera", "name": "Yaw Left"},
+  {"id": "StoreYawCameraRight", "area": "general", "group": "Store Camera", "after": "StoreYawCameraLeft", "name": "Yaw Right"},
+  {"id": "TriggerScanNeutraliser", "area": "ship", "group": "Miscellaneous", "after": "TriggerFieldNeutraliser", "name": "Trigger Scan Neutraliser"},
+  {"id": "HumanoidIncreaseSystemsPowerButton", "area": "on-foot", "group": "On Foot", "after": "HumanoidToggleToolModeButton", "name": "Divert Power to Systems"},
+  {"id": "HumanoidIncreaseEnginesPowerButton", "area": "on-foot", "group": "On Foot", "after": "HumanoidIncreaseSystemsPowerButton", "name": "Divert Power to Engines"},
+  {"id": "HumanoidIncreaseWeaponsPowerButton", "area": "on-foot", "group": "On Foot", "after": "HumanoidIncreaseEnginesPowerButton", "name": "Divert Power to Weapons"},
+  {"id": "HumanoidResetPowerDistributionButton", "area": "on-foot", "group": "On Foot", "after": "HumanoidIncreaseWeaponsPowerButton", "name": "Balance Power Distribution"},
+  {"id": "HumanoidToggleShieldBoosterModuleButton", "area": "on-foot", "group": "On Foot", "after": "HumanoidResetPowerDistributionButton", "name": "Toggle Shield Booster Module"},
+  {"id": "HumanoidToggleJumpAssistModuleButton", "area": "on-foot", "group": "On Foot", "after": "HumanoidToggleShieldBoosterModuleButton", "name": "Toggle Jump Assist Module"},
+  {"id": "HumanoidToggleWeaponBoosterModuleButton", "area": "on-foot", "group": "On Foot", "after": "HumanoidToggleJumpAssistModuleButton", "name": "Toggle Weapon Booster Module"},
+  {"id": "HumanoidActivateSuitAbilityButton", "area": "on-foot", "group": "On Foot", "after": "HumanoidToggleWeaponBoosterModuleButton", "name": "Activate Suit Ability"},
+  {"id": "HumanoidPulseScanButton", "area": "on-foot", "group": "On Foot", "after": "HumanoidActivateSuitAbilityButton", "name": "Pulse Scan"},
+  {"id": "HumanoidConflictContextualUI", "area": "on-foot", "group": "On Foot Mode Switches", "after": "HumanoidConflictContextualUIButton", "name": "Conflict Zone Contextual UI"}
+ ]
+}

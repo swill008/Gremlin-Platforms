@@ -28,3 +28,11 @@ def test_the_properties_hint_uses_the_pictures_wording():
     text = (UI / "KeybindsProperties.qml").read_text(encoding="utf-8")
     assert "Elite's file keeps its own name." in text
     assert "keep their own names" not in text
+
+
+def test_conflicts_name_column_is_fixed_so_buttons_line_up():
+    # Fails on the old code: the name column could shrink, so each row's Go to and Change
+    # buttons sat at their own place instead of in two columns as in the approved picture.
+    text = (UI / "ConflictsView.qml").read_text(encoding="utf-8")
+    assert "Layout.minimumWidth: _col.width * 0.4" in text
+    assert "Layout.maximumWidth: _col.width * 0.4" in text

@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 const FILE_NAME: &str = "settings.json";
+/// The settings key of "Allow writing to this folder" (named by the manifest's `writesTyped`).
+const ALLOW_WRITE_KEY: &str = "allowWriteBindingsFolder";
 /// The file Elite writes in its Bindings folder.
 pub const START_PRESET_FILE: &str = "StartPreset.4.start";
 
@@ -19,6 +21,10 @@ pub const START_PRESET_FILE: &str = "StartPreset.4.start";
 pub struct Settings {
     /// Elite's Bindings folder (`Options\Bindings`); None = the standard folder.
     pub bindings_folder: Option<PathBuf>,
+    /// The user allowed Gremlin to write files into the typed Bindings folder (33b; the manifest's
+    /// `writesTyped` names this key and `bindingsFolder`, and the host checks them). Off for the
+    /// standard folder (the manifest lists it) and cleared whenever the folder changes.
+    pub allow_write: bool,
     /// The Game folder typed by the user (holds `Products`); None = found automatically.
     pub game_folder: Option<PathBuf>,
     /// Watch Elite's keybinds in the background while the plugin is enabled (gripe 2 item 9);
@@ -44,6 +50,7 @@ impl Default for Settings {
     fn default() -> Settings {
         Settings {
             bindings_folder: None,
+            allow_write: false,
             game_folder: None,
             watch: true,
             last_tab: String::new(),
@@ -173,6 +180,10 @@ impl Settings {
         };
         Settings {
             bindings_folder: path_of("bindingsFolder"),
+            allow_write: root
+                .get(ALLOW_WRITE_KEY)
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             game_folder: path_of("gameFolder"),
             watch: root.get("watch").and_then(Value::as_bool).unwrap_or(true),
             last_tab: root
@@ -202,6 +213,7 @@ impl Settings {
     pub fn save(&self, data: &Path) -> Result<(), String> {
         let text = serde_json::to_string_pretty(&json!({
             "bindingsFolder": self.bindings_folder.as_ref().map(|p| p.to_string_lossy().to_string()),
+            ALLOW_WRITE_KEY: self.allow_write,
             "gameFolder": self.game_folder.as_ref().map(|p| p.to_string_lossy().to_string()),
             "watch": self.watch,
             "lastTab": self.last_tab,
@@ -425,6 +437,7 @@ pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
         "bindingsFound": check.is_ok(),
         "bindingsProblem": check.err().map(|e| e.text).unwrap_or_default(),
         "gameFolder": typed.as_deref().map(path_text).unwrap_or_default(),
+        ALLOW_WRITE_KEY: stored.allow_write,
         "detectedGame": detected,
         "detectedFrom": from,
         "gameFound": game_found,
@@ -443,6 +456,7 @@ pub fn settings_reply(ctx: &Ctx, machine: &dyn Machine) -> Value {
 pub fn apply_settings(ctx: &Ctx, args: &Value) -> Result<(), SettingsError> {
     let mut stored = ctx.stored();
     apply_window_keys(&mut stored, args)?;
+    let folder_before = stored.bindings_folder.clone();
     for key in ["bindingsFolder", "gameFolder"] {
         let Some(text) = args.get(key).and_then(Value::as_str) else {
             continue;
@@ -474,6 +488,10 @@ pub fn apply_settings(ctx: &Ctx, args: &Value) -> Result<(), SettingsError> {
         }
         *slot = Some(path);
     }
+    // The permission belongs to the folder it was given for (33b).
+    if stored.bindings_folder != folder_before {
+        stored.allow_write = false;
+    }
     stored.save(ctx.data).map_err(|e| {
         serr(
             "save_failed",
@@ -496,6 +514,18 @@ fn apply_window_keys(stored: &mut Settings, args: &Value) -> Result<(), Settings
             .filter(|t| tab_ok(t))
             .ok_or_else(|| serr("bad_value", "lastTab must be a short tab name."))?;
         stored.last_tab = tab.to_string();
+    }
+    if let Some(v) = args.get(ALLOW_WRITE_KEY) {
+        let on = v
+            .as_bool()
+            .ok_or_else(|| serr("bad_value", "allowWriteBindingsFolder must be true or false."))?;
+        if on && stored.bindings_folder.is_none() {
+            return Err(serr(
+                "no_folder",
+                "Type a Bindings folder and use it first; the standard folder needs no permission.",
+            ));
+        }
+        stored.allow_write = on;
     }
     if let Some(v) = args.get("columns") {
         let list = v
@@ -607,6 +637,7 @@ pub fn save_settings(ctx: &Ctx, args: &Value) -> Result<Value, SettingsError> {
         )
     })?;
     Ok(json!({"watch": stored.watch, "lastTab": stored.last_tab,
+        ALLOW_WRITE_KEY: stored.allow_write,
         "columns": stored.columns, "listHeight": stored.list_height,
         "acceptedConflicts": stored.accepted, "acceptedUnbound": stored.accepted_unbound,
         "seenReport": stored.seen_report}))

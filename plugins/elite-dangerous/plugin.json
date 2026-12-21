@@ -27,6 +27,10 @@
   "writes": [
     "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings"
   ],
+  "writesTyped": {
+    "folder": "bindingsFolder",
+    "allow": "allowWriteBindingsFolder"
+  },
   "watch": [
     "%LOCALAPPDATA%\\Frontier Developments\\Elite Dangerous\\Options\\Bindings"
   ],
