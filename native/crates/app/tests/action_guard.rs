@@ -8,7 +8,11 @@
 //!   `TapHandler` with a click handler) and check box / switch sets `actionId` (a menu item may
 //!   set `command`) or `noAction: "<reason>"` (three words or more), directly in its own block.
 //!   The root element of a component's own file is its definition, not a use, and is skipped.
-//!   Value controls (fields, combo boxes, spin boxes, sliders, tab bars) are not checked.
+//! * `every_operable_control_kind_has_an_action_or_a_reason` (to-do 216): the same for fields,
+//!   combo boxes, spin boxes, sliders (and the program's wrappers of them), delegates, abstract
+//!   buttons, the `?` mark (`HelpMark`) and a dialog's `standardButtons`; the gaps open tonight
+//!   are the counted `WIDE_ALLOWED` list (TEMP, TMP-997). List them: `... print_wide_gaps --
+//!   --ignored --nocapture`.
 //! * `every_literal_action_id_follows_the_pattern`: `<window>.<verb>[.<object>]`, lower
 //!   camelCase parts.
 //! * `the_pinned_list_matches_the_declared_ids`: `tests/data/action_ids.txt` lists every id.
@@ -59,6 +63,26 @@ const HANDLERS: &[&str] = &[
     "onDoubleClicked",
     "onReleased",
 ];
+/// The widened coverage (to-do 216): controls a user operates that are not buttons. Matched by
+/// the end of the type name, so the program's own wrappers (`JGTextField`, `FloatSpinBox`,
+/// `TooltipComboBox`, `NumericalRangeSlider`) count. `HelpMark` is the "?" mark.
+const WIDE_SUFFIXES: &[&str] = &[
+    "TextField",
+    "TextArea",
+    "ComboBox",
+    "SpinBox",
+    "Slider",
+    "ItemDelegate",
+    "SwipeDelegate",
+];
+const WIDE_EXACT: &[&str] = &["HelpMark", "Tumbler", "Dial", "AbstractButton"];
+/// Click-like handlers a link may use besides `HANDLERS` (a long press selects, too).
+const WIDE_HANDLERS: &[&str] = &["onPressAndHold", "onLongPressed", "onCanceled"];
+
+/// True for a control kind of the widened coverage (a field, a combo box, a delegate...).
+fn is_wide_kind(kind: &str) -> bool {
+    WIDE_EXACT.contains(&kind) || WIDE_SUFFIXES.iter().any(|s| kind.ends_with(s))
+}
 const PINNED: &str = "tests/data/action_ids.txt";
 const REGENERATE: &str = "cargo test -p gremlin_app --test action_guard write_action_ids -- \
                           --ignored";
@@ -305,6 +329,8 @@ struct Finding {
     line: usize,
     kind: String,
     why: String,
+    /// Found by the widened coverage (to-do 216), not the original button check.
+    wide: bool,
 }
 
 #[derive(Default)]
@@ -331,7 +357,11 @@ fn scan_qml(text: &str) -> Scan {
     // definition itself sets `actionId` / `command` / `noAction`, every use has it.
     let mut local: Vec<String> = Vec::new();
     let mut local_done: Vec<String> = Vec::new();
-    for e in all.iter().filter(|e| COUNTED.contains(&e.kind.as_str())) {
+    let mut local_wide: Vec<String> = Vec::new();
+    for e in all
+        .iter()
+        .filter(|e| COUNTED.contains(&e.kind.as_str()) || is_wide_kind(&e.kind))
+    {
         let Some(name) = e.component.clone() else {
             continue;
         };
@@ -346,10 +376,15 @@ fn scan_qml(text: &str) -> Scan {
         if set {
             local_done.push(name.clone());
         }
+        if is_wide_kind(&e.kind) {
+            local_wide.push(name.clone());
+        }
         local.push(name);
     }
     for el in all {
-        let counted = COUNTED.contains(&el.kind.as_str()) || local.contains(&el.kind);
+        let wide_kind = is_wide_kind(&el.kind) || local_wide.contains(&el.kind);
+        let counted =
+            COUNTED.contains(&el.kind.as_str()) || local.contains(&el.kind) || wide_kind;
         let link = LINKS.contains(&el.kind.as_str());
         let Some(close) = match_brace(masked.as_bytes(), el.open) else {
             continue;
@@ -359,14 +394,36 @@ fn scan_qml(text: &str) -> Scan {
         if let Some(Value::Literal(id)) = &action {
             scan.ids.push((line_of(text, el.start), id.clone()));
         }
+        // A dialog's stock buttons (`standardButtons: Dialog.Ok | Dialog.Cancel`) are drawn by
+        // Qt: they carry no `actionId` and the control API cannot press them (to-do 216).
+        if let Some(at) = own.find("standardButtons:") {
+            let value = own[at + 16..].lines().next().unwrap_or("").trim();
+            if !value.is_empty() && value != "Dialog.NoButton" && value != "0" {
+                scan.findings.push(Finding {
+                    line: line_of(text, el.start),
+                    kind: "standardButtons".to_owned(),
+                    why: format!("stock buttons {value} have no action"),
+                    wide: true,
+                });
+            }
+        }
         // A file's root element defines the control, and so does an inline component of a
         // counted type (its uses are checked); an inline mouse area's own handler acts, so it
         // is checked where it is defined.
         if el.depth == 0 || (counted && el.component.is_some()) || !(counted || link) {
             continue;
         }
+        let mut wide = wide_kind;
         if link && !HANDLERS.iter().any(|h| property(&own, h).is_some()) {
-            continue; // a mouse area that only hovers or tracks does not act
+            if WIDE_HANDLERS.iter().any(|h| property(&own, h).is_some()) {
+                wide = true; // acts only on a long press
+            } else {
+                continue; // a mouse area that only hovers or tracks does not act
+            }
+        }
+        // A read-only field shows a value, it does not take one.
+        if wide_kind && own.contains("readOnly: true") {
+            continue;
         }
         if local_done.contains(&el.kind)
             && property(&own, "actionId").is_none()
@@ -378,6 +435,7 @@ fn scan_qml(text: &str) -> Scan {
             line: line_of(text, el.start),
             kind: el.kind.clone(),
             why: why.to_owned(),
+            wide,
         };
         match (&action, property_in(&own, "noAction", link)) {
             (Some(Value::Literal(id)), _) if id.trim().is_empty() => {
@@ -831,6 +889,7 @@ fn undeclared_props(reg: &Registry, rel: &str, text: &str) -> Vec<Finding> {
                     line: line_of(text, el.start),
                     kind: el.name.clone(),
                     why: format!("{prop} is not a property of {}", el.name),
+                    wide: false,
                 });
             }
         }
@@ -929,7 +988,7 @@ fn every_acting_control_has_an_action_or_a_reason() {
     let mut bad = Vec::new();
     for f in files("qml") {
         let text = fs::read_to_string(&f).unwrap_or_default();
-        for x in scan_qml(&text).findings {
+        for x in scan_qml(&text).findings.into_iter().filter(|x| !x.wide) {
             bad.push(format!("{}:{} {} ({})", shown(&f), x.line, x.kind, x.why));
         }
     }
@@ -939,6 +998,242 @@ fn every_acting_control_has_an_action_or_a_reason() {
         bad.len(),
         bad.join("\n")
     );
+}
+
+/// TEMP (TMP-997): removed at to-do 216 landing. The widened coverage (13 S127, to-do 216): a text
+/// box, combo box, spin box, slider, list-row delegate (a click handler or an `ItemDelegate`),
+/// or `HelpMark` that sets neither `actionId` nor `noAction` is a gap too. The tonight's list is
+/// counted here per file and type (`path|Type|count`), so the test passes now and a NEW gap, or a
+/// file not on the list, fails; every closed gap lowers a count (the test prints what can drop).
+const WIDE_ALLOWED: &[&str] = &[
+    "action_plugins/axis_delta/AxisDeltaAction.qml|FloatSpinBox|1",
+    "action_plugins/axis_sensitivity/AxisSensitivityAction.qml|RangeBox|2",
+    "action_plugins/axis_sensitivity/AxisSensitivityAction.qml|Slider|2",
+    "action_plugins/chain/ChainAction.qml|FloatSpinBox|1",
+    "action_plugins/change_mode/ChangeModeAction.qml|ComboBox|1",
+    "action_plugins/change_mode/ChangeModeAction.qml|TooltipComboBox|3",
+    "action_plugins/condition/Comparator.qml|ComboBox|1",
+    "action_plugins/condition/Comparator.qml|FloatSpinBox|2",
+    "action_plugins/condition/ConditionAction.qml|ComboBox|3",
+    "action_plugins/description/DescriptionAction.qml|JGTextField|1",
+    "action_plugins/double_tap/DoubleTapAction.qml|FloatSpinBox|1",
+    "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml|FloatSpinBox|2",
+    "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml|JGTextField|1",
+    "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml|LabelValueComboBox|1",
+    "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml|standardButtons|1",
+    "action_plugins/load_profile/LoadProfileAction.qml|JGTextField|1",
+    "action_plugins/macro/MacroAction.qml|ComboBox|8",
+    "action_plugins/macro/MacroAction.qml|FloatSpinBox|6",
+    "action_plugins/macro/MacroAction.qml|JGSpinBox|1",
+    "action_plugins/macro/MacroAction.qml|SpinBox|2",
+    "action_plugins/map_to_logical_device/MapToLogicalDeviceAction.qml|FloatSpinBox|1",
+    "action_plugins/map_to_logical_device/MapToLogicalDeviceAction.qml|TooltipComboBox|1",
+    "action_plugins/map_to_mouse/MapToMouseAction.qml|FloatSpinBox|2",
+    "action_plugins/map_to_mouse/MapToMouseAction.qml|SpinBox|2",
+    "action_plugins/map_to_vjoy/MapToVjoyAction.qml|ComboBox|2",
+    "action_plugins/map_to_vjoy/MapToVjoyAction.qml|FloatSpinBox|1",
+    "action_plugins/map_to_xbox/MapToXboxAction.qml|ComboBox|3",
+    "action_plugins/merge_axis/MergeAxisAction.qml|JGTextField|1",
+    "action_plugins/merge_axis/MergeAxisAction.qml|LabelValueComboBox|2",
+    "action_plugins/merge_axis/MergeAxisAction.qml|standardButtons|1",
+    "action_plugins/play_sound/PlaySoundAction.qml|JGSpinBox|1",
+    "action_plugins/reference/ReferenceAction.qml|LabelValueComboBox|1",
+    "action_plugins/response_curve/ResponseCurveAction.qml|ComboBox|1",
+    "action_plugins/response_curve/ResponseCurveAction.qml|FloatSpinBox|2",
+    "action_plugins/response_curve/ResponseCurveAction.qml|NumericalRangeSlider|2",
+    "action_plugins/response_curve/ResponseCurveAction.qml|SpinBox|2",
+    "action_plugins/run_command/RunCommandAction.qml|JGTextField|2",
+    "action_plugins/send_osc/SendOscAction.qml|ComboBox|3",
+    "action_plugins/send_osc/SendOscAction.qml|FloatSpinBox|2",
+    "action_plugins/send_osc/SendOscAction.qml|JGTextField|2",
+    "action_plugins/smart_toggle/SmartToggleAction.qml|FloatSpinBox|1",
+    "action_plugins/split_axis/SplitAxisAction.qml|FloatSpinBox|1",
+    "action_plugins/tempo/TempoAction.qml|FloatSpinBox|1",
+    "action_plugins/text_to_speech/TextToSpeechAction.qml|ComboBox|1",
+    "action_plugins/text_to_speech/TextToSpeechAction.qml|FloatSpinBox|3",
+    "action_plugins/text_to_speech/TextToSpeechAction.qml|JGTextField|1",
+    "plugins/elite-dangerous/ui/HardwareSection.qml|ComboBox|1",
+    "plugins/elite-dangerous/ui/Main.qml|ComboBox|3",
+    "plugins/elite-dangerous/ui/Main.qml|HelpMark|4",
+    "plugins/elite-dangerous/ui/Main.qml|TextField|3",
+    "qml/ActionNode.qml|JGTextField|1",
+    "qml/ActionSelector.qml|ComboBox|1",
+    "qml/ConfigGroup.qml|ComboBox|1",
+    "qml/ConfigGroup.qml|FloatSpinBox|1",
+    "qml/ConfigGroup.qml|JGSpinBox|1",
+    "qml/ConfigGroup.qml|JGTextField|1",
+    "qml/ControlFindBar.qml|ComboBox|1",
+    "qml/DeviceBindingsPage.qml|ComboBox|2",
+    "qml/DialogAutoMappingTool.qml|ComboBox|1",
+    "qml/DialogCalibration.qml|CalibrationSpinBox|4",
+    "qml/DialogCalibration.qml|ComboBox|1",
+    "qml/DialogConfigureModule.qml|ComboBox|1",
+    "qml/DialogConfigureModule.qml|TextField|1",
+    "qml/DialogConfigureModule.qml|standardButtons|1",
+    "qml/DialogDeviceMappingEditor.qml|TextField|3",
+    "qml/DialogDevicePack.qml|ComboBox|2",
+    "qml/DialogDevicePack.qml|TextField|4",
+    "qml/DialogDevicePack.qml|standardButtons|1",
+    "qml/DialogHistory.qml|ComboBox|1",
+    "qml/DialogLiveLog.qml|ComboBox|2",
+    "qml/DialogManageModes.qml|ComboBox|1",
+    "qml/DialogSaveDiagnostics.qml|TextField|1",
+    "qml/DialogSearch.qml|HelpMark|1",
+    "qml/DialogXboxSetup.qml|SpinBox|1",
+    "qml/InputItemBindingConfigurationHeader.qml|ComboBox|1",
+    "qml/InputItemBindingConfigurationHeader.qml|JGTextField|1",
+    "qml/InputItemBindingConfigurationHeader.qml|NumericalRangeSlider|1",
+    "qml/LabelValueComboBox.qml|ComboBox|1",
+    "qml/LabelValueComboBox.qml|OptionDelegate|1",
+    "qml/LibraryBefore.qml|ComboBox|1",
+    "qml/LibraryBindings.qml|ComboBox|1",
+    "qml/LibraryCompare.qml|ComboBox|1",
+    "qml/LibraryDetails.qml|AbstractButton|1",
+    "qml/LibraryDetails.qml|TextArea|1",
+    "qml/LibraryMap.qml|ComboBox|2",
+    "qml/LibraryPageCopy.qml|ComboBox|1",
+    "qml/LibraryPageImport.qml|ComboBox|1",
+    "qml/LibraryPageImport.qml|TextArea|1",
+    "qml/LibraryPageImport.qml|TextField|2",
+    "qml/LibraryPageOutput.qml|ComboBox|1",
+    "qml/LibraryPageSave.qml|ComboBox|1",
+    "qml/LibraryPageSave.qml|TextArea|1",
+    "qml/LibraryPageSave.qml|TextField|1",
+    "qml/LibraryPageSettings.qml|SpinBox|1",
+    "qml/LibraryPageSwap.qml|ComboBox|1",
+    "qml/LibraryPageTidy.qml|SpinBox|1",
+    "qml/ListAppearancePanel.qml|ComboBox|3",
+    "qml/ListAppearancePanel.qml|TrackSpin|32",
+    "qml/LiveLogTrace.qml|ComboBox|2",
+    "qml/LogicalDeviceSelector.qml|TooltipComboBox|2",
+    "qml/LogicalPage.qml|ComboBox|1",
+    "qml/LogicalPage.qml|SpinBox|1",
+    "qml/Main.qml|TooltipComboBox|1",
+    "qml/NumericalRangeSlider.qml|JGTextField|2",
+    "qml/NumericalRangeSlider.qml|RangeSlider|1",
+    "qml/OptionProfileAutoLoading.qml|standardButtons|1",
+    "qml/OptionUiScale.qml|Slider|1",
+    "qml/OptionVoiceSettings.qml|ComboBox|2",
+    "qml/OptionVoiceSettings.qml|Slider|2",
+    "qml/OscAddDialog.qml|ComboBox|1",
+    "qml/OscAddDialog.qml|TextField|9",
+    "qml/OscFeedbackEditor.qml|FieldPicker|8",
+    "qml/OscFeedbackEditor.qml|FieldText|6",
+    "qml/OscFeedbackSection.qml|JGTextField|1",
+    "qml/OscFeedbackSection.qml|SettingField|2",
+    "qml/OscImportDialog.qml|TextArea|1",
+    "qml/OscOutputTab.qml|JGTextField|3",
+    "qml/OscServerTab.qml|JGTextField|1",
+    "qml/OscServerTab.qml|SettingField|3",
+    "qml/OutputModuleView.qml|AxisMenu|4",
+    "qml/OutputModuleView.qml|ChoiceMenu|2",
+    "qml/OutputModuleView.qml|TrackSpin|3",
+    "qml/PrintExportWindow.qml|ComboBox|2",
+    "qml/PrintExportWindow.qml|SpinBox|1",
+    "qml/ProfileSettingsGeneral.qml|ComboBox|1",
+    "qml/ProfileSettingsGeneral.qml|FloatSpinBox|1",
+    "qml/ProfileSettingsVJoy.qml|FloatSpinBox|1",
+    "qml/RigLayersPanel.qml|Slider|1",
+    "qml/RigLayersPanel.qml|TextField|1",
+    "qml/RigOptionsPanel.qml|ComboBox|1",
+    "qml/RigOptionsPanel.qml|SpinBox|1",
+    "qml/RigOptionsPanel.qml|TextField|1",
+    "qml/RigPropsPanel.qml|Slider|1",
+    "qml/RigPropsPanel.qml|TextField|1",
+    "qml/ScriptConfiguration.qml|FloatSpinBox|1",
+    "qml/ScriptConfiguration.qml|JGSpinBox|1",
+    "qml/ScriptConfiguration.qml|JGTextField|1",
+    "qml/ScriptConfiguration.qml|TooltipComboBox|3",
+    "qml/SearchBox.qml|JGTextField|1",
+    "qml/SectionHeading.qml|HelpMark|1",
+    "qml/SensitivityWindow.qml|ItemDelegate|1",
+    "qml/SensitivityWindow.qml|Slider|1",
+    "qml/SensitivityWindow.qml|SpinBox|1",
+    "qml/StatusPage.qml|ComboBox|1",
+    "qml/TextInputDialog.qml|JGTextField|1",
+    "qml/VJoySelector.qml|TooltipComboBox|2",
+    "qml/WindowDeviceLibrary.qml|AbstractButton|1",
+    "qml/WindowDrivers.qml|ComboBox|3",
+    "qml/WindowDrivers.qml|SpinBox|1",
+    "qml/WindowScreenSaverMode.qml|TextField|4",
+    "qml/XboxDevice.qml|AbstractButton|1",
+    "qml/XboxPadCard.qml|AbstractButton|1",
+    "theme/Gremlin/Base/FloatSpinBox.qml|SpinBox|1",
+    "theme/Gremlin/Compact/ComboBox.qml|TextField|1",
+    "theme/Gremlin/Compact/FloatSpinBox.qml|SpinBox|1",
+    "theme/Gremlin/Menus/CommandPalette.qml|TextField|1",
+    "theme/Gremlin/Menus/ContextMenu.qml|TextField|2",
+    "theme/Gremlin/Menus/DropdownPopup.qml|TextField|1",
+];
+
+fn wide_gaps() -> (std::collections::BTreeMap<String, Vec<String>>, usize) {
+    let mut by_key: std::collections::BTreeMap<String, Vec<String>> = Default::default();
+    let mut total = 0;
+    for f in files("qml") {
+        let text = fs::read_to_string(&f).unwrap_or_default();
+        for x in scan_qml(&text).findings.into_iter().filter(|x| x.wide) {
+            by_key
+                .entry(format!("{}|{}", shown(&f), x.kind))
+                .or_default()
+                .push(format!("{}:{} {} ({})", shown(&f), x.line, x.kind, x.why));
+            total += 1;
+        }
+    }
+    (by_key, total)
+}
+
+#[test]
+fn every_operable_control_kind_has_an_action_or_a_reason() {
+    let allowed: HashMap<&str, usize> = WIDE_ALLOWED
+        .iter()
+        .filter_map(|e| {
+            let (key, n) = e.rsplit_once('|')?;
+            Some((key, n.parse().ok()?))
+        })
+        .collect();
+    let (gaps, _) = wide_gaps();
+    let mut bad = Vec::new();
+    let mut lower = Vec::new();
+    for (key, rows) in &gaps {
+        let ok = allowed.get(key.as_str()).copied().unwrap_or(0);
+        if rows.len() > ok {
+            bad.extend(rows.iter().cloned());
+        } else if rows.len() < ok {
+            lower.push(format!("{key}|{} (was {ok})", rows.len()));
+        }
+    }
+    for (key, ok) in &allowed {
+        if !gaps.contains_key(*key) {
+            lower.push(format!("{key} (was {ok}, now none)"));
+        }
+    }
+    if !lower.is_empty() {
+        println!("gaps closed, lower WIDE_ALLOWED:\n{}", lower.join("\n"));
+    }
+    assert!(
+        bad.is_empty(),
+        "{} operable control(s) (field, combo box, spin box, slider, delegate click, HelpMark) \
+         have no `actionId` and no `noAction: \"<reason>\"` beyond the TEMP list (13 S127, to-do \
+         216):\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+}
+
+/// Prints every uncovered control of the widened coverage and the `WIDE_ALLOWED` lines for it.
+#[test]
+#[ignore = "prints the widened gap list"]
+fn print_wide_gaps() {
+    let (gaps, total) = wide_gaps();
+    for rows in gaps.values() {
+        for r in rows {
+            println!("{r}");
+        }
+    }
+    println!("---- {total} uncovered; WIDE_ALLOWED lines:");
+    for (key, rows) in &gaps {
+        println!("    \"{key}|{}\",", rows.len());
+    }
 }
 
 /// Fails on the old code: a right-click menu row built in code named no action, so the
@@ -1081,7 +1376,18 @@ mod scanner {
         scan_qml(&wrap(text))
             .findings
             .into_iter()
+            .filter(|f| !f.wide)
             .map(|f| format!("{} {}", f.kind, f.why))
+            .collect()
+    }
+
+    /// The findings of the widened coverage (to-do 216) only.
+    fn wide_why(text: &str) -> Vec<String> {
+        scan_qml(&wrap(text))
+            .findings
+            .into_iter()
+            .filter(|f| f.wide)
+            .map(|f| f.kind)
             .collect()
     }
 
@@ -1196,6 +1502,30 @@ mod scanner {
     #[test]
     fn value_controls_are_not_checked() {
         assert!(why("ComboBox { }\nSpinBox { }\nSlider { }\nTextField { }\nTabBar { }").is_empty());
+    }
+
+    /// To-do 216: fields, combo boxes, spin boxes, sliders, wrappers of them, delegates, abstract
+    /// buttons, the `?` mark and a dialog's stock buttons need an action or a reason; a label, a
+    /// read-only field, a tab bar and a hover-only area do not. Fails on the old scan (these
+    /// passed unseen).
+    #[test]
+    fn operable_control_kinds_are_checked_by_the_widened_scan() {
+        let bare = "ComboBox { }\nTextField { }\nJGTextField { }\nFloatSpinBox { }\nSlider { }\n\
+                    TooltipComboBox { }\nHelpMark { }\nItemDelegate { }\nAbstractButton { }";
+        assert_eq!(wide_why(bare).len(), 9);
+        assert!(why(bare).is_empty(), "the original check is unchanged");
+        assert!(wide_why("Label { text: \"x\" }\nTabBar { }\nTextField { readOnly: true }").is_empty());
+        assert!(wide_why("TextField { actionId: \"a.b\" }").is_empty());
+        assert!(wide_why("ComboBox { noAction: \"The page decides the value.\" }").is_empty());
+        assert_eq!(wide_why("MouseArea { onPressAndHold: pick() }").len(), 1);
+        assert!(wide_why("MouseArea { hoverEnabled: true }").is_empty());
+        assert_eq!(
+            wide_why("Dialog { standardButtons: Dialog.Ok | Dialog.Cancel }"),
+            vec!["standardButtons"]
+        );
+        assert!(wide_why("Dialog { standardButtons: Dialog.NoButton }").is_empty());
+        // an inline component of a field type: its uses are the controls
+        assert_eq!(wide_why("component Spin: SpinBox { }\nSpin { }").len(), 1);
     }
 
     #[test]
