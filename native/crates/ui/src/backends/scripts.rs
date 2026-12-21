@@ -8,7 +8,7 @@
 //! The scripts, their variables and the manager that adds, removes and renames them are the
 //! script host's ([`ScriptHost`]; the program's is [`owner::OwnerHost`] over
 //! `gremlin_core::script_list::ScriptList`, the open profile's scripts). What this file does is
-//! what the Python class did on top of them: the text a script row shows, the model class a
+//! what the backend does on top of them: the text a script row shows, the model class a
 //! variable gets, a chosen file's `file:` address as a local path (`to_local_path`), a
 //! keyboard key from its scan code (`keyboard.key_from_code`), the input type names
 //! (`InputType.to_string` / `to_enum`), the Logical Device control check, the device id's

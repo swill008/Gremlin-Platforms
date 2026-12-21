@@ -3,9 +3,8 @@
 //! OSC's Module Setup Feedback section, Rust backend (J2-W3A; 09 D-09-OSC-FEEDBACK, S149):
 //! [`FeedbackBackend`] over OSC's file owner, the address checker, and three ports for the
 //! owners the app supplies (the Logical Device's controls in memory, the
-//! vJoy driver's devices, the profile's stateful actions). Python:
-//! `rust_install._OscFeedbackBackend` with `osc_feedback_model.new_row`, `logical_choices`
-//! and `_vjoy_ids`.
+//! vJoy driver's devices, the profile's stateful actions). It builds the feedback rows,
+//! the Logical Device choices and the vJoy ids.
 
 use std::sync::Arc;
 

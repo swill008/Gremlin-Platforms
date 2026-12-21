@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `Diagnostics`: Help > Save Diagnostics... and the Debug tab's button (01 S132; moved from
-//! `gremlin/ui/diagnostics.py`, the same name, `Diagnostics {}` in `DialogSaveDiagnostics.qml`,
+//! `Diagnostics`: Help > Save Diagnostics... and the Debug tab's button (01 S132; the same name,
+//! `Diagnostics {}` in `DialogSaveDiagnostics.qml`,
 //! `import Gremlin.Backend`). The rules are [`crate::diagnostics_window::Diagnostics`]: the
 //! collect runs on the calling (Qt) thread, the zip is written on a `gremlin_core::threads`
 //! worker ("Save diagnostics") and `saved(ok, message)` comes back on the Qt thread. If the
-//! window closed while the zip was written, the result is dropped (Python caught the
-//! error of the deleted object the same way).
+//! window closed while the zip was written, the result is dropped (the deleted object's
+//! error is caught).
 //!
 //! Behind [`DiagnosticsBackend`] (the program's owners implement it): what a zip holds,
 //! where the Desktop is, the failure text, and the local path of a picked URL.
@@ -423,7 +423,7 @@ impl qobject::Diagnostics {
         self.deliver();
     }
 
-    /// Emits what the step did, in Python's order.
+    /// Emits what the step did, in order.
     fn deliver(mut self: Pin<&mut Self>) {
         let events = match self.as_mut().rust_mut().st.as_mut() {
             Some(st) => st.take_events(),

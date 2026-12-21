@@ -5,7 +5,7 @@
 //! `<what> raised: <error>`; no editor shows it on screen except Play Sound's "The sound
 //! couldn't be kept: <detail>." ([`EditorError::detail`]).
 //!
-//! Replaced the Python-style `PyError` (a class name such as `KeyError` and its text) on
+//! Replaced the old `PyError` (a class name such as `KeyError` and its text) on
 //! 2026-12-21 (user, question 19 a). The action rules' own error (`action_editors::SlotError`)
 //! is this type under that name (question 13 a). `profile_qml::SlotError` is already plain.
 

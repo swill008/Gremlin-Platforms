@@ -4,7 +4,7 @@
 //! log as `<slot> raised: <what>: <detail>`; the detail alone is the text a failed plan gives
 //! its window ([`LibraryError::detail`]).
 //!
-//! Replaced the Python-style `Failure { kind, message }` (a class name such as `ValueError`
+//! Replaced the old-style `Failure { kind, message }` (a class name such as `ValueError`
 //! and its text) on 2026-12-21 (user, question 13 a).
 
 use std::fmt;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Screen Saver Mode's program calls (SSM-REAL; 12 S1, S2, S21, S23-S26, S40): the rest of
-//! Python's `gremlin/ui/screen_saver_mode_model.py`, on the same backend because they share its
-//! helper state (refused, starting) and its last apply, as the one Python module did.
+//! the Screen Saver Mode model, on the same backend because they share its
+//! helper state (refused, starting) and its last apply.
 //!
 //! - [`RustScreenSaverBackend::start`] (`start`, called once after the window, start-up step
 //! 85): apply the saved settings, register the state snapshot, follow `configChanged` (History's
@@ -46,7 +46,7 @@ pub struct ProgramPorts {
     pub arrival: Arc<dyn ArrivalSource>,
 }
 
-/// Python's `_following` and `_arrival_signal`, and the hub the tray's switch tells.
+/// The `_following` and `_arrival_signal` state, and the hub the tray's switch tells.
 #[derive(Default)]
 pub struct Follows {
     hub: Option<Arc<dyn NoticeHub>>,
@@ -122,7 +122,7 @@ impl RustScreenSaverBackend {
         inner
             .tracer
             .register_snapshot(w::SNAPSHOT_SECTION, move || provider.snapshot_text());
-        // Python connects configChanged once (`_following`); the slot runs on the main thread
+        // `configChanged` is connected once (`_following`); the slot runs on the main thread
         // (where the notice is sent).
         let follow_config = lock(&inner.program).config.is_none();
         if follow_config {

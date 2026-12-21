@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2-W9A: the Modules page's Rust backend ([`ModulesBackend`]: Home's cards, Configure
-//! Module's list and the module file watch), replacing `rust_install._ModulesBackend` and the
-//! page state of `gremlin/ui/module_model.py` (`_image_state`, `_put_image_state`,
+//! Module's list and the module file watch), covering the
+//! page state (`_image_state`, `_put_image_state`,
 //! `_logical_picture`, `_put_logical_picture`, `import_photo`, `_load_module_doc`,
 //! `_local_file`, `_takes_image`) line by line.
 //!
@@ -102,7 +102,7 @@ impl RustModulesBackend {
     }
 
     /// `module_model._plog(action, **parts)`: `Persist <action> k=v ...`, each value as its
-    /// Python repr.
+    /// quoted text form.
     fn plog(&self, action: &str, parts: &[(&str, String)]) {
         let detail: Vec<String> = parts.iter().map(|(k, v)| format!("{k}={v}")).collect();
         self.world
@@ -343,7 +343,7 @@ impl RustModulesBackend {
     }
 
     /// The notices the page follows (`install_modules`' signal connections), delivered to
-    /// `sink` as the Python slots were: at once on the main thread. `Home` is class 0,
+    /// `sink`: at once on the main thread. `Home` is class 0,
     /// Configure Module's list 1 and the module file watch 2 (`module_model::notice`). The
     /// device-change event is not a hub topic: the app calls [`ModulesSink::notice`] with
     /// `(0, "devices")` and `(1, "devices")` for it.

@@ -2,14 +2,13 @@
 
 //! The Trace tab (01 S146-S150), Rust backend (J2-W5): [`RustTraceBackend`] is [`TraceEnv`]
 //! over the tracer (`core::trace::Tracer`: ticks, switches, the view, the file, Max size and
-//! Axis lines). Python: `rust_install._TraceBackend` over `gremlin.trace` and
-//! `gremlin.trace_targets`. Devices cross as `str(uuid)`.
+//! Axis lines). Devices cross as `str(uuid)`.
 //!
 //! The one port is [`TraceTargets`]: the connected joystick devices and where each control
 //! goes in the open profile (`trace_targets`; their owners are the device list and the
 //! profile, J1 groups C and D).
 //!
-//! Differences from Python: none known. A saved text that is not a number reads as refused,
+//! Notes: none. A saved text that is not a number reads as refused,
 //! as `_number` did (`python_float`).
 
 use std::collections::{HashMap, HashSet};
@@ -25,7 +24,7 @@ use crate::trace_window::{Device, Line, Ticks, TraceEnv, FILE_NAME};
 
 /// The connected joystick devices and where their controls go (`gremlin.trace_targets`).
 pub trait TraceTargets: Send + Sync {
-    /// Per connected joystick device (not the keyboard), sorted by name as Python sorted.
+    /// Per connected joystick device (not the keyboard), sorted by name.
     fn connected_devices(&self) -> Vec<Device>;
     /// `{(kind, index): "→ vJoy 3 X"}` for the device (`uid` is `str(uuid)`).
     fn targets(&self, device: &str) -> HashMap<(String, i32), String>;
@@ -68,7 +67,7 @@ impl RustTraceBackend {
     }
 }
 
-/// `_key(device)`: the uuid text, or none when it is not one (Python read such a device as
+/// `_key(device)`: the uuid text, or none when it is not one (such a device reads as
 /// nothing ticked and ignored writes to it).
 fn key(device: &str) -> Option<DeviceKey> {
     core_trace::parse_uuid(device)

@@ -68,7 +68,7 @@ impl Failure {
     }
 }
 
-/// The owners the model calls (`gremlin.ui.rust_install._DeviceLibraryBackend`): one Python
+/// The owners the model calls (the device library backend): one
 /// call per method, named as the backend's methods, with JSON arguments and value.
 pub trait Backend: Send + Sync {
     fn call(&self, method: &str, args: Vec<Value>) -> Result<Value, Failure>;
@@ -87,14 +87,14 @@ pub fn raised(name: &str, failure: &Failure) {
     log::error!(target: "system", "{name} raised: {failure}");
 }
 
-/// `library_undo.started()`: when an action starts (the program clock's seconds). Python let a
-/// failure escape.
+/// `library_undo.started()`: when an action starts (the program clock's seconds). A
+/// failure escapes.
 pub(super) fn step_start(be: &dyn Backend) -> Result<f64, Failure> {
     be.call("started", vec![])
         .map(|v| v.as_f64().unwrap_or(0.0))
 }
 
-/// Python's `int(x)` of a value from QML, with the error it gives.
+/// `int(x)` of a value from QML, with the error it gives.
 pub fn py_int_strict(v: &Value) -> Result<i64, Failure> {
     let name = json_type(v);
     match v {
@@ -179,7 +179,7 @@ pub fn clean_settings(values: &Value) -> Result<Map<String, Value>, Failure> {
     Ok(clean)
 }
 
-/// `_moves(moves)`: `{int(k): int(v)}` in Python's dict order, with the error it gives.
+/// `_moves(moves)`: `{int(k): int(v)}` in dict order, with the error it gives.
 pub fn moves(moves: &Value) -> Result<Vec<(i64, i64)>, Failure> {
     let mut out: Vec<(i64, i64)> = Vec::new();
     if let Some(map) = moves.as_object() {

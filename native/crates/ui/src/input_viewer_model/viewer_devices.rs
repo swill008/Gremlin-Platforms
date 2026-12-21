@@ -17,7 +17,7 @@ pub struct ViewerDeviceModelRust {
 impl cxx_qt::Initialize for qobject::ViewerDeviceModel {
     fn initialize(self: Pin<&mut Self>) {
         qobject::viewer_register_editor_devices(&self);
-        // Python read once when the model was made.
+        // Read once when the model was made.
         self.reload();
     }
 }

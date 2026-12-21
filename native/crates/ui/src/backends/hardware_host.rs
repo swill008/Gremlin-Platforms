@@ -6,9 +6,8 @@
 //! files (`core::device_zip::template`), and two ports: [`HardwareWorld`] (what only the program
 //! knows: the clock, the folders, the open profile's labels, the photo maker, the clipboard
 //! hook, the test mode's print answer) and [`HardwarePictures`] (the pictures Qt makes; the app's
-//! [`QtPictures`] is `ui_shim::pictures_ffi`, golden-tested there). Python:
-//! `rust_install._ProfileHardwareBackend` (the "what the HardwareProfile model reads" half) over
-//! `gremlin/ui/hardware_profile.py`.
+//! [`QtPictures`] is `ui_shim::pictures_ffi`, golden-tested there). It is the half of the
+//! backend that the HardwareProfile model reads from.
 //!
 //! Every Qt call that touches a clipboard, printer or window goes through [`HardwarePictures`]:
 //! the tests run over a fake, and the real [`QtPictures`] asserts the off-screen platform in its
@@ -195,7 +194,7 @@ impl HardwareHost for RustHardwareHost {
     fn install_root(&self) -> PathBuf {
         self.world.install_root()
     }
-    /// Python's `persist_log` prints only while its module switch is on, and nothing turns
+    /// The persist log prints only while its module switch is on, and nothing turns
     /// the switch on: nothing to do.
     fn persist_log(&self, _message: &str) {}
     fn to_local_path(&self, url: &str) -> PathBuf {
@@ -292,7 +291,7 @@ impl HardwareHost for RustHardwareHost {
     fn import_template(&self, url: &str) -> String {
         let path = Self::local(url);
         if std::fs::read(&path).is_err() {
-            // Python's `syslog.exception`; no Python traceback (user, 2026-12-12).
+            // No traceback is logged (user, 2026-12-12).
             log::error!(target: "system", "Template import of {url} failed");
             return String::new();
         }
@@ -346,7 +345,7 @@ impl HardwareHost for RustHardwareHost {
             Ok(_) => true,
             Err(e) => {
                 log::error!(target: "system", "Could not start the export");
-                // Python's `.exception(...)` ends its traceback with `RuntimeError: can't start
+                // The failure log ends with `RuntimeError: can't start
                 // new thread` (`hardware_profile.save_area_async`, `threads.start`).
                 log::debug!("{}", export_start_failure(&e));
                 false

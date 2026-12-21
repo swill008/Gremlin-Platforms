@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `HidHideModel`: Tools > Device Setup > HidHide (02), made by QML (`HidHideModel {}` in
-//! `DialogHardwareHide.qml`, `import Gremlin.Backend`). Moved from `gremlin/ui/hidhide.py`; the
+//! `DialogHardwareHide.qml`, `import Gremlin.Backend`). The
 //! rules are in [`crate::hidhide_window`]. Every QML-facing name is kept. The properties that
-//! Python read live (the saved setup, the layout, the tester path) are read through their getters
-//! each time, as before. Python's `device_change_event` (forwarded by
+//! are read live (the saved setup, the layout, the tester path) are read through their getters
+//! each time, as before. The device change event (forwarded by
 //! `gremlin_ui.hidhide_devices_changed()`) reloads every model; the Input Tester's result
 //! watcher (`gremlin_ui.hidhide_result_changed()`) makes the models that watch it read the
 //! result again. While the page is shown a clock timer queues the path checks every 5 s.
@@ -249,7 +249,7 @@ fn map_variant(pairs: &Row) -> QVariant {
 }
 
 impl qobject::HidHideModel {
-    /// Sends the `changed` signals Python sent.
+    /// Sends the `changed` signals.
     fn flush(mut self: Pin<&mut Self>) {
         let n = self.as_mut().rust_mut().st.take_emits();
         for _ in 0..n {
@@ -524,7 +524,7 @@ impl qobject::HidHideModel {
     }
 }
 
-/// A stick came or went: every live model lists the devices again (called by Python's
+/// A stick came or went: every live model lists the devices again (called by the
 /// `device_change_event`; any thread).
 pub fn devices_changed() {
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());

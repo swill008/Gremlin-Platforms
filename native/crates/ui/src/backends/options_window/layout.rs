@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Options window's layout and titles: a port of the data and the pure functions of
-//! `gremlin/settings_layout.py` (where each setting shows, its titles and shown words, which
+//! `settings_layout` (where each setting shows, its titles and shown words, which
 //! row waits for another, the groups' order). The functions that read settings take the
 //! settings as a closure, so this file has no owner of its own.
 
@@ -394,7 +394,7 @@ pub fn stored_choice(key: &Key, shown: &str) -> String {
         .to_owned()
 }
 
-/// Python `str.capitalize`.
+/// Capitalizes the first letter and lowercases the rest.
 fn capitalize(text: &str) -> String {
     let mut chars = text.chars();
     match chars.next() {

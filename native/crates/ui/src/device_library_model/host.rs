@@ -118,7 +118,7 @@ impl Host for QtHost<'_> {
                     }
                 }
                 Effect::GroupTimer { token } => {
-                    // Never cancelled: a stale token is ignored, as Python's single shot did.
+                    // Never cancelled: a stale token is ignored, as a single shot is.
                     let _ = self.after(
                         "Device Library group",
                         Duration::from_millis(GROUP_LIMIT_MS),

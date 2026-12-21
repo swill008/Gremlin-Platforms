@@ -282,7 +282,7 @@ impl SearchBackend for RustSearchBackend {
     }
 }
 
-/// Subscribes the window's model to the four notices Python connected (`profileChanged`,
+/// Subscribes the window's model to the four notices (`profileChanged`,
 /// `bindingsChanged`, `actionsChanged`, `modesChanged`: lambdas, called at once on the main
 /// thread). Returns the subscriptions, for [`NoticeHub::unsubscribe`].
 pub fn follow(hub: &dyn NoticeHub, sink: Arc<dyn SearchSink>) -> Vec<SubscriptionId> {

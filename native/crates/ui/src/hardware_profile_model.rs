@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `HardwareProfile`: the Device Mapping Editor's files, edit, pictures and chip labels for
-//! QML. Moved from `gremlin/ui/hardware_profile.py` (`HardwareProfile`); the rules are
+//! QML. The rules are
 //! [`crate::device_map`] (`HardwareRules` over the module store, the chips, the labels).
 //!
 //! Made by QML (`HardwareProfile {}`, `import Gremlin.Backend`: the Device Mapping Editor,
@@ -11,7 +11,7 @@
 //! What it works through: the module store (`update_path` /
 //! `commit_edit` calling back into the Rust change under the store's own lock), the settings
 //! of the options model (the recent colours, the picture folder), the pairing backend (the
-//! chips) and Python's open profile (the labels). Python's `signal.bindingsChanged`
+//! chips) and the program's open profile (the labels). `signal.bindingsChanged`
 //! (`gremlin_ui.hardware_bindings_changed()`) restarts every live model's labels timer
 //! (`_LABELS_DELAY_MS`, single shot): `profileLabelsChanged` once the edits stop.
 
@@ -50,7 +50,7 @@ pub mod qobject {
         #[cxx_name = "gremlin_ui_hp_emit_bool_text"]
         fn hp_emit_bool_text(id: u64, name: &QString, flag: bool, text: &QString) -> bool;
 
-        /// Lists a model (an id above 0) for the signals sent at the point Python sent them.
+        /// Lists a model (an id above 0) for the signals sent at the points they are sent.
         #[cxx_name = "gremlin_ui_hp_register"]
         fn hp_register(model: &HardwareProfile, id: u64);
         /// Sends the model's signal `name` (no arguments) now, on the Qt thread; false when
@@ -122,7 +122,7 @@ pub mod qobject {
             self: &HardwareProfile,
             device_name: &QString,
         ) -> QList_QVariant;
-        /// `savePastedImage(image, device_name)` (a public method of the Python object).
+        /// `savePastedImage(image, device_name)` (a public method of the object).
         #[qinvokable]
         fn save_pasted_image(
             self: &HardwareProfile,
@@ -403,7 +403,7 @@ pub trait HardwareHost: Send + Sync {
 }
 
 thread_local! {
-    /// `_PICTURE_SIZES`: pictureSize's answers (the Qt thread's; no lock across Python).
+    /// `_PICTURE_SIZES`: pictureSize's answers (the Qt thread's; no lock across a backend call).
     static PICTURE_SIZES: std::cell::RefCell<edit::PictureSizes> =
         std::cell::RefCell::new(edit::PictureSizes::default());
 }
@@ -428,7 +428,7 @@ fn host() -> Option<Arc<dyn HardwareHost>> {
 /// Handles to the models that exist (for the bindings notice).
 static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::HardwareProfile>>> = Mutex::new(Vec::new());
 
-/// The Python object's other fields (the rules' ones are [`Fields`]).
+/// The object's other fields (the rules' ones are [`Fields`]).
 struct State {
     /// Which start of the labels timer a tick belongs to (`QTimer.start` restarts).
     labels_gen: u64,
@@ -439,12 +439,12 @@ struct State {
 }
 
 /// Rust state behind `HardwareProfile`. Slots take `&self` and borrow the state only for
-/// short reads and writes, never across a Python call or a signal: a QML handler that calls
-/// back into this object while a slot runs (a signal it sent, a dialog Python showed) works
-/// as it did in Python.
+/// short reads and writes, never across a backend call or a signal: a QML handler that calls
+/// back into this object while a slot runs (a signal it sent, a dialog shown) works
+/// as before.
 pub struct HardwareProfileRust {
     /// `_device_name`, `_device_guid`, `_owner`, `_template_error`, `_path`, `_text`: read
-    /// and written by the rules where Python read and assigned them.
+    /// and written by the rules at the same points.
     fields: RefCell<Fields>,
     st: RefCell<State>,
     /// This model's number in the C++ list the signals go through.
@@ -468,7 +468,7 @@ impl Default for HardwareProfileRust {
 
 static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
-/// Sends model `id`'s signal now (`gremlin_ui_hp_emit`), at the point Python sent it.
+/// Sends model `id`'s signal now (`gremlin_ui_hp_emit`), at the point it is sent.
 fn emit(id: u64, name: &str) {
     qobject::hp_emit(id, &QString::from(name));
 }
@@ -494,7 +494,7 @@ pub fn clipboard_changed() {
 }
 
 /// Every live model restarts its labels timer (queued,
-/// as Python's connected slot only started a timer).
+/// as the connected slot only started a timer).
 pub fn bindings_changed() {
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     live.retain(|handle| handle.queue(|m| m.bindings_changed()).is_ok());
@@ -514,11 +514,11 @@ fn settings_host() -> Option<Arc<dyn crate::device_map_options_model::OptionsHos
 }
 
 impl qobject::HardwareProfile {
-    /// Runs rules over this object's own fields: each read where Python read it, each
-    /// assignment where Python made it (a short borrow, never across a call out), each signal
-    /// sent at the point Python sent it. A slot QML runs from inside the call (a handler of
-    /// that signal, a dialog Python showed) sees and changes the same fields; the last
-    /// assignment wins, as in Python.
+    /// Runs rules over this object's own fields: each read where it is read, each
+    /// assignment where it is made (a short borrow, never across a call out), each signal
+    /// sent at the point it is sent. A slot QML runs from inside the call (a handler of
+    /// that signal, a dialog shown) sees and changes the same fields; the last
+    /// assignment wins.
     fn rules<T>(
         &self,
         default: T,
@@ -567,7 +567,7 @@ impl qobject::HardwareProfile {
             "Device Map labels",
             LABELS_DELAY,
             Box::new(move || {
-                // The window may have closed and the model gone: nothing then (Python's
+                // The window may have closed and the model gone: nothing then (the
                 // timer was the object's child and went with it).
                 let _ = handle.queue(move |model| {
                     let current = model.st.borrow().labels_gen;
@@ -1108,7 +1108,7 @@ impl qobject::HardwareProfile {
             &url.to_string(),
             &fmt.to_string(),
             &setup_json.to_string(),
-            // The worker's result, queued to the main thread as Python's _exportDone was.
+            // The worker's result, queued to the main thread (`_exportDone`).
             Box::new(move |ok, error| {
                 let _ = handle.queue(move |m| m.export_done(ok, &QString::from(error.as_str())));
             }),

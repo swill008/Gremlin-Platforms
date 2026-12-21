@@ -2,11 +2,9 @@
 
 //! J2 backend of Tools > Drivers (06 S185-S188): [`RustDriversBackend`] is
 //! [`DriversBackend`] over the helper crate's owners (`gremlin_helper::drivers` for the driver
-//! facts, `gremlin_helper::jobs` for the vJoyConfig reads), as
-//! `gremlin.ui.rust_install._DriversBackend` was over `gremlin.drivers`,
-//! `gremlin.driver_jobs` and `gremlin.device_disable`.
+//! facts, `gremlin_helper::jobs` for the vJoyConfig reads).
 //!
-//! The window's rules are `drivers_window.rs`; this file does what the Python class did:
+//! The window's rules are `drivers_window.rs`; this file does the work on top of them:
 //! the installed version of each driver, the program's, the temp and the data folders, the
 //! vJoy layout and the ids another program holds (vJoyConfig through a bounded command
 //! runner), starting the helper elevated, and restarting Windows.

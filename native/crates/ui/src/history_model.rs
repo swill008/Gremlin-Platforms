@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `HistoryModel`: the History window's list (08 S12, S12b), made by QML (`HistoryModel {}` in
-//! `DialogHistory.qml`, `import Gremlin.Backend`). Moved from `gremlin/ui/history_model.py`;
-//! the rules are in [`crate::history_window`]. Every QML-facing name is kept. History writes
+//! `DialogHistory.qml`, `import Gremlin.Backend`). The rules are in [`crate::history_window`]. Every QML-facing name is kept. History writes
 //! come in bursts: when the writer says an entry was written (`gremlin_ui.history_written`,
 //! from any thread) every live model reads again once 300 ms pass without another write.
 
@@ -288,7 +287,7 @@ impl qobject::HistoryModel {
     /// Resets the model to a list already worked out.
     fn reset_to(mut self: Pin<&mut Self>, pending: win::Pending) {
         self.as_mut().begin_reset_model();
-        // `commit` also zeroes the new count, announced after the reset like the Python model.
+        // `commit` also zeroes the new count, announced after the reset like the earlier model.
         let moved = self.as_mut().rust_mut().st.commit(pending);
         self.as_mut().end_reset_model();
         self.sync_new(moved);

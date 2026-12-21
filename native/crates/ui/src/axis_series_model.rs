@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `DeviceAxisSeries` (H25 part b): the last seconds of each axis of one device, for the axes
-//! chart; made by QML (`DeviceAxisSeries {}`, `import Gremlin.Backend`). Moved from
-//! `gremlin/ui/device.py`; the rules are [`crate::main_window::device::AxisSeriesRules`].
-//! Python's joystick events (axis, hardware) and device change events reach every live model
+//! chart; made by QML (`DeviceAxisSeries {}`, `import Gremlin.Backend`). The rules are [`crate::main_window::device::AxisSeriesRules`].
+//! Joystick events (axis, hardware) and device change events reach every live model
 //! through `gremlin_ui.registry_axis_event` and `registry_deliver(2, 1)`; the clock and the
-//! warning log are Python's (`gremlin.clock`, the "system" logger). `updateSeries(series, i)`
+//! warning log are the program's (`gremlin.clock`, the "system" logger). `updateSeries(series, i)`
 //! takes the chart's `QLineSeries` and calls its `replace`.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
@@ -168,8 +167,8 @@ impl qobject::DeviceAxisSeries {
         match self.rust().rules.axis_count() {
             Ok(n) => n as i32,
             Err(e) => {
-                // A Python property getter that raised: excepthook, a warning, a JavaScript
-                // error in the QML binding, and 0 for a read from Python.
+                // A property getter that failed: the error is reported, the QML binding
+                // sees a JavaScript error, and a read from script code gets 0.
                 report(&e);
                 qobject::axis_series_raise(
                     self,

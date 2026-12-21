@@ -11,7 +11,7 @@
 //! edit at a time under its lock, History told first); this file writes only `write_bytes`
 //! (`module_file.write_bytes`, the atomic writer the editor's exports use).
 //!
-//! A store error reaches the model as the text Python's `str(OSError)` gives (the owner's
+//! A store error reaches the model as the OS error's text (the owner's
 //! `Io` context). The picture work of the maker that needs Qt (`_with_key`: the two renders
 //! made one transparent picture) is the [`PhotoWork`] port; [`QtPhotoWork`] (feature
 //! `qt_base`) is `ui_shim::pictures_ffi::with_key`.

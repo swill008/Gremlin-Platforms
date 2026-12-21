@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Sensitivity window's Rust backend (PACK-SENS pieces B and D; 05 S155-S160; Python
-//! `gremlin.ui.rust_install._SensitivityBackend`): what [`SensitivityBackend::call`] answers
+//! The Sensitivity window's Rust backend (PACK-SENS pieces B and D; 05 S155-S160):
+//! what [`SensitivityBackend::call`] answers
 //! for one window model's `handle`.
 //!
 //! This file holds the backend struct, the per-model record, the dispatch of the calls and
@@ -9,10 +9,10 @@
 //! `editor_new`, `editor_drop`, `data_state`); `read.rs` reads an axis back from the open
 //! profile; `button.rs` is the Precision button (`make_button`, `button_name`,
 //! `button_test`, and the Condition built for it). Held to `testdata/expected.json`,
-//! saved answers, kept by hand from today's Python.
+//! saved answers, kept by hand.
 //!
 //! Three ports keep the backend free of Qt and of the program: [`SensitivityPage`] (what
-//! the Device Bindings page's model answers: one ask per Python `layout_call`),
+//! the Device Bindings page's model answers: one ask per `layout_call`),
 //! [`SensitivityWorld`] (the open profile through `LayoutWorld`, plus the stick and key
 //! names, the input state, the log and the Window trace) and [`DetachedEditors`] /
 //! [`EditorViews`] (the window's private Response Curve data and the Qt object that edits it).
@@ -100,7 +100,7 @@ pub struct Held {
     pub items: BTreeMap<String, PageItem>,
 }
 
-/// What the backend asks the Device Bindings page's model: one function per Python
+/// What the backend asks the Device Bindings page's model: one function per
 /// `layout_call(layout, name, *args)`. The program's implementation (piece E) calls the
 /// page model's invokables; the model is main-thread only, as the backend is.
 pub trait SensitivityPage: Send + Sync {
@@ -128,7 +128,7 @@ pub trait SensitivityPage: Send + Sync {
 }
 
 /// What the backend asks of the program (the open profile through [`LayoutWorld`], and
-/// what Python read from `device_aliases`, `keyboard`, `inputs`, `logging` and `trace`).
+/// what is read from `device_aliases`, `keyboard`, `inputs`, `logging` and `trace`).
 pub trait SensitivityWorld: LayoutWorld {
     /// `device_aliases.shown_name(guid)`: the stick's shown name (alias, twin name or the
     /// name the profile stored), None when it has none.
@@ -550,7 +550,7 @@ impl SensitivityRust {
     }
 }
 
-/// Python `str(value)` of a trace line: text as is, anything else as JSON shows it.
+/// `str(value)` of a trace line: text as is, anything else as JSON shows it.
 fn python_str(value: &Value) -> String {
     value
         .as_str()

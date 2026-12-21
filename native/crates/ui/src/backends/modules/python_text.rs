@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Python's text of values: an OS error in plain words, `Path.as_uri` and the order of a set of
+//! Python's text of values, copied on purpose so saved text stays the same: an OS error in plain words, `Path.as_uri` and the order of a set of
 //! integers.
 
 use std::io;
@@ -12,7 +12,7 @@ use gremlin_core::os_errors::{os_error_text_paths, os_strerror, OsStyle};
 use gremlin_core::py_repr::str_repr;
 
 /// What an OS error was, in plain words: `no permission: Access is denied`. The words follow
-/// the errno, the way Python's `OSError` picked its class (the file name is not in the text).
+/// the errno, the way Python's `OSError` picks its class (the file name is not in the text).
 pub fn os_error_words(error: &io::Error) -> String {
     if error.raw_os_error().is_none() {
         return format!("system error: {error}");

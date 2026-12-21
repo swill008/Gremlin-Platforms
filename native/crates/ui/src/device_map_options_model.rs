@@ -2,13 +2,13 @@
 
 //! `DeviceMapOptions`: the Device Mapping Editor's options for QML (`import Gremlin.Backend`;
 //! DialogDeviceMappingEditor, DeviceMapOptionsWindow, RigOptionsPanel, OptionDeviceMapLibrary).
-//! Moved from `gremlin/ui/device_map_options.py`; the rules are [`crate::device_map::options`],
-//! over Python's `Configuration` through the backend ([`Settings`], one owner of
+//! The rules are [`crate::device_map::options`],
+//! over the `Configuration` through the backend ([`Settings`], one owner of
 //! `configuration.json`). Every QML-facing name is kept: the properties `favourites`,
 //! `favouritesShown`, `values`, `groups`, `entries`, `paneGroup`, `styles`; the signals
 //! `changed`, `panelsChanged`, `favouritesChanged`, `favouritesShownChanged`; the slots.
 //!
-//! What Python shared between the windows: `signal.configChanged` (forwarded by
+//! What is shared between the windows: `signal.configChanged` (forwarded by
 //! `gremlin_ui.options_config_changed()`) reaches every live model's `_on_config` at once, in
 //! the order they were made; the panels / favourites notice of one model reaches every model
 //! at once (`device_map_live.cpp`). A model whose own slot sent `configChanged` takes it at
@@ -153,7 +153,7 @@ use crate::device_map::options::{self as opts, OptionError, Settings};
 use crate::qjson::{self, VariantMap};
 
 /// What the options read and write, the settings' own titles,
-/// and Python's `signal.configChanged.emit()`.
+/// and `signal.configChanged.emit()`.
 pub trait OptionsHost: Send + Sync {
     fn settings(&self) -> &dyn Settings;
     /// `settings_layout.group_title(key)`.
@@ -187,7 +187,7 @@ fn log_raise(slot: &str, raise: &OptionError) {
     log::error!("{slot} raised: {raise}");
 }
 
-/// Runs a rule over the settings for model `id` (busy meanwhile: a `configChanged` Python
+/// Runs a rule over the settings for model `id` (busy meanwhile: a `configChanged`
 /// sends during the call reaches the other models at once and this one after it); None (and
 /// the raise logged) when it raised or no host.
 fn with<T>(
@@ -285,7 +285,7 @@ impl Drop for BusyGuard {
 }
 
 /// Sends `kind` (0 config, 1 panels, 2 favourites) to every live model in the order they were
-/// made, at once on the Qt thread, as Python's connected slots ran; queued from another
+/// made, at once on the Qt thread, as the connected slots run; queued from another
 /// thread. A model in the middle of its own step (`BUSY`) and every model made after it take
 /// it at the end of that step, in the same order.
 fn deliver(kind: i32) {
@@ -316,7 +316,7 @@ pub fn config_changed() {
 }
 
 impl qobject::DeviceMapOptions {
-    /// Python `signal.configChanged.emit()` from a slot of this model: the others take it
+    /// `signal.configChanged.emit()` from a slot of this model: the others take it
     /// at once, this one at the end of the call.
     fn emit_config(self: Pin<&mut Self>) {
         if let Some(h) = host() {
@@ -455,7 +455,7 @@ impl qobject::DeviceMapOptions {
         kind: &QString,
         fields_json: &QString,
     ) -> bool {
-        // json.loads: NaN, Infinity and big integers read as Python reads them.
+        // json.loads: NaN, Infinity and big integers read as they were read before.
         let Ok(fields) = gremlin_core::pyjson::parse(&fields_json.to_string()) else {
             return false;
         };

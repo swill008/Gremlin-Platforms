@@ -6,7 +6,7 @@
 //! main thread, over the owners the program holds, with the page's own profile questions
 //! ([`RustLayoutProfile`], PG-P) shared with the model as its [`LayoutHost`].
 //!
-//! Python: `rust_install.install_hardware_layout` / `install_keyboard` / `install_osc_layout` /
+//! The backends are installed by `install_hardware_layout` / `install_keyboard` / `install_osc_layout` /
 //! `install_logical_layout` (`set_*_backend(factory)`); the factories are these makers.
 
 use std::sync::{Arc, RwLock};
@@ -71,7 +71,7 @@ pub fn makers() -> Option<Arc<dyn LayoutPageMakers>> {
 }
 
 /// The pane's `InputItemModel` over a draft of the open profile (QML-PROFILE's model), a child
-/// of the page model; dropped with `deleteLater()` (Python's `make_pane_model` /
+/// of the page model; dropped with `deleteLater()` (`make_pane_model` /
 /// `drop_pane_model`).
 pub struct QtPaneModels;
 

@@ -10,7 +10,7 @@ use std::sync::Mutex;
 
 use super::ViewerBackend;
 
-/// What a device reports, read by Python.
+/// What a device reports, as the backend reads it.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct LiveDevice {
     pub axis_count: i64,
@@ -50,7 +50,7 @@ pub enum Note {
     PollStop,
 }
 
-/// How an event's number reads when Python does arithmetic with it (a button's or hat's row
+/// How an event's number reads when arithmetic is done with it (a button's or hat's row
 /// is `axis_count + identifier - 1`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Number {
@@ -61,7 +61,7 @@ pub enum Number {
     Error(String),
 }
 
-/// An event of the input module feed, read by Python.
+/// An event of the input module feed, as the backend reads it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LiveEvent {
     /// `guid_key` of the event's device.
@@ -73,7 +73,7 @@ pub struct LiveEvent {
     pub identifier: Option<i64>,
     /// The number as arithmetic reads it (a button's or hat's row).
     pub number: Number,
-    /// The axis value as Python read it (`value`, else `raw_value`); `None` when it is none or
+    /// The axis value as read (`value`, else `raw_value`); `None` when it is none or
     /// no number.
     pub value: Option<f64>,
     pub pressed: bool,
@@ -95,7 +95,7 @@ enum Cell {
     Hat,
 }
 
-/// The UUID of a text as Python's `_extract_uuid` finds it: the first UUID written in it, else
+/// The UUID of a text as `_extract_uuid` finds it: the first UUID written in it, else
 /// the text without braces, lower case.
 pub fn extract_uuid(text: &str) -> String {
     let bytes = text.as_bytes();
@@ -146,7 +146,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 /// The live values of one device. Steps are free functions over the shared state: no lock is
-/// held while a signal is sent or Python is called.
+/// held while a signal is sent or the backend is called.
 #[derive(Debug, Clone, Default)]
 pub struct LiveState {
     device: Option<LiveDevice>,
@@ -561,7 +561,7 @@ pub fn flush_axes(st: &Mutex<LiveState>, be: &dyn ViewerBackend, emit: &mut dyn 
     }
 }
 
-/// One input module event. `Err` is what Python's slot raised (its type and message).
+/// One input module event. `Err` is what the slot raised (its type and message).
 pub fn on_event(
     st: &Mutex<LiveState>,
     be: &dyn ViewerBackend,

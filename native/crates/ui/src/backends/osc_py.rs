@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC values as the Python program saw them (python-osc's decoded values) and as its
+//! OSC values as python-osc decodes them and as their
 //! `str` / `repr` show them, for the OSC Monitor and the Home OSC card. One owner: the
-//! rules were in `gremlin/ui/rust_install.py` (`_osc_arg`, `osc_first_value_json`).
+//! text forms of `_osc_arg` and `osc_first_value_json`.
 
 use gremlin_core::osc::Value;
 use gremlin_core::py_repr::{bytes_repr, float_repr, str_repr};
@@ -11,7 +11,7 @@ use serde_json::json;
 
 use crate::osc_monitor_window::Arg;
 
-/// `repr(value)` of the Python value a decoded OSC argument becomes.
+/// `repr(value)` of the decoded value an OSC argument becomes (python-osc's form).
 pub fn py_repr(value: &Value) -> String {
     match value {
         Value::Str(text) => str_repr(text),
@@ -19,7 +19,7 @@ pub fn py_repr(value: &Value) -> String {
     }
 }
 
-/// `str(value)` of the Python value a decoded OSC argument becomes: ints and floats as
+/// `str(value)` of the decoded value an OSC argument becomes: ints and floats as
 /// numbers, True / False / None, bytes as `b'..'`, a MIDI message as a 4-tuple and an array
 /// as a list.
 pub fn py_str(value: &Value) -> String {
@@ -73,7 +73,7 @@ fn timetag_text(seconds: u32, fraction: u32) -> String {
 }
 
 /// One message value in the Monitor's form (`_osc_arg`): bool, int, float, str, bytes
-/// (with `float(bytes)` when Python can make one) or `str(value)` of anything else.
+/// (with `float(bytes)` when the bytes read as a number) or `str(value)` of anything else.
 pub fn arg_of(value: &Value) -> Arg {
     match value {
         Value::True => Arg::Bool(true),

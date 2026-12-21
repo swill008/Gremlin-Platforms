@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2-W1A: the Auto Mapping Tool lists' Rust backend (08 S90), the
-//! [`AutoMappingBackend`] over the module owner. It ports `gremlin/modules/auto_mapping_tool.py`
-//! `input_modules` and `output_modules` (the rows the two lists show) and replaces
-//! `rust_install._AutoMappingToolBackend`:
+//! [`AutoMappingBackend`] over the module owner. It supplies
+//! `input_modules` and `output_modules` (the rows the two lists show):
 //!
 //! - **input modules**: every input module that claims at least one axis, button or hat; two
 //! modules are one device when their shown names match (case and spacing ignored) or their
 //! ids match (braces, dashes and case ignored), and that is transitive; of each group the
 //! module whose folder is the device's own folder is kept, else the first; sorted by name
-//! (Python's `lower()`, stable);
+//! (case folded, stable);
 //! - **output modules**: the vJoy output modules in vJoy number order, and every other vJoy
 //! device the driver lists as "vJoy N (no output module)", so none is missing (03 S119).
 //!
@@ -94,7 +93,7 @@ fn guid_key(value: &str) -> String {
     pytext::lower(&norm_guid(value).replace('-', ""))
 }
 
-/// `_display_key`: case folded, white space collapsed (`str.split()` on Python's white space).
+/// `_display_key`: case folded, white space collapsed (split on white space).
 fn display_key(name: &str) -> String {
     pytext::casefold(name)
         .split(pytext::is_space)
@@ -276,7 +275,7 @@ pub trait AutoMappingSink: Send + Sync {
 }
 
 /// Subscribes the lists to the hub's three notices (`profileChanged`, `configChanged`,
-/// `moduleFilesChanged`; Python connected plain function slots, called at once on the main
+/// `moduleFilesChanged`; plain function slots, called at once on the main
 /// thread). The device change event is not a hub topic: the app's event handler calls
 /// [`AutoMappingSink::changed`] itself. Returns the subscriptions, for
 /// [`NoticeHub::unsubscribe`].

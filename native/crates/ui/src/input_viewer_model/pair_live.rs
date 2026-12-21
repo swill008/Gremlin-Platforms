@@ -98,7 +98,7 @@ impl qobject::PairLiveThrottle {
         })
     }
 
-    /// One thing happened in a step: the timer or signal, at the point Python did it.
+    /// One thing happened in a step: the timer or signal, at the point it happened.
     fn note(mut self: Pin<&mut Self>, note: win::Note) {
         use win::Note;
         match note {
@@ -221,7 +221,7 @@ impl qobject::PairLiveThrottle {
         hat_a: f64,
         hat_b: f64,
     ) {
-        // Python's slot started with `threads.assert_main`; a raise ends the slot.
+        // The slot starts with `threads.assert_main`; a failure ends the slot.
         let Some(be) = backend() else { return };
         if let Some(error) = be.assert_main("PairLiveThrottle._on_event") {
             log::error!("_onEvent raised: {error}");

@@ -40,7 +40,7 @@ impl Ops {
             self.emit(Effect::BusyChanged);
             if !NOT_STEPS.contains(&op) {
                 if self.since.is_none() {
-                    // Python raised here: busy stays on, nothing runs.
+                    // This fails the change: busy stays on, nothing runs.
                     self.since = Some(step_start(be)?);
                 }
                 if !title.is_empty() {

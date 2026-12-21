@@ -9,7 +9,7 @@
 //! The owners: the driver client (`gremlin_drivers::hidhide::HidHide`), the saved setup
 //! (`gremlin_drivers::hidhide_setup::Setup` over a [`Settings`] seam and a [`SetupEnv`]),
 //! the process checks (`gremlin_os_win::process_paths`) and the Reset Devices listing. This
-//! file does what the Python class did on top of them: the argument and result shapes, the
+//! file does the work on top of them: the argument and result shapes, the
 //! try/except and the log line around each call (a call that raises is logged as
 //! `HidHide: <name> failed: <text>` and reads as its default), the programs list work
 //! (`add_game_rows`, `same_path`), the picture path, the Input Tester's result and
@@ -151,12 +151,12 @@ impl SplitShares for PlacementSplits {
     }
 }
 
-/// Python `float(text)` for the plain decimal forms.
+/// `float(text)` for the plain decimal forms.
 fn py_float(text: &str) -> Option<f64> {
     pytext::strip(text).replace('_', "").parse().ok()
 }
 
-/// Python `int(value)` of a setting; `None` where Python raises `ValueError` or `TypeError`.
+/// `int(value)` of a setting; `None` where the value is not a number.
 fn py_int(value: &SettingValue) -> Option<i64> {
     match value {
         SettingValue::Int(i) => Some(*i),
@@ -180,7 +180,7 @@ pub struct RustHidHideBackend {
     shell: Arc<dyn Shell>,
     local_file: Arc<dyn Fn(&str) -> String + Send + Sync>,
     installed_version: Arc<dyn Fn() -> String + Send + Sync>,
-    /// Python's module global: the last setting that could not be saved.
+    /// The last setting that could not be saved (shared by the whole backend).
     error: Arc<Mutex<String>>,
     watching: AtomicBool,
 }
@@ -242,7 +242,7 @@ impl RustHidHideBackend {
         )
     }
 
-    /// A call that raised in Python: logged as the model logged it, reads as its default.
+    /// A call that failed: logged as the model logs it, reads as its default.
     fn done<T>(&self, name: &str, result: Result<T, String>, default: T) -> T {
         result.unwrap_or_else(|e| {
             log::warn!("HidHide: {name} failed: {e}");
@@ -361,8 +361,8 @@ fn stem(path: &str) -> String {
     }
 }
 
-/// `str(Path(path).resolve())`, in Python's spelling (backslashes, no `\?\` prefix, the dots
-/// and spaces Windows would strip from the end of a name kept, as Python keeps them).
+/// `str(Path(path).resolve())`, in the long-established spelling (backslashes, no `\?\` prefix, the dots
+/// and spaces Windows would strip from the end of a name kept).
 fn resolved(path: &str) -> String {
     let lexical = process_paths::nt_normpath(path);
     let mut real = process_paths::nt_normpath(&resolve(Path::new(path)).to_string_lossy());
@@ -646,7 +646,7 @@ impl HidHideBackend for RustHidHideBackend {
         if let Some(when) = datetime_fromisoformat(&result.written) {
             let local = local_time(&when);
             clock = local.hhmm();
-            // An aware time cannot be compared with a naive one: Python raised `TypeError`
+            // An aware time cannot be compared with a naive one: that failed
             // there, after the clock text was made.
             if when.tz_offset_us.is_none() {
                 stale = change.is_some_and(|changed| local < changed);

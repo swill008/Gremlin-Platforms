@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `KeyboardLayoutModel`: the Keyboard page's row model (05 S128, S131, S142; moved from
-//! `gremlin/ui/keyboard_layout.py`'s Qt side). A subclass of the shared
+//! `KeyboardLayoutModel`: the Keyboard page's row model (05 S128, S131, S142). A subclass of the shared
 //! [`ControlLayoutModel`](crate::control_layout_model) (`#[base = ControlLayoutModel]`), made
 //! by QML (`KeyboardLayoutModel {}`, `import Gremlin.Backend`). Every QML-facing name of the
-//! Python model is kept: the base's roles, signals, properties and slots, plus the role
+//! model is kept: the base's roles, signals, properties and slots, plus the role
 //! `liveIndex`, the signals `keyGroupsChanged`, `stampChanged` and `followInput(parentKey)`,
 //! the property `stamp` and the slots `kindAt`, `valueAt`, `addKey(data, mode)` and
 //! `canDelete(key)`.
@@ -15,7 +14,7 @@
 //! file's layout and names, the key table) is [`crate::backends::keyboard_layout`], made by the
 //! program's makers ([`crate::layout_pages`]). The program's key events and unsaved-layout
 //! notices reach every live model at once and directly (`keyboard_layout_model.cpp`), on the
-//! main thread, as the queued connection to Python's slot did.
+//! main thread, as the queued connection to the slot did.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks and `export_name`; no pointer crosses
 // into hand-written Rust.

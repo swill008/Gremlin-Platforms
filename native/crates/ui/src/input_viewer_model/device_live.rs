@@ -80,7 +80,7 @@ impl qobject::DeviceLiveState {
         live_with(&self.live, |s| s.hat_y_at(i64::from(index)) as i32)
     }
 
-    /// One thing happened in a step: the timer or signal, at the point Python did it.
+    /// One thing happened in a step: the timer or signal, at the point it happened.
     fn note(mut self: Pin<&mut Self>, note: live_state::Note) {
         use live_state::Note;
         match note {
@@ -236,7 +236,7 @@ impl qobject::DeviceLiveState {
         hat_y: i32,
     ) {
         let Some(be) = backend() else { return };
-        // Python's slot started with `threads.assert_main`; a raise ends the slot.
+        // The slot starts with `threads.assert_main`; a failure ends the slot.
         if let Some(error) = be.assert_main("LiveInput._on_event") {
             log::error!("_onEvent raised: {error}");
             return;
@@ -265,7 +265,7 @@ impl qobject::DeviceLiveState {
         };
         let live = self.live.clone();
         let mut me = self;
-        // What the Python slot raised: PySide printed it and the program went on.
+        // What the slot raised: it is printed and the program goes on.
         if let Err(error) =
             live_state::on_event(&live, be.as_ref(), &ev, &mut |n| me.as_mut().note(n))
         {

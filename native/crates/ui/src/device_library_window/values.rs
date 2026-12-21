@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Python value helpers over JSON (`dict.get`, `int(x)`, `str.strip()`), the way the Library's
+//! Value helpers over JSON that copy Python's rules (`dict.get`, `int(x)`, `str.strip()`), the way the Library's
 //! dicts are read.
 
 use serde_json::Value;
@@ -25,7 +25,7 @@ pub(super) fn str_or_empty(v: &Value, key: &str) -> String {
     }
 }
 
-/// `int(x)`; `None` where Python raises (`ValueError`, `TypeError`).
+/// `int(x)`; `None` where the value is not a number (`ValueError`, `TypeError`).
 pub fn py_int(v: &Value) -> Option<i64> {
     match v {
         Value::Bool(b) => Some(i64::from(*b)),
