@@ -216,11 +216,16 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
 
     fn collect_parts(&self, ticked: &[String]) -> Option<Plan> {
         let ids: Vec<&str> = ticked.iter().map(String::as_str).collect();
-        let names = diagnostics::user_names(&self.host.username(), &self.host.userprofile());
+        let userprofile = self.host.userprofile();
+        let names = diagnostics::user_names(&self.host.username(), &userprofile);
         let collected = self
             .now()
             .ok_or_else(|| "the time cannot be shown".to_owned())
-            .and_then(|now| diagnostics::collect_parts(&ids, self.source.as_ref(), names, &now));
+            .and_then(|now| diagnostics::collect_parts(&ids, self.source.as_ref(), names, &now))
+            .map(|mut plan| {
+                plan.folders.extend(diagnostics::user_folders(&userprofile));
+                plan
+            });
         match collected {
             Ok(plan) => Some(Box::new(plan)),
             Err(_) => {

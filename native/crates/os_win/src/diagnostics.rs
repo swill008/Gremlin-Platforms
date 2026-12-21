@@ -3,7 +3,9 @@
 //! Help > Save Diagnostics (01 S132): one zip with the program's logs, its settings, the
 //! device list and the program and Windows versions, and the open profile only when asked for.
 //! The user's name in folder paths becomes `<user>` in everything written, file names
-//! included. Python `gremlin/diagnostics.py`.
+//! included; the user's folder, the data folder and the Library folder become `<user folder>`,
+//! `<data folder>` and `<library folder>` (user 2026-12-21, question 33 j). Python
+//! `gremlin/diagnostics.py`.
 //!
 //! [`collect`] runs on the main thread (it asks the program, through [`DiagSource`], for the
 //! devices and the open profile's text); [`write_zip`] only reads files and writes the zip, so
@@ -38,6 +40,10 @@ use serde_json::{json, Map, Value};
 use crate::process_paths::{self, LocalTime};
 
 pub const USER: &str = "<user>";
+/// What a folder prefix becomes in the zip's texts (see [`scrub_folders`]).
+pub const USER_FOLDER: &str = "<user folder>";
+pub const DATA_FOLDER: &str = "<data folder>";
+pub const LIBRARY_FOLDER: &str = "<library folder>";
 /// In a file name: Windows can't make a file with < or > in its name, so the zip's own file
 /// names use this instead.
 pub const USER_IN_NAMES: &str = "(user)";
@@ -238,6 +244,90 @@ pub fn scrub(text: &str, names: &[String]) -> String {
         });
     }
     text
+}
+
+/// A folder to hide: its path and what replaces it.
+pub type Folder = (String, &'static str);
+
+/// The user's own folder (`USERPROFILE`) as a [`Folder`]; none when it is empty.
+pub fn user_folders(userprofile: &str) -> Vec<Folder> {
+    folder_pairs(&[(userprofile, USER_FOLDER)])
+}
+
+/// The folders of `list` that are not empty, as [`Folder`]s.
+pub fn folder_pairs(list: &[(&str, &'static str)]) -> Vec<Folder> {
+    list.iter()
+        .filter(|(path, _)| !path.trim().is_empty())
+        .map(|(path, mark)| ((*path).to_owned(), *mark))
+        .collect()
+}
+
+/// A path as its parts, either slash.
+fn path_parts(path: &str) -> Vec<Vec<char>> {
+    path.split(['\\', '/'])
+        .filter(|part| !part.is_empty())
+        .map(|part| part.chars().collect())
+        .collect()
+}
+
+/// The length in characters of the text at `at` when it is the folder `parts`, written with
+/// `\`, `\\` (as in a JSON file) or `/` between its parts, and ending at a folder's end (not
+/// inside a longer name); `None` when it is not.
+fn folder_len(text: &[char], at: usize, parts: &[Vec<char>]) -> Option<usize> {
+    let mut i = at;
+    for (n, part) in parts.iter().enumerate() {
+        if n > 0 {
+            match text.get(i).copied() {
+                Some('/') => i += 1,
+                Some('\\') => i += if text.get(i + 1) == Some(&'\\') { 2 } else { 1 },
+                _ => return None,
+            }
+        }
+        if !matches_at(text, i, part) {
+            return None;
+        }
+        i += part.len();
+    }
+    let ends = text.get(i).is_none_or(|c| !pytext::is_alnum(*c) && *c != '_');
+    ends.then_some(i - at)
+}
+
+/// `text` with each folder of `folders` (the user's folder, the data folder, the Library
+/// folder) replaced by its mark wherever it is written as a path, whatever the case or slash
+/// (a JSON file's doubled backslashes included); the rest of the path stays. The longest
+/// folder wins where two start at the same place.
+pub fn scrub_folders(text: &str, folders: &[Folder]) -> String {
+    let mut list: Vec<(Vec<Vec<char>>, &'static str)> = folders
+        .iter()
+        .map(|(path, mark)| (path_parts(path), *mark))
+        .filter(|(parts, _)| !parts.is_empty())
+        .collect();
+    list.sort_by_key(|(parts, _)| std::cmp::Reverse(parts.iter().map(Vec::len).sum::<usize>()));
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    'next: while i < chars.len() {
+        // A folder starts a path: not in the middle of a name.
+        let starts = i == 0 || !(pytext::is_alnum(chars[i - 1]) || chars[i - 1] == '_');
+        if starts {
+            for (parts, mark) in &list {
+                if let Some(len) = folder_len(&chars, i, parts) {
+                    out.push_str(mark);
+                    i += len;
+                    continue 'next;
+                }
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
+}
+
+/// The one scrub of the zip's texts: the folders first, then the user's name wherever it is
+/// still a folder in a path ([`scrub`]).
+pub fn scrub_text(text: &str, names: &[String], folders: &[Folder]) -> String {
+    scrub(&scrub_folders(text, folders), names)
 }
 
 /// A file name with the user's name in it replaced by `(user)` (the name as a whole word: not
@@ -505,6 +595,8 @@ pub struct Plan {
     /// The Input Tester's folder; `None` leaves it out.
     pub tester: Option<PathBuf>,
     pub names: Vec<String>,
+    /// The folders hidden in every text of the zip ([`scrub_folders`]).
+    pub folders: Vec<Folder>,
     pub made: String,
     /// window-state.txt (read on the main thread) and recent-window-events.txt (01 S132, S177).
     pub window_state: String,
@@ -558,6 +650,11 @@ pub trait DiagSource {
     fn snapshot_text(&self) -> Result<String, PyError>;
     /// The program's own failure line (Python's `syslog.exception`).
     fn log_exception(&self, text: &str);
+    /// The folders the zip's texts hide ([`scrub_folders`]): the data folder and the Library
+    /// folder (the user's own folder is added by the dialog's backend, which knows it).
+    fn folders(&self) -> Vec<Folder> {
+        Vec::new()
+    }
     /// (device folder, module.json text) of every device module (no pictures, no maps).
     fn module_files(&self) -> Vec<(String, String)> {
         Vec::new()
@@ -662,6 +759,7 @@ pub fn collect_parts(
         profile_text,
         tester: source.tester_dir().ok(),
         names,
+        folders: source.folders(),
         made: made_text(now),
         window_state,
         recent_events,
@@ -821,7 +919,7 @@ fn readme(plan: &Plan, included: &[String]) -> String {
         "Gremlin-Platforms diagnostics".to_owned(),
         format!("Made: {}", plan.made),
         String::new(),
-        "Your user name in folder paths is replaced by <user>, and in file names by (user)."
+        "Your user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>."
             .to_owned(),
         String::new(),
         "Contents:".to_owned(),
@@ -873,7 +971,10 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
     let names = &plan.names;
     let mut list: Vec<(String, String)> = Vec::new();
     let mut add = |arcname: &str, text: &str| {
-        list.push((scrub_name(arcname, names), scrub(text, names)));
+        list.push((
+            scrub_name(arcname, names),
+            scrub_text(text, names, &plan.folders),
+        ));
     };
     add("versions.json", &dumps_indent2(&plan.versions));
     if plan.has("devices") {
@@ -951,7 +1052,10 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
         } else {
             &plan.state
         };
-        let state: Vec<String> = state.split('\n').map(|x| scrub_name(x, names)).collect();
+        let state: Vec<String> = state
+            .split('\n')
+            .map(|x| scrub_name(&scrub_folders(x, &plan.folders), names))
+            .collect();
         add("state.txt", &state.join("\n"));
     }
     for (folder, text) in &plan.modules {
