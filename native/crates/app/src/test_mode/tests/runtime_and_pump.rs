@@ -144,8 +144,8 @@ fn save_keyboard_module(dir: &Path, keys: &[u32]) {
     .unwrap();
 }
 
-/// N7, behaviour walk A 02 S43/S48 (Python: `InputModuleRuntime` reloads on
-/// `configChanged`; the Run listens to it, `_listen_to_config`): a Keyboard module saved
+/// N7, behaviour walk A 02 S43/S48 (`InputModuleRuntime` reloads on
+/// `configChanged`; the Run listens to it): a Keyboard module saved
 /// during a Run counts once the save's config change is sent, without a restart; the
 /// change reaches the engine through the program's notice hub.
 #[test]
@@ -180,7 +180,7 @@ fn a_config_change_during_a_run_reads_the_input_modules_again() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// N5 (02 S41a; Python `Button.update`, `Keyboard.update`, `reset_switched` at Run
+/// N5 (02 S41a; `Button.update`, `Keyboard.update`, `reset_switched` at Run
 /// start): a stick button and a key heard during a Run switch on at a press and off at
 /// the next; outside a Run nothing switches; each Run starts with every one off.
 #[test]
@@ -233,7 +233,7 @@ fn presses_during_a_run_switch_buttons_and_keys_and_each_run_starts_them_off() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// N6 (06 S54; Python `output.keep_alive_enabled` read when a device is opened): with
+/// N6 (06 S54; `output.keep_alive_enabled` read when a device is opened): with
 /// Keep vJoy devices awake on, the Run start's claimed vJoy device arms its keep-alive;
 /// off (the default), none is armed.
 #[test]
@@ -474,7 +474,7 @@ fn set_windows_and_set_scans_through_the_test_calls() {
 /// `test.plug_keyboard` and `test.set_scans` `helper` / `remembered` (13 S51): the plugged
 /// keyboards and mice are what the Wake PC list reads, the remembered rows are the Devices
 /// tab's saved list, and a bad value is `bad_args`. `display_request_program` is gone: the
-/// mode names no program for a display request (Python's `hold_program` is the full-screen
+/// mode names no program for a display request (`hold_program` is the full-screen
 /// program only).
 #[test]
 fn plug_keyboard_and_the_remembered_devices_through_the_test_calls() {
@@ -541,7 +541,7 @@ fn plug_keyboard_and_the_remembered_devices_through_the_test_calls() {
     let _ = fs::remove_dir_all(dir);
 }
 
-/// `EventListener.device_change_event` (Python): the input modules read again and the
+/// The device-change event: the input modules read again and the
 /// can't-send notice follow the hot-plug's update, once per burst of driver events and
 /// only after its 0.2 s timer; the driver's own list follows each event at once.
 #[test]
@@ -740,7 +740,7 @@ fn pump_waiting(engine: &Engine) {
     );
 }
 
-/// PUMP-WAKE (06 S100, Python `event_handler.py` handles each dill callback at once): an
+/// PUMP-WAKE (06 S100: each dill callback is handled at once): an
 /// event the driver queues, with no wake from the engine, reaches the listeners at once,
 /// not at the pump's next idle pass (up to 100 ms later on the old wait).
 #[test]
@@ -1191,7 +1191,7 @@ fn a_vjoy_another_program_holds_is_told_once() {
 /// SCRIPTS-FIN: a Run reads each script's load error from the one owner by the script's
 /// id (the engine's own list here), retries one that failed (a start, then the Run's own
 /// load: its top-level code runs twice), and writes a failure of its own back to it. The
-/// same as `test/behaviour/test_scripts.py` asks of the whole program.
+/// same as the whole-program script test asks.
 #[test]
 fn a_run_reads_and_writes_a_scripts_load_error_by_id_in_the_one_owner() {
     const COUNTS_RUNS: &str =

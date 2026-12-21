@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against saved answers of the old Python `InputIdentifier`, `DeviceListModel` and `Device`
+//! The rules against saved answers of the old `InputIdentifier`, `DeviceListModel` and `Device`
 //! (golden.json, saved answers, kept by hand; first recorded over fakes): every label, linear index
 //! and error text, the signals in order, every cell of every role, and the fake calls the
-//! Python made, in order. The fakes here repeat the generator's formulas.
+//! The old program made, in order. The fakes here repeat the generator's formulas.
 
 use super::*;
 use serde_json::Value;
@@ -39,7 +39,7 @@ fn id_of(v: &Value) -> Option<IdKey> {
     }
 }
 
-/// Python's `f"{id}"` for the ids the golden uses.
+/// The old program's `f"{id}"` for the ids the golden uses.
 fn show(id: &IdKey) -> String {
     match id {
         IdKey::Num(n) => n.to_string(),
@@ -117,7 +117,7 @@ impl DeviceFacts for Fake {
     }
 
     fn device_info(&self, guid: &str) -> Result<DeviceInfo, MainError> {
-        // Python records the text it was given (the raw string from QML, or a uuid text).
+        // The old program records the text it was given (the raw string from QML, or a uuid text).
         self.note(format!("device_info:{guid}"));
         if is(guid, STICK) {
             return Ok(DeviceInfo {
@@ -457,7 +457,7 @@ fn device_list_matches_python_step_by_step() {
             }
             other => panic!("unknown step {other}"),
         }
-        // The Python step order: the action, then the snapshot (events first, then reads).
+        // The old program step order: the action, then the snapshot (events first, then reads).
         let emits = emit_json(model.take_emits());
         assert_eq!(emits, step["events"], "{at}: signals");
         assert_eq!(
@@ -606,7 +606,7 @@ fn device_model_matches_python_step_by_step() {
                 }
             }
         }
-        // The fake calls from the action and every read, in the order Python made them:
+        // The fake calls from the action and every read, in the order the old program made them:
         // the generator reads cells, kinds and identifiers after the action.
         assert_eq!(fake.take(), texts(&step["calls"]), "{at}: calls");
     }
@@ -614,7 +614,7 @@ fn device_model_matches_python_step_by_step() {
 
 // ---- LogicalDeviceSelectorModel ----------------------------------------------------------
 
-/// Python's `InputType.name` (the enum member name the generator logs).
+/// The old program's `InputType.name` (the enum member name the generator logs).
 fn member(t: InputType) -> &'static str {
     match t {
         InputType::Keyboard => "Keyboard",
@@ -943,7 +943,7 @@ trait ReprFloat {
 }
 
 impl ReprFloat for f64 {
-    /// Python's `repr(float)`.
+    /// The old program's `repr(float)`.
     fn to_string_repr(&self) -> String {
         gremlin_core::py_repr::float_repr(*self)
     }

@@ -69,7 +69,7 @@ pub type Change = Box<dyn FnMut(&mut Map<String, Value>) -> bool + Send>;
 /// Told a signal's name when it is sent.
 pub type SignalHook<'b> = dyn FnMut(&'static str) + 'b;
 
-/// The module store's calls the editor's slots make (names as in `gremlin.modules.store`),
+/// The module store's calls the editor's slots make (names as in `modules.store`),
 /// and the app hooks.
 pub trait MapStore {
     fn folder(&self) -> PathBuf;
@@ -460,7 +460,7 @@ impl<'a> HardwareRules<'a> {
         self.cell().borrow().clone()
     }
 
-    /// Assigns fields now (`self._x = ...`).
+    /// Assigns fields now (`x = ...`).
     pub fn assign(&self, f: impl FnOnce(&mut Fields)) {
         f(&mut self.cell().borrow_mut());
     }

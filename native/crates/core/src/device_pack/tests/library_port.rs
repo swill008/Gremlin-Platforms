@@ -117,7 +117,7 @@ fn a_calibration_that_cannot_be_used_is_left_out() {
 
 #[test]
 fn pictures_keep_the_zip_order() {
-    // Python's dicts keep the zip's order: the pictures, then each output's, and the
+    // The old program's dicts keep the zip's order: the pictures, then each output's, and the
     // output modules themselves (so the recorded file list is the same).
     let out = |n: &str| format!(r#"{{"device":"{n}","direction":"dest","nodes":[]}}"#);
     let (b, a) = (out("vJoy 2"), out("vJoy 1"));

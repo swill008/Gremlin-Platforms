@@ -4,7 +4,7 @@
 
 use super::*;
 
-// ---- reading a pack (test_device_zip.py, test_library_pack_robust.py) -------------
+// ---- reading a pack -------------
 
 #[test]
 fn a_file_that_is_not_a_pack_is_refused() {

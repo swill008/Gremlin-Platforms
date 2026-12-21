@@ -139,7 +139,7 @@ impl ModuleStoreOwner for Store {
 struct Settings {
     data: Mutex<HashMap<(String, String, String), ConfigValue>>,
     /// The keys `value` was asked for that do not exist (each is an ERROR line in the real
-    /// Config: "No parameter with key ... exists.").
+    /// Config: "There is no setting \"a/b/c\".").
     missing_reads: Mutex<Vec<String>>,
 }
 
@@ -453,7 +453,7 @@ fn a_saved_curve_comes_from_the_module_then_the_older_data_then_the_default() {
     );
     assert_eq!(saved(5), Curve::default(), "nothing stored");
     // 02 S38 (F-UI17): an axis with no older data is asked about first (`exists`), never read
-    // as a missing key: the real Config logged six "No parameter with key" ERROR lines for
+    // as a missing key: the real Config logged six "There is no setting" ERROR lines for
     // each open of Calibration. On the old code axes 5 and the unknown stick's were read.
     assert_eq!(
         *lock(&f.settings.missing_reads),

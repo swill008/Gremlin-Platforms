@@ -1052,7 +1052,7 @@ fn unknown_and_unreadable_steps_are_left_out() {
         data.problems[0],
         "Unknown step type 'teleport'. The program kept it as it was, and it does nothing."
     );
-    assert!(data.problems[1].starts_with("This vjoy step can't be read ("));
+    assert!(data.problems[1].starts_with("This vjoy step can't be read: "));
 
     let r = Run::new(&profile(&[(1, "r")], &[xml, root("r", &["m"])], "0.0"));
     r.press(1);
@@ -1078,7 +1078,7 @@ fn a_key_step_with_an_unknown_key_is_left_out() {
     assert_eq!(data.steps.len(), 1);
     assert_eq!(
         data.problems,
-        ["This key step can't be read ('Invalid scan code specified: (127, False)'). The program kept it as it was, and it does nothing."]
+        ["This key step can't be read: Windows has no key for scan code 127 on this keyboard layout. The program kept it as it was, and it does nothing."]
     );
     // The built-in keys need no layout at all.
     let none = KeyService::new(Arc::new(crate::testkit::FakeKeyLayout));

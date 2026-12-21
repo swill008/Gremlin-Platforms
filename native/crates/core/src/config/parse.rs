@@ -4,7 +4,7 @@
 
 use super::*;
 
-/// One saved setting as held in memory (Python `_parse_entry`); an error means the setting
+/// One saved setting as held in memory; an error means the setting
 /// can't be read and falls back to its default.
 pub(super) fn parse_entry(entry: &Json) -> std::result::Result<Entry, String> {
     let obj = entry.as_object().ok_or("not an entry")?;
@@ -82,7 +82,7 @@ pub(super) fn parse_value(
     }
 }
 
-/// Python `int(number)`: a float is cut toward zero.
+/// A float is cut toward zero.
 fn number_to_int(n: &Number) -> Option<i64> {
     if let Some(i) = n.as_i64() {
         return Some(i);

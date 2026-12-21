@@ -5,7 +5,7 @@
 //! it as `<what>: <detail>` and give QML no value; a Backend call answers it as
 //! `{"error": {"what", "message", "code"}}` ([`MainError::from_answer`] reads it back).
 //!
-//! Replaced the Python-style `PyError` (a class name such as `ValueError` and its text) on
+//! Replaced the old-style `PyError` (a class name such as `ValueError` and its text) on
 //! 2026-12-21 (user, question 13 a).
 
 use std::fmt;
@@ -40,6 +40,8 @@ pub enum MainError {
     Refused(String),
     /// The profile's data can't be read or written as it should.
     ProfileData(String),
+    /// A file that isn't XML at all (a profile that can't be parsed).
+    NotXml(String),
     /// A step the program can't take here (no host yet, the wrong thread).
     Internal(String),
     /// A control API call's own answer: its text and error code.
@@ -75,6 +77,7 @@ impl MainError {
             | MainError::NoSuchPart(t)
             | MainError::Refused(t)
             | MainError::ProfileData(t)
+            | MainError::NotXml(t)
             | MainError::Internal(t)
             | MainError::Call { text: t, .. } => t,
         }
@@ -90,6 +93,7 @@ impl MainError {
             MainError::NoSuchPart(_) => "no such part",
             MainError::Refused(_) => "refused",
             MainError::ProfileData(_) => "profile data",
+            MainError::NotXml(_) => "not XML",
             MainError::Internal(_) => "internal",
             MainError::Call { code, .. } => code,
         }
@@ -120,6 +124,7 @@ impl MainError {
             "no such part" => MainError::NoSuchPart(text),
             "refused" => MainError::Refused(text),
             "profile data" => MainError::ProfileData(text),
+            "not XML" => MainError::NotXml(text),
             code if CODES.contains(&code) => MainError::call(message, code),
             _ => MainError::Internal(text),
         }
@@ -141,6 +146,7 @@ mod tests {
         for e in [
             MainError::NotFound("a".into()),
             MainError::BadValue("not a valid device id".into()),
+            MainError::NotXml("mismatched tag".into()),
             MainError::Internal("no host".into()),
             MainError::call("not yet", "not_ready"),
         ] {

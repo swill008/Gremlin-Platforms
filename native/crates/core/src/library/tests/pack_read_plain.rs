@@ -5,8 +5,8 @@
 use super::*;
 
 /// A configuration whose device file can't be opened (a folder stands in its place) answers
-/// the plain reason every window shares, never `strerror` ("Permission denied") or Python's
-/// "[Errno ...]". Fails on the old code: `pack_read` answered `os_strerror`'s text.
+/// the plain reason every window shares, never `strerror` ("Permission denied") or the old
+/// program's "[Errno ...]". Fails on the old code: `pack_read` answered `os_strerror`'s text.
 #[test]
 fn an_unreadable_device_file_gives_the_plain_reason() {
     let f = fx();

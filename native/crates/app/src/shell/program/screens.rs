@@ -495,7 +495,7 @@ impl AppProgram {
             tracer,
         );
         // Screen Saver Mode (12): the window's backend over the one mode and its disabler; its
-        // program calls (start at step 85, shutdown at S9) go to the runtime's part.
+        // program calls (start, and shutdown at S9) go to the runtime's part.
         crate::ssm::window::install(engine.screen_saver(), config, notices, &self.clock);
         profile
     }

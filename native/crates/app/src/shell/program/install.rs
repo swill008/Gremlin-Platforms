@@ -36,8 +36,8 @@ impl AppProgram {
         ) else {
             return;
         };
-        // `Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
-        // `Gremlin.Config` and the types registered in them, `ModelFactory`.
+        // the `Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
+        // and `Gremlin.Config` modules and the types registered in them, `ModelFactory`.
         crate::main_window::install_program_types(
             config,
             &self.main_window_address,
@@ -66,7 +66,7 @@ impl AppProgram {
         });
         app_shim::engine_set_context_object(engine, "backend", window.installed.backend);
         app_shim::engine_set_context_object(engine, "uiState", window.installed.ui_state);
-        // `gremlin.signal.signal`: the hub as a QObject (made by `install_program_types`).
+        // The signal hub as a QObject (made by `install_program_types`).
         app_shim::engine_set_context_object(engine, "signal", gremlin_ui::signal_object::address());
         // `whatsNew` was made first, in `install_screens`: before the Update model records the
         // running version (01 S121).

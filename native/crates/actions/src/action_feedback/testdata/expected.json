@@ -734,7 +734,7 @@
    "feedback": [
     [
      2,
-     "This vjoy step can't be read (\"Failed parsing property value 'Maybe' which should be of type 'PropertyType.Bool\"). The program kept it as it was, and it does nothing."
+     "This vjoy step can't be read: The saved value 'Maybe' of 'value' isn't yes or no. The program kept it as it was, and it does nothing."
     ]
    ]
   },
@@ -754,7 +754,7 @@
     ],
     [
      2,
-     "This vjoy step can't be read (\"Failed parsing property value 'Maybe' which should be of type 'PropertyType.Bool\"). The program kept it as it was, and it does nothing."
+     "This vjoy step can't be read: The saved value 'Maybe' of 'value' isn't yes or no. The program kept it as it was, and it does nothing."
     ]
    ]
   },

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Search index against Python (saved answers, kept by hand, in
+//! The Search index against the old program (saved answers, kept by hand, in
 //! `testdata/expected.json`: `search_index.profile_rows` over the profile fixtures, and one
 //! `SearchIndex` over a profiles folder, an open profile, two sources, a re-read and the
 //! open profile closed), then its threads: each race made to happen with gates and the
@@ -191,7 +191,7 @@ fn fixture_rows(relative: &str, facts: &dyn UsageFacts, name: &str) -> Vec<Searc
     profile_rows(&profile, facts, "library", name, "", "")
 }
 
-// ---- against Python -------------------------------------------------------------------
+// ---- against the old program -------------------------------------------------------------------
 
 #[test]
 fn profile_rows_match_python() {
@@ -437,7 +437,7 @@ fn stopping_mid_build_reads_nothing_more() {
         !later.load(Ordering::SeqCst),
         "a source was read after the stop"
     );
-    // As Python's `finally`: the build that was stopped reports ready.
+    // As the old program's `finally`: the build that was stopped reports ready.
     assert_eq!(index.status().state, "ready");
     assert!(index.wait(Duration::ZERO));
 }
@@ -1056,7 +1056,7 @@ fn a_row_carries_its_bindings_plugin_link() {
     let inherited = own(5, "Combat", STICK);
     assert_eq!(inherited.inherited_from, "Default");
     assert_eq!(inherited.link, linked.link);
-    // Python has no such field: the golden JSON form is unchanged.
+    // The old program has no such field: the golden JSON form is unchanged.
     let value = linked.to_value();
     for name in ["link", "vid_pid", "stamp_ms"] {
         assert!(value.get(name).is_none(), "{name} is not in to_value");

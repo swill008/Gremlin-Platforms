@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MAIN-HOSTS: what the main window's Qt objects read from outside, as installed hosts,
-//! so the objects themselves need no Python (`qt_base`). Two kinds:
+//! so the objects themselves need no Qt base class (`qt_base`). Two kinds:
 //!
 //! - [`MainWindowFacts`]: the device lists, the identifier and device facts, the Logical
 //!   Device's inputs, the clock and the error report every device model reads (`DeviceListModel`,
@@ -37,7 +37,7 @@ pub trait MainWindowFacts: Send + Sync {
     /// The Logical Device's inputs (`LogicalDeviceSelectorModel`).
     fn logical(&self) -> &dyn LogicalFacts;
     /// An error a model method, slot or getter raised, reported as the program reports one
-    /// (Python: `sys.excepthook`; Rust: the system log).
+    /// (the old program: `sys.excepthook`; Rust: the system log).
     fn report(&self, error: &MainError);
     /// `clock.monotonic()` in seconds.
     fn clock_now(&self) -> f64;
@@ -53,7 +53,7 @@ pub fn install_facts(facts: Arc<dyn MainWindowFacts>) {
 }
 
 /// The installed facts; before any install, facts that raise "not installed" on every call
-/// (what the Python models did before their backend was installed).
+/// (what the old models did before their backend was installed).
 pub fn facts() -> Arc<dyn MainWindowFacts> {
     FACTS
         .read()
@@ -171,7 +171,7 @@ pub trait BackendObject {
     /// `run_fn.call([command_id])`.
     fn js_call_run(&self, command_id: &str) -> JsResult;
     /// Sends one of the object's own signals now (`Backend.emit_own`): the arguments as
-    /// Python writes them ("True"/"False" for a bool).
+    /// The old program writes them ("True"/"False" for a bool).
     fn emit_own(&self, name: &str, args: &[String]);
     /// Sends a signal of the object's `UIState` now ("deviceChanged", "inputChanged",
     /// "modeChanged", "tabChanged", "roomChanged").
@@ -184,7 +184,7 @@ pub trait BackendObject {
 }
 
 /// Everything one `Backend` object calls besides its rules (see the module doc). Each method
-/// is one Python call of `gremlin/ui/backend_host.py` (the properties and slots Python owned).
+/// is one call the Backend makes outside its rules (the properties and slots it owns).
 pub trait BackendLink {
     /// The host the rules call out to, for one call.
     fn host<'a>(&'a self, object: &'a dyn BackendObject) -> Box<dyn BackendHost + 'a>;

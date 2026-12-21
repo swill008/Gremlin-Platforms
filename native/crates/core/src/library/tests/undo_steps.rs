@@ -28,7 +28,7 @@ fn steps_alone() {
 
 #[test]
 fn several_steps_undo_redo_and_titles() {
-    // test_library_undo_redo.py::test_several_steps_undo_redo_and_titles
+    // test_library_undo_redo::test_several_steps_undo_redo_and_titles
     let h = history();
     let steps = Steps::new(h.clone());
     record_entry(

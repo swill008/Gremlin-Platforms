@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `UIState` (`gremlin/ui/backend.py:65`, the context property `uiState`) as Qt-free rules
+//! `UIState` (the old backend code, the context property `uiState`) as Qt-free rules
 //! (H25 part a; spec 02 S33, S-current-input). The current device, input per device, mode,
 //! tab and room, the "selection no longer valid" move (`_device_change`) and the text form.
 //!
 //! Identifiers the pages hand in are QObjects; the rules keep a [`Handle`] (the model's
 //! number for the object) next to the three fields they compare, and give the handle back
 //! from `current_input`, so the getter returns the very object that was set. With no input
-//! set for the device Python returns a new empty `InputIdentifier()` on every read
+//! set for the device the getter returns a new empty `InputIdentifier()` on every read
 //! ([`CurrentInput::Fresh`]; the model makes it).
 //!
-//! Signals come back in order from [`UiStateRules::take_emits`]. Where Python raises the
+//! Signals come back in order from [`UiStateRules::take_emits`]. Where the old UIState raises the
 //! rules return a [`MainError`].
 
 use super::device::{uuid_text, InputIdentifier};
@@ -55,7 +55,8 @@ pub trait UiFacts {
 
 #[derive(Debug, Clone)]
 struct Entry {
-    /// `input.device_guid` of the object (the dictionary's key); `None` is Python's `None`.
+    /// `input.device_guid` of the object (the dictionary's key); `None` when the input has no
+    /// device.
     key: Option<String>,
     handle: Handle,
     identifier: InputIdentifier,
@@ -146,7 +147,7 @@ impl UiStateRules {
         }
     }
 
-    /// `setCurrentInput(input, index)`; `None` is Python's `None` (ignored).
+    /// `setCurrentInput(input, index)`; `None` is ignored.
     pub fn set_current_input(&mut self, input: Option<(Handle, InputIdentifier)>, index: i64) {
         let Some((handle, identifier)) = input else {
             return;
@@ -156,7 +157,7 @@ impl UiStateRules {
             .current_input
             .iter()
             .position(|e| same_key(&e.key, &key));
-        // `value != self._current_input.get(key, None)`: the tuple compares the identifier
+        // `value != current_input.get(key, None)`: the tuple compares the identifier
         // by its three fields, then the index.
         let differs = match existing {
             Some(at) => {

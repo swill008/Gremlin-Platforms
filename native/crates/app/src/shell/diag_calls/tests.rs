@@ -666,7 +666,7 @@ fn support_bundle_makes_its_folder_only_after_collecting() {
 }
 
 /// Question 22 a: a file Windows won't let Save Diagnostics make shows plain words, no
-/// "os error", no Python form, no full path.
+/// "os error", no raw error form, no full path.
 #[test]
 fn reserve_new_failure_is_plain_words() {
     let dir = temp_dir("reserve-plain");

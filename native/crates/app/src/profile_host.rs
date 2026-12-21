@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J1 group D: the open profile's owner in the app (the Rust twin of `shared_state.
-//! current_profile` with `gremlin.profile.Profile`'s load, new and save, and the Backend's
-//! `gremlin.profile_recovery.ProfileRecovery`). One writer per file: the profile file a Save
+//! The open profile's owner in the app: the profile's load, new and save, and the Backend's
+//! recovery. One writer per file: the profile file a Save
 //! writes, and the recovery copies, go through [`ProfileHost`] only (the profiles that aren't
 //! open are `core::library_profiles`'s, through the same [`ProfileFiles`] write).
 //!
@@ -10,11 +9,11 @@
 //! - the open profile, a `core::profile_model::ProfileModel` read with
 //!   `LoadContext.rules = actions::validity::rules()` (the unfinished-action rules a Save
 //!   prunes with and the unsaved check leaves out), the action types the program has
-//!   (Python `PluginManager().tag_map`) and OSC's rows;
+//!   and OSC's rows;
 //! - the profile being read (`create_pending` / `read_pending` / `adopt_pending`, the steps
 //!   the main window's `BackendRules` calls);
 //! - the recovery copies (`core::recovery::ProfileRecovery`) and their minute timer
-//!   (`RecoveryTimer`, Python `Backend._recovery_timer`), with Restore built here
+//!   (`RecoveryTimer`), with Restore built here
 //!   (RUST-RECOVERY-WIRING).
 //!
 //! What only the rest of the program knows comes through [`ProfileEnv`]; History's record
@@ -73,7 +72,7 @@ use gremlin_core::usages::{self, UsageFacts};
 
 use crate::runtime::device_env::{AppDeviceEnv, Gone};
 
-/// A file the profile's Save also writes (Python `Profile._save_other_files`' steps).
+/// A file the profile's Save also writes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OtherFile {
     /// `logical_device_file.save_if_dirty`.
@@ -85,7 +84,7 @@ pub enum OtherFile {
 }
 
 impl OtherFile {
-    /// In Python's order.
+    /// In the order the files are written.
     pub const ALL: [OtherFile; 3] = [OtherFile::Logical, OtherFile::Osc, OtherFile::Layouts];
 
     /// The words the save message names it with.
@@ -98,7 +97,7 @@ impl OtherFile {
     }
 }
 
-/// Why one of the other files wasn't written: what Python's `_failed_file` reads off the
+/// Why one of the other files wasn't written: what the failure report reads off the
 /// exception.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct StepFailure {
@@ -117,17 +116,10 @@ impl StepFailure {
     /// (the file's name comes from `failed_file`), Windows' full text goes to the log
     /// (question 22 a).
     pub fn from_error(error: &gremlin_core::error::GremlinError) -> Self {
-        let text = match error {
-            gremlin_core::error::GremlinError::Io { source, .. } => {
-                ::log::info!(target: "system", "A file couldn't be written: {error}");
-                gremlin_core::os_errors::plain_reason(source).into_owned()
-            }
-            other => other.to_string(),
-        };
         Self {
             filename: None,
             strerror: None,
-            text,
+            text: gremlin_core::os_errors::plain_error_reason(error),
             class: "OSError".to_owned(),
         }
     }
@@ -157,7 +149,7 @@ fn file_name(path: &str) -> &str {
     path.rsplit(['\\', '/']).next().unwrap_or(path)
 }
 
-/// Why a Save did not simply succeed (Python `Profile.to_xml` raising).
+/// Why a Save did not simply succeed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SaveIssue {
     /// `profile.SaveIncomplete`: the profile was written and counts as saved; `message` is
@@ -170,7 +162,7 @@ pub enum SaveIssue {
     Failed { class: String, text: String },
 }
 
-/// An OS error as Python raised it (class and `str()`, e.g. naming the temporary file), carried
+/// An OS error (class and `str()`, e.g. naming the temporary file), carried
 /// inside an `io::Error` from a write.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PyOsError {
@@ -197,7 +189,7 @@ fn python_os_error(error: &std::io::Error, path: &str) -> (String, String) {
     )
 }
 
-/// What Restore did (Python `Backend.restoreRecovery`).
+/// What Restore did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RestoreOutcome {
     /// Not the open profile's copy (or an Untitled one over a profile with edits): False.
@@ -239,7 +231,7 @@ pub trait ProfileEnv: Send + Sync {
     fn connected_shown_name(&self, device_id: &str) -> Option<String> {
         self.connected_name(device_id)
     }
-    /// Python's one edit count, outside the open profile (`edits.note_edit()`): the program's.
+    /// The program's one edit count, outside the open profile (`edits.note_edit()`).
     /// A test's world gives its own, so other tests' edits in the same process don't move it.
     fn outside_edits(&self) -> Arc<OutsideEdits> {
         OutsideEdits::program()
@@ -249,7 +241,7 @@ pub trait ProfileEnv: Send + Sync {
     fn other_unsaved(&self) -> bool {
         false
     }
-    /// Saves one of the other files when it changed (Python's `save_if_dirty` /
+    /// Saves one of the other files when it changed (`save_if_dirty` /
     /// `save_pending`).
     fn save_other(&self, _file: OtherFile) -> Result<(), StepFailure> {
         Ok(())
@@ -314,14 +306,14 @@ pub trait ProfileEnv: Send + Sync {
         None
     }
     /// Options > Action defaults a new action starts from (`Configuration().value("action",
-    /// <tag>, ..)` in each plugin's `__init__`); none set reads as the settings' own defaults.
+    /// <tag>, ..)` in each plugin's constructor); none set reads as the settings' own defaults.
     fn action_defaults(&self) -> ActionDefaults {
         ActionDefaults::default()
     }
 }
 
 /// The input type of the Logical Device control a binding of `behavior` drives (a key is a
-/// button; Python `MapToLogicalDeviceData._control_type`).
+/// button; `MapToLogicalDeviceData`'s control type).
 fn logical_control_type(behavior: InputType) -> InputType {
     if behavior == InputType::Keyboard {
         InputType::JoystickButton
@@ -330,7 +322,7 @@ fn logical_control_type(behavior: InputType) -> InputType {
     }
 }
 
-/// The action types this program has, sorted (Python `PluginManager().tag_map`'s keys).
+/// The action types this program has, sorted.
 pub fn known_action_types() -> Vec<String> {
     let mut factory = gremlin_core::wiring::ActionFactory::new();
     gremlin_actions::register_all(&mut factory);
@@ -339,7 +331,7 @@ pub fn known_action_types() -> Vec<String> {
 
 /// History's record of a save and Search's re-read (`history_profile.record_save`,
 /// `search_index.note_saved`), over the program's History: the comparison runs on
-/// History's writer thread (`history.later`), as Python's does. Devices are named by the
+/// History's writer thread (`history.later`). Devices are named by the
 /// one rule over `env` ([`history_name`]).
 pub struct HistoryRecorder {
     history: Arc<History>,
@@ -449,7 +441,7 @@ pub struct ProfileHost {
     devices: Mutex<Vec<(String, String)>>,
     recovery: Mutex<ProfileRecovery>,
     timer: Mutex<Option<RecoveryTimer>>,
-    /// A Library change sent `profileChanged` itself (Python's `said`).
+    /// A Library change sent `profileChanged` itself.
     said: Arc<AtomicBool>,
     /// Counts the profiles that have been the open one: another is open when it changes
     /// (Search's Undo lasts for one profile).
@@ -463,7 +455,7 @@ pub struct ProfileHost {
 type PathRenamed = Arc<dyn Fn(&str, &str) + Send + Sync>;
 
 impl ProfileHost {
-    /// The owner with a new, untouched profile open (Python `Backend.__init__`:
+    /// The owner with a new, untouched profile open (the Backend's start:
     /// `Profile()` then `mark_clean()`).
     pub fn new(
         env: Arc<dyn ProfileEnv>,
@@ -513,7 +505,7 @@ impl ProfileHost {
         }
     }
 
-    /// A profile model bound to the program (Python `Profile()`, bind=True): the rules,
+    /// A profile model bound to the program: the rules,
     /// OSC's rows and the other files' unsaved check.
     fn bind(&self, model: &mut ProfileModel) {
         model.set_rules(Some(Arc::clone(&self.rules)));
@@ -623,7 +615,7 @@ impl ProfileHost {
         self.with_slots(|slots| slots.pending = Some(model));
     }
 
-    /// `new_profile.from_xml(Path(path))`. Python counts it as an edit (`note_edit()` before
+    /// `new_profile.from_xml(Path(path))`. It counts as an edit (`note_edit()` before
     /// the read), traces the read (`READ | Profile | from_xml | <path> | ok/error`, error
     /// only when the XML can't be parsed) and raises what it couldn't read.
     pub fn read_pending(&self, path: &Path) -> Result<(), ProfileLoadError> {
@@ -677,7 +669,7 @@ impl ProfileHost {
             }
             Err(error) => {
                 if let ProfileLoadError::Profile(text) = &error {
-                    // A GremlinError is logged where Python made it (`error.GremlinError`).
+                    // A GremlinError is logged where it was made.
                     ::log::error!(target: "system", "{text}");
                 }
                 Err(error)
@@ -750,7 +742,7 @@ impl ProfileHost {
                                 failure = Some(error);
                                 gremlin_core::error::GremlinError::Gremlin(
                                     // Carries the failure out of the save closure (`failure` holds the real error).
-                                    // UNLOGGED: Rust-only; Python has no such error.
+                                    // UNLOGGED: this error exists only here.
                                     gremlin_core::error::ErrorText::unlogged("not written"),
                                 )
                             })
@@ -868,7 +860,7 @@ impl ProfileHost {
     /// `code_runner.profile_snapshot(self.profile)`: the Run's own copy, as text: read from
     /// the open profile's text with its unfinished actions, then pruned as a save prunes
     /// (J1D2-RECOVERY-UNFINISHED: left out of the text, their parents couldn't be read).
-    /// Why the copy couldn't be read, as Python raised it.
+    /// Why the copy couldn't be read.
     pub fn snapshot_text(&self) -> Result<String, ProfileLoadError> {
         let (text, fpath) = self.with_open(|open| {
             (
@@ -921,7 +913,7 @@ impl ProfileHost {
         self.env.connected_name(device_id)
     }
 
-    /// The `CreateEnv` a new action of `behavior` reads (Python's `create(Create,
+    /// The `CreateEnv` a new action of `behavior` reads (`create(Create,
     /// behavior)` asking OSC, the Logical Device and vJoy).
     pub fn create_env(&self, behavior: InputType) -> CreateEnv {
         CreateEnv {
@@ -980,7 +972,7 @@ impl ProfileHost {
         }
     }
 
-    /// `_keep_recovery_copy`: `self._recovery.tick(self.profile)`.
+    /// Keeps the recovery copy: the recovery's `tick` over the open profile.
     pub fn keep_recovery_copy(&self) {
         gremlin_core::trace_response::timed("file.autosave", || self.keep_recovery_copy_steps());
     }
@@ -1002,22 +994,25 @@ impl ProfileHost {
         });
     }
 
-    /// `self._recovery.saved(path)`: after a Save.
+    /// After a Save (or Save As to `path`): drops this session's recovery copies and the copy kept
+    /// for `path`, since the edits are in the file now.
     pub fn recovery_saved(&self, path: Option<&str>) {
         lock(&self.recovery).saved(path);
     }
 
-    /// `self._recovery.forget_session()`: the profile was replaced, or a clean close.
+    /// Drops the recovery copies this session wrote: the profile was replaced, or the program closed
+    /// cleanly. A copy put off with Not now stays.
     pub fn recovery_forget_session(&self) {
         lock(&self.recovery).forget_session();
     }
 
-    /// `self._recovery.offer_for(path)`.
+    /// The recovery copy kept for the profile at `path` (None: Untitled), or None when there is no
+    /// copy or this session wrote it itself, since that one is no crash's copy.
     pub fn recovery_offer_for(&self, path: Option<&str>) -> Option<Offer> {
         lock(&self.recovery).offer_for(path)
     }
 
-    /// `self._recovery.discard(path)`: the offer's Discard.
+    /// Deletes the recovery copy kept for `path`: the offer's Discard.
     pub fn discard_recovery(&self, path: Option<&str>) {
         lock(&self.recovery).discard(path);
     }
@@ -1030,7 +1025,7 @@ impl ProfileHost {
 
     /// `Backend._restore_recovery(fpath)`'s read ("" for Untitled): only the open profile's
     /// copy; an Untitled one replaces a profile with no edits. The copy read is kept, not
-    /// open yet: Python stops the Run (`activate_gremlin(False)`) between the read and
+    /// open yet: the Run is stopped (`activate_gremlin(False)`) between the read and
     /// `self.profile = restored` ([`ProfileHost::adopt_restored`]). The restored profile is
     /// unsaved against the open one's saved text when it is the same profile.
     pub fn read_recovery(&self, fpath: &str) -> RestoreOutcome {
@@ -1110,7 +1105,7 @@ impl ProfileHost {
 
     /// Sets the device list's steps the open profile and the device names own:
     /// `_profile_names` and `device_aliases.forget(device_gone)` ("Aliases not cleaned up"
-    /// logged when it fails, as Python did).
+    /// logged when it fails).
     pub(crate) fn set_device_hooks(
         env: &AppDeviceEnv,
         profile: Weak<ProfileHost>,
@@ -1194,7 +1189,7 @@ impl EditEnv for RuleNames<'_> {
 
 impl OpenProfile for ProfileHost {
     /// The Library's changes to the open profile; while one runs, a `profileChanged` it
-    /// sends itself is heard (Python connects `heard` for the change).
+    /// sends itself is heard.
     fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
         self.said.store(false, Ordering::SeqCst);
         let said = Arc::clone(&self.said);
@@ -1302,7 +1297,7 @@ impl EditEnv for HostEditEnv {
 }
 
 /// The profile files on disk: `core::library_profiles::DiskFiles` for the folder and the
-/// Recent list, written as Python's `module_file.write_text(path, text, "utf-8-sig",
+/// Recent list, written by `module_file::write_text(path, text, "utf-8-sig",
 /// newline="")` writes them (`module_file_io::write_bytes`: a temporary file of its own
 /// name, then a swap tried again while another program holds the file), for the open
 /// profile's Save and the Library's edits to profiles that aren't open alike.

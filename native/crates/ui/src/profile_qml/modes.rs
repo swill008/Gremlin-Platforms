@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The mode lists (`ModeListModel`) and Manage Modes (`ModeHierarchyModel`), and the one path
-//! every edit of the modes there takes, from `gremlin/ui/profile.py`: one step of the open
+//! every edit of the modes there takes, from the old profile code: one step of the open
 //! profile's Undo and Redo (`ProfileModel::edit_modes`, 04 S46a), then the rest of the
 //! program is told ([`announce`]).
 
@@ -124,7 +124,7 @@ fn refused(port: &dyn ProfilePort) -> bool {
 }
 
 /// `ModeHierarchyModel`: Manage Modes and Change Mode's mode questions. Every answer reads
-/// the open profile; without one every slot does nothing and answers empty (Python raised
+/// the open profile; without one every slot does nothing and answers empty (the old code raised
 /// `AttributeError` on `None.modes`; only tests and tools have no profile).
 #[derive(Debug, Default)]
 pub struct ModeHierarchy;

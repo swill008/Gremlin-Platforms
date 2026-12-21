@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The binding tree's lock, signals and races. The tree's answers themselves are golden
-//! tested against Python in `gremlin_core::action_tree::tests`.
+//! tested against the old program in `gremlin_core::action_tree::tests`.
 
 use std::sync::Arc;
 use std::time::Duration;

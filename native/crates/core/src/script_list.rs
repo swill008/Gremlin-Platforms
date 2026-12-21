@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The open profile's scripts as the Scripts page shows them (Python `profile.ScriptManager`
-//! and `user_script.Script`, the program's side): each script's file, name, whether it is
+//! The open profile's scripts as the Scripts page shows them (the program's side of
+//! the script manager and `Script`): each script's file, name, whether it is
 //! still starting, why it could not load, and its variables with their values.
 //!
 //! The scripts themselves are the profile's (`<script>` elements, edited through
@@ -10,7 +10,7 @@
 //! the values of its variables, and writes the `<variable>` elements back into the profile
 //! after every change, as `Script.to_xml` wrote them.
 //!
-//! A script starts on its own thread, as Python's top-level code does (the page shows the
+//! A script starts on its own thread, as the old program's top-level code does (the page shows the
 //! script as starting and does not wait); when it has started (or failed) the "started" hooks
 //! run on that thread. A script that is starting, or failed, is written as it was saved.
 //!
@@ -410,7 +410,7 @@ impl ScriptList {
     }
 
     /// `Script.load_error` of the script with this id: "" when it loaded, the reason when it
-    /// did not. It waits (at most `timeout`) for a start still going, as Python's
+    /// did not. It waits (at most `timeout`) for a start still going, as the old program's
     /// `_wait_started` does; a start that has not ended by then reads as failed. `None` when
     /// the profile has no such script.
     pub fn load_error(&self, id: &str, timeout: Duration) -> Option<String> {
@@ -600,7 +600,7 @@ impl ScriptList {
     }
 
     /// `manager.rename_script(path, old_name, new_name)`: a name another script of the file
-    /// has is refused silently; a script that is not there is Python's `AttributeError`.
+    /// has is refused silently; a script that is not there is the old program's `AttributeError`.
     pub fn rename_script(
         &self,
         path: &str,
@@ -614,7 +614,7 @@ impl ScriptList {
             if model.refuse_edit() {
                 return Ok(());
             }
-            // Python raised an `AttributeError` out of `None.name = ..`
+            // The old program raised an `AttributeError` out of `None.name = ..`
             // (PY-RENAME-SCRIPT-NOT-FOUND); the page now hears what `index_of` says.
             model
                 .rename_script(path, old_name, new_name)
@@ -810,7 +810,7 @@ fn build(
     let mut vars: Vec<(Handle, Var)> = Vec::new();
     for d in &declared {
         let var = Var::declared(d, ctx)?;
-        // A name made twice keeps its first place and the last one's data. Python meant to
+        // A name made twice keeps its first place and the last one's data. the old program meant to
         // log it and raised an `AttributeError` for a missing `label` instead
         // (PY-SCRIPT-DUPLICATE-LABEL): the script loads, with the line logged.
         match vars.iter_mut().find(|(_, v)| v.name == d.name) {

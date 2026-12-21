@@ -6,7 +6,7 @@ use super::*;
 
 #[test]
 fn keys_follow_the_fingerprint_recipes() {
-    // test_golden_stores.py "FINGERPRINTS": the golden list's key is the
+    // test_golden_stores "FINGERPRINTS": the golden list's key is the
     // recipe's key for its device.
     let list = LibraryFile::read(GOLDEN_LIST).unwrap();
     let rec = &list.devices()[0];
@@ -47,7 +47,7 @@ fn a_taken_key_gets_a_new_dev_key() {
 
 #[test]
 fn file_names_are_cut_to_80_characters() {
-    // test_store_folders.py::test_folder_name_is_cut_to_80_characters
+    // test_store_folders::test_folder_name_is_cut_to_80_characters
     let long = "x".repeat(200);
     assert_eq!(file_name(&long).chars().count(), 80);
     assert_eq!(file_name("A<B>:C"), "A B C");

@@ -41,7 +41,7 @@ pub enum Effect {
     StartTimerStop,
 }
 
-/// The module store's calls the maker makes (names as in `gremlin.modules.store`).
+/// The module store's calls the maker makes (names as in `modules.store`).
 pub trait PhotoStore {
     /// `store.device_dir(name, guid)`; Err when the lookup fails (logged, the page goes on).
     fn device_dir(&self, name: &str, guid: &str) -> Result<PathBuf, String>;

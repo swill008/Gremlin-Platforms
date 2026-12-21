@@ -603,7 +603,7 @@ function topics() {
             title: "The program doesn't start",
             body: "<p>The message you see tells you what went wrong.</p>"
                 + "<ul>"
-                + "<li>A failure at start, the controller reader included, shows the box \"Gremlin-Platforms could not start.\" with the reason, the last lines of the error and the logs folder.</li>"
+                + "<li>A failure at start, the controller reader included, shows the box \"Gremlin-Platforms could not start.\" with the reason alone. The details name the kind of error, show the last lines of the error and give the logs folder.</li>"
                 + "<li>In that box, press <b>Ctrl+C</b> to copy the message for a problem report.</li>"
                 + "<li>If nothing starts at all on a new PC, run setup again, or install the <b>Microsoft Visual C++ Runtime</b> yourself. Microsoft calls it the Visual C++ 2015-2022 Redistributable, x64.</li>"
                 + "<li>If it asks about another copy, see <a href=\"topic:getting-started-another-copy\">Another copy is already running</a>.</li>"

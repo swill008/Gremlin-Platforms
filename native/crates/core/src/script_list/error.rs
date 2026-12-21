@@ -4,7 +4,7 @@
 //! Scripts window writes it to the log as `<what>: <detail>` and the control API passes it on;
 //! none of it is shown on screen.
 //!
-//! Replaced the Python-style `PyFail` (a class name such as `KeyError` and its text) on
+//! Replaced the old-style `PyFail` (a class name such as `KeyError` and its text) on
 //! 2026-12-21 (user, question 13 a).
 
 use std::fmt;

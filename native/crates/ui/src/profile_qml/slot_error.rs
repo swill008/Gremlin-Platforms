@@ -4,7 +4,7 @@
 //! models): what went wrong, in the program's own words. The Qt object writes it to the log
 //! as `<slot> raised: <what>: <detail>`; none of it is shown on screen.
 //!
-//! Replaced the Python-style class-and-text error on 2026-12-21 (user, question 13 a).
+//! Replaced the old-style class-and-text error on 2026-12-21 (user, question 13 a).
 
 use std::fmt;
 

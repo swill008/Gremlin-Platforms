@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Small helpers: Python-alike text and number rules, local time, and the XML text readers.
+//! Small helpers: text and number rules, local time, and the XML text readers.
 
 use super::*;
 
-// ---- Python-alike helpers --------------------------------------------------------
+// ---- text and number helpers --------------------------------------------------------
 
 pub(super) use crate::json_value::truthy;
 pub(super) use crate::py_repr::value_str as py_str;
 
 /// A value as History's Before and After show it (gripe 100): a switch reads Off / On, not
-/// Python's False / True.
+/// False / True.
 pub fn shown_value(v: &Value) -> String {
     match v {
         Value::Bool(true) => "On".to_owned(),
@@ -74,13 +74,13 @@ pub(super) fn side_of(v: Option<&Value>) -> Option<&Entry> {
     obj(v)
 }
 
-/// Python `round` (half to even) for display sizes.
+/// Rounding (half to even) for display sizes.
 pub(super) fn py_round(x: f64) -> i64 {
     x.round_ties_even() as i64
 }
 
-/// Python `float(v)` for a stored value: a number, a bool, or a string of
-/// one (surrounding spaces allowed); None where Python would raise.
+/// A float for a stored value: a number, a bool, or a string of
+/// one (surrounding spaces allowed); None where the old program would raise.
 pub(super) fn py_float(v: &Value) -> Option<f64> {
     match v {
         Value::Number(n) => n.as_f64(),
@@ -90,7 +90,7 @@ pub(super) fn py_float(v: &Value) -> Option<f64> {
     }
 }
 
-/// Python `int(v or 0)` for a stored count; 0 where Python would raise.
+/// An integer (0 when missing) for a stored count; 0 where the old program would raise.
 pub(super) fn py_int_or_zero(v: Option<&Value>) -> i64 {
     match v {
         Some(Value::Number(n)) => n
@@ -103,7 +103,7 @@ pub(super) fn py_int_or_zero(v: Option<&Value>) -> i64 {
     }
 }
 
-/// Python `float(entry.get("at") or 0)`.
+/// An entry's time `at` as a float, 0 when missing.
 pub(super) fn at_of(entry: &Entry) -> f64 {
     match entry.get("at") {
         Some(v) if truthy(v) => py_float(v).unwrap_or(0.0),
@@ -111,7 +111,7 @@ pub(super) fn at_of(entry: &Entry) -> f64 {
     }
 }
 
-/// Python `entry.get("at", 0)` read by `_when`: a missing `at` is 0, an
+/// An entry's time as `_when` reads it: a missing `at` is 0, an
 /// unreadable one is None (shown as "").
 pub fn at_shown(entry: &Entry) -> Option<f64> {
     entry.get("at").map_or(Some(0.0), py_float)
@@ -173,7 +173,7 @@ pub(super) fn is_cleared(entry: &Entry) -> bool {
 }
 
 /// Only the newest SNAPSHOTS saves of each profile keep the whole profile
-/// (kept as Python has it: it looks at `kind == "profile"`).
+/// (kept as the old program has it: it looks at `kind == "profile"`).
 pub(super) fn trim_snapshots(kept: &mut [Entry]) {
     let mut order: Vec<usize> = (0..kept.len()).collect();
     order.sort_by(|a, b| at_of(&kept[*b]).total_cmp(&at_of(&kept[*a])));

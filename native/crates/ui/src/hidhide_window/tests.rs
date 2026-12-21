@@ -470,8 +470,14 @@ fn path_checks_log_only_new_lines() {
 fn launching_the_tester_texts() {
     let be = Fake::default();
     let mut w = HidHideWindow::default();
-    assert_eq!(w.launch_tester(&be, false), TESTER_NOT_BUILT);
-    assert_eq!(w.tester_message(), TESTER_NOT_BUILT);
+    assert_eq!(
+        w.launch_tester(&be, false),
+        gremlin_os_win::input_tester_link::NOT_BUILT
+    );
+    assert_eq!(
+        w.tester_message(),
+        gremlin_os_win::input_tester_link::NOT_BUILT
+    );
 }
 
 #[test]

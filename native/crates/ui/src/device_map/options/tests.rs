@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: the steps in `testdata/options_golden.json` were run through the real
-//! `gremlin/ui/device_map_options.py` (saved answers, kept by hand); every step's result, raise
+//! The old device_map_options code (saved answers, kept by hand); every step's result, raise
 //! and changed settings must be the same here.
 
 use std::collections::BTreeMap;
@@ -176,7 +176,7 @@ thread_local! {
 }
 
 fn same_value(rust: &Json, python: &Json) -> bool {
-    // Python's JSON has 1.0 as a float and 1 as an int; so does serde (kept apart).
+    // The old program's JSON has 1.0 as a float and 1 as an int; so does serde (kept apart).
     rust == python
 }
 
@@ -202,7 +202,7 @@ fn every_step_matches_python() {
         match (&got, step.get("raised")) {
             (Ok(v), None) => {
                 if op == "set" || op == "registered" || op == "raw" || op == "raw_global" {
-                    // These return None in Python.
+                    // These return None in the old program.
                     assert_eq!(step["result"], Json::Null, "{label}");
                 } else if op == "set_value" || op == "reset_panels" || op == "set_pane_group" {
                     assert_eq!(step["result"], Json::Null, "{label}");
@@ -224,8 +224,8 @@ fn every_step_matches_python() {
                     OptionError::Refused(t) => {
                         assert_eq!(what, "refused", "{label}");
                         // The core settings word their type error in plain words, not
-                        // Python's ("expted: 'PropertyType.Int' got '<class ...>'"; questions
-                        // 13 a / 22 a).
+                        // as the saved answer does ("expted: 'PropertyType.Int' got
+                        // '<class ...>'"; questions 13 a / 22 a).
                         assert!(t.starts_with("The setting needs "), "{label}: {t}");
                         assert!(!t.contains("PropertyType") && !t.contains("<class"), "{t}");
                     }

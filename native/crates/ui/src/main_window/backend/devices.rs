@@ -41,7 +41,7 @@ impl BackendRules {
         Ok(())
     }
 
-    /// `_on_mode_changed(name)`; `None` is Python's `None`.
+    /// `_on_mode_changed(name)`; `None` means no mode name.
     pub fn on_mode_changed(&self, host: &mut dyn BackendHost, name: Option<&str>) {
         host.assert_main("Backend._on_mode_changed");
         self.ui_state
@@ -76,7 +76,7 @@ impl BackendRules {
         self.ui_state.borrow_mut().set_current_mode(name);
         self.flush_ui(host);
         // The stack changes on the input thread; mode_changed comes back. The command may
-        // run here; Python does not catch what it raises.
+        // run here; what it raises is not caught.
         Self::to_input(host, &InputCommand::SwitchMode(name.to_owned())).map(|_| ())
     }
 }

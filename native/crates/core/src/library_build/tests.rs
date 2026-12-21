@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! End to end over a temporary folder: the Device Library, the `.gmap` build chain and
-//! `LibraryBuild`. The expected entries are Python's (`device_zip/testdata`, made by
+//! `LibraryBuild`. The expected entries are the old program's (`device_zip/testdata`, made by
 //! saved answers, kept by hand).
 
 use std::path::PathBuf;
@@ -90,7 +90,7 @@ impl LibraryEnv for LibEnv {
     }
 }
 
-/// The module store: the left stick's folder from the Python run.
+/// The module store: the left stick's folder from the old run.
 struct Store;
 
 impl WireEnv for Store {
@@ -305,7 +305,7 @@ fn an_autosave_is_kept_through_the_port_and_read_back_as_python_writes_it() {
     assert_eq!(row.holds, ["setup", "device_map", "appearance", "bindings"]);
     assert_eq!(row.profiles[0]["name"], "Flight Profile");
     assert_eq!(row.vjoys.get("1"), Some(&json!(13)));
-    // Entries are the ones Python's `_build` makes for an autosave of this stick.
+    // Entries are the ones the old program's `_build` makes for an autosave of this stick.
     let pack = pack_of(&dir, row);
     let want = expected_files("setup_exact");
     for (name, text) in want.as_object().unwrap() {
@@ -329,7 +329,7 @@ fn a_module_file_autosave_keeps_only_the_setup_and_marks_the_device_deleted() {
         env: &store,
         profiles: &Profiles,
     };
-    // The profile paths are ignored for module_file (Python passes none).
+    // The profile paths are ignored for module_file.
     let out = build.autosave(
         LEFT,
         BRACED,
@@ -525,11 +525,11 @@ fn a_damaged_list_is_reported_before_a_profile_that_cant_be_read() {
         .starts_with("The autosave couldn't be kept: The Device Library list can't be read: "));
 }
 
-// ---- Export (test_device_library_LS_store.py::test_export_*, test_b2_lib.py) ----------
+// ---- Export ----------
 
 #[test]
 fn export_helpers_answer_as_python_does() {
-    // device_pack.size_text, library._export_name and Path.as_uri, run in Python.
+    // device_pack.size_text, library._export_name and Path.as_uri, run in the old program.
     for (n, want) in [
         (0, "0 bytes"),
         (1, "1 byte"),
@@ -874,7 +874,7 @@ fn an_exported_configuration_carries_its_name_description_maker_and_date() {
 mod active;
 
 /// Pins the words of `write_problem`, the one owner the Library, the Device Mapping Editor
-/// and Save Diagnostics share since 2026-12-21 (J1-G(f)); each case gave these same words in
+/// and Save Diagnostics share since 2026-12-21; each case gave these same words in
 /// all three copies before.
 #[test]
 fn write_problem_leaves_a_file_with_the_probe_name_alone() {

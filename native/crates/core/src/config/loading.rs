@@ -20,7 +20,7 @@ impl Config {
         &self.path
     }
 
-    /// Reads the file again, unless it was read less than a second ago (Python `load`).
+    /// Reads the file again, unless it was read less than a second ago.
     pub fn load(&self) {
         {
             let inner = lock(&self.inner);
@@ -33,7 +33,7 @@ impl Config {
         self.load_now();
     }
 
-    /// Reads the file again whatever the time since the last read (the part of Python `load`
+    /// Reads the file again whatever the time since the last read (the part of a load
     /// after its skip check).
     pub fn load_now(&self) {
         // A save still waiting goes to disk first, so the file read is current.

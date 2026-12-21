@@ -11,7 +11,7 @@
 //! [`check_second_copy`] is the flow, over [`InstanceCheck`]; [`RealInstance`] is the real
 //! one (the lock file, the window and process scans and `TerminateProcess` of
 //! `os_win::instance_win`). Only `gremlin_platforms.exe` counts as another copy; the retired
-//! Python program is no longer looked for (01 decision 2026-12-21).
+//! program is no longer looked for (01 decision 2026-12-21).
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;

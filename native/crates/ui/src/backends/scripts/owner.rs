@@ -96,7 +96,7 @@ fn from_main(e: MainError) -> ScriptsError {
         MainError::OutOfRange(t) => ScriptsError::OutOfRange(t),
         MainError::NoSuchPart(t) => ScriptsError::NoSuchPart(t),
         MainError::Refused(t) => ScriptsError::Refused(t),
-        MainError::ProfileData(t) => ScriptsError::ProfileData(t),
+        MainError::ProfileData(t) | MainError::NotXml(t) => ScriptsError::ProfileData(t),
         MainError::Internal(t) | MainError::Call { text: t, .. } => ScriptsError::Internal(t),
     }
 }

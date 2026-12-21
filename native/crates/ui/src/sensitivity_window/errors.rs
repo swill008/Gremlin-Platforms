@@ -10,7 +10,7 @@ use std::fmt;
 /// and a connected slot (`_feed_editors` on `changed`) stops at that point while the emitter
 /// goes on. It is only written to the log, never shown on screen.
 ///
-/// Replaced the Python-style `PyError` (a class name such as `ZeroDivisionError` and its
+/// Replaced the old-style `PyError` (a class name such as `ZeroDivisionError` and its
 /// text) on 2026-12-21 (user, question 13 a).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MathsError {

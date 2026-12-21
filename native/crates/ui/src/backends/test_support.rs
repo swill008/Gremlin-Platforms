@@ -79,7 +79,7 @@ impl ConfigOwner for FakeConfig {
         self.get(s, g, n).ok_or_else(|| {
             // UNLOGGED: Python's config raises a KeyError for a missing key, not a GremlinError.
             GremlinError::Gremlin(ErrorText::unlogged(format!(
-                "No parameter with key ('{s}', '{g}', '{n}') exists."
+                "There is no setting \"{s}/{g}/{n}\"."
             )))
         })
     }
@@ -93,7 +93,7 @@ impl ConfigOwner for FakeConfig {
         let Some(entry) = data.get_mut(&key(s, g, n)) else {
             // UNLOGGED: Python's config raises a KeyError for a missing key, not a GremlinError.
             return Err(GremlinError::Gremlin(ErrorText::unlogged(format!(
-                "No parameter with key ('{s}', '{g}', '{n}') exists."
+                "There is no setting \"{s}/{g}/{n}\"."
             ))));
         };
         entry.1 = value.clone();

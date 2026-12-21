@@ -8431,8 +8431,8 @@
      {}
     ],
     "result": {
-     "error": "'OSC inputs must be axis or button, got InputType.JoystickHat'",
-     "value": "OSC inputs must be axis or button, got InputType.JoystickHat"
+     "error": "'it should be an axis or a button, but it is a hat'",
+     "value": "it should be an axis or a button, but it is a hat"
     },
     "state": {
      "inputs": [],
@@ -8443,7 +8443,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: OSC inputs must be axis or button, got InputType.JoystickHat"
+     "ERROR: it should be an axis or a button, but it is a hat"
     ]
    },
    {
@@ -8456,8 +8456,8 @@
      {}
     ],
     "result": {
-     "error": "'OSC inputs must be axis or button, got InputType.Keyboard'",
-     "value": "OSC inputs must be axis or button, got InputType.Keyboard"
+     "error": "'it should be an axis or a button, but it is a keyboard key'",
+     "value": "it should be an axis or a button, but it is a keyboard key"
     },
     "state": {
      "inputs": [],
@@ -8468,7 +8468,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: OSC inputs must be axis or button, got InputType.Keyboard"
+     "ERROR: it should be an axis or a button, but it is a keyboard key"
     ]
    },
    {
@@ -8481,8 +8481,8 @@
      {}
     ],
     "result": {
-     "error": "'OSC inputs must be axis or button, got InputType.Mouse'",
-     "value": "OSC inputs must be axis or button, got InputType.Mouse"
+     "error": "'it should be an axis or a button, but it is a mouse button'",
+     "value": "it should be an axis or a button, but it is a mouse button"
     },
     "state": {
      "inputs": [],
@@ -8493,7 +8493,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: OSC inputs must be axis or button, got InputType.Mouse"
+     "ERROR: it should be an axis or a button, but it is a mouse button"
     ]
    },
    {
@@ -8683,8 +8683,8 @@
      }
     ],
     "result": {
-     "error": "'Unknown OSC input setting(s): bogus'",
-     "value": "Unknown OSC input setting(s): bogus"
+     "error": "\"it has settings the program doesn't know\"",
+     "value": "it has settings the program doesn't know"
     },
     "state": {
      "inputs": [],
@@ -8695,7 +8695,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Unknown OSC input setting(s): bogus"
+     "ERROR: it has settings the program doesn't know"
     ]
    },
    {
@@ -8711,8 +8711,8 @@
      }
     ],
     "result": {
-     "error": "'Unknown OSC input setting(s): bogus, other'",
-     "value": "Unknown OSC input setting(s): bogus, other"
+     "error": "\"it has settings the program doesn't know\"",
+     "value": "it has settings the program doesn't know"
     },
     "state": {
      "inputs": [],
@@ -8723,7 +8723,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Unknown OSC input setting(s): bogus, other"
+     "ERROR: it has settings the program doesn't know"
     ]
    },
    {
@@ -8738,8 +8738,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC input mode: 'bogus'\"",
-     "value": "Invalid OSC input mode: 'bogus'"
+     "error": "\"the mode 'bogus' isn't a known mode\"",
+     "value": "the mode 'bogus' isn't a known mode"
     },
     "state": {
      "inputs": [],
@@ -8750,7 +8750,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC input mode: 'bogus'"
+     "ERROR: the mode 'bogus' isn't a known mode"
     ]
    },
    {
@@ -8765,8 +8765,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC input mode: 5'",
-     "value": "Invalid OSC input mode: 5"
+     "error": "\"the mode 5 isn't a known mode\"",
+     "value": "the mode 5 isn't a known mode"
     },
     "state": {
      "inputs": [],
@@ -8777,7 +8777,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC input mode: 5"
+     "ERROR: the mode 5 isn't a known mode"
     ]
    },
    {
@@ -8794,8 +8794,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC input mode: ['axis']\"",
-     "value": "Invalid OSC input mode: ['axis']"
+     "error": "\"the mode ['axis'] isn't a known mode\"",
+     "value": "the mode ['axis'] isn't a known mode"
     },
     "state": {
      "inputs": [],
@@ -8806,7 +8806,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC input mode: ['axis']"
+     "ERROR: the mode ['axis'] isn't a known mode"
     ]
    },
    {
@@ -9256,8 +9256,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC value index: -1'",
-     "value": "Invalid OSC value index: -1"
+     "error": "\"the value number -1 isn't allowed\"",
+     "value": "the value number -1 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -9322,7 +9322,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC value index: -1"
+     "ERROR: the value number -1 isn't allowed"
     ]
    },
    {
@@ -9337,8 +9337,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC value index: 1.0'",
-     "value": "Invalid OSC value index: 1.0"
+     "error": "\"the value number 1.0 isn't allowed\"",
+     "value": "the value number 1.0 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -9403,7 +9403,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC value index: 1.0"
+     "ERROR: the value number 1.0 isn't allowed"
     ]
    },
    {
@@ -9418,8 +9418,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC value index: '1'\"",
-     "value": "Invalid OSC value index: '1'"
+     "error": "\"the value number '1' isn't allowed\"",
+     "value": "the value number '1' isn't allowed"
     },
     "state": {
      "inputs": [
@@ -9484,7 +9484,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC value index: '1'"
+     "ERROR: the value number '1' isn't allowed"
     ]
    },
    {
@@ -9499,8 +9499,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC value index: True'",
-     "value": "Invalid OSC value index: True"
+     "error": "\"the value number True isn't allowed\"",
+     "value": "the value number True isn't allowed"
     },
     "state": {
      "inputs": [
@@ -9565,7 +9565,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC value index: True"
+     "ERROR: the value number True isn't allowed"
     ]
    },
    {
@@ -10719,8 +10719,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC delay: -1'",
-     "value": "Invalid OSC delay: -1"
+     "error": "\"the delay -1 isn't allowed\"",
+     "value": "the delay -1 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -10785,7 +10785,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC delay: -1"
+     "ERROR: the delay -1 isn't allowed"
     ]
    },
    {
@@ -10800,8 +10800,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC delay: 10001'",
-     "value": "Invalid OSC delay: 10001"
+     "error": "\"the delay 10001 isn't allowed\"",
+     "value": "the delay 10001 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -10866,7 +10866,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC delay: 10001"
+     "ERROR: the delay 10001 isn't allowed"
     ]
    },
    {
@@ -10962,8 +10962,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC delay: 1.5'",
-     "value": "Invalid OSC delay: 1.5"
+     "error": "\"the delay 1.5 isn't allowed\"",
+     "value": "the delay 1.5 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -11028,7 +11028,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC delay: 1.5"
+     "ERROR: the delay 1.5 isn't allowed"
     ]
    },
    {
@@ -11043,8 +11043,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC delay: '5'\"",
-     "value": "Invalid OSC delay: '5'"
+     "error": "\"the delay '5' isn't allowed\"",
+     "value": "the delay '5' isn't allowed"
     },
     "state": {
      "inputs": [
@@ -11109,7 +11109,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC delay: '5'"
+     "ERROR: the delay '5' isn't allowed"
     ]
    },
    {
@@ -11124,8 +11124,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC delay: True'",
-     "value": "Invalid OSC delay: True"
+     "error": "\"the delay True isn't allowed\"",
+     "value": "the delay True isn't allowed"
     },
     "state": {
      "inputs": [
@@ -11190,7 +11190,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC delay: True"
+     "ERROR: the delay True isn't allowed"
     ]
    },
    {
@@ -11367,8 +11367,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC encoder output: 'bogus'\"",
-     "value": "Invalid OSC encoder output: 'bogus'"
+     "error": "\"the encoder output 'bogus' isn't a known output\"",
+     "value": "the encoder output 'bogus' isn't a known output"
     },
     "state": {
      "inputs": [
@@ -11433,7 +11433,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC encoder output: 'bogus'"
+     "ERROR: the encoder output 'bogus' isn't a known output"
     ]
    },
    {
@@ -16020,8 +16020,8 @@
      }
     ],
     "result": {
-     "error": "'Unknown OSC input setting(s): unknown'",
-     "value": "Unknown OSC input setting(s): unknown"
+     "error": "\"it has settings the program doesn't know\"",
+     "value": "it has settings the program doesn't know"
     },
     "state": {
      "inputs": [
@@ -16125,7 +16125,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Unknown OSC input setting(s): unknown"
+     "ERROR: it has settings the program doesn't know"
     ]
    },
    {
@@ -16137,8 +16137,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC input mode: 'bogus'\"",
-     "value": "Invalid OSC input mode: 'bogus'"
+     "error": "\"the mode 'bogus' isn't a known mode\"",
+     "value": "the mode 'bogus' isn't a known mode"
     },
     "state": {
      "inputs": [
@@ -16242,7 +16242,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC input mode: 'bogus'"
+     "ERROR: the mode 'bogus' isn't a known mode"
     ]
    },
    {
@@ -19536,14 +19536,14 @@
       ]
      ],
      "warnings": [
-      "OSC input 3 (address /c) skipped: Invalid type in lookup. It is kept in the file as it is.",
-      "OSC input 4 (address /d) skipped: Invalid type in lookup. It is kept in the file as it is.",
-      "OSC input 5 (address /e) skipped: OSC inputs must be axis or button, got 5. It is kept in the file as it is.",
-      "OSC input 6 (address /f) skipped: OSC inputs must be axis or button, got None. It is kept in the file as it is.",
-      "OSC input 7 (address /g) skipped: OSC inputs must be axis or button, got True. It is kept in the file as it is.",
-      "OSC input 8 (address /h) skipped: OSC inputs must be axis or button, got ['button']. It is kept in the file as it is.",
-      "OSC input 9 (address /i) skipped: OSC inputs must be axis or button, got InputType.JoystickHat. It is kept in the file as it is.",
-      "OSC input 10 (address /j) skipped: OSC inputs must be axis or button, got InputType.Keyboard. It is kept in the file as it is.",
+      "OSC input 3 (address /c) skipped: the type isn't one the program knows. It is kept in the file as it is.",
+      "OSC input 4 (address /d) skipped: the type isn't one the program knows. It is kept in the file as it is.",
+      "OSC input 5 (address /e) skipped: it should be an axis or a button, but it is a number. It is kept in the file as it is.",
+      "OSC input 6 (address /f) skipped: it should be an axis or a button, but it is nothing. It is kept in the file as it is.",
+      "OSC input 7 (address /g) skipped: it should be an axis or a button, but it is a Yes or No value. It is kept in the file as it is.",
+      "OSC input 8 (address /h) skipped: it should be an axis or a button, but it is a list. It is kept in the file as it is.",
+      "OSC input 9 (address /i) skipped: it should be an axis or a button, but it is a hat. It is kept in the file as it is.",
+      "OSC input 10 (address /j) skipped: it should be an axis or a button, but it is a keyboard key. It is kept in the file as it is.",
       "OSC input 15 (address /o) skipped: the id 'x' isn't a whole number. It is kept in the file as it is.",
       "OSC input 17 (address /q) skipped: the id [1] isn't a whole number. It is kept in the file as it is.",
       "OSC input 18 (address /r) skipped: the id {} isn't a whole number. It is kept in the file as it is.",
@@ -19552,14 +19552,14 @@
      ]
     },
     "logs": [
-     "ERROR: Invalid type in lookup",
-     "ERROR: Invalid type in lookup",
-     "ERROR: OSC inputs must be axis or button, got 5",
-     "ERROR: OSC inputs must be axis or button, got None",
-     "ERROR: OSC inputs must be axis or button, got True",
-     "ERROR: OSC inputs must be axis or button, got ['button']",
-     "ERROR: OSC inputs must be axis or button, got InputType.JoystickHat",
-     "ERROR: OSC inputs must be axis or button, got InputType.Keyboard"
+     "ERROR: the type isn't one the program knows",
+     "ERROR: the type isn't one the program knows",
+     "ERROR: it should be an axis or a button, but it is a number",
+     "ERROR: it should be an axis or a button, but it is nothing",
+     "ERROR: it should be an axis or a button, but it is a Yes or No value",
+     "ERROR: it should be an axis or a button, but it is a list",
+     "ERROR: it should be an axis or a button, but it is a hat",
+     "ERROR: it should be an axis or a button, but it is a keyboard key"
     ]
    },
    {
@@ -20282,8 +20282,8 @@
       "OSC input 26 (address /one) skipped: OSC input id 1 already exists. It is kept in the file as it is.",
       "OSC input 28 (address /listuid2) skipped: OSC input id [1] already exists. It is kept in the file as it is.",
       "OSC input 32 (address /dup2) skipped: OSC input id dup already exists. It is kept in the file as it is.",
-      "OSC input 34 (address /xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx) skipped: Invalid OSC input mode: 'bogus'. It is kept in the file as it is.",
-      "OSC input 35 (address /short) skipped: Invalid OSC input mode: 'bogus'. It is kept in the file as it is.",
+      "OSC input 34 (address /xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx) skipped: the mode 'bogus' isn't a known mode. It is kept in the file as it is.",
+      "OSC input 35 (address /short) skipped: the mode 'bogus' isn't a known mode. It is kept in the file as it is.",
       "OSC input 38 (address /X) skipped: OSC address '/X' already exists. It is kept in the file as it is."
      ]
     },
@@ -20303,8 +20303,8 @@
      "ERROR: OSC input id 1 already exists",
      "ERROR: OSC input id [1] already exists",
      "ERROR: OSC input id dup already exists",
-     "ERROR: Invalid OSC input mode: 'bogus'",
-     "ERROR: Invalid OSC input mode: 'bogus'",
+     "ERROR: the mode 'bogus' isn't a known mode",
+     "ERROR: the mode 'bogus' isn't a known mode",
      "ERROR: OSC address '/X' already exists"
     ]
    },
@@ -21248,23 +21248,23 @@
       ]
      ],
      "warnings": [
-      "OSC input 1 (address /a) skipped: Invalid OSC input mode: 'bogus'. It is kept in the file as it is.",
+      "OSC input 1 (address /a) skipped: the mode 'bogus' isn't a known mode. It is kept in the file as it is.",
       "OSC input 2 (address /b) skipped: OSC range needs two different ends. It is kept in the file as it is.",
-      "OSC input 5 (address /e) skipped: Invalid OSC encoder output: 'bogus'. It is kept in the file as it is.",
+      "OSC input 5 (address /e) skipped: the encoder output 'bogus' isn't a known output. It is kept in the file as it is.",
       "OSC input 8 (address /h) skipped: OSC data must be a list of values. It is kept in the file as it is.",
       "OSC input 10 (address /j) skipped: the dead zone [0.2, 0.2] isn't allowed. It is kept in the file as it is.",
-      "OSC input 11 (address /k) skipped: Invalid OSC delay: 20000. It is kept in the file as it is.",
-      "OSC input 15 (address /o) skipped: Invalid OSC value index: -2. It is kept in the file as it is."
+      "OSC input 11 (address /k) skipped: the delay 20000 isn't allowed. It is kept in the file as it is.",
+      "OSC input 15 (address /o) skipped: the value number -2 isn't allowed. It is kept in the file as it is."
      ]
     },
     "logs": [
-     "ERROR: Invalid OSC input mode: 'bogus'",
+     "ERROR: the mode 'bogus' isn't a known mode",
      "ERROR: OSC range needs two different ends",
-     "ERROR: Invalid OSC encoder output: 'bogus'",
+     "ERROR: the encoder output 'bogus' isn't a known output",
      "ERROR: OSC data must be a list of values",
      "ERROR: the dead zone [0.2, 0.2] isn't allowed",
-     "ERROR: Invalid OSC delay: 20000",
-     "ERROR: Invalid OSC value index: -2"
+     "ERROR: the delay 20000 isn't allowed",
+     "ERROR: the value number -2 isn't allowed"
     ]
    }
   ],
@@ -26258,7 +26258,7 @@
      ],
      "result": {
       "row": null,
-      "error": "'Invalid OSC delay: 20000'"
+      "error": "\"the delay 20000 isn't allowed\""
      },
      "state": {
       "inputs": [
@@ -26464,7 +26464,7 @@
      "traces": [
       [
        "setup",
-       "/delay not added: Invalid OSC delay: 20000",
+       "/delay not added: the delay 20000 isn't allowed",
        true,
        false
       ]
@@ -34293,7 +34293,7 @@
       }
      ],
      "result": {
-      "error": "'Invalid OSC delay: 20000'"
+      "error": "\"the delay 20000 isn't allowed\""
      },
      "state": {
       "inputs": [
@@ -34405,7 +34405,7 @@
      ],
      "traces": [],
      "logs": [
-      "ERROR: Invalid OSC delay: 20000"
+      "ERROR: the delay 20000 isn't allowed"
      ]
     },
     {
@@ -43272,17 +43272,17 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address must start with /. (bad address)' (kept in the file)",
+       "row 2 unreadable: An OSC address must start with /. (bad address) (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 3 unreadable: 'OSC range needs two different ends' (kept in the file)",
+       "row 3 unreadable: OSC range needs two different ends (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 4 unreadable: 'str' object has no attribute 'get' (kept in the file)",
+       "row 4 unreadable: it should be a set of settings but it is text (kept in the file)",
        true
       ]
      ],
@@ -44047,17 +44047,17 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address must start with /. (bad address)' (kept in the file)",
+       "row 2 unreadable: An OSC address must start with /. (bad address) (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 3 unreadable: 'OSC range needs two different ends' (kept in the file)",
+       "row 3 unreadable: OSC range needs two different ends (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 4 unreadable: 'str' object has no attribute 'get' (kept in the file)",
+       "row 4 unreadable: it should be a set of settings but it is text (kept in the file)",
        true
       ]
      ],
@@ -44282,17 +44282,17 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address must start with /. (bad address)' (kept in the file)",
+       "row 2 unreadable: An OSC address must start with /. (bad address) (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 3 unreadable: 'OSC range needs two different ends' (kept in the file)",
+       "row 3 unreadable: OSC range needs two different ends (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 4 unreadable: 'str' object has no attribute 'get' (kept in the file)",
+       "row 4 unreadable: it should be a set of settings but it is text (kept in the file)",
        true
       ]
      ],
@@ -44612,7 +44612,7 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address must start with /. (no)' (kept in the file)",
+       "row 2 unreadable: An OSC address must start with /. (no) (kept in the file)",
        true
       ]
      ],

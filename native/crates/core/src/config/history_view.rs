@@ -5,7 +5,7 @@
 use super::*;
 
 // Settings the user chooses go in History; window places, sizes and other things the program
-// remembers for itself don't (Python `_HIDHIDE_PLACES`, `_NOT_IN_HISTORY`).
+// remembers for itself don't.
 const HIDHIDE_PLACES: [&str; 4] = [
     "window-width",
     "window-height",
@@ -19,8 +19,7 @@ const NOT_IN_HISTORY: [(&str, &str, &str); 4] = [
     ("global", "trace", "keep-on"),
 ];
 
-/// A setting's value as History compares it, or none for one History leaves out (Python
-/// `_view_entry`).
+/// A setting's value as History compares it, or none for one History leaves out.
 fn view_entry(key: &Key, entry: &Entry) -> Option<Json> {
     let (section, group, name) = (key.0.as_str(), key.1.as_str(), key.2.as_str());
     if group == "internal" {
@@ -48,8 +47,7 @@ pub(super) fn settings_view(data: &BTreeMap<Key, Entry>) -> BTreeMap<String, Jso
 }
 
 /// A setting that appears (registered the first time, or shown in Options from now on) is noted
-/// with the value it starts with, so a change before the next save is still a change (Python
-/// `_note_first_appearance`).
+/// with the value it starts with, so a change before the next save is still a change.
 pub(super) fn note_first_appearance(inner: &mut Inner, key: &Key) {
     let Some(entry) = inner.data.get(key) else {
         return;
@@ -71,7 +69,7 @@ pub(super) fn note_initial_value(inner: &mut Inner, key: &Key) {
     }
 }
 
-/// Tools > History title of a settings change (Python `settings_history_title`): the names
+/// Tools > History title of a settings change: the names
 /// Options shows, a repeated name once.
 pub fn settings_history_title(title: Option<&TitleFn>, keys: &[String]) -> String {
     let mut names: Vec<String> = Vec::new();
@@ -86,7 +84,7 @@ pub fn settings_history_title(title: Option<&TitleFn>, keys: &[String]) -> Strin
 }
 
 /// Tools > History: the settings this save changed (only ones that were there before: a
-/// setting appearing for the first time isn't a change) (Python `_record_history`).
+/// setting appearing for the first time isn't a change).
 pub(super) fn record_history(shared: &Mutex<Inner>) {
     let (before, after, history, title) = {
         let mut inner = lock(shared);

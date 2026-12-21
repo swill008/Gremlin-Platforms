@@ -65,7 +65,7 @@ impl History {
             .map_or(0.0, |d| d.as_secs_f64())
     }
 
-    /// A 32-hex id (Python's `uuid4().hex` shape): unique per entry.
+    /// A 32-hex id (the old program's `uuid4().hex` shape): unique per entry.
     pub(super) fn new_id(&self) -> String {
         let n = self.seq.fetch_add(1, Ordering::Relaxed);
         let mut h = Sha1::new();

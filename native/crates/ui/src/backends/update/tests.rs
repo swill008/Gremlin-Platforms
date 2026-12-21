@@ -142,12 +142,20 @@ fn register_program_settings(config: &Config) {
 }
 
 fn rig(register: bool) -> Rig {
+    rig_with(register, None)
+}
+
+/// [`rig`] over a settings file that holds `file` before the settings are read.
+fn rig_with(register: bool, file: Option<&str>) -> Rig {
     let dir = std::env::temp_dir().join(format!(
         "update-backend-{}-{}",
         std::process::id(),
         FOLDER.fetch_add(1, Ordering::SeqCst)
     ));
     std::fs::create_dir_all(&dir).expect("temp folder");
+    if let Some(text) = file {
+        std::fs::write(dir.join("configuration.json"), text).expect("settings file");
+    }
     let config = Arc::new(Config::open(
         dir.join("configuration.json"),
         Arc::new(SystemClock),
@@ -231,6 +239,75 @@ fn the_settings_read_and_write_as_python_did() {
     b.save_now();
     let saved = std::fs::read_to_string(rig.dir.join("configuration.json")).expect("saved");
     assert!(saved.contains("update-pending-version"), "{saved}");
+}
+
+/// A settings file that gives an update setting a type it keeps raw holds a JSON value, which
+/// registering keeps: a JSON `false`, `0` or `""` is false, as the old program's `bool(value)`
+/// and `str(value or "")` read it. Fails on the old code, whose rule counted any JSON bool,
+/// number or text as true: Check for updates was on and the feed was "Json(Bool(false))".
+#[test]
+fn a_json_false_zero_or_empty_setting_reads_as_false() {
+    for raw in ["false", "0", "\"\""] {
+        let entry = |name: &str| {
+            format!(
+                "\"{name}\": {{\"data_type\": \"axis_value\", \"value\": {raw}, \"properties\": {{}}, \"expose\": false}}"
+            )
+        };
+        let file = format!(
+            "{{\"global\": {{\"general\": {{{}}}, \"internal\": {{{}, {}}}}}}}",
+            entry("check-for-updates"),
+            entry("update-feed-url"),
+            entry("skipped-update-version"),
+        );
+        let rig = rig_with(true, Some(&file));
+        assert!(
+            matches!(
+                rig.config.value("global", "general", "check-for-updates"),
+                Ok(Value::Json(_))
+            ),
+            "{raw}: the file's JSON value is kept"
+        );
+        assert!(!rig.backend.check_for_updates(), "{raw}");
+        assert_eq!(rig.backend.feed_url(), "", "{raw}");
+        assert_eq!(rig.backend.skipped_version(), "", "{raw}");
+    }
+}
+
+/// A raw JSON string or number in an update setting reads as its own text, as `str(value)` does.
+/// Fails on the old code, which wrote a JSON value in Rust's Debug form (`Json(String("x"))`),
+/// so a hand-edited feed address was a nonsense URL.
+#[test]
+fn a_json_text_or_number_setting_reads_as_its_text() {
+    for (raw, want) in [
+        ("\"https://example.test/feed\"", "https://example.test/feed"),
+        ("42", "42"),
+    ] {
+        let entry = |name: &str| {
+            format!(
+                "\"{name}\": {{\"data_type\": \"axis_value\", \"value\": {raw}, \"properties\": {{}}, \"expose\": false}}"
+            )
+        };
+        let file = format!(
+            "{{\"global\": {{\"internal\": {{{}, {}}}}}}}",
+            entry("update-feed-url"),
+            entry("skipped-update-version"),
+        );
+        let rig = rig_with(true, Some(&file));
+        assert_eq!(rig.backend.feed_url(), want, "{raw}");
+        assert_eq!(rig.backend.skipped_version(), want, "{raw}");
+    }
+    // A float-typed entry reads as Python's `str()` of it, not as its Rust debug form.
+    let entry = |name: &str| {
+        format!("\"{name}\": {{\"data_type\": \"float\", \"value\": 1.5, \"properties\": {{}}, \"expose\": false}}")
+    };
+    let file = format!(
+        "{{\"global\": {{\"internal\": {{{}, {}}}}}}}",
+        entry("update-feed-url"),
+        entry("skipped-update-version"),
+    );
+    let rig = rig_with(true, Some(&file));
+    assert_eq!(rig.backend.feed_url(), "1.5");
+    assert_eq!(rig.backend.skipped_version(), "1.5");
 }
 
 #[test]

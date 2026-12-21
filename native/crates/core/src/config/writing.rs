@@ -4,7 +4,7 @@
 
 use super::*;
 
-/// Python `save_now`: the file written, the activity line, then History.
+/// The file written, the activity line, then History.
 pub(super) fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
     let (text, trace, writer) = {
         let inner = lock(shared);
@@ -84,7 +84,7 @@ fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
     std::fs::rename(&tmp, path)
 }
 
-/// The file text: Python `json.JSONEncoder(sort_keys=True, indent=4).encode`.
+/// The file text: JSON with sorted keys and an indent of 4.
 fn to_file_text(data: &BTreeMap<Key, Entry>) -> String {
     let mut root = Map::new();
     for ((section, group, name), entry) in data {

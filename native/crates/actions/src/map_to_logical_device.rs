@@ -21,7 +21,7 @@ use gremlin_core::wiring::{
 };
 
 use crate::math::clamp;
-use crate::props::{read_bool, read_float, read_int, read_named};
+use crate::props::{bad_value, read_bool, read_float, read_int, read_named};
 
 /// `RelativeAxisLoop`.
 const SCALING_MULTIPLIER: f64 = 1.0 / 1000.0;
@@ -326,19 +326,15 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     let mut axis_scaling = 1.0;
     let mut button_inverted = false;
     if input_type == InputType::JoystickAxis {
-        axis_mode = match read_named(element, "axis-mode", "axis_mode")?
-            .to_lowercase()
-            .as_str()
-        {
+        let mode = read_named(element, "axis-mode", "axis_mode")?;
+        axis_mode = match mode.to_lowercase().as_str() {
             "absolute" => AxisMode::Absolute,
             "relative" => AxisMode::Relative,
             _ => {
                 // An unknown axis mode is a GremlinError, logged when it is made, and the
                 // property read then fails with the ProfileError.
                 drop(GremlinError::gremlin("Invalid AxisMode in lookup"));
-                return Err(GremlinError::profile(
-                    "Failed parsing property value which should be of type 'axis_mode'".to_owned(),
-                ));
+                return Err(bad_value("axis-mode", Some(&mode), "axis_mode"));
             }
         };
         axis_scaling = read_float(element, "axis-scaling")?;
@@ -463,6 +459,26 @@ mod tests {
             ],
         );
         wiring(&p, &factory(&[register]), logical())
+    }
+
+    /// An unknown axis mode names the saved value (it used to say the value was empty).
+    #[test]
+    fn an_unknown_axis_mode_names_the_saved_value() {
+        let p = profile(
+            &[(STICK, "axis", "1", "s1")],
+            &[
+                to_ld("a1", "axis", 1, &axis_props("sideways", "1.0")),
+                root("s1", &["a1"]),
+            ],
+        );
+        let error = Wiring::build_with_logical_device(&p, &factory(&[register]), logical())
+            .err()
+            .expect("the build fails")
+            .to_string();
+        assert!(
+            error.contains("The saved value 'sideways' of 'axis-mode' isn't a known axis mode."),
+            "{error}"
+        );
     }
 
     #[test]

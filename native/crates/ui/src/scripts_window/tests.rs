@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Scripts window's rules against `testdata/golden.json`, saved answers, kept by hand
-//! from the old Python models (`gremlin/ui/script.py`) over real variables and the real
+//! from the old models (the old script code) over real variables and the real
 //! `ScriptManager` with the Logical Device, OSC rows and modes faked. Each step of each
 //! scenario is replayed here through the rules over a fake backend that keeps the same state
-//! the Python variables keep; the result (or error), the signals with the variable's state
-//! at each one, and the state after must equal what the Python models gave. An error is saved
-//! as the text of a `ScriptsError` (`<what>: <detail>`), not as Python's class and message.
+//! The old variables keep; the result (or error), the signals with the variable's state
+//! at each one, and the state after must equal what the old models gave. An error is saved
+//! as the text of a `ScriptsError` (`<what>: <detail>`), not as the saved class and message.
 
 use super::*;
 use serde_json::{json, Value};
@@ -1060,7 +1060,7 @@ fn role_ids_follow_the_python_roles() {
 
 /// 04 S49: a script variable edit refused during a Run writes no ERROR line (the owner's INFO
 /// line is the only record); any other raise still logs once as `<what> raised: ...`. Fails on
-/// the old code, where `logged` wrote `ERROR: set value raised: GremlinError: Edit refused...`.
+/// The old code, where `logged` wrote `ERROR: set value raised: GremlinError: Edit refused...`.
 #[test]
 fn a_refused_edit_during_a_run_is_not_logged_as_an_error() {
     crate::test_log::capture_logs();

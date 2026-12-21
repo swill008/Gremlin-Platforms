@@ -79,7 +79,7 @@ impl Rules {
     }
 
     /// `refresh` after the Run state is read again: the new state, the seeded live value
-    /// (given when the stick is still unseen: `None`), the signals in Python's order.
+    /// (given when the stick is still unseen: `None`), the signals in the old program's order.
     /// Returns true when the Run state changed.
     pub fn refresh(&mut self, running: bool, seeded: Option<f64>) -> bool {
         let changed = running != self.running;

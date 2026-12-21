@@ -2,7 +2,7 @@
 
 //! The setting types and hat directions the settings file names.
 
-/// Python `PropertyType`, with the names the settings file uses.
+/// The property types, with the names the settings file uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PropertyType {
     String,
@@ -53,7 +53,7 @@ const TYPE_NAMES: [(PropertyType, &str); 21] = [
 ];
 
 impl PropertyType {
-    /// The name in the settings file (Python `PropertyType.to_string`).
+    /// The name in the settings file.
     pub fn name(self) -> &'static str {
         TYPE_NAMES
             .iter()
@@ -61,7 +61,7 @@ impl PropertyType {
             .map_or("", |(_, n)| n)
     }
 
-    /// Python `PropertyType.to_enum` (case-insensitive).
+    /// The type for a name from the settings file (case-insensitive).
     pub fn from_name(name: &str) -> Option<Self> {
         let lower = name.to_lowercase();
         TYPE_NAMES
@@ -98,7 +98,7 @@ impl PropertyType {
         }
     }
 
-    /// The Python member name, as `str(PropertyType.X)` shows after `PropertyType.`.
+    /// The member name, as `str(PropertyType.X)` shows after `PropertyType.`.
     pub(super) fn python_member(self) -> &'static str {
         match self {
             Self::String => "String",
@@ -125,7 +125,7 @@ impl PropertyType {
         }
     }
 
-    /// Types an option can be registered with (Python `_required_properties`).
+    /// Types an option can be registered with.
     pub(super) fn registrable(self) -> bool {
         matches!(
             self,
@@ -141,7 +141,7 @@ impl PropertyType {
         )
     }
 
-    /// Kept in the file as text (Python `util._property_to_string`) rather than raw JSON.
+    /// Kept in the file as text rather than raw JSON.
     pub(super) fn is_text_form(self) -> bool {
         matches!(
             self,
@@ -161,7 +161,7 @@ impl PropertyType {
     }
 }
 
-/// Python `HatDirection`.
+/// A hat direction, as a setting value: the centre or one of the eight compass points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HatDirection {
     Center,

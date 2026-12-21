@@ -2,7 +2,7 @@
 
 //! SSM-GAPS: what the engine feeds Screen Saver Mode, on the real path (the fake driver's
 //! queue, the pump thread, the input modules, the output module): the game controller tracker
-//! (Python `controller_activity.tracker()` on `joystick_event`) and the output module's facts
+//! and the output module's facts
 //! (`held_vjoy_ids`, `plugged_xbox_pads`, `last_write_age_s`).
 
 use std::fs;
@@ -39,7 +39,7 @@ fn step(engine: &Engine, s: u64) {
 }
 
 /// A stick button through the driver's queue and the pump holds the mode, and 60 s later (Hold
-/// for) the hold is gone; no Run is on, as Python's tracker listens to `joystick_event`, which
+/// for) the hold is gone; no Run is on, as the tracker listens to `joystick_event`, which
 /// the event listener emits whether or not a Run is on.
 ///
 /// Checked a millisecond either side of 60 s, not at exactly 60 s: the tracker compares f64
@@ -75,7 +75,7 @@ fn a_vjoy_device_event_never_holds() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// The tracker hears an event before any input module's gate (Python's signal is emitted
+/// The tracker hears an event before any input module's gate (the signal is emitted
 /// before the claim gate): a button the stick's module doesn't forward still holds.
 #[test]
 fn an_input_the_modules_do_not_forward_still_holds() {
@@ -122,13 +122,13 @@ fn own_vjoy_and_xbox_output_reaches_the_modes_facts() {
     assert_eq!(info.plugged_xbox_pads(), vec![1]);
     assert_eq!(info.last_write_age_s(), Some(0.0));
     engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
-    // Stop rests and gives back every held vJoy (Python `output.reset_drivers`).
+    // Stop rests and gives back every held vJoy.
     assert_eq!(info.held_vjoy_ids(), Vec::<u32>::new());
     engine.shutdown();
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// D50 (R24): the device journal lives in the data folder fixed at start (Python
+/// D50 (R24): the device journal lives in the data folder fixed at start (
 /// `util.data_folder()`), not in whatever the setting says when the engine is built. A setting
 /// changed after the freeze must not move the journal. Fails on the old code, which read the
 /// setting when building (the journal then sat in the newly chosen folder).

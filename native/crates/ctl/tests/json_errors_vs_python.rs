@@ -21,13 +21,10 @@ fn unreadable(path: &std::path::Path) -> String {
     let e = client::connect(1.0, Some(path)).err().unwrap();
     assert_eq!(e.code(), "control_off");
     let t = e.text();
-    // "(endpoint file unreadable (<path>): <reason>). ..." for a file the OS refuses;
+    // "(endpoint file unreadable: <reason> (<path>)). ..." for a file the OS refuses;
     // "(endpoint file unreadable: <reason>). ..." for a file that reads but isn't JSON.
-    let start = t.find("(endpoint file unreadable").unwrap();
-    let from = start
-        + t[start..]
-            .find("): ")
-            .map_or_else(|| "(endpoint file unreadable: ".len(), |i| i + "): ".len());
+    let marker = "(endpoint file unreadable: ";
+    let from = t.find(marker).unwrap() + marker.len();
     let to = t.rfind("). ").unwrap();
     t[from..to].to_string()
 }
@@ -101,9 +98,14 @@ fn bytes_that_are_not_utf8_show_plain_words() {
 fn an_endpoint_path_that_is_a_folder_shows_a_plain_reason() {
     let dir = temp_dir("oserr");
     let text = unreadable(&dir);
-    assert!(!text.is_empty());
-    for bad in ["Errno", "WinError", "os error", "Permission denied", "\\\\"] {
-        assert!(!text.contains(bad), "{text}");
+    // "<plain reason> (<path>)": the path is named once, after the reason.
+    let named = format!(" ({})", dir.display());
+    let reason = text
+        .strip_suffix(&named)
+        .unwrap_or_else(|| panic!("{text}"));
+    assert!(!reason.is_empty());
+    for bad in ["Errno", "WinError", "os error", "Permission denied", "\\"] {
+        assert!(!reason.contains(bad), "{text}");
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

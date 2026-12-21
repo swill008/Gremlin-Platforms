@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The real History folder (`<folder>/<area>.jsonl`, `<folder>/files/<name>`), written as
-//! the Python program wrote it: appends as `open(path, "a")`, whole files through
+//! The old program wrote it: appends as `open(path, "a")`, whole files through
 //! `module_file.write_bytes` (a temporary `<name>.<8 hex>.tmp` beside it, then a swap tried
 //! again after 0.05, 0.1, 0.2 and 0.4 s, the temporary file removed when it fails, the
 //! extended-length form for paths near 260 characters), deletes as `Path.unlink`. A failure
-//! is an `io::Error` whose text is Python's `str(OSError)` for the same failure
+//! is an `io::Error` whose text is the old program's `str(OSError)` for the same failure
 //! (`[Errno 13] Permission denied: 'C:\\...'`, `[WinError 5] Access is denied: '...'`).
 
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -57,12 +57,12 @@ impl FolderFiles {
     }
 }
 
-/// `str(path)` as Python shows a `Path`.
+/// `str(path)` as the old program shows a `Path`.
 fn shown(path: &Path) -> String {
     path.display().to_string()
 }
 
-/// How a call reports its failure in Python: the C runtime's `[Errno N]` (open, write) or
+/// How a call reports its failure in the old program: the C runtime's `[Errno N]` (open, write) or
 /// Windows' `[WinError N]` (mkdir, replace, unlink).
 #[derive(Clone, Copy)]
 enum Style {
@@ -86,7 +86,7 @@ fn errno_of(code: i32) -> (i32, &'static str) {
     }
 }
 
-/// Python's `str(OSError)` for `error` from a call on `path` (and `to`, for a replace).
+/// The old program's `str(OSError)` for `error` from a call on `path` (and `to`, for a replace).
 fn python_error(error: &io::Error, style: Style, path: &Path, to: Option<&Path>) -> io::Error {
     let Some(code) = error.raw_os_error() else {
         return io::Error::new(error.kind(), error.to_string());
@@ -101,7 +101,7 @@ fn python_error(error: &io::Error, style: Style, path: &Path, to: Option<&Path>)
             format!("[Errno {errno}] {words}: {names}")
         }
         Style::WinError => {
-            // Windows' own words, as CPython keeps them: no trailing line end nor dots.
+            // Windows' own words, as the C runtime keeps them: no trailing line end nor dots.
             let full = io::Error::from_raw_os_error(code).to_string();
             let words = full
                 .rsplit_once(" (os error")

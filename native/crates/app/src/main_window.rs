@@ -45,10 +45,10 @@ pub(crate) fn issue(error: ProfileLoadError) -> MainError {
         ProfileLoadError::MissingNumber(_) => MainError::WrongType(text),
         ProfileLoadError::BadNumber(_) => MainError::BadValue(text),
         ProfileLoadError::Refused(_) => MainError::Refused(text),
-        ProfileLoadError::Profile(_) => MainError::ProfileData(text),
-        ProfileLoadError::Disk(_) | ProfileLoadError::NotXml(_) | ProfileLoadError::Other(_) => {
-            MainError::Internal(text)
-        }
+        ProfileLoadError::NotXml(_) => MainError::NotXml(text),
+        // A disk error is the profile's data not read as it should be (not a program error).
+        ProfileLoadError::Profile(_) | ProfileLoadError::Disk(_) => MainError::ProfileData(text),
+        ProfileLoadError::Other(_) => MainError::Internal(text),
     }
 }
 

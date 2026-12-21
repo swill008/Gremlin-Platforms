@@ -38,7 +38,7 @@ fn golden() -> Value {
 
 // ---- the world around the host ----------------------------------------------------------
 
-/// Options' words, answered from what the Python program said.
+/// Options' words, answered from what the old program said.
 struct GoldenWords {
     titles: Vec<(String, String, String)>,
     choices: Vec<(Vec<String>, String, String)>,
@@ -296,8 +296,8 @@ fn module_files_read_in_the_device_packs_words_as_python_does() {
             let got = r
                 .host
                 .module_text(&entry_of(&case["doc"]), shown.as_deref());
-            // Python showed the stored number; it is a factor (1.2 is 120 %), as the editor
-            // shows it (D-XI-FIXES, gripe 11).
+            // The old program showed the stored number; it is a factor (1.2 is 120 %), as the
+            // editor shows it (D-XI-FIXES, gripe 11).
             let want = case["out"]
                 .as_str()
                 .unwrap()
@@ -322,10 +322,10 @@ fn options_names_choices_and_titles_are_the_words_options_shows() {
             case["out"].as_str().unwrap()
         );
     }
-    // A choice of a text is looked up; any other value is shown as Python's `str`.
+    // A choice of a text is looked up; any other value is shown as its `str`.
     for case in doc["texts"]["shownChoice"].as_array().unwrap() {
         let key = strings(&case["key"]);
-        // Gripe 100: a switch reads Off / On here, where Python's golden says False / True.
+        // Gripe 100: a switch reads Off / On here, where the old golden says False / True.
         let want = match case["value"].as_bool() {
             Some(true) => "On",
             Some(false) => "Off",
@@ -338,7 +338,7 @@ fn options_names_choices_and_titles_are_the_words_options_shows() {
             "{case}"
         );
     }
-    // The settings title is made from the names Python's hook gave (none: the raw names).
+    // The settings title is made from the names the settings hook gave (none: the raw names).
     let plain = rig_with("texts-title", true, true);
     for key in ["settingsTitle", "settingsTitleMore"] {
         let cases = doc["texts"][key].as_array().unwrap();
@@ -407,7 +407,7 @@ fn limits_come_from_options_and_never_go_below_one() {
         .set("global", "history", "max-megabytes", Setting::Int(-4))
         .unwrap();
     assert_eq!(r.host.limits(), Some((1, 1)));
-    // A host before its owners are bound answers as Python's `except Exception`: defaults.
+    // A host before its owners are bound answers with the defaults, as an `except Exception` would.
     let early = rig_with("limits-early", false, false);
     assert_eq!(early.host.limits(), None);
 }
@@ -543,7 +543,7 @@ fn trees_equal(got: &BTreeMap<String, String>, want: &Value, what: &str) {
     assert_eq!(got, &want, "{what}");
 }
 
-/// Sets a module scenario up as the Python generator did.
+/// Sets a module scenario up as the golden's generator did.
 fn module_setup(r: &Rig, case: &Value) {
     for device in case["devices"].as_array().unwrap() {
         r.store
@@ -555,7 +555,7 @@ fn module_setup(r: &Rig, case: &Value) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, data.as_str().unwrap()).unwrap();
     }
-    // The kept copies: named by their content, as Python named them.
+    // The kept copies: named by their content.
     for pic in case["side"]["pictures"].as_array().into_iter().flatten() {
         let Some(kept) = pic.get("kept").and_then(Value::as_str) else {
             continue;
@@ -873,7 +873,7 @@ fn restoring_an_input_does_nothing_while_a_run_goes() {
 #[test]
 fn a_library_restore_knows_which_side_it_puts_back() {
     let r = rig("library");
-    // Nothing on the side: nothing to put back, as Python says.
+    // Nothing on the side: nothing to put back.
     let entry = entry_of(&json!({"before": {}, "after": {}}));
     assert_eq!(
         r.host.restore_library(&entry, entry["before"].as_object()),
@@ -1086,4 +1086,33 @@ fn an_import_backup_is_not_put_over_a_newer_file_of_its_name() {
     );
     assert_eq!(std::fs::read(&dest).unwrap(), b"newer");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_bad_saved_setting_value_is_described_in_plain_words() {
+    let r = rig("settings-plain");
+    register_settings(&r);
+    let one = |key: &str, text: &str| {
+        let mut side = serde_json::Map::new();
+        side.insert(key.to_owned(), json!(text));
+        r.host.settings_values(Some(&side)).unwrap_err()
+    };
+    let float = one("global/ui/ui-scale", "abc");
+    assert_eq!(
+        float,
+        "It couldn't be restored: the saved value 'abc' of 'UI scale' isn't a decimal number."
+    );
+    assert!(!float.contains("could not convert"));
+    let int = one("global/history/keep-days", "x");
+    assert!(!int.contains("invalid literal"), "{int}");
+    assert!(int.ends_with("isn't a whole number."), "{int}");
+    let flag = one("global/ui/flag", "7");
+    assert!(!flag.contains("Invalid bool"), "{flag}");
+    assert!(flag.ends_with("isn't yes or no."), "{flag}");
+    let key = one("nonsense", "1");
+    assert!(!key.contains("unpack"), "{key}");
+    assert_eq!(
+        key,
+        "It couldn't be restored: the saved setting name 'nonsense' isn't in the form section/group/name."
+    );
 }

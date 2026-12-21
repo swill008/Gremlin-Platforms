@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC's input rows, the one owner of the data (`gremlin/osc_rows.py`: `OscRows` and `OscRow`
+//! OSC's input rows, the one owner of the data (`OscRows` and `OscRow`
 //! with `create`, `delete`, `set_label`, `update`, `to_dict`, `load_dict`, `set_layout`,
 //! `mark_dirty`, the uid and number rules, `check_settings` and `check_address`). The rows
 //! are pure data: no file, no notices; [`crate::osc_device::OscDevice`] holds them and says
 //! what changed. An entry the file's `"inputs"` list holds that can't be read is skipped,
 //! named in `load_warnings` and kept in `unreadable` with its place, for Save to write back.
-//! Addresses fold with `core::pytext::casefold`, as Python's `casefold`.
+//! Addresses fold with `core::pytext::casefold`, as the old program's `casefold`.
 //!
-//! A `GremlinError` Python makes is a [`RowError`]: its text is made by `ErrorText::made`, which logs
-//! unless the thread is [`Quiet`] (the Python `quiet()`), and reads as `repr(value)` as Python's
-//! `str(error)` does. A load that fails for another reason (an entry that isn't an object, an
-//! id that isn't a whole number) is a [`Fail::Unreadable`]; its text is told to the user in the
-//! load warning, in plain words (the note names the input and says why).
+//! A `GremlinError` the old program makes is a [`RowError`]: its text is made by
+//! `ErrorText::made`, which logs unless the thread is [`Quiet`] (the old `quiet()`), and reads as
+//! `repr(value)` as the old program's `str(error)` does. A load that fails for another reason
+//! (an entry that isn't an object, an id that isn't a whole number) is a [`Fail::Unreadable`];
+//! its text is told to the user in the load warning, in plain words (the note names the input
+//! and says why).
 
 use std::sync::Arc;
 
@@ -99,7 +100,8 @@ pub enum Fail {
 impl std::fmt::Display for Fail {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            // The note says the reason in plain words, not as the `repr` Python's error gives.
+            // The note says the reason in plain words, not as the `repr` the old program's error
+            // gives.
             Fail::Gremlin(e) => f.write_str(&e.value),
             Fail::Unreadable(text) => f.write_str(text),
         }
@@ -142,7 +144,7 @@ pub fn to_enum(text: &str) -> Option<InputType> {
 }
 
 /// The kind an entry asks for: a real type, or something else a file held in "type" (named
-/// as Python's f-string writes it).
+/// as the old program's f-string writes it).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
     Type(InputType),
@@ -150,15 +152,31 @@ pub enum Kind {
 }
 
 impl Kind {
-    fn shown(&self) -> String {
+    /// What the kind is, in the words of the "it should be an axis or a button" note.
+    fn described(&self) -> &'static str {
         match self {
-            Kind::Type(t) => py_type_name(*t).to_owned(),
-            Kind::Other(v) => value_str(v),
+            Kind::Type(t) => match t {
+                InputType::Keyboard => "a keyboard key",
+                InputType::JoystickAxis => "an axis",
+                InputType::JoystickButton => "a button",
+                InputType::JoystickHat => "a hat",
+                InputType::Mouse => "a mouse button",
+                InputType::VirtualButton => "a virtual button",
+                InputType::Invalid => "an unknown type",
+            },
+            Kind::Other(v) => match v {
+                Value::Null => "nothing",
+                Value::Bool(_) => "a Yes or No value",
+                Value::Number(_) => "a number",
+                Value::String(_) => "text",
+                Value::Array(_) => "a list",
+                Value::Object(_) => "a set of settings",
+            },
         }
     }
 }
 
-/// One input: Python's `OscRow`.
+/// One OSC input: its address, kind, number, label and permanent id.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OscRow {
     /// The permanent id: text when made here; a file's `uid` is kept as it is, any truthy
@@ -349,7 +367,7 @@ fn norm(text: &str) -> Norm {
 }
 
 /// `repr(value)` of a parsed JSON value, a held NaN, infinity or big integer as the number
-/// Python made of it.
+/// the old program made of it.
 pub fn value_repr(value: &Value) -> String {
     match value {
         Value::String(s) => match pyjson::held_literal(s) {
@@ -397,7 +415,7 @@ fn py_type_of(value: &Value) -> &'static str {
     }
 }
 
-/// Python `float(value)` of a JSON value (not a bool): numbers, numeric text, held values.
+/// A float of a JSON value (not a bool): numbers, numeric text, held values.
 pub fn float_of(value: &Value) -> Option<f64> {
     match value {
         Value::Number(n) => n.as_f64(),
@@ -510,22 +528,20 @@ pub fn check_address(label: &Value) -> Result<String, RowError> {
 /// `check_settings(settings)`: validated copies of the per-input settings given, in the order
 /// given; refuses unknown keys.
 pub fn check_settings(settings: &Map<String, Value>) -> Result<Map<String, Value>, RowError> {
-    let mut unknown: Vec<&str> = settings
-        .keys()
-        .map(String::as_str)
-        .filter(|k| !SETTING_KEYS.contains(k))
-        .collect();
-    if !unknown.is_empty() {
-        unknown.sort_unstable();
-        return err(format!(
-            "Unknown OSC input setting(s): {}",
-            unknown.join(", ")
-        ));
+    if settings.keys().any(|k| !SETTING_KEYS.contains(&k.as_str())) {
+        return err("it has settings the program doesn't know".to_owned());
     }
     let mut out = Map::new();
     for (key, raw) in settings {
         let bad = |what: &str| -> Result<Value, RowError> {
-            err(format!("Invalid {what}: {}", value_repr(raw)))
+            let shown = value_repr(raw);
+            err(match what {
+                "OSC input mode" => format!("the mode {shown} isn't a known mode"),
+                "OSC delay" => format!("the delay {shown} isn't allowed"),
+                "OSC value index" => format!("the value number {shown} isn't allowed"),
+                "OSC encoder output" => format!("the encoder output {shown} isn't a known output"),
+                _ => format!("Invalid {what}: {shown}"),
+            })
         };
         let one_of = |allowed: &[&str], what: &str| -> Result<Value, RowError> {
             if raw.as_str().is_some_and(|s| allowed.contains(&s)) {
@@ -657,7 +673,7 @@ fn what_it_is(entry: &Value) -> &'static str {
 /// Where fresh uids come from (`uuid.uuid4().hex`).
 pub type IdSource = Arc<dyn Fn() -> String + Send + Sync>;
 
-/// The OSC inputs: Python's `OscRows`.
+/// The OSC inputs, in their saved order, with the rules for creating, renaming and loading them.
 pub struct OscRows {
     rows: Vec<OscRow>,
     dirty: bool,
@@ -938,8 +954,8 @@ impl OscRows {
             Kind::Type(t @ (InputType::JoystickAxis | InputType::JoystickButton)) => *t,
             other => {
                 return err(format!(
-                    "OSC inputs must be axis or button, got {}",
-                    other.shown()
+                    "it should be an axis or a button, but it is {}",
+                    other.described()
                 ))
             }
         };
@@ -1092,7 +1108,7 @@ impl OscRows {
                     Some(t) => Kind::Type(t),
                     None => {
                         return Err(Fail::Gremlin(RowError::new(
-                            "Invalid type in lookup".to_owned(),
+                            "the type isn't one the program knows".to_owned(),
                         )))
                     }
                 }
@@ -1131,12 +1147,12 @@ impl OscRows {
 /// it couldn't read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OscInput {
-    /// The permanent id as the file gave it (Python keeps any truthy value as it is, a
-    /// number too); None: the file gave none or a falsy one, so Python made a fresh
+    /// The permanent id as the file gave it (the old program keeps any truthy value as it is, a
+    /// number too); None: the file gave none or a falsy one, so the old program made a fresh
     /// `uuid4` that nothing can look up.
     pub uid: Option<Value>,
     pub input_type: InputType,
-    /// The number (any integer, as Python's `int`).
+    /// The number (any integer, as the old program's `int`).
     pub id: i64,
     pub address: String,
 }

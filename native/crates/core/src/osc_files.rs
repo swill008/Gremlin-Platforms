@@ -25,6 +25,7 @@ use sha1::{Digest, Sha1};
 
 use crate::history_modules::truthy;
 use crate::notices::{Notice, NoticeHub, Origin, Topic};
+use crate::os_errors::plain_error_reason;
 use crate::owners::{Doc, FileOwner, ModuleStoreOwner, OscFilesOwner};
 use crate::py_repr::value_str as repr_str;
 use crate::pyfloat::{python_float, python_int};
@@ -918,7 +919,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
+            .map_err(|e| OscError::Hook(plain_error_reason(&e)))?;
         if !written {
             if same {
                 self.hooks.trace(
@@ -981,7 +982,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
+            .map_err(|e| OscError::Hook(plain_error_reason(&e)))?;
         if !written {
             if same {
                 self.hooks.trace(
@@ -1025,7 +1026,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
+            .map_err(|e| OscError::Hook(plain_error_reason(&e)))?;
         if !written {
             self.hooks.trace(
                 "OSC/module.json not saved: the file is damaged (refused)",
@@ -1191,36 +1192,16 @@ impl OscFiles {
     }
 }
 
-/// `_WHY.search(warning).group(1)`: the reason in a skipped-input warning, the text between
-/// `"): "` and `". It is kept in the file"` (regex `\): (.*?)\.? It is kept in the file`).
+/// The reason in a skipped-input note ("OSC input N (address /x) skipped: <why>. It is kept in the
+/// file as it is."): the text between `" skipped: "` and `" It is kept in the file"`, without
+/// the final full stop.
 fn why_of(warning: &str) -> Option<&str> {
+    const HEAD: &str = " skipped: ";
     const TAIL: &str = " It is kept in the file";
-    let mut from = 0;
-    while let Some(at) = warning[from..].find("): ") {
-        let start = from + at + 3;
-        if let Some(end) = warning[start..].find(TAIL) {
-            let end = start + end;
-            let cut = if end > start && warning.as_bytes()[end - 1] == b'.' {
-                end - 1
-            } else {
-                end
-            };
-            return Some(&warning[start..cut]);
-        }
-        from = start;
-    }
-    None
-}
-
-/// The text of a store error that stopped a write: the old program raised the `OSError` and printed
-/// `str(error)` (`"[Errno 13] Permission denied: 'path'"`); the store's error carries that
-/// text as its context, so it is the whole text (the OS's own words after it are not
-/// the old program's).
-pub fn store_failure_text(error: &crate::error::GremlinError) -> String {
-    match error {
-        crate::error::GremlinError::Io { context, .. } => context.clone(),
-        other => other.to_string(),
-    }
+    let start = warning.find(HEAD)? + HEAD.len();
+    let end = start + warning[start..].find(TAIL)?;
+    let why = &warning[start..end];
+    Some(why.strip_suffix('.').unwrap_or(why))
 }
 
 fn non_empty(who: &str) -> &str {

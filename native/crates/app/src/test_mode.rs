@@ -267,7 +267,7 @@ fn norm(text: &str) -> String {
 }
 
 /// One dill input as the program's event, its axis value calibrated by the stick's input
-/// module (`EventListener._joystick_event`, `_apply_calibration`).
+/// module (the input listener's joystick event and calibration).
 pub fn to_event(data: &JoystickInputData, modules: &InputModules) -> Option<Event> {
     let guid = guid_text(&data.device_guid);
     let index = InputId::Index(u32::from(data.input_index));
@@ -682,7 +682,7 @@ pub struct Engine {
     osc_listeners: Mutex<Vec<ModuleEventListener>>,
     /// The Keyboard module's key listeners (`follow_key_events`).
     key_listeners: Mutex<Vec<KeyEventListener>>,
-    /// The input listener's streams (`EventListener().joystick_event` / `keyboard_event`).
+    /// The input listener's streams (the joystick and keyboard events).
     listen: Arc<crate::program_bus::ProgramBus>,
     /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode unless loopback OSC is on (S55).
     osc: Arc<AppOscHost>,
