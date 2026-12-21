@@ -265,13 +265,12 @@ fn check_window_read(read: &Value) -> Vec<String> {
 /// "can be lowered").
 const ACTION_GAPS: &[(&str, &str, &str, usize)] = &[
     ("Auto Mapping Tool", "field", "", 1),
-    ("Calibration", "field", "", 21),
+    ("Calibration", "field", "", 1),
     ("Drivers", "field", "", 3),
     ("Export / Import Device", "field", "", 1),
     ("History", "field", "", 1),
-    ("Input Module Setup", "field", "", 24),
     ("Manage Modes", "field", "", 1),
-    ("Options", "field", "", 3),
+    ("Options", "field", "", 1),
     ("Untitled", "field", "", 4),
 ];
 
