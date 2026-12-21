@@ -322,10 +322,10 @@ def test_no_qml_warnings_from_the_trace_tab(program: Program, ui: Ui) -> None:
 
 
 def test_osc_test_mode_switch_status_and_send_test_message(ui: Ui) -> None:
-    """09 S178-S180 (OSC-SWITCH): the OSC area's switch is off at start; on, it shows the
-    status line and Send test message, whose message comes back through the real
-    receive path; off, both go again. Off-screen like every window here (the harness runs the
-    program on the test desktop)."""
+    """09 S178-S180 (OSC-SWITCH): the OSC area's switch is off at start; on, it
+    shows the status line and Send test message, whose message comes back
+    through the real receive path; off, both go again. Off-screen like every
+    window here (the harness runs the program on the test desktop)."""
     items = _open_trace(ui)
     assert wtools.named_all(items, "traceOscTestMode"), "the switch is in the OSC area"
     assert not wtools.named_all(items, "traceOscSendTest"), "no button while off"
